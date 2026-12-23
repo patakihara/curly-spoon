@@ -336,6 +336,22 @@ describe('[M4.reco] what was played elsewhere', () => {
     await run();
     expect(names).toHaveLength(4);
   });
+
+  it('[M4.reco] what is played here keeps half the places, however much was played elsewhere', () => {
+    const db = household();
+    const add = (id: string) => {
+      const known = { id, title: id, artists: [`by ${id}`], album: null, duration: 200 };
+      rememberTracks(db, [{ ...known, artUrl: null }], NOW);
+      return { source: 'ytmusic', id } as const;
+    };
+    const ten = Array.from({ length: 10 }, (_, n) => n);
+    const plays = ten.map((n) => ({ ref: add(`here${n}`), queue: 'music', playedAt: NOW }));
+    const imported = ten.map((n) => ({ ref: add(`away${n}`), weight: 50 + n }));
+    const listened = { heard: [], tracks: [], plays: plays as never, imported };
+    const seeds = seedsFrom(db, listened, NOW).music.map(({ title }) => title);
+    expect(seeds.filter((title) => title.startsWith('here'))).toHaveLength(6);
+    expect(seeds.slice(6)).toEqual(['away9', 'away8', 'away7', 'away6', 'away5', 'away4']);
+  });
 });
 
 describe('[M4.browse] the shelves', () => {

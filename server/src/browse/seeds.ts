@@ -1,7 +1,8 @@
 /**
  * Where a person's Browse starts from: what they listened to, by how much and how lately, on
- * Audiobookshelf, on Jellyfin, in Auralis, and before that on Spotify and YouTube Music. A listen counts half as much every sixty days. Someone
- * who has played no music starts from one album of each artist the household holds, marked so.
+ * Audiobookshelf, on Jellyfin, in Auralis, and before that on Spotify and YouTube Music. A listen
+ * counts half as much every sixty days. What was played here comes first, for up to half the places.
+ * Someone who has played no music starts from one album of each artist the household holds, marked so.
  */
 import { type MediaRef, mediaRefKey } from '@auralis/schema';
 import type { PlayedTrack } from '../adapters/jellyfin/client.js';
@@ -49,10 +50,12 @@ class Tally {
     else held.weight += more;
   }
 
-  seeds(heard: boolean): Seed[] {
+  /** `first` are seeds that come before any other, whatever they weigh. */
+  seeds(heard: boolean, first: readonly Seed[] = []): Seed[] {
     const groups = new Set<string>();
+    const before = ({ seed }: { seed: string }) => (first.some((one) => one.seed === seed) ? 0 : 1);
     return [...this.items]
-      .sort(([, a], [, b]) => b.weight - a.weight)
+      .sort(([, a], [, b]) => before(a) - before(b) || b.weight - a.weight)
       .filter(([, { group }]) => !groups.has(group) && groups.add(group))
       .slice(0, MOST_SEEDS)
       .map(([, { seed, title }]) => ({ seed, title, heard }));
@@ -115,8 +118,9 @@ function musicSeeds(db: Db, { tracks, plays, imported }: Listened, now: number):
     add({ source: 'jellyfin', id }, Math.max(1, times), playedAt);
   }
   for (const { ref, queue, playedAt } of plays) if (queue === 'music') add(ref, 1, playedAt);
+  const here = tally.seeds(true).slice(0, MOST_SEEDS / 2);
   for (const { ref, weight: more } of imported) count(ref, more);
-  const heard = tally.seeds(true);
+  const heard = tally.seeds(true, here);
   if (heard.length > 0) return heard;
 
   const owned = new Tally();
