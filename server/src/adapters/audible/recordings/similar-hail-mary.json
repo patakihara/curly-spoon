@@ -1,0 +1,338 @@
+{
+  "upstream": "audible",
+  "upstreamVersion": "Audible catalogue API 1.0",
+  "call": "similar-hail-mary",
+  "request": {
+    "method": "GET",
+    "path": "/1.0/catalog/products/B08G9PRS1K/sims",
+    "query": {
+      "num_results": "20",
+      "response_groups": "contributors,series,product_attrs,product_desc,media",
+      "similarity_type": "RawSimilarities"
+    },
+    "headers": {
+      "accept": "application/json"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "similar_products": [
+          {
+            "asin": "B082BHJMFF",
+            "authors": [
+              {
+                "asin": "B00G0WYW92",
+                "name": "Andy Weir"
+              }
+            ],
+            "content_delivery_type": "SinglePartBook",
+            "language": "english",
+            "merchandising_summary": "Stranded on the surface of Mars, astronaut Mark Watney’s only hope for survival is science, a sense of humor, and maybe some potatoes.",
+            "narrators": [
+              {
+                "name": "Wil Wheaton"
+              }
+            ],
+            "release_date": "2020-01-01",
+            "runtime_length_min": 659,
+            "title": "The Martian",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/414J3xG+7+L._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B072R1CY4P",
+            "authors": [
+              {
+                "asin": "B00G0WYW92",
+                "name": "Andy Weir"
+              }
+            ],
+            "content_delivery_type": "SinglePartBook",
+            "language": "english",
+            "merchandising_summary": "On the Moon, crime pays, but small-time crook Jazz Bashara may have just uncovered a conspiracy of lunar proportions. Welcome to Artemis.",
+            "narrators": [
+              {
+                "asin": "B0C9M888W1",
+                "name": "Rosario Dawson"
+              }
+            ],
+            "release_date": "2017-11-14",
+            "runtime_length_min": 537,
+            "title": "Artemis",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/51fisVXQNrL._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B08V8B2CGV",
+            "authors": [
+              {
+                "asin": "B002BLP1QY",
+                "name": "Matt Dinniman"
+              }
+            ],
+            "content_delivery_type": "MultiPartBook",
+            "language": "english",
+            "merchandising_summary": "<p>A man. His ex-girlfriend's cat. A sadistic game show unlike anything in the universe: a dungeon crawl where survival depends on killing your prey in the most entertaining way possible....</p>",
+            "narrators": [
+              {
+                "name": "Jeff Hays"
+              }
+            ],
+            "release_date": "2021-01-28",
+            "runtime_length_min": 811,
+            "series": [
+              {
+                "sequence": "1",
+                "title": "Dungeon Crawler Carl"
+              }
+            ],
+            "title": "Dungeon Crawler Carl",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/51HIZdnqASL._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B01L082HJ2",
+            "authors": [
+              {
+                "asin": "B010ETTBJC",
+                "name": "Dennis E. Taylor"
+              }
+            ],
+            "content_delivery_type": "MultiPartBook",
+            "language": "english",
+            "merchandising_summary": "When retired millionaire Bob Johansson chose cryogenic preservation, the last thing he expected was to be reanimated as a space probe that can clone itself. Meet the Bobs.",
+            "narrators": [
+              {
+                "name": "Ray Porter"
+              }
+            ],
+            "release_date": "2016-09-20",
+            "runtime_length_min": 596,
+            "series": [
+              {
+                "sequence": "1",
+                "title": "Bobiverse"
+              }
+            ],
+            "title": "We Are Legion (We Are Bob)",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/51yMirAE25L._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B00Q5NQ3DO",
+            "authors": [
+              {
+                "asin": "B00G0WYW92",
+                "name": "Andy Weir"
+              }
+            ],
+            "content_delivery_type": "SinglePartBook",
+            "language": "english",
+            "merchandising_summary": "<p>You were on your way home when you died. It was a car accident. Nothing particularly remarkable, but fatal nonetheless. You left behind a wife and two children. It was a painless death....</p>",
+            "narrators": [
+              {
+                "name": "R.C. Bray"
+              }
+            ],
+            "release_date": "2014-11-26",
+            "runtime_length_min": 8,
+            "title": "The Egg",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/41no1-0LCwL._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B0GSC49KPV",
+            "authors": [
+              {
+                "asin": "B06XJT46CD",
+                "name": "Kevin Hart"
+              },
+              {
+                "name": "Neil Strauss"
+              }
+            ],
+            "content_delivery_type": "SinglePartBook",
+            "language": "english",
+            "merchandising_summary": "<p>Kevin Hart has built a career making people laugh, but in <i>Kids Make Me Angry</i>, he gets brutally honest about the one role that's tested him more than any other: being a dad.</p>",
+            "narrators": [
+              {
+                "name": "Kevin Hart"
+              }
+            ],
+            "release_date": "2026-06-04",
+            "runtime_length_min": 389,
+            "title": "Kids Make Me Angry",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/51AdtVaxfQL._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B076XSGP65",
+            "authors": [
+              {
+                "asin": "B000APZA1O",
+                "name": "Martha Wells"
+              }
+            ],
+            "content_delivery_type": "SinglePartBook",
+            "language": "english",
+            "merchandising_summary": "All Systems Red is the tense first science fiction adventure novella in Martha Wells' series The Murderbot Diaries. For fans of Westworld, Ex Machina, Ann Leckie's Imperial Raadch series, or Iain M. Banks' Culture novels. All Systems Red tackles questions of the ethics of sentient robotics. The...",
+            "narrators": [
+              {
+                "name": "Kevin R. Free"
+              }
+            ],
+            "release_date": "2017-10-30",
+            "runtime_length_min": 197,
+            "series": [
+              {
+                "sequence": "1",
+                "title": "Murderbot Diaries"
+              }
+            ],
+            "title": "All Systems Red",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/41pWTv4OU-L._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B019WULXBS",
+            "authors": [
+              {
+                "name": "Stephen King"
+              }
+            ],
+            "content_delivery_type": "MultiPartBook",
+            "language": "english",
+            "merchandising_summary": "In the reality TV show The Running Man, the only objective is to stay alive. This “slam-bang action suspense” (Gilbert Cruz, Vulture) from Stephen King is now a major motion picture from Paramount. Ben Richards has no job, no money, and a young daughter who urgently needs medical attention...",
+            "narrators": [
+              {
+                "name": "Kevin Kenerly"
+              }
+            ],
+            "release_date": "2016-01-01",
+            "runtime_length_min": 462,
+            "title": "The Running Man",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/51jNi6SoE4L._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B0HDFGKSTL",
+            "authors": [
+              {
+                "asin": "B001JS311C",
+                "name": "Benjamin Percy"
+              },
+              {
+                "asin": "B00G0WYW92",
+                "name": "Andy Weir"
+              }
+            ],
+            "content_delivery_type": "SinglePartBook",
+            "language": "english",
+            "merchandising_summary": "<p>When the starship Wild Blue Yonder is torn apart by a quantum anomaly, each surviving crew member crash-lands in a different era on the same deadly exoplanet—hunted, alone, and running out of time.</p>",
+            "narrators": [
+              {
+                "name": "Anthony Mackie"
+              },
+              {
+                "name": "Ariana DeBose"
+              },
+              {
+                "name": "John Leguizamo"
+              },
+              {
+                "name": "Ray Porter"
+              },
+              {
+                "name": "Cherry Jones"
+              },
+              {
+                "name": "Aida Osman"
+              },
+              {
+                "name": "Charlie Plummer"
+              },
+              {
+                "name": "Sufe Bradshaw"
+              },
+              {
+                "name": "Full cast"
+              }
+            ],
+            "release_date": "2026-11-05",
+            "runtime_length_min": 248,
+            "title": "Exoplanet",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/51QMmltt5IL._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B005FRGT44",
+            "authors": [
+              {
+                "asin": "B004XRR8Z6",
+                "name": "Ernest Cline"
+              }
+            ],
+            "content_delivery_type": "MultiPartBook",
+            "language": "english",
+            "merchandising_summary": "#1 NEW YORK TIMES BESTSELLER Now a major motion picture directed by Steven Spielberg. “Enchanting . . . Willy Wonka meets The Matrix.”—USA Today “As one adventure leads expertly to the next, time simply evaporates.”—Entertainment Weekly A world at stake. A quest for the...",
+            "narrators": [
+              {
+                "name": "Wil Wheaton"
+              }
+            ],
+            "release_date": "2011-08-16",
+            "runtime_length_min": 940,
+            "series": [
+              {
+                "sequence": "1",
+                "title": "Ready Player One"
+              }
+            ],
+            "title": "Ready Player One",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/41Eptolyo+L._SL500_.jpg"
+            }
+          },
+          {
+            "asin": "B09TX11LQB",
+            "authors": [
+              {
+                "asin": "B01NAI4IV6",
+                "name": "Chris Miller"
+              }
+            ],
+            "content_delivery_type": "MultiPartBook",
+            "language": "english",
+            "merchandising_summary": "The Financial Times Business Book of the Year, this epic account of the decades-long battle to control one of the world’s most critical resources—microchip technology—with the United States and China increasingly in fierce competition is “pulse quickening…a nonfiction thriller” (The...",
+            "narrators": [
+              {
+                "name": "Stephen Graybill"
+              }
+            ],
+            "release_date": "2022-10-04",
+            "runtime_length_min": 758,
+            "title": "Chip War",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/41gcaAq4lhL._SL500_.jpg"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

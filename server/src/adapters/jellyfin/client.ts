@@ -36,6 +36,14 @@ import {
   virtualFoldersSchema,
 } from './schemas.js';
 
+/** A track a person has played: how often, and when last, in milliseconds since the epoch. */
+export interface PlayedTrack {
+  id: string;
+  albumId: string | null;
+  plays: number;
+  playedAt: number | null;
+}
+
 /** The music library a song is kept in: its id, and the folders it reads on Jellyfin's host. */
 export interface MusicLibrary {
   id: string;
@@ -201,7 +209,7 @@ export class JellyfinClient {
   async getPlayedTracks(page: {
     limit: number;
     startIndex: number;
-  }): Promise<{ tracks: { id: string; albumId: string | null }[]; total: number }> {
+  }): Promise<{ tracks: PlayedTrack[]; total: number }> {
     const answer = await this.get('Items', playedTracksSchema, {
       Recursive: 'true',
       IncludeItemTypes: 'Audio',
@@ -212,7 +220,12 @@ export class JellyfinClient {
       Limit: String(page.limit),
     });
     return {
-      tracks: answer.Items.map(({ Id, AlbumId }) => ({ id: Id, albumId: AlbumId ?? null })),
+      tracks: answer.Items.map(({ Id, AlbumId, UserData }) => ({
+        id: Id,
+        albumId: AlbumId ?? null,
+        plays: UserData?.PlayCount ?? 1,
+        playedAt: UserData?.LastPlayedDate ? Date.parse(UserData.LastPlayedDate) : null,
+      })),
       total: answer.TotalRecordCount,
     };
   }

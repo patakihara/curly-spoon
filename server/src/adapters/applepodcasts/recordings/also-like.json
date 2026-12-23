@@ -1,0 +1,24 @@
+{
+  "upstream": "applepodcasts",
+  "upstreamVersion": "Apple Podcasts show page, unversioned",
+  "call": "also-like",
+  "request": {
+    "method": "GET",
+    "path": "/us/podcast/id1535408667",
+    "query": {},
+    "headers": {
+      "accept": "text/html"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "accept-ranges": "bytes",
+      "content-type": "text/html"
+    },
+    "body": {
+      "text": "<script type=\"application/json\" id=\"serialized-server-data\">{\"data\":[{\"data\":{\"shelves\":[{\"title\":\"You Might Also Like\",\"items\":[{\"adamId\":\"1651876897\"},{\"adamId\":\"1380008439\"},{\"adamId\":\"1497785843\"},{\"adamId\":\"1696774612\"},{\"adamId\":\"1441348407\"},{\"adamId\":\"1693739175\"},{\"adamId\":\"1527948382\"},{\"adamId\":\"1896260781\"},{\"adamId\":\"1566917047\"},{\"adamId\":\"1761438573\"},{\"adamId\":\"1718662839\"},{\"adamId\":\"1550508625\"},{\"adamId\":\"1180733925\"},{\"adamId\":\"1435743296\"},{\"adamId\":\"1554115325\"}]}]}}]}</script>"
+    }
+  }
+}

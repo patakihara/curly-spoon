@@ -1,0 +1,26 @@
+{
+  "upstream": "itunes",
+  "upstreamVersion": "iTunes lookup, entity=podcast",
+  "call": "lookup",
+  "request": {
+    "method": "GET",
+    "path": "/lookup",
+    "query": {
+      "entity": "podcast",
+      "id": "1651876897,1380008439"
+    },
+    "headers": {
+      "accept": "application/json"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/javascript; charset=utf-8"
+    },
+    "body": {
+      "text": "{\"resultCount\":2,\"results\":[{\"collectionId\":1651876897,\"artistName\":\"Michael Hobbes & Peter Shamshiri\",\"collectionName\":\"If Books Could Kill\",\"feedUrl\":\"https://rss.buzzsprout.com/2040953.rss\",\"trackCount\":134,\"artworkUrl600\":\"https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/e3/d3/48/e3d34893-d1ac-8840-cb95-f753773bc10f/mza_1644670244607841438.jpg/600x600bb.jpg\"},{\"collectionId\":1380008439,\"artistName\":\"Sarah Marshall\",\"collectionName\":\"You're Wrong About\",\"feedUrl\":\"https://feeds.megaphone.fm/AIL6181579533\",\"trackCount\":365,\"artworkUrl600\":\"https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/f1/d5/24/f1d52411-22be-29c9-f5be-492ac9c2c67f/mza_9404779933680119634.jpeg/600x600bb.jpg\"}]}"
+    }
+  }
+}

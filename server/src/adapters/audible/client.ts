@@ -5,7 +5,12 @@
  */
 import { type FetchLike, requestJson } from '../http/fetch.js';
 import { stepFailure } from '../http/unavailable.js';
-import { type AudibleProductRow, audibleAnswerSchema, audibleSearchSchema } from './schemas.js';
+import {
+  type AudibleProductRow,
+  audibleAnswerSchema,
+  audibleSearchSchema,
+  audibleSimilarSchema,
+} from './schemas.js';
 
 export const AUDIBLE_URL = 'https://api.audible.com';
 /** A book's search runs inside a step's limit, with Prowlarr's own taking most of it. */
@@ -13,6 +18,8 @@ const AUDIBLE_LIMIT_MS = 10_000;
 const GROUPS = 'contributors,series,product_attrs,product_desc,media';
 /** The most books one search lists. */
 const SEARCH_ROWS = 10;
+/** The most books one similar list holds. */
+const SIMILAR_ROWS = 20;
 /** What Audible sells that is a podcast rather than a book. */
 const isPodcast = (row: AudibleProductRow) =>
   row.content_delivery_type?.startsWith('Podcast') === true;
@@ -120,6 +127,28 @@ export class AudibleClient {
         audibleAnswerSchema,
       );
       return toProduct(product);
+    } catch (error) {
+      throw stepFailure('audible', error);
+    }
+  }
+
+  /** The books listeners of this one also enjoyed, best first; none for an ASIN it does not know. */
+  async similar(asin: string): Promise<AudibleProduct[]> {
+    const url = this.url(`1.0/catalog/products/${encodeURIComponent(asin)}/sims`);
+    url.searchParams.set('similarity_type', 'RawSimilarities');
+    url.searchParams.set('num_results', String(SIMILAR_ROWS));
+    url.searchParams.set('response_groups', GROUPS);
+    try {
+      const { similar_products: products } = await requestJson(
+        this.opts.fetch,
+        url.toString(),
+        { timeoutMs: this.opts.timeoutMs ?? AUDIBLE_LIMIT_MS },
+        audibleSimilarSchema,
+      );
+      return products.flatMap((row) => {
+        const product = isPodcast(row) ? null : toProduct(row);
+        return product === null ? [] : [product];
+      });
     } catch (error) {
       throw stepFailure('audible', error);
     }

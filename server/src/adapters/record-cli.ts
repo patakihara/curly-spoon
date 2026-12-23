@@ -119,6 +119,9 @@
  * private address, the show made and made again, and the item read back, 3 s apart, the folder
  * written as `/data/Podcasts` (record-podcasts.ts). It needs ABS_API_KEY and ABS_PROVISION_KEY.
  *
+ * `--only browse` records M4.providers' lists of things people also liked, with no key: Audible's for
+ * a book, Apple Podcasts' for a show and iTunes' lookup of its first two (record-browse.ts).
+ *
  * `--only albums-live --log <file> --pick <call=line,..>` turns the lines named of a live album
  * run's proxy log into recordings of qBittorrent, Prowlarr and Jellyfin, and asks the Cover Art
  * Archive for The Slip's release-group front (record-albums-live.ts). Nothing goes on stdin.
@@ -170,6 +173,7 @@ import {
 import { MUSICBRAINZ_URL } from './musicbrainz/client.js';
 import { COVERART_URL } from './coverart/client.js';
 import { ITUNES_URL } from './itunes/client.js';
+import { recordBrowse } from './record-browse.js';
 import { recordAbsPodcasts, recordItunes } from './record-podcasts.js';
 
 /**
@@ -195,7 +199,8 @@ Records Audiobookshelf's and Jellyfin's calls into server/src/adapters/*/recordi
   --only <name>      record only abs, jellyfin, index, play, episode, jfplay, progress,
                      sessions, shell, lyrics, lists, played, books, albums, shelf, qbit, ytmusic,
                      extractor, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, spotify,
-                     spotify-ytmusic, spotify-misfires, coverart, keep, itunes or abs-podcasts; or
+                     spotify-ytmusic, spotify-misfires, coverart, keep, itunes, abs-podcasts or
+                     browse; or
                      oidc, a sign-in and its links
   --lrclib <url>     LRCLIB's base URL, for --only lyrics
   --prowlarr <url>   Prowlarr's base URL, for --only books and albums
@@ -797,10 +802,11 @@ export async function runRecord(io: RecordIo): Promise<number> {
       'spotify-misfires',
       'itunes',
       'abs-podcasts',
+      'browse',
     ].includes(only)
   ) {
     io.err(
-      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes or abs-podcasts, not ${only}`,
+      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, abs-podcasts or browse, not ${only}`,
     );
     return 2;
   }
@@ -837,6 +843,10 @@ export async function runRecord(io: RecordIo): Promise<number> {
   if (only === 'albums-live') return runAlbumsLive(io, values, root);
   if (only === 'coverart') return runCoverArt(io, root);
   if (only === 'itunes') return runItunes(io, root);
+  if (only === 'browse') {
+    const { written } = await recordBrowse({ fetch: io.fetch, out: io.out, root });
+    return scanWritten(io, written, []);
+  }
   if (only === 'abs-podcasts') return runAbsPodcasts(io, values, parseKeys(io.stdin), root);
   if (only === 'keep') return runKeep(io, values, parseKeys(io.stdin), root);
   const wantIndex = only === undefined || only === 'index';

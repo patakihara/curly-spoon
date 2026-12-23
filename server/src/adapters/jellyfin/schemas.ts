@@ -79,6 +79,9 @@ export const playedTracksSchema = z.object({
     z.object({
       Id: z.string(),
       AlbumId: z.string().nullable().optional(),
+      UserData: z
+        .object({ PlayCount: z.number(), LastPlayedDate: z.string().nullable().optional() })
+        .optional(),
     }),
   ),
   TotalRecordCount: z.number().int().nonnegative(),
