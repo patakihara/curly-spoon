@@ -1,10 +1,10 @@
 # Builds the signed F-Droid repository and publishes it to GitHub Pages, holding two apps: Auralis, and
-# airwyrm (github.com/patakihara/airwyrm), which publishes its own signed APK as a GitHub Release there.
+# Airwyrm (github.com/patakihara/airwyrm), which publishes its own signed APK as a GitHub Release there.
 # One repository for both means Droid-ify needs only the source it already has. See docs/FDROID_REPO.md.
 #
 # `fdroid-repo.yml` calls this with a release's fresh Auralis APK. Every hour, and by hand, it runs on its
-# own and keeps the Auralis APK already published; the hourly run publishes only when airwyrm has a
-# release the repository lacks. airwyrm needs no credential for this repo that way.
+# own and keeps the Auralis APK already published; the hourly run publishes only when Airwyrm has a
+# release the repository lacks. Airwyrm needs no credential for this repo that way.
 name: F-Droid index
 
 on:
@@ -46,7 +46,7 @@ jobs:
           tag="$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name' | grep '^v' | sed 's/-/~/' | sort -V | tail -1 | sed 's/~/-/')"
           airwyrm="$(gh release view -R patakihara/airwyrm --json tagName --jq .tagName)"
           echo "Auralis: published $(served "$AURALIS"), newest tag $tag"
-          echo "airwyrm: published $(served "$AIRWYRM"), newest release $airwyrm"
+          echo "Airwyrm: published $(served "$AIRWYRM"), newest release $airwyrm"
           publish=true
           # Pages serves an old copy for some minutes after a deploy. Publishing from that copy would
           # take Auralis back a version, so this waits until the newest tag is the one served.
@@ -93,7 +93,7 @@ jobs:
           jq -r --arg app "$AURALIS" '.packages[$app][0].hash' index.json | sed "s#\$#  fdroid-repo/repo/$apk#" | sha256sum -c
 
       # Its signing certificate is pinned in metadata/, so an APK signed by another key is refused.
-      - name: Fetch airwyrm's newest release
+      - name: Fetch Airwyrm's newest release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download -R patakihara/airwyrm --pattern '*.apk' --dir fdroid-repo/repo
@@ -120,7 +120,7 @@ jobs:
           repo_name: "Auralis"
           repo_description: >
             Self-hosted F-Droid repository for Auralis, an audiobook, podcast and music
-            client, and airwyrm, the player that builds on it. See
+            client, and Airwyrm, the player that builds on it. See
             https://github.com/patakihara/curly-spoon/blob/main/docs/FDROID_REPO.md.
           repo_keyalias: "${{ secrets.FDROID_REPO_KEY_ALIAS }}"
           keystore: "keystore.p12"

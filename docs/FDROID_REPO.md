@@ -107,20 +107,20 @@ key for you: a lost or CI-generated-and-forgotten key cannot be recovered.
    (`scripts/fdroid-versioncode.mjs`; its header says why a plain count is unsafe).
 3. Builds the release-signed APK with that `versionCode` and the tag's `versionName`, signed
    with the app signing key, so an install from either channel updates the other in place.
-4. Calls `fdroid-index.yml`, which adds airwyrm's newest APK, runs `fdroid update` to build the
+4. Calls `fdroid-index.yml`, which adds Airwyrm's newest APK, runs `fdroid update` to build the
    signed index from both APKs and `metadata/`, and signs it with the repository key.
 5. Publishes the `repo/` folder to GitHub Pages.
 
-## airwyrm shares this repository
+## Airwyrm shares this repository
 
-[airwyrm](https://github.com/patakihara/airwyrm) is the player built on Auralis. Its own repo builds
+[Airwyrm](https://github.com/patakihara/airwyrm) is the player built on Auralis. Its own repo builds
 and signs its APK and attaches it to a GitHub Release. `fdroid-index.yml` looks for a new one every
 hour and publishes it next to the Auralis APK already served. **Commit the release's version to
 `CurrentVersion` in its metadata file first.** Pages names a deployment after its commit, and takes a
 second one of the same commit without serving it: the run says success and the old index stays. Then,
 to publish at once: `gh workflow run fdroid-index.yml`.
 
-`metadata/io.github.patakihara.player.yml` pins airwyrm's signing certificate, so an APK signed by
+`metadata/io.github.patakihara.player.yml` pins Airwyrm's signing certificate, so an APK signed by
 any other key is refused. Nothing is published while the newest Auralis tag is not the version
 served, or when either app is missing from the index.
 
@@ -145,7 +145,7 @@ Droid-ify must show that same fingerprint. Every `F-Droid repo` run prints it ag
   client can add the repository and list the app, then fail only at install. The workflow
   stages `site/repo/` so the served layout matches the address; change `repo_url` and the
   upload path together or not at all.
-- Droid-ify lists Auralis at the version just tagged, and airwyrm at its newest release.
+- Droid-ify lists Auralis at the version just tagged, and Airwyrm at its newest release.
 
 ## What this does not do
 
