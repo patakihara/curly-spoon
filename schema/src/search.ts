@@ -246,5 +246,7 @@ export const SearchQuery = z.object({
   kinds: z
     .preprocess((v) => (typeof v === 'string' ? [v] : v), z.array(SearchKind).min(1))
     .optional(),
+  /** `no` for a search the person did not type, as a player finding a song: no recent search is kept. */
+  remember: z.enum(['yes', 'no']).optional(),
 });
 export type SearchQuery = z.infer<typeof SearchQuery>;

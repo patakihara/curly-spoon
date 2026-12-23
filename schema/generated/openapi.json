@@ -6399,6 +6399,18 @@
             "required": false,
             "name": "kinds",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "required": false,
+            "name": "remember",
+            "in": "query"
           }
         ],
         "responses": {

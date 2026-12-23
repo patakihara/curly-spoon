@@ -3843,6 +3843,7 @@ export interface operations {
             query: {
                 q: string;
                 kinds?: components["schemas"]["SearchKind"][];
+                remember?: "yes" | "no";
             };
             header?: never;
             path?: never;
