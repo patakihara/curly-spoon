@@ -88,7 +88,7 @@ key for you: a lost or CI-generated-and-forgotten key cannot be recovered.
    | `FDROID_REPO_KEY_PASSWORD`      | the key password from step 3                                |
 
 6. **Enable GitHub Pages from Actions** at `github.com/patakihara/curly-spoon/settings/pages`:
-   Build and deployment, Source, "GitHub Actions". The workflow uses `actions/deploy-pages`,
+   Build and deployment, Source, "GitHub Actions". The workflow deploys through the Pages API,
    which needs that mode, not "Deploy from a branch".
 7. **Let tags deploy to Pages.** The `github-pages` environment allows only `main` by default,
    and a tag run then fails with "not allowed to deploy to github-pages due to environment
