@@ -15,22 +15,26 @@ import {
   writeCandidates,
 } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
+import { importedPlays, importedSong, rememberSong } from '../store/importedPlays.js';
 import { userPlays } from '../store/listening.js';
 import { listUsers, type User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import { absAccess } from '../upstream/reach.js';
-import { type Listened, seedsFrom } from './seeds.js';
+import { heaviestElsewhere, IMPORTED_SINCE_MS, type Listened, seedsFrom } from './seeds.js';
 import type { BrowseSources } from './sources.js';
 
 export const ASK_AGAIN_MS = 7 * 24 * 60 * 60_000;
 export const MOST_ASKS = 60;
 const FAILURES_IN_A_ROW = 3;
 const PAGE = 500;
+const SONG_GAP_MS = 2_000;
 const MOST_TRACKS = 10_000;
 
 export interface BrowseJobDeps {
   db: Db;
   sources: BrowseSources;
+  /** What a song is here, by its name and artist; null when nothing is it. Absent where songs do not stream. */
+  songNamed?: (title: string, artist: string) => Promise<MediaRef | null>;
   /** This person's own clients. */
   clients: (user: User) => Upstreams;
   now: () => number;
@@ -55,6 +59,29 @@ async function playedTracks(jellyfin: JellyfinClient): Promise<PlayedTrack[]> {
   }
 }
 
+/** The songs a person played most elsewhere, each looked for once, with a gap between. */
+async function playedElsewhere(deps: BrowseJobDeps, user: User): Promise<Listened['imported']> {
+  const { db, songNamed, now, sleep, log } = deps;
+  const found: { ref: MediaRef; weight: number }[] = [];
+  let asking = songNamed !== undefined;
+  const plays = importedPlays(db, user.id, now() - IMPORTED_SINCE_MS);
+  for (const { song, title, artist, weight } of heaviestElsewhere(plays, now())) {
+    let ref = importedSong(db, song, now());
+    if (ref === undefined && asking && deps.stopped?.() !== true) {
+      try {
+        ref = await songNamed!(title, artist);
+        rememberSong(db, song, ref, now());
+        await sleep(SONG_GAP_MS);
+      } catch (err) {
+        asking = false;
+        log.error({ err: reason(err) }, 'browse: songs played elsewhere not looked for');
+      }
+    }
+    if (ref) found.push({ ref, weight });
+  }
+  return found;
+}
+
 /** The person's seeds, written; a medium whose service failed keeps the ones it had. */
 async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
   const { db, log, now } = deps;
@@ -76,6 +103,7 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
         : await read(['books', 'podcasts'], [], async () => (await absAccess(abs)).heard),
     tracks: jellyfin === null ? [] : await read(['music'], [], () => playedTracks(jellyfin)),
     plays: userPlays(db, user.id),
+    imported: await playedElsewhere(deps, user),
   };
   if (deps.stopped?.() === true) return;
   const seeds = seedsFrom(db, listened, now());

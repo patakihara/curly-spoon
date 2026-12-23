@@ -21,6 +21,7 @@ import { bookRows } from '../requests/books/catalogue.js';
 import { type FoundShow, showRows } from '../search/podcasts.js';
 import { type BrowseMedium, candidatesOf, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
+import { heardBefore } from '../store/importedPlays.js';
 import { userPlays } from '../store/listening.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { searchFold } from '../text/fold.js';
@@ -144,11 +145,14 @@ export function composeBrowse(db: Db, userId: string, now: number): BrowseShelf[
   const played = new Set(
     userPlays(db, userId).flatMap(({ ref }) => (ref.source === 'ytmusic' ? [ref.id] : [])),
   );
+  const heard = heardBefore(db, userId);
   const songs = deck(
     'music',
     (id) => {
       const song = played.has(id) ? undefined : streamedTrack(db, id);
-      return song === undefined ? null : { ...song, type: 'ATV' as const };
+      if (song === undefined || heard({ id, title: song.title, artist: song.artists[0] ?? '' }))
+        return null;
+      return { ...song, type: 'ATV' as const };
     },
     (items) =>
       songRows(db, userId, items).map((row) => ({

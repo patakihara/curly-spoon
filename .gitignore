@@ -37,6 +37,10 @@ android/.kotlin/
 __pycache__/
 *.pyc
 
+# Listening histories Spotify and YouTube export.
+Streaming_History_*
+watch-history.*
+
 # Sofia's own Spotify screenshots: personal listening data, and this repo is public.
 design/sonora/assets/reference/spotify/
 

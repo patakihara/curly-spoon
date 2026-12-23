@@ -17,7 +17,7 @@ import {
   undeclaredGlobalArgs,
 } from './image.mjs';
 
-test('the image copies exactly the files server/src/main.ts runs, and their package manifests', () => {
+test('the image copies exactly the files the server and its history import run, and their package manifests', () => {
   assert.deepEqual(imageFiles(REPO_ROOT), runtimeFiles(REPO_ROOT));
 });
 

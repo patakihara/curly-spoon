@@ -1233,6 +1233,45 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 42,
+    name: 'imported_plays',
+    // Songs played elsewhere, from a history export, each with the import it came by. `song` is its name
+    // and artist folded, as one song has another id at every service.
+    // `imported_songs` is what such a song is here, its source and id null when nothing was found.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE play_imports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube')),
+          label TEXT NOT NULL,
+          at INTEGER NOT NULL
+        );
+        CREATE TABLE imported_plays (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube')),
+          at INTEGER NOT NULL,
+          track_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          artist TEXT NOT NULL,
+          song TEXT NOT NULL,
+          played_ms INTEGER,
+          skipped INTEGER NOT NULL CHECK (skipped IN (0, 1)),
+          import_id INTEGER NOT NULL REFERENCES play_imports(id) ON DELETE CASCADE,
+          PRIMARY KEY (user_id, source, at, track_id)
+        ) WITHOUT ROWID;
+        CREATE INDEX imported_plays_by_song ON imported_plays (user_id, song);
+        CREATE INDEX imported_plays_by_track ON imported_plays (user_id, source, track_id);
+        CREATE INDEX imported_plays_by_import ON imported_plays (import_id);
+        CREATE TABLE imported_songs (
+          song TEXT PRIMARY KEY,
+          source TEXT CHECK (source IN ('jellyfin', 'ytmusic')),
+          id TEXT,
+          asked_at INTEGER NOT NULL
+        );
+      `),
+  },
 ];
 
 /**

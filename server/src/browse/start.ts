@@ -49,7 +49,17 @@ export function startBrowseJob(
     {
       name: 'browse',
       everyMs: everyMinutes * 60_000,
-      run: () => runBrowse({ db, sources, clients, now, sleep, log, stopped: () => stopped }),
+      run: () =>
+        runBrowse({
+          db,
+          sources,
+          ...(music?.radio.available() === true ? { songNamed: music.radio.songNamed } : {}),
+          clients,
+          now,
+          sleep,
+          log,
+          stopped: () => stopped,
+        }),
     },
     log,
   );

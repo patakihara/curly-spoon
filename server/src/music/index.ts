@@ -406,12 +406,14 @@ export class Music {
     this.aheadChunks.delete(deviceId);
   }
 
-  /** What autoplay asks of YouTube Music; never throws for streaming being down. */
+  /** What autoplay and Browse ask of YouTube Music. Only `songNamed` throws when it does not answer. */
   readonly radio = {
     available: (): boolean => this.catalogue !== null && this.state.available,
     radio: (id: string): Promise<MediaRef[]> => this.catalogue?.radio(id) ?? Promise.resolve([]),
     seedFor: (jellyfinId: string): Promise<string | null> =>
       this.catalogue?.seedFor(jellyfinId) ?? Promise.resolve(null),
+    songNamed: (title: string, artist: string): Promise<MediaRef | null> =>
+      this.catalogue?.songNamed(title, artist) ?? Promise.resolve(null),
   };
 
   /** What a job tick does. While streaming is unavailable each one checks again, due or not. */

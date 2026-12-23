@@ -40,6 +40,7 @@ export const REF_COLUMNS: readonly RefColumns[] = [
   { table: 'show_unfollows', source: 'source', id: 'item_id', keyed: true },
   { table: 'requests', source: 'result_source', id: 'result_id' },
   { table: 'streamed_seeds', source: null, id: 'jellyfin_id', keyed: true },
+  { table: 'imported_songs', source: 'source', id: 'id' },
 ];
 
 /** Columns holding references inside JSON: a `{source, id}` anywhere in the value. */
@@ -59,6 +60,8 @@ export const NOT_REFS: Readonly<Record<string, string>> = {
   'users.role_source': 'where a person’s role came from, not an item',
   'browse_candidates.source': 'the service that named a candidate, not an item’s source',
   'list_imports.source': 'the service a list was imported from, not an item',
+  'play_imports.source': 'the service a history was exported from, not an item',
+  'imported_plays.source': 'the service a song was played on, its id being that service’s own',
 };
 
 /** One item becoming another. */

@@ -35,6 +35,8 @@ import { applyTree, emptyCounts } from './libraryIndex/store.js';
 import { SongCatalogue } from './music/catalogue.js';
 import { candidatesOf, foundAsin, replaceSeeds, seedsOf, writeCandidates } from './store/browse.js';
 import { type Db, openDatabase } from './store/connection.js';
+import { importPlays } from './store/importedPlays.js';
+import { rememberTracks } from './store/streamedTracks.js';
 
 const adapters = join(dirname(fileURLToPath(import.meta.url)), 'adapters');
 const recording = (upstream: string, call: string) =>
@@ -228,7 +230,7 @@ describe('[M4.browse] the job', () => {
 });
 
 describe('[M4.browse] the seeds', () => {
-  const nothing = { heard: [], tracks: [], plays: [] };
+  const nothing = { heard: [], tracks: [], plays: [], imported: [] };
 
   it('[M4.browse] the latest listened to comes first, an episode as its show', () => {
     const heard = [
@@ -280,7 +282,74 @@ describe('[M4.browse] the seeds', () => {
   });
 });
 
+describe('[M4.reco] what was played elsewhere', () => {
+  const play = (title: string, artist: string, daysAgo: number, more = {}) => ({
+    trackId: title,
+    title,
+    artist,
+    at: NOW - daysAgo * DAY,
+    playedMs: 200_000,
+    skipped: false,
+    ...more,
+  });
+
+  it('[M4.reco/a] its latest songs are seeds, a skip counting half and years ago nearly nothing', async () => {
+    const db = household();
+    const { users } = await listsServer(db);
+    const user = Object.values(users)[0]!;
+    const long = Array.from({ length: 40 }, (_, n) => play('Old Love', 'Then', 900 + n));
+    importPlays(db, { userId: user, source: 'spotify', label: 'x', at: NOW }, [
+      ...long,
+      play('Now', 'Today', 1),
+      play('Now', 'Today', 2),
+      play('Skipped', 'Half', 1, { skipped: true }),
+      play('Whole', 'Full', 1),
+      play('Touched', 'Barely', 1, { playedMs: 4_000 }),
+      play('Nowhere', 'Unfound', 1),
+    ]);
+    const names: string[] = [];
+    const songNamed = async (title: string, artist: string): Promise<MediaRef | null> => {
+      names.push(title);
+      if (title === 'Nowhere') return null;
+      const id = title.padEnd(11, '0');
+      const song = { id, title, artists: [artist], album: null, duration: 200, artUrl: null };
+      rememberTracks(db, [song], NOW);
+      return { source: 'ytmusic', id };
+    };
+    const run = () =>
+      runBrowse({
+        db,
+        sources: {},
+        songNamed,
+        clients: () => ({ abs: null, jellyfin: null }),
+        now: () => NOW,
+        sleep: async () => undefined,
+        log,
+      });
+    await run();
+    expect(seedsOf(db, user, 'music').map(({ title }) => title)).toEqual([
+      'Now',
+      'Whole',
+      'Skipped',
+    ]);
+    expect(names.sort()).toEqual(['Now', 'Nowhere', 'Skipped', 'Whole']);
+    await run();
+    expect(names).toHaveLength(4);
+  });
+});
+
 describe('[M4.browse] the shelves', () => {
+  it('[M4.reco/a] a song played elsewhere is not recommended, whatever id it had there', async () => {
+    const { db, kara, shelves } = await browsing();
+    const songs = async () => (await shelves()).flatMap((shelf) => shelf.songs);
+    const [first] = await songs();
+    const { title, artists } = first!;
+    const known = { trackId: 'elsewhere', title: title.toUpperCase(), artist: artists[0]! };
+    const from = { userId: kara, source: 'spotify', label: 'x', at: NOW } as const;
+    importPlays(db, from, [{ ...known, at: NOW, playedMs: 200_000, skipped: false }]);
+    expect((await songs()).map(({ ref }) => ref.id)).not.toContain(first!.ref.id);
+  });
+
   it('[M4.browse/c] songs play at once; books and shows are to request', async () => {
     const all = await (await browsing()).shelves();
     const songs = all.flatMap((s) => s.songs);

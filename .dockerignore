@@ -22,7 +22,7 @@ node_modules
 .DS_Store
 *.log
 
-# The image runs server/src/main.ts and what it imports, nothing else: no tests, no recordings,
+# The image runs server/src/main.ts, server/src/history/main.ts and what they import, nothing else: no tests, no recordings,
 # fixtures or the recorder, and never the recorded-upstreams harness.
 # scripts/guards/image.test.mjs holds the context to exactly that, and CI's container job checks the built image.
 server/e2e
