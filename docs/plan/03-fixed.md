@@ -19,7 +19,7 @@ Fixed inputs, not re-opened.
 - Five destinations: Browse, Music, Books, Podcasts, Search, one button each (as Sonora draws it), not a single Library button with a sub-menu.
 - Web includes desktop, in one Docker container on one port, a PWA rather than Electron; native Compose + Media3 on Android.
 - Web and Android have parity, reached by M5; until then the web app is ahead.
-- **Android installs through your own F-Droid repository**, added in Droid-ify (`https://patakihara.github.io/curly-spoon/repo`, with airwyrm), or through Obtainium from GitHub Releases. The rebuild keeps the app id (`net.develivarr.auralis`), signing key and repository address, so the installed app updates in place.
+- **Android installs through your own F-Droid repository**, added in Droid-ify (`https://patakihara.github.io/curly-spoon/repo`, live, serving 0.2.0), or through Obtainium from GitHub Releases. The rebuild keeps the app id (`net.develivarr.auralis`), signing key and repository address, so the installed app updates in place.
 - Downloads are Android-only; web leaves the button out rather than faking it. Android Auto is a design constraint, not a toggle.
 - Android gets a Settings screen. Ebooks with read-along sync are wanted but lower priority. The launcher icon stays as it is for now.
 :::
