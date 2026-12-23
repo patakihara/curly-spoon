@@ -1,0 +1,22 @@
+# airwyrm's entry in the F-Droid repository `.github/workflows/fdroid-index.yml` publishes. Binary, like
+# Auralis's: the APK is airwyrm's own signed release, and this file gives its description and links.
+Categories:
+  - Multimedia
+License: GPL-3.0-only
+AuthorName: patakihara
+WebSite: https://github.com/patakihara/airwyrm
+SourceCode: https://github.com/patakihara/airwyrm
+IssueTracker: https://github.com/patakihara/airwyrm/issues
+Changelog: https://github.com/patakihara/airwyrm/releases
+
+AutoName: airwyrm
+Summary: One player for music, podcasts and audiobooks
+Description: |
+  airwyrm is a fork of Audion, a music player. It is being built into the Android player for Auralis:
+  music, podcasts and audiobooks in one app. For now it plays the music files on your device.
+
+RepoType: git
+Repo: https://github.com/patakihara/airwyrm.git
+
+# airwyrm's app signing certificate (SHA-256). An APK signed by any other key is refused.
+AllowedAPKSigningKeys: 936d9b1733af295da3331b7687bd24f23f3559268ae101a73f2f8bd9cacf10ce

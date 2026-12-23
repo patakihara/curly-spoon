@@ -107,11 +107,20 @@ key for you: a lost or CI-generated-and-forgotten key cannot be recovered.
    (`scripts/fdroid-versioncode.mjs`; its header says why a plain count is unsafe).
 3. Builds the release-signed APK with that `versionCode` and the tag's `versionName`, signed
    with the app signing key, so an install from either channel updates the other in place.
-4. Writes the release's changelog to `metadata/en-US/changelogs/<versionCode>.txt`, cut to the
-   500-character limit F-Droid changelogs use.
-5. Runs `fdroid update` to build the signed index from the APK and
-   `metadata/net.develivarr.auralis.yml`, signing it with the repository key.
-6. Publishes the `repo/` folder to GitHub Pages.
+4. Calls `fdroid-index.yml`, which adds airwyrm's newest APK, runs `fdroid update` to build the
+   signed index from both APKs and `metadata/`, and signs it with the repository key.
+5. Publishes the `repo/` folder to GitHub Pages.
+
+## airwyrm shares this repository
+
+[airwyrm](https://github.com/patakihara/airwyrm) is the player built on Auralis. Its own repo builds
+and signs its APK and attaches it to a GitHub Release. `fdroid-index.yml` looks for a new one every
+hour and publishes it next to the Auralis APK already served, so an airwyrm release needs nothing
+done here. To publish one at once: `gh workflow run fdroid-index.yml`.
+
+`metadata/io.github.patakihara.player.yml` pins airwyrm's signing certificate, so an APK signed by
+any other key is refused. Nothing is published while the newest Auralis tag is not the version
+served, or when either app is missing from the index.
 
 ## Adding it to Droid-ify
 
@@ -134,7 +143,7 @@ Droid-ify must show that same fingerprint. Every `F-Droid repo` run prints it ag
   client can add the repository and list the app, then fail only at install. The workflow
   stages `site/repo/` so the served layout matches the address; change `repo_url` and the
   upload path together or not at all.
-- Droid-ify lists Auralis at the version just tagged.
+- Droid-ify lists Auralis at the version just tagged, and airwyrm at its newest release.
 
 ## What this does not do
 
