@@ -196,6 +196,39 @@ export const ItemTrack = z
   .openapi('ItemTrack');
 export type ItemTrack = z.infer<typeof ItemTrack>;
 
+/**
+ * A track as a player keeps it in its own library: an album's track with its disc, and each artist
+ * by name.
+ */
+export const LibraryTrack = z
+  .object({
+    ref: MediaRef,
+    title: z.string(),
+    artists: z.array(z.string()),
+    number: z.number().int().positive().nullable(),
+    disc: z.number().int().positive().nullable(),
+    duration: z.number().nonnegative().nullable(),
+  })
+  .openapi('LibraryTrack');
+export type LibraryTrack = z.infer<typeof LibraryTrack>;
+
+/** An album of the person's library with every track it holds, in disc and track order. */
+export const LibraryAlbum = z
+  .object({
+    ref: MediaRef,
+    title: z.string(),
+    artists: z.array(z.string()),
+    year: z.number().int().nullable(),
+    art: ArtUrl.nullable(),
+    tracks: z.array(LibraryTrack),
+  })
+  .openapi('LibraryAlbum');
+export type LibraryAlbum = z.infer<typeof LibraryAlbum>;
+
+/** The whole of a person's music, for a player that keeps its own copy: every album by title. */
+export const LibraryMusic = z.object({ albums: z.array(LibraryAlbum) }).openapi('LibraryMusic');
+export type LibraryMusic = z.infer<typeof LibraryMusic>;
+
 /** What an item page shows: a book, a show, one episode of a show, or an album. */
 export const ItemKind = z.enum(['book', 'show', 'episode', 'album']).openapi('ItemKind');
 export type ItemKind = z.infer<typeof ItemKind>;

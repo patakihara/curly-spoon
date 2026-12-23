@@ -44,6 +44,7 @@ import {
   ItemParams,
   ItemQuery,
   LibraryList,
+  LibraryMusic,
   LibraryParams,
   LibraryQuery,
 } from './library.js';
@@ -552,6 +553,17 @@ export const listLibrary = {
   query: LibraryQuery,
 } as const satisfies Route;
 
+export const listMusicTracks = {
+  method: 'GET',
+  path: '/api/library/music/tracks',
+  operationId: 'listMusicTracks',
+  summary: "The signed-in person's albums with every track of each, in one answer",
+  responseDescription:
+    'The albums `GET /api/library/music` lists, by title, each with its tracks as the index holds them: for a player that keeps its own copy of the library. An album with no indexed track has none.',
+  response: LibraryMusic,
+  access: 'member',
+} as const satisfies Route;
+
 export const getFeed = {
   method: 'GET',
   path: '/api/feed',
@@ -865,6 +877,7 @@ export const routes: readonly Route[] = [
   getSettings,
   putSettings,
   listLibrary,
+  listMusicTracks,
   getFeed,
   getItem,
   followShow,

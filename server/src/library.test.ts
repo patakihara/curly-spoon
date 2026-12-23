@@ -14,7 +14,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ItemDetail,
+  type ItemTrack,
   LibraryList,
+  type LibraryMusic,
   ListDetail,
   ListSummaryList,
   type MediaRef,
@@ -563,6 +565,38 @@ describe('[M1.shell/a] the signed-in person’s library, from the index on the r
         }))
         .sort(byTitle),
     );
+  });
+});
+
+describe('[M1.shell] a person’s music with its tracks, for a player that keeps its own copy', () => {
+  it('[M1.shell] gives the albums the music list shows, each with the tracks its page shows', async () => {
+    await index(db);
+    const s = await server();
+    s.claim(everyAlbum);
+
+    const answer = await s.get('/api/library/music/tracks');
+
+    const { albums: whole } = answer.json() as LibraryMusic;
+    expect(whole.map((album) => album.ref)).toEqual((await s.items('music')).map(({ ref }) => ref));
+    expect(whole.some((album) => album.tracks.length > 0)).toBe(true);
+    for (const album of whole) {
+      const page = (await s.item(`jellyfin:${album.ref.id}`)).body as { tracks: ItemTrack[] };
+      expect(
+        album.tracks.map(({ ref, title, artists, number, duration }) => ({
+          ref,
+          number,
+          title,
+          sub: artists.length > 0 ? artists.join(', ') : null,
+          duration,
+        })),
+      ).toEqual(page.tracks);
+    }
+  });
+
+  it('[M1.shell] gives no one the albums that are not theirs', async () => {
+    await index(db);
+    const s = await server();
+    expect((await s.get('/api/library/music/tracks', 'otto')).json()).toEqual({ albums: [] });
   });
 });
 
