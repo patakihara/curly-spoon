@@ -553,6 +553,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/music/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person's albums with every track of each, in one answer */
+        get: operations["listMusicTracks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed": {
         parameters: {
             query?: never;
@@ -1297,6 +1314,25 @@ export interface components {
         };
         /** @enum {string} */
         LibraryMedium: "books" | "podcasts" | "music";
+        LibraryTrack: {
+            ref: components["schemas"]["MediaRef"];
+            title: string;
+            artists: string[];
+            number: number | null;
+            disc: number | null;
+            duration: number | null;
+        };
+        LibraryAlbum: {
+            ref: components["schemas"]["MediaRef"];
+            title: string;
+            artists: string[];
+            year: number | null;
+            art: string | null;
+            tracks: components["schemas"]["LibraryTrack"][];
+        };
+        LibraryMusic: {
+            albums: components["schemas"]["LibraryAlbum"][];
+        };
         /** @enum {string} */
         FeedShelfId: "up-next" | "second-recent";
         /** @enum {string} */
@@ -3434,6 +3470,44 @@ export interface operations {
             };
         };
     };
+    listMusicTracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The albums `GET /api/library/music` lists, by title, each with its tracks as the index holds them: for a player that keeps its own copy of the library. An album with no indexed track has none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryMusic"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getFeed: {
         parameters: {
             query?: never;
@@ -3769,6 +3843,7 @@ export interface operations {
             query: {
                 q: string;
                 kinds?: components["schemas"]["SearchKind"][];
+                remember?: "yes" | "no";
             };
             header?: never;
             path?: never;

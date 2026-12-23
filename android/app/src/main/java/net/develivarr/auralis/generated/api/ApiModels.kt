@@ -343,6 +343,16 @@ enum class JobVersionState {
 }
 
 @Serializable
+data class LibraryAlbum(
+    val ref: MediaRef,
+    val title: String,
+    val artists: List<String>,
+    val year: Long?,
+    val art: String?,
+    val tracks: List<LibraryTrack>,
+)
+
+@Serializable
 data class LibraryEntry(
     val ref: MediaRef,
     val kind: LibraryEntryKind,
@@ -382,6 +392,11 @@ enum class LibraryMedium {
 }
 
 @Serializable
+data class LibraryMusic(
+    val albums: List<LibraryAlbum>,
+)
+
+@Serializable
 enum class LibrarySort {
     @SerialName("title")
     TITLE,
@@ -390,6 +405,16 @@ enum class LibrarySort {
     @SerialName("random")
     RANDOM,
 }
+
+@Serializable
+data class LibraryTrack(
+    val ref: MediaRef,
+    val title: String,
+    val artists: List<String>,
+    val number: Long?,
+    val disc: Long?,
+    val duration: Double?,
+)
 
 @Serializable
 enum class LinkState {

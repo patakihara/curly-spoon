@@ -8,6 +8,9 @@
  * by a seed (`../library/sort.ts`); Random asked without a seed draws one and answers it, so the
  * same order can be asked for again.
  *
+ * `GET /api/library/music/tracks` answers the music list whole, each album with its tracks, for a
+ * player that keeps its own copy.
+ *
  * What the upstreams say is read with the person's own token, at most once a minute, and saved as
  * played claims. So a failed read costs only what it would have added: the list still answers, from
  * the claims, which hold all that earlier reads found; a book's progress is left out until a read
@@ -20,6 +23,7 @@ import {
   type LibraryMedium,
   LIBRARY_SEED_MAX,
   listLibrary,
+  listMusicTracks,
   type MediaRef,
   mediaRefKey,
   type RequestedEntry,
@@ -31,7 +35,7 @@ import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { sortEntries } from '../library/sort.js';
 import type { Creator } from '../libraryIndex/rows.js';
 import { personalRows } from '../library/personal.js';
-import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { albumTracks, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { serve } from '../route.js';
 import { artUrl } from './art.js';
 import { addPlayedClaims } from '../store/claims.js';
@@ -183,5 +187,37 @@ export function libraryRoutes(
     const seed =
       query.sort === 'random' ? (query.seed ?? randomInt(0, LIBRARY_SEED_MAX + 1)) : null;
     return { items: sortEntries(items, query.sort, seed), requested, sort: query.sort, seed };
+  });
+
+  serve(app, listMusicTracks, async (request) => {
+    const user = signedIn(request);
+    const { showEveryonesLibrary: everyone } = readSettings(db, user.id);
+    const jellyfin = upstreams === null ? null : upstreamFor({ db, ...upstreams }, user).jellyfin;
+    if (!everyone && jellyfin !== null) await readJellyfin(user.id, jellyfin);
+    const named = (row: StoredRow, role: Creator['role']) =>
+      row.creators.filter((c) => c.role === role).map((c) => c.name);
+    const counted = (n: number | null) => (n !== null && n > 0 ? n : null);
+    const rows = new Map(personalRows(db, user.id, 'album').map((row) => [row.id, row]));
+    const entries = [...rows.values()].map((row) => entry(row, 'album', null));
+    return {
+      albums: sortEntries(entries, 'title', null).map(({ ref, title, art }) => {
+        const row = rows.get(ref.id)!;
+        return {
+          ref,
+          title,
+          artists: named(row, 'album-artist'),
+          year: row.year,
+          art,
+          tracks: albumTracks(db, row.id).map((track) => ({
+            ref: { source: 'jellyfin' as const, id: track.id },
+            title: track.title,
+            artists: named(track, 'artist'),
+            number: counted(track.position),
+            disc: counted(track.disc),
+            duration: track.duration,
+          })),
+        };
+      }),
+    };
   });
 }

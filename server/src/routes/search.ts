@@ -2,7 +2,7 @@
  * Search and suggestions over the household's whole library index, read with no upstream call:
  * every result plays, through the person's own account or Auralis's, and says whether it is in
  * their own library. A search is kept among the
- * person's recent searches once its results are ready, unless they asked by HEAD; a suggestion
+ * person's recent searches once its results are ready, unless they asked by HEAD or with `remember=no`; a suggestion
  * keeps nothing. A search is kept even when its client has left: one that leaves right after
  * asking has its answer written before Node reads the close, and a written answer looks delivered
  * whether or not anyone reads it, so the server cannot tell it from one that read its results.
@@ -223,7 +223,7 @@ export function searchRoutes(
       songs(request, query.q, query.kinds, user, gone),
     ]);
     // A recent search is a convenience: failing to keep one never costs the results.
-    if (request.method === 'GET') {
+    if (request.method === 'GET' && query.remember !== 'no') {
       try {
         recordSearch(db, user.id, query.q, now());
       } catch (err) {

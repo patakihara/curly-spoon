@@ -155,6 +155,7 @@ describe('the search routes', () => {
     expect(parameters.map((p) => [p.name, p.in, p.required ?? false])).toEqual([
       ['q', 'query', true],
       ['kinds', 'query', false],
+      ['remember', 'query', false],
     ]);
     const kinds = parameters.find((p) => p.name === 'kinds')!;
     expect(kinds.schema).toMatchObject({

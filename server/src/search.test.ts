@@ -483,6 +483,19 @@ describe('the search routes', () => {
     expect(await s.suggest('')).toEqual([]);
   });
 
+  it('keep no recent search for a search asked not to be remembered', async () => {
+    const s = await server();
+
+    const head = await s.app.inject({
+      method: 'GET',
+      url: `/api/search?${q('rumours')}&remember=no`,
+      headers: { authorization: `Bearer ${s.bearer['kara'] ?? ''}` },
+    });
+
+    expect(head.statusCode).toBe(200);
+    expect(await s.suggest('')).toEqual([]);
+  });
+
   it('keep the search of a client that left right after asking: nothing on the server tells it from one that read its results', async () => {
     const s = await server();
     let closed!: () => void;
