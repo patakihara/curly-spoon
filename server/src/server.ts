@@ -20,6 +20,7 @@ import { JellyfinProvisioner } from './adapters/jellyfin/quickConnect.js';
 import { type BuildAppOptions, buildApp } from './app.js';
 import { OidcClient } from './auth/oidc.js';
 import { createProxyTrust } from './auth/proxy.js';
+import { startBrowseJob } from './browse/start.js';
 import type { AppConfig } from './config.js';
 import { loadSecretKey } from './crypto/secretBox.js';
 import { startIndexJob } from './libraryIndex/start.js';
@@ -49,7 +50,7 @@ import { Linker, type Provisioner, upstreamFor } from './upstream/links.js';
 export interface Server {
   /** Built and ready, not yet listening. */
   app: FastifyInstance;
-  /** Closes the app, stops the session sweep and both jobs, and closes the database. */
+  /** Closes the app, stops the session sweep and every job, and closes the database. */
   close(): Promise<void>;
 }
 
@@ -282,6 +283,16 @@ export async function assembleServer(
   }
 
   const stopIndexJob = startIndexJob(config, { db, fetch, log: app.log });
+  const stopBrowseJob = startBrowseJob(config, {
+    db,
+    clients: (user) =>
+      upstreamFor({ db, key: secretKey, config: upstreamConfig, fetch, linker }, user),
+    fetch,
+    music: streamed?.music ?? null,
+    audible: 'steps' in books ? books.audible : null,
+    itunes: 'steps' in podcasts ? podcasts.itunes : null,
+    log: app.log,
+  });
   const stopLyricsJob = startLyricsJob(config, { db, fetch, lyrics, log: app.log });
 
   return {
@@ -290,6 +301,7 @@ export async function assembleServer(
       await app.close();
       stopSessionSweep();
       stopIndexJob();
+      stopBrowseJob();
       stopLyricsJob();
       await streamed?.stop();
       db.close();

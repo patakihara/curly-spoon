@@ -20,6 +20,7 @@ import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { bookmarkRoutes } from './routes/bookmarks.js';
 import { deviceRoutes } from './routes/devices.js';
+import { browseRoutes } from './routes/browse.js';
 import { feedRoutes } from './routes/feed.js';
 import { itemRoutes } from './routes/items.js';
 import { subscriptionRoutes } from './routes/subscriptions.js';
@@ -321,6 +322,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     now: options.now ?? Date.now,
     imports,
   });
+  browseRoutes(app, { db, now: options.now ?? Date.now });
   feedRoutes(app, { db, upstreams, now: options.now ?? Date.now });
   const lyrics =
     options.lyrics ??

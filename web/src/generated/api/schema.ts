@@ -587,6 +587,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the signed-in person might like that the library lacks */
+        get: operations["getFeedShelves"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/{ref}": {
         parameters: {
             query?: never;
@@ -934,6 +951,12 @@ export interface components {
             from: components["schemas"]["PlayingFrom"];
             items: components["schemas"]["QueueItem"][];
         };
+        BrowseReason: {
+            title: string;
+            heard: boolean;
+        };
+        /** @enum {string} */
+        RequestStatus: "requested" | "searching" | "needsChoice" | "queued" | "downloading" | "importing" | "inLibrary" | "failed";
         /** @enum {string} */
         RequestMedium: "book" | "album" | "song" | "podcast";
         RequestIds: {
@@ -959,8 +982,6 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             title: string;
         };
-        /** @enum {string} */
-        RequestStatus: "requested" | "searching" | "needsChoice" | "queued" | "downloading" | "importing" | "inLibrary" | "failed";
         /** @enum {string} */
         AlbumType: "album" | "ep" | "single" | "broadcast" | "other";
         /** @enum {string} */
@@ -1352,6 +1373,51 @@ export interface components {
         };
         Feed: {
             shelves: components["schemas"]["FeedShelf"][];
+        };
+        /** @enum {string} */
+        BrowseShelfId: "quick-picks" | "because" | "books" | "podcasts" | "lucky";
+        BrowseSong: {
+            ref: components["schemas"]["MediaRef"];
+            title: string;
+            artists: string[];
+            album: string | null;
+            duration: number;
+            art: string | null;
+            availability: components["schemas"]["Availability"];
+            because: components["schemas"]["BrowseReason"];
+        };
+        BrowseBook: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            author: string | null;
+            narrator: string | null;
+            year: number | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            because: components["schemas"]["BrowseReason"];
+        };
+        BrowseShow: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            host: string | null;
+            episodes: number | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            item: components["schemas"]["MediaRef"] | null;
+            following: boolean;
+            because: components["schemas"]["BrowseReason"];
+        };
+        BrowseShelf: {
+            id: components["schemas"]["BrowseShelfId"];
+            because: components["schemas"]["BrowseReason"] | null;
+            songs: components["schemas"]["BrowseSong"][];
+            books: components["schemas"]["BrowseBook"][];
+            shows: components["schemas"]["BrowseShow"][];
+        };
+        Browse: {
+            shelves: components["schemas"]["BrowseShelf"][];
         };
         /** @enum {string} */
         ItemKind: "book" | "show" | "episode" | "album";
@@ -3524,6 +3590,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFeedShelves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shelves of songs, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Browse"];
                 };
             };
             /** @description No session. */

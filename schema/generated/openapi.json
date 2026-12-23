@@ -263,6 +263,34 @@
           "items"
         ]
       },
+      "BrowseReason": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "heard": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "heard"
+        ]
+      },
+      "RequestStatus": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "searching",
+          "needsChoice",
+          "queued",
+          "downloading",
+          "importing",
+          "inLibrary",
+          "failed"
+        ]
+      },
       "RequestMedium": {
         "type": "string",
         "enum": [
@@ -360,19 +388,6 @@
         "required": [
           "ref",
           "title"
-        ]
-      },
-      "RequestStatus": {
-        "type": "string",
-        "enum": [
-          "requested",
-          "searching",
-          "needsChoice",
-          "queued",
-          "downloading",
-          "importing",
-          "inLibrary",
-          "failed"
         ]
       },
       "AlbumType": {
@@ -2187,6 +2202,268 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FeedShelf"
+            }
+          }
+        },
+        "required": [
+          "shelves"
+        ]
+      },
+      "BrowseShelfId": {
+        "type": "string",
+        "enum": [
+          "quick-picks",
+          "because",
+          "books",
+          "podcasts",
+          "lucky"
+        ]
+      },
+      "BrowseSong": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artists",
+          "album",
+          "duration",
+          "art",
+          "availability",
+          "because"
+        ]
+      },
+      "BrowseBook": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "narrator": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "author",
+          "narrator",
+          "year",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "because"
+        ]
+      },
+      "BrowseShow": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "host": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "episodes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "following": {
+            "type": "boolean"
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "host",
+          "episodes",
+          "art",
+          "status",
+          "item",
+          "following",
+          "because"
+        ]
+      },
+      "BrowseShelf": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/BrowseShelfId"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrowseReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseSong"
+            },
+            "maxItems": 20
+          },
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseBook"
+            },
+            "maxItems": 20
+          },
+          "shows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseShow"
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "id",
+          "because",
+          "songs",
+          "books",
+          "shows"
+        ]
+      },
+      "Browse": {
+        "type": "object",
+        "properties": {
+          "shelves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseShelf"
             }
           }
         },
@@ -5943,6 +6220,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Feed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/shelves": {
+      "get": {
+        "summary": "What the signed-in person might like that the library lacks",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFeedShelves",
+        "responses": {
+          "200": {
+            "description": "Shelves of songs, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Browse"
                 }
               }
             }

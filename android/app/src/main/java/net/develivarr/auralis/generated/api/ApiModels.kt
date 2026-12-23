@@ -107,6 +107,79 @@ data class BookmarkList(
 )
 
 @Serializable
+data class Browse(
+    val shelves: List<BrowseShelf>,
+)
+
+@Serializable
+data class BrowseBook(
+    val ref: RequestRef,
+    val title: String,
+    val author: String?,
+    val narrator: String?,
+    val year: Long?,
+    val art: String?,
+    val status: RequestStatus?,
+    val progress: Double?,
+    val item: MediaRef?,
+    val because: BrowseReason,
+)
+
+@Serializable
+data class BrowseReason(
+    val title: String,
+    val heard: Boolean,
+)
+
+@Serializable
+data class BrowseShelf(
+    val id: BrowseShelfId,
+    val because: BrowseReason?,
+    val songs: List<BrowseSong>,
+    val books: List<BrowseBook>,
+    val shows: List<BrowseShow>,
+)
+
+@Serializable
+enum class BrowseShelfId {
+    @SerialName("quick-picks")
+    QUICK_PICKS,
+    @SerialName("because")
+    BECAUSE,
+    @SerialName("books")
+    BOOKS,
+    @SerialName("podcasts")
+    PODCASTS,
+    @SerialName("lucky")
+    LUCKY,
+}
+
+@Serializable
+data class BrowseShow(
+    val ref: RequestRef,
+    val title: String,
+    val host: String?,
+    val episodes: Long?,
+    val art: String?,
+    val status: RequestStatus?,
+    val item: MediaRef?,
+    val following: Boolean,
+    val because: BrowseReason,
+)
+
+@Serializable
+data class BrowseSong(
+    val ref: MediaRef,
+    val title: String,
+    val artists: List<String>,
+    val album: String?,
+    val duration: Double,
+    val art: String?,
+    val availability: Availability,
+    val because: BrowseReason,
+)
+
+@Serializable
 enum class ClientKind {
     @SerialName("web")
     WEB,

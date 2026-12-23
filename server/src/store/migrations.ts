@@ -1157,6 +1157,46 @@ export const migrations: readonly Migration[] = [
     // A podcast request may fail feedUnreachable: its feed address cannot be read, for good.
     up: (db) => addRequestReason(db, 'noPodcastLibrary', 'feedUnreachable'),
   },
+  {
+    id: 40,
+    name: 'browse_pool',
+    // What each person's listening starts from, what listeners of it also like, and when each was
+    // asked. The pool is the household's: two people who heard one book share its answer. An Audible
+    // id found for a book that carries none is kept too, null when nothing matched.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE browse_seeds (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          medium TEXT NOT NULL CHECK (medium IN ('music', 'books', 'podcasts')),
+          seed TEXT NOT NULL,
+          title TEXT NOT NULL,
+          heard INTEGER NOT NULL CHECK (heard IN (0, 1)),
+          ord INTEGER NOT NULL,
+          PRIMARY KEY (user_id, medium, seed)
+        );
+        CREATE TABLE browse_asked (
+          medium TEXT NOT NULL,
+          seed TEXT NOT NULL,
+          asked_at INTEGER NOT NULL,
+          PRIMARY KEY (medium, seed)
+        );
+        CREATE TABLE browse_candidates (
+          medium TEXT NOT NULL,
+          seed TEXT NOT NULL,
+          ord INTEGER NOT NULL,
+          source TEXT NOT NULL,
+          id TEXT NOT NULL,
+          item TEXT NOT NULL,
+          PRIMARY KEY (medium, seed, ord)
+        );
+        CREATE INDEX browse_candidates_by_id ON browse_candidates (medium, id);
+        CREATE TABLE browse_asins (
+          book_id TEXT PRIMARY KEY,
+          asin TEXT,
+          asked_at INTEGER NOT NULL
+        );
+      `),
+  },
 ];
 
 /**

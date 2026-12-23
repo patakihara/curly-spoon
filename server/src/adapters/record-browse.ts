@@ -1,6 +1,7 @@
 /**
  * Record mode's `browse` part, for M4.providers: the lists of things people also liked that Browse
- * starts from, all public and keyless, 3 s apart. Audible's list for a book (`similar-hail-mary`),
+ * starts from, all public and keyless, 3 s apart. Audible's list for a book (`similar-hail-mary`)
+ * and its search for one that names no Audible id (`search-unmarked`),
  * Apple Podcasts' page of a show cut to its "You Might Also Like" shelf's ids (`also-like`), and
  * iTunes' lookup of the first of those (`lookup`). YouTube Music's radio is recorded already
  * (`next-radio`). Each answer is cut to the fields the client reads, and scanned before it is written.
@@ -20,6 +21,8 @@ import { rowsCut } from './record-podcasts.js';
 
 /** Project Hail Mary, whose list holds a book by another author. */
 export const SIMILAR_TO = 'B08G9PRS1K';
+/** A recorded library book without an Audible id, as Browse's job searches for it. */
+export const UNMARKED = 'You Just Need to Lose Weight Aubrey Gordon';
 /** Maintenance Phase. */
 export const LIKED_SHOW = '1535408667';
 /** How many shows are looked up. */
@@ -80,6 +83,7 @@ export async function recordBrowse(input: {
   const audible = recorder('audible', 'Audible catalogue API 1.0', AUDIBLE_URL, cutProduct);
   const books = new AudibleClient({ baseUrl: AUDIBLE_URL, fetch: audible.fetch });
   await audible.capture('similar-hail-mary', () => books.similar(SIMILAR_TO));
+  await audible.capture('search-unmarked', () => books.search(UNMARKED));
 
   const apple = recorder(
     'applepodcasts',

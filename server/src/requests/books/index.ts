@@ -38,7 +38,13 @@ export interface BookStepsDeps {
 }
 
 /** The steps, or which setting keeps books from being requested. */
-export type BookSteps = { steps: MediumSteps; catalogue: BookCatalogue } | { off: string };
+export type BookSteps =
+  | {
+      steps: MediumSteps;
+      catalogue: BookCatalogue;
+      audible: Pick<AudibleClient, 'search' | 'similar'>;
+    }
+  | { off: string };
 
 const addressesOf = async (host: string) =>
   (await lookup(host, { all: true })).map(({ address }) => address);
@@ -78,7 +84,7 @@ export function bookSteps(config: AppConfig, deps: BookStepsDeps): BookSteps {
   // Without Audible no book is found or searched for; without Audnexus it only lacks a photo.
   const audible =
     books.audibleUrl === null
-      ? { product: async () => null, search: async () => [] }
+      ? { product: async () => null, search: async () => [], similar: async () => [] }
       : new AudibleClient({ baseUrl: books.audibleUrl, fetch });
   const audnexus =
     books.audnexusUrl === null
@@ -88,6 +94,7 @@ export function bookSteps(config: AppConfig, deps: BookStepsDeps): BookSteps {
   const photoFetch = publicFetch({ lookup: addressesOf });
 
   return {
+    audible,
     catalogue: bookCatalogue({ audible, fetchArt: photoFetch, now, log }),
     steps: {
       medium: 'book',

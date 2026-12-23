@@ -13,9 +13,10 @@ import type { FetchLike } from '../../adapters/http/fetch.js';
 import { type FeedFetch, feedFetch, publicFetch } from '../../adapters/http/publicFetch.js';
 import { ITUNES_URL, ItunesClient } from '../../adapters/itunes/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
-import { type ShowCatalogue, showCatalogue } from '../../search/podcasts.js';
+import { type FoundShow, type ShowCatalogue, showCatalogue } from '../../search/podcasts.js';
 import type { AppConfig } from '../../config.js';
 import { readSecretFile } from '../../secretFile.js';
+import { candidate } from '../../store/browse.js';
 import type { Db } from '../../store/connection.js';
 import type { MediumSteps } from '../steps.js';
 import { podcastImport, podcastSearch } from './steps.js';
@@ -30,7 +31,8 @@ export interface PodcastStepsDeps {
 }
 
 /** The steps, or which setting keeps shows from being requested. */
-export type PodcastSteps = { steps: MediumSteps; catalogue: ShowCatalogue } | { off: string };
+export type PodcastSteps =
+  { steps: MediumSteps; catalogue: ShowCatalogue; itunes: ItunesClient } | { off: string };
 
 /** Every address a name stands for, as the system's resolver answers. */
 const addressesOf = async (host: string) =>
@@ -51,9 +53,12 @@ export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): Podcast
   const { db, fetch, now, log } = deps;
   const provisioner = new AbsProvisioner({ baseUrl: abs.url, provisionKey, fetch });
   const feed = deps.feed ?? feedFetch({ lookup: addressesOf });
+  const itunes = new ItunesClient({ baseUrl: ITUNES_URL, fetch });
   return {
+    itunes,
     catalogue: showCatalogue({
-      itunes: new ItunesClient({ baseUrl: ITUNES_URL, fetch }),
+      itunes,
+      keptArt: (id) => (candidate(db, 'podcasts', id) as FoundShow | undefined)?.art ?? null,
       feed,
       fetchArt: publicFetch({ lookup: addressesOf }),
       log,

@@ -22,6 +22,7 @@ import {
   BookmarksQuery,
   CreateBookmarkBody,
 } from './bookmarks.js';
+import { Browse } from './browse.js';
 import { Feed } from './feed.js';
 import { JobList, JobParams } from './jobs.js';
 import { HealthResponse } from './health.js';
@@ -575,6 +576,17 @@ export const getFeed = {
   access: 'member',
 } as const satisfies Route;
 
+export const getFeedShelves = {
+  method: 'GET',
+  path: '/api/feed/shelves',
+  operationId: 'getFeedShelves',
+  summary: 'What the signed-in person might like that the library lacks',
+  responseDescription:
+    'Shelves of songs, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.',
+  response: Browse,
+  access: 'member',
+} as const satisfies Route;
+
 export const getItem = {
   method: 'GET',
   path: '/api/items/{ref}',
@@ -879,6 +891,7 @@ export const routes: readonly Route[] = [
   listLibrary,
   listMusicTracks,
   getFeed,
+  getFeedShelves,
   getItem,
   followShow,
   unfollowShow,

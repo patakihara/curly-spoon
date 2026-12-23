@@ -94,6 +94,8 @@ const envSchema = z.object({
   // service it and the lyrics route ask, keyless; empty turns LRCLIB off.
   LYRICS_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   LRCLIB_URL: serviceUrl('https://lrclib.net'),
+  // Browse's job, which gathers what each person might like: how often it runs (0 turns it off).
+  BROWSE_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   // The request job: how often it moves each request a step, how long an imported item may stay
   // out of the index before its request fails, how long any one upstream step may go unanswered,
   // how long a download may stand still, how long an unreachable upstream may hold a request, and how
@@ -158,6 +160,7 @@ export interface AppConfig {
   jellyfin: UpstreamConfig | null;
   index: IndexConfig;
   lyrics: LyricsConfig;
+  browse: BrowseConfig;
   requests: RequestsConfig;
   books: BooksConfig;
   songs: SongsConfig;
@@ -191,6 +194,11 @@ export interface LyricsConfig {
   everyMinutes: number;
   /** Null when LRCLIB is switched off. */
   lrclibUrl: string | null;
+}
+
+export interface BrowseConfig {
+  /** 0 when Browse's job is off. */
+  everyMinutes: number;
 }
 
 export interface RequestsConfig {
@@ -299,6 +307,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       everyMinutes: parsed.LYRICS_EVERY_MINUTES,
       lrclibUrl: parsed.LRCLIB_URL === '' ? null : parsed.LRCLIB_URL,
     },
+    browse: { everyMinutes: parsed.BROWSE_EVERY_MINUTES },
     requests: {
       everySeconds: parsed.REQUESTS_EVERY_SECONDS,
       notIndexedAfterHours: parsed.REQUEST_NOT_INDEXED_HOURS,

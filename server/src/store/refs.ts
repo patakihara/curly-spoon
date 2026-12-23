@@ -57,6 +57,7 @@ export const NOT_REFS: Readonly<Record<string, string>> = {
   'index_runs.source': 'which upstream an index run read, not an item',
   'extractor_versions.source': 'where an extractor version came from, not an item',
   'users.role_source': 'where a person’s role came from, not an item',
+  'browse_candidates.source': 'the service that named a candidate, not an item’s source',
   'list_imports.source': 'the service a list was imported from, not an item',
 };
 

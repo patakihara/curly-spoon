@@ -1,0 +1,329 @@
+/**
+ * [M4.browse] and [M4.providers]: what Browse's job gathers from each service's recording, and the
+ * shelves composed from it. The seeds are a recorded book, a recorded show and an owned song.
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Browse, BrowseSong, type MediaRef, mediaRefKey } from '@auralis/schema';
+import { describe, expect, it, vi } from 'vitest';
+import { ApplePodcastsClient } from './adapters/applepodcasts/client.js';
+import { AbsClient } from './adapters/audiobookshelf/client.js';
+import { AudibleClient } from './adapters/audible/client.js';
+import { itemSummarySchema } from './adapters/audiobookshelf/schemas.js';
+import {
+  book as listenedBook,
+  bookRef,
+  index,
+  karaMe,
+  listsServer,
+  one,
+  SEPT_15,
+  show1,
+  two,
+} from './adapters/http/listsServer.js';
+import { recordingSchema } from './adapters/http/recording.js';
+import { replayFetch } from './adapters/http/replay.js';
+import { ItunesClient } from './adapters/itunes/client.js';
+import { YtMusicClient } from './adapters/ytmusic/client.js';
+import { composeBrowse } from './browse/compose.js';
+import { ASK_AGAIN_MS, runBrowse } from './browse/job.js';
+import { seedsFrom } from './browse/seeds.js';
+import { bookSource, type BrowseSource, musicSource, podcastSource } from './browse/sources.js';
+import { absTree, type IndexRow } from './libraryIndex/rows.js';
+import { applyTree, emptyCounts } from './libraryIndex/store.js';
+import { SongCatalogue } from './music/catalogue.js';
+import { candidatesOf, foundAsin, replaceSeeds, seedsOf, writeCandidates } from './store/browse.js';
+import { type Db, openDatabase } from './store/connection.js';
+
+const adapters = join(dirname(fileURLToPath(import.meta.url)), 'adapters');
+const recording = (upstream: string, call: string) =>
+  recordingSchema.parse(
+    JSON.parse(readFileSync(join(adapters, upstream, 'recordings', `${call}.json`), 'utf8')),
+  );
+const baseUrl = 'http://upstream.invalid';
+const NOW = SEPT_15;
+const log = { info: () => undefined, warn: () => undefined, error: () => undefined };
+
+/** "You Just Need to Lose Weight", which its Audiobookshelf folder gives no Audible id. */
+const unmarked = itemSummarySchema.parse(
+  (recording('audiobookshelf', 'index-book-1').response.body as { json: unknown }).json,
+);
+const book: MediaRef = { source: 'abs', id: unmarked.id };
+const SONG_ID = 'lYBUbBu4W08';
+const song: MediaRef = { source: 'ytmusic', id: SONG_ID };
+
+function household(): Db {
+  const db = openDatabase(':memory:');
+  index(db);
+  applyTree(db, absTree(unmarked), 1, emptyCounts());
+  return db;
+}
+
+const audible = (calls: string[]) =>
+  new AudibleClient({ baseUrl, fetch: replayFetch(calls.map((c) => recording('audible', c))) });
+
+const podcasts = (db: Db) =>
+  podcastSource({
+    db,
+    apple: {
+      alsoLike: () =>
+        new ApplePodcastsClient({
+          baseUrl,
+          fetch: replayFetch([recording('applepodcasts', 'also-like')]),
+        })
+          .alsoLike('1535408667')
+          .then((ids) => ids.slice(0, 2)),
+    },
+    itunes: new ItunesClient({ baseUrl, fetch: replayFetch([recording('itunes', 'lookup')]) }),
+  });
+
+const music = (db: Db) => {
+  const catalogue = new SongCatalogue({
+    client: new YtMusicClient({
+      baseUrl,
+      fetch: replayFetch([recording('ytmusic', 'next-radio')]),
+      now: () => NOW,
+    }),
+    db,
+    now: () => NOW,
+    log,
+  });
+  return musicSource({
+    available: () => true,
+    seedFor: (id: string) => catalogue.seedFor(id),
+    radio: (id: string) => catalogue.radio(id),
+  } as Parameters<typeof musicSource>[0]);
+};
+
+/** Audible's recorded similar books, whichever book is asked about. */
+const similarBooks: BrowseSource = {
+  gapMs: 0,
+  similar: async () =>
+    (await audible(['similar-hail-mary']).similar('B08G9PRS1K')).map((product) => ({
+      source: 'audible',
+      id: product.asin,
+      item: product,
+    })),
+};
+
+/** kara's server with every medium's pool filled from the recordings, and one seed of each. */
+async function browsing() {
+  const db = household();
+  const server = await listsServer(db);
+  const kara = server.users.kara!;
+  for (const [medium, ref, title, source] of [
+    ['music', song, 'A song', music(db)],
+    ['books', book, 'You Just Need to Lose Weight', similarBooks],
+    ['podcasts', show1, 'Marshall Islands', podcasts(db)],
+  ] as const) {
+    replaceSeeds(db, kara, medium, [{ seed: mediaRefKey(ref), title, heard: true }]);
+    writeCandidates(db, medium, mediaRefKey(ref), await source.similar(ref), NOW);
+  }
+  const shelves = async () => server.ok(await server.call('GET', '/feed/shelves'), Browse).shelves;
+  return { ...server, db, kara, shelves };
+}
+
+describe('[M4.providers] what each service says people also liked', () => {
+  it('[M4.providers] YouTube Music’s radio lands in the pool, its songs kept', async () => {
+    const db = household();
+    const found = await music(db).similar(song);
+    expect(found.length).toBeGreaterThan(10);
+    expect(found.every(({ source, item }) => source === 'ytmusic' && item === null)).toBe(true);
+    expect(found.map(({ id }) => id)).not.toContain(SONG_ID);
+  });
+
+  it('[M4.providers/b] a book without an Audible id is found by title and author, once', async () => {
+    const db = household();
+    const client = audible(['search-unmarked']);
+    const search = vi.fn((q: string) => client.search(q));
+    const similar = vi.fn(async (_asin: string) => []);
+    const source = bookSource({ db, audible: { search, similar }, now: () => NOW });
+    await source.similar(book);
+    await source.similar(book);
+    expect(search.mock.calls).toEqual([['You Just Need to Lose Weight Aubrey Gordon']]);
+    expect(similar.mock.calls).toEqual([['B0BFJTMJ71'], ['B0BFJTMJ71']]);
+    expect(foundAsin(db, mediaRefKey(book))).toBe('B0BFJTMJ71');
+  });
+
+  it('[M4.providers/b] a book Audible does not have is not asked about again', async () => {
+    const db = household();
+    const search = vi.fn(async () => []);
+    const source = bookSource({
+      db,
+      audible: { search, similar: () => Promise.reject(new Error('asked')) },
+      now: () => NOW,
+    });
+    expect(await source.similar(book)).toEqual([]);
+    expect(await source.similar(book)).toEqual([]);
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it('[M4.providers] Apple’s list for a show is looked up on iTunes', async () => {
+    const found = await podcasts(household()).similar(show1);
+    expect(found.map(({ source, item }) => [source, (item as { title: string }).title])).toEqual([
+      ['applepodcasts', 'If Books Could Kill'],
+      ['applepodcasts', expect.any(String)],
+    ]);
+  });
+
+  it('[M4.providers/c] serving Browse asks no service', async () => {
+    const { sent, shelves } = await browsing();
+    const before = sent.length;
+    expect((await shelves()).length).toBeGreaterThan(0);
+    expect(sent.slice(before)).toEqual([]);
+  });
+});
+
+/** kara's Audiobookshelf, which says these were listened to. */
+const listener = (rows: Parameters<typeof karaMe>[0]) =>
+  new AbsClient({ baseUrl, token: 'kara', fetch: replayFetch([karaMe(rows)]) });
+const DAY = 24 * 60 * 60_000;
+
+describe('[M4.browse] the job', () => {
+  async function job(similar: BrowseSource['similar']) {
+    const db = household();
+    const { users } = await listsServer(db);
+    const clock = { now: NOW };
+    const abs = listener([{ libraryItemId: unmarked.id, episodeId: null, lastUpdate: NOW - DAY }]);
+    const run = () =>
+      runBrowse({
+        db,
+        sources: { books: { gapMs: 0, similar } },
+        clients: () => ({ abs, jellyfin: null }),
+        now: () => clock.now,
+        sleep: async () => undefined,
+        log,
+      });
+    return { db, clock, run, users };
+  }
+
+  it('[M4.browse] asks about a seed once a week, whoever listened to it', async () => {
+    const similar = vi.fn(async () => [{ source: 'audible', id: 'B0', item: {} }]);
+    const { db, clock, run, users } = await job(similar);
+    await run();
+    await run();
+    expect(similar.mock.calls).toEqual([[book]]);
+    for (const id of Object.values(users)) {
+      expect(seedsOf(db, id, 'books')).toEqual([
+        { seed: mediaRefKey(book), title: 'You Just Need to Lose Weight', heard: true },
+      ]);
+    }
+    clock.now += ASK_AGAIN_MS;
+    await run();
+    expect(similar).toHaveBeenCalledTimes(2);
+  });
+
+  it('[M4.browse] a service that fails leaves the pool as it was', async () => {
+    const found = [{ source: 'audible', id: 'B0', item: {} }];
+    const similar = vi.fn(async () => found);
+    const { db, clock, run } = await job(similar);
+    await run();
+    clock.now += ASK_AGAIN_MS;
+    similar.mockRejectedValueOnce(new Error('down'));
+    await run();
+    expect(similar).toHaveBeenCalledTimes(2);
+    expect(candidatesOf(db, 'books', mediaRefKey(book))).toEqual(found);
+  });
+});
+
+describe('[M4.browse] the seeds', () => {
+  const nothing = { heard: [], tracks: [], plays: [] };
+
+  it('[M4.browse] the latest listened to comes first, an episode as its show', () => {
+    const heard = [
+      { id: unmarked.id, updatedAt: NOW - 90 * DAY },
+      { id: listenedBook.id, updatedAt: NOW - DAY },
+      { id: one.id, updatedAt: NOW },
+      { id: two.id, updatedAt: NOW },
+    ];
+    const seeds = seedsFrom(household(), { ...nothing, heard }, NOW);
+    expect(seeds.books.map(({ seed }) => seed)).toEqual([bookRef, book].map(mediaRefKey));
+    expect(seeds.podcasts.map(({ seed }) => seed)).toEqual([mediaRefKey(show1)]);
+  });
+
+  it('[M4.browse] a listener with no music played starts from the household’s albums', () => {
+    const db = household();
+    const row = (id: string, kind: 'album' | 'track', parentId: string | null): IndexRow => ({
+      source: 'jellyfin',
+      id,
+      kind,
+      parentId,
+      libraryId: 'music',
+      title: `${kind} ${id}`,
+      creators: [{ name: 'One Artist', role: 'artist' }],
+      series: [],
+      genres: [],
+      position: kind === 'track' ? 1 : null,
+      disc: null,
+      duration: 60,
+      year: 2000,
+      publishedAt: null,
+      upstreamVersion: null,
+      ids: {},
+      episodeOrder: null,
+      hasArt: false,
+      hasLyrics: false,
+    });
+    for (const n of ['1', '2']) {
+      const top = row(`a${n}`, 'album', null);
+      const children = [row(`t${n}`, 'track', `a${n}`)];
+      applyTree(db, { top, children }, 1, emptyCounts());
+    }
+    expect(seedsFrom(db, nothing, NOW).music).toEqual([
+      { seed: 'jellyfin:t1', title: 'album a1', heard: false },
+    ]);
+    const tracks = [{ id: 't2', albumId: 'a2', plays: 3, playedAt: NOW }];
+    expect(seedsFrom(db, { ...nothing, tracks }, NOW).music).toEqual([
+      { seed: 'jellyfin:t2', title: 'track t2', heard: true },
+    ]);
+  });
+});
+
+describe('[M4.browse] the shelves', () => {
+  it('[M4.browse/c] songs play at once; books and shows are to request', async () => {
+    const all = await (await browsing()).shelves();
+    const songs = all.flatMap((s) => s.songs);
+    const requested = all.flatMap((s) => [...s.books, ...s.shows]);
+    expect(songs.length).toBeGreaterThan(0);
+    expect(requested.length).toBeGreaterThan(0);
+    expect(songs.every((s) => s.availability.kind === 'streamable')).toBe(true);
+    expect(requested.every((r) => r.status === null && r.ref.target.title === r.title)).toBe(true);
+    expect(BrowseSong.parse(songs[0]).because).toEqual({ title: 'A song', heard: true });
+  });
+
+  it('[M4.browse] nothing is on two shelves, and a shelf has one of each artist', async () => {
+    const all = await (await browsing()).shelves();
+    const keys = all.flatMap((s) => [
+      ...s.songs.map((c) => c.ref.id),
+      ...[...s.books, ...s.shows].map((c) => JSON.stringify(c.ref)),
+    ]);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const { songs } of all) {
+      const artists = songs.map((c) => c.artists[0]);
+      expect(new Set(artists).size).toBe(artists.length);
+    }
+  });
+
+  it('[M4.browse] a surprise shelf holds one of each kind, and each card says why', async () => {
+    const all = await (await browsing()).shelves();
+    const lucky = all.find(({ id }) => id === 'lucky')!;
+    expect([lucky.songs, lucky.books, lucky.shows].map((cards) => cards.length)).toEqual([1, 1, 1]);
+    expect(lucky.books[0]?.because.title).toBe('You Just Need to Lose Weight');
+    const because = all.filter(({ id }) => id === 'because');
+    expect(because.length).toBeGreaterThan(0);
+    expect(because.every((shelf) => shelf.because !== null)).toBe(true);
+  });
+
+  it('[M4.browse] another day starts from other cards', async () => {
+    const { db, kara } = await browsing();
+    const today = composeBrowse(db, kara, NOW);
+    expect(composeBrowse(db, kara, NOW)).toEqual(today);
+    expect(composeBrowse(db, kara, NOW + DAY)).not.toEqual(today);
+  });
+
+  it('[M4.browse] someone with no seeds has no shelves', async () => {
+    const { ok, call } = await browsing();
+    expect(ok(await call('GET', '/feed/shelves', undefined, 'otto'), Browse).shelves).toEqual([]);
+  });
+});

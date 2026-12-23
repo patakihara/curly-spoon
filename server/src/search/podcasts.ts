@@ -75,6 +75,8 @@ export interface ShowCatalogueDeps {
   feed: FeedFetch;
   /** Asks an address iTunes wrote: `publicFetch` where it runs. */
   fetchArt: FetchLike;
+  /** Where the cover of a show Browse holds is, by its iTunes id: no search has to have found it. */
+  keptArt?: (itunesId: string) => string | null;
   log: JobLog;
   limitMs?: number;
 }
@@ -188,8 +190,8 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
     },
 
     async art(itunesId, gone) {
-      const address = covers.get(itunesId);
-      if (address === undefined || !isItunesArtHost(new URL(address).hostname)) return null;
+      const address = covers.get(itunesId) ?? deps.keptArt?.(itunesId) ?? null;
+      if (address === null || !isItunesArtHost(new URL(address).hostname)) return null;
       try {
         const response = await fetchArt(address, {
           redirect: 'manual',

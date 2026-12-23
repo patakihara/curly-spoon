@@ -1,0 +1,108 @@
+/**
+ * Who says what a listener of one thing also likes: YouTube Music's radio for a song, Audible's
+ * similar books, and Apple Podcasts' "You Might Also Like". Only Browse's job asks them.
+ *
+ * A seed is looked up by its id at the service before its title: a book without an Audible id is
+ * searched for by title and author once, and what was found is kept.
+ */
+import { type MediaRef, mediaRefKey } from '@auralis/schema';
+import type { ApplePodcastsClient } from '../adapters/applepodcasts/client.js';
+import type { AudibleClient } from '../adapters/audible/client.js';
+import type { ItunesClient } from '../adapters/itunes/client.js';
+import { indexedRow } from '../libraryIndex/store.js';
+import type { Music } from '../music/index.js';
+import { isOwned, ownedBook } from '../requests/books/catalogue.js';
+import { feedKey } from '../requests/podcasts/held.js';
+import { type BrowseMedium, type Candidate, foundAsin, keepAsin } from '../store/browse.js';
+import type { Db } from '../store/connection.js';
+
+export interface BrowseSource {
+  /** How long to leave the service alone after each ask. */
+  gapMs: number;
+  /** Whether it can be asked now. */
+  ready?: () => boolean;
+  /** What listeners of this item also like, best first; none when the service does not know it. */
+  similar(seed: MediaRef): Promise<Candidate[]>;
+}
+
+export type BrowseSources = Partial<Record<BrowseMedium, BrowseSource>>;
+
+export function musicSource(radio: Music['radio']): BrowseSource {
+  return {
+    gapMs: 2_000,
+    ready: () => radio.available(),
+    async similar(seed) {
+      const id = seed.source === 'ytmusic' ? seed.id : await radio.seedFor(seed.id);
+      if (id === null) return [];
+      return (await radio.radio(id)).flatMap((ref) =>
+        ref.source === 'ytmusic' ? [{ source: 'ytmusic', id: ref.id, item: null }] : [],
+      );
+    },
+  };
+}
+
+export function bookSource(deps: {
+  db: Db;
+  audible: Pick<AudibleClient, 'search' | 'similar'>;
+  now: () => number;
+}): BrowseSource {
+  const { db, audible, now } = deps;
+
+  const asinOf = async (seed: MediaRef): Promise<string | null> => {
+    const row = indexedRow(db, seed.source, seed.id);
+    if (row === undefined) return null;
+    const known = row.ids['asin'] ?? foundAsin(db, mediaRefKey(seed));
+    if (known !== undefined) return known;
+    const book = ownedBook(row);
+    const author = row.creators.find(({ role }) => role === 'author')?.name ?? '';
+    const products = await audible.search(`${row.title} ${author}`.trim());
+    const asin = products.find((product) => isOwned(product, [book]))?.asin ?? null;
+    keepAsin(db, mediaRefKey(seed), asin, now());
+    return asin;
+  };
+
+  return {
+    gapMs: 1_000,
+    async similar(seed) {
+      const asin = await asinOf(seed);
+      if (asin === null) return [];
+      return (await audible.similar(asin)).map((product) => ({
+        source: 'audible',
+        id: product.asin,
+        item: product,
+      }));
+    },
+  };
+}
+
+export function podcastSource(deps: {
+  db: Db;
+  apple: Pick<ApplePodcastsClient, 'alsoLike'>;
+  itunes: Pick<ItunesClient, 'searchShows' | 'lookup'>;
+}): BrowseSource {
+  const { db, apple, itunes } = deps;
+
+  const itunesIdOf = async (seed: MediaRef): Promise<string | null> => {
+    const row = indexedRow(db, seed.source, seed.id);
+    if (row === undefined) return null;
+    const known = row.ids['itunes_id'];
+    if (known !== undefined) return known;
+    const feed = feedKey(row.ids['feed_url'] ?? '');
+    if (feed === null) return null;
+    const shows = await itunes.searchShows(row.title);
+    return shows.find(({ feedUrl }) => feedKey(feedUrl) === feed)?.itunesId ?? null;
+  };
+
+  return {
+    gapMs: 3_000,
+    async similar(seed) {
+      const id = await itunesIdOf(seed);
+      if (id === null) return [];
+      return (await itunes.lookup(await apple.alsoLike(id))).map((show) => ({
+        source: 'applepodcasts',
+        id: show.itunesId,
+        item: show,
+      }));
+    },
+  };
+}

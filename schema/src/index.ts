@@ -32,6 +32,16 @@ export {
   BookmarksQuery,
   CreateBookmarkBody,
 } from './bookmarks.js';
+export {
+  Browse,
+  BROWSE_SHELF_MAX,
+  BrowseBook,
+  BrowseReason,
+  BrowseShelf,
+  BrowseShelfId,
+  BrowseShow,
+  BrowseSong,
+} from './browse.js';
 export { Feed, FeedCard, FeedCardKind, FeedShelf, FeedShelfId, UP_NEXT_MAX } from './feed.js';
 export { CommitId, HealthResponse } from './health.js';
 export {
@@ -132,6 +142,7 @@ export {
   getList,
   unfollowShow,
   getLyrics,
+  getFeedShelves,
   getFeed,
   getMe,
   getQueue,
