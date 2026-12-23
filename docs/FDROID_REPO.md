@@ -88,7 +88,7 @@ key for you: a lost or CI-generated-and-forgotten key cannot be recovered.
    | `FDROID_REPO_KEY_PASSWORD`      | the key password from step 3                                |
 
 6. **Enable GitHub Pages from Actions** at `github.com/patakihara/curly-spoon/settings/pages`:
-   Build and deployment, Source, "GitHub Actions". The workflow deploys through the Pages API,
+   Build and deployment, Source, "GitHub Actions". The workflow uses `actions/deploy-pages`,
    which needs that mode, not "Deploy from a branch".
 7. **Let tags deploy to Pages.** The `github-pages` environment allows only `main` by default,
    and a tag run then fails with "not allowed to deploy to github-pages due to environment
@@ -115,8 +115,10 @@ key for you: a lost or CI-generated-and-forgotten key cannot be recovered.
 
 [airwyrm](https://github.com/patakihara/airwyrm) is the player built on Auralis. Its own repo builds
 and signs its APK and attaches it to a GitHub Release. `fdroid-index.yml` looks for a new one every
-hour and publishes it next to the Auralis APK already served, so an airwyrm release needs nothing
-done here. To publish one at once: `gh workflow run fdroid-index.yml`.
+hour and publishes it next to the Auralis APK already served. **Commit the release's version to
+`CurrentVersion` in its metadata file first.** Pages names a deployment after its commit, and takes a
+second one of the same commit without serving it: the run says success and the old index stays. Then,
+to publish at once: `gh workflow run fdroid-index.yml`.
 
 `metadata/io.github.patakihara.player.yml` pins airwyrm's signing certificate, so an APK signed by
 any other key is refused. Nothing is published while the newest Auralis tag is not the version

@@ -185,35 +185,9 @@ jobs:
           fi
 
       - uses: actions/upload-pages-artifact@v3
-        id: site
         with:
           path: site
 
-      # Not `actions/deploy-pages`, which names a deployment after the commit alone: Pages takes a second
-      # one of the same commit without serving it, and an airwyrm release changes no commit here.
       - name: Deploy to GitHub Pages
         id: deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT: ${{ steps.site.outputs.artifact_id }}
-          VERSION: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-        run: |
-          set -euo pipefail
-          pages="repos/$GITHUB_REPOSITORY/pages/deployments"
-          oidc="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)"
-          echo "::add-mask::$oidc"
-          id="$(jq -n --argjson artifact "$ARTIFACT" --arg version "$VERSION" --arg oidc "$oidc" \
-            '{artifact_id: $artifact, pages_build_version: $version, oidc_token: $oidc, environment: "github-pages"}' |
-            gh api -X POST "$pages" --input - --jq .id)"
-          echo "page_url=$SITE" >> "$GITHUB_OUTPUT"
-          for _ in $(seq 60); do
-            status="$(gh api "$pages/$id" --jq .status)"
-            echo "$status"
-            case "$status" in
-              succeed) exit 0 ;;
-              *failed* | *error* | *cancelled* | *lost*) exit 1 ;;
-            esac
-            sleep 5
-          done
-          echo "::error::Pages did not finish the deployment in five minutes."
-          exit 1
+        uses: actions/deploy-pages@v4
