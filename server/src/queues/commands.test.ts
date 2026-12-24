@@ -1,0 +1,676 @@
+import { randomUUID } from 'node:crypto';
+import type { Command, MediaRef, QueueItem, QueueType } from '@auralis/schema';
+import { describe, expect, it } from 'vitest';
+import type { SessionItem, SessionValue } from '../store/listening.js';
+import { ownPlays, storedAutoplay } from './autoplay.js';
+import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
+import { type Expansion, setQueueStyle } from './engine.js';
+
+/** Songs, an album of ten, episodes and a book, named by their ids: the engine reads no more of them. */
+const song = (id: string): MediaRef => ({ source: 'jellyfin', id });
+const spoken = (id: string): MediaRef => ({ source: 'abs', id });
+const tracks = Array.from({ length: 5 }, (_, n) => `t${n + 1}`);
+const book = spoken('book');
+
+function expand(ref: MediaRef): Expansion | null {
+  if (ref.id === 'missing') return null;
+  if (ref.id === 'album') {
+    return {
+      kind: 'album',
+      entries: tracks.map((t) => ({ ref: song(t) })),
+      from: { kind: 'album', ref },
+    };
+  }
+  if (ref.id === 'book') {
+    return {
+      kind: 'book',
+      entries: [0, 1, 2, 3].map((chapter) => ({ ref, chapter })),
+      from: { kind: 'book', ref },
+    };
+  }
+  if (ref.source === 'abs') return { kind: 'episode', entries: [{ ref }], from: null };
+  return { kind: 'track', entries: [{ ref }], from: null };
+}
+
+const NOW = 1_000_000;
+
+function empty(change: Partial<SessionValue> = {}): SessionValue {
+  const idle = () => ({ current: null, position: null, user: [], context: null });
+  return {
+    active: 'music',
+    switchAfterCurrent: null,
+    queueStyle: 'youtube',
+    queues: { music: idle(), spoken: idle() },
+    history: [],
+    shuffle: false,
+    repeat: 'off',
+    musicFrom: 0,
+    autoplay: { music: null, spoken: null },
+    radio: null,
+    autoplayAt: null,
+    spokenDigest: null,
+    saved: [],
+    ...change,
+  };
+}
+
+type Told = Command extends infer C ? (C extends Command ? Omit<C, 'id' | 'at'> : never) : never;
+
+/** One device's session, changed only by commands. */
+function device(session = empty(), change: Partial<CommandDeps> = {}) {
+  let clock = 1000;
+  const deps: CommandDeps = {
+    expand,
+    autoplay: storedAutoplay,
+    newId: randomUUID,
+    // Shuffled so, a list goes on one place: its first entry last.
+    random: () => 0,
+    now: () => NOW,
+    resume: () => null,
+    ...change,
+  };
+  let s = session;
+  const name = (item: QueueItem | null) =>
+    item === null ? null : `${item.ref.id}${item.chapter === undefined ? '' : `:${item.chapter}`}`;
+  const line = (queue: QueueType): SessionItem[] => [
+    ...s.queues[queue].user,
+    ...(s.queues[queue].context?.items ?? []),
+  ];
+  const tell = (command: Told, at = (clock += 1000)) => {
+    const made = { ...command, id: randomUUID(), at } as QueueCommand;
+    const { session: after, ...result } = applyCommand(s, made, deps);
+    s = after;
+    return result;
+  };
+  return {
+    tell,
+    get session() {
+      return s;
+    },
+    set session(value: SessionValue) {
+      s = value;
+    },
+    add: (ids: string[], how: 'now' | 'next' | 'end' | 'default' = 'now', start?: number) =>
+      tell({
+        type: 'add',
+        refs: ids.map((id) => ({
+          ref: /^(book|e\d)$/.test(id) ? spoken(id) : song(id),
+        })),
+        how,
+        ...(start === undefined ? {} : { start }),
+      }),
+    /** The id of the first entry `what` in line, in either queue. */
+    id: (what: string) => {
+      const found = [...line('music'), ...line('spoken')].find((item) => name(item) === what);
+      if (found === undefined) throw new Error(`${what} is not in line`);
+      return found.itemId;
+    },
+    jump(what: string) {
+      return tell({ type: 'jump', itemId: this.id(what) });
+    },
+    playing: () => name(s.queues[s.active].current),
+    line: (queue: QueueType = 'music') => line(queue).map(name),
+    /** Every play, in history's order; one passed over in brackets. */
+    history: () => s.history.map((h) => (h.skipped ? `(${h.ref.id})` : h.ref.id)),
+    /** What plays after each of `times` Nexts, or Backs. */
+    steps: (type: 'next' | 'back', times: number) =>
+      Array.from({ length: times }, () => {
+        tell({ type });
+        return name(s.queues[s.active].current);
+      }),
+  };
+}
+
+const APPLIED = { outcome: 'applied' };
+const GONE = { outcome: 'dropped', reason: 'gone' };
+
+describe('[M1.queue/a] a jump', () => {
+  it('[M1.queue/a] plays the entry, keeps what follows it, and lists what it passed over as skipped', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd', 'e']);
+
+    expect(d.jump('d')).toEqual(APPLIED);
+
+    expect(d.playing()).toBe('d');
+    expect(d.line()).toEqual(['e']);
+    expect(d.history()).toEqual(['a', '(b)', '(c)']);
+  });
+
+  it('[M1.queue/a] is passed by Back, which returns to what really played before it, and Forward comes back', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd', 'e']);
+    d.tell({ type: 'next' });
+    d.jump('d');
+
+    expect(d.steps('back', 2)).toEqual(['b', 'a']);
+    expect(d.steps('back', 1)).toEqual(['a']);
+    expect(d.steps('next', 3)).toEqual(['b', 'd', 'e']);
+    expect(d.history()).toEqual(['a', 'b', '(c)', 'd']);
+  });
+
+  it('[M1.queue/a] to what plays already changes nothing, and to an entry gone is dropped', () => {
+    const d = device();
+    d.add(['a', 'b']);
+    const before = d.session;
+
+    expect(d.tell({ type: 'jump', itemId: before.queues.music.current!.itemId })).toEqual(APPLIED);
+    expect(d.session).toEqual(before);
+    expect(d.tell({ type: 'jump', itemId: randomUUID() })).toEqual(GONE);
+    expect(d.session).toEqual(before);
+  });
+
+  it('[M1.queue/a] in a walk passes its replays without recording them again', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd', 'e']);
+    d.steps('next', 3);
+    d.steps('back', 3);
+    expect([d.playing(), ...d.line()]).toEqual(['a', 'b', 'c', 'd', 'e']);
+
+    d.jump('d');
+
+    expect(d.playing()).toBe('d');
+    expect(d.history()).toEqual(['a', 'b', 'c']);
+    expect(d.steps('back', 3)).toEqual(['c', 'b', 'a']);
+  });
+
+  it('[M1.queue/a] past a walk records the item Back first left as played, once', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd', 'e', 'f']);
+    d.steps('next', 2);
+    d.steps('back', 2);
+
+    d.jump('e');
+
+    expect(d.history()).toEqual(['a', 'b', 'c', '(d)']);
+    expect(d.line()).toEqual(['f']);
+    expect(d.steps('back', 4)).toEqual(['c', 'b', 'a', 'a']);
+  });
+
+  it('[M1.queue/a] past a song put next in a walk skips it', () => {
+    const d = device();
+    d.add(['a', 'b', 'c']);
+    d.steps('next', 1);
+    d.steps('back', 1);
+    d.add(['x'], 'next');
+
+    d.jump('b');
+
+    expect(d.history()).toEqual(['a', '(x)']);
+    expect(d.steps('next', 1)).toEqual(['c']);
+  });
+
+  it('[M1.queue/a] to the paused queue plays there, keeping the other queue’s place', () => {
+    const d = device();
+    d.add(['e1', 'e2', 'e3', 'e4', 'e5']);
+    d.steps('next', 1);
+    d.add(['a', 'b']);
+
+    d.jump('e4');
+
+    expect([d.session.active, d.playing()]).toEqual(['spoken', 'e4']);
+    expect(d.line('spoken')).toEqual(['e5']);
+    // The paused episode had begun; the song only pauses.
+    expect(d.history()).toEqual(['e1', 'e2', '(e3)']);
+    expect(d.session.queues.music.current?.ref.id).toBe('a');
+    expect(d.steps('back', 1)).toEqual(['e1']);
+  });
+
+  it('[M1.queue/a] to the paused queue’s own current item resumes it where it was', () => {
+    const d = device();
+    d.add(['e1', 'e2']);
+    d.session.queues.spoken.position = { ms: 61_000, takenAt: 5 };
+    const paused = d.session.queues.spoken.current!.itemId;
+    d.add(['a']);
+
+    d.tell({ type: 'jump', itemId: paused });
+
+    expect(d.playing()).toBe('e1');
+    expect(d.session.queues.spoken.position).toEqual({ ms: 61_000, takenAt: 5 });
+    expect(d.history()).toEqual([]);
+  });
+
+  it('[M1.queue/a] past an episode put next leaves it next', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd']);
+    d.add(['e1'], 'next');
+
+    d.jump('c');
+
+    expect(d.history()).toEqual(['a', '(b)']);
+    expect(d.playing()).toBe('c');
+    expect(d.steps('next', 1)).toEqual(['e1']);
+  });
+
+  it('[M1.queue/a] to an episode put next plays it as a Next would', () => {
+    const d = device();
+    d.add(['a', 'b']);
+    d.add(['e1', 'e2'], 'next');
+
+    d.jump('e2');
+
+    expect([d.session.active, d.playing()]).toEqual(['spoken', 'e2']);
+    expect(d.history()).toEqual(['a', '(e1)']);
+    expect(d.line()).toEqual(['b']);
+  });
+
+  it('[M1.queue/a] to one of autoplay’s picks plays it under its id, the later ones still to come', () => {
+    const picks = ['p1', 'p2', 'p3', 'p4'].map((id) => ({ itemId: randomUUID(), ref: song(id) }));
+    const d = device();
+    d.add(['a', 'b']);
+    d.session.autoplay.music = { after: { ref: song('b') }, picks };
+
+    d.tell({ type: 'jump', itemId: picks[2]!.itemId });
+
+    expect(d.playing()).toBe('p3');
+    expect(d.session.queues.music.current?.itemId).toBe(picks[2]!.itemId);
+    expect(d.history()).toEqual(['a', '(b)', '(p1)', '(p2)']);
+    expect(d.session.autoplay.music).toEqual({ after: { ref: song('p3') }, picks: [picks[3]] });
+    expect(d.steps('next', 2)).toEqual(['p4', null]);
+    expect(d.session.autoplay.music).toBeNull();
+  });
+
+  it('in a digest’s queue names the digest on what it passes, which moves no place in a show', () => {
+    const d = device(empty({ active: 'spoken', spokenDigest: 'digest' }));
+    const entry = (id: string) => ({ itemId: randomUUID(), ref: spoken(id), list: 'digest' });
+    d.session.queues.spoken = {
+      current: entry('e1'),
+      position: null,
+      user: [entry('e2'), entry('e3')],
+      context: null,
+    };
+
+    d.jump('e3');
+
+    expect(d.session.history.map((h) => [h.ref.id, h.list, h.skipped])).toEqual([
+      ['e1', 'digest', undefined],
+      ['e2', 'digest', true],
+    ]);
+    expect(ownPlays(d.session)).toEqual([]);
+  });
+});
+
+describe('[M1.queue/a] several items added', () => {
+  it('[M1.queue/a] keep their order as one block, played now, put next or at the end', () => {
+    const d = device();
+    d.add(['a', 'b', 'c']);
+    d.add(['x', 'y'], 'next');
+    d.add(['m', 'n'], 'end');
+    expect([d.playing(), ...d.line()]).toEqual(['a', 'x', 'y', 'b', 'c', 'm', 'n']);
+
+    d.add(['p', 'album']);
+    expect([d.playing(), ...d.line()]).toEqual(['p', ...tracks, ...['x', 'y', 'b', 'c', 'm', 'n']]);
+  });
+
+  it('[M1.queue/a] played from one of them pass over those before it, which Back ignores', () => {
+    const d = device();
+    d.add(['z']);
+    d.add(['a', 'b', 'c', 'd'], 'now', 2);
+
+    expect([d.playing(), ...d.line()]).toEqual(['c', 'd']);
+    expect(d.history()).toEqual(['z', '(a)', '(b)']);
+    expect(d.steps('back', 1)).toEqual(['z']);
+  });
+
+  it('go under the ids they come with, for later commands to name', () => {
+    const d = device();
+    const [first, second] = [randomUUID(), randomUUID()];
+    d.tell({
+      type: 'add',
+      how: 'now',
+      refs: [
+        { ref: song('a'), itemId: first },
+        { ref: song('b'), itemId: second },
+        { ref: song('c'), itemId: second },
+      ],
+    });
+
+    expect(d.session.queues.music.current?.itemId).toBe(first);
+    expect(d.session.queues.music.user[0]?.itemId).toBe(second);
+    expect(d.session.queues.music.user[1]?.itemId).not.toBe(second);
+  });
+
+  it('of both queues are dropped, and those the library lacks left out', () => {
+    const d = device();
+    expect(d.add(['a', 'e1'])).toEqual({ outcome: 'dropped', reason: 'mixed_kinds' });
+    expect(d.add(['missing'])).toEqual({ outcome: 'dropped', reason: 'not_found' });
+    expect(d.session).toEqual(empty());
+
+    expect(d.add(['a', 'missing', 'b', 'c'], 'now', 1)).toEqual({
+      outcome: 'applied',
+      reason: 'not_found',
+    });
+    expect([d.playing(), ...d.line()]).toEqual(['b', 'c']);
+  });
+
+  it('do what their button does: songs play next, with an album among them they go at the end', () => {
+    const d = device();
+    d.add(['a', 'b'], 'default');
+    d.add(['x', 'y'], 'default');
+    d.add(['m', 'album'], 'default');
+    expect([d.playing(), ...d.line()]).toEqual(['a', 'x', 'y', 'b', 'm', ...tracks]);
+  });
+
+  it('bring back the queue put aside that a Play now of one resumes', () => {
+    const back = empty({ active: 'spoken' });
+    const d = device(empty(), { resume: (_s, ref) => (ref.id === 'e1' ? back : null) });
+    d.add(['e1', 'e2']);
+    expect(d.session).not.toBe(back);
+    d.add(['e1']);
+    expect(d.session).toBe(back);
+  });
+});
+
+describe('[M1.queue/a] clear, remove and move', () => {
+  it('[M1.queue/a] Clear empties what follows and keeps what plays, what played and the other queue', () => {
+    const d = device(empty({ queueStyle: 'spotify' }));
+    d.add(['e1', 'e2']);
+    d.add(['album']);
+    d.add(['x'], 'end');
+    d.tell({ type: 'next' });
+
+    expect(d.tell({ type: 'clear', queue: 'music' })).toEqual(APPLIED);
+
+    expect(d.playing()).toBe('x');
+    expect(d.line()).toEqual([]);
+    // Nothing to play from, so autoplay does not bring the album back.
+    expect(d.session.queues.music.context).toBeNull();
+    expect(d.line('spoken')).toEqual(['e2']);
+    expect(d.steps('back', 1)).toEqual(['t1']);
+  });
+
+  it('[M1.queue/a] Clear in a walk records the item Back first left, and autoplay follows what plays', () => {
+    const pick = { itemId: randomUUID(), ref: song('p1') };
+    const d = device();
+    d.add(['a', 'b', 'c']);
+    d.steps('next', 1);
+    d.steps('back', 1);
+
+    d.tell({ type: 'clear', queue: 'music' });
+
+    expect(d.line()).toEqual([]);
+    expect(d.history()).toEqual(['a', 'b']);
+    d.session.autoplay.music = { after: { ref: song('a') }, picks: [pick] };
+    expect(d.steps('next', 1)).toEqual(['p1']);
+    expect(d.steps('back', 1)).toEqual(['a']);
+  });
+
+  it('Clear of the queue due next leaves the one playing to play on', () => {
+    const d = device();
+    d.add(['a', 'b']);
+    d.add(['e1'], 'next');
+    d.tell({ type: 'clear', queue: 'spoken' });
+    expect(d.steps('next', 1)).toEqual(['b']);
+  });
+
+  it('Remove takes out the entries still there, and says when some, or all, are gone', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd']);
+    const [b, c] = [d.id('b'), d.id('c')];
+
+    expect(d.tell({ type: 'remove', itemIds: [b] })).toEqual(APPLIED);
+    expect(d.tell({ type: 'remove', itemIds: [b, c] })).toEqual({ ...APPLIED, reason: 'gone' });
+    expect(d.tell({ type: 'remove', itemIds: [b, c] })).toEqual(GONE);
+    expect([d.playing(), ...d.line()]).toEqual(['a', 'd']);
+    const current = d.session.queues.music.current!.itemId;
+    expect(d.tell({ type: 'remove', itemIds: [current] })).toEqual(GONE);
+  });
+
+  it('Move puts an entry before another, or last, within its queue', () => {
+    const d = device();
+    d.add(['e1', 'e2']);
+    d.add(['a', 'b', 'c', 'd']);
+
+    d.tell({ type: 'move', itemId: d.id('d'), before: d.id('b') });
+    expect(d.line()).toEqual(['d', 'b', 'c']);
+    d.tell({ type: 'move', itemId: d.id('d'), before: null });
+    expect(d.line()).toEqual(['b', 'c', 'd']);
+    expect(d.tell({ type: 'move', itemId: d.id('b'), before: d.id('e2') })).toEqual(GONE);
+    expect(d.tell({ type: 'move', itemId: randomUUID(), before: null })).toEqual(GONE);
+    expect(d.line()).toEqual(['b', 'c', 'd']);
+  });
+
+  it('Move crosses from your queue into what music plays from, and back', () => {
+    const d = device(empty({ queueStyle: 'spotify' }));
+    d.add(['album']);
+    d.add(['x', 'y'], 'end');
+
+    d.tell({ type: 'move', itemId: d.id('x'), before: d.id('t3') });
+    d.tell({ type: 'move', itemId: d.id('t5'), before: d.id('y') });
+
+    expect(d.session.queues.music.user.map((i) => i.ref.id)).toEqual(['t5', 'y']);
+    expect(d.line()).toEqual(['t5', 'y', 't2', 'x', 't3', 't4']);
+  });
+});
+
+describe('[M1.queue/a] shuffle', () => {
+  it('[M1.queue/a] reorders what follows, and off restores the order, an entry added meanwhile staying put', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd', 'e']);
+
+    d.tell({ type: 'shuffle', on: true });
+    expect([d.playing(), ...d.line()]).toEqual(['a', 'c', 'd', 'e', 'b']);
+    expect(d.session.shuffle).toBe(true);
+    d.add(['x'], 'next');
+    d.add(['y'], 'end');
+    expect(d.steps('next', 2)).toEqual(['x', 'c']);
+
+    d.tell({ type: 'shuffle', on: false });
+
+    expect(d.line()).toEqual(['b', 'd', 'e', 'y']);
+    expect(d.session.queues.music.user.every((i) => i.place === undefined)).toBe(true);
+    expect(d.steps('back', 2)).toEqual(['x', 'a']);
+  });
+
+  it('[M1.queue/a] shuffles your queue and playing-from each within itself', () => {
+    const d = device(empty({ queueStyle: 'spotify' }));
+    d.add(['album']);
+    d.add(['x', 'y', 'z'], 'end');
+
+    d.tell({ type: 'shuffle', on: true });
+    expect(d.line()).toEqual(['y', 'z', 'x', 't3', 't4', 't5', 't2']);
+
+    // The style folding the two into one keeps each entry's way back.
+    d.session = setQueueStyle(d.session, 'youtube');
+    d.tell({ type: 'shuffle', on: false });
+    expect(d.line()).toEqual(['x', 'y', 'z', 't2', 't3', 't4', 't5']);
+  });
+
+  it('[M1.queue/a] takes the order an offline player used, what it leaves out following', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd', 'e']);
+    const order = [d.id('d'), randomUUID(), d.id('b')];
+
+    d.tell({ type: 'shuffle', on: true, order });
+    expect(d.line()).toEqual(['d', 'b', 'c', 'e']);
+    d.tell({ type: 'shuffle', on: true, order: [d.id('e')] });
+    expect(d.line()).toEqual(['e', 'b', 'c', 'd']);
+    d.tell({ type: 'shuffle', on: false });
+    expect(d.line()).toEqual(['b', 'c', 'd', 'e']);
+  });
+
+  it('on when it is on, or off when it is off, changes nothing', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd']);
+    d.tell({ type: 'shuffle', on: false });
+    expect(d.line()).toEqual(['b', 'c', 'd']);
+    d.tell({ type: 'shuffle', on: true });
+    const shuffled = d.line();
+    d.tell({ type: 'shuffle', on: true });
+    expect(d.line()).toEqual(shuffled);
+  });
+
+  it('leaves a walk in front, and an entry moved while shuffled where it was put', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd', 'e']);
+    d.steps('next', 1);
+    d.steps('back', 1);
+    d.tell({ type: 'shuffle', on: true });
+    expect(d.line()).toEqual(['b', 'd', 'e', 'c']);
+
+    d.tell({ type: 'move', itemId: d.id('c'), before: d.id('d') });
+    d.tell({ type: 'shuffle', on: false });
+    expect(d.line()).toEqual(['b', 'c', 'd', 'e']);
+    expect(d.steps('next', 1)).toEqual(['b']);
+    expect(d.history()).toEqual(['a']);
+  });
+});
+
+describe('[M1.queue/a] repeat', () => {
+  it('[M1.queue/a] of the queue plays it round and round, autoplay never running, each lap in history', () => {
+    const d = device(empty(), { autoplay: () => ({ ref: song('p1') }) });
+    d.add(['a', 'b', 'c']);
+    d.tell({ type: 'repeat', mode: 'queue' });
+
+    expect(d.steps('next', 7)).toEqual(['b', 'c', 'a', 'b', 'c', 'a', 'b']);
+    expect(d.line()).toEqual(['c', 'a']);
+    expect(d.history()).toEqual(['a', 'b', 'c', 'a', 'b', 'c', 'a']);
+    expect(d.steps('back', 3)).toEqual(['a', 'c', 'b']);
+    expect(d.steps('next', 4)).toEqual(['c', 'a', 'b', 'c']);
+    expect(d.line()).toEqual(['a', 'b']);
+  });
+
+  it('[M1.queue/a] turned on late puts back what played since the last Play now, once each', () => {
+    const d = device();
+    d.add(['old']);
+    d.add(['a', 'b', 'c', 'd', 'b'], 'now', 1);
+    d.jump('d');
+    d.steps('next', 1);
+    expect(d.history()).toEqual(['old', '(a)', 'b', '(c)', 'd']);
+
+    d.tell({ type: 'repeat', mode: 'queue' });
+
+    expect([d.playing(), ...d.line()]).toEqual(['b', 'a', 'b', 'c', 'd']);
+  });
+
+  it('[M1.queue/a] turned off takes out what it put back, and nothing else', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd']);
+    d.tell({ type: 'repeat', mode: 'queue' });
+    d.steps('next', 2);
+    d.add(['x'], 'end');
+    expect(d.line()).toEqual(['d', 'a', 'b', 'x']);
+
+    d.tell({ type: 'repeat', mode: 'off' });
+
+    expect(d.line()).toEqual(['d', 'x']);
+    expect(d.steps('next', 3)).toEqual(['d', 'x', null]);
+  });
+
+  it('[M1.queue/a] keeps what a jump passes over in the round', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd']);
+    d.tell({ type: 'repeat', mode: 'queue' });
+    d.jump('d');
+    expect(d.line()).toEqual(['a', 'b', 'c']);
+    expect(d.history()).toEqual(['a', '(b)', '(c)']);
+  });
+
+  it('[M1.queue/a] of one song leaves an explicit Next to go on, autoplay after the last', () => {
+    const d = device(empty(), { autoplay: () => ({ ref: song('p1') }) });
+    d.add(['a', 'b']);
+    d.tell({ type: 'repeat', mode: 'one' });
+    expect(d.steps('next', 2)).toEqual(['b', 'p1']);
+    expect(d.line()).toEqual([]);
+  });
+
+  it('ends a shuffled round’s songs at the end, where they stay once shuffle is off', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd']);
+    d.tell({ type: 'shuffle', on: true });
+    d.tell({ type: 'repeat', mode: 'queue' });
+    d.steps('next', 1);
+    expect([d.playing(), ...d.line()]).toEqual(['c', 'd', 'b', 'a']);
+    d.tell({ type: 'shuffle', on: false });
+    expect([d.playing(), ...d.line()]).toEqual(['c', 'b', 'd', 'a']);
+  });
+
+  it('goes on with the one song left after a Clear, a replay too, and never repeats spoken queues', () => {
+    const d = device();
+    d.add(['a', 'b', 'c']);
+    d.tell({ type: 'repeat', mode: 'queue' });
+    d.steps('next', 1);
+    d.steps('back', 1);
+    d.tell({ type: 'clear', queue: 'music' });
+    expect(d.steps('next', 2)).toEqual(['a', 'a']);
+
+    d.add(['e1', 'e2']);
+    expect(d.steps('next', 2)).toEqual(['e2', null]);
+  });
+});
+
+describe('what a player started by itself', () => {
+  const start = (d: ReturnType<typeof device>, itemId: string, ref: MediaRef, chapter?: number) =>
+    d.tell({ type: 'started', itemId, ref, ...(chapter === undefined ? {} : { chapter }) });
+
+  it('is what follows, or later in line, those between skipped; what plays already changes nothing', () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd']);
+    const b = d.id('b');
+    start(d, b, song('b'));
+    expect(d.playing()).toBe('b');
+    const before = d.session;
+    start(d, b, song('b'));
+    expect(d.session).toBe(before);
+    start(d, d.id('d'), song('d'));
+    expect(d.history()).toEqual(['a', 'b', '(c)']);
+  });
+
+  it('is found by what it is when its id is not known, and goes under the player’s from then on', () => {
+    const picks = [{ itemId: randomUUID(), ref: song('p1') }];
+    const d = device();
+    d.add(['a', 'b']);
+    d.session.autoplay.music = { after: { ref: song('b') }, picks };
+    const [mine, again] = [randomUUID(), randomUUID()];
+
+    start(d, mine, song('b'));
+    expect([d.playing(), d.session.queues.music.current?.itemId]).toEqual(['b', mine]);
+    start(d, again, song('p1'));
+    expect([d.playing(), d.session.queues.music.current?.itemId]).toEqual(['p1', again]);
+    expect(d.history()).toEqual(['a', 'b']);
+  });
+
+  it('plays now when it is nowhere in line, a book from that chapter on, and is dropped when unknown', () => {
+    const d = device();
+    d.add(['a', 'b']);
+    const id = randomUUID();
+    expect(start(d, id, book, 2)).toEqual(APPLIED);
+    expect(d.playing()).toBe('book:2');
+    expect(d.session.queues.spoken.current?.itemId).toBe(id);
+    expect(d.line('spoken')).toEqual(['book:3']);
+    expect(start(d, randomUUID(), song('missing'))).toEqual({
+      outcome: 'dropped',
+      reason: 'not_found',
+    });
+  });
+
+  it('takes an id only one entry has, even one of a queue put aside', () => {
+    const taken = randomUUID();
+    const own = {
+      current: { itemId: taken, ref: spoken('e1') },
+      position: null,
+      user: [],
+      context: null,
+    };
+    const d = device(
+      empty({
+        active: 'spoken',
+        spokenDigest: 'digest',
+        saved: [{ owner: null, queue: own, autoplay: null, savedAt: 1 }],
+      }),
+    );
+    start(d, taken, spoken('e2'));
+    const { current } = d.session.queues.spoken;
+    expect(current?.ref.id).toBe('e2');
+    expect(current?.itemId).not.toBe(taken);
+  });
+});
+
+describe('when a command happened', () => {
+  it('is when history says it played; a time still to come is now', () => {
+    const d = device();
+    d.add(['a', 'b', 'c']);
+    d.tell({ type: 'next' }, 5000);
+    d.tell({ type: 'next' }, NOW + 60_000);
+    expect(d.session.history.map((h) => h.playedAt)).toEqual([5000, NOW]);
+  });
+});
