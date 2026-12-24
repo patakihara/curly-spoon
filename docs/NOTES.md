@@ -1036,7 +1036,8 @@ Done (drawn from contract nodes through draw.js):
 - **Contract = the handshake between the config and the component.** Two sides:
   - The app gives: `config`, `state` (the real state type, not a copy) and `computed` (only what is worked out from those two: the back
     layer's `regions`).
-  - The component must provide: `slots` (names only: room for what the config lists, or for data and the open page) and `intents`.
+  - The component must provide: `slots` (each typed by the contract its content must meet: `header: HeaderContract`,
+    `actions: ButtonContract[]`) and `intents`.
   - `values` and `children` go away. The tree of what is inside what is only in the config; the contract names the slots, the config
     says what goes in them. A contract is a minimum: a component may have more props and slots.
   - Reason: `values` repeated the state, and `children` repeated the config.
