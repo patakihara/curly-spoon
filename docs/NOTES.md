@@ -1119,6 +1119,8 @@ Done (drawn from contract nodes through draw.js):
   The same for the others: `LogoItem`, `TextItem`, `SwitchItem`, `FindItem`, `SeekItem` → `…Config`, `HeaderItem` / `BodyItem` → `HeaderItemConfig` / `BodyItemConfig`
   (agreed 2026-12-24 21:48), and `DetailItem` → `DetailItemConfig`: a body item that holds a detail.
 - **Go from Sofia** (2026-12-24 21:48): change the code to this shape, then build the API page from it. `handshakes` is called `dataHandshakes` (Sofia's name), next to `dataTypes`.
+- **Keep going until nothing is left** (Sofia, 2026-12-24 23:52): after the code and the page, the shell conversion list above, so that every component is
+  drawn from its contract. The page marks which components follow theirs and which don't yet.
 - **Rules** (api/invariants.js): add no more. The API's types should say these things themselves.
 - **API page** (artifact): not to be built until Sofia says so. It explains the files and one object at a time, with drawn diagrams, not
   Markdown. It describes the agreed contract shape, so the contract change is built first, and the page is written from the code after it.
