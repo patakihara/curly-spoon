@@ -1187,6 +1187,52 @@
           "paused"
         ]
       },
+      "SongPlay": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "at": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "listened": {
+            "type": "number",
+            "minimum": 0
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0
+          },
+          "planned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ref",
+          "at",
+          "listened",
+          "position",
+          "planned"
+        ]
+      },
+      "SongPlaysBody": {
+        "type": "object",
+        "properties": {
+          "plays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SongPlay"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "plays"
+        ]
+      },
       "Bookmark": {
         "type": "object",
         "properties": {
@@ -4569,6 +4615,71 @@
         "responses": {
           "200": {
             "description": "The session is closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plays": {
+      "post": {
+        "summary": "Tell songs the person played, for what Home starts from; one told before adds nothing",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "tellPlays",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SongPlaysBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The plays are kept, but for songs the server does not know.",
             "content": {
               "application/json": {
                 "schema": {

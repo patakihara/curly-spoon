@@ -117,6 +117,9 @@ export {
   PlayParams,
   ProgressAnswer,
   ProgressBody,
+  MOST_PLAYS_TOLD,
+  SongPlay,
+  SongPlaysBody,
   ProgressReport,
   ProgressTarget,
 } from './play.js';
@@ -180,6 +183,7 @@ export {
   reimportList,
   renameDevice,
   reportProgress,
+  tellPlays,
   routes,
   setActiveQueue,
   setListItems,

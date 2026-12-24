@@ -35,7 +35,12 @@ import { applyTree, emptyCounts } from './libraryIndex/store.js';
 import { SongCatalogue } from './music/catalogue.js';
 import { candidatesOf, foundAsin, replaceSeeds, seedsOf, writeCandidates } from './store/browse.js';
 import { type Db, openDatabase } from './store/connection.js';
-import { importPlays } from './store/importedPlays.js';
+import {
+  importedPlays,
+  importPlays,
+  listPlayImports,
+  removePlayImport,
+} from './store/importedPlays.js';
 import { rememberTracks } from './store/streamedTracks.js';
 
 const adapters = join(dirname(fileURLToPath(import.meta.url)), 'adapters');
@@ -230,7 +235,7 @@ describe('[M4.browse] the job', () => {
 });
 
 describe('[M4.browse] the seeds', () => {
-  const nothing = { heard: [], tracks: [], plays: [], imported: [] };
+  const nothing = { heard: [], tracks: [], plays: [], airwyrm: [], imported: [] };
 
   it('[M4.browse] the latest listened to comes first, an episode as its show', () => {
     const heard = [
@@ -347,10 +352,59 @@ describe('[M4.reco] what was played elsewhere', () => {
     const ten = Array.from({ length: 10 }, (_, n) => n);
     const plays = ten.map((n) => ({ ref: add(`here${n}`), queue: 'music', playedAt: NOW }));
     const imported = ten.map((n) => ({ ref: add(`away${n}`), weight: 50 + n }));
-    const listened = { heard: [], tracks: [], plays: plays as never, imported };
+    const listened = { heard: [], tracks: [], plays: plays as never, airwyrm: [], imported };
     const seeds = seedsFrom(db, listened, NOW).music.map(({ title }) => title);
     expect(seeds.filter((title) => title.startsWith('here'))).toHaveLength(6);
     expect(seeds.slice(6)).toEqual(['away9', 'away8', 'away7', 'away6', 'away5', 'away4']);
+  });
+});
+
+describe('songs played in Airwyrm', () => {
+  it('count once, by how much was heard, whatever else counted them', async () => {
+    const db = household();
+    const server = await listsServer(db);
+    const add = (id: string) => {
+      const known = { id, title: id, artists: [`by ${id}`], album: null, duration: 200 };
+      rememberTracks(db, [{ ...known, artUrl: null }], NOW);
+      return { source: 'ytmusic', id } as const;
+    };
+    const [whole, left, sampled] = [add('whole-song0'), add('left-early0'), add('sampled-one')];
+    const told = (ref: MediaRef, listened: number, planned = true) => ({
+      ref,
+      at: NOW - 1000,
+      listened,
+      position: listened,
+      planned,
+    });
+    const plays = [
+      told(whole, 200),
+      told(left, 60),
+      told(sampled, 4),
+      told({ source: 'ytmusic', id: 'not-known-0' }, 200),
+    ];
+    for (let times = 0; times < 2; times++) {
+      const answer = await server.call('POST', '/plays', { plays });
+      expect(answer.status).toBe(200);
+    }
+    const airwyrm = importedPlays(db, server.users.kara!, 0);
+    expect(airwyrm.filter(({ skipped }) => !skipped).map(({ title }) => title)).toEqual([
+      'whole-song0',
+    ]);
+
+    const played = [sampled, left, left, whole].map((ref) => ({
+      ref,
+      queue: 'music',
+      playedAt: NOW,
+    }));
+    const listened = { heard: [], tracks: [], plays: played as never, airwyrm, imported: [] };
+    // One play of `left-early0` was made elsewhere, as the session counted two; `sampled-one` was hardly heard.
+    const seeds = seedsFrom(db, listened, NOW).music.map(({ title }) => title);
+    expect(seeds).toEqual(['left-early0', 'whole-song0']);
+
+    const [held] = listPlayImports(db);
+    expect(held).toMatchObject({ source: 'airwyrm', plays: 3 });
+    expect(removePlayImport(db, held!.id)).toBe(true);
+    expect(importedPlays(db, server.users.kara!, 0)).toEqual([]);
   });
 });
 

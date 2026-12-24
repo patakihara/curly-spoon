@@ -60,11 +60,13 @@ async function playedTracks(jellyfin: JellyfinClient): Promise<PlayedTrack[]> {
 }
 
 /** The songs a person played most elsewhere, each looked for once, with a gap between. */
-async function playedElsewhere(deps: BrowseJobDeps, user: User): Promise<Listened['imported']> {
+async function playedElsewhere(
+  deps: BrowseJobDeps,
+  plays: ReturnType<typeof importedPlays>,
+): Promise<Listened['imported']> {
   const { db, songNamed, now, sleep, log } = deps;
   const found: { ref: MediaRef; weight: number }[] = [];
   let asking = songNamed !== undefined;
-  const plays = importedPlays(db, user.id, now() - IMPORTED_SINCE_MS);
   for (const { song, title, artist, weight } of heaviestElsewhere(plays, now())) {
     let ref = importedSong(db, song, now());
     if (ref === undefined && asking && deps.stopped?.() !== true) {
@@ -96,6 +98,7 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
       return none;
     }
   };
+  const songs = importedPlays(db, user.id, now() - IMPORTED_SINCE_MS);
   const listened: Listened = {
     heard:
       abs === null
@@ -103,7 +106,11 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
         : await read(['books', 'podcasts'], [], async () => (await absAccess(abs)).heard),
     tracks: jellyfin === null ? [] : await read(['music'], [], () => playedTracks(jellyfin)),
     plays: userPlays(db, user.id),
-    imported: await playedElsewhere(deps, user),
+    airwyrm: songs.filter(({ source }) => source === 'airwyrm'),
+    imported: await playedElsewhere(
+      deps,
+      songs.filter(({ source }) => source !== 'airwyrm'),
+    ),
   };
   if (deps.stopped?.() === true) return;
   const seeds = seedsFrom(db, listened, now());

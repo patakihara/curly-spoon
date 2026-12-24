@@ -2,9 +2,11 @@
  * Where a person's Browse starts from: what they listened to, by how much and how lately, on
  * Audiobookshelf, on Jellyfin, in Auralis, and before that on Spotify and YouTube Music. A listen
  * counts half as much every sixty days. What was played here comes first, for up to half the places.
+ * A song played in Airwyrm is told with how much of it was heard, so that is what counts, and what its
+ * upstream and the listening session counted of the same play does not.
  * Someone who has played no music starts from one album of each artist the household holds, marked so.
  */
-import { type MediaRef, mediaRefKey } from '@auralis/schema';
+import { type MediaRef, mediaRefKey, parseMediaRefKey } from '@auralis/schema';
 import type { PlayedTrack } from '../adapters/jellyfin/client.js';
 import { albumTracks, indexedRow, topLevelOf, topLevelOfKind } from '../libraryIndex/store.js';
 import type { BrowseMedium, Seed } from '../store/browse.js';
@@ -24,10 +26,14 @@ export const IMPORTED_SINCE_MS = 10 * HALF_LIFE_MS;
 const HEARD_LEAST_MS = 30_000;
 const SKIPPED_WEIGHT = 0.5;
 
+type HeardPlay = ReturnType<typeof importedPlays>[number];
+
 export interface Listened {
   heard: readonly Heard[];
   tracks: readonly PlayedTrack[];
   plays: readonly UserPlay[];
+  /** Songs played in Airwyrm. */
+  airwyrm: readonly HeardPlay[];
   /** Songs played elsewhere, as what they are here. */
   imported: readonly { ref: MediaRef; weight: number }[];
 }
@@ -62,15 +68,20 @@ class Tally {
   }
 }
 
-/** A song's title and first artist, wherever it is from. */
-function songOf(db: Db, ref: MediaRef): { title: string; artist: string } | null {
+/** A song's title, first artist and length in seconds, wherever it is from. */
+export function songOf(
+  db: Db,
+  ref: MediaRef,
+): { title: string; artist: string; duration: number | null } | null {
   if (ref.source === 'ytmusic') {
     const song = streamedTrack(db, ref.id);
-    return song === undefined ? null : { title: song.title, artist: song.artists[0] ?? '' };
+    return song === undefined
+      ? null
+      : { title: song.title, artist: song.artists[0] ?? '', duration: song.duration };
   }
   const row = indexedRow(db, ref.source, ref.id);
   if (row === undefined || row.kind !== 'track') return null;
-  return { title: row.title, artist: row.creators[0]?.name ?? '' };
+  return { title: row.title, artist: row.creators[0]?.name ?? '', duration: row.duration };
 }
 
 /** A song played elsewhere, and how much. */
@@ -81,15 +92,19 @@ export interface ElsewhereSong {
   weight: number;
 }
 
+/** What one play counts for: nothing when it was hardly heard, and half when it was left early. */
+const heardWeight = ({ at, playedMs, skipped }: HeardPlay, now: number) =>
+  playedMs !== null && playedMs < HEARD_LEAST_MS
+    ? 0
+    : weight(skipped ? SKIPPED_WEIGHT : 1, at, now);
+
 /** The songs played most and latest elsewhere, one of each artist: twice the seeds, as some are not found. */
-export function heaviestElsewhere(
-  plays: ReturnType<typeof importedPlays>,
-  now: number,
-): ElsewhereSong[] {
+export function heaviestElsewhere(plays: readonly HeardPlay[], now: number): ElsewhereSong[] {
   const songs = new Map<string, ElsewhereSong>();
-  for (const { song, title, artist, at, playedMs, skipped } of plays) {
-    if (playedMs !== null && playedMs < HEARD_LEAST_MS) continue;
-    const more = weight(skipped ? SKIPPED_WEIGHT : 1, at, now);
+  for (const play of plays) {
+    const more = heardWeight(play, now);
+    if (more === 0) continue;
+    const { song, title, artist } = play;
     const held = songs.get(song);
     if (held === undefined) songs.set(song, { song, title, artist, weight: more });
     else held.weight += more;
@@ -104,7 +119,21 @@ export function heaviestElsewhere(
     .slice(0, 2 * MOST_SEEDS);
 }
 
-function musicSeeds(db: Db, { tracks, plays, imported }: Listened, now: number): Seed[] {
+/** Takes the plays Airwyrm told of off what another counter says, each once. */
+function toldPlays(db: Db, airwyrm: readonly HeardPlay[]) {
+  const told = new Map<string, number>();
+  for (const { song, planned } of airwyrm) if (planned) told.set(song, (told.get(song) ?? 0) + 1);
+  /** What is left of `times` plays of `ref`. */
+  return (ref: MediaRef, times: number): number => {
+    const song = songOf(db, ref);
+    const key = song === null ? '' : songKey(song.title, song.artist);
+    const off = Math.min(times, told.get(key) ?? 0);
+    if (off > 0) told.set(key, told.get(key)! - off);
+    return times - off;
+  };
+}
+
+function musicSeeds(db: Db, { tracks, plays, airwyrm, imported }: Listened, now: number): Seed[] {
   const tally = new Tally();
   const count = (ref: MediaRef, more: number) => {
     const song = songOf(db, ref);
@@ -114,10 +143,21 @@ function musicSeeds(db: Db, { tracks, plays, imported }: Listened, now: number):
   };
   const add = (ref: MediaRef, times: number, at: number | null) =>
     count(ref, weight(times, at, now));
+  const untoldTracks = toldPlays(db, airwyrm);
   for (const { id, plays: times, playedAt } of tracks) {
-    add({ source: 'jellyfin', id }, Math.max(1, times), playedAt);
+    const ref: MediaRef = { source: 'jellyfin', id };
+    const left = untoldTracks(ref, Math.max(1, times));
+    if (left > 0) add(ref, left, playedAt);
   }
-  for (const { ref, queue, playedAt } of plays) if (queue === 'music') add(ref, 1, playedAt);
+  const untoldPlays = toldPlays(db, airwyrm);
+  for (const { ref, queue, playedAt } of plays) {
+    if (queue === 'music' && untoldPlays(ref, 1) > 0) add(ref, 1, playedAt);
+  }
+  for (const play of airwyrm) {
+    const ref = parseMediaRefKey(play.trackId);
+    const more = heardWeight(play, now);
+    if (ref !== null && more > 0) count(ref, more);
+  }
   const here = tally.seeds(true).slice(0, MOST_SEEDS / 2);
   for (const { ref, weight: more } of imported) count(ref, more);
   const heard = tally.seeds(true, here);

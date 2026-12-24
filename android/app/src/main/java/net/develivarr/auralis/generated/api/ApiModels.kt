@@ -1260,6 +1260,20 @@ data class SetupStatus(
 )
 
 @Serializable
+data class SongPlay(
+    val ref: MediaRef,
+    val at: Long,
+    val listened: Double,
+    val position: Double,
+    val planned: Boolean,
+)
+
+@Serializable
+data class SongPlaysBody(
+    val plays: List<SongPlay>,
+)
+
+@Serializable
 data class StepBody(
     val direction: StepDirection,
     val rev: Long? = null,

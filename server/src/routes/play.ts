@@ -45,6 +45,7 @@ import {
   closePlay,
   play,
   reportProgress,
+  tellPlays,
   type MediaRef,
   type PlaybackChapter,
   type PlaybackMeta,
@@ -65,6 +66,7 @@ import {
 import { AdapterError, type FetchLike } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { RangeNotSatisfiable, type UpstreamFile } from '../adapters/stream.js';
+import { songOf } from '../browse/seeds.js';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import type { Caller, HeldPlan, PlanEntry, Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
@@ -94,6 +96,7 @@ import { ExtractorFailure } from '../music/extractor.js';
 import { RangeRefused, StreamFailure } from '../music/streamCache.js';
 import { keptTrack } from '../requests/songs/kept.js';
 import type { AutoKeep } from '../music/autoKeep.js';
+import { keepAirwyrmPlays } from '../store/importedPlays.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Channels, YoutubeResting } from '../youtube/channels.js';
 import { channelOfItem, youtubeFlag } from '../youtube/flag.js';
@@ -140,6 +143,8 @@ const DEFAULT_DIRECT_IDLE_MS = 60 * 60_000;
 const DEFAULT_SEGMENT_WAIT = { tries: 20, everyMs: 500 };
 /** How often held plays are checked for idleness, besides on every playback request. */
 const SWEEP_EVERY_MS = 60_000;
+/** A song left before this part of it was skipped. */
+const HEARD_WHOLE = 0.9;
 
 /** Waits `ms`, or less if `signal` aborts first. */
 const wait = (ms: number, signal: AbortSignal) =>
@@ -748,6 +753,19 @@ export function playRoutes(
     const closed = await open.finish(params.playId, owner, body).catch(refusalFor);
     if (!closed) throw new Refusal(404, 'not_found');
     if (body !== undefined) keepPosition(caller, held, body.position);
+    return { ok: true };
+  });
+
+  serve(app, tellPlays, async (request, _reply, { plays }) => {
+    const now = (options.now ?? Date.now)();
+    const known = plays.flatMap(({ ref, at, listened, position, planned }) => {
+      const song = songOf(db, ref);
+      if (song === null) return [];
+      const playedMs = Math.round(listened * 1000);
+      const skipped = song.duration !== null && position < song.duration * HEARD_WHOLE;
+      return [{ ...song, trackId: mediaRefKey(ref), at, playedMs, skipped, planned }];
+    });
+    keepAirwyrmPlays(db, signedIn(request).id, known, now);
     return { ok: true };
   });
 

@@ -258,6 +258,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell songs the person played, for what Home starts from; one told before adds nothing */
+        post: operations["tellPlays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/{ref}/tracks/{n}": {
         parameters: {
             query?: never;
@@ -1183,6 +1200,16 @@ export interface components {
             position: number;
             listened: number;
             paused: boolean;
+        };
+        SongPlay: {
+            ref: components["schemas"]["MediaRef"];
+            at: number;
+            listened: number;
+            position: number;
+            planned: boolean;
+        };
+        SongPlaysBody: {
+            plays: components["schemas"]["SongPlay"][];
         };
         Bookmark: {
             ref: components["schemas"]["MediaRef"];
@@ -2350,6 +2377,57 @@ export interface operations {
         };
         responses: {
             /** @description The session is closed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tellPlays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SongPlaysBody"];
+            };
+        };
+        responses: {
+            /** @description The plays are kept, but for songs the server does not know. */
             200: {
                 headers: {
                     [name: string]: unknown;

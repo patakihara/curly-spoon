@@ -58,6 +58,7 @@ import {
   PlayParams,
   ProgressAnswer,
   ProgressBody,
+  SongPlaysBody,
   ProgressReport,
 } from './play.js';
 import {
@@ -327,6 +328,17 @@ export const closePlay = {
   access: 'member',
   params: PlayParams,
   body: ProgressReport.optional(),
+} as const satisfies Route;
+
+export const tellPlays = {
+  method: 'POST',
+  path: '/api/plays',
+  operationId: 'tellPlays',
+  summary: 'Tell songs the person played, for what Home starts from; one told before adds nothing',
+  responseDescription: 'The plays are kept, but for songs the server does not know.',
+  response: Ok,
+  access: 'member',
+  body: SongPlaysBody,
 } as const satisfies Route;
 
 export const mediaHls = {
@@ -882,6 +894,7 @@ export const routes: readonly Route[] = [
   play,
   reportProgress,
   closePlay,
+  tellPlays,
   mediaTrack,
   mediaHls,
   listBookmarks,

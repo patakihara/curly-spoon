@@ -1272,6 +1272,49 @@ export const migrations: readonly Migration[] = [
         );
       `),
   },
+  {
+    id: 43,
+    name: 'played_in_airwyrm',
+    // A third source: songs played in Airwyrm, whose `track_id` is the song's own ref. `planned` says the
+    // play was planned here as it played, so that its upstream counted it too. A CHECK cannot be altered,
+    // so both tables are built again.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE new_play_imports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube', 'airwyrm')),
+          label TEXT NOT NULL,
+          at INTEGER NOT NULL
+        );
+        INSERT INTO new_play_imports SELECT id, user_id, source, label, at FROM play_imports;
+        CREATE TABLE new_imported_plays (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube', 'airwyrm')),
+          at INTEGER NOT NULL,
+          track_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          artist TEXT NOT NULL,
+          song TEXT NOT NULL,
+          played_ms INTEGER,
+          skipped INTEGER NOT NULL CHECK (skipped IN (0, 1)),
+          import_id INTEGER NOT NULL REFERENCES new_play_imports(id) ON DELETE CASCADE,
+          planned INTEGER NOT NULL DEFAULT 0 CHECK (planned IN (0, 1)),
+          PRIMARY KEY (user_id, source, at, track_id)
+        ) WITHOUT ROWID;
+        INSERT INTO new_imported_plays
+          SELECT user_id, source, at, track_id, title, artist, song, played_ms, skipped, import_id, 0
+          FROM imported_plays;
+        DROP TABLE imported_plays;
+        DROP TABLE play_imports;
+        ALTER TABLE new_play_imports RENAME TO play_imports;
+        ALTER TABLE new_imported_plays RENAME TO imported_plays;
+        CREATE INDEX imported_plays_by_song ON imported_plays (user_id, song);
+        CREATE INDEX imported_plays_by_track ON imported_plays (user_id, source, track_id);
+        CREATE INDEX imported_plays_by_import ON imported_plays (import_id);
+        CREATE UNIQUE INDEX one_airwyrm_import ON play_imports (user_id) WHERE source = 'airwyrm';
+      `),
+  },
 ];
 
 /**

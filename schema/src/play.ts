@@ -191,6 +191,30 @@ export const PlaybackPlan = z
   .openapi('PlaybackPlan');
 export type PlaybackPlan = z.infer<typeof PlaybackPlan>;
 
+/** The most plays told at once; a player with more waiting tells them in parts. */
+export const MOST_PLAYS_TOLD = 200;
+
+/**
+ * A song played, told once it is over: when it began (ms), the seconds spent playing it, and where in
+ * it, in seconds, it was left. `planned` is true when it was planned here as it played, as its upstream
+ * then counted it too.
+ */
+export const SongPlay = z
+  .object({
+    ref: MediaRef,
+    at: z.number().int().positive(),
+    listened: z.number().nonnegative(),
+    position: z.number().nonnegative(),
+    planned: z.boolean(),
+  })
+  .openapi('SongPlay');
+export type SongPlay = z.infer<typeof SongPlay>;
+
+export const SongPlaysBody = z
+  .object({ plays: z.array(SongPlay).min(1).max(MOST_PLAYS_TOLD) })
+  .openapi('SongPlaysBody');
+export type SongPlaysBody = z.infer<typeof SongPlaysBody>;
+
 /** One track of an item, by the item's ref and the track's index in its plan, from 0. */
 export const MediaTrackParams = z.object({
   ref: MediaRefKey,
