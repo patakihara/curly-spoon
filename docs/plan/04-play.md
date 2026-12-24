@@ -27,8 +27,8 @@ The rule: **the server works out how to play something; the clients just play th
 - **Music queue.** **Spoken queue**, shared by podcasts and audiobooks by default. A book enters as its chapters; played now, from the one you are in.
 - Switching is a **meta-queue** over the two. Play next on an episode or chapter while music plays puts it right after the current song, where playback changes queue. Starting one queue pauses, not clears, the other.
 - **Back walks your play history, Forward walks the queue.** Only Clear and Remove take an entry out unrecoverably. A new play ends its queue's walk, recording what Back stepped over; a paused queue keeps its walk queued.
-- **A seek is not a play.** Going back a chapter queues those after it again, unrecorded.
-- **Autoplay** always comes at the end and continues from the last queue that played. Each queue's switch turns it off, on all your devices.
+- **A seek is not a play.** Seeking back a chapter queues those after it again, unrecorded.
+- **Autoplay** comes at the end and continues from the last queue that played. Each queue's switch turns it off, on all your devices.
 - **Jumping** to an entry plays it; those passed over stay listed as skipped, and Back ignores them. **Clear** empties what follows the current item. Music has **shuffle**, undone by switching it off, and **repeat** (the queue or one song).
 :::
 
@@ -37,7 +37,7 @@ The rule: **the server works out how to play something; the clients just play th
 
 - **YouTube Music style, the default.** No "playing from": an album goes into the queue whole. _Play next_ inserts after the current item; _Add to queue_ appends after everything, album included. Then autoplay.
 - **Spotify style.** Current → your queue → the "playing from" album or playlist → autoplay. **Play** on a second album makes it "playing from", the first's unplayed rest after it.
-- Default button actions: with nothing playing, any item's button plays it. While music plays, a **song → Play next** and an **album → Add to queue**; while a podcast or book plays, a song or album → **Play**. Either way, an episode or book → **Play next**. Tapping an episode or book opens its page. Long-press or double-tap for the other action. Buttons never move, and name their action.
+- Default button actions: with nothing playing, any item's button plays it. While music plays, a **song → Play next** and an **album → Add to queue**; while a podcast or book plays, a song or album → **Play**. Either way, an episode or book → **Play next**. Tapping an episode or book opens its page. Long-press or double-tap for the other action (untried). Buttons never move, and name their action.
 :::
 :::
 
