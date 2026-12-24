@@ -3,6 +3,7 @@
  * database only ever applies what is new.
  */
 
+import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 
 export interface Migration {
@@ -1320,6 +1321,80 @@ export const migrations: readonly Migration[] = [
     name: 'songs_in_disc_folders',
     // Albums were read without the songs in a disc's own folder, so each is read again.
     up: (db) => db.exec(`DELETE FROM index_sync WHERE source = 'jellyfin';`),
+  },
+  {
+    id: 45,
+    name: 'session_commands',
+    up: (db) => {
+      // What a session's commands need kept. Music's shuffle and repeat are the session's; music_from
+      // is the seq its plays since its last Play now begin at. That was never noted, so a session here
+      // already counts from its next play. An entry is `again` when repeat put it back, and `place`
+      // is where shuffle took it from; a play is `skipped` when a jump passed over it.
+      db.exec(`
+        ALTER TABLE listening_sessions ADD COLUMN shuffle INTEGER NOT NULL DEFAULT 0
+          CHECK (shuffle IN (0, 1));
+        ALTER TABLE listening_sessions ADD COLUMN repeat TEXT NOT NULL DEFAULT 'off'
+          CHECK (repeat IN ('off', 'queue', 'one'));
+        ALTER TABLE listening_sessions ADD COLUMN music_from INTEGER NOT NULL DEFAULT 0
+          CHECK (music_from >= 0);
+        UPDATE listening_sessions SET music_from = coalesce(
+          (SELECT max(seq) + 1 FROM play_history
+           WHERE play_history.device_id = listening_sessions.device_id), 0);
+        ALTER TABLE queue_items ADD COLUMN again INTEGER NOT NULL DEFAULT 0 CHECK (again IN (0, 1));
+        ALTER TABLE queue_items ADD COLUMN place INTEGER CHECK (place >= 0);
+        ALTER TABLE play_history ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0
+          CHECK (skipped IN (0, 1));
+
+        -- The commands a device has had applied, by the id the player gave each, so one sent twice
+        -- applies once. Kept 30 days.
+        CREATE TABLE applied_commands (
+          device_id  TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          id         TEXT NOT NULL,
+          applied_at INTEGER NOT NULL,
+          PRIMARY KEY (device_id, id)
+        ) WITHOUT ROWID;
+
+        -- Autoplay keeps a list of picks for each queue, in order, each with the id its entry gets.
+        -- A queue nothing is left for has one row, naming none.
+        CREATE TABLE new_autoplay_picks (
+          device_id         TEXT NOT NULL
+            REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue             TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          ord               INTEGER NOT NULL DEFAULT 0 CHECK (ord >= 0),
+          after_source      TEXT NOT NULL CHECK (after_source IN ('abs', 'jellyfin', 'ytmusic')),
+          after_upstream_id TEXT NOT NULL,
+          after_chapter     INTEGER CHECK (after_chapter >= 0),
+          item_id           TEXT,
+          source            TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id       TEXT,
+          chapter           INTEGER CHECK (chapter >= 0),
+          PRIMARY KEY (device_id, queue, ord),
+          CHECK ((source IS NULL) = (upstream_id IS NULL)),
+          CHECK (source IS NOT NULL OR (chapter IS NULL AND ord = 0))
+        );
+        INSERT INTO new_autoplay_picks (device_id, queue, after_source, after_upstream_id,
+            after_chapter, source, upstream_id, chapter)
+          SELECT device_id, queue, after_source, after_upstream_id, after_chapter, source,
+            upstream_id, chapter
+          FROM autoplay_picks;
+        DROP TABLE autoplay_picks;
+        ALTER TABLE new_autoplay_picks RENAME TO autoplay_picks;
+      `);
+      const named = db.prepare('UPDATE autoplay_picks SET item_id = ? WHERE rowid = ?');
+      const picked = db.prepare<[], { rowid: number }>(
+        'SELECT rowid FROM autoplay_picks WHERE source IS NOT NULL',
+      );
+      for (const { rowid } of picked.all()) named.run(randomUUID(), rowid);
+      const saved = db.prepare<[], { rowid: number; autoplay: string }>(
+        'SELECT rowid, autoplay FROM saved_queues WHERE autoplay IS NOT NULL',
+      );
+      const resave = db.prepare('UPDATE saved_queues SET autoplay = ? WHERE rowid = ?');
+      for (const { rowid, autoplay } of saved.all()) {
+        const { after, next } = JSON.parse(autoplay) as { after: object; next: object | null };
+        const picks = next === null ? [] : [{ itemId: randomUUID(), ...next }];
+        resave.run(JSON.stringify({ after, picks }), rowid);
+      }
+    },
   },
 ];
 

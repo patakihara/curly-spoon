@@ -94,6 +94,7 @@ function deps(autoplay: EngineDeps['autoplay'] = () => null): EngineDeps {
     autoplay,
     newId: () => `00000000-0000-4000-8000-${String(++id).padStart(12, '0')}`,
     now: () => (clock += 1000),
+    random: () => 0,
   };
 }
 
@@ -106,6 +107,9 @@ const empty = (queueStyle: SessionValue['queueStyle'] = 'youtube'): SessionValue
     spoken: { current: null, position: null, user: [], context: null },
   },
   history: [],
+  shuffle: false,
+  repeat: 'off',
+  musicFrom: 0,
   autoplay: { music: null, spoken: null },
   radio: null,
   autoplayAt: null,

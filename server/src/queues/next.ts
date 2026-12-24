@@ -2,7 +2,7 @@
  * What follows an item in the library: the next episode of its show, or the next book of its
  * series. Autoplay and Up next both ask here, each saying what counts as done for itself.
  *
- * `done` is asked about each candidate in order, and only until one is not done, so a caller can
+ * `done` is asked about each candidate in order, and only until enough are not done, so a caller can
  * put off reading an upstream until a candidate needs it.
  */
 import { booksInSeries, episodesInOrder, type StoredRow } from '../libraryIndex/store.js';
@@ -12,20 +12,34 @@ import type { Db } from '../store/connection.js';
 export type Done = (row: StoredRow) => boolean | Promise<boolean>;
 
 /**
- * The first episode after `episode` in its show's order (older to newer for serial shows, newer
- * to older for episodic and unknown ones) that is not done; null at the end of the show, or when
- * the index does not place it in a show. Never an earlier episode.
+ * The first `most` episodes after `episode` in its show's order (older to newer for serial shows,
+ * newer to older for episodic and unknown ones) that are not done; none at the end of the show, or
+ * when the index does not place it in a show. Never an earlier episode.
  */
+export async function episodesAfter(
+  db: Db,
+  episode: StoredRow,
+  done: Done,
+  most: number,
+): Promise<StoredRow[]> {
+  if (episode.parentId === null) return [];
+  const order = episodesInOrder(db, episode.parentId);
+  const later = order.slice(order.findIndex((e) => e.id === episode.id) + 1 || order.length);
+  const next: StoredRow[] = [];
+  for (const e of later) {
+    if (next.length === most) break;
+    if (!(await done(e))) next.push(e);
+  }
+  return next;
+}
+
+/** The first of `episodesAfter`, or null when there is none. */
 export async function episodeAfter(
   db: Db,
   episode: StoredRow,
   done: Done,
 ): Promise<StoredRow | null> {
-  if (episode.parentId === null) return null;
-  const order = episodesInOrder(db, episode.parentId);
-  const later = order.slice(order.findIndex((e) => e.id === episode.id) + 1 || order.length);
-  for (const e of later) if (!(await done(e))) return e;
-  return null;
+  return (await episodesAfter(db, episode, done, 1))[0] ?? null;
 }
 
 /**

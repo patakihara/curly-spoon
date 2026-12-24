@@ -11,15 +11,20 @@ import {
   type ListeningSession,
   type MediaRef,
   MediaSource,
+  type PlayingFrom,
   PlayingFromKind,
   QueueContext,
   QueueItem,
   QueuePosition,
   QueueStyle,
   QueueType,
+  RepeatMode,
 } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
+
+/** How long a device's applied commands are remembered, so one sent again is known. */
+export const COMMANDS_KEPT_MS = 30 * 24 * 60 * 60_000;
 
 /** Plays kept per device; older ones are forgotten. */
 export const HISTORY_KEPT = 500;
@@ -31,7 +36,9 @@ export const HISTORY_KEPT = 500;
  * nothing. `after`, on a current item that is no replay, is the play that played immediately
  * before it, where Back returns. `position` is where the device was in an entry of your queue
  * when it was last current. `list` is the digest whose rule put the entry in its queue; anything
- * else in that queue plays as your own.
+ * else in that queue plays as your own. `again` marks an entry music's repeat put at the queue's
+ * end once it ended. `place` is where an entry music's shuffle moved stood before, among the
+ * entries of its list shuffled with it.
  */
 export interface SessionItem extends QueueItem {
   walk?: number;
@@ -39,18 +46,21 @@ export interface SessionItem extends QueueItem {
   after?: number;
   position?: QueuePosition;
   list?: string;
+  again?: boolean;
+  place?: number;
 }
 
 /** A queue entry before it has an id: an item, and which chapter when it is a book's. */
 export type QueueEntry = Omit<QueueItem, 'itemId'>;
 
 /**
- * Autoplay's pick for one queue, worked out ahead from the item it follows (`after`): what plays
- * once that item ends with nothing queued after it. `next` is null when nothing is left.
+ * Autoplay's picks for one queue, worked out ahead from the item they follow (`after`): what plays,
+ * in order, once that item ends with nothing queued after it. Each has the id its entry gets when it
+ * plays. `picks` is empty when nothing is left.
  */
-export interface AutoplayPick {
+export interface AutoplayPicks {
   after: QueueEntry;
-  next: QueueEntry | null;
+  picks: QueueItem[];
 }
 
 /** Music's radio run: what Instant Mix answered for `seed`, kept until every track has played. */
@@ -62,11 +72,18 @@ export interface RadioRun {
 /**
  * A play as the session keeps it: `after` is the play it followed, absent for one that followed
  * none. Back walks plays in the order this gives, not in `seq` order. `list` is the digest it was
- * played in, absent for a play of your own queue.
+ * played in, absent for a play of your own queue. `skipped` marks an entry a jump passed over: it is
+ * listed, but it never played, so it follows nothing and nothing follows it.
  */
 export interface SessionPlay extends HistoryEntry {
   after?: number;
   list?: string;
+}
+
+/** Spotify style's playing-from, as the session keeps it: what the queue plays from, and its rest. */
+export interface SessionContext {
+  from: PlayingFrom;
+  items: SessionItem[];
 }
 
 /**
@@ -77,18 +94,18 @@ export interface SessionQueue {
   current: SessionItem | null;
   position: QueuePosition | null;
   user: SessionItem[];
-  context: QueueContext | null;
+  context: SessionContext | null;
 }
 
 /**
- * A spoken queue put aside on entering a digest's queue, with its autoplay pick: `owner` is null
+ * A spoken queue put aside on entering a digest's queue, with its autoplay picks: `owner` is null
  * for your own queue, or the digest's id for a digest's. Playing its current item, or its next
  * once that ended, brings it back.
  */
 export interface SavedQueue {
   owner: string | null;
   queue: SessionQueue;
-  autoplay: AutoplayPick | null;
+  autoplay: AutoplayPicks | null;
   savedAt: number;
 }
 
@@ -103,8 +120,13 @@ export interface SessionValue {
   queueStyle: QueueStyle;
   queues: Record<QueueType, SessionQueue>;
   history: SessionPlay[];
-  /** Each queue's autoplay pick, or null when none has been worked out for it. */
-  autoplay: Record<QueueType, AutoplayPick | null>;
+  /** Whether music's queue is shuffled, and how it repeats. */
+  shuffle: boolean;
+  repeat: RepeatMode;
+  /** The `seq` music's plays since its last Play now begin at: those its repeat plays again. */
+  musicFrom: number;
+  /** Each queue's autoplay picks, or null when none have been worked out for it. */
+  autoplay: Record<QueueType, AutoplayPicks | null>;
   radio: RadioRun | null;
   /** When autoplay was last worked out for the session (ms), or null when it never was. */
   autoplayAt: number | null;
@@ -182,6 +204,8 @@ export class DuplicateSavedQueue extends Error {
   }
 }
 
+const flag = z.union([z.literal(0), z.literal(1)]).transform((n) => n === 1);
+
 const SessionRow = z.object({
   device_id: z.string(),
   user_id: z.string(),
@@ -196,6 +220,9 @@ const SessionRow = z.object({
   radio_seed_id: z.string().nullable(),
   autoplay_at: z.number().nullable(),
   spoken_digest: z.string().nullable(),
+  shuffle: flag,
+  repeat: RepeatMode,
+  music_from: z.number().int().nonnegative(),
 });
 type SessionRow = z.infer<typeof SessionRow>;
 
@@ -215,6 +242,8 @@ const ItemRow = z
     replay_of: z.number().int().nonnegative().nullable(),
     after: z.number().int().nonnegative().nullable(),
     list_id: z.string().nullable(),
+    again: flag,
+    place: z.number().int().nonnegative().nullable(),
   })
   .transform((row) => ({
     queue: row.queue,
@@ -232,6 +261,8 @@ const ItemRow = z
     replayOf: row.replay_of,
     after: row.after,
     list: row.list_id,
+    again: row.again,
+    place: row.place,
   }));
 
 const HistoryRow = z
@@ -244,6 +275,7 @@ const HistoryRow = z
     played_at: z.number().int(),
     after: z.number().int().nonnegative().nullable(),
     list_id: z.string().nullable(),
+    skipped: flag,
   })
   .transform((row): SessionPlay => ({
     seq: row.seq,
@@ -253,6 +285,7 @@ const HistoryRow = z
     playedAt: row.played_at,
     ...(row.after === null ? {} : { after: row.after }),
     ...(row.list_id === null ? {} : { list: row.list_id }),
+    ...(row.skipped ? { skipped: true } : {}),
   }));
 
 const entryOf = (source: MediaSource, id: string, chapter: number | null): QueueEntry => ({
@@ -260,25 +293,25 @@ const entryOf = (source: MediaSource, id: string, chapter: number | null): Queue
   ...chapterOf(chapter),
 });
 
+/** One of a queue's picks; the one row of a queue nothing is left for names none. */
 const PickRow = z
   .object({
     queue: QueueType,
     after_source: MediaSource,
     after_upstream_id: z.string(),
     after_chapter: z.number().int().nonnegative().nullable(),
+    item_id: z.string().nullable(),
     source: MediaSource.nullable(),
     upstream_id: z.string().nullable(),
     chapter: z.number().int().nonnegative().nullable(),
   })
   .transform((row) => ({
     queue: row.queue,
-    pick: {
-      after: entryOf(row.after_source, row.after_upstream_id, row.after_chapter),
-      next:
-        row.source === null || row.upstream_id === null
-          ? null
-          : entryOf(row.source, row.upstream_id, row.chapter),
-    } satisfies AutoplayPick,
+    after: entryOf(row.after_source, row.after_upstream_id, row.after_chapter),
+    pick:
+      row.item_id === null || row.source === null || row.upstream_id === null
+        ? null
+        : { itemId: row.item_id, ...entryOf(row.source, row.upstream_id, row.chapter) },
   }));
 
 /** A saved queue's JSON, as `writeSaved` writes it; the store's own, so a misread throws. */
@@ -288,22 +321,24 @@ const SavedItem = QueueItem.extend({
   after: z.number().int().nonnegative().optional(),
   position: QueuePosition.optional(),
   list: z.string().optional(),
+  again: z.boolean().optional(),
+  place: z.number().int().nonnegative().optional(),
 });
 const SavedQueueJson = z.object({
   current: SavedItem.nullable(),
   position: QueuePosition.nullable(),
   user: z.array(SavedItem),
-  context: QueueContext.nullable(),
+  context: QueueContext.extend({ items: z.array(SavedItem) }).nullable(),
 });
 const SavedEntry = QueueItem.omit({ itemId: true });
-const SavedPickJson = z.object({ after: SavedEntry, next: SavedEntry.nullable() });
+const SavedPicksJson = z.object({ after: SavedEntry, picks: z.array(QueueItem) });
 const json = (text: string): unknown => JSON.parse(text);
 
 const SavedRow = z
   .object({
     owner: z.string(),
     queue: z.string().transform(json).pipe(SavedQueueJson),
-    autoplay: z.string().transform(json).pipe(SavedPickJson).nullable(),
+    autoplay: z.string().transform(json).pipe(SavedPicksJson).nullable(),
     saved_at: z.number().int(),
   })
   .transform((row): SavedQueue => ({
@@ -356,20 +391,22 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
     .array(PlayingFromRow)
     .parse(db.prepare('SELECT * FROM playing_from WHERE device_id = ?').all(deviceId));
   for (const { queue, from } of froms) queues[queue].context = { from, items: [] };
-  for (const { queue, segment, position, item, walk, replayOf, after, list } of rows) {
+  for (const { queue, segment, position, item, walk, replayOf, after, list, ...row } of rows) {
     const q = queues[queue];
     const marks = {
       ...(walk === null ? {} : { walk }),
       ...(replayOf === null ? {} : { replayOf }),
       ...(after === null ? {} : { after }),
       ...(list === null ? {} : { list }),
+      ...(row.again ? { again: true } : {}),
+      ...(row.place === null ? {} : { place: row.place }),
     };
     if (segment === 'current') {
       q.current = { ...item, ...marks };
       q.position = position;
     } else if (segment === 'user') {
       q.user.push({ ...item, ...marks, ...(position === null ? {} : { position }) });
-    } else q.context?.items.push(item);
+    } else q.context?.items.push({ ...item, ...marks });
   }
   return queues;
 }
@@ -380,12 +417,17 @@ function readHistory(db: Db, deviceId: string): SessionPlay[] {
     .parse(db.prepare('SELECT * FROM play_history WHERE device_id = ? ORDER BY seq').all(deviceId));
 }
 
-function readAutoplay(db: Db, deviceId: string): Record<QueueType, AutoplayPick | null> {
-  const autoplay: Record<QueueType, AutoplayPick | null> = { music: null, spoken: null };
+function readAutoplay(db: Db, deviceId: string): Record<QueueType, AutoplayPicks | null> {
+  const autoplay: Record<QueueType, AutoplayPicks | null> = { music: null, spoken: null };
   const rows = z
     .array(PickRow)
-    .parse(db.prepare('SELECT * FROM autoplay_picks WHERE device_id = ?').all(deviceId));
-  for (const { queue, pick } of rows) autoplay[queue] = pick;
+    .parse(
+      db.prepare('SELECT * FROM autoplay_picks WHERE device_id = ? ORDER BY ord').all(deviceId),
+    );
+  for (const { queue, after, pick } of rows) {
+    const kept = (autoplay[queue] ??= { after, picks: [] });
+    if (pick !== null) kept.picks.push(pick);
+  }
   return autoplay;
 }
 
@@ -418,6 +460,9 @@ function stored(db: Db, row: SessionRow): StoredSession {
     queueStyle: row.queue_style ?? DEFAULT_SETTINGS.queueStyle,
     queues: readQueues(db, row.device_id),
     history: readHistory(db, row.device_id),
+    shuffle: row.shuffle,
+    repeat: row.repeat,
+    musicFrom: row.music_from,
     autoplay: readAutoplay(db, row.device_id),
     radio: readRadio(db, row),
     autoplayAt: row.autoplay_at,
@@ -477,7 +522,8 @@ export interface UserPlay extends SessionPlay {
 
 /**
  * Every play on each of this user's devices, newest first: by when it was played, then by
- * device, then newest play of the device first.
+ * device, then newest play of the device first. What a jump passed over never played, so it is not
+ * among them.
  */
 export function userPlays(db: Db, userId: string): UserPlay[] {
   const rows = z.array(z.object({ device_id: z.string() }).and(HistoryRow)).parse(
@@ -485,7 +531,8 @@ export function userPlays(db: Db, userId: string): UserPlay[] {
       .prepare(
         `SELECT play_history.* FROM play_history
          JOIN devices ON devices.id = play_history.device_id
-         WHERE devices.user_id = ? ORDER BY played_at DESC, device_id, seq DESC`,
+         WHERE devices.user_id = ? AND NOT play_history.skipped
+         ORDER BY played_at DESC, device_id, seq DESC`,
       )
       .all(userId),
   );
@@ -537,7 +584,7 @@ export function saveSession(
         `UPDATE listening_sessions
          SET active = ?, switch_after_current = ?, rev = rev + 1,
            updated_at = ?, radio_seed_source = ?, radio_seed_id = ?, autoplay_at = ?,
-           spoken_digest = ?
+           spoken_digest = ?, shuffle = ?, repeat = ?, music_from = ?
          WHERE device_id = ? AND user_id = ? AND rev = ?`,
       )
       .run(
@@ -548,6 +595,9 @@ export function saveSession(
         value.radio?.seed.id ?? null,
         value.autoplayAt,
         value.spokenDigest,
+        Number(value.shuffle),
+        value.repeat,
+        value.musicFrom,
         deviceId,
         userId,
         rev,
@@ -628,8 +678,8 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
   db.prepare('DELETE FROM playing_from WHERE device_id = ?').run(deviceId);
   const insert = db.prepare(
     `INSERT INTO queue_items (device_id, queue, segment, ord, item_id, source, upstream_id,
-       chapter, position_ms, position_at, walk, replay_of, after, list_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       chapter, position_ms, position_at, walk, replay_of, after, list_id, again, place)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertFrom = db.prepare(
     `INSERT INTO playing_from (device_id, queue, kind, source, upstream_id) VALUES (?, ?, ?, ?, ?)`,
@@ -656,6 +706,8 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
         segment === 'context' ? null : (item.replayOf ?? null),
         segment === 'current' ? (item.after ?? null) : null,
         segment === 'context' ? null : (item.list ?? null),
+        Number(item.again ?? false),
+        segment === 'current' ? null : (item.place ?? null),
       ),
     );
   for (const type of QueueType.options) {
@@ -666,7 +718,7 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
     put(type, 'current', q.current === null ? [] : [q.current], () => q.position);
     put(type, 'user', q.user, (item) => item.position ?? null);
     if (q.context === null) continue;
-    const { from, items }: QueueContext = q.context;
+    const { from, items } = q.context;
     insertFrom.run(deviceId, type, from.kind, from.ref.source, from.ref.id);
     put(type, 'context', items, () => null);
   }
@@ -675,28 +727,33 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
 function writeAutoplay(
   db: Db,
   deviceId: string,
-  autoplay: Record<QueueType, AutoplayPick | null>,
+  autoplay: Record<QueueType, AutoplayPicks | null>,
   radio: RadioRun | null,
 ): void {
   db.prepare('DELETE FROM autoplay_picks WHERE device_id = ?').run(deviceId);
   db.prepare('DELETE FROM radio_tracks WHERE device_id = ?').run(deviceId);
   const insertPick = db.prepare(
-    `INSERT INTO autoplay_picks (device_id, queue, after_source, after_upstream_id, after_chapter,
-       source, upstream_id, chapter)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO autoplay_picks (device_id, queue, ord, after_source, after_upstream_id,
+       after_chapter, item_id, source, upstream_id, chapter)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const queue of QueueType.options) {
-    const pick = autoplay[queue];
-    if (pick === null) continue;
-    insertPick.run(
-      deviceId,
-      queue,
-      pick.after.ref.source,
-      pick.after.ref.id,
-      pick.after.chapter ?? null,
-      pick.next?.ref.source ?? null,
-      pick.next?.ref.id ?? null,
-      pick.next?.chapter ?? null,
+    const kept = autoplay[queue];
+    if (kept === null) continue;
+    const { after, picks } = kept;
+    (picks.length === 0 ? [null] : picks).forEach((pick, ord) =>
+      insertPick.run(
+        deviceId,
+        queue,
+        ord,
+        after.ref.source,
+        after.ref.id,
+        after.chapter ?? null,
+        pick?.itemId ?? null,
+        pick?.ref.source ?? null,
+        pick?.ref.id ?? null,
+        pick?.chapter ?? null,
+      ),
     );
   }
   const insertTrack = db.prepare(
@@ -730,6 +787,8 @@ function kept(item: SessionItem, segment: 'current' | 'user' | 'context'): Sessi
     ...(segment === 'current' && item.after !== undefined ? { after: item.after } : {}),
     ...(segment === 'user' && item.position !== undefined ? { position: item.position } : {}),
     ...(segment !== 'context' && item.list !== undefined ? { list: item.list } : {}),
+    ...(item.again ? { again: true } : {}),
+    ...(segment !== 'current' && item.place !== undefined ? { place: item.place } : {}),
   };
 }
 
@@ -775,7 +834,8 @@ const samePlay = (a: SessionPlay, b: SessionPlay) =>
   (a.chapter ?? null) === (b.chapter ?? null) &&
   a.playedAt === b.playedAt &&
   (a.after ?? null) === (b.after ?? null) &&
-  (a.list ?? null) === (b.list ?? null);
+  (a.list ?? null) === (b.list ?? null) &&
+  (a.skipped ?? false) === (b.skipped ?? false);
 
 /**
  * History is append-only, and callers number the plays they append (the store does not). A save
@@ -808,8 +868,8 @@ function writeHistory(db: Db, deviceId: string, history: readonly SessionPlay[])
   }
   const insert = db.prepare(
     `INSERT INTO play_history (device_id, seq, queue, source, upstream_id, chapter, played_at,
-       after, list_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       after, list_id, skipped)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const h of added.slice(-HISTORY_KEPT)) {
     insert.run(
@@ -822,10 +882,37 @@ function writeHistory(db: Db, deviceId: string, history: readonly SessionPlay[])
       h.playedAt,
       h.after ?? null,
       h.list ?? null,
+      Number(h.skipped ?? false),
     );
   }
   db.prepare(
     `DELETE FROM play_history WHERE device_id = ? AND seq NOT IN
        (SELECT seq FROM play_history WHERE device_id = ? ORDER BY seq DESC LIMIT ?)`,
   ).run(deviceId, deviceId, HISTORY_KEPT);
+}
+
+/** Those of `ids` this device has had applied, as `rememberCommands` keeps them. */
+export function appliedCommands(db: Db, deviceId: string, ids: readonly string[]): Set<string> {
+  const find = db.prepare('SELECT 1 FROM applied_commands WHERE device_id = ? AND id = ?');
+  return new Set(ids.filter((id) => find.get(deviceId, id) !== undefined));
+}
+
+/**
+ * Remembers that this device's commands `ids` were applied, for `COMMANDS_KEPT_MS`, and forgets
+ * those older. Call it in the transaction that saves what they changed.
+ */
+export function rememberCommands(
+  db: Db,
+  deviceId: string,
+  ids: readonly string[],
+  now: number = Date.now(),
+): void {
+  db.prepare('DELETE FROM applied_commands WHERE device_id = ? AND applied_at < ?').run(
+    deviceId,
+    now - COMMANDS_KEPT_MS,
+  );
+  const insert = db.prepare(
+    'INSERT OR IGNORE INTO applied_commands (device_id, id, applied_at) VALUES (?, ?, ?)',
+  );
+  for (const id of ids) insert.run(deviceId, id, now);
 }

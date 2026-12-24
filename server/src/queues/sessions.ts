@@ -76,11 +76,20 @@ import {
   autoplayKept,
   autoplayStale,
   indexedMix,
-  pendingAutoplay,
+  pendingPicks,
   prepareAutoplay,
   storedAutoplay,
 } from './autoplay.js';
-import { add, type EngineDeps, resumeSaved, setQueueStyle, step, switchTo } from './engine.js';
+import {
+  add,
+  type EngineDeps,
+  lineLength,
+  queued,
+  resumeSaved,
+  setQueueStyle,
+  step,
+  switchTo,
+} from './engine.js';
 import { labelled } from './labels.js';
 import type { ChapterSource, IndexLookup } from './lookup.js';
 
@@ -145,8 +154,10 @@ const entryAt = (entries: readonly PlanEntry[], seconds: number): number => {
   return at === -1 ? 0 : at;
 };
 
-/** How far ahead a play's `next` is looked for: past every entry a session could queue. */
-const LOOKAHEAD = 10_000;
+const entryOf = ({ ref, chapter }: QueueEntry): QueueEntry => ({
+  ref,
+  ...(chapter === undefined ? {} : { chapter }),
+});
 
 /** An entry as a client sees it, without what only the session keeps. */
 export const plain = (item: SessionItem): QueueItem => ({
@@ -171,6 +182,9 @@ const valueOf = ({
   queueStyle,
   queues,
   history,
+  shuffle,
+  repeat,
+  musicFrom,
   autoplay,
   radio,
   autoplayAt,
@@ -182,6 +196,9 @@ const valueOf = ({
   queueStyle,
   queues,
   history,
+  shuffle,
+  repeat,
+  musicFrom,
   autoplay,
   radio,
   autoplayAt,
@@ -191,14 +208,20 @@ const valueOf = ({
 
 const currentOf = (s: SessionValue) => s.queues[s.active].current;
 
-/** The plays `after` recorded that `before` did not hold, played in a digest's queue. */
+/** The plays `after` recorded that `before` did not hold, played in a digest's queue; none skipped. */
 const leftDigest = (before: SessionValue, after: SessionValue): SessionPlay[] => {
   const newest = before.history.at(-1)?.seq ?? -1;
-  return after.history.filter((h) => h.seq > newest && h.list !== undefined);
+  return after.history.filter((h) => h.seq > newest && h.list !== undefined && !h.skipped);
 };
 
-/** What the controls drive: the active queue and its current entry. */
-const controlled = (s: SessionValue) => `${s.active} ${currentOf(s)?.itemId ?? ''}`;
+/**
+ * What the controls drive: the active queue and its current entry. The play it followed tells one
+ * song that repeats, under the same id, from its play before.
+ */
+const controlled = (s: SessionValue) => {
+  const current = currentOf(s);
+  return `${s.active} ${current?.itemId ?? ''} ${current?.after ?? ''}`;
+};
 
 export class Sessions {
   /** The autoplay runs each device has under way, by `userId deviceId`. */
@@ -244,6 +267,7 @@ export class Sessions {
     expand: (ref) => this.options.lookup.expand(ref),
     autoplay: storedAutoplay,
     newId: randomUUID,
+    random: Math.random,
     now: () => this.options.now(),
   };
 
@@ -634,7 +658,7 @@ export class Sessions {
       for (const k of this.options.lookup.covered(held)) before.add(k);
     }
     let t = s;
-    for (let n = 0; n < LOOKAHEAD; n += 1) {
+    for (let left = lineLength(s); left > 0; left -= 1) {
       t = step(t, 'next', this.deps);
       const c = currentOf(t);
       if (c === null) return null;
@@ -674,8 +698,8 @@ export class Sessions {
 
   /**
    * What a saved queue plays next, when its current item finished (its position is within
-   * `FINISHED_WITHIN_S` of the entry's end) or it has none: its next entry, else the autoplay pick
-   * it kept for that item. Null when its current has not finished, or nothing follows.
+   * `FINISHED_WITHIN_S` of the entry's end) or it has none: its next entry, else the first autoplay
+   * pick it kept for that item. Null when its current has not finished, or nothing follows.
    */
   private savedNext(saved: SavedQueue): QueueEntry | null {
     const { current, position, user, context } = saved.queue;
@@ -688,9 +712,9 @@ export class Sessions {
     }
     const queued = user[0] ?? context?.items[0];
     if (queued !== undefined) return queued;
-    const pick = saved.autoplay;
-    if (pick === null || current === null || !sameEntry(pick.after, current)) return null;
-    return pick.next;
+    const kept = saved.autoplay;
+    if (kept === null || current === null || !sameEntry(kept.after, current)) return null;
+    return kept.picks[0] ?? null;
   }
 
   /**
@@ -702,7 +726,7 @@ export class Sessions {
     covered: Set<string>,
   ): { next: MediaRef | undefined; waiting: boolean } {
     let t = s;
-    for (let n = 0; n < LOOKAHEAD; n += 1) {
+    for (let left = lineLength(s); left > 0; left -= 1) {
       const before = t;
       t = step(t, 'next', this.deps);
       const c = currentOf(t);
@@ -717,15 +741,15 @@ export class Sessions {
    * there and the play ending is not the one the kept pick was worked out for.
    */
   private autoplayReady(s: SessionValue): boolean {
-    let asked: QueueType | null = null;
-    const ended = step(s, 'next', {
+    let ready = true;
+    step(s, 'next', {
       ...this.deps,
-      autoplay: (queue, session) => {
-        asked = queue;
-        return this.deps.autoplay(queue, session);
+      autoplay: (queue, session, ended) => {
+        ready = autoplayKept(queue, session, ended);
+        return this.deps.autoplay(queue, session, ended);
       },
     });
-    return asked === null || autoplayKept(asked, ended);
+    return ready;
   }
 
   /**
@@ -870,6 +894,7 @@ export class Sessions {
     const added = new Map<string, number>();
     for (const { entry } of path) {
       const length = t.history.length;
+      const ended = currentOf(t);
       t = step(t, 'next', this.deps);
       const c = currentOf(t);
       if (c === null || !sameEntry(c, entry)) return null;
@@ -879,6 +904,11 @@ export class Sessions {
       if (earlier === undefined) added.set(entryKey(played), played.seq);
       else {
         t.history.pop();
+        // Its first play put it at the end of a queue that repeats already.
+        const again = queued(t.queues.music).findLast((i) => i.again && i.itemId === ended?.itemId);
+        for (const list of [t.queues.music.user, t.queues.music.context?.items ?? []]) {
+          if (again !== undefined && list.includes(again)) list.splice(list.indexOf(again), 1);
+        }
         if (c.after === played.seq) c.after = earlier;
       }
     }
@@ -899,13 +929,13 @@ export class Sessions {
         ? null
         : newer(q.position, await this.upstreamPosition(caller, q.current.ref));
     const shown = this.queueOf(s, type);
-    const pick = pendingAutoplay(type, s);
+    const [pick] = pendingPicks(type, s);
     const played = s.history.slice(-PLAYED_SHOWN).map(({ after: _after, ...play }) => play);
     const entries = [
       ...(shown.current === null ? [] : [shown.current]),
       ...shown.user,
       ...(shown.context?.items ?? []),
-      ...(pick === null ? [] : [pick]),
+      ...(pick === undefined ? [] : [pick]),
       ...played,
     ];
     await this.load(
@@ -932,7 +962,7 @@ export class Sessions {
         shown.context === null
           ? null
           : { from: shown.context.from, items: shown.context.items.map(view) },
-      autoplay: pick === null ? null : { ...pick, ...label(pick) },
+      autoplay: pick === undefined ? null : { ...entryOf(pick), ...label(pick) },
       played: played.map((play) => ({ ...play, ...label(play) })),
     };
   }
@@ -1060,6 +1090,7 @@ export class Sessions {
             : indexedMix(household, db)),
         log,
         now: this.options.now,
+        newId: randomUUID,
         ...(this.options.ytmusic === undefined ? {} : { ytmusic: this.options.ytmusic }),
       });
       // A session that moved on meanwhile is read again and its picks worked out once more.

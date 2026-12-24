@@ -37,7 +37,7 @@ import { absTree, albumRow, orderingFromFeed, trackRows } from './libraryIndex/r
 import { applyTree, emptyCounts, removeItem } from './libraryIndex/store.js';
 import { openDatabase, type Db } from './store/connection.js';
 import { createDevice } from './store/devices.js';
-import { openSession, savePosition } from './store/listening.js';
+import { openSession, savePosition, saveSession, type SessionValue } from './store/listening.js';
 import { createSession } from './store/sessions.js';
 import { saveLink } from './store/upstreamLinks.js';
 import { upsertUser } from './store/users.js';
@@ -271,9 +271,14 @@ async function server(setup: Setup = {}) {
     const [name] = who.split('-') as [string];
     return openSession(db, users[name]!, devices[who]!)!;
   };
+  /** Saves a change no route here makes yet to `who`'s session. */
+  const change = (who: string, to: (value: SessionValue) => SessionValue) => {
+    const from = stored(who);
+    saveSession(db, from.userId, from.deviceId, from.rev, to(from), NOW);
+  };
   /** Waits for autoplay, worked out in the background, to have a music pick for `who`. */
   const autoplayed = (who: string) =>
-    vi.waitFor(() => expect(stored(who).autoplay.music?.next).toBeTruthy());
+    vi.waitFor(() => expect(stored(who).autoplay.music?.picks[0]).toBeTruthy());
 
   /** A new app on the same database file, as after a restart. */
   const restart = async () => {
@@ -300,6 +305,7 @@ async function server(setup: Setup = {}) {
     play,
     progress,
     stored,
+    change,
     autoplayed,
     restart,
   };
@@ -788,6 +794,20 @@ describe('[M1.sessions/d] a seek back within a plan, and reports from a play no 
     expect((await s.stepped('kara-phone', 'next')).currents.music?.ref).toEqual(tracks[1]);
   });
 
+  it('puts a track heard again after a seek back at the end of a repeating queue once', async () => {
+    const s = await server();
+    const plan = await s.play('kara-phone', album);
+    s.change('kara-phone', (value) => ({ ...value, repeat: 'queue' }));
+    const { playId } = plan.progressTarget;
+    await s.progress('kara-phone', playId, 0, plan.tracks[2]!.offset + 5);
+    await s.progress('kara-phone', playId, 1, 30);
+    await s.progress('kara-phone', playId, 2, plan.tracks[3]!.offset + 5);
+
+    const { music } = s.stored('kara-phone').queues;
+    expect(music.current?.ref).toEqual(tracks[3]);
+    expect(music.user.map((i) => i.ref)).toEqual([...tracks.slice(4), ...tracks.slice(0, 3)]);
+  });
+
   it('[M1.sessions/d] follows a book resumed at the upstream’s newer position: later reports are kept and Next plays the following chapter', async () => {
     const s = await server();
     const plan = await s.play('kara-phone', bookRef);
@@ -970,7 +990,10 @@ describe('autoplay, as a play or a Next meets it', () => {
     const plan = await s.play('kara-phone', episode);
     expect(plan.next).toBeUndefined();
     await vi.waitFor(() =>
-      expect(s.stored('kara-phone').autoplay.spoken?.next).toEqual({ ref: nextEpisode }),
+      expect(s.stored('kara-phone').autoplay.spoken?.picks[0]).toEqual({
+        itemId: expect.any(String),
+        ref: nextEpisode,
+      }),
     );
   });
 
@@ -1004,7 +1027,10 @@ describe('autoplay, as a play or a Next meets it', () => {
 
     await vi.waitFor(() => expect(s.logs).toContain(AUTOPLAY_MISSED), { timeout: 2_000 });
     await vi.waitFor(() =>
-      expect(s.stored('kara-phone').autoplay.music?.next).toEqual({ ref: mixPick }),
+      expect(s.stored('kara-phone').autoplay.music?.picks[0]).toEqual({
+        itemId: expect.any(String),
+        ref: mixPick,
+      }),
     );
   });
 });

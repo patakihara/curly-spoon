@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
+import { openSession } from './listening.js';
 import { migrations, runMigrations, type Migration } from './migrations.js';
 
 const appliedIds = (db: Database.Database) =>
@@ -831,6 +832,69 @@ describe('[M3.spotify/b] the music lists migration', () => {
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM _migrations WHERE name = 'music_lists'").get(),
     ).toEqual({ n: 1 });
+    db.close();
+  });
+});
+
+describe('the session commands migration', () => {
+  it('carries every session over: its queues and history whole, each pick with an id, unshuffled and not repeating', () => {
+    const db = new Database(':memory:');
+    db.pragma('foreign_keys = ON');
+    const at = migrations.findIndex((m) => m.name === 'session_commands');
+    runMigrations(db, migrations.slice(0, at));
+    db.exec(`
+      INSERT INTO users (id, username, role, created_at, updated_at)
+        VALUES ('user-1', 'kara', 'member', 1, 1);
+      INSERT INTO devices (id, user_id, kind, name, created_at, last_seen_at)
+        VALUES ('phone', 'user-1', 'web', 'Phone', 1, 1), ('laptop', 'user-1', 'web', 'Laptop', 1, 1);
+      INSERT INTO listening_sessions (device_id, user_id, active, rev, updated_at)
+        VALUES ('phone', 'user-1', 'music', 3, 1), ('laptop', 'user-1', 'music', 0, 1);
+      INSERT INTO queue_items (device_id, queue, segment, ord, item_id, source, upstream_id, walk)
+        VALUES ('phone', 'music', 'current', 0, 'a', 'jellyfin', 'song-3', NULL),
+               ('phone', 'music', 'user', 0, 'b', 'jellyfin', 'song-4', 0);
+      INSERT INTO play_history (device_id, seq, queue, source, upstream_id, played_at, after)
+        VALUES ('phone', 6, 'music', 'jellyfin', 'song-1', 10, NULL),
+               ('phone', 7, 'music', 'ytmusic', 'song-2', 20, 6);
+      INSERT INTO autoplay_picks (device_id, queue, after_source, after_upstream_id, after_chapter,
+          source, upstream_id, chapter)
+        VALUES ('phone', 'music', 'jellyfin', 'song-3', NULL, 'ytmusic', 'song-5', NULL),
+               ('phone', 'spoken', 'abs', 'book-1', 9, NULL, NULL, NULL);
+      INSERT INTO saved_queues (device_id, owner, queue, autoplay, saved_at)
+        VALUES ('phone', '', '{"current":null,"position":null,"user":[],"context":null}',
+                '{"after":{"ref":{"source":"abs","id":"book-1"},"chapter":2},"next":{"ref":{"source":"abs","id":"book-1"},"chapter":3}}', 5),
+               ('phone', 'digest', '{"current":null,"position":null,"user":[],"context":null}',
+                '{"after":{"ref":{"source":"abs","id":"episode-1"}},"next":null}', 6);
+    `);
+
+    runMigrations(db);
+
+    const phone = openSession(db, 'user-1', 'phone')!;
+    const id = expect.stringMatching(/^[0-9a-f-]{36}$/) as string;
+    const book = { source: 'abs', id: 'book-1' };
+    expect(phone).toMatchObject({ rev: 3, shuffle: false, repeat: 'off', musicFrom: 8 });
+    expect(phone.queues.music).toEqual({
+      current: { itemId: 'a', ref: { source: 'jellyfin', id: 'song-3' } },
+      position: null,
+      user: [{ itemId: 'b', ref: { source: 'jellyfin', id: 'song-4' }, walk: 0 }],
+      context: null,
+    });
+    expect(phone.history).toEqual([
+      { seq: 6, queue: 'music', ref: { source: 'jellyfin', id: 'song-1' }, playedAt: 10 },
+      { seq: 7, queue: 'music', ref: { source: 'ytmusic', id: 'song-2' }, playedAt: 20, after: 6 },
+    ]);
+    expect(phone.autoplay).toEqual({
+      music: {
+        after: { ref: { source: 'jellyfin', id: 'song-3' } },
+        picks: [{ itemId: id, ref: { source: 'ytmusic', id: 'song-5' } }],
+      },
+      spoken: { after: { ref: book, chapter: 9 }, picks: [] },
+    });
+    expect(phone.saved.map((q) => q.autoplay)).toEqual([
+      { after: { ref: book, chapter: 2 }, picks: [{ itemId: id, ref: book, chapter: 3 }] },
+      { after: { ref: { source: 'abs', id: 'episode-1' } }, picks: [] },
+    ]);
+    expect(openSession(db, 'user-1', 'laptop')!.musicFrom).toBe(0);
+    expect(db.pragma('foreign_key_check')).toEqual([]);
     db.close();
   });
 });

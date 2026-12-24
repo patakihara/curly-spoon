@@ -23,6 +23,7 @@ import {
   AUTOPLAY_STALE_MS,
   type AutoplayDeps,
   type AutoplayRadio,
+  autoplayKept,
   autoplayStale,
   indexedMix,
   isOwnPlay,
@@ -151,6 +152,7 @@ function resolver(
     jellyfin: new JellyfinClient({ ...COMMON, fetch: counted(jellyfinAnswers) }),
     log: { warn: (_detail, message) => warnings.push(message) },
     now: () => NOW,
+    newId: () => item({ ref: book1 }).itemId,
   };
   return { deps, calls, warnings };
 }
@@ -182,6 +184,9 @@ function playing(
       [queue]: { ...idle, current: current === null ? null : item(current), context: from },
     },
     history: plays(queue, played),
+    shuffle: false,
+    repeat: 'off',
+    musicFrom: 0,
     autoplay: { music: null, spoken: null },
     radio: null,
     autoplayAt: null,
@@ -190,13 +195,23 @@ function playing(
   };
 }
 
-const pick = (s: SessionValue, queue: QueueType) => s.autoplay[queue]?.next ?? null;
+/** What `queue`'s picks were worked out after, and the first of them. */
+const kept = (s: SessionValue, queue: QueueType) => {
+  const picks = s.autoplay[queue];
+  if (picks === null) return null;
+  const [first] = picks.picks;
+  if (first === undefined) return { after: picks.after, next: null };
+  const { itemId: _itemId, ...next } = first;
+  return { after: picks.after, next };
+};
+const pick = (s: SessionValue, queue: QueueType) => kept(s, queue)?.next ?? null;
 
 const engine = (autoplay: EngineDeps['autoplay']): EngineDeps => ({
   expand: () => null,
   autoplay,
   newId: () => item({ ref: book1 }).itemId,
   now: () => 9000,
+  random: () => 0,
 });
 
 describe('[M1.sessions/e] autoplay on the spoken queue', () => {
@@ -251,7 +266,7 @@ describe('[M1.sessions/e] autoplay on the spoken queue', () => {
 
     const s = await prepareAutoplay(playing('spoken', last), resolver().deps);
 
-    expect(s.autoplay.spoken).toEqual({ after: last, next: null });
+    expect(kept(s, 'spoken')).toEqual({ after: last, next: null });
   });
 
   it('plays the next older episode of an episodic show, and nothing after its oldest', async () => {
@@ -309,7 +324,7 @@ describe('[M1.sessions/e] autoplay on the spoken queue', () => {
   it('has nothing to play after the last book, or when the next one is finished', async () => {
     const lastOf = (book: MediaRef) => ({ ref: book, chapter: chapters.get(book.id)! - 1 });
     const end = await prepareAutoplay(playing('spoken', lastOf(book2)), resolver().deps);
-    expect(end.autoplay.spoken).toEqual({ after: lastOf(book2), next: null });
+    expect(kept(end, 'spoken')).toEqual({ after: lastOf(book2), next: null });
 
     const book2Finished = changed(ME_FINISHED, (me) => {
       const [progress] = me['mediaProgress'] as Record<string, unknown>[];
@@ -319,7 +334,7 @@ describe('[M1.sessions/e] autoplay on the spoken queue', () => {
       playing('spoken', lastOf(book1)),
       resolver([book2Finished]).deps,
     );
-    expect(done.autoplay.spoken).toEqual({ after: lastOf(book1), next: null });
+    expect(kept(done, 'spoken')).toEqual({ after: lastOf(book1), next: null });
   });
 
   it('rolls on past a later book with no chapters to play, to the one after it', async () => {
@@ -353,7 +368,7 @@ describe('[M1.sessions/e] autoplay on the spoken queue', () => {
       resolver([ME_FINISHED]).deps,
     );
 
-    expect(s.autoplay.spoken).toEqual({ after: { ref: partTwo }, next: { ref: partThree } });
+    expect(kept(s, 'spoken')).toEqual({ after: { ref: partTwo }, next: { ref: partThree } });
   });
 });
 
@@ -370,8 +385,8 @@ describe('[M2.lists/d] autoplay keeps your place in a show past what a digest pl
     const done = await prepareAutoplay(s, resolver([ME]).deps);
 
     expect(ownPlays(done).map((p) => p.ref)).toEqual([e1]);
-    expect(done.autoplay.spoken).toEqual({ after: { ref: e1 }, next: { ref: e2 } });
-    expect(storedAutoplay('spoken', done)).toEqual({ ref: e2 });
+    expect(kept(done, 'spoken')).toEqual({ after: { ref: e1 }, next: { ref: e2 } });
+    expect(storedAutoplay('spoken', done)).toEqual({ itemId: expect.any(String), ref: e2 });
   });
 });
 
@@ -446,7 +461,7 @@ describe('[M1.sessions/e] autoplay on the music queue', () => {
     const { deps, calls } = resolver([ME], [emptyMix]);
 
     const once = await prepareAutoplay(playing('music', { ref: last }, [], fromAlbum), deps);
-    expect(once.autoplay.music).toEqual({ after: { ref: last }, next: null });
+    expect(kept(once, 'music')).toEqual({ after: { ref: last }, next: null });
     expect(once.radio).toBeNull();
 
     const again = await prepareAutoplay(once, resolver().deps);
@@ -509,11 +524,11 @@ describe('[M1.sessions/e] the stored pick', () => {
 
   it('is not used for an item it was not worked out for', () => {
     const s = playing('music', null, [{ ref: tracks[0]! }]);
-    s.autoplay.music = { after: { ref: tracks[5]! }, next: { ref: tracks[6]! } };
+    s.autoplay.music = { after: { ref: tracks[5]! }, picks: [item({ ref: tracks[6]! })] };
 
     expect(storedAutoplay('music', s)).toBeNull();
-    s.autoplay.music = { after: { ref: tracks[0]! }, next: { ref: tracks[6]! } };
-    expect(storedAutoplay('music', s)).toEqual({ ref: tracks[6] });
+    s.autoplay.music = { after: { ref: tracks[0]! }, picks: [item({ ref: tracks[6]! })] };
+    expect(storedAutoplay('music', s)).toEqual({ itemId: expect.any(String), ref: tracks[6] });
   });
 });
 
@@ -794,5 +809,70 @@ describe('[M3.ytmusic/e] radio from YouTube Music joins autoplay after the album
 
     const onSong = playing('music', { ref: { source: 'ytmusic', id: SEED } });
     expect(pick(await prepareAutoplay(onSong, withRadio(ytmusic).deps), 'music')).toBeNull();
+  });
+});
+
+describe('autoplay keeps a list of picks', () => {
+  const picks = (s: SessionValue, queue: QueueType) => s.autoplay[queue]?.picks ?? [];
+  const refsOf = (s: SessionValue, queue: QueueType) => picks(s, queue).map((p) => p.ref);
+
+  it('of ten songs, each under its id from one run to the next, and played on through', async () => {
+    const { deps } = resolver();
+    const first = await prepareAutoplay(playing('music', { ref: mix[0]! }), deps);
+    expect(refsOf(first, 'music')).toEqual(mix.slice(1, 11));
+
+    const again = await prepareAutoplay(first, deps);
+    expect(picks(again, 'music')).toEqual(picks(first, 'music'));
+
+    // Two Nexts with nothing worked out in between.
+    const e = engine(storedAutoplay);
+    const second = step(step(first, 'next', e), 'next', e);
+    expect(second.queues.music.current).toMatchObject(picks(first, 'music')[1]!);
+    expect(picks(second, 'music')).toEqual(picks(first, 'music').slice(2));
+    const later = await prepareAutoplay(second, deps);
+    expect(refsOf(later, 'music')).toEqual(mix.slice(3, 13));
+    expect(picks(later, 'music').slice(0, 8)).toEqual(picks(first, 'music').slice(2));
+  });
+
+  it('of a show’s next episodes, or the rest of a book', async () => {
+    const order = episodesInOrder(db, show2.id).map((e) => abs(e.id));
+    const s = await prepareAutoplay(playing('spoken', { ref: order[0]! }), resolver().deps);
+    expect(refsOf(s, 'spoken')).toEqual(order.slice(1, 11));
+
+    const book = await prepareAutoplay(
+      playing('spoken', { ref: book1, chapter: 1 }),
+      resolver().deps,
+    );
+    const left = chapters.get(book1.id)! - 2;
+    expect(picks(book, 'spoken').map((p) => p.chapter)).toEqual(
+      Array.from({ length: Math.min(left, 10) }, (_, n) => n + 2),
+    );
+  });
+
+  it('keeps its place past what a jump skipped: an episode is offered still, a song is not', async () => {
+    const order = episodesInOrder(db, show2.id).map((e) => abs(e.id));
+    const show = playing('spoken', null, [{ ref: order[0]! }, { ref: order[2]! }]);
+    show.history[1]!.skipped = true;
+    const s = await prepareAutoplay(show, resolver().deps);
+    expect(s.autoplay.spoken?.after).toEqual({ ref: order[0] });
+    expect(refsOf(s, 'spoken').slice(0, 2)).toEqual([order[1], order[2]]);
+
+    const music = playing('music', { ref: mix[3]! }, [{ ref: mix[1]! }, { ref: mix[2]! }]);
+    for (const play of music.history) play.skipped = true;
+    music.radio = { seed: mix[0]!, tracks: mix };
+    const next = await prepareAutoplay(music, resolver().deps);
+    expect(refsOf(next, 'music').slice(0, 2)).toEqual([mix[0], mix[4]]);
+  });
+
+  it('has none for music while its whole queue repeats, and never waits for one', async () => {
+    const { deps, calls } = resolver();
+    const s = await prepareAutoplay(
+      { ...playing('music', { ref: mix[0]! }), repeat: 'queue' },
+      deps,
+    );
+    expect(s.autoplay.music).toBeNull();
+    expect(calls).toEqual([]);
+    expect(autoplayKept('music', s)).toBe(true);
+    expect(storedAutoplay('music', s)).toBeNull();
   });
 });
