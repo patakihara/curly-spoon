@@ -1,0 +1,245 @@
+/**
+ * What a player tells its session, and what the session answers. Every change to a device's queues
+ * is a command, sent as it happens or later, once a player that was offline is back: each has its own
+ * id, so one sent twice applies once, and the time it happened. The answer is the session whole,
+ * with what plays next ready to play, so a player plays on without asking.
+ */
+import { ArtUrl, MediaRef, PlaybackTrack } from './play.js';
+import { EntryLabel, QueueHow, QueueItem, QueueType, QueueView, Revision } from './sessions.js';
+import { z } from './zod.js';
+
+/** The most commands sent at once; a player with more waiting sends them in parts, in order. */
+export const COMMANDS_MAX = 200;
+
+/** The most items one `add` puts in a queue. */
+export const ADD_MAX = 200;
+
+/** The most queued entries `upcoming` lists, ahead of autoplay's picks. */
+export const UPCOMING_QUEUED = 20;
+
+/** The most picks autoplay keeps for a queue, all of which `upcoming` lists. */
+export const UPCOMING_PICKS = 10;
+
+/** Music's repeat: off, the whole queue over and over, or one song, which the player loops itself. */
+export const RepeatMode = z.enum(['off', 'queue', 'one']).openapi('RepeatMode');
+export type RepeatMode = z.infer<typeof RepeatMode>;
+
+/**
+ * What every command has: its id, made by the player, and when it happened (milliseconds since the
+ * epoch), which history keeps; a time still to come counts as now.
+ */
+const Made = { id: z.string().uuid(), at: z.number().int().nonnegative() };
+
+/** An entry's id, as the session's answers give it or as the player made it in `add`. */
+const EntryId = z.string().uuid();
+
+/**
+ * One item to add. `itemId`, for an item that enters as one entry (a song, an episode), is the id
+ * its entry gets, so later commands can name it before the server has answered.
+ */
+export const AddedRef = z.object({ ref: MediaRef, itemId: EntryId.optional() }).openapi('AddedRef');
+export type AddedRef = z.infer<typeof AddedRef>;
+
+/**
+ * Items put into their queue as one block, in the order given; all of one queue, else the command is
+ * dropped. Played now, `start` names by its index the item that becomes current: those before it
+ * count as passed over, as `jump` passes them.
+ */
+export const AddCommand = z
+  .object({
+    ...Made,
+    type: z.literal('add'),
+    refs: z.array(AddedRef).min(1).max(ADD_MAX),
+    how: QueueHow,
+    start: z.number().int().nonnegative().optional(),
+  })
+  .openapi('AddCommand');
+export type AddCommand = z.infer<typeof AddCommand>;
+
+/** Next: what follows the current item plays. */
+export const NextCommand = z.object({ ...Made, type: z.literal('next') }).openapi('NextCommand');
+export type NextCommand = z.infer<typeof NextCommand>;
+
+/** Back: what played before the current item plays again. */
+export const BackCommand = z.object({ ...Made, type: z.literal('back') }).openapi('BackCommand');
+export type BackCommand = z.infer<typeof BackCommand>;
+
+/** An entry of a queue, or one of autoplay's picks, plays now; those before it are passed over. */
+export const JumpCommand = z
+  .object({ ...Made, type: z.literal('jump'), itemId: EntryId })
+  .openapi('JumpCommand');
+export type JumpCommand = z.infer<typeof JumpCommand>;
+
+/**
+ * The player moved on by itself to this entry. An id the session does not know is looked for by
+ * `ref` and `chapter`, and plays now when it is not in line: what really played always counts.
+ */
+export const StartedCommand = z
+  .object({
+    ...Made,
+    type: z.literal('started'),
+    itemId: EntryId,
+    ref: MediaRef,
+    chapter: z.number().int().nonnegative().optional(),
+  })
+  .openapi('StartedCommand');
+export type StartedCommand = z.infer<typeof StartedCommand>;
+
+/**
+ * Where the device was in an entry, in milliseconds from its item's start, the seconds spent
+ * listening since the last one told, and whether it was paused. The newest wins.
+ */
+export const PositionCommand = z
+  .object({
+    ...Made,
+    type: z.literal('position'),
+    itemId: EntryId,
+    ms: z.number().int().nonnegative(),
+    listened: z.number().nonnegative(),
+    paused: z.boolean(),
+  })
+  .openapi('PositionCommand');
+export type PositionCommand = z.infer<typeof PositionCommand>;
+
+/** Entries taken out of their queues; never a current item. */
+export const RemoveCommand = z
+  .object({
+    ...Made,
+    type: z.literal('remove'),
+    itemIds: z.array(EntryId).min(1),
+  })
+  .openapi('RemoveCommand');
+export type RemoveCommand = z.infer<typeof RemoveCommand>;
+
+/** An entry moved within its queue to right before another, or to the end when `before` is null. */
+export const MoveCommand = z
+  .object({ ...Made, type: z.literal('move'), itemId: EntryId, before: EntryId.nullable() })
+  .openapi('MoveCommand');
+export type MoveCommand = z.infer<typeof MoveCommand>;
+
+/** Everything after a queue's current item taken out; the current item stays. */
+export const ClearCommand = z
+  .object({ ...Made, type: z.literal('clear'), queue: QueueType })
+  .openapi('ClearCommand');
+export type ClearCommand = z.infer<typeof ClearCommand>;
+
+/** The meta-queue switch: the queue the controls drive from now on. */
+export const SwitchCommand = z
+  .object({ ...Made, type: z.literal('switch'), queue: QueueType })
+  .openapi('SwitchCommand');
+export type SwitchCommand = z.infer<typeof SwitchCommand>;
+
+/**
+ * Music's shuffle, on or off. `order` is the order a player that shuffled offline plays the entries
+ * in; an entry it leaves out follows them. Off puts the entries back in their own order.
+ */
+export const ShuffleCommand = z
+  .object({
+    ...Made,
+    type: z.literal('shuffle'),
+    on: z.boolean(),
+    order: z.array(EntryId).optional(),
+  })
+  .openapi('ShuffleCommand');
+export type ShuffleCommand = z.infer<typeof ShuffleCommand>;
+
+/** Music's repeat, set. */
+export const RepeatCommand = z
+  .object({ ...Made, type: z.literal('repeat'), mode: RepeatMode })
+  .openapi('RepeatCommand');
+export type RepeatCommand = z.infer<typeof RepeatCommand>;
+
+/** One change to a device's session, by its `type`. */
+export const Command = z
+  .discriminatedUnion('type', [
+    AddCommand,
+    NextCommand,
+    BackCommand,
+    JumpCommand,
+    StartedCommand,
+    PositionCommand,
+    RemoveCommand,
+    MoveCommand,
+    ClearCommand,
+    SwitchCommand,
+    ShuffleCommand,
+    RepeatCommand,
+  ])
+  .openapi('Command');
+export type Command = z.infer<typeof Command>;
+
+/**
+ * Commands, applied in order. `rev`, when given, must be the session's revision, else 409 and none
+ * applies; a player sending what it did offline leaves it out.
+ */
+export const CommandsBody = z
+  .object({ rev: Revision.optional(), commands: z.array(Command).min(1).max(COMMANDS_MAX) })
+  .openapi('CommandsBody');
+export type CommandsBody = z.infer<typeof CommandsBody>;
+
+/** What became of a command: applied, applied already by an earlier send, or dropped. */
+export const CommandOutcome = z.enum(['applied', 'repeated', 'dropped']).openapi('CommandOutcome');
+export type CommandOutcome = z.infer<typeof CommandOutcome>;
+
+/**
+ * Why a command was dropped: an entry it names is no longer there (`gone`), the library does not
+ * hold what it adds (`not_found`), or it adds items of both queues (`mixed_kinds`).
+ */
+export const CommandReason = z.enum(['gone', 'not_found', 'mixed_kinds']).openapi('CommandReason');
+export type CommandReason = z.infer<typeof CommandReason>;
+
+/** What became of one command. An applied one has a `reason` when only a part of it could apply. */
+export const CommandResult = z
+  .object({
+    id: z.string().uuid(),
+    outcome: CommandOutcome,
+    reason: CommandReason.optional(),
+  })
+  .openapi('CommandResult');
+export type CommandResult = z.infer<typeof CommandResult>;
+
+/**
+ * An entry that plays later, as a Next would reach it: what it is, whether autoplay picked it, and
+ * how to play it with nothing more asked. `startAt` is where in its `tracks` it starts, in seconds;
+ * `tracks` is null when the server cannot say without opening the item upstream.
+ */
+export const UpcomingEntry = z
+  .object({
+    ...QueueItem.shape,
+    ...EntryLabel,
+    queue: QueueType,
+    art: ArtUrl.nullable(),
+    autoplay: z.boolean(),
+    startAt: z.number().nonnegative(),
+    tracks: z.array(PlaybackTrack).min(1).nullable(),
+  })
+  .openapi('UpcomingEntry');
+export type UpcomingEntry = z.infer<typeof UpcomingEntry>;
+
+/** Both of a device's queues. */
+export const QueueViews = z.object({ music: QueueView, spoken: QueueView }).openapi('QueueViews');
+export type QueueViews = z.infer<typeof QueueViews>;
+
+/**
+ * This device's session: its queues, the one the controls drive and the one to land on after the
+ * current item, music's shuffle and repeat, and what plays next, in order: queued entries, then
+ * autoplay's picks.
+ */
+export const SessionView = z
+  .object({
+    rev: Revision,
+    active: QueueType,
+    switchAfterCurrent: QueueType.nullable(),
+    shuffle: z.boolean(),
+    repeat: RepeatMode,
+    queues: QueueViews,
+    upcoming: z.array(UpcomingEntry).max(UPCOMING_QUEUED + UPCOMING_PICKS),
+  })
+  .openapi('SessionView');
+export type SessionView = z.infer<typeof SessionView>;
+
+/** The session after a batch of commands, and what became of each, in the order sent. */
+export const CommandsAnswer = z
+  .object({ session: SessionView, results: z.array(CommandResult) })
+  .openapi('CommandsAnswer');
+export type CommandsAnswer = z.infer<typeof CommandsAnswer>;

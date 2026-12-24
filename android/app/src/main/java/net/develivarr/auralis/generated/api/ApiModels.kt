@@ -954,6 +954,7 @@ data class QueueViewPlayed(
     val ref: MediaRef,
     val chapter: Long? = null,
     val playedAt: Long,
+    val skipped: Boolean? = null,
     val title: String,
     val sub: String?,
     val duration: Double?,

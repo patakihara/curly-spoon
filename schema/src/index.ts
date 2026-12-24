@@ -43,6 +43,35 @@ export {
   BrowseSong,
 } from './browse.js';
 export { Feed, FeedCard, FeedCardKind, FeedShelf, FeedShelfId, UP_NEXT_MAX } from './feed.js';
+export {
+  ADD_MAX,
+  AddCommand,
+  AddedRef,
+  BackCommand,
+  ClearCommand,
+  Command,
+  CommandOutcome,
+  CommandReason,
+  CommandResult,
+  COMMANDS_MAX,
+  CommandsAnswer,
+  CommandsBody,
+  JumpCommand,
+  MoveCommand,
+  NextCommand,
+  PositionCommand,
+  QueueViews,
+  RemoveCommand,
+  RepeatCommand,
+  RepeatMode,
+  SessionView,
+  ShuffleCommand,
+  StartedCommand,
+  SwitchCommand,
+  UPCOMING_PICKS,
+  UPCOMING_QUEUED,
+  UpcomingEntry,
+} from './commands.js';
 export { CommitId, HealthResponse } from './health.js';
 export {
   AddListItemBody,

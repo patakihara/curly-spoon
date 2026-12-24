@@ -1544,6 +1544,9 @@
           "playedAt": {
             "type": "integer"
           },
+          "skipped": {
+            "type": "boolean"
+          },
           "title": {
             "type": "string"
           },

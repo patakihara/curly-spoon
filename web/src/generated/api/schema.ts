@@ -1274,6 +1274,7 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             chapter?: number;
             playedAt: number;
+            skipped?: boolean;
             title: string;
             sub: string | null;
             duration: number | null;

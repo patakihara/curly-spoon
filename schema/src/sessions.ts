@@ -93,7 +93,8 @@ export type Queue = z.infer<typeof Queue>;
 
 /**
  * One item played, newest last by `seq`, which numbers a session's plays from 0. Back makes the
- * newest one current again, in its own queue. `playedAt` is milliseconds since the epoch.
+ * newest one current again, in its own queue. `playedAt` is milliseconds since the epoch. `skipped`
+ * marks an entry a jump passed over: listed, but never played, so Back does not return to it.
  */
 export const HistoryEntry = z
   .object({
@@ -102,6 +103,7 @@ export const HistoryEntry = z
     ref: MediaRef,
     chapter: z.number().int().nonnegative().optional(),
     playedAt: z.number().int(),
+    skipped: z.boolean().optional(),
   })
   .openapi('HistoryEntry');
 export type HistoryEntry = z.infer<typeof HistoryEntry>;
@@ -192,7 +194,7 @@ export type ActiveQueueBody = z.infer<typeof ActiveQueueBody>;
  * What a queue row shows of its entry: its title, its artist, author or show (`sub`), and its
  * length in seconds; a book's chapter entry shows the chapter.
  */
-const EntryLabel = {
+export const EntryLabel = {
   title: z.string(),
   sub: z.string().nullable(),
   duration: z.number().nonnegative().nullable(),
