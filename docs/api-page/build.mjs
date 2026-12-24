@@ -1,0 +1,251 @@
+// Builds the API page from the code. node docs/api-page/build.mjs <out.html>
+// What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app.json (the examples). The words: words.mjs.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolvedSchemas, SCHEMAS, UNIONS, INTENT_TS } from '../../api/contracts.js';
+import { GROUPS, OBJECTS, FILES } from './words.mjs';
+
+const at = p => new URL('../../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8');
+const S = resolvedSchemas(), dts = read('api/api.d.ts'), app = JSON.parse(read('app/app.json')), style = readFileSync(new URL('./page.css', import.meta.url), 'utf8');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const pascal = s => s[0].toUpperCase() + s.slice(1);
+
+// ── types: a named interface's members, each { name, optional, type, note }
+function bodyOf(name) {
+  const m = new RegExp(`export interface ${name}(?:<[^>]*>)?(?: extends ([^{]+?))? \\{`).exec(dts); if (!m) return null;
+  let d = 1, i = m.index + m[0].length; const a = i;
+  while (d && i < dts.length) { if (dts[i] === '{') d++; if (dts[i] === '}') d--; i++; }
+  return { ext: m[1], body: dts.slice(a, i - 1) };
+}
+function members(name) {
+  const B = bodyOf(name); if (!B) return [];
+  const out = []; let depth = 0, cur = '';
+  const push = note => { const t = /^(\[?[\w: ]+\]?)(\?)?:\s*([\s\S]+)$/.exec(cur.trim()); if (t) out.push({ name: t[1], optional: !!t[2], type: t[3].trim(), note: note || '' }); cur = ''; };
+  for (const line of B.body.split('\n')) {
+    const c = line.indexOf('//'), code = c < 0 ? line : line.slice(0, c), note = c < 0 ? '' : line.slice(c + 2).trim();
+    for (const ch of code) { if ('{[(<'.includes(ch)) depth++; if ('}])>'.includes(ch)) depth--; if (ch === ';' && !depth) push(note); else cur += ch; }
+    if (!depth && cur.trim()) push(note);
+  }
+  const parent = B.ext && /^(\w+)/.exec(B.ext)[1];
+  const base = parent && !/^(AsksToChange|ContractOf|Pick|Record)$/.test(parent) ? members(parent) : [];
+  return [...base.filter(b => !out.some(o => o.name === b.name)), ...out];
+}
+const changesOf = intent => { const m = new RegExp(`export interface ${INTENT_TS[intent]} extends AsksToChange<([^{]+)> \\{`).exec(dts); return m ? [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]) : []; };
+
+// ── code, coloured
+const KW = /^(interface|type|extends|export|true|false|null|never)$/, PRIM = /^(string|number|boolean|unknown)$/;
+function code(src, lang = 'ts') {
+  const out = src.replace(/(\/\/[^\n]*)|('[^'\n]*'|"[^"\n]*")|([A-Za-z_$][\w$]*)|([^A-Za-z_$'"/]+|.)/g, (_, c, s, w, o) =>
+    c ? `<i>${esc(c)}</i>` : s ? `<b class="s">${esc(s)}</b>` : w ? (KW.test(w) ? `<b class="k">${w}</b>` : PRIM.test(w) || (lang === 'ts' && /^[A-Z]/.test(w)) ? `<b class="t">${w}</b>` : esc(w)) : esc(o));
+  return `<pre><code>${out}</code></pre>`;
+}
+const pad = (rows, ind = '  ') => { const w = Math.min(34, Math.max(...rows.map(r => r[0].length))); return rows.map(([l, n]) => ind + (n ? l.padEnd(w) + '  // ' + n : l)).join('\n'); };
+const typeCode = name => { const m = members(name); return m.length ? `interface ${name} {\n${pad(m.map(x => [`${x.name}${x.optional ? '?' : ''}: ${x.type}`, x.note]))}\n}` : ''; };
+const json = (v, ind = 0) => {
+  const p = '  '.repeat(ind), q = p + '  ';
+  if (Array.isArray(v)) return v.length ? v.every(x => typeof x !== 'object' || x === null) ? '[' + v.map(x => json(x)).join(', ') + ']' : `[\n${v.map(x => q + json(x, ind + 1)).join(',\n')}\n${p}]` : '[]';
+  if (v && typeof v === 'object') { const e = Object.entries(v), flat = `{ ${e.map(([k, x]) => k + ': ' + json(x)).join(', ')} }`; if (e.length && e.length < 4 && flat.length < 40 && !flat.includes('\n')) return flat; return e.length ? `{\n${e.map(([k, x]) => q + (/^[\w$]+$/.test(k) ? k : `'${k}'`) + ': ' + json(x, ind + 1)).join(',\n')}\n${p}}` : '{}'; }
+  return typeof v === 'string' ? `'${v}'` : String(v);
+};
+
+// ── the schema of one object, as it is written in the API
+function schemaCode(id) {
+  const X = S[id], L = [`interface ${pascal(id)}Schema {`], { computed, ...parts } = X.entity;
+  const block = (ind, name, rows) => { if (rows.length) L.push(`${ind}${name}: {`, ...rows.map(r => ind + '  ' + r), `${ind}}`); };
+  block('  ', 'needs', Object.entries(X.needs).map(([k, t]) => `${k}: ${t}`));
+  L.push('  entity: {', ...Object.entries(parts).map(([k, t]) => `    ${k}: ${t}`)); block('    ', 'computed', Object.entries(computed).map(([k, t]) => `${k}: ${t}`)); L.push('  }');
+  L.push('  contract: {');
+  block('    ', 'props', Object.entries(X.contract.props).map(([k, p]) => `${k}: From<'${p}'>`));
+  block('    ', 'slots', Object.entries(X.contract.slots).flatMap(([k, s]) => {
+    const g = Object.entries(s.gives), holds = `${pascal(s.holds)}Contract${s.list ? '[]' : ''}${s.optional ? ' | null' : ''}`, from = s.from.map(p => `'${p}'`).join(' | ');
+    return g.length ? [`${k}: Slot<${holds}, ${from}, {`, ...g.map(([n, p]) => `  ${n}: '${p}'`), '}>'] : [`${k}: Slot<${holds}, ${from}>`];
+  }));
+  L.push(`    intents: ${X.contract.intents.map(t => INTENT_TS[t]).join(' | ') || 'never'}`, '  }', '}');
+  return L.join('\n');
+}
+
+// ── the drawing of one object: what it is made of on the left, what crosses to its component on the right
+const own = { backLayer: 'backLayer', frontLayer: 'frontLayer', pageSheet: 'pageSheet', appBarPage: 'appBarPage', playerPage: 'appBarPage', sheetLayer: 'layer', drawerLayer: 'layer', fullscreenLayer: 'layer' };
+function drawing(id) {
+  const X = S[id], E = X.entity, C = X.contract, R = 19, GAP = 13, L = [], pos = {};
+  const typeFields = t => t.split('|').flatMap(x => members(x.trim().replace(/\[\]$/, ''))).map(m => m.name).filter((n, i, a) => a.indexOf(n) === i && !n.startsWith('['));
+  const groups = [
+    ['needs', 'given by what holds it', Object.keys(X.needs).map(k => k.replace('?', ''))],
+    ...['config', 'data', 'state'].filter(k => E[k]).map(k => [k, { config: 'you write it', data: 'from the backend', state: 'core keeps it' }[k], typeFields(E[k]).filter(n => !['statePolicy', 'kind', 'id', 'name', 'config', 'opener', 'template'].includes(n) || C.props.deck === k + '.' + n)]),
+    ['computed', 'core works it out', Object.keys(E.computed).map(k => k.replace('?', ''))],
+  ].filter(g => g[2].length);
+  // when nothing crosses straight from the other parts, computed goes on top, so the lines stay short
+  if (![...Object.values(C.props), ...Object.values(C.slots).flatMap(s => s.from)].some(p => !p.startsWith('computed.'))) groups.unshift(groups.pop());
+  const used = new Set();
+  const src = p => { const [a, b] = p.split('.'); used.add(a + '.' + b); return a + '.' + b; };
+  const lines = [], right = [];
+  const props = Object.entries(C.props).map(([k, p]) => ({ k, from: [src(p)], cls: 'p' }));
+  const slots = Object.entries(C.slots).map(([k, s]) => ({ k, from: s.from.map(src), gives: Object.values(s.gives).map(src), cls: 'q', opt: s.optional }));
+  const intents = C.intents.map(t => ({ k: t === 'action' ? 'its own action' : t, cls: 'n', to: t === 'action' ? [] : changesOf(t).filter(f => own[id] && f.startsWith(own[id] + '.')).map(f => 'state.' + f.split('.')[1]) }));
+  let y = 8;
+  for (const [g, note, fields] of groups) {
+    L.push(`<text class="h" x="4" y="${y + 11}">${g}</text><text class="m" x="${12 + g.length * 8.4}" y="${y + 11}">${note}</text>`); y += R;
+    for (const f of fields) { pos[g + '.' + f] = y + 9; y += R; }
+    y += GAP;
+  }
+  const left = y; y = 8;
+  const col = 226;
+  for (const [title, list] of [['props', props], ['slots', slots], ['intents', intents]]) {
+    if (!list.length) continue;
+    right.push(`<text class="h" x="${col}" y="${y + 11}">${title}</text>`); y += R;
+    for (const r of list) { r.y = y + 9; right.push(`<circle class="${r.cls}" cx="${col + 3}" cy="${r.y}" r="3.2"/><text x="${col + 12}" y="${r.y + 4}">${esc(r.k)}</text>`); y += R; }
+    y += GAP;
+  }
+  const H = Math.max(left, y) - 4;
+  for (const [p, py] of Object.entries(pos)) L.push(`<text class="${used.has(p) || intents.some(i => i.to.includes(p)) ? '' : 'm'}" x="12" y="${py + 4}">${esc(p.split('.')[1])}</text>`);
+  const curve = (p, r, cls, back) => { const a = pos[p]; if (a == null) return; const x0 = 18 + p.split('.')[1].length * 7.2, x1 = col - 3; lines.push(`<path class="${cls}" d="M${back ? x1 : x0} ${back ? r.y : a} C${back ? x1 - 60 : Math.max(x0 + 30, 150)} ${back ? r.y : a} ${back ? Math.max(x0 + 40, 140) : x1 - 50} ${back ? a : r.y} ${back ? x0 + 6 : x1} ${back ? a : r.y}"${back ? ' marker-end="url(#ar)"' : ''}/>`); };
+  props.forEach(r => r.from.forEach(p => curve(p, r, 'lp')));
+  slots.forEach(r => { r.from.forEach(p => curve(p, r, 'lq')); [...new Set(r.gives)].filter(p => !r.from.includes(p)).forEach(p => curve(p, r, 'lg')); });
+  intents.forEach(r => r.to.forEach(p => curve(p, r, 'ln', true)));
+  return `<svg class="flow" viewBox="0 0 360 ${H}" role="img" aria-label="${esc(OBJECTS[id].name)}: where each prop and slot comes from"><rect class="side" x="${col - 14}" y="0" width="${360 - col + 14}" height="${H}" rx="8"/>${lines.join('')}${L.join('')}${right.join('')}</svg>`;
+}
+
+// ── a small phone, with the object marked
+const SCENES = {
+  deck: '<rect class="bk" width="90" height="144"/><circle cx="12" cy="16" r="5" class="ln1"/><rect x="24" y="13" width="26" height="5" class="ln1"/><rect x="6" y="36" width="24" height="9" rx="4" class="ln1"/><rect x="33" y="36" width="24" height="9" rx="4" class="ln1"/><path class="fr" d="M0 68a8 8 0 0 1 8-8h74a8 8 0 0 1 8 8v76H0z"/><rect x="7" y="67" width="24" height="4" class="ln2"/>' + [84, 98, 112].map(y => `<rect x="7" y="${y}" width="10" height="10" rx="2" class="ln2"/><rect x="21" y="${y + 3}" width="44" height="4" class="ln2"/>`).join('') + '<rect class="fr2" y="128" width="90" height="16"/><rect class="nv" y="144" width="90" height="16"/><circle cx="18" cy="152" r="3" class="ln2"/><circle cx="45" cy="152" r="3" class="ln2"/><circle cx="72" cy="152" r="3" class="ln2"/>',
+  open: '<rect class="bk" width="90" height="160"/><rect x="24" y="13" width="26" height="5" class="ln1"/>' + [30, 50, 70, 88].map(y => `<rect x="7" y="${y}" width="22" height="9" rx="4" class="ln1"/><rect x="32" y="${y}" width="18" height="9" rx="4" class="ln1"/><rect x="53" y="${y}" width="26" height="9" rx="4" class="ln1"/>`).join('') + '<path class="fr" d="M0 114a8 8 0 0 1 8-8h74a8 8 0 0 1 8 8v46H0z"/><rect x="7" y="114" width="24" height="4" class="ln2"/>',
+  bar: '<rect class="fr" width="90" height="160"/><rect x="7" y="8" width="8" height="5" class="ln2"/><rect x="8" y="24" width="38" height="38" rx="4" class="ln2"/><rect x="50" y="28" width="30" height="5" class="ln2"/><rect x="50" y="38" width="22" height="4" class="ln2"/><circle cx="76" cy="62" r="8" class="bk"/><rect x="7" y="84" width="50" height="4" class="ln2"/>' + [100, 114, 128, 142].map(y => `<rect x="7" y="${y}" width="58" height="4" class="ln2"/>`).join(''),
+  player: '<rect class="bk" width="90" height="160"/><rect x="18" y="16" width="54" height="54" rx="4" class="ln1"/><rect x="25" y="78" width="40" height="5" class="ln1"/><rect x="10" y="95" width="70" height="2" class="ln1"/><circle cx="45" cy="110" r="7" class="ln1"/><path class="fr" d="M0 130a8 8 0 0 1 8-8h74a8 8 0 0 1 8 8v30H0z"/><rect x="8" y="130" width="18" height="4" class="ln2"/><rect x="36" y="130" width="18" height="4" class="ln2"/><rect x="64" y="130" width="18" height="4" class="ln2"/>',
+  splash: '<rect class="bk" width="90" height="160"/><circle cx="45" cy="76" r="14" class="ln1"/>',
+};
+SCENES.drawer = SCENES.deck + '<rect class="fr2" width="62" height="160"/>' + [22, 40, 58].map(y => `<circle cx="12" cy="${y}" r="4" class="ln2"/><rect x="22" y="${y - 2}" width="30" height="4" class="ln2"/>`).join('');
+SCENES.dialog = SCENES.deck + '<rect class="fr2" x="12" y="52" width="66" height="50" rx="8"/><rect x="20" y="62" width="34" height="5" class="ln2"/><rect x="20" y="73" width="46" height="4" class="ln2"/><rect x="52" y="88" width="18" height="6" rx="3" class="ln2"/>';
+const phone = id => { const [sc, x, y, w, h] = OBJECTS[id].where; return `<svg class="phone" viewBox="-3 -3 96 166" role="img" aria-label="Where it is on the screen"><g clip-path="url(#ph)">${SCENES[sc]}</g><rect class="rim" width="90" height="160" rx="10"/><rect class="mark" x="${x - 1}" y="${y - 1}" width="${w + 2}" height="${h + 2}" rx="4"/></svg>`; };
+
+// ── one object
+const holders = id => Object.entries(S).filter(([, X]) => Object.values(X.contract.slots).some(s => s.holds === id || (UNIONS[s.holds] || []).includes(id))).map(([k]) => k);
+const link = id => `<a href="#${id}">${esc(OBJECTS[id].name.toLowerCase())}</a>`;
+const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+function intentsOf(id) {
+  const rows = S[id].contract.intents.map(t => {
+    if (t === 'action') return ['its own action', 'does whatever its config says'];
+    const all = changesOf(t), mine = all.filter(f => own[id] && f.startsWith(own[id] + '.')), c = (mine.length ? mine : all).map(f => `<code>${f}</code>`);
+    return [`<code>${t}</code>`, c.length ? 'asks core to change ' + (c.length > 1 ? c.slice(0, -1).join(', ') + ' or ' + c[c.length - 1] : c[0]) : 'changes no state: core asks the backend again'];
+  });
+  return rows.length ? `<h4>What it can ask for</h4><ul class="asks">${rows.map(([a, b]) => `<li>${a}<span>${b}</span></li>`).join('')}</ul>` : '';
+}
+const EX = EXAMPLES();
+function object(id) {
+  const O = OBJECTS[id], X = S[id], E = X.entity, h = holders(id);
+  const types = [...new Set(['config', 'data', 'state', 'statePolicy'].filter(k => E[k]).flatMap(k => E[k].split('|').map(t => t.trim().replace(/\[\]$/, ''))))].map(typeCode).filter(Boolean);
+  return `<article id="${id}"><div class="top"><div><h3>${esc(O.name)}</h3><p>${esc(O.what)}</p>
+<p class="meta">${h.length ? 'Sits in ' + list(h.map(link)) + '. ' : 'Core places it itself. '}<span class="${O.drawn ? 'ok' : 'not'}">${O.drawn ? 'Its component draws from this contract.' : 'Its component is still fed by hand in the mockup.'}</span></p></div>${phone(id)}</div>
+<figure>${drawing(id)}</figure>
+${intentsOf(id)}
+<details${id === 'backLayer' ? ' open' : ''}><summary>The schema</summary>${code(schemaCode(id))}</details>
+${types.length ? `<details><summary>The types in it</summary>${types.map(t => code(t)).join('')}</details>` : ''}
+${EX[id] ? `<details><summary>${esc(EX[id][0])}</summary>${code(EX[id][1], 'js')}</details>` : ''}
+</article>`;
+}
+function EXAMPLES() {
+  const lib = app.decks.find(d => d.id.toLowerCase() === 'library') || app.decks[1], P = lib.page, items = P.front.header.items, sheet = app.layers.find(l => l.presentation.kind === 'sheet');
+  const cfg = x => 'In app.json: ' + x, some = (l, k) => l.find(i => i.kind === k), J = v => json(v);
+  const player = Object.values(sheet.pages.set).find(p => p.sheet), all = []; JSON.stringify(app, (k, v) => { if (v && v.kind && v.name) all.push(v); return v; });
+  const out = {
+    backLayer: [cfg('Library\'s back layer, with its state policy'), `back: ${J(P.back)},\n\nstatePolicy: {\n  back: ${json(P.statePolicy.back, 1)}\n}`],
+    frontHeader: [cfg('Library\'s front header'), J(P.front.header)],
+    paramControl: [cfg('Library\'s params, which its controls point at'), J(P.params)],
+    content: [cfg('what Library lists'), J(P.front.content)],
+    button: [cfg('a button'), J(some(all, 'button'))], logo: [cfg('the logo'), J(some(all, 'logo'))], switch: [cfg('a switch'), J(some(all, 'switch'))],
+    find: [cfg('a find'), J(some(all, 'find'))], detail: [cfg('a detail'), J(some(all, 'detail') || Object.values(app.pages).map(p => p.header && p.header.detail).find(Boolean))], seek: [cfg('the seek bar'), J(some(all, 'seek'))],
+    pageSheet: player && [cfg('the sheet in Now playing'), J(player.sheet)], navigation: [cfg('the buttons beside the decks'), J(app.navigation)],
+  };
+  for (const k in out) if (!out[k] || out[k][1] === undefined) delete out[k];
+  return out;
+}
+
+// ── the big drawings
+const box = (x, y, w, h, t, sub, cls = '') => `<rect class="box ${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/><text class="bt" x="${x + w / 2}" y="${y + (sub ? h / 2 - 3 - (Array.isArray(sub) ? 8 : 0) : h / 2 + 5)}">${t}</text>${sub ? [].concat(sub).map((l, i) => `<text class="bs" x="${x + w / 2}" y="${y + h / 2 + 13 - (Array.isArray(sub) ? 8 : 0) + i * 15}">${l}</text>`).join('') : ''}`;
+const arrow = (d, t, x, y, cls = '') => `<path class="ar ${cls}" d="${d}" marker-end="url(#ar)"/>${t ? `<text class="al ${cls}" x="${x}" y="${y}">${t}</text>` : ''}`;
+const connect = `<svg class="big" viewBox="0 0 360 466" role="img" aria-label="The app-config and the backend feed core; core and a component meet at the contract; design gives the component its look">
+${box(10, 10, 150, 56, 'app-config', 'app/app.json')}${box(200, 10, 150, 56, 'the backend', 'songs, albums, options')}
+${arrow('M85 66V136', 'pages, state policies', 93, 92)}${arrow('M275 66V136', 'a data handshake', 268, 108, 'e')}
+${box(10, 140, 340, 62, 'core', 'keeps the state, answers intents', 'dark')}
+${arrow('M110 202V262', 'props and slots', 104, 236, 'e')}${arrow('M250 262V206', 'intents', 257, 236)}
+${box(10, 266, 340, 50, 'the contract', 'the only thing that crosses', 'clay')}
+${arrow('M110 316V376', '', 0, 0)}${arrow('M250 376V320', '', 0, 0)}
+<text class="al c" x="180" y="350">a hire connects them</text>
+${box(10, 380, 340, 40, 'a component', '')}
+<text class="bs" x="180" y="440">Its look and motion come from design/.</text><text class="bs" x="180" y="456">The web draws it, from platforms/web/.</text></svg>`;
+const shape = `<svg class="big" viewBox="0 0 360 386" role="img" aria-label="A schema holds needs, an entity and a contract">
+<rect class="box" x="4" y="4" width="352" height="378" rx="12"/><text class="bt l" x="18" y="28">schema</text>
+<rect class="box in" x="16" y="40" width="328" height="46" rx="8"/><text class="bt l" x="28" y="60">needs</text><text class="bs l" x="28" y="77">what whoever holds it must give it</text>
+<rect class="box in" x="16" y="96" width="328" height="166" rx="8"/><text class="bt l" x="28" y="117">entity</text><text class="bs l" x="82" y="117">the thing itself</text>
+${[['config', 'you write it, in the app-config'], ['data', 'it comes from the backend'], ['state', 'core keeps it while the app runs'], ['statePolicy', 'how the state behaves; yours too'], ['computed', 'core works it out']].map(([a, b], i) => `<text class="mono" x="28" y="${142 + i * 25}">${a}</text><text class="bs l" x="122" y="${142 + i * 25}">${b}</text>`).join('')}
+<rect class="box clay" x="16" y="272" width="328" height="100" rx="8"/><text class="bt l" x="28" y="293">contract</text><text class="bs l" x="98" y="293">what crosses to the component</text>
+${[['props', 'what it is given'], ['slots', 'holes other objects go in'], ['intents', 'what it may ask core for']].map(([a, b], i) => `<text class="mono" x="28" y="${316 + i * 22}">${a}</text><text class="bs l" x="122" y="${316 + i * 22}">${b}</text>`).join('')}</svg>`;
+const loop = `<svg class="big" viewBox="0 0 360 400" role="img" aria-label="A tap becomes an intent, core changes the state, reactions follow, the change starts an animation and the component gets new props">
+${box(70, 8, 220, 46, 'you tap the back layer', '')}
+${arrow('M180 54V88', 'an intent', 188, 76)}
+${box(70, 92, 220, 50, "{ type: 'toggleExpanded' }", 'sentBy: this back layer', 'code')}
+${arrow('M180 142V176', 'core looks at the state policy', 188, 164)}
+${box(70, 180, 220, 50, 'state.expanded', 'false → true', 'dark')}
+${arrow('M120 230V276', '', 0, 0)}${arrow('M240 230V276', '', 0, 0)}
+${box(10, 280, 165, 62, 'new props', ['the component is told', 'expanded: true'])}${box(185, 280, 165, 62, 'the animation', ['choreography\'s rule', 'for backLayer.expanded'])}
+<text class="bs" x="180" y="368">The component never changes the state itself.</text><text class="bs" x="180" y="384">It asks, and is told what came of it.</text></svg>`;
+const hand = `<svg class="big" viewBox="0 0 360 250" role="img" aria-label="The backend's own shape is turned into a data type by a handshake">
+${box(10, 10, 340, 44, 'the backend', '')}
+${arrow('M180 54V88', 'in its own words', 188, 76)}
+${box(10, 92, 340, 56, 'data handshake', 'where it is, what it asks for, what it gives', 'clay')}
+${arrow('M180 148V182', 'in ours', 188, 170)}
+${box(10, 186, 340, 52, 'data type', 'song: title, image, …')}</svg>`;
+const tree = `<div class="tree">${FILES.map(([d, t, w, fs]) => `<section><h3><code>${d}/</code> ${esc(t)}</h3><p>${esc(w)}</p><ul>${fs.map(([f, n]) => `<li><code>${f}</code><span>${esc(n)}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
+
+const n = Object.keys(S).length, drawn = Object.values(OBJECTS).filter(o => o.drawn).length;
+const intentsAll = [...new Set(Object.values(SCHEMAS).flatMap(X => X.contract.intents || []))].filter(t => t !== 'action');
+const fields = {}; intentsAll.forEach(t => changesOf(t).forEach(f => (fields[f] = fields[f] || []).push(t)));
+const [hsName, hs] = Object.entries(app.dataHandshakes).find(([k]) => k === 'collection') || Object.entries(app.dataHandshakes)[0], dt = [].concat(hs.gives)[0];
+for (const id of Object.keys(S)) if (!OBJECTS[id] || !GROUPS.some(g => g[2].includes(id))) throw new Error('words.mjs has nothing on ' + id);
+
+const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['objects', 'The objects'], ['data', 'Data'], ['motion', 'Animations'], ['judge', 'To judge']];
+const page = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backdrop Nav: the API</title>
+<meta name="claude:search" content="A drawn guide to the Backdrop Nav API: what each folder does, how core, the app-config, design and the web connect, and every object's schema with a diagram of where its props and slots come from.">
+<style>${style}</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker><clipPath id="ph"><rect width="90" height="160" rx="10"/></clipPath></defs></svg>
+<div class="page"><header><h1>Backdrop Nav: the API</h1>
+<p class="lead">Every thing on screen has a schema. It says what the thing is made of, and the one part of it that a component gets to see: its contract. Core fills the contracts, components draw them, and neither knows anything else about the other.</p></header>
+<nav class="toc">${nav.map(([i, t]) => `<a href="#${i}">${t}</a>${i === 'objects' ? `<div>${GROUPS.map(g => g[2].map(id => `<a href="#${id}">${esc(OBJECTS[id].name)}</a>`).join('')).join('')}</div>` : ''}`).join('')}</nav>
+<main>
+<section id="files"><h2>The files</h2><p>Five folders, each with one job.</p>${tree}</section>
+<section id="connect"><h2>How they connect</h2><p>Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components.</p><figure>${connect}</figure>
+<p>A <b>hire</b> is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another.</p></section>
+<section id="shape"><h2>The shape of a thing</h2><p>All ${n} objects have this shape. A thing only has the parts it uses.</p><figure>${shape}</figure>
+<p>Every prop and slot in a contract says where it comes from, as a path into the same schema: <code>From&lt;'state.expanded'&gt;</code>. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.</p></section>
+<section id="change"><h2>How something changes</h2><p>A component can't change anything. It sends an <b>intent</b>, and core decides.</p><figure>${loop}</figure>
+<p>What a state field does is written in its <b>state policy</b>, in the app-config: a default, and a list of <b>reactions</b>. Each one says <code>on</code> what, <code>set</code> to what.</p>
+${code(`expanded: {
+  default: false,
+  reactions: [
+    // an intent: you tapped it
+    { on: { type: 'toggleExpanded' }, set: 'toggle' },
+    // something happened: you picked another tab
+    { on: { type: 'paramChange', name: 'tab' }, set: true },
+    // something happened: you went to another deck
+    { on: { type: 'deckSwitch' }, set: 'default' }
+  ]
+}`, 'js')}
+<h3>Which intents change which state</h3><ul class="asks two">${Object.entries(fields).sort().map(([f, ts]) => `<li><code>${f}</code><span>${ts.map(t => `<code>${t}</code>`).join(', ')}</span></li>`).join('')}</ul></section>
+<section id="objects"><h2>The objects</h2><p>In each drawing, what the thing is made of is on the left and its contract is on the right.</p>
+<ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
+<p class="meta">${drawn} of ${n} are drawn from their contract today. The mockup still feeds the other ${n - drawn} by hand.</p>
+${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${ids.map(object).join('')}`).join('')}</section>
+<section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
+${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
+<p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up, in these same shapes.</p></section>
+<section id="motion"><h2>Animations</h2><p>Animations are in no contract. When the state changes, core says which field changed, from what to what, and which intent did it. <code>design/choreography.json</code> has a rule for the changes that move something.</p>
+<ul class="blocks"><li><b>Tween</b>a value goes from one to another</li><li><b>Travel</b>a piece moves to another place</li><li><b>Swap</b>one thing goes, another comes</li><li><b>Reveal</b>a shape opens over something</li></ul>
+<p>The plan is that every animation is made of these four. Until then, <code>design/motions/</code> holds hand-built ones. That folder is temporary.</p></section>
+<section id="judge"><h2>To judge</h2><p>Places where the shape works but could be wrong.</p><ul class="judge">
+<li><b>Needs get passed on.</b> A header hands its items the page's params even when none of them uses any. It is honest about where things come from, but it adds lines.</li>
+<li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li>
+<li><b>The sender, told more than once.</b> Every intent now says <code>sentBy</code>. <code>origin</code>, <code>returnFocus</code> and <code>openedAt</code> still say something close to it.</li>
+<li><b>A lot is computed.</b> A button has nothing but computed props, since its label can depend on the state. The drawing then can't show what the label depends on.</li>
+<li><b>Layers share one config.</b> A sheet, a drawer and a fullscreen layer all use <code>LayerConfig</code>, so a drawer's type allows things only a sheet has.</li></ul></section>
+</main></div></body></html>`;
+writeFileSync(process.argv[2], page);
+console.log(process.argv[2], Math.round(page.length / 1024) + ' KB', n + ' objects');
