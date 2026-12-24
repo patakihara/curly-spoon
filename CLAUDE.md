@@ -58,7 +58,7 @@
 
 ## File layout
 ```
-api/        api.d.ts (contract) · contracts.js (contracts as data, single source) · gen-contracts.js (contracts.js → api.d.ts block) · gen-page.mjs (the readable API artifact: one album through every file, what each file is for, every type, the rule names; rebuild and update the artifact after every change to api/, and when a file is added, removed or changes its job: explain it in FILES there) · invariants.js (rules) · composition-rules.js (composition against contracts + design)
+api/        api.d.ts (contract) · contracts.js (contracts as data, single source) · gen-contracts.js (contracts.js → api.d.ts block) · invariants.js (rules) · composition-rules.js (composition against contracts + design)
 core/       navigation.js · layout.js · interaction.js · player.js · compose.js (placements, hires, the look) · contracts.js (the contract tree)
 app/        app.json · composition.json (hire names, placements) · hires/<name>/{.json,.md,.d.ts} · texts/<locale>.json · load-app.js (loadApp, loadComposition) · fake-backend.js
 design/     design.json · tokens.json · choreography.json (rules → steps, sequences) · motions/ (temporary kinds) · components/<id>/{.json,.md,.d.ts} · texts/ · load.js · build.js · write-generated.mjs (writes generated/ + component .d.ts) · overrides.js · checks.js
