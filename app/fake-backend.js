@@ -179,6 +179,40 @@ export const data = {
   }
 };
 
+// the mockup's simulated data layer over `data`: offline · slow · failing (the harness toggles `flags`). Offline, only what
+// was loaded before is there; a query whose filters leave none of those saved items answers empty, not unsaved.
+// changed(): a slow load has finished.
+const FILTERS = ['genre', 'year', 'years', 'find'];
+export function simulate(changed) {
+  const flags = { offline: false, slow: false, fail: false }, loaded = new Set(), pending = new Set(), cache = {}, saved = {};
+  const keyOf = (ref, params) => ref + JSON.stringify(params);
+  const unfiltered = (ref, params) => keyOf(ref, Object.fromEntries(Object.entries(params).filter(([k]) => !FILTERS.includes(k))));
+  return {
+    flags,
+    get offline() { return flags.offline; },
+    get(ref, params = {}) {
+      const key = keyOf(ref, params);
+      if (flags.fail) return { status: 'error', items: [], error: { message: 'Server error', retryable: true } };
+      if (flags.offline) {
+        if (cache[key]) return { status: 'ready', items: cache[key], stale: true };
+        const all = saved[unfiltered(ref, params)];
+        if (all && !data.get(ref, params).items.some(i => all.has(i.id))) return { status: 'ready', items: [], stale: true };
+        return { status: 'error', items: [], error: { message: 'Offline', retryable: false } };
+      }
+      if (flags.slow && !loaded.has(key)) {
+        if (!pending.has(key)) { pending.add(key); setTimeout(() => { pending.delete(key); loaded.add(key); changed(); }, 900); }
+        return { status: 'loading', items: [] };
+      }
+      const d = data.get(ref, params), base = unfiltered(ref, params);
+      loaded.add(key); cache[key] = d.items;
+      saved[base] = new Set([...(saved[base] || []), ...d.items.map(i => i.id)]);
+      return d;
+    },
+    forget(ref, params = {}) { loaded.delete(keyOf(ref, params)); },   // a retry: load again
+    reload() { loaded.clear(); }
+  };
+}
+
 
 // ── invariant fixtures (roles are discovered from config; only devices + item access here)
 export function bind(config) {

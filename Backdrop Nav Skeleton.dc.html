@@ -19,7 +19,7 @@
       </div>
 
       <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;visibility:hidden"><dc-import name="AppBarSheet" height="0" visuals="{{ barVisApp }}" info="{{ warm.info }}" find="{{ warm.none }}" buttons="{{ warm.buttons }}" hint-size="0px,0px"></dc-import><dc-import name="SearchField" value="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="SuggestionRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="MorePanel" title="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="Checklist" options="{{ warm.none }}" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="CheckRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import></div>
-      <dc-import name="FrontLayer" symbol-visuals="{{ symVis }}" show-overlay="{{ showOverlay }}" surf-ref="{{ surfRef }}" sv="{{ sv }}" front-ref="{{ frontRef }}" front-top="{{ frontTop }}" screen-bottom="{{ screenBottom }}" front-t-l="{{ frontTL }}" front-t-r="{{ frontTR }}" front-tr="{{ frontTr }}" fc-ref="{{ fcRef }}" ft-f="{{ ftF }}" fab="{{ fab }}" header-static="{{ headerStatic }}" fh-h="{{ fhH }}" fh-row="{{ fhRow }}" fh-left="{{ fhLeft }}" fh-right="{{ fhRight }}" fh-title="{{ fhTitle }}" title-vis-front="{{ titleVisFront }}" fh-title-op="{{ fhTitleOp }}" fh-title-w="{{ fhTitleW }}" sub-ix="{{ subIx }}" fh-border="{{ fhBorder }}" ease="{{ ease }}" fh-mo="{{ fhMo }}" bar-vis-front="{{ barVisFront }}" scroll-ref="{{ scrollRef }}" on-front-scroll="{{ onFrontScroll }}" cv="{{ cv }}" retry-text="{{ retryText }}" retry-ix="{{ retryIx }}" grid="{{ grid }}" scroller="{{ scroller }}" is-carousels="{{ isCarousels }}" carousels="{{ carousels }}" carousel-vis="{{ carouselVis }}" is-generic="{{ isGeneric }}" block-row-pad="{{ blockRowPad }}" generic-blocks="{{ genericBlocks }}" is-grid="{{ isGrid }}" groups="{{ groups }}" group-vis="{{ groupVis }}" is-list="{{ isList }}" alpha="{{ alpha }}" alpha-vis="{{ alphaVis }}" thumb-ref="{{ thumbRef }}" on-scrim="{{ onScrim }}" mx="{{ mx }}" style="display:contents" hint-size="0px,0px"></dc-import>
+      <dc-import name="FrontLayer" show-overlay="{{ showOverlay }}" surf-ref="{{ surfRef }}" sv="{{ sv }}" front-ref="{{ frontRef }}" front-top="{{ frontTop }}" screen-bottom="{{ screenBottom }}" front-t-l="{{ frontTL }}" front-t-r="{{ frontTR }}" front-tr="{{ frontTr }}" fc-ref="{{ fcRef }}" ft-f="{{ ftF }}" fab="{{ fab }}" header-static="{{ headerStatic }}" fh-h="{{ fhH }}" fh-row="{{ fhRow }}" fh-left="{{ fhLeft }}" fh-right="{{ fhRight }}" fh-title="{{ fhTitle }}" title-vis-front="{{ titleVisFront }}" fh-title-op="{{ fhTitleOp }}" fh-title-w="{{ fhTitleW }}" sub-ix="{{ subIx }}" fh-border="{{ fhBorder }}" ease="{{ ease }}" fh-mo="{{ fhMo }}" bar-vis-front="{{ barVisFront }}" scroll-ref="{{ scrollRef }}" on-front-scroll="{{ onFrontScroll }}" content="{{ content }}" alpha="{{ alpha }}" alpha-vis="{{ alphaVis }}" thumb-ref="{{ thumbRef }}" on-scrim="{{ onScrim }}" mx="{{ mx }}" style="display:contents" hint-size="0px,0px"></dc-import>
 
       <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;visibility:hidden"><dc-import name="AppBarSheet" height="0" visuals="{{ barVisApp }}" info="{{ warm.info }}" find="{{ warm.none }}" buttons="{{ warm.buttons }}" hint-size="0px,0px"></dc-import><dc-import name="AppBarPage" oc="{{ warm.box }}" ov-inset-css="none" mx="{{ mx }}" ov="{{ warm.box }}" sv="{{ sv }}" cw="0" content-h="0" bar-vis-app="{{ barVisApp }}" ov-scroll-ref="{{ warm.ref }}" on-ov-scroll="{{ warm.noop }}" ab="{{ warm.ab }}" ov-rows="{{ warm.none }}" ov-thumb-ref="{{ warm.ref2 }}" ov-x="{{ warm.info }}" ab-btn-ref="{{ warm.ref3 }}" ease="{{ ease }}" ah-op="0" ah-trans="none" ah-ev="none" ah-h="0" ah-left="{{ warm.none }}" ah-right="{{ warm.none }}" ah-title="" title-vis-bar="{{ titleVisBar }}" ah-title-op="0" ah-title-w="0px" ah-shadow="none" ah-mo="{{ ahMo }}" hint-size="0px,0px"></dc-import><dc-import name="SearchField" value="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="SuggestionRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="MorePanel" title="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="Checklist" options="{{ warm.none }}" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="CheckRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import></div>
       <sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}">
@@ -165,7 +165,7 @@ const CF = () => ({ top: G.AH || 0, left: 0, w: G.CW, h: G.H - (G.AH || 0), r: 0
 const underIndex = st => { for (let i = st.length - 1; i >= 0; i--) if (st[i].page.config.kind === 'backdrop') return i; return 0; };
 const SHELL_ACTIONS = ['copyLink'];   // shell actions this mockup implements (§20)
 const INERT = {};   // not a control: an instance without resolve renders disabled
-const STUB_LISTS = ['railTop', 'railBottom', 'carousels', 'simToggles', 'railNav', 'cards', 'genericBlocks', 'nav', 'layouts', 'stackInfo', 'historyList', 'log', 'fhLeft', 'fhRight', 'ahLeft', 'ahRight'];
+const STUB_LISTS = ['railTop', 'railBottom', 'simToggles', 'railNav', 'nav', 'layouts', 'stackInfo', 'historyList', 'log', 'fhLeft', 'fhRight', 'ahLeft', 'ahRight'];
 
 async function loadModules() {
   // plain ES modules via blob URLs; relative imports inside them are loaded the same way and rewritten
@@ -260,11 +260,10 @@ class Component extends DCLogic {
     this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.fileComp = comp; this.comp = this.patchedComp(); 
     this.mo = MO.createMotions({ fallbackEasing: () => this.specs && this.specs.tokens['motion.easing.standard'] });
     this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.specs = specs; this.fileSpecs = fileSpecs; E = specs.tokens['motion.easing.standard'] || E;
-    const shell = this; this.dataSrc = { get: (r, p) => this.getData(r, p), get offline() { return shell.sim.offline; } };
+    this.dataSrc = this.S.simulate(() => this.forceUpdate());
     this.player = Pl.createPlayer();
     this.model = this.newModel(DEVICES.phone);
-    this.sim = { offline: false, slow: false, fail: false };
-    this.loaded = new Set(); this.cache = {};
+    this.sim = this.dataSrc.flags;
     this.tick = setInterval(() => this.playerTick(), 1000);
     this.onKey = e => this.handleKey(e);
     window.addEventListener('keydown', this.onKey);
@@ -275,24 +274,10 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { clearTimeout(this.launchT); this.cancelEntry(); clearInterval(this.tick); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
 
-  // ── simulated data layer (offline / slow / failing) ────
-  getData(ref, params = {}) {
-    const key = ref + JSON.stringify(params), sim = this.sim;
-    if (sim.fail) return { status: 'error', items: [], error: { message: 'Server error', retryable: true } };
-    if (sim.offline) return this.cache[key] ? { status: 'ready', items: this.cache[key], stale: true } : { status: 'error', items: [], error: { message: 'Offline', retryable: false } };
-    if (sim.slow && !this.loaded.has(key)) {
-      if (!this.pending) this.pending = new Set();
-      if (!this.pending.has(key)) { this.pending.add(key); setTimeout(() => { this.pending.delete(key); this.loaded.add(key); this.forceUpdate(); }, 900); }
-      return { status: 'loading', items: [] };
-    }
-    const d = this.S.data.get(ref, params);
-    this.loaded.add(key); this.cache[key] = d.items;
-    return d;
-  }
   // ── side effects of model events (shell responsibilities) ──
   handleEvents(ev) {
     ev.forEach(e => {
-      if (e.type === 'retryRequested') { this.loaded.delete(e.dataSource + JSON.stringify(e.params || {})); }
+      if (e.type === 'retryRequested') { this.dataSrc.forget(e.dataSource, e.params); }
       if (e.type === 'focusRestore' && e.element) { const el = document.getElementById(e.element); if (el) el.focus(); }
       if (e.type === 'overlayOpened') {
         const o = this.ms.overlays.find(x => x.spec.id === e.id);
@@ -346,7 +331,8 @@ class Component extends DCLogic {
   // placeholder forms pulse while shown (design: <item>.motion.placeholder), staggered down the rows
   syncPulse() {
     const root = this.screenRef.current; if (!root || !this.mo) return;
-    this.mo.pulse([...root.querySelectorAll('[data-ph]')], this.phMotion);
+    const els = [...root.querySelectorAll('[data-ph]')];
+    if (els.length) this.mo.pulse(els, this.P.motionFor(this.specs, els[0].dataset.ph, 'placeholder', this.ms.prefs));
   }
   componentDidUpdate() { this.didUpdate(); const q = this.renderQueue; if (q && q.length) { this.renderQueue = []; q.forEach(f => f()); } }
   didUpdate() {
@@ -622,7 +608,7 @@ class Component extends DCLogic {
     return this.ix(o.key || n.key, a, o.run || (e => this.runAction(a, e)), { component: o.component || n.component, variant: o.variant || n.variants, over: o.component && o.component !== n.component ? null : n.hireVisuals, facts: { checked: n.values.checked }, label: o.label ?? (n.props.label || n.props.text || n.props.title || n.values.label || n.values.title || ''), surface: o.surface, page: n.page });
   }
   // a node drawn by its DC (platforms/web/draw.js): props, visuals, interaction, events and slots, on the given surface
-  drawn(n, surface) { return this.DR.drawNode(n, { specs: this.specs, implemented: this.web.implements, visuals: (x, sf, extra) => this.vis(x, { surface: sf, ...(extra || {}) }), ix: (x, sf, piece) => this.nix(x, { surface: sf, ...(piece || {}) }),
+  drawn(n, surface, inert) { return this.DR.drawNode(n, { specs: this.specs, implemented: this.web.implements, visuals: (x, sf, extra) => this.vis(x, { surface: sf, ...(extra || {}) }), ix: (x, sf, piece) => this.nix(x, { surface: sf, ...(inert && x.contract === 'item' ? { run: () => {} } : {}), ...(piece || {}) }),
     motions: x => Object.fromEntries(Object.keys((this.specs.components[x.component] || {}).motion || {}).map(k => [k, this.P.motionFor(this.specs, x.component, k, this.ms.prefs)])), emit: (x, ev, payload, e) => this.runAction(this.actOf(x, ev, payload), e),
     transition: () => this.mxExpand, measure: (x, name, px) => this.measure(x, name, px), image: this.S.imageCss, scroller: x => this.scrollerFor(x) }, surface); }
   // a size a DC reports that the engine's layout needs (the back layer's panel height): kept per page, drawn again when it changes
@@ -693,6 +679,7 @@ class Component extends DCLogic {
     }
     const i = a.nav; if (!i) return;
     if (i.type === 'up' && !i.target && !(this.ms.layers[this.ms.focus] && this.ms.layers[this.ms.focus].open)) return this.up();
+    if (i.type === 'open' && i.origin && i.origin.deck) return this.openItem(i.item, e);
     if (i.type === 'scroll') return this.collapseScroll(i);
     if (i.type === 'toggleExpanded') return this.setExpanded(!this.cur().ps.back.expanded, 'header button');
     if (i.type === 'openLayer') return this.openLayer(i.layer, e);
@@ -714,80 +701,33 @@ class Component extends DCLogic {
     const h = this.CP.placementFor(this.comp, { contract: 'item', page: CN.at.page, within: ['content', ...CN.at.within], presentation: CN.values.presentation, env: this.lenv() });
     const H = h && this.CP.hireOf(this.comp, h); return H ? H.hires : null;
   }
-  ctxFor(ps, isBase) {
-    const F = ps.config.front, q = this.model.query;
-    const content = this.getData(F.content.dataSource, q.contentParams(ps));
-    const items = q.visibleItems(ps, content);
-    return { isBase, ex: ps.back.expanded, items, content };
-  }
-
   // ── view values ────────────────────────────────────────
   // the back layer: its node, drawn by the component composition hires for it (BackLayer)
   backVals(ps) { const back = this.pageNode(ps).children.back; return back ? this.drawn(back, 'backLayer') : { props: {} }; }
-  frontVals(ps, isBase) {
-    const c = ps.config, F = c.front, ctx = this.ctxFor(ps, isBase), items = ctx.items;
+  frontVals(ps) {
+    const c = ps.config, F = c.front, ex = ps.back.expanded;
     const q = this.model.query, s = this.ms, cfg = this.model.config;
     const front = this.pageNode(ps).children.front, FHN = front.children.header, CN = front.children.content;
-    // content node (core) → this shell's drawing per layout component (composition's hire); grid columns from the design's gridLayout visuals
-    const pres = q.presentation(ps), layout = CN.component, itemComp = this.itemComponent(CN);
-    const generic = layout === 'scrollerLayout', full = F.collapse === 'full', fullC = ctx.ex && full;
-    // each item node: opens → open (with motion), else its action (e.g. play); a shelf's entries the same
-    const press = n => e => { if (ctx.ex) return; const a = this.actOf(n); if (a && a.nav && a.nav.type === 'open') return this.openItem(a.nav.item, e); this.runAction(a, e); };
-    const byId = new Map(CN.children.items.map(n => [n.config.item.id, n]));
-    const itemView = it => { const n = byId.get(it.id); if (!n) return { id: it.id, label: '', sub: '', art: 'transparent', entries: [], shape: '', ix: INERT };
-      return { id: it.id, label: n.props.title || '', sub: n.props.subtitle || '', art: this.S.imageCss(n.props.image), entries: this.sl(n, 'entries').map(e => ({ id: e.config.item.id, title: e.props.title || e.config.item.id, art: this.S.imageCss(e.props.image), shape: e.props.shape || '', ix: this.nix(e, { run: press(e), component: 'gridCard' }) })),
-      shape: n.props.shape || '', ix: this.nix(n, { run: press(n) }) }; };
-    const typeIcon = it => (this.tplOf(it) || {}).kind === 'appBar' ? 'open_in_full' : 'layers';
-    const kindOf = it => { const T = this.tplOf(it); return !T ? '' : T.kind === 'appBar' ? 'app bar page' : 'in-backdrop · ' + it.opens.template; };
-    const gOn = this.state.gScrolled && this.state.gKey === c.id;
-    const view = this.model.query.contentView(ps, ctx.content, this.model.config, this.sim.offline);
-    const show = view.showItems, fl = this.frontLayerView(ps), t = id => q.text(s, cfg, id);
-    // loading: the item component's placeholder form (design: placeholder.visuals), as many as the core asks for
-    const phV = ((this.specs.components[itemComp] || {}).placeholder || {}).visuals || {};
-    const tok = x => { const d = x && x.default; return d && d.token ? this.specs.tokens[d.token] : d; };
-    const loading = view.state === 'loading';
-    this.phMotion = loading ? this.P.motionFor(this.specs, itemComp, 'placeholder', s.prefs) : null;
-    const cv = {
-      state: view.state, banner: !!view.banner, loading, retry: view.retry,
-      message: !!CN.children.state,
-      text: CN.children.state ? CN.children.state.props.text : '', staleText: t('content.stale'),
-      phList: loading && layout === 'listLayout', phGrid: loading && layout === 'gridLayout', phGeneric: loading && generic,
-      phVis: Object.fromEntries(Object.entries(phV).map(([k, x]) => [k, tok(x)])),
-      bannerVis: this.P.resolveVisuals(this.specs, 'staleBanner', 'enabled', {}),
-      ...(() => { const st = CN.children.state, V = st ? this.P.resolveVisuals(this.specs, st.component, 'enabled', { variant: st.variants }) : {};
-        return { msgVis: V, icon: V.icon, retryLabel: view.retry ? t('common.retry') : '' }; })(),
-      placeholders: CN.children.items.filter(n => n.values.placeholder).map((n, k) => { const W = this.specs.components.listRow.placeholder.visuals.lineWidths.default; return { w: W[k % W.length] }; })
-    };
+    const full = F.collapse === 'full';
+    const fl = this.frontLayerView(ps), t = id => q.text(s, cfg, id);
+    // the alphabetical index over the content's groups (core): a key scrolls its group to the top
+    const G0 = (q.presentation(ps).groups || []).find(g => !g.when || q.condition(s, cfg, g.when, ps));
+    const go = k => () => { const p = this.scrollRef.current, el = p && p.querySelector('[data-group="' + CSS.escape(k) + '"]'); if (el) p.scrollTo({ top: el.offsetTop - p.offsetTop, behavior: this.reduced ? 'auto' : 'smooth' }); };
+    const groups = CN.children.items.some(n => !n.values.placeholder) ? CN.values.groups : [];
     return {
-      cv, retryText: t('common.retry'), retryIx: this.ix(this.key('deck:' + s.activeDeck, c.id, 'front.content.retry'), { nav: { type: 'retry' } }, () => this.dispatch({ type: 'retry' }, 'retry'), { component: 'button', variant: { emphasis: 'outlined' }, label: t('common.retry') }),
+      content: this.drawn(CN, 'frontLayer', ex),   // the content, drawn by its layout's DC; its items don't press while the back layer is expanded
       frontTR: fl.visual.cornerTR ?? 0, frontTL: fl.visual.cornerTL ?? 0,
       frontTop: this.state.frontTopOverride ?? this.frontTopFor(ps),
-      subIx: this.ix(FHN.key, { nav: { type: 'setExpanded', expanded: !ctx.ex } }, () => this.setExpanded(!ctx.ex, 'header'), { component: 'listItem', label: FHN.values.disclosureLabel }),
+      subIx: this.ix(FHN.key, { nav: { type: 'setExpanded', expanded: !ex } }, () => this.setExpanded(!ex, 'header'), { component: 'listItem', label: FHN.values.disclosureLabel }),
       onScrim: () => this.setExpanded(false, 'scrim'),
-      scrimOpacity: ctx.ex && !full ? 1 : 0, scrimEvents: ctx.ex && !full ? 'auto' : 'none',
+      scrimOpacity: ex && !full ? 1 : 0, scrimEvents: ex && !full ? 'auto' : 'none',
       ...(() => { const left = this.hItems(this.sl(FHN, 'start'), 'front', ps), right = this.hItems(this.sl(FHN, 'end'), 'front', ps, this.sl(FHN, 'start')), open = right.some(x => x.spans);
         return { fhLeft: left, fhRight: open ? right.map(x => x.spans ? x : { ...x, maxW: 0, op: 0, ev: 'none' }) : right, fhTitle: this.titleText(this.sl(FHN, 'title'), ps), fhTitleW: open ? '0px' : '100%', fhTitleOp: open ? 0 : 1 }; })(),
       fhBorder: fl.visual.divider || 'transparent',
       headerStatic: true, headerTracking: false,
       ...(() => { const hh = +fl.visual.headerHeight || 0, fab = this.fabFor(this.sl(FHN, 'fab'), hh), edge = fab.show ? +fab.vis.headerExtra || 0 : 0;
         fab.end = this.fabEnd(this.sl(FHN, 'end'), +fl.visual.fabEndPad || 0); return { fhH: hh + edge, fhRow: hh, fab }; })(),
-      ...(() => {   // groups (core) → sticky headers + an alphabetical index
-        const vis = generic || !show ? [] : items, gs = vis.length ? q.groups(s, cfg, ps, vis) : [], G0 = (pres.groups || []).find(g => !g.when || q.condition(s, cfg, g.when, ps));
-        const anchor = k => 'grp-' + c.id.replace(/[^a-z0-9]/gi, '') + '-' + encodeURIComponent(k).replace(/%/g, '');
-        const go = k => () => { const el = document.getElementById(anchor(k)); let p = el && el.parentElement; while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement; if (el && p) p.scrollTo({ top: el.offsetTop - p.offsetTop, behavior: this.reduced ? 'auto' : 'smooth' }); };
-        return { groups: gs.map(g => ({ key: g.key, hasKey: !!g.key, anchor: anchor(g.key), cards: g.items.map(itemView) })),
-          alpha: { show: !!(G0 && G0.index && gs.length > 1), top: (+fl.visual.headerHeight || 0) + (+this.P.resolveVisuals(this.specs, 'alphaIndex', 'enabled', {}).offsetTop || 0), keys: gs.map(g => ({ key: g.key, go: go(g.key) })) } };
-      })(),
-      cards: generic || !show ? [] : items.map(itemView),
-      carousels: show && itemComp === 'carousel' ? items.map(itemView) : [], isCarousels: show && itemComp === 'carousel',
-      genericBlocks: generic && show && itemComp !== 'carousel' ? items.map(it => { const v = itemView(it); return { ...v, title: v.label, typeIcon: typeIcon(it) }; }) : [],
-      carouselVis: { ...this.P.resolveVisuals(this.specs, 'carousel', 'enabled', {}), entrySize: +this.specs.tokens['grid.column.max'] },
-      scroller: this.P.resolveVisuals(this.specs, 'scrollerLayout', 'enabled', {}), blockRowPad: Math.max(0, (+this.P.resolveVisuals(this.specs, 'scrollerLayout', 'enabled', {}).padding || 0) - (+this.P.resolveVisuals(this.specs, 'contentBlock', 'enabled', {}).itemPadding || 0)),
-      isGeneric: generic && show && itemComp !== 'carousel', isList: show && layout === 'listLayout', isGrid: show && layout === 'gridLayout',
-      grid: (() => {   // responsive grid (design tokens): columns never wider than grid.column.max; as many as fit
-        const g = this.P.resolveVisuals(this.specs, 'gridLayout', 'enabled', { env: this.lenv() }), gap = +g.gap || 0, mx = +g.maxColumnWidth || +this.specs.tokens['grid.column.max'], pad = +g.margin || 0;
-        const W = G.CW - 2 * pad, n = Math.max(1, Math.ceil((W + gap) / (mx + gap)));
-        return { cols: 'repeat(' + n + ', minmax(0, 1fr))', gap: gap + 'px', pad, padEnd: pad + (+g.scrollbarGutter || 0), aspect: String(+g.itemAspect || 1) }; })(),
+      alpha: { show: !!(G0 && G0.index && groups.length > 1), top: (+fl.visual.headerHeight || 0) + (+this.P.resolveVisuals(this.specs, 'alphaIndex', 'enabled', {}).offsetTop || 0), keys: groups.map(g => ({ key: g.key, go: go(g.key) })) },
       onFrontScroll: e => { const restored = !this.mo.userScrolled(e.currentTarget); const before = q.derived(this.ms, cfg, 'scrolled', this.model.query.underPage(this.ms)), hx = (bv => bv.distance ? bv.height + bv.distance * bv.progress : 0)(this.P.barView(ps, this.look())), top = (s => (s.distance ? Math.min(s.top, s.distance) : 0) + e.currentTarget.scrollTop)(this.surfaceState('front.scroll')), ev = this.model.dispatch({ type: 'scroll', top });
         if (before !== q.derived(this.ms, cfg, 'scrolled', this.model.query.underPage(this.ms)) || (hx && top < hx + 40)) { if (restored) return this.track(e.currentTarget);   // a page change restoring its scroll: keep that change's motion (front layer slide)
           cancelAnimationFrame(this.scrRaf); this.scrRaf = requestAnimationFrame(() => { this.scrolling = true; this.forceUpdate(() => { this.scrolling = false; }); }); } this.track(e.currentTarget); this.showThumb(e.currentTarget); if (ev.some(x => x.type === 'headerVisibilityChanged')) { this.scrolling = false; this.noteChange(ev); this.forceUpdate(); } }
@@ -818,13 +758,13 @@ class Component extends DCLogic {
       STUB_LISTS.forEach(k => { v[k] = []; });
       v.nn = { rows: [], top: PHONE_H, h: PHONE_H, w: DEVICES.phone.width, left: 0, tx: 0, peekOp: 0, sheetOp: 0, rad: '0' }; v.dd = { rows: [], clip: 'circle(0)', ev: 'none' };
       v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.ahShadow = 'none'; v.ahTitleOp = 1; v.barVisFront = v.barVisApp = v.barVisLayer = {}; v.backLayer = { props: {} }; v.sv = { front: {}, back: {}, sheet: {}, side: {}, drawer: {}, signIn: {}, splash: {}, navBar: {}, rail: {}, pageFill: 'transparent', scrim: {}, frontScrimOn: false }; v.barMo = v.fhMo = v.ahMo = {}; v.ovX = { show: false }; v.railTop = []; v.railBottom = []; v.rail = { tr: 'none', collapsed: true, ex: false, w: 0, align: 'center', padX: 0, shadow: 'none', ms: 0, ease: E, mo: {}, padY: 0, gap: 0, groupGap: 0 }; v.railItemVis = v.drawerItemVis = {}; 
-      v.blockRowPad = 9; v.fab = v.ahFab = { show: false, ix: INERT, end: 0, top: 0, vis: {}, icon: '' }; v.fhH = 0; v.fhRow = 0; v.ahH = 0; v.alpha = { show: false, keys: [] }; v.groups = []; v.np = { ctrls: [], tabBar: { props: {} }, rows: [], mini: [], miniOp: 0, miniEv: 'none', bodyOp: 1, empty: false, emptyText: '', artVis: {}, infoVis: {}, seekVis: {}, rowVis: {}, tabBar: { props: {} }, emptyVis: {} }; v.dr = { items: [], title: '', props: null }; v.acc = { ev: 'none', start: [], rows: [], signIx: INERT, title: '', name: '', email: '', plan: '', art: '', signText: '', ty: 100 };
-      v.cv = {}; v.gate = { ix: INERT }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.ovRows = []; v.ovHead = { title: '', sub: '', art: '' }; v.pl = { icon: '', t: INERT, n: INERT, t2: INERT, n2: INERT, card: [], peek: [], mini: [] }; v.sheetVis = { overflow: 'hidden' }; v.npVis = {}; v.npH = 0; v.titleVisFront = v.titleVisBar = v.groupVis = v.alphaVis = {}; v.urlDraft = '';
-      v.subIx = v.retryIx = v.ddCircleIx = INERT;
+      v.fab = v.ahFab = { show: false, ix: INERT, end: 0, top: 0, vis: {}, icon: '' }; v.fhH = 0; v.fhRow = 0; v.ahH = 0; v.alpha = { show: false, keys: [] }; v.np = { ctrls: [], tabBar: { props: {} }, rows: [], mini: [], miniOp: 0, miniEv: 'none', bodyOp: 1, empty: false, emptyText: '', artVis: {}, infoVis: {}, seekVis: {}, rowVis: {}, tabBar: { props: {} }, emptyVis: {} }; v.dr = { items: [], title: '', props: null }; v.acc = { ev: 'none', start: [], rows: [], signIx: INERT, title: '', name: '', email: '', plan: '', art: '', signText: '', ty: 100 };
+      v.gate = { ix: INERT }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.ovRows = []; v.ovHead = { title: '', sub: '', art: '' }; v.pl = { icon: '', t: INERT, n: INERT, t2: INERT, n2: INERT, card: [], peek: [], mini: [] }; v.sheetVis = { overflow: 'hidden' }; v.npVis = {}; v.npH = 0; v.titleVisFront = v.titleVisBar = v.alphaVis = {}; v.urlDraft = '';
+      v.subIx = v.ddCircleIx = INERT;
       Object.assign(v.nn, { title: '', titleIx: INERT, start: [], end: [] }); Object.assign(v.dd, { title: '', start: [], end: [] });
       v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
       v.dir = 'ltr'; v.locales = []; v.appFx = v.gateFx = v.splashFx = { op: 1, sc: 1, tr: 'none' };
-      v.splash = { show: true, logoOp: 0, logoSc: 1, logoTr: 'none', logo: 'transparent', logoSize: 0, playing: false, busy: true, ev: 'auto', label: '' }; v.logoVis = null; v.logoMotion = null; v.retryText = ''; v.cv = {};
+      v.splash = { show: true, logoOp: 0, logoSc: 1, logoTr: 'none', logo: 'transparent', logoSize: 0, playing: false, busy: true, ev: 'auto', label: '' }; v.logoVis = null; v.logoMotion = null;
       return v;
     }
     this.geometry();
@@ -837,7 +777,7 @@ class Component extends DCLogic {
     v.backBg = this.specs.tokens[(this.props.palette ?? 'Grey') === 'Grey' ? 'color.backLayer' : 'color.backLayerAlt'];
     v.dur = this.dur; v.ovDur = this.T; v.ease = this.ease;
     { const dd = this.tr({ type: ms.layers.Dedede.open ? 'layerOpened' : 'layerClosed', layer: 'Dedede' }); v.ddDur = this.msOf(dd); v.ddEase = this.easeOf(dd); }
-    Object.assign(v, this.frontVals(ps, ui === 0));
+    Object.assign(v, this.frontVals(ps));
 
     // fade through
     const ft = this.state.ft, NONE = { op: 1, sc: 1, tr: 'none' };
@@ -906,7 +846,7 @@ class Component extends DCLogic {
       titleIx: wide ? INERT : this.ix(this.key('layer:nowPlaying', null, 'header.title'), { nav: { type: 'closeLayer', layer: 'nowPlaying' } }, () => this.closeLayer('nowPlaying'), { component: 'listItem', label: q.text(ms, cfg, 'nowPlaying.collapse') }) };
     { const tv = (surface, size) => this.P.resolveVisuals(this.specs, 'title', 'enabled', { surface, variant: { size } });
       v.titleVisFront = tv('frontLayer', 'sm'); v.titleVisBar = tv('appBar', 'lg');
-      v.groupVis = this.P.resolveVisuals(this.specs, 'groupHeader', 'enabled', { surface: 'frontLayer' }); v.alphaVis = this.P.resolveVisuals(this.specs, 'alphaIndex', 'enabled', { surface: 'frontLayer' }); }
+      v.alphaVis = this.P.resolveVisuals(this.specs, 'alphaIndex', 'enabled', { surface: 'frontLayer' }); }
     { const sv = this.P.resolveVisuals(this.specs, 'bottomSheet', 'enabled', {}); v.sheetVis = { ...sv, overflow: sv.clip ? 'hidden' : 'visible' }; }
     v.npVis = this.P.resolveVisuals(this.specs, 'nowPlaying', 'enabled', { surface: 'bottomSheet' }); v.npH = +v.npVis.height || 0;
     const ddo = this.state.ddOrigin || { x: 28, y: 28 };
@@ -1061,7 +1001,7 @@ class Component extends DCLogic {
     v.simToggles = [
       tog('Signed in', ms.session.signedIn, () => { const e = ms.session.signedIn ? 'signedOut' : 'signedIn'; this.enterApp({ type: 'sessionChanged', session: { signedIn: e !== 'signedOut' } }, e === 'signedOut' ? 'app' : 'gate', () => this.dispatch({ type: 'session', event: { type: e } }, 'session · ' + e)); }),
       tog('Offline', this.sim.offline, () => { this.sim.offline = !this.sim.offline; this.log('sim · offline ' + this.sim.offline); this.forceUpdate(); }),
-      tog('Slow data', this.sim.slow, () => { this.sim.slow = !this.sim.slow; this.loaded.clear(); this.log('sim · slow ' + this.sim.slow); this.forceUpdate(); }),
+      tog('Slow data', this.sim.slow, () => { this.sim.slow = !this.sim.slow; this.dataSrc.reload(); this.log('sim · slow ' + this.sim.slow); this.forceUpdate(); }),
       tog('Failing data', this.sim.fail, () => { this.sim.fail = !this.sim.fail; this.log('sim · fail ' + this.sim.fail); this.forceUpdate(); }),
       tog('Reduced motion', ms.prefs.reducedMotion, () => this.dispatch({ type: 'setPrefs', prefs: { reducedMotion: !ms.prefs.reducedMotion } }, 'prefs · reducedMotion')),
       tog('Open dialog', !!dlg, () => this.dispatch({ type: 'openOverlay', overlay: this.S.fixtures.sampleDialog }, 'overlay · dialog')),

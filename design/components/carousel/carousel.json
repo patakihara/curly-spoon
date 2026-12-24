@@ -5,6 +5,7 @@
     "subtitle": "string",
     "image": "string",
     "navigable": "boolean",
+    "placeholder": "boolean",
     "entries": "slot"
   },
   "visuals": {
@@ -79,6 +80,50 @@
     },
     "entryArtRadiusCircle": {
       "default": 999
+    }
+  },
+  "placeholder": {
+    "visuals": {
+      "bar": {
+        "default": {
+          "token": "color.placeholder"
+        }
+      },
+      "barStrong": {
+        "default": {
+          "token": "color.placeholderStrong"
+        }
+      },
+      "lineHeight": {
+        "default": 10
+      },
+      "line2Height": {
+        "default": 8
+      },
+      "lineWidths": {
+        "default": [
+          45,
+          35,
+          55,
+          40,
+          50
+        ]
+      },
+      "line2Width": {
+        "default": 22
+      },
+      "entryLineWidth": {
+        "default": 70
+      },
+      "entries": {
+        "default": 3
+      },
+      "barRadius": {
+        "default": 4
+      },
+      "gap": {
+        "default": 8
+      }
     }
   }
 }

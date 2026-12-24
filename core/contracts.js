@@ -188,7 +188,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const placeholderNode = j => node('item', key + '.items:placeholder:' + j, itemCtx, { ...P, item: { id: 'placeholder:' + j, title: '', opens: null } }, { title: '', subtitle: null, image: null, shape: 'square', current: false, navigable: false, placeholder: true }, {}, { at: { presentation: P.key } });
     const children = { items: [...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx)), ...Array.from({ length: view.placeholders }, (_, j) => placeholderNode(j))] };
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
-    if (st) children.state = node('contentState', key + '.state', w, C, { state: st, retry: !!view.retry }, {}, { at: { state: st } });
+    if (st) children.state = node('contentState', key + '.state', w, C, { state: st, retry: st !== 'empty' && !!view.retry }, {}, { at: { state: st } });
     if (view.banner) children.banner = node('contentState', key + '.banner', w, C, { state: 'offlineStale', retry: !!view.retry }, {}, { at: { state: 'offlineStale' } });
     const groups = q.groups(s, c, page, shown);
     return node('content', key, ctx, C, { view, presentation: P.key, groups, placeholders: view.placeholders || 0 }, children, { at: { presentation: P.key } });

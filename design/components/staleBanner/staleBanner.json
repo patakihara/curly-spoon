@@ -1,6 +1,8 @@
 {
   "props": {
-    "text": "string"
+    "text": "string",
+    "retry": "boolean",
+    "retryLabel": "string"
   },
   "visuals": {
     "fill": {
@@ -30,6 +32,9 @@
     },
     "iconSize": {
       "default": 18
+    },
+    "retryEmphasis": {
+      "default": "outlined"
     }
   },
   "events": [

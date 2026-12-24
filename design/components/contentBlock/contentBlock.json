@@ -62,6 +62,15 @@
       },
       "line2Bar": {
         "default": "bar"
+      },
+      "lineWidths": {
+        "default": [
+          70,
+          55,
+          80,
+          60,
+          75
+        ]
       }
     }
   }

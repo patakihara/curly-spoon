@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div>
+<sc-for list="{{ banner }}" as="b" hint-placeholder-count="0"><dc-import name="StaleBanner" symbol-visuals="{{ b.symbolVisuals }}" text="{{ b.text }}" retry="{{ b.retry }}" retry-ix="{{ b.ix }}" visuals="{{ b.visuals }}" hint-size="100%,44px"></dc-import></sc-for>
+<sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" retry-ix="{{ s.ix }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
+<sc-if value="{{ isCarousels }}" hint-placeholder-val="{{ false }}"><div aria-busy="{{ busy }}" style="padding:{{ carouselPadTop }}px 0 {{ carouselPadBottom }}px;display:flex;flex-direction:column;gap:{{ carouselGap }}px">
+  <sc-for list="{{ items }}" as="it" hint-placeholder-count="3"><dc-import name="Carousel" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" id="{{ it.props.itemId }}" title="{{ it.text }}" sub="{{ it.sub }}" ix="{{ it.props }}" entries="{{ it.entries }}" hint-size="100%,230px"></dc-import></sc-for>
+</div></sc-if>
+<sc-if value="{{ isBlocks }}" hint-placeholder-val="{{ false }}"><div aria-busy="{{ busy }}" style="padding:{{ blockPad }}px;display:flex;flex-direction:column;gap:{{ blockGap }}px">
+  <sc-for list="{{ items }}" as="it" hint-placeholder-count="4"><dc-import name="ContentBlock" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" text="{{ it.text }}" sub="{{ it.sub }}" art="{{ it.art }}" hint-size="100%,220px"></dc-import></sc-for>
+</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:400},&quot;groups&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object[]&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+// Web implementation of design component scrollerLayout, drawn from its content node (platforms/web/draw.js): the offline
+// banner, the content state (empty · error · offline) or a vertical scroller of its items, each drawn by the component its
+// node is hired for: carousels (Carousel: spaced by carouselPadTop / carouselGap / carouselPadBottom) or blocks (ContentBlock:
+// inset so that their own itemPadding ends on padding). While loading, the items are placeholders, spaced the same way
+// (blocks: padding and gap between the bare forms). Props: slots { items, state, banner }, visuals. No values of its own.
+class Component extends DCLogic {
+  // a contentState node (empty · error · offline, or the offline banner) as its DC takes it; its retry button is a piece of it
+  stateView(n, retry) {
+    const p = n.props;
+    return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: retry ? p.retryLabel || '' : '',
+      ix: p.ixFor({ key: 'retry', event: 'retry', component: 'button', variant: { emphasis: p.visuals.retryEmphasis }, label: p.retryLabel || '' }) };
+  }
+  // an item node as its DC takes it
+  itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i, entries: (p.slots.entries || []).map(e => ({ id: e.props.itemId, title: e.props.title || e.props.itemId, art: e.props.imageCss(e.props.image), shape: e.props.shape || '', ix: e.props })) }; }
+  renderVals() {
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, nodes = sl.items || [];
+    const loading = nodes.some(n => n.props.placeholder), items = nodes.map((n, i) => this.itemView(n, i));
+    const carousels = nodes.length > 0 && !!nodes[0].is.Carousel, first = nodes[0] ? nodes[0].props.visuals || {} : {};
+    return { banner: (sl.banner || []).map(n => this.stateView(n, true)), state: (sl.state || []).map(n => this.stateView(n, n.props.retry)),
+      busy: loading,
+      items, isCarousels: carousels, isBlocks: nodes.length > 0 && !carousels,
+      carouselPadTop: +v.carouselPadTop || 0, carouselPadBottom: +v.carouselPadBottom || 0, carouselGap: +v.carouselGap || 0,
+      blockPad: loading ? +v.padding || 0 : Math.max(0, (+v.padding || 0) - (+first.itemPadding || 0)), blockGap: loading ? +v.gap || 0 : 0 };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,8 @@
 {
   "props": {
-    "text": "string"
+    "text": "string",
+    "retry": "boolean",
+    "retryLabel": "string"
   },
   "visuals": {
     "ink": {
@@ -50,6 +52,9 @@
           "sm": ""
         }
       }
+    },
+    "retryEmphasis": {
+      "default": "outlined"
     }
   },
   "variants": {

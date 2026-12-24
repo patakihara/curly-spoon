@@ -463,6 +463,7 @@ object EmptyStateTokens {
     val PadX = 24f
     val Gap = 12f
     val Icon = {"variant":"size","cases":{"md":"inbox","sm":""}}
+    val RetryEmphasis = "outlined"
 }
 
 object ErrorStateTokens {
@@ -474,6 +475,7 @@ object ErrorStateTokens {
     val PadX = 24f
     val Gap = 12f
     val Icon = {"variant":"cause","cases":{"error":"error","offline":"cloud_off"}}
+    val RetryEmphasis = "outlined"
 }
 
 object StaleBannerTokens {
@@ -485,6 +487,7 @@ object StaleBannerTokens {
     val Gap = 10f
     val Icon = "cloud_off"
     val IconSize = 18f
+    val RetryEmphasis = "outlined"
 }
 
 object ButtonTokens {
@@ -847,6 +850,7 @@ object SplashTokens {
 
 object ListLayoutTokens {
     val Divider = DesignTokens.ColorDivider
+    val GroupPad = 16f
 }
 
 object GridLayoutTokens {

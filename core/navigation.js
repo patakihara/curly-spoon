@@ -387,7 +387,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (offline) return { state: 'offline', showItems: false, placeholders: 0, banner: false, retry: false };
         return { state: 'error', showItems: false, placeholders: 0, banner: false, retry: d.error ? d.error.retryable : true };
       }
-      if (offline && d.stale) return { state: 'offlineStale', showItems: items.length > 0, placeholders: 0, banner: true, retry: true };
+      if (offline && d.stale) return { state: items.length ? 'offlineStale' : 'empty', showItems: items.length > 0, placeholders: 0, banner: true, retry: true };   // saved items the filters all hide: the ordinary empty state
       if (!items.length) return { state: 'empty', showItems: false, placeholders: 0, banner: false, retry: false };
       return { state: 'ready', showItems: true, placeholders: 0, banner: false, retry: false };
     },

@@ -789,10 +789,13 @@ fields, not nodes · 6 verify ✓ (screens above).
 62. Loading and offline on content nodes (Sofia approved "placeholder", 2026-12-24; 18.0.0 amended, breaking, no bump).
     ContentViewState 'offline' (no connection, nothing saved; no retry); ItemValues.placeholder, with view.placeholders
     stand-in item nodes while loading (keys `<content>.items:placeholder:<n>`); hire offlineState draws errorState with
-    setting cause offline. listRow's placeholder visuals hold the first-line widths (lineWidths); the shell reads them
-    for the grid and block forms too, as it used one list for all three. The shell leaves placeholder nodes out of the
-    rows it builds itself (app-bar page, layer, Now playing queue). Rule added (97 pass). Open: carousel (hired for
-    Browse items) declares no `placeholder` prop, and Browse loading shows an empty front layer (as before).
+    setting cause offline. The shell leaves placeholder nodes out of the rows it builds itself (app-bar page, layer,
+    Now playing queue).
+63. The content area is drawn by its layout's DC (conversion step 4, first half; 2026-12-24). ListLayout, GridLayout and
+    ScrollerLayout draw banner, state and items from the content node through draw.js; FrontLayer gets that one child. Each
+    item DC draws its own placeholder form (carousel declares `placeholder` too), so Browse shows placeholders while
+    loading. Offline with saved items that the filters all hide shows the banner and the empty state; an empty state never
+    has a retry. Still in the shell: the alphabetical index (the node carries no `index` flag).
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
 - [x] 1. Rename ComponentId → ComponentName (api.d.ts, docs).
@@ -855,7 +858,8 @@ Done (drawn from contract nodes through draw.js):
       MorePanel, Checklist, CheckRow) and a preload row (IconButton … ContentBlock).
 
 ### Wrapper DCs fed shell-built props (they carry shell layout inside them)
-- [ ] FrontLayer: 45 shell-built props (frontVals).
+- [ ] FrontLayer: 34 shell-built props (frontVals): the header and its FAB, the frame, the scroll handler, the
+      alphabetical index, and the content node.
 - [ ] AppBarPage: 30 shell-built props (ov, ab, ah*, ovRows, ovX).
 - [ ] NowPlayingSheet: 16 props (nn, np, pl, sheet and bar visuals). Its peek's tap comes from the sheetLayer node now
       (decision 57); the rest is still the shell's.
@@ -877,11 +881,13 @@ Done (drawn from contract nodes through draw.js):
       appBar pageFill, scrim (tone wash); handed to wrapper DCs.
 - [ ] Bars: frontHeader, appBar page form, appBar layer form (the back header's come from its node now).
 - [ ] Titles: the shell picks each title's size per surface (front sm, app bar lg; the back title's comes from its node).
-- [ ] groupHeader, alphaIndex, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state.
+- [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
+      layout and item DCs get them from their nodes (decision 63).
+- [ ] alphaIndex.
 - [ ] Now playing: artwork lg, trackInfo lg, seekBar, row spread, nowPlaying, tabBar on bottomSheet,
       emptyState sm, queueRow. (peekCard: PeekCard resolves its own now, decision 57.)
 - [ ] drawerItem (drawer size and rail size), symbol, logo, splash per state, signInPage.
-- [ ] Tokens read directly: color.navIndicator (rail pill, drawer row fill), grid.column.max (carousel entries).
+- [ ] Tokens read directly: color.navIndicator (rail pill, drawer row fill).
 - [ ] Motions read directly: tabBar indicator, navRail width, logo levels, splash logo, placeholder pulse.
 - [x] The back header's detail ink: resolveValue of backLayer's content role (Header's ink now).
 
@@ -896,10 +902,11 @@ Done (drawn from contract nodes through draw.js):
 - [ ] Header items: offsets, slot max widths, hiding the others when find spans: front and app-bar headers (hItems);
       the back header's are Header's.
 - [ ] FAB: its top under the header and its end inset centred under the bar's last end item (fabFor, fabEnd).
-- [ ] Grid: column count from gridLayout visuals and content width; carousel entry size; block row padding.
-- [ ] Alphabetical index top; group anchors and the scroll-to-group walk up the DOM.
+- [x] Grid: column count from gridLayout visuals and content width (GridLayout measures itself); carousel entry size
+      (Carousel, its own visuals); block row padding (ScrollerLayout).
+- [ ] Alphabetical index top and the scroll-to-group (the anchors are the layout DCs' [data-group]).
 - [x] Loading placeholders: the items are the content node's; widths from listRow's placeholder visuals (decision 62).
-- [ ] The shell reads listRow's lineWidths for the grid and block placeholder forms too.
+- [x] Placeholder forms: each item DC draws its own, from its node and its own design lineWidths.
 - [ ] Scroll thumb: position, height and flash timing from frontLayer visuals (showThumb).
 - [ ] Tracked title: the title whose [data-title] row is within 48 px of the top (track).
 - [ ] App-bar page: sheet heights, info height, shrinking artwork, FAB top, the clip inset, content height.
@@ -915,8 +922,8 @@ Done (drawn from contract nodes through draw.js):
 - [x] The More chip rule (moreAfter, which options show, when the chip appears): now in FilterChips.
 - [x] Range field: clamping to min / max and swapping from / to: now in RangeField.
 - [x] Search field: Enter submits: now in SearchField.
-- [ ] Which content layout and item DC to draw (listLayout, gridLayout, scrollerLayout, carousel).
-- [ ] Content blocks' type icon: open_in_full or layers by the template's kind.
+- [x] Which content layout and item DC to draw: the content node's hire, through draw.js (decision 63).
+- [x] Content blocks' type icon: removed with its unused drawing (no placement hires contentBlock).
 - [x] Empty / error / offline state: its text, component and icon come from the contentState node (decision 62).
 - [ ] Rows built by the shell (app-bar page, layers, the queue) skip placeholder item nodes themselves.
 - [ ] Item press while expanded is ignored; open goes through openItem.
@@ -938,14 +945,15 @@ Done (drawn from contract nodes through draw.js):
 - [ ] Shell actions: copyLink, and the toast it opens (id, text, 3000 ms) built in the shell.
 - [ ] back(): reads history to choose the motion; up(): checks an open More itself.
 - [ ] openLayer: Dedede special-cased by id for the reveal origin.
-- [ ] Retry button, front header disclosure, scrim tap: instances made by the shell (ix without a node).
+- [ ] Front header disclosure, scrim tap: instances made by the shell (ix without a node).
 - [ ] Instances with no contract node: peek, card, sheet handle, rail Dedede button, gate action, dialog actions,
-      snackbar action, retry, More close, search clear, sheet tabs, player toggle / next, param options.
+      snackbar action, More close, search clear, sheet tabs, player toggle / next, param options.
 
 ### Fake data in the shell
 - [x] Mock artwork gradients from item ids: app/fake-backend.js (imageCss, mockArt); draw.js hands DCs imageCss.
 - [ ] The album page's art and subtitle built from ids by the shell (ovHead).
-- [ ] Simulated data layer (offline, slow, failing) and the fake player's 200 ms load and 1 s tick.
+- [x] Simulated data layer (offline, slow, failing): app/fake-backend.js (simulate).
+- [ ] The fake player's 200 ms load and 1 s tick.
 
 ### Motion the shell runs itself
 - [x] lastMove flags pick which choreography rule times the CSS transitions (expand, header, more, scroll): now the

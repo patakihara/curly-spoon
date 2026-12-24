@@ -653,6 +653,8 @@ export const INVARIANTS = [
     assert(Oe.state === 'offline' && !Oe.showItems && !Oe.banner && !Oe.retry, 'offline with nothing saved must be offline, without retry');
     const Oc = v({ status: 'error', items }, true);
     assert(Oc.state === 'offlineStale' && Oc.showItems && Oc.banner, 'offline with saved items must be offlineStale');
+    const Of = v({ status: 'ready', items: [], stale: true }, true);
+    assert(Of.state === 'empty' && !Of.showItems && Of.banner, 'offline with saved items that the filters all hide must be empty, under the banner');
     assert(v({ status: 'ready', items }).state === 'ready', 'ready');
   }],
   ['content nodes: a loading page holds view.placeholders placeholder items that open nothing, and no other page any', f => {
@@ -663,7 +665,7 @@ export const INVARIANTS = [
     assert(new Set(its.map(n => n.key)).size === its.length && its.map(n => n.key).join() === tree({ get: () => ({ status: 'loading', items: [] }) }).children.items.map(n => n.key).join(), 'placeholder keys are not unique and stable');
     its.forEach(n => {
       assert(n.values.placeholder === true, n.key + ' is not marked a placeholder');
-      assert(!['listRow', 'queueRow', 'gridCard', 'contentBlock'].includes(n.component) || n.props.placeholder === true, n.key + ': ' + n.component + ' is not told it is a placeholder');
+      assert(!['listRow', 'queueRow', 'gridCard', 'contentBlock', 'carousel'].includes(n.component) || n.props.placeholder === true, n.key + ': ' + n.component + ' is not told it is a placeholder');
       assert(n.values.title === '' && n.values.subtitle === null && n.values.image === null && !n.values.navigable, n.key + ' shows content');
       Object.values(n.events).forEach(e => assert(e(null) === null, n.key + ' opens something'));
     });

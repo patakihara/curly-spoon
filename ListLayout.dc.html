@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div>
+<sc-for list="{{ banner }}" as="b" hint-placeholder-count="0"><dc-import name="StaleBanner" symbol-visuals="{{ b.symbolVisuals }}" text="{{ b.text }}" retry="{{ b.retry }}" retry-ix="{{ b.ix }}" visuals="{{ b.visuals }}" hint-size="100%,44px"></dc-import></sc-for>
+<sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" retry-ix="{{ s.ix }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
+<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div aria-busy="true" style="display:flex;flex-direction:column"><sc-for list="{{ placeholders }}" as="it" hint-placeholder-count="5"><dc-import name="ListRow" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" hint-size="100%,77px"></dc-import></sc-for></div></sc-if>
+<div style="display:flex;flex-direction:column">
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1"><div data-group="{{ g.key }}" style="display:flex;flex-direction:column">
+    <sc-if value="{{ g.hasKey }}" hint-placeholder-val="{{ false }}"><div style="position:sticky;top:0;z-index:2"><dc-import name="GroupHeader" text="{{ g.key }}" pad-x="{{ padX }}" visuals="{{ groupVis }}" hint-size="100%,32px"></dc-import></div></sc-if>
+    <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="5"><dc-import name="ListRow" dc-props="{{ it.props }}" text="{{ it.text }}" sub="{{ it.sub }}" art="{{ it.art }}" hint-size="100%,77px"></dc-import></sc-for>
+  </div></sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:400},&quot;groups&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object[]&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+// Web implementation of design component listLayout, drawn from its content node (platforms/web/draw.js): the offline banner,
+// the content state (empty · error · offline) or the items in one column (ListRow), under sticky group headers (GroupHeader,
+// its visuals the node's partVisuals; inset groupPad) when the node has groups. While loading, the items are placeholders.
+// Props: groups, slots { items, state, banner }, visuals, partVisuals. No values of its own.
+class Component extends DCLogic {
+  // a contentState node (empty · error · offline, or the offline banner) as its DC takes it; its retry button is a piece of it
+  stateView(n, retry) {
+    const p = n.props;
+    return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: retry ? p.retryLabel || '' : '',
+      ix: p.ixFor({ key: 'retry', event: 'retry', component: 'button', variant: { emphasis: p.visuals.retryEmphasis }, label: p.retryLabel || '' }) };
+  }
+  // an item node as its DC takes it
+  itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i }; }
+  grouped(items) {
+    let at = 0;
+    return (this.props.groups || []).map(g => ({ key: g.key, hasKey: !!g.key, items: items.slice(at, at += g.items.length) }));
+  }
+  renderVals() {
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, nodes = sl.items || [];
+    const loading = nodes.some(n => n.props.placeholder), items = nodes.map((n, i) => this.itemView(n, i));
+    return { banner: (sl.banner || []).map(n => this.stateView(n, true)), state: (sl.state || []).map(n => this.stateView(n, n.props.retry)),
+      loading, placeholders: loading ? items : [],
+      groups: loading ? [] : this.grouped(items), padX: +v.groupPad || 0, groupVis: (p.partVisuals || {}).groupHeader };
+  }
+}
+</script>
+</body>
+</html>

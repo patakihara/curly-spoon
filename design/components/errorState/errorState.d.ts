@@ -5,5 +5,4 @@ import type { EmptyStateProps } from '../emptyState/emptyState';
  *  Variant of emptyState: drawn by its implementation. */
 export interface ErrorStateProps extends EmptyStateProps {
   text: string;
-  retry: string;
 }

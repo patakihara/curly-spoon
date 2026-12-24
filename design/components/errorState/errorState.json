@@ -1,7 +1,6 @@
 {
   "props": {
-    "text": "string",
-    "retry": "string"
+    "text": "string"
   },
   "extends": "emptyState",
   "variant": true,

@@ -9,6 +9,7 @@ export interface CarouselProps extends ListItemProps {
   subtitle: string;
   image: string;
   navigable: boolean;
+  placeholder: boolean;
   entries: Slot;
 }
 export type CarouselState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

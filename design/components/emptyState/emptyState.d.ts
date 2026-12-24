@@ -3,4 +3,6 @@
 /** No items: one short line. Never shown while loading. */
 export interface EmptyStateProps {
   text: string;
+  retry: boolean;
+  retryLabel: string;
 }

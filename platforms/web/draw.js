@@ -5,7 +5,8 @@
 //   the node's props (design prop names, clauses resolved) · component (the hired id, so a parent's DC can draw its variants)
 //   · visuals (resolved for the node) · its interaction (only for components that extend interactive) · on (one handler per
 //   event the node maps) · slots (each slot's nodes, drawn the same way) · motions (its design motions, by name)
-//   · symbolVisuals (the symbol component's visuals on its surface) · ixFor(spec) (interaction props for a piece the DC draws itself, e.g. a search field's clear button).
+//   · partVisuals (the visuals of each part another component draws) · itemId (an item node's) · placeholderVisuals (a
+//     placeholder item's) · symbolVisuals (the symbol component's visuals on its surface) · ixFor(spec) (interaction props for a piece the DC draws itself, e.g. a search field's clear button).
 // A component whose options design draws as another component (ComponentDef.option: tabBar → tab) also gets optionProps:
 // one per option, the option component's interaction (pressing it sends the node's option event — toggle, change or pick,
 // whichever the node maps — with the option's value) and its visuals for the option's status; and moreProps, the same
@@ -36,6 +37,10 @@ export function extendsOf(specs, id, base) {
   return false;
 }
 
+// an item component's placeholder form (design: placeholder.visuals), tokens resolved
+const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((specs.components[id] || {}).placeholder || {}).visuals || {})
+  .map(([k, x]) => { const d = x && x.default; return [k, d && d.token ? specs.tokens[d.token] : d]; }));
+
 // ctx: { specs, implemented (the manifest's component ids), visuals(node, surface, extra?) → resolved visuals,
 //   ix(node, surface, piece?) → interaction props (piece: { key, event, payload, component, variant, label } for a piece of the node),
 //   motions(node) → its design motions by name, emit(node, event, payload, domEvent), transition() → the latest change's timing,
@@ -45,6 +50,10 @@ export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
   const dc = dcOf(ctx.specs, n.component, ctx.implemented), inner = (ctx.specs.components[n.component] || {}).provides ? n.component : surface;
   const props = { ...n.props, component: n.component, visuals: ctx.visuals(n, surface) };
+  if (n.contract === 'item') props.itemId = n.config.item.id;
+  if (n.props.placeholder) props.placeholderVisuals = placeholderVisuals(ctx.specs, n.component);
+  // parts another component draws (design parts: part → drawer), for the DC that places that component's DC itself
+  props.partVisuals = Object.fromEntries(Object.entries((ctx.specs.components[n.component] || {}).parts || {}).filter(([, c]) => c).map(([part, c]) => [part, ctx.visuals({ component: c, variants: {} }, inner)]));
   if (extendsOf(ctx.specs, n.component, 'interactive')) Object.assign(props, ctx.ix(n, surface));
   props.on = Object.fromEntries(Object.keys(n.events || {}).map(ev => [ev, (payload, e) => ctx.emit(n, ev, payload, e)]));
   props.slots = Object.fromEntries(Object.entries(n.slots || {}).map(([k, v]) => [k, v.map(c => drawNode(c, ctx, inner)).filter(Boolean)]));

@@ -4,6 +4,9 @@
       "default": {
         "token": "color.divider"
       }
+    },
+    "groupPad": {
+      "default": 16
     }
   },
   "props": {
@@ -11,5 +14,8 @@
     "items": "slot",
     "state": "slot",
     "banner": "slot"
+  },
+  "parts": {
+    "groupHeader": "groupHeader"
   }
 }

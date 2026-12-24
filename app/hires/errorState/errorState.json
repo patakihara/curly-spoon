@@ -7,6 +7,10 @@
       "text": "content.error"
     },
     {
+      "prop": "retryLabel",
+      "text": "common.retry"
+    },
+    {
       "event": "retry",
       "send": "retry"
     }
