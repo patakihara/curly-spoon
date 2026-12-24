@@ -5,17 +5,20 @@
  * before. A `position` is no change to what is queued, so it is not among them.
  */
 import {
+  type AddedRef,
   type Command,
   type CommandReason,
   type MediaRef,
   mediaRefKey,
   type QueueItem,
+  type QueuePosition,
 } from '@auralis/schema';
 import type { SessionItem, SessionValue } from '../store/listening.js';
 import { bookPicked } from './autoplay.js';
 import {
   addEntries,
   clear,
+  defaultAction,
   type EngineDeps,
   type Expansion,
   idsFor,
@@ -38,6 +41,10 @@ export type QueueCommand = Exclude<Command, { type: 'position' }>;
 export interface CommandDeps extends EngineDeps {
   /** The session with the queue put aside that a Play now of `ref` brings back; null for none. */
   resume(session: SessionValue, ref: MediaRef): SessionValue | null;
+  /** Where the person is in a book or an episode; null when nothing says, or its queue was stepped to it. */
+  place(session: SessionValue, ref: MediaRef): QueuePosition | 'finished' | null;
+  /** Which of the item's entries a place in it falls in, and the place kept within the item. */
+  at(ref: MediaRef, ms: number): { index: number; ms: number };
 }
 
 /**
@@ -112,12 +119,61 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
 });
 
 /**
- * Puts the items an `add` names in their queue as one block, leaving out any the index lacks. One
- * whose Play now brings back a queue put aside plays there, under the id it came with.
+ * A lone book or episode played now, as its command says: from `from`, else where the person is in it.
+ * One whose Play now brings back a queue put aside plays there. The entry its queue is on already plays
+ * on, under the id it came with; else its chapters queued before give way to those played now.
  */
+function playFrom(
+  session: SessionValue,
+  { ref, itemId }: AddedRef,
+  from: number | undefined,
+  expansion: Expansion,
+  deps: CommandDeps,
+): Applied {
+  const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
+  const resumed = deps.resume(session, ref) ?? session;
+  const place = from === undefined ? deps.place(resumed, ref) : { ms: from, takenAt: deps.now() };
+  const { current } = resumed.queues.spoken;
+  const on = current === null || !mine(current) ? -1 : indexIn(expansion, current);
+  const spot = place === null || place === 'finished' ? null : deps.at(ref, place.ms);
+  const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, on));
+  const wanted = expansion.entries.length === 1 ? itemId : undefined;
+
+  let played: SessionValue;
+  if (index === on && place !== 'finished') {
+    played = switchTo(resumed, 'spoken', deps);
+    if (wanted !== undefined) played = renamed(played, { itemId: wanted });
+  } else {
+    const chapters = queued(resumed.queues.spoken).filter(
+      (item) => mine(item) && item.chapter !== undefined,
+    );
+    const gone = chapters.map((item) => item.itemId);
+    const entries = expansion.entries.slice(index);
+    const line = remove(resumed, gone, deps) ?? resumed;
+    const added = addEntries(line, { ...expansion, entries }, 'now', deps, { ids: [wanted] });
+    if (added === null) throw new Error('invariant: an item found has entries');
+    played = added;
+  }
+  const { spoken } = played.queues;
+  const position =
+    spot === null ? spoken.position : { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };
+  return {
+    session: { ...played, queues: { ...played.queues, spoken: { ...spoken, position } } },
+    outcome: 'applied',
+    entries: [spoken.current!, ...queued(spoken)]
+      .filter((item) => mine(item) && (item === spoken.current || item.chapter !== undefined))
+      .map(named),
+  };
+}
+
+/** Which of an item's entries `entry` is; -1 for none. */
+const indexIn = ({ entries }: Expansion, { chapter }: QueueItem): number =>
+  entries.findIndex((e) => e.chapter === chapter);
+
+/** Puts the items an `add` names in their queue as one block, leaving out any the index lacks. */
 function addAll(
   session: SessionValue,
-  { refs, how, start }: Extract<Command, { type: 'add' }>,
+  { refs, how, start, from }: Extract<Command, { type: 'add' }>,
   deps: CommandDeps,
 ): Applied {
   const found = refs.flatMap(({ ref, itemId }, at) => {
@@ -133,21 +189,15 @@ function addAll(
     return { session, outcome: 'dropped', reason: 'mixed_kinds' };
   }
   const part = found.length < refs.length ? { reason: 'not_found' as const } : {};
-  const resumed = how === 'now' && refs.length === 1 ? deps.resume(session, first.ref) : null;
-  if (resumed !== null) {
-    const wanted = first.expansion.entries.length === 1 ? first.itemId : undefined;
-    const back = wanted === undefined ? resumed : renamed(resumed, { itemId: wanted });
-    const { current, ...queue } = back.queues[back.active];
-    const entries = [current, ...queued({ current, ...queue })]
-      .filter((item): item is SessionItem => item !== null)
-      .filter((item) => mediaRefKey(item.ref) === mediaRefKey(first.ref))
-      .map(named);
-    return { session: back, outcome: 'applied', entries };
+  const { kind } = first.expansion;
+  const action = how === 'default' ? defaultAction(session, kind) : how;
+  if (type === 'spoken' && refs.length === 1 && action === 'now') {
+    return playFrom(session, first, from, first.expansion, deps);
   }
 
   // The one to start on, or the next one there is after it.
-  const from = found.find(({ at }) => at >= (start ?? 0)) ?? found.at(-1)!;
-  const before = found.slice(0, found.indexOf(from));
+  const startOn = found.find(({ at }) => at >= (start ?? 0)) ?? found.at(-1)!;
+  const before = found.slice(0, found.indexOf(startOn));
   const block = blockOf(found.map((f) => f.expansion));
   const ids = idsFor(
     session,

@@ -129,6 +129,23 @@ export class IndexLookup {
   }
 
   /**
+   * Which of the entries `ref` enters a queue as `ms` from its start falls in, by index, and the place
+   * itself: that entry's start when `ms` is before it or past the item's end. A chapter begins with the
+   * millisecond its start falls in, so its start rounded either way is in it.
+   */
+  at(ref: MediaRef, ms: number): { index: number; ms: number } {
+    const chapters = this.chapters(ref) ?? [];
+    const index = Math.max(
+      0,
+      chapters.findLastIndex(({ start }) => Math.floor(start * 1000) <= ms),
+    );
+    const start = Math.ceil((chapters[index]?.start ?? 0) * 1000);
+    const end = chapters.at(-1)?.end ?? this.endOf({ ref });
+    const past = end !== null && ms >= end * 1000;
+    return { index, ms: past ? start : Math.max(ms, start) };
+  }
+
+  /**
    * The books autoplay on the spoken queue may need chapters of: the book it follows and every book
    * of that book's series.
    */

@@ -33,6 +33,7 @@ function expand(ref: MediaRef): Expansion | null {
 }
 
 const NOW = 1_000_000;
+const MINUTE = 60_000;
 
 function empty(change: Partial<SessionValue> = {}): SessionValue {
   const idle = () => ({ current: null, position: null, user: [], context: null });
@@ -68,6 +69,9 @@ function device(session = empty(), change: Partial<CommandDeps> = {}) {
     random: () => 0,
     now: () => NOW,
     resume: () => null,
+    place: () => null,
+    // Each chapter is a minute long.
+    at: ({ id }, ms) => ({ index: /^book/.test(id) ? Math.floor(ms / MINUTE) : 0, ms }),
     ...change,
   };
   let s = session;
@@ -371,6 +375,90 @@ describe('[M1.queue/a] several items added', () => {
     const { entries } = d.add(['a', 'b', 'c', 'd'], 'now', 2);
     expect(entries!.map(({ ref }) => ref.id)).toEqual(['a', 'b', 'c', 'd']);
     expect(d.session.queues.music.current!.itemId).toBe(entries![2]!.itemId);
+  });
+});
+
+describe('[M1.queue/f] a book or an episode played now', () => {
+  const there = (ms: number) => ({ place: () => ({ ms, takenAt: 5 }) });
+
+  it('[M1.queue/f] starts at the chapter the person is in, those before it neither played nor skipped', () => {
+    const d = device(empty(), there(2 * MINUTE + 10));
+
+    const { entries } = d.add(['book']);
+
+    expect(d.playing()).toBe('book:2');
+    expect(d.line('spoken')).toEqual(['book:3']);
+    expect(d.session.queues.spoken.position).toEqual({ ms: 2 * MINUTE + 10, takenAt: 5 });
+    expect(entries?.map(({ chapter }) => chapter)).toEqual([2, 3]);
+    expect(d.history()).toEqual([]);
+    expect(d.steps('back', 1)).toEqual(['book:2']);
+  });
+
+  it('[M1.queue/f] starts at another place when `from` names one, whatever plays', () => {
+    const d = device(empty(), there(2 * MINUTE));
+    d.add(['a']);
+
+    d.tell({ type: 'add', refs: [{ ref: book }], how: 'now', from: MINUTE + 5 }, 7000);
+
+    expect(d.playing()).toBe('book:1');
+    expect(d.line('spoken')).toEqual(['book:2', 'book:3']);
+    expect(d.session.queues.spoken.position).toEqual({ ms: MINUTE + 5, takenAt: 7000 });
+    expect(d.history()).toEqual([]);
+    d.tell({ type: 'add', refs: [{ ref: spoken('e1') }], how: 'now', from: 9 });
+    expect(d.session.queues.spoken.position?.ms).toBe(9);
+  });
+
+  it('[M1.queue/f] is where its button plays it from too, with nothing playing', () => {
+    const d = device(empty(), there(3 * MINUTE));
+    d.add(['book'], 'default');
+    expect(d.playing()).toBe('book:3');
+  });
+
+  it('[M1.queue/f] starts over once finished, as a new play', () => {
+    const d = device(empty(), { place: () => 'finished' });
+    d.add(['e1']);
+    d.add(['e1']);
+    expect(d.history()).toEqual(['e1']);
+    d.add(['book']);
+    expect(d.playing()).toBe('book:0');
+    expect(d.session.queues.spoken.position).toBeNull();
+  });
+
+  it('[M1.queue/f] goes on as the same play when its queue is on it, paused or not', () => {
+    const d = device(empty(), there(MINUTE));
+    d.add(['book']);
+    const { itemId } = d.session.queues.spoken.current!;
+    d.add(['a']);
+
+    const { entries } = d.add(['book']);
+
+    expect(d.session.queues.spoken.current?.itemId).toBe(itemId);
+    expect(entries?.map(({ chapter }) => chapter)).toEqual([1, 2, 3]);
+    expect(d.line('spoken')).toEqual(['book:2', 'book:3']);
+    expect(d.session.active).toBe('spoken');
+    expect(d.history()).toEqual([]);
+  });
+
+  it('[M1.queue/f] leaves each chapter queued once when it goes to another of the book its queue is on', () => {
+    const d = device(empty(), there(3 * MINUTE));
+    d.add(['book']);
+    d.add(['e1'], 'end');
+
+    d.tell({ type: 'add', refs: [{ ref: book }], how: 'now', from: 0 });
+
+    expect(d.playing()).toBe('book:0');
+    expect(d.line('spoken')).toEqual(['book:1', 'book:2', 'book:3', 'e1']);
+  });
+
+  it('[M1.queue/f] is all of it, from its start, put next, at the end or among others, `from` ignored', () => {
+    const d = device(empty(), there(2 * MINUTE));
+    d.add(['e1']);
+    d.tell({ type: 'add', refs: [{ ref: book }], how: 'end', from: MINUTE });
+    expect(d.line('spoken')).toEqual(['book:0', 'book:1', 'book:2', 'book:3']);
+    const two = [{ ref: book }, { ref: spoken('e2') }];
+    d.tell({ type: 'add', refs: two, how: 'now', from: MINUTE });
+    expect(d.playing()).toBe('book:0');
+    expect(d.session.queues.spoken.position).toBeNull();
   });
 });
 

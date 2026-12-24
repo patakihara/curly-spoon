@@ -17,11 +17,13 @@ const song = { source: 'jellyfin', id: '7c8b8e35000000000000000000000000' } as c
 describe('a command', () => {
   it.each([
     { type: 'add', refs: [{ ref: song, itemId: uuid(2) }, { ref: song }], how: 'now', start: 1 },
+    { type: 'add', refs: [{ ref: { source: 'abs', id: 'a-book' } }], how: 'now', from: 90_000 },
     { type: 'next' },
     { type: 'back' },
     { type: 'jump', itemId: uuid(2), again: 1 },
     { type: 'started', itemId: uuid(2), ref: song, chapter: 3, again: 2 },
     { type: 'position', itemId: uuid(2), ms: 12_000, listened: 9.5, paused: true },
+    { type: 'position', itemId: uuid(2), ms: 9, listened: 1, paused: false, backTo: uuid(3) },
     { type: 'remove', itemIds: [uuid(2)] },
     { type: 'move', itemId: uuid(2), before: null },
     { type: 'clear', queue: 'music' },

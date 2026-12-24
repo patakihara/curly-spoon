@@ -17,8 +17,9 @@
  * after a Back, or a Next within the item, starts at the start of the entry it reached.
  *
  * A seek is not a play: a position in an earlier track or chapter of the plan moves the current
- * entry back to it, with nothing recorded in history and nothing taken out of it. Only the
- * device's current play moves its session: the play it started last, until a Back, a Next, a Play
+ * entry back to it, with nothing recorded in history and nothing taken out of it. A device that tells
+ * commands says so with a `position` that has a `backTo`. Of the reports, only those of the
+ * device's current play move its session: the play it started last, until a Back, a Next, a Play
  * now or the switch moves the controls off the entry it played. A late report from a play no
  * longer current changes nothing on the session (the upstream still hears it). The play is named
  * by the play id its plan answered, which every report carries.
@@ -101,8 +102,11 @@ import {
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
 import {
   add,
+  aheadOfWalk,
   type EngineDeps,
+  idsFor,
   lineLength,
+  lowestWalk,
   queued,
   resumeSaved,
   setQueueStyle,
@@ -308,7 +312,7 @@ function placeOf(s: SessionValue, itemId: string): Placed | null {
 /** `s` with the device at `position` in an entry that keeps one, and `heard` counted of its play. */
 function toldOf(
   s: SessionValue,
-  { queue, item }: Placed,
+  { queue, item }: Pick<Placed, 'queue' | 'item'>,
   position: QueuePosition | null,
   heard: Heard | undefined,
 ): SessionValue {
@@ -513,7 +517,13 @@ export class Sessions {
     const { db, positions, listens } = this.options;
     const arrived = this.options.now();
     const commands = body.commands.map((c) => ({ ...c, at: atHere(c.at, sentAt, arrived) }));
-    await this.load(caller, commands.flatMap(refsOf));
+    const book = this.open(caller).queues.spoken.current;
+    const goesBack = commands.some((c) => c.type === 'position' && c.backTo !== undefined);
+    await this.load(caller, [
+      ...commands.flatMap(refsOf),
+      ...(goesBack && book !== null ? [book.ref] : []),
+    ]);
+    const standings = await this.standingsOf(caller, commands);
     if (commands.some(({ type }) => type === 'next')) await this.beforeNext(caller);
 
     const now = this.options.now();
@@ -523,6 +533,8 @@ export class Sessions {
     const deps: CommandDeps = {
       ...this.deps,
       resume: (s, ref) => this.resumed(s, this.options.lookup.covered(ref)),
+      place: (s, ref) => this.placeOf(caller, s, ref, standings.get(key(ref)) ?? null),
+      at: (ref, ms) => this.options.lookup.at(ref, ms),
     };
     const { before, after, results, stepped } = db.transaction(() => {
       const before = this.open(caller);
@@ -541,7 +553,7 @@ export class Sessions {
         if (command.type === 'position') {
           const place = placeOf(value, command.itemId);
           if (place === null) return { id, outcome: 'dropped', reason: 'gone' };
-          const { ms, listened, paused, at } = command;
+          const { ms, listened, paused, at, backTo } = command;
           const entry = entryOf(place.item);
           const before = place.item.heard;
           const counted =
@@ -552,7 +564,14 @@ export class Sessions {
           const newest = (place.position?.takenAt ?? 0) <= at;
           if (place.keeps) {
             const position = newest ? { ms, takenAt: at } : place.position;
-            value = toldOf(value, place, position, counted?.heard);
+            const back =
+              backTo === undefined || !newest ? null : this.wentBack(value, place, ms, backTo);
+            // The same play of the book goes on, with what is counted of it.
+            value =
+              back === null
+                ? toldOf(value, place, position, counted?.heard)
+                : toldOf(back.session, back, position, counted?.heard ?? before);
+            requeued ||= back !== null;
             placed.add(command.itemId);
           }
           const stands = positions.hold(caller, one) && newest;
@@ -606,6 +625,57 @@ export class Sessions {
       beaten.has(result.id) ? { ...result, reason: 'superseded' as const } : result;
     rememberCommands(db, caller.deviceId, fresh.map(late), now);
     return results.map(late);
+  }
+
+  /**
+   * Where the person's own account has them, now, in each lone item `commands` play now from there, by
+   * ref key; an account that does not say in time, or at all (logged), leaves it to what Auralis knows.
+   */
+  private async standingsOf(
+    caller: Caller,
+    commands: readonly Command[],
+  ): Promise<ReadonlyMap<string, Standing>> {
+    const found = new Map<string, Standing>();
+    const idle = currentOf(this.open(caller)) === null;
+    const asked = commands.flatMap((command) => {
+      if (command.type !== 'add' || command.refs.length > 1 || command.from !== undefined)
+        return [];
+      if (command.how !== 'now' && !(command.how === 'default' && idle)) return [];
+      return command.refs.map(async ({ ref }) => {
+        const [, own] = await this.standingsIn(caller, ref, false);
+        if (own !== null) found.set(key(ref), own);
+      });
+    });
+    if (asked.length > 0) await this.within(Promise.all(asked));
+    return found;
+  }
+
+  /**
+   * Where the person is in `ref`, the newest of what `own` says, what Auralis holds and this device's
+   * place in it. Null when nothing says, or when its queue was stepped to it, which plays from its start.
+   */
+  private placeOf(
+    caller: Caller,
+    s: SessionValue,
+    ref: MediaRef,
+    own: Standing | null,
+  ): QueuePosition | 'finished' | null {
+    const { current, position, user } = s.queues.spoken;
+    const mine = (item: SessionItem) => key(item.ref) === key(ref);
+    const isOn = current !== null && mine(current);
+    if (isOn && position === null && this.stepTo(s, current)) return null;
+    const end = this.options.lookup.endOf({ ref });
+    const here = [
+      isOn ? position : null,
+      ...user.filter(mine).map((i) => i.position ?? null),
+    ].reduce((newest, one) => newer(newest, one), null);
+    const kept =
+      here === null
+        ? null
+        : { ...here, finished: end !== null && here.ms >= (end - ENDED_WITHIN_S) * 1000 };
+    const newest = newer(newer(own, this.heldFor(caller, ref)), kept);
+    if (newest === null) return null;
+    return newest.finished ? 'finished' : { ms: newest.ms, takenAt: newest.takenAt };
   }
 
   /**
@@ -1132,11 +1202,41 @@ export class Sessions {
   }
 
   /**
+   * `s` gone back, as a `position` with `backTo` says, to the chapter `ms` into the book of `place`,
+   * under the id `backTo` unless another entry has it, and the current entry there; null when `place` is
+   * no chapter its queue is on, `ms` is past it, or the book's chapters cannot be read.
+   */
+  private wentBack(
+    s: SessionValue,
+    { queue, item }: Placed,
+    ms: number,
+    backTo: string,
+  ): { session: SessionValue; queue: QueueType; item: SessionItem } | null {
+    const { chapter, ref, itemId } = item;
+    const { lookup } = this.options;
+    if (chapter === undefined || s.queues[queue].current?.itemId !== itemId) return null;
+    // Chapters that cannot be read say nothing of where `ms` is.
+    if (lookup.chapters(ref) === null) return null;
+    const { index } = lookup.at(ref, ms);
+    if (index > chapter) return null;
+    const chapters = (lookup.expand(ref)?.entries ?? []).map((entry) => ({ entry, start: 0 }));
+    const session =
+      index === chapter
+        ? structuredClone(s)
+        : this.movedBack(s, queue, chapters, index, chapter, { beforeWalk: true });
+    const { current } = session.queues[queue];
+    const [id] = idsFor(session, [backTo], this.deps);
+    const now = { ...current!, itemId: id! };
+    session.queues[queue].current = now;
+    return { session, queue, item: now };
+  }
+
+  /**
    * `s` with `queue`'s current entry, plan entry `from`, moved back to plan entry `to`. The
    * entries in between, and the one it leaves, wait again ahead of what followed them: before the
    * plan's next entry when the playing-from list holds it, else at the front of the queue, behind
-   * a Back walk's entries. The entry moved to follows the play its last play followed, so Back
-   * from it returns there. History is left as it is.
+   * a Back walk's entries, or `beforeWalk`. The entry moved to follows the play its last play
+   * followed, so Back from it returns there. History is left as it is.
    */
   private movedBack(
     s: SessionValue,
@@ -1144,6 +1244,7 @@ export class Sessions {
     entries: readonly PlanEntry[],
     to: number,
     from: number,
+    { beforeWalk = false } = {},
   ): SessionValue {
     const t = structuredClone(s);
     const q = t.queues[queue];
@@ -1160,7 +1261,9 @@ export class Sessions {
       following === undefined || q.context === null
         ? -1
         : q.context.items.findIndex((i) => sameEntry(i, following));
-    if (inContext !== -1) q.context!.items.splice(inContext, 0, ...waiting.map(plain));
+    const lowest = beforeWalk ? lowestWalk(s) : null;
+    if (lowest !== null) q.user.unshift(...aheadOfWalk(waiting, lowest));
+    else if (inContext !== -1) q.context!.items.splice(inContext, 0, ...waiting.map(plain));
     else {
       const at = q.user.findIndex((i) => i.walk === undefined);
       q.user.splice(at === -1 ? q.user.length : at, 0, ...waiting);
@@ -1462,21 +1565,21 @@ export class Sessions {
   /** What Auralis holds of `ref`, then what their own account says, as `upstreamPosition` reads them. */
   private async standingsIn(caller: Caller, ref: MediaRef, kept: boolean): Promise<Standings> {
     if (ref.source !== 'abs') return [null, null];
-    const ours = heldOf(this.options.db, caller.id, ref);
-    const held =
-      ours === undefined
-        ? null
-        : {
-            ms: Math.round(ours.position * 1000),
-            takenAt: ours.updatedAt,
-            finished: ours.finished,
-          };
+    const held = this.heldFor(caller, ref);
     try {
       return [held, await this.ownPosition(caller, ref, kept)];
     } catch (err) {
       this.options.log.warn({ err, ref }, 'upstream progress could not be read; the device’s wins');
       return [held, null];
     }
+  }
+
+  /** Where Auralis holds the person to be in `ref`; null when it holds nothing. */
+  private heldFor(caller: Caller, ref: MediaRef): Standing | null {
+    const held = heldOf(this.options.db, caller.id, ref);
+    if (held === undefined) return null;
+    const { position, updatedAt: takenAt, finished } = held;
+    return { ms: Math.round(position * 1000), takenAt, finished };
   }
 
   /** Where the person is in `ref` on their own Audiobookshelf account; null when it says nothing. */

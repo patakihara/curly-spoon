@@ -1457,6 +1457,7 @@ export interface components {
             refs: components["schemas"]["AddedRef"][];
             how: components["schemas"]["QueueHow"];
             start?: number;
+            from?: number;
         };
         NextCommand: {
             /** Format: uuid */
@@ -1520,6 +1521,8 @@ export interface components {
             ms: number;
             listened: number;
             paused: boolean;
+            /** Format: uuid */
+            backTo?: string;
         };
         RemoveCommand: {
             /** Format: uuid */

@@ -209,7 +209,7 @@ export function addEntries(
     if (lowest !== null) {
       // Put next during a walk, it is a new item: it plays right after the current one, ahead
       // of the rest of the walk, and is recorded when it ends.
-      queue.user.unshift(...items.map((item, n) => ({ ...item, walk: lowest - items.length + n })));
+      queue.user.unshift(...aheadOfWalk(items, lowest));
     } else if (type !== s.active) {
       // A block put next on the paused queue stays whole: that queue's paused current item
       // waits right after it, keeping its position.
@@ -998,8 +998,12 @@ function clearCurrent(queue: SessionQueue): void {
   queue.position = null;
 }
 
+/** `items` as they play before a walk whose lowest place is `lowest`. */
+export const aheadOfWalk = (items: readonly SessionItem[], lowest: number): SessionItem[] =>
+  items.map((item, n) => ({ ...item, walk: lowest - items.length + n }));
+
 /** The lowest walk place any entry holds, or null when no walk is under way. */
-function lowestWalk(s: SessionValue): number | null {
+export function lowestWalk(s: SessionValue): number | null {
   const places = QUEUES.flatMap((q) => s.queues[q].user.flatMap((i) => i.walk ?? []));
   return places.length === 0 ? null : Math.min(...places);
 }

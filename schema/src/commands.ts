@@ -49,6 +49,12 @@ export type AddedRef = z.infer<typeof AddedRef>;
  * While music is shuffled, several songs, or an album, played now or added at the end go in shuffled:
  * `start` plays first, else one picked by chance, and none is passed over. Put next they keep their
  * order. An offline player sends its own choice: `start`, then `shuffle` with its `order`.
+ *
+ * A lone book or episode played now starts where the person is in it, or at `from`, in milliseconds from
+ * its start (past its end, a book's last chapter starts); finished before, it starts over. A book then
+ * enters from the chapter that falls in: those before it neither played nor were skipped, and are
+ * reached by a `position` with `backTo`, by `started`, or by this again with another `from`. One the
+ * spoken queue is on already plays on there, as the same play. Any other `add` ignores `from`.
  */
 export const AddCommand = z
   .object({
@@ -57,6 +63,7 @@ export const AddCommand = z
     refs: z.array(AddedRef).min(1).max(ADD_MAX),
     how: QueueHow,
     start: z.number().int().nonnegative().optional(),
+    from: z.number().int().nonnegative().optional(),
   })
   .openapi('AddCommand');
 export type AddCommand = z.infer<typeof AddCommand>;
@@ -108,6 +115,13 @@ export type StartedCommand = z.infer<typeof StartedCommand>;
 /**
  * Where the device was in an entry, in milliseconds from its item's start, the seconds spent
  * listening since the last one told, and whether it was paused. The newest wins.
+ *
+ * `backTo` says the device went back to before the chapter its queue is on (`itemId`, a chapter of a
+ * book), and is the id, made by the player, that the chapter `ms` falls in goes under from now on; the
+ * next `position` names it so. A seek is no play: the queue moves back there, history is left alone, and
+ * the chapters gone back over are queued after it again, in order, the one left under the id it had.
+ * With `ms` in that same chapter it only takes the new id. It is ignored anywhere else, and on a position
+ * older than one told already. Without it a position moves no queue; going forward is `started`.
  */
 export const PositionCommand = z
   .object({
@@ -117,6 +131,7 @@ export const PositionCommand = z
     ms: z.number().int().nonnegative(),
     listened: z.number().nonnegative(),
     paused: z.boolean(),
+    backTo: EntryId.optional(),
   })
   .openapi('PositionCommand');
 export type PositionCommand = z.infer<typeof PositionCommand>;

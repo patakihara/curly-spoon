@@ -305,6 +305,190 @@ describe('[M1.queue/f] what is current, ready to play', () => {
   });
 });
 
+describe('[M1.queue/f] a book played now', () => {
+  const now = (extra: { from?: number } = {}): Told => ({
+    type: 'add',
+    refs: [{ ref: bookRef }],
+    how: 'now',
+    ...extra,
+  });
+  const from = (chapter: number) => Math.round(chapters[chapter]!.start * 1000);
+  const readAt = (currentTime: number) => {
+    const read = structuredClone(abs('progress-read'));
+    Object.assign(json(read) as object, { currentTime });
+    return read;
+  };
+
+  it('[M1.queue/f] starts where Audiobookshelf has the person, on a chapter ready to play, with no history', async () => {
+    const s = await server({ recordings: [readAt(90)] });
+
+    const { currents, upcoming } = await s.tell(PHONE, now());
+
+    expect(currents.spoken).toMatchObject({ chapter: 2, startAt: 90, endAt: chapters[2]!.end });
+    expect(upcoming[0]).toMatchObject({ chapter: 3, startAt: chapters[3]!.start });
+    expect(s.stored(PHONE).history).toEqual([]);
+    expect(sessionsOpened(s)).toEqual([]);
+    expect((await s.play(PHONE, bookRef)).startAt).toBe(90);
+    expect(s.stored(PHONE).history).toEqual([]);
+  });
+
+  it('[M1.queue/f] starts at a chapter named by where it starts, and stays there for a plan of it', async () => {
+    const s = await server({ recordings: [readAt(90)] });
+
+    for (const chapter of [1, 3, 2]) {
+      const { currents } = await s.tell(PHONE, now({ from: from(chapter) }));
+      expect(currents.spoken?.chapter).toBe(chapter);
+      expect(currents.spoken?.startAt).toBeCloseTo(chapters[chapter]!.start, 2);
+      expect((await s.play(PHONE, bookRef)).startAt).toBeCloseTo(chapters[chapter]!.start, 2);
+      expect(s.stored(PHONE).queues.spoken.current?.chapter).toBe(chapter);
+    }
+    const past = await s.tell(PHONE, now({ from: 9_999_000 }));
+    expect(past.currents.spoken?.startAt).toBeCloseTo(chapters[3]!.start, 2);
+  });
+
+  it('[M1.queue/f] starts where commands of the same batch left it, newer than Audiobookshelf’s', async () => {
+    const s = await server();
+    const { queues } = await s.tell(PHONE, now({ from: from(3) }));
+    const { itemId } = queues.spoken.current!;
+    s.clock.now = NOW + 60_000;
+
+    const { currents } = await s.tell(
+      PHONE,
+      { type: 'position', itemId, ms: from(3) + 5_000, listened: 5, paused: true },
+      { type: 'add', refs: songs(tracks[0]!), how: 'now' },
+      now(),
+    );
+
+    expect(currents.spoken).toMatchObject({ itemId, chapter: 3 });
+    expect(currents.spoken?.startAt).toBeCloseTo(chapters[3]!.start + 5, 2);
+  });
+
+  it('[M1.queue/f] starts where Auralis knows of when Audiobookshelf does not say', async () => {
+    const s = await server();
+    s.down.add('/me/progress/');
+    const { currents } = await s.tell(PHONE, now());
+    expect(currents.spoken).toMatchObject({ chapter: 0, startAt: 0 });
+  });
+});
+
+describe('[M1.queue/f] a position in an earlier chapter', () => {
+  const [three, one, again] = [randomUUID(), randomUUID(), randomUUID()];
+  const ms = (chapter: number, seconds: number) =>
+    Math.round((chapters[chapter]!.start + seconds) * 1000);
+  const line = (s: Server) => {
+    const { current, user } = s.stored(PHONE).queues.spoken;
+    return [current, ...user].map((item) => item?.chapter);
+  };
+  const back = (itemId: string, at: number, backTo?: string): Told => ({
+    type: 'position',
+    itemId,
+    ms: at,
+    listened: 5,
+    paused: false,
+    ...(backTo === undefined ? {} : { backTo }),
+  });
+
+  /** The book from its last chapter, then back to its second, on a little, and forward again. */
+  const commands = () =>
+    log(
+      [0, { type: 'add', refs: [{ ref: bookRef }], how: 'now', from: ms(3, 0) }],
+      [100, { type: 'started', itemId: three, ref: bookRef, chapter: 3 }],
+      [10_000, back(three, ms(1, 5), one)],
+      [20_000, back(one, ms(1, 10))],
+    );
+
+  it('[M1.queue/f] moves the queue back there, adding nothing to history, each chapter passed queued again once', async () => {
+    const s = await server();
+    s.clock.now = NOW + 60_000;
+
+    const answer = await sendAll(s, commands());
+
+    expect(outcomes(answer)).toEqual(['applied', 'applied', 'applied', 'applied']);
+    expect(line(s)).toEqual([1, 2, 3]);
+    expect(s.stored(PHONE).history).toEqual([]);
+    const { currents, queues } = answer.session;
+    expect(currents.spoken).toMatchObject({ itemId: one, chapter: 1, startAt: ms(1, 10) / 1000 });
+    expect(queues.spoken.position?.ms).toBe(ms(1, 10));
+    // The chapter left keeps its id.
+    expect(queues.spoken.user.at(-1)?.itemId).toBe(three);
+
+    await s.tell(PHONE, back(one, 0, again));
+    expect(line(s)).toEqual([0, 1, 2, 3]);
+    await s.tell(PHONE, { type: 'next' }, { type: 'next' });
+    expect(line(s)).toEqual([2, 3]);
+    expect(s.stored(PHONE).history.map(({ chapter }) => chapter)).toEqual([0, 1]);
+  });
+
+  it('[M1.queue/f] ends the same sent live as sent once back in reach', async () => {
+    const live = await server();
+    const told = commands();
+    for (const command of told) {
+      live.clock.now = command.at;
+      await sendAll(live, [command]);
+    }
+    const replayed = await server();
+    live.clock.now = replayed.clock.now = NOW + 60_000;
+    await sendAll(replayed, told);
+    await sendAll(replayed, told);
+
+    const alike = (s: Server) => {
+      const { queues, ...rest } = kept(s);
+      const user = queues.spoken.user.map(({ itemId: _itemId, ...item }) => item);
+      return { ...rest, queues: { ...queues, spoken: { ...queues.spoken, user } } };
+    };
+    expect(alike(replayed)).toEqual(alike(live));
+  });
+
+  it('[M1.queue/f] puts what it passes before the chapter a Back came from', async () => {
+    const s = await server();
+    const at = (chapter: number, itemId: string): Told => ({
+      type: 'started',
+      itemId,
+      ref: bookRef,
+      chapter,
+    });
+    const back2 = randomUUID();
+    await s.tell(PHONE, { type: 'add', refs: [{ ref: bookRef }], how: 'now', from: ms(2, 0) });
+    await s.tell(PHONE, at(3, three), { type: 'back' }, at(2, back2));
+    const { history } = s.stored(PHONE);
+
+    await s.tell(PHONE, back(back2, ms(0, 5), one));
+
+    expect(line(s)).toEqual([0, 1, 2, 3]);
+    expect(s.stored(PHONE).history).toEqual(history);
+    await s.tell(PHONE, { type: 'next' });
+    expect(line(s)).toEqual([1, 2, 3]);
+  });
+
+  it('[M1.queue/f] goes back to the same chapter just after the server started again', async () => {
+    const s = await server();
+    s.clock.now = NOW + 60_000;
+    const [play, started, ...rest] = commands();
+    await sendAll(s, [play!, started!]);
+    await s.restart();
+
+    const { session } = await sendAll(s, rest);
+
+    expect(session.queues.spoken.current).toMatchObject({ itemId: one, chapter: 1 });
+    expect(session.queues.spoken.user.map(({ chapter }) => chapter)).toEqual([2, 3]);
+  });
+
+  it('[M1.queue/f] only takes the new id in the same chapter, and moves nothing without one, or told late', async () => {
+    const s = await server();
+    s.clock.now = NOW + 60_000;
+    await sendAll(s, commands());
+    const { itemId } = s.stored(PHONE).queues.spoken.current!;
+
+    await s.tell(PHONE, back(itemId, ms(1, 1), again));
+    expect(s.stored(PHONE).queues.spoken.current?.itemId).toBe(again);
+    await sendAll(s, log([15_000, back(again, 2_000, randomUUID())]));
+    await s.tell(PHONE, back(again, 3_000));
+
+    expect(line(s)).toEqual([1, 2, 3]);
+    expect(s.stored(PHONE).queues.spoken.current?.itemId).toBe(again);
+  });
+});
+
 describe('[M1.queue/f] the autoplay switches', () => {
   const LAPTOP = 'kara-laptop';
   const settings = (s: Server, autoplay: object) =>
@@ -645,7 +829,7 @@ describe('[M1.queue/c] what a device listened to on its own', () => {
     const now = s.clock.now;
     const listened = {
       heard: [],
-      tracks: [{ id: first!.ref.id, plays: counted(s), playedAt: now }],
+      tracks: [{ id: first!.ref.id, albumId: null, plays: counted(s), playedAt: now }],
       plays: userPlays(s.db, user(s)),
       airwyrm: importedPlays(s.db, user(s), 0),
       imported: [],

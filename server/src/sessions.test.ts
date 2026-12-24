@@ -601,7 +601,7 @@ describe('[M1.sessions/d] a seek back within a plan, and reports from a play no 
     const plan = await s.play('kara-phone', bookRef);
     const { playId } = plan.progressTarget;
     await s.progress('kara-phone', playId, 0, 30);
-    await s.ok(s.put('kara-phone', bookRef, 'now'));
+    await s.tell('kara-phone', { type: 'add', refs: [{ ref: bookRef }], how: 'now', from: 0 });
     const before = s.stored('kara-phone');
     expect(before.queues.spoken.current).toMatchObject({ ref: bookRef, chapter: 0 });
 

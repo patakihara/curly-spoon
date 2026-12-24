@@ -2102,6 +2102,10 @@
           "start": {
             "type": "integer",
             "minimum": 0
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -2265,6 +2269,10 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "backTo": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [

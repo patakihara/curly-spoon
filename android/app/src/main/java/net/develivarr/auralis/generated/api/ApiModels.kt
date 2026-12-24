@@ -20,6 +20,7 @@ data class AddCommand(
     val refs: List<AddedRef>,
     val how: QueueHow,
     val start: Long? = null,
+    val from: Long? = null,
 ) : Command
 
 @Serializable
@@ -985,6 +986,7 @@ data class PositionCommand(
     val ms: Long,
     val listened: Double,
     val paused: Boolean,
+    val backTo: String? = null,
 ) : Command
 
 @Serializable
