@@ -27,6 +27,7 @@ import {
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
+import { indexedRow } from './libraryIndex/store.js';
 import { setsAsOne } from './routes/library.js';
 import { type FetchLike } from './adapters/http/fetch.js';
 import { type Recording, recordingSchema } from './adapters/http/recording.js';
@@ -191,7 +192,11 @@ afterEach(async () => {
 async function server(
   karaMe = me,
   karaPlayed = [jf('jf-played-tracks')],
-  { household = true, albumSteps = false }: { household?: boolean; albumSteps?: boolean } = {},
+  {
+    household = true,
+    albumSteps = false,
+    more = [],
+  }: { household?: boolean; albumSteps?: boolean; more?: Recording[] } = {},
 ) {
   const asked: string[] = [];
   const upstream = { down: false };
@@ -214,7 +219,9 @@ async function server(
     abs('episode-play'),
     abs('episode-close'),
   ];
-  const kara = replayFetch([karaMe, jf('jf-user-views'), ...karaPlayed, ...reads], { readBytes });
+  const kara = replayFetch([karaMe, jf('jf-user-views'), ...karaPlayed, ...reads, ...more], {
+    readBytes,
+  });
   const otto = replayFetch([ottoMe, ottoViews, ottoPlayed, ...reads, ...plays], { readBytes });
   const fetch: FetchLike = async (url, init) => {
     const authorization = new Headers(init?.headers).get('authorization') ?? '';
@@ -651,6 +658,41 @@ describe('[M1.shell] art links', () => {
     expect(listed.filter((e) => e.art === null).map((e) => e.ref.id)).toEqual(bare);
     expect(listed.filter((e) => !bare.includes(e.ref.id)).every((e) => e.art !== null)).toBe(true);
     expect((await s.page(`jellyfin:${albums[0]!.Id}`)).art).toBeNull();
+  });
+});
+
+describe('[M1.shell] the pictures of the library’s artists', () => {
+  it('[M1.shell] are listed by name, and served as art to who may see something of theirs', async () => {
+    await index(db);
+    const { id, name } = indexedRow(db, 'jellyfin', albums[0]!.Id)!.creators[0]!;
+    const listed = structuredClone(jf('jf-library-albums-1'));
+    listed.request.path = '/Artists';
+    listed.request.query = {
+      Recursive: 'true',
+      IncludeItemTypes: 'Audio,MusicAlbum',
+      EnableImageTypes: 'Primary',
+    };
+    const answer = json<{ Items: object[] }>(listed);
+    const [some] = answer.Items;
+    answer.Items = [
+      { ...some, Id: id, Name: name },
+      { ...some, Id: 'bare', Name: 'No picture', ImageTags: {} },
+    ];
+    const picture = structuredClone(jf('jf-primary-image'));
+    picture.request.path = `/Items/${id}/Images/Primary`;
+    const s = await server(me, undefined, { household: false, more: [listed, picture] });
+    s.claim(everyAlbum);
+
+    const art = `/api/media/jellyfin:${id}/art`;
+    for (let i = 0; i < 2; i++) {
+      const res = await s.get('/api/library/artists');
+      expect(res.json()).toEqual({ artists: [{ name, art }] });
+    }
+    expect(s.asked.filter((path) => path.startsWith('/Artists'))).toHaveLength(1);
+    const served = await s.get(art);
+    expect([served.statusCode, served.headers['content-type']]).toEqual([200, 'image/jpeg']);
+    expect((await s.get(art, 'otto')).statusCode).toBe(404);
+    expect((await s.get(`/api/media/jellyfin:${'0'.repeat(32)}/art`)).statusCode).toBe(404);
   });
 });
 

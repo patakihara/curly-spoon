@@ -240,6 +240,18 @@ export class JellyfinClient {
     };
   }
 
+  /** The artists who have a picture, `GET /Artists`. */
+  async artistsPictured(): Promise<{ id: string; name: string }[]> {
+    const answer = await this.get('Artists', indexQueryResultSchema, {
+      Recursive: 'true',
+      IncludeItemTypes: 'Audio,MusicAlbum',
+      EnableImageTypes: 'Primary',
+    });
+    return answer.Items.flatMap(({ Id, Name, ImageTags }) =>
+      ImageTags?.['Primary'] === undefined || !Name ? [] : [{ id: Id, name: Name }],
+    );
+  }
+
   /** Every track of one album, those in a disc's own folder included, in disc and track order. */
   async getAlbumTracks(albumId: string): Promise<IndexItem[]> {
     const query = {

@@ -6,7 +6,7 @@
  * The embed page hands out an anonymous session token (expiring in about 16 to 36 min, live). It
  * is held in this object's private field only: never logged, stored, put in an error, or in
  * `JSON.stringify` of the client. It is fetched again, from the embed page of the playlist read
- * last, when under a minute is left. The Web API answers that token `429 QUOTA_EXCEEDED` (live),
+ * last, when under a minute is left; with no playlist read, the track's own embed page gives it. The Web API answers that token `429 QUOTA_EXCEEDED` (live),
  * so the order and the tracks come from `spclient`.
  *
  * One call runs at a time, starting at least 1 s after the last one ended. A 429 waits for its
@@ -123,7 +123,8 @@ export function spotifyGid(id: string): string {
   return n.toString(16).padStart(32, '0');
 }
 
-function entryOf(uri: string, position: number): SpotifyEntry {
+/** What a playlist's entry is, by its URI. */
+export function entryOf(uri: string, position: number): SpotifyEntry {
   const track = /^spotify:track:([0-9A-Za-z]{22})$/.exec(uri);
   return track?.[1]
     ? { position, kind: 'track', id: track[1], uri }
@@ -136,7 +137,7 @@ function base(url: string): string {
 
 export class SpotifyClient {
   private readonly clock: Clock;
-  #session: { token: string; expiresAt: number; playlistId: string } | null = null;
+  #session: { token: string; expiresAt: number; playlistId: string | null } | null = null;
   #tail: Promise<void> = Promise.resolve();
   #lastEnded = Number.NEGATIVE_INFINITY;
   #busyInARow = 0;
@@ -148,7 +149,7 @@ export class SpotifyClient {
 
   /** The playlist's name and cover from its embed page, which also renews the session. */
   async playlistHeader(id: string): Promise<{ name: string; cover: string | null }> {
-    const page = await this.embed(id);
+    const page = await this.embed('playlist', id);
     return { name: page.name, cover: page.cover };
   }
 
@@ -219,7 +220,7 @@ export class SpotifyClient {
     const url = new URL(`playlist/v2/playlist/${id}`, base(this.opts.spclientUrl));
     url.searchParams.set('from', String(from));
     url.searchParams.set('length', String(length));
-    return this.signedIn(url.toString(), playlistPageSchema);
+    return this.signedIn(url.toString(), playlistPageSchema, ['playlist', id]);
   }
 
   /** The track's metadata, or null when Spotify has none (404). A kept track asks nothing. */
@@ -229,7 +230,7 @@ export class SpotifyClient {
     const url = new URL(`metadata/4/track/${spotifyGid(id)}`, base(this.opts.spclientUrl));
     url.searchParams.set('market', 'from_token');
     try {
-      const track = await this.signedIn(url.toString(), trackMetadataSchema);
+      const track = await this.signedIn(url.toString(), trackMetadataSchema, ['track', id]);
       this.opts.cache?.put(id, track);
       return track;
     } catch (error) {
@@ -238,20 +239,36 @@ export class SpotifyClient {
     }
   }
 
-  private async embed(id: string): Promise<EmbedPage> {
-    const url = new URL(`embed/playlist/${id}`, base(this.opts.embedUrl)).toString();
+  /** A playlist's or a track's embed page, whose session is held from here on. */
+  private async embed(kind: 'playlist' | 'track', id: string): Promise<EmbedPage> {
+    const url = new URL(`embed/${kind}/${id}`, base(this.opts.embedUrl)).toString();
     const page = await this.ask(url, {}, embedPageSchema, EMBED_MAX_BYTES);
-    if (page === null) throw new SpotifyError('playlist_not_found', 404);
-    this.#session = { token: page.token, expiresAt: page.expiresAt, playlistId: id };
+    if (page === null) {
+      // The next call takes its session from its own page, not from one that is gone.
+      this.#session = null;
+      throw new SpotifyError('playlist_not_found', 404);
+    }
+    const playlistId = kind === 'playlist' ? id : null;
+    this.#session = { token: page.token, expiresAt: page.expiresAt, playlistId };
     return page;
   }
 
-  /** A `spclient` call with the session's token, renewed first when it is nearly out. */
-  private async signedIn<T>(url: string, schema: Parameters<typeof requestJson<T>>[3]): Promise<T> {
+  /**
+   * A `spclient` call with the session's token, renewed first when it is nearly out: from the
+   * playlist read last, else from `own`, the embed page of what is asked for.
+   */
+  private async signedIn<T>(
+    url: string,
+    schema: Parameters<typeof requestJson<T>>[3],
+    own: readonly ['playlist' | 'track', string],
+  ): Promise<T> {
+    const renew = () => {
+      const last = this.#session?.playlistId ?? null;
+      return last === null ? this.embed(...own) : this.embed('playlist', last);
+    };
     const session = this.#session;
-    if (session === null) throw new Error('read a playlist before its tracks');
-    if (session.expiresAt - this.clock.now() < SPOTIFY_TOKEN_MARGIN_MS) {
-      await this.embed(session.playlistId);
+    if (session === null || session.expiresAt - this.clock.now() < SPOTIFY_TOKEN_MARGIN_MS) {
+      await renew();
     }
     const asked = () =>
       this.ask(
@@ -265,7 +282,7 @@ export class SpotifyClient {
     } catch (error) {
       // A token can end before its stated time: a 401 fetches a new one, once.
       if (!(error instanceof AdapterError) || error.status !== 401) throw error;
-      await this.embed(session.playlistId);
+      await renew();
       return asked();
     }
   }

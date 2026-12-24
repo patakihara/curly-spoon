@@ -142,6 +142,8 @@ export type ListUnmatched = z.infer<typeof ListUnmatched>;
 export const ListImport = z
   .object({
     source: z.literal('spotify'),
+    /** Whether it came from Spotify's data export, which has nothing newer to import once done. */
+    fromFile: z.boolean(),
     state: ListImportState,
     done: Count,
     total: Count,
@@ -224,3 +226,69 @@ export const ImportListBody = z
   .object({ from: z.string().trim().min(1).max(2000) })
   .openapi('ImportListBody');
 export type ImportListBody = z.infer<typeof ImportListBody>;
+
+/** The most playlists one export file may name, and the most entries of each: Spotify's own limit. */
+export const SPOTIFY_FILE_PLAYLISTS_MAX = 1_000;
+export const SPOTIFY_FILE_ITEMS_MAX = 10_000;
+
+/** A track as Spotify's account data export names it: its first artist only, and no length. */
+export const SpotifyFileTrack = z
+  .object({
+    trackName: z.string().nullish(),
+    artistName: z.string().nullish(),
+    albumName: z.string().nullish(),
+    trackUri: z.string().nullish(),
+  })
+  .openapi('SpotifyFileTrack');
+export type SpotifyFileTrack = z.infer<typeof SpotifyFileTrack>;
+
+/** An export's episode, audiobook or local file: no song, so only its Spotify URI is looked for. */
+export const SpotifyFileOther = z
+  .object({ uri: z.string().nullish() })
+  .passthrough()
+  .openapi('SpotifyFileOther');
+export type SpotifyFileOther = z.infer<typeof SpotifyFileOther>;
+
+/** One entry of an exported playlist: a track, or what stands there in place of one. */
+export const SpotifyFileItem = z
+  .object({
+    track: SpotifyFileTrack.nullish(),
+    episode: SpotifyFileOther.nullish(),
+    audiobook: SpotifyFileOther.nullish(),
+    localTrack: SpotifyFileOther.nullish(),
+  })
+  .openapi('SpotifyFileItem');
+export type SpotifyFileItem = z.infer<typeof SpotifyFileItem>;
+
+/** One exported playlist, its entries in its order. */
+export const SpotifyFilePlaylist = z
+  .object({ name: z.string(), items: z.array(SpotifyFileItem).max(SPOTIFY_FILE_ITEMS_MAX) })
+  .openapi('SpotifyFilePlaylist');
+export type SpotifyFilePlaylist = z.infer<typeof SpotifyFilePlaylist>;
+
+/**
+ * What a `Playlist1.json` of Spotify's account data export holds, as it is; the fields not named
+ * here are not read.
+ */
+export const ImportSpotifyFileBody = z
+  .object({ playlists: z.array(SpotifyFilePlaylist).max(SPOTIFY_FILE_PLAYLISTS_MAX) })
+  .openapi('ImportSpotifyFileBody');
+export type ImportSpotifyFileBody = z.infer<typeof ImportSpotifyFileBody>;
+
+/**
+ * Why a playlist of the file made no list: the same name and entries were imported before
+ * (`alreadyImported`), or it holds no track (`noSongs`).
+ */
+export const SpotifyFileSkip = z.enum(['alreadyImported', 'noSongs']).openapi('SpotifyFileSkip');
+export type SpotifyFileSkip = z.infer<typeof SpotifyFileSkip>;
+
+export const SkippedPlaylist = z
+  .object({ name: z.string(), reason: SpotifyFileSkip })
+  .openapi('SkippedPlaylist');
+export type SkippedPlaylist = z.infer<typeof SkippedPlaylist>;
+
+/** The lists a file made and the playlists it skipped, each in the file's order. */
+export const SpotifyFileImport = z
+  .object({ lists: z.array(ListSummary), skipped: z.array(SkippedPlaylist) })
+  .openapi('SpotifyFileImport');
+export type SpotifyFileImport = z.infer<typeof SpotifyFileImport>;

@@ -9,7 +9,7 @@
 import { type MediaRef, mediaRefKey, parseMediaRefKey } from '@auralis/schema';
 import type { PlayedTrack } from '../adapters/jellyfin/client.js';
 import { albumTracks, indexedRow, topLevelOf, topLevelOfKind } from '../libraryIndex/store.js';
-import type { BrowseMedium, Seed } from '../store/browse.js';
+import { type BrowseMedium, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { type importedPlays, songKey } from '../store/importedPlays.js';
 import type { UserPlay } from '../store/listening.js';
@@ -23,8 +23,8 @@ const HALF_LIFE_MS = 60 * 24 * 60 * 60_000;
 /** How far back a listen elsewhere still counts for anything. */
 export const IMPORTED_SINCE_MS = 10 * HALF_LIFE_MS;
 /** The least a song played elsewhere was heard to count, and what one skipped after that counts. */
-const HEARD_LEAST_MS = 30_000;
-const SKIPPED_WEIGHT = 0.5;
+export const HEARD_LEAST_MS = 30_000;
+export const SKIPPED_WEIGHT = 0.5;
 
 type HeardPlay = ReturnType<typeof importedPlays>[number];
 
@@ -193,4 +193,13 @@ export function seedsFrom(db: Db, listened: Listened, now: number): Record<Brows
     books: spokenSeeds(db, listened, 'book', now),
     podcasts: spokenSeeds(db, listened, 'show', now),
   };
+}
+
+/** The artists of the songs a person's shelves start from, whose other albums are worth a shelf. */
+export function albumArtists(db: Db, userId: string): string[] {
+  const artists = seedsOf(db, userId, 'music').flatMap(({ seed, heard }) => {
+    const ref = heard ? parseMediaRefKey(seed) : null;
+    return (ref === null ? null : songOf(db, ref))?.artist || [];
+  });
+  return [...new Set(artists)];
 }

@@ -312,3 +312,12 @@ export const ItemDetail = z
   })
   .openapi('ItemDetail');
 export type ItemDetail = z.infer<typeof ItemDetail>;
+
+/** An artist of the music library, and their picture. */
+export const ArtistPicture = z.object({ name: z.string(), art: ArtUrl }).openapi('ArtistPicture');
+export type ArtistPicture = z.infer<typeof ArtistPicture>;
+
+export const ArtistPictures = z
+  .object({ artists: z.array(ArtistPicture) })
+  .openapi('ArtistPictures');
+export type ArtistPictures = z.infer<typeof ArtistPictures>;

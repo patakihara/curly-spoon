@@ -40,10 +40,10 @@
       "scripts/plan/render.mjs",
       "scripts/plan/results.mjs"
     ],
-    "commit": "bdf5bb43b4d3be7b46924599e46367135f4e6416",
-    "tree": "17940279fe8c993c35ed00d691d2f44708b3c440",
-    "version": "1795066787-7db1",
-    "publishedAt": "2026-11-19T05:39:52.509Z"
+    "commit": "20e6fba98874c858af47376bc61bebec47d5ab04",
+    "tree": "75bb3563af6f69baf189c67b9b8ddf88d43b2d2c",
+    "version": "1798109774-eef7",
+    "publishedAt": "2026-12-24T10:56:17.739Z"
   },
   "sonora": {
     "url": "https://claude.ai/artifact/CUW4CN7KpxgvjeWnbhTQBB",

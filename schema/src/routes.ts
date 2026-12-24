@@ -23,7 +23,7 @@ import {
   BookmarksQuery,
   CreateBookmarkBody,
 } from './bookmarks.js';
-import { Browse } from './browse.js';
+import { Browse, Top, TopQuery } from './browse.js';
 import { Feed } from './feed.js';
 import { JobList, JobParams } from './jobs.js';
 import { HealthResponse } from './health.js';
@@ -31,6 +31,8 @@ import {
   AddListItemBody,
   CreateListBody,
   ImportListBody,
+  ImportSpotifyFileBody,
+  SpotifyFileImport,
   ListDetail,
   ListParams,
   ListSummaryList,
@@ -40,6 +42,7 @@ import {
 } from './lists.js';
 import { Lyrics } from './lyrics.js';
 import {
+  ArtistPictures,
   ArtQuery,
   ImageBytes,
   ItemDetail,
@@ -549,8 +552,30 @@ export const getFeedShelves = {
   operationId: 'getFeedShelves',
   summary: 'What the signed-in person might like that the library lacks',
   responseDescription:
-    'Shelves of songs, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.',
+    'Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.',
   response: Browse,
+  access: 'member',
+} as const satisfies Route;
+
+export const getFeedTop = {
+  method: 'GET',
+  path: '/api/feed/top',
+  operationId: 'getFeedTop',
+  summary: 'What the signed-in person played most',
+  responseDescription:
+    'Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them.',
+  query: TopQuery,
+  response: Top,
+  access: 'member',
+} as const satisfies Route;
+
+export const getArtists = {
+  method: 'GET',
+  path: '/api/library/artists',
+  operationId: 'getArtists',
+  summary: 'The library\u2019s artists that have a picture',
+  responseDescription: 'Each artist of the music library that has a picture, by name.',
+  response: ArtistPictures,
   access: 'member',
 } as const satisfies Route;
 
@@ -811,10 +836,22 @@ export const importList = {
   operationId: 'importList',
   summary: 'Import a public Spotify playlist as a music list of yours, in its order',
   responseDescription:
-    "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
+    "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
   response: ListDetail,
   access: 'member',
   body: ImportListBody,
+} as const satisfies Route;
+
+export const importSpotifyFile = {
+  method: 'POST',
+  path: '/api/lists/import/spotify-file',
+  operationId: 'importSpotifyFile',
+  summary: "Import the playlists of Spotify's account data export as music lists of yours",
+  responseDescription:
+    "The lists made, one per playlist that holds a track, in the file's order, and the playlists skipped, each with why. Each list's songs fill in as an imported link's do, and its import stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. 409 `medium_unavailable` where importing is not set up, 413 past 8 MiB.",
+  response: SpotifyFileImport,
+  access: 'member',
+  body: ImportSpotifyFileBody,
 } as const satisfies Route;
 
 export const reimportList = {
@@ -823,7 +860,7 @@ export const reimportList = {
   operationId: 'reimportList',
   summary: 'Import a list again from its Spotify playlist',
   responseDescription:
-    "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. 404 for a list not yours or not imported, 409 `importing` while its import runs, `medium_unavailable` while YouTube Music streaming is off.",
+    "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off.",
   response: ListDetail,
   access: 'member',
   params: ListParams,
@@ -870,6 +907,8 @@ export const routes: readonly Route[] = [
   listMusicTracks,
   getFeed,
   getFeedShelves,
+  getFeedTop,
+  getArtists,
   getItem,
   followShow,
   unfollowShow,
@@ -891,5 +930,6 @@ export const routes: readonly Route[] = [
   setListItems,
   playList,
   importList,
+  importSpotifyFile,
   reimportList,
 ];

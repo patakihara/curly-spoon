@@ -263,6 +263,7 @@ describe('[M3.spotify] a music playlist, imported from Spotify, and your playlis
       items,
       import: {
         source: 'spotify',
+        fromFile: false,
         state: 'done',
         done: 150,
         total: 150,

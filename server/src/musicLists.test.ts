@@ -50,7 +50,7 @@ async function recordedMatches(db: Db): Promise<MediaRef[]> {
   };
   const songs: MediaRef[] = [];
   for await (const r of resolveEntries(deps, playlist.entries)) {
-    if (r.youtubeId !== null) songs.push({ source: 'ytmusic', id: r.youtubeId });
+    if (r.song !== null) songs.push(r.song);
   }
   return songs;
 }

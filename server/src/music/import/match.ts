@@ -1,6 +1,7 @@
 /**
- * Which YouTube Music song a Spotify track is, from the rows of a search. YouTube Music names no
- * ISRC, so a row is the track when all three rules hold:
+ * Which song a Spotify track is, from the rows of a YouTube Music search (`matchSpotifyTrack`) or the
+ * library's tracks of its title (`bestRow`, library.ts). Neither names an ISRC, so a row is the track
+ * when all three rules hold:
  *
  * 1. **title**: the row's `titleKey` is the track's, or, failing that, a bracket's other name in the
  *    track's title (`Bang a Gong (Get It On)`, listed as `Get It On`);
@@ -12,6 +13,10 @@
  *    artist folds to the track's first artist and its title names no other take (`Live`,
  *    `Classic Version`, `Extended Mix`) than the track's, within `REMASTER_LENGTH_MS` (15 s) or
  *    `REMASTER_LENGTH_SHARE` (8%) of the track, whichever is larger: a remaster or an edit.
+ *
+ * With either length unknown (a track known only from a Spotify export, a library track with none), rule
+ * 3 cannot hold, so the others are stricter: the artist must be one of the track's, album or not, and
+ * the two titles must name the same take.
  *
  * Of the rows that pass, the best is one within 4 s, then the one on the track's album, then an album's track (`ATV`)
  * over an official video (`OMV`), then the nearer length, then YouTube Music's order. Only the
@@ -40,6 +45,19 @@ const BRACKET = /[([{]([^)\]}]*)[)\]}]/g;
 /** How many rows of one search answer are weighed (rows 2 to 4 were the alternatives, live). */
 export const MATCH_ROWS = 5;
 
+/** A Spotify track to match: its length null when only a Spotify export names it. */
+export type TrackToMatch = Omit<SpotifyTrack, 'durationMs'> & { durationMs: number | null };
+
+/** What of a song the rules weigh: a YouTube Music row, or a library track. */
+export interface MatchRow {
+  title: string;
+  artists: string[];
+  album: string | null;
+  /** Seconds; null where unknown. */
+  duration: number | null;
+  type?: YtSong['type'];
+}
+
 export type MatchRule = 'title' | 'artist' | 'length';
 
 /** A row seen and not taken, as an unmatched track's report names it. */
@@ -56,7 +74,7 @@ export interface NearRow {
 export type TrackMatch = { match: YtSong } | { match: null; near: NearRow | null };
 
 /** The first query: the title as written, its brackets and edition dropped, and the first artist. */
-export function nameQuery(track: Pick<SpotifyTrack, 'title' | 'artists'>): string {
+export function nameQuery(track: Pick<TrackToMatch, 'title' | 'artists'>): string {
   return [plainTitle(track.title), track.artists[0] ?? ''].join(' ').trim();
 }
 
@@ -64,75 +82,96 @@ export function nameQuery(track: Pick<SpotifyTrack, 'title' | 'artists'>): strin
 const artistKey = (name: string) => foldName(name).replace(/^the\s+/, '');
 
 /** The track's title, then each bracket in it that names the song another way. */
-function titleKeys(title: string): string[] {
+export function titleKeys(title: string): string[] {
   const others = [...title.matchAll(BRACKET)]
     .map((m) => m[1]!.trim())
     .filter((inside) => inside !== '' && !NOTE.test(searchFold(inside)));
   return [titleKey(title), ...others.map(titleKey)];
 }
 
-const lengthGap = (track: SpotifyTrack, row: YtSong) =>
-  Math.abs(row.duration * 1000 - track.durationMs);
+/** The whole title for comparing, a dash's note written as a bracket: "Song - Ao Vivo", "Song (Ao Vivo)". */
+const wholeTitle = (title: string) => searchFold(title).replace(/\s+-\s+(.+)$/, ' ($1)');
 
-/** The row is within `MATCH_LENGTH_MS` of the track: no remaster's tolerance needed. */
-export const withinLength = (track: SpotifyTrack, row: YtSong) =>
-  lengthGap(track, row) <= MATCH_LENGTH_MS;
+/** Every name the track's artists go by: "Yusuf / Cat Stevens" is one artist under two. */
+const artistKeys = (artists: readonly string[]) =>
+  new Set(artists.flatMap((name) => [name, ...name.split(' / ')]).map(artistKey));
 
-const sameAlbum = (track: SpotifyTrack, row: YtSong) =>
+/** How far the two lengths are apart, in milliseconds; null when either is unknown. */
+const lengthGap = (track: TrackToMatch, row: MatchRow): number | null =>
+  row.duration === null || track.durationMs === null
+    ? null
+    : Math.abs(row.duration * 1000 - track.durationMs);
+
+/** The row is within `MATCH_LENGTH_MS` of the track, or no length says otherwise. */
+export const withinLength = (track: TrackToMatch, row: MatchRow) =>
+  (lengthGap(track, row) ?? 0) <= MATCH_LENGTH_MS;
+
+const sameAlbum = (track: TrackToMatch, row: MatchRow) =>
   track.album !== null && row.album !== null && titleKey(track.album) === titleKey(row.album);
 
 const takes = (title: string) => new Set(searchFold(title).match(TAKE) ?? []);
 
+const sameTakes = (a: string, b: string) => {
+  const [ours, theirs] = [takes(a), takes(b)];
+  return ours.size === theirs.size && [...ours].every((take) => theirs.has(take));
+};
+
 /** A remaster: the same first artist, and no take named in the row's title but the track's own. */
-function looseLength(track: SpotifyTrack, row: YtSong): boolean {
+function looseLength(track: TrackToMatch, row: MatchRow, gap: number): boolean {
   const [ours, theirs] = [track.artists[0], row.artists[0]];
   if (ours === undefined || theirs === undefined || artistKey(ours) !== artistKey(theirs))
     return false;
   const named = takes(track.title);
   if ([...takes(row.title)].some((take) => !named.has(take))) return false;
-  return (
-    lengthGap(track, row) <= Math.max(REMASTER_LENGTH_MS, REMASTER_LENGTH_SHARE * track.durationMs)
-  );
+  return gap <= Math.max(REMASTER_LENGTH_MS, REMASTER_LENGTH_SHARE * (track.durationMs ?? 0));
 }
 
 /** The first rule the row fails, or null when it is the track. */
-export function failedRule(track: SpotifyTrack, row: YtSong): MatchRule | null {
-  if (!titleKeys(track.title).includes(titleKey(row.title))) return 'title';
-  const ours = new Set(track.artists.map(artistKey));
+export function failedRule(track: TrackToMatch, row: MatchRow): MatchRule | null {
+  const title =
+    titleKeys(track.title).includes(titleKey(row.title)) ||
+    wholeTitle(track.title) === wholeTitle(row.title);
+  if (!title) return 'title';
+  const gap = lengthGap(track, row);
+  const ours = artistKeys(track.artists);
   const artist =
     row.artists.some((name) => ours.has(artistKey(name))) ||
-    (sameAlbum(track, row) && lengthGap(track, row) <= SAME_ALBUM_LENGTH_MS);
+    (sameAlbum(track, row) && gap !== null && gap <= SAME_ALBUM_LENGTH_MS);
   if (!artist) return 'artist';
-  if (lengthGap(track, row) > MATCH_LENGTH_MS && !looseLength(track, row)) return 'length';
+  if (gap === null) return sameTakes(track.title, row.title) ? null : 'title';
+  if (gap > MATCH_LENGTH_MS && !looseLength(track, row, gap)) return 'length';
   return null;
 }
 
 const RULE_ORDER: readonly MatchRule[] = ['title', 'artist', 'length'];
 
-export function matchSpotifyTrack(track: SpotifyTrack, rows: readonly YtSong[]): TrackMatch {
-  const weighed = rows.slice(0, MATCH_ROWS).map((row, place) => ({
-    row,
-    place,
-    failed: failedRule(track, row),
-  }));
-  const passing = weighed.filter((w) => w.failed === null);
-  if (passing.length > 0) {
-    const rank = (w: (typeof passing)[number]) => [
-      withinLength(track, w.row) ? 0 : 1,
-      sameAlbum(track, w.row) ? 0 : 1,
-      w.row.type === 'ATV' ? 0 : 1,
-      lengthGap(track, w.row),
-      w.place,
+/** The best of the rows that are the track, by the order above; null when none is. */
+export function bestRow<R extends MatchRow>(track: TrackToMatch, rows: readonly R[]): R | null {
+  const rank = (row: R, place: number) => {
+    const gap = lengthGap(track, row);
+    return [
+      gap !== null && gap <= MATCH_LENGTH_MS ? 0 : 1,
+      sameAlbum(track, row) ? 0 : 1,
+      row.type === 'ATV' ? 0 : 1,
+      gap ?? Number.POSITIVE_INFINITY,
+      place,
     ];
-    const best = passing.reduce((a, b) => {
-      const [ra, rb] = [rank(a), rank(b)];
-      for (let n = 0; n < ra.length; n += 1) {
-        if (ra[n]! !== rb[n]!) return ra[n]! < rb[n]! ? a : b;
-      }
-      return a;
-    });
-    return { match: best.row };
-  }
+  };
+  const passing = rows
+    .map((row, place) => ({ row, rank: rank(row, place) }))
+    .filter(({ row }) => failedRule(track, row) === null);
+  if (passing.length === 0) return null;
+  return passing.reduce((a, b) => {
+    const n = a.rank.findIndex((value, at) => value !== b.rank[at]);
+    return n === -1 || a.rank[n]! < b.rank[n]! ? a : b;
+  }).row;
+}
+
+export function matchSpotifyTrack(track: TrackToMatch, rows: readonly YtSong[]): TrackMatch {
+  const listed = rows.slice(0, MATCH_ROWS);
+  const match = bestRow(track, listed);
+  if (match !== null) return { match };
+  const weighed = listed.map((row) => ({ row, failed: failedRule(track, row) }));
   const furthest = weighed.reduce<(typeof weighed)[number] | null>((best, w) => {
     if (best === null) return w;
     const depth = (x: typeof w) => RULE_ORDER.indexOf(x.failed!);

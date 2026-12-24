@@ -266,6 +266,16 @@
           "heard"
         ]
       },
+      "AlbumType": {
+        "type": "string",
+        "enum": [
+          "album",
+          "ep",
+          "single",
+          "broadcast",
+          "other"
+        ]
+      },
       "RequestStatus": {
         "type": "string",
         "enum": [
@@ -382,16 +392,6 @@
           "title"
         ]
       },
-      "AlbumType": {
-        "type": "string",
-        "enum": [
-          "album",
-          "ep",
-          "single",
-          "broadcast",
-          "other"
-        ]
-      },
       "LyricsSource": {
         "type": "string",
         "enum": [
@@ -486,6 +486,9 @@
               "spotify"
             ]
           },
+          "fromFile": {
+            "type": "boolean"
+          },
           "state": {
             "$ref": "#/components/schemas/ListImportState"
           },
@@ -523,6 +526,7 @@
         },
         "required": [
           "source",
+          "fromFile",
           "state",
           "done",
           "total",
@@ -549,6 +553,46 @@
           "from",
           "items"
         ]
+      },
+      "SpotifyFileTrack": {
+        "type": "object",
+        "properties": {
+          "trackName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artistName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "albumName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackUri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SpotifyFileOther": {
+        "type": "object",
+        "properties": {
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "HealthResponse": {
         "type": "object",
@@ -2817,6 +2861,7 @@
         "enum": [
           "quick-picks",
           "because",
+          "albums",
           "books",
           "podcasts",
           "lucky"
@@ -2868,6 +2913,91 @@
           "duration",
           "art",
           "availability",
+          "because"
+        ]
+      },
+      "BrowseAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlbumType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kept": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artist",
+          "year",
+          "type",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "kept",
           "because"
         ]
       },
@@ -3040,6 +3170,13 @@
             },
             "maxItems": 20
           },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseAlbum"
+            },
+            "maxItems": 20
+          },
           "books": {
             "type": "array",
             "items": {
@@ -3059,8 +3196,30 @@
           "id",
           "because",
           "songs",
+          "albums",
           "books",
           "shows"
+        ]
+      },
+      "HomeRowId": {
+        "type": "string",
+        "enum": [
+          "pinned",
+          "quickPlay",
+          "recent",
+          "continue",
+          "quick-picks",
+          "because",
+          "topSongs",
+          "albums",
+          "topAlbums",
+          "upNext",
+          "added",
+          "ownBooks",
+          "ownShows",
+          "books",
+          "podcasts",
+          "lucky"
         ]
       },
       "Browse": {
@@ -3071,10 +3230,171 @@
             "items": {
               "$ref": "#/components/schemas/BrowseShelf"
             }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeRowId"
+            }
           }
         },
         "required": [
-          "shelves"
+          "shelves",
+          "rows"
+        ]
+      },
+      "TopSong": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plays": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artists",
+          "album",
+          "duration",
+          "art",
+          "plays"
+        ]
+      },
+      "TopAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plays": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artist",
+          "art",
+          "plays"
+        ]
+      },
+      "Top": {
+        "type": "object",
+        "properties": {
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopSong"
+            },
+            "maxItems": 50
+          },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopAlbum"
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "songs",
+          "albums"
+        ]
+      },
+      "TopPeriod": {
+        "type": "string",
+        "enum": [
+          "halfYear",
+          "all"
+        ],
+        "default": "halfYear"
+      },
+      "ArtistPicture": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "art": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "art"
+        ]
+      },
+      "ArtistPictures": {
+        "type": "object",
+        "properties": {
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistPicture"
+            }
+          }
+        },
+        "required": [
+          "artists"
         ]
       },
       "ItemKind": {
@@ -4305,6 +4625,128 @@
         },
         "required": [
           "from"
+        ]
+      },
+      "SpotifyFileSkip": {
+        "type": "string",
+        "enum": [
+          "alreadyImported",
+          "noSongs"
+        ]
+      },
+      "SkippedPlaylist": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SpotifyFileSkip"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ]
+      },
+      "SpotifyFileImport": {
+        "type": "object",
+        "properties": {
+          "lists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListSummary"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkippedPlaylist"
+            }
+          }
+        },
+        "required": [
+          "lists",
+          "skipped"
+        ]
+      },
+      "SpotifyFileItem": {
+        "type": "object",
+        "properties": {
+          "track": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotifyFileTrack"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotifyFileOther"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audiobook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotifyFileOther"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localTrack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotifyFileOther"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SpotifyFilePlaylist": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotifyFileItem"
+            },
+            "maxItems": 10000
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ]
+      },
+      "ImportSpotifyFileBody": {
+        "type": "object",
+        "properties": {
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotifyFilePlaylist"
+            },
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "playlists"
         ]
       }
     },
@@ -6774,11 +7216,123 @@
         "operationId": "getFeedShelves",
         "responses": {
           "200": {
-            "description": "Shelves of songs, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.",
+            "description": "Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Browse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/top": {
+      "get": {
+        "summary": "What the signed-in person played most",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFeedTop",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/TopPeriod"
+            },
+            "required": false,
+            "name": "period",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Top"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/library/artists": {
+      "get": {
+        "summary": "The library’s artists that have a picture",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getArtists",
+        "responses": {
+          "200": {
+            "description": "Each artist of the music library that has a picture, by name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistPictures"
                 }
               }
             }
@@ -8535,11 +9089,76 @@
         },
         "responses": {
           "200": {
-            "description": "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
+            "description": "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lists/import/spotify-file": {
+      "post": {
+        "summary": "Import the playlists of Spotify's account data export as music lists of yours",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "importSpotifyFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportSpotifyFileBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The lists made, one per playlist that holds a track, in the file's order, and the playlists skipped, each with why. Each list's songs fill in as an imported link's do, and its import stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. 409 `medium_unavailable` where importing is not set up, 413 past 8 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyFileImport"
                 }
               }
             }
@@ -8603,7 +9222,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. 404 for a list not yours or not imported, 409 `importing` while its import runs, `medium_unavailable` while YouTube Music streaming is off.",
+            "description": "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off.",
             "content": {
               "application/json": {
                 "schema": {

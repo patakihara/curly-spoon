@@ -224,12 +224,13 @@ describe("[M2.lists] an item's menu adding it to your lists", () => {
 });
 
 describe('[M3.spotify] importing a Spotify playlist, and importing it again', () => {
-  const spotify = (state: 'reading' | 'matching' | 'done' | 'stopped') =>
+  const spotify = (state: 'reading' | 'matching' | 'done' | 'stopped', fromFile = false) =>
     detail({
       kind: 'music',
       name: 'All Out 80s',
       import: {
         source: 'spotify',
+        fromFile,
         state,
         done: 0,
         total: 0,
@@ -249,6 +250,12 @@ describe('[M3.spotify] importing a Spotify playlist, and importing it again', ()
     expect(listMenu(spotify('stopped'))[0]!.key).toBe('reimport');
     expect(listMenu(spotify('matching')).map((i) => i.key)).toEqual(['rename', 'delete']);
     expect(listMenu(detail({ kind: 'music' })).map((i) => i.key)).toEqual(['rename', 'delete']);
+  });
+
+  it("[M3.spotifyfile] offers it on a list from Spotify's data export only where the import stopped", () => {
+    const keys = (state: 'done' | 'stopped') => listMenu(spotify(state, true)).map((i) => i.key);
+    expect(keys('done')).toEqual(['rename', 'delete']);
+    expect(keys('stopped')).toEqual(['reimport', 'rename', 'delete']);
   });
 
   it('[M3.spotify] imports again through POST /api/lists/{id}/import, and the list has changed', async () => {

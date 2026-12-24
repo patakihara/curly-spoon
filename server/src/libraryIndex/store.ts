@@ -515,3 +515,14 @@ export function booksInSeries(db: Db, seriesId: string): StoredRow[] {
     keyed.map(({ row: { sequence: _sequence, ...row } }) => row),
   );
 }
+
+/** An album this Jellyfin artist is on, as its own or as one track's; undefined when there is none. */
+export function albumBy(db: Db, artistId: string): StoredRow | undefined {
+  const found = db
+    .prepare(
+      `SELECT coalesce(parent_id, upstream_id) AS id FROM index_items, json_each(creators)
+       WHERE source = 'jellyfin' AND json_extract(json_each.value, '$.id') = ? LIMIT 1`,
+    )
+    .get(artistId) as { id: string } | undefined;
+  return found === undefined ? undefined : indexedRow(db, 'jellyfin', found.id);
+}
