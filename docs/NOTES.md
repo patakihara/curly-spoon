@@ -1031,3 +1031,16 @@ Done (drawn from contract nodes through draw.js):
 - Non-uniform scale when source and target aspect differ (wide ContentBlock → square header) stretches the art slightly during the flight.
 - Local search ✕ uses the field's text colour (could go back to the button grey).
 - Layer pages' local searches don't draw the ✕ yet if their header isn't drawn by Bar (Now playing / Settings pages) — check.
+
+## Agreed with Sofia on 2026-12-24, not built yet
+- **Contract shape:** `config` · `state` · `computed` · `intents` · `children`. `state` is the real state type (`BackLayerState`), not a copy;
+  `computed` holds only what is worked out from config and state (the back layer's `regions`). `values` goes away everywhere.
+  Reason: `values` repeated the state, and nothing in the API said how the two connect.
+- **Rules** (api/invariants.js): add no more. The API's types should say these things themselves.
+- **API page** (artifact): not to be built until Sofia says so. It explains the files and one object at a time, with drawn diagrams, not
+  Markdown. It describes the agreed contract shape, so the contract change is built first, and the page is written from the code after it.
+  - Opens with the file hierarchy, then how core connects to app, design and web.
+  - Then one object at a time (first the back layer), split into config, state and contract. A child is a contract inside a contract.
+  - Says that `design/motions/` is temporary: the plan is four building blocks (tween, travel, swap, reveal).
+- **Open:** renaming app/app.json (Sofia: "app_config.json"; suggested: app-config.json) · contracts as interfaces that say what a kind
+  needs, instead of lists of allowed kinds (parked).
