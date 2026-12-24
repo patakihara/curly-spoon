@@ -601,6 +601,33 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     return s;
   }
 
+  // ── reactions to intents: after its own change, the pages an intent concerns hear it: the page it names, else the current
+  // page (a named layer's top page), and for a back layer's intent the page under it too (expanding: only when the current
+  // page has no sheet, which would be what expands)
+  function hear(s, intent, ev) {
+    const panel = intent.type === 'scroll' && intent.surface === 'panel';
+    if (panel && !query.underPage(s).back.expanded) return s;   // a concealed panel doesn't scroll
+    const heardAs = intent.type === 'scroll' ? { ...intent, top: Math.max(0, +intent.top || 0) } : intent;
+    const under = st => ({ page: query.underPage(st), patch: fn => patchUnder(st, fn) });
+    const current = st => ({ page: query.currentPage(st), patch: fn => patchTop(st, fn) });
+    const layer = st => ({ page: topOf(st.layers[intent.layer].stack).page, patch: fn => patchLayer(st, intent.layer, l => ({ ...l, stack: [...l.stack.slice(0, -1), { ...topOf(l.stack), page: fn(topOf(l.stack).page) }] })) });
+    const cur = query.currentPage(s), expands = intent.type === 'toggleExpanded' || intent.type === 'setExpanded';
+    const reachesUnder = (panel || intent.type === 'openMore' || intent.type === 'closeMore' || expands && !cur.sheet) && cur !== query.underPage(s);
+    const locs = intent.page ? [st => findPage(st, intent.page)]
+      : intent.layer ? [layer]
+      : [current, ...(reachesUnder ? [under] : [])];
+    for (const loc of locs) {
+      const { page: before, patch } = loc(s); if (!before) continue;
+      let after = applyEvent(before, heardAs);
+      if (JSON.stringify(after) === JSON.stringify(before)) continue;
+      if (after.back && after.back.expanded && !before.back.expanded && after.back.headerHidden) after = setField(after, 'back.headerHidden', false);   // revealing shows the header
+      s = patch(() => after);
+      if (before.back && !!before.back.headerHidden !== !!after.back.headerHidden) headerHid(ev, after, !!after.back.headerHidden);
+      pageChanged(ev, before, after);
+    }
+    return s;
+  }
+
   // ── reducer ──────────────────────────────────────────────
   function reduce(s, intent) {
     const ev = [];
@@ -770,11 +797,10 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         changed(ev, 'backLayer.openMore', P.config.id, open, now, { name: intent.name });
         break;
       }
-      case 'toggleExpanded': {   // a sheet flips; a back layer does what its policy's reaction says (nothing without one)
+      case 'toggleExpanded': {   // a sheet flips; a back layer does what its page's reaction to this intent says (nothing without one)
         const cp = query.currentPage(s);
         if (cp.sheet) return reduce(s, { type: 'setExpanded', expanded: !cp.sheet.expanded });
-        const u = query.underPage(s), want = applyEvent(u, intent).back.expanded;
-        return want === u.back.expanded ? { state: s, events: ev } : reduce(s, { type: 'setExpanded', expanded: want });
+        break;
       }
       case 'openFind': case 'closeFind': {   // 18.0: the local search's open / closed state (FindState) on the page part that scrolls
         const cur = query.currentPage(s), app = cur.config.kind === 'appBar', base = app ? 'find' : 'front.find';
@@ -786,10 +812,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       }
       case 'scroll': {
         const top = +intent.top || 0;
-        if (intent.surface === 'panel') {   // the back layer's panel: only while revealed, and only as its policy says
-          if (query.underPage(s).back.expanded) s = patchUnder(s, p => applyEvent(p, { ...intent, top: Math.max(0, top) }));
-          break;
-        }
+        if (intent.surface === 'panel') break;   // the back layer's panel scrolls as its page's reaction to this intent says
         // the content moved: its page hears which way (while the back layer is concealed) and that it came back to the top
         const moved = (p, prev) => {
           const d = top - prev;
@@ -926,7 +949,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     dispatch(intent) {
       const before = config.routes ? query.url(state, config) : null;
       pushNext = false; cause = intent;
-      const r = reduce(state, intent); state = r.state;
+      const r = reduce(state, intent); state = hear(r.state, intent, r.events);
       const paramIntent = intent.type === 'setParams' || intent.type === 'toggleParam' || intent.type === 'resetParams';
       if (config.routes && intent.type !== 'scroll') {
         const after = query.url(state, config);
