@@ -1070,6 +1070,13 @@ Done (drawn from contract nodes through draw.js):
   Tried in TypeScript: the types come through and a misspelled path is an error. The entity's fields stay bare (no props / slots inside it).
   `state.more` says which filter's More is open (it is not the slot's content; name `openMore` proposed). `scroll` and `more` feed the layout
   and the slot, so they are not props. Proposed: both get a state policy too, and a reaction can take its value from the intent.
+- **Does the schema hold for the rest?** (read against all 28 contracts in api/contracts.js, core/contracts.js and design/choreography.json):
+  - `From` must reach outside its own entity: another entity's state (frontHeader.expanded is the back layer's), the page's params
+    (paramControl, find, switch), the player (seek, logo), loaded data (item, content), app state (destination, navigation), texts (find.closeLabel).
+  - Some props are worked out, not copied (destination.selected, find.open, header.progress), so `layout` must widen to everything core works out.
+  - Every contract names a config; `item` and `contentState` borrow their list's. Slots can also be filled from loaded data (content.items).
+  - Animations: every rule that animates starts from a state field changing (stack, deck, params, layers, overlays, session, launch), with a
+    from → to for direction; only `queued` (dropIntoPeek) does not: it needs the tapped item, which the state doesn't keep.
 - **An intent's definition says what it changes** (Sofia's idea): `changes: 'backLayer.expanded' | 'pageSheet.expanded'` on
   `ToggleExpandedIntent`. It names fields, lists only what the intent asks for (knock-on effects stay in core), and is not in the
   message that is sent; `type` stays, since several intents change the same field. The schemas do not list which intents change a field.
