@@ -1090,6 +1090,8 @@ Done (drawn from contract nodes through draw.js):
   named fields of types the API knows (text, image, date, link), the way it names its filters; the API knows no kind by name.
   Then the handshakes are the app's too (Sofia): written in the app's config (path, what it asks, which kind of item it gives, which backend field
   fills which field), and a `dataSource` names one. The API only has their form (`HandshakeConfig`); no schema has a handshake part. Replaces `wire`.
+  Names: the kinds are `dataTypes` in the app's config (Sofia's name; also for a filter's options), next to `handshakes`. A `dataSource` is the name of a
+  handshake; its `gives` names the data type, so `data` is a list of that; its `fields` only maps the backend's names.
 - **Does the schema hold for the rest?** (read against all 28 contracts in api/contracts.js, core/contracts.js and design/choreography.json):
   - `From` must reach outside its own entity: another entity's state (frontHeader.expanded is the back layer's), the page's params
     (paramControl, find, switch), the player (seek, logo), loaded data (item, content), app state (destination, navigation), texts (find.closeLabel).
