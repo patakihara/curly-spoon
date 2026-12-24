@@ -160,7 +160,14 @@ export class SongFinder {
     const { db } = this.deps;
     const own = householdRef(db, { title, artists: [artist] });
     if (own !== null) {
-      return { ref: own, by: 'library', recording: null, exact: false, unasked: null };
+      return {
+        ref: own,
+        by: 'library',
+        recording: null,
+        type: null,
+        exact: false,
+        unasked: null,
+      };
     }
     const played = playedAs(db, song);
     if (played.youtube !== undefined) {
@@ -190,16 +197,15 @@ export class SongFinder {
       return linked.busy ? null : { ...before, by: before.by, recording, unasked: null };
     }
 
-    const isrcRows = new Set<string>();
-    const nameRows = new Set<string>();
+    // What each query listed, the name's first.
+    const listed: { query: string; rows: YtSong[] }[] = [];
     const { youtubeId } = await resolveTrack(
       {
         db,
         clock: this.deps,
         search: async (query) => {
           const rows = await this.search(query);
-          const seen = query === track.isrc ? isrcRows : nameRows;
-          for (const { id } of rows) seen.add(id);
+          listed.push({ query, rows });
           return rows;
         },
         track: this.deps.spotify,
@@ -208,19 +214,24 @@ export class SongFinder {
       track,
     );
     const row = youtubeId === null ? undefined : streamedTrack(db, youtubeId);
-    if (row === undefined) return { ref: null, by: 'none', recording, exact: false, unasked };
-    const by = isrcRows.has(row.id) && !nameRows.has(row.id) ? 'searchIsrc' : 'search';
-    return this.is(row, { by, recording, exact: isExact(track, row) }, unasked);
+    if (row === undefined) {
+      return { ref: null, by: 'none', recording, type: null, exact: false, unasked };
+    }
+    // An import may have matched the track before, with nothing asked now.
+    const from = listed.find(({ rows }) => rows.some(({ id }) => id === row.id));
+    const by = from !== undefined && from.query === track.isrc ? 'searchIsrc' : 'search';
+    const type = from?.rows.find(({ id }) => id === row.id)?.type ?? null;
+    return this.is({ ...row, type }, { by, recording, exact: isExact(track, row) }, unasked);
   }
 
   /** A streamed song, or the household's own track of it. */
   private is(
-    row: Pick<YtSong, 'id' | 'title' | 'artists'>,
-    how: Omit<HowFound, 'unasked'>,
+    row: Pick<YtSong, 'id' | 'title' | 'artists'> & Pick<HowFound, 'type'>,
+    how: Omit<HowFound, 'unasked' | 'type'>,
     unasked: HowFound['unasked'] = null,
   ) {
     const ref = householdRef(this.deps.db, row) ?? { source: 'ytmusic' as const, id: row.id };
-    return { ref, ...how, unasked };
+    return { ref, ...how, type: ref.source === 'ytmusic' ? row.type : null, unasked };
   }
 
   /** The Spotify track, else what its play names of it. */

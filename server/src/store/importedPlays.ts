@@ -7,6 +7,7 @@
  */
 import type { MediaRef } from '@auralis/schema';
 import { z } from 'zod';
+import type { YtSong } from '../adapters/ytmusic/client.js';
 import { searchFold, titleKey } from '../text/fold.js';
 import type { Db } from './connection.js';
 
@@ -277,6 +278,8 @@ export interface HowFound {
   by: FoundBy;
   /** The MusicBrainz recording it is, where known. */
   recording: string | null;
+  /** YouTube Music's own audio track or an official video; null where not known, or not from there. */
+  type: YtSong['type'] | null;
   /** As long as what was played, within the rules' 4 s; false as well where no length is known. */
   exact: boolean;
   /** Who was away, so is asked later. */
@@ -292,6 +295,7 @@ export interface SongFound extends HowFound {
 const foundRow = z.object({
   found_by: z.string().nullable(),
   recording: z.string().nullable(),
+  type: z.enum(['ATV', 'OMV']).nullable(),
   exact: z.number(),
   unasked: z.enum(['musicbrainz', 'spotify']).nullable(),
 });
@@ -309,6 +313,7 @@ export function songFound(
     ref,
     by: row.found_by as FoundBy | null,
     recording: row.recording,
+    type: row.type,
     exact: row.exact === 1,
     unasked: row.unasked,
     settled: row.found_by !== null && row.unasked === null,
@@ -324,8 +329,8 @@ export function rememberSong(
 ): void {
   db.prepare(
     `INSERT OR REPLACE INTO imported_songs
-       (song, source, id, asked_at, found_by, recording, exact, unasked)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       (song, source, id, asked_at, found_by, recording, type, exact, unasked)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     song,
     ref?.source ?? null,
@@ -333,6 +338,7 @@ export function rememberSong(
     now,
     how?.by ?? null,
     how?.recording ?? null,
+    how?.type ?? null,
     how?.exact === true ? 1 : 0,
     how?.unasked ?? null,
   );

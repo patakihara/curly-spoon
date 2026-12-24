@@ -150,6 +150,7 @@ describe('[M4.reco] MusicBrainz’s links, on its recordings', () => {
     expect(how()).toMatchObject({
       by: 'isrc',
       recording: SONG_LINKS.recording,
+      type: 'ATV',
       exact: true,
       settled: true,
     });
@@ -183,7 +184,13 @@ describe('[M4.reco] a linked video is only taken when it is the song', () => {
     expect(await songs.find(song)).toEqual({ source: 'ytmusic', id: 'searched000' });
     expect(youtube.song).toHaveBeenCalledTimes(2);
     // The recording is known, and the song exact: a link worth giving back.
-    expect(how()).toMatchObject({ by: 'search', recording: 'rec', exact: true, settled: true });
+    expect(how()).toMatchObject({
+      by: 'search',
+      recording: 'rec',
+      type: 'ATV',
+      exact: true,
+      settled: true,
+    });
   });
 
   it('[M4.reco] another mix under the same ISRC is not asked about', async () => {
@@ -213,7 +220,7 @@ describe('[M4.reco] a linked video is only taken when it is the song', () => {
     played('spotify', ['sp1', 'sp2', 'sp2']);
     const spotify = vi.fn(async () => ({ ...track, isrc: null }));
     const { songs, mb } = finder({
-      rows: [row(VIDEO)],
+      rows: [row(VIDEO, { type: 'OMV' })],
       spotify,
       mb: {
         recordingsLinkedTo: vi.fn(async () => ['rec']),
@@ -223,7 +230,7 @@ describe('[M4.reco] a linked video is only taken when it is the song', () => {
     expect(await songs.find(song)).toEqual({ source: 'ytmusic', id: VIDEO });
     expect(spotify).toHaveBeenCalledWith('sp2');
     expect(mb.recordingsLinkedTo).toHaveBeenCalledWith('https://open.spotify.com/track/sp2');
-    expect(how()).toMatchObject({ by: 'spotifyLink', recording: 'rec', exact: true });
+    expect(how()).toMatchObject({ by: 'spotifyLink', recording: 'rec', type: 'OMV', exact: true });
   });
 });
 

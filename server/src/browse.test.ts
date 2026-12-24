@@ -324,7 +324,13 @@ describe('[M4.reco] what was played elsewhere', () => {
       play('Nowhere', 'Unfound', 1),
     ]);
     const names: string[] = [];
-    const settled = { by: 'search', recording: null, exact: true, unasked: null } as const;
+    const settled = {
+      by: 'search',
+      recording: null,
+      type: null,
+      exact: true,
+      unasked: null,
+    } as const;
     const improve = vi.fn(async () => undefined);
     const find = async ({ title, artist, song: key }: ElsewhereSong): Promise<MediaRef | null> => {
       const known = importedSong(db, key, NOW);

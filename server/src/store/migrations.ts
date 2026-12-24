@@ -1476,10 +1476,12 @@ export const migrations: readonly Migration[] = [
     up: (db) => {
       db.exec(`
         -- How a song played elsewhere was found: null for one found by its title alone, which is looked
-        -- for again. The MusicBrainz recording it is, where known. Whether it is as long as what was
+        -- for again. The MusicBrainz recording it is, where known. YouTube Music's own audio track (ATV)
+        -- or an official video (OMV), where known. Whether it is as long as what was
         -- played, within the rules' 4 s. And what could not be asked, so is to be asked later.
         ALTER TABLE imported_songs ADD COLUMN found_by TEXT;
         ALTER TABLE imported_songs ADD COLUMN recording TEXT;
+        ALTER TABLE imported_songs ADD COLUMN type TEXT CHECK (type IN ('ATV', 'OMV'));
         ALTER TABLE imported_songs ADD COLUMN exact INTEGER NOT NULL DEFAULT 0 CHECK (exact IN (0, 1));
         ALTER TABLE imported_songs ADD COLUMN unasked TEXT CHECK (unasked IN ('musicbrainz', 'spotify'));
       `);
