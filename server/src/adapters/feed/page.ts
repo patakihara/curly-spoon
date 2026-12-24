@@ -1,8 +1,9 @@
 /**
  * A show's public feed as a page to look at before following it: what it says of itself and its
- * episodes' titles, dates and lengths. Descriptions stay as the feed writes them, HTML or text.
+ * episodes' titles, dates and lengths. The description is given as plain text.
  */
 import { z } from 'zod';
+import { decodeEntities } from '../http/entities.js';
 import type { FeedFetch } from '../http/publicFetch.js';
 import { feedParser, present, type ReadLimits, readNamedAs, textOf } from './client.js';
 
@@ -32,6 +33,18 @@ export function seconds(text: string | undefined): number | null {
   if (text === undefined || !/^\d+(?::\d{1,2}){0,2}$/.test(text)) return null;
   return text.split(':').reduce((sum, part) => sum * 60 + Number(part), 0) || null;
 }
+
+/** A description's words, without the HTML most feeds put in it; a paragraph or a break is a new line. */
+const plain = (html: string | undefined): string | undefined =>
+  html === undefined
+    ? undefined
+    : decodeEntities(
+        html.replace(/<(?:br|\/p|\/li|\/div)\b[^<>]*>/gi, '\n').replace(/<\/?[a-z][^<>]*>/gi, ''),
+      )
+        .replace(/[^\S\n]+/g, ' ')
+        .replace(/ ?\n ?/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
 
 const itemSchema = z
   .object({ title: textOf, pubDate: textOf, 'itunes:duration': textOf })
@@ -65,7 +78,7 @@ const pageSchema = z
     return {
       title: present(channel.title),
       author: present(channel['itunes:author']),
-      description: present(channel.description) ?? present(channel['itunes:summary']),
+      description: present(plain(channel.description)) ?? present(plain(channel['itunes:summary'])),
       count: episodes.length,
       episodes: newest.slice(0, PAGE_EPISODES),
     };
