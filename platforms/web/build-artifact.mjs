@@ -1,0 +1,398 @@
+// Builds the whole site into one self-contained index.html, for hosts that show a page in an isolated frame (no fetch of
+// its own files, no usable localStorage).
+//
+//   node build-artifact.mjs <source folder> <output folder>
+//
+// Needs the esbuild binary (env ESBUILD, default "esbuild" on PATH) and a Python with fonttools and brotli (env PYTHON,
+// default "python3") to cut the icon font down to the icons in use.
+//
+// What goes in:  the components (*.dc.html) and the data files as inlined text; the ES modules as one bundle, each module
+// reachable by its path (so every page shares one instance); support.js, interactive.js; the icon font and images as data:
+// URIs. The pages' own file loading is rewritten to read from that. Only React and ReactDOM stay external (support.js
+// loads them from unpkg). Every rewrite must match the number of times it says, so a changed source fails the build.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const [srcArg, outArg] = process.argv.slice(2);
+if (!srcArg || !outArg) throw new Error('usage: node build-artifact.mjs <source folder> <output folder>');
+const SRC = path.resolve(srcArg), OUT = path.resolve(outArg);
+const read = p => fs.readFileSync(path.join(SRC, p), 'utf8');
+const list = (dir, keep) => fs.readdirSync(path.join(SRC, dir), { recursive: true }).map(f => path.posix.join(dir, f.split(path.sep).join('/'))).filter(keep).sort();
+
+const TITLE = 'Backdrop Nav';
+const DESCRIPTION = 'Backdrop Nav is an interactive design prototype of a media app built on a backdrop navigation pattern, with a clickable phone mockup. It also shows the component previews, the design tokens, a specs editor and the contract rules checks.';
+const ROOT = 'BackdropNav'; // the name of the small root component that shows the chosen page
+const PAGES = [
+  { id: 'mockup', label: 'Mockup', dc: 'Backdrop Nav Skeleton' },
+  { id: 'components', label: 'Components', dc: 'Components' },
+  { id: 'tokens', label: 'Tokens', dc: 'Tokens' },
+  { id: 'specs', label: 'Specs editor', dc: 'Specs Editor' },
+  { id: 'invariants', label: 'Rules', dc: 'Invariants' }
+];
+const SKIPPED_DCS = ['Backdrop Nav Skeleton v1'];            // the old shell; no page shows it
+const NODE_ONLY_MODULES = ['api/gen-contracts.js'];          // a command-line tool, not loaded by any page
+const SHELL = 'Backdrop Nav Skeleton.dc.html';
+
+// ── rewriting ────────────────────────────────────────────────────────────────
+// A rule replaces `from` and must match exactly `n` times in that file.
+function rewrite(file, text, rules) {
+  for (const { from, to, n } of rules) {
+    let found = 0;
+    text = text.replace(from, (...m) => { found++; return typeof to === 'function' ? to(...m) : to; });
+    if (found !== n) throw new Error(`${file}: rewrite ${from} matched ${found} times, expected ${n}`);
+  }
+  return text;
+}
+
+// The pages' ways of loading files.
+const BLOB_LOADER = /^[ \t]*const blobs = \{\}, blobOf = url => .*\n/m;                       // the module-by-blob loader
+const LOAD_VIA_BLOB = /import\(await blobOf\(new URL\(p, location\.href\)\.href\)\)/g;
+const IMPORT_GET = /import\(URL\.createObjectURL\(new Blob\(\[await get\(p\)(?:\.then\(r => r\.text\(\)\))?\], \{ type: 'text\/javascript' \}\)\)\)/g;
+const IMPORT_LOAD_APP = /import\(URL\.createObjectURL\(new Blob\(\[await \(await fetch\(new URL\('\.\/app\/load-app\.js', location\.href\)\.href, \{ cache: 'no-store' \}\)\)\.text\(\)\], \{ type: 'text\/javascript' \}\)\)\)/g;
+const FETCH_FILE = /fetch\(new URL\(((?:[^(),]|\([^()]*\))+), location\.href\)\.href(?:, \{ cache: 'no-store' \})?\)/g;
+const toRead = (_, p) => `__bn.read(${p})`;
+const toLoad = { from: LOAD_VIA_BLOB, to: '__bn.load(p)', n: 1 };
+
+const PAGE_RULES = {
+  'Backdrop Nav Skeleton': [
+    { from: BLOB_LOADER, to: '', n: 1 }, toLoad,
+    { from: IMPORT_LOAD_APP, to: "__bn.load('./app/load-app.js')", n: 1 },
+    { from: FETCH_FILE, to: toRead, n: 4 },
+    { from: /100vh/g, to: '100cqh', n: 1 }
+  ],
+  Components: [
+    { from: IMPORT_GET, to: '__bn.load(p)', n: 1 },
+    { from: FETCH_FILE, to: toRead, n: 1 },
+    { from: /href="Specs Editor\.dc\.html"/g, to: 'href="#specs"', n: 1 },
+    { from: /100vh/g, to: '100cqh', n: 1 }
+  ],
+  Tokens: [
+    { from: IMPORT_GET, to: '__bn.load(p)', n: 1 },
+    { from: FETCH_FILE, to: toRead, n: 1 },
+    { from: /100vh/g, to: '100cqh', n: 2 }
+  ],
+  'Specs Editor': [
+    { from: IMPORT_GET, to: '__bn.load(p)', n: 1 },
+    { from: FETCH_FILE, to: toRead, n: 1 },
+    { from: /href="Backdrop Nav Skeleton\.dc\.html"/g, to: 'href="#mockup"', n: 1 }
+  ],
+  Invariants: [
+    { from: BLOB_LOADER, to: '', n: 1 }, toLoad,
+    { from: IMPORT_LOAD_APP, to: "__bn.load('./app/load-app.js')", n: 1 },
+    { from: FETCH_FILE, to: toRead, n: 9 }
+  ],
+  Logo: [
+    { from: IMPORT_GET, to: '__bn.load(p)', n: 1 },
+    { from: FETCH_FILE, to: toRead, n: 1 },
+    { from: /'\.\/design\/' \+ v\.smallImage/g, to: "__bn.asset('./design/' + v.smallImage)", n: 1 }
+  ]
+};
+
+// support.js reads component sources with fetch; they come from the inlined map instead.
+const SUPPORT_RULES = [
+  { from: /const rootName = rootNameForDocument\(doc, location\);/g, to: `const rootName = "${ROOT}";`, n: 1 },
+  { from: /fetch\(location\.href\)/g, to: `__bn.dc("./${ROOT}.dc.html")`, n: 1 },   // the root's own raw source
+  { from: /fetch\(target\)/g, to: '__bn.dc(target)', n: 1 },                        // each dc-import's file
+  { from: /return fetch\(url\)\.then\(/g, to: 'return __bn.dc(url).then(', n: 1 }    // x-import (no page uses it)
+];
+
+// ── page styles ──────────────────────────────────────────────────────────────
+// Each page had a document to itself. Now one document holds the navigation and the page, so a page's <helmet> styles are
+// kept under .bn-main and only the chosen page's are applied.
+function scopeCss(css) {
+  css = css.replace(/\/\*[\s\S]*?\*\//g, ''); // a comment would otherwise read as part of the next selector
+  let out = '', i = 0;
+  while (i < css.length) {
+    const open = css.indexOf('{', i);
+    if (open < 0) break;
+    let depth = 1, j = open + 1;
+    for (; j < css.length && depth; j++) depth += css[j] === '{' ? 1 : css[j] === '}' ? -1 : 0;
+    const head = css.slice(i, open).trim(), body = css.slice(open + 1, j - 1);
+    if (head.startsWith('@media')) out += `${head}{${scopeCss(body)}}\n`;
+    else if (head.startsWith('@') || head.startsWith(':root')) out += `${head}{${body}}\n`;
+    else {
+      const selectors = head.split(/,(?![^()]*\))/).map(s => s.trim()).flatMap(s =>
+        // :where() adds no specificity, so the page's rules still rank among themselves as they were written
+        s === 'body' ? [':where(.bn-main)'] : s.startsWith('*') ? [`:where(.bn-main) ${s}`, `:where(.bn-main)${s.slice(1)}`] : [`:where(.bn-main) ${s}`]);
+      out += `${selectors.join(',')}{${body}}\n`;
+    }
+    i = j;
+  }
+  return out;
+}
+
+// ── components ───────────────────────────────────────────────────────────────
+const dcFiles = fs.readdirSync(SRC).filter(f => f.endsWith('.dc.html') && !SKIPPED_DCS.includes(f.slice(0, -8))).sort();
+const dcs = {}, pageCss = {}, pageProps = {};
+for (const file of dcFiles) {
+  const name = file.slice(0, -8), page = PAGES.find(p => p.dc === name);
+  let text = read(file);
+  if (PAGE_RULES[name]) text = rewrite(file, text, PAGE_RULES[name]);
+  // loaded once by the wrapper (interactive.js, the font), or not at all (support.js)
+  text = text.replace(/<script src="\.\/(support|interactive)\.js"><\/script>\n?/g, '')
+    .replace(/<link rel="stylesheet" href="\.\/design\/assets\/fonts\/fonts\.css">/g, '');
+  if (page) {
+    let css = '';
+    text = rewrite(file, text, [{ from: /<helmet>([\s\S]*?)<\/helmet>/g, n: 1, to: (_, inner) => {
+      const rest = inner.replace(/<style>([\s\S]*?)<\/style>/g, (__, c) => { css += c; return ''; }).trim();
+      if (rest) throw new Error(`${file}: <helmet> holds more than styles: ${rest.slice(0, 80)}`);
+      return '';
+    } }]);
+    pageCss[page.id] = scopeCss(css);
+    const declared = /data-dc-script data-props="([^"]*)"/.exec(text);
+    const props = declared ? JSON.parse(declared[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&')) : {};
+    pageProps[page.id] = Object.fromEntries(Object.entries(props).filter(([, v]) => v && 'default' in v).map(([k, v]) => [k, v.default]));
+  }
+  dcs[file] = text;
+}
+for (const name of Object.keys(PAGE_RULES)) if (!dcs[name + '.dc.html']) throw new Error('missing component ' + name);
+
+// ── data files and images ────────────────────────────────────────────────────
+// The Rules page lints the shell's and the motion player's source, so those two go in as written.
+const dataFiles = [
+  ...list('design', f => f.endsWith('.json') || /^design\/components\/[^/]+\/[^/]+\.md$/.test(f)), // .md: the usage notes on Components
+  ...list('app', f => f.endsWith('.json')),
+  'platforms/web.json', 'platforms/web/motions.js', SHELL
+];
+const files = Object.fromEntries(dataFiles.map(f => [f, read(f)]));
+const MIME = { '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+const assets = Object.fromEntries(list('design/assets', f => MIME[path.extname(f)]).map(f =>
+  // percent-encoded, not base64: a component's style="" is split at every ";", which would cut "…;base64,…" short
+  [f, `data:${MIME[path.extname(f)]},${[...fs.readFileSync(path.join(SRC, f))].map(b => '%' + b.toString(16).padStart(2, '0')).join('')}`]));
+
+// ── modules ──────────────────────────────────────────────────────────────────
+const modules = ['api', 'app', 'core', 'design', 'platforms'].flatMap(d => list(d, f => f.endsWith('.js'))).filter(f => !NODE_ONLY_MODULES.includes(f));
+const entry = modules.map((m, i) => `import * as m${i} from './${m}';`).join('\n') + '\n' +
+  modules.map((m, i) => `__bn.modules[${JSON.stringify(m)}] = m${i};`).join('\n') + '\n';
+const bundle = execFileSync(process.env.ESBUILD || 'esbuild', ['--bundle', '--format=iife', '--platform=browser', '--charset=utf8', '--legal-comments=none', '--sourcefile=bn-entry.js', '--log-level=warning'],
+  { cwd: SRC, input: entry, encoding: 'utf8', maxBuffer: 1 << 26 });
+
+// ── icon font ────────────────────────────────────────────────────────────────
+// "Declared" names are certainly icons (icon tokens, icon fields, text inside class="ms"): the font must have each one.
+// "Possible" names are every other word-like string: those the font has a glyph for are kept too, which covers names
+// passed around in code.
+function iconNames() {
+  const declared = new Map(), possible = new Set();
+  const declare = (name, where) => { if (/^[a-z0-9_]+$/.test(name)) declared.set(name, where); };
+  const walk = (node, file) => {
+    if (typeof node === 'string') { if (/^[a-z0-9_]+$/.test(node)) possible.add(node); return; }
+    if (!node || typeof node !== 'object') return;
+    if (node.$type === 'icon' && typeof node.$value === 'string') declare(node.$value, file);
+    for (const [k, v] of Object.entries(node)) {
+      if (k === 'props') continue; // type declarations ("icon": "string")
+      if (/^(icon|chevron)$|Icon$/.test(k)) { const d = typeof v === 'string' ? v : v && v.default; if (typeof d === 'string') declare(d, file); }
+      walk(v, file);
+    }
+  };
+  for (const [f, text] of Object.entries(files)) if (f.endsWith('.json')) walk(JSON.parse(text), f);
+  const code = [...Object.entries(dcs), ...[...modules, 'interactive.js'].map(f => [f, read(f)])];
+  for (const [file, text] of code) {
+    for (const m of text.matchAll(/(['"`>])\s*([a-z0-9_]+)\s*(?=['"`<])/g)) possible.add(m[2]);
+    for (const m of text.matchAll(/class="ms"[^>]*>\s*([a-z0-9_]+)\s*</g)) declare(m[1], file);
+    // icon: 'x'  ·  typeIcon: a === b ? 'x' : 'y'  (strings being compared against are not icons)
+    for (const m of text.matchAll(/\b(?:icon|[a-z]+Icon):\s*([^,}\n]+)/g))
+      for (const s of m[1].matchAll(/(?:^|\?|:|\|\|)\s*'([a-z0-9_]+)'/g)) declare(s[1], file);
+  }
+  return { declared: Object.fromEntries(declared), possible: [...possible] };
+}
+
+const SUBSET_PY = `
+import sys, io, json, base64
+from fontTools.ttLib import TTFont
+from fontTools.subset import Subsetter, Options
+want = json.load(sys.stdin)
+font = TTFont(sys.argv[1])
+char_of = {g: chr(c) for c, g in font.getBestCmap().items()}
+ligatures, singles = {}, {}
+for lookup in font['GSUB'].table.LookupList.Lookup:
+    for st in lookup.SubTable:
+        st = getattr(st, 'ExtSubTable', st)
+        for first, ligs in getattr(st, 'ligatures', {}).items():
+            for lig in ligs:
+                name = ''.join(char_of.get(g, '?') for g in [first, *lig.Component])
+                ligatures[name] = lig.LigGlyph
+        for a, b in getattr(st, 'mapping', {}).items():
+            singles.setdefault(a, set()).add(b)
+missing = {n: w for n, w in want['declared'].items() if n not in ligatures}
+if missing:
+    sys.exit('icon names the font lacks: ' + ', '.join('%s (%s)' % (n, w) for n, w in missing.items()))
+names = sorted(set(want['declared']) | (set(want['possible']) & set(ligatures)))
+glyphs = {ligatures[n] for n in names}
+todo = list(glyphs)
+while todo:  # the filled forms a glyph swaps to along the FILL axis
+    for g in singles.get(todo.pop(), ()):
+        if g not in glyphs:
+            glyphs.add(g); todo.append(g)
+options = Options(layout_features=['*'], layout_closure=False, flavor='woff2')
+subsetter = Subsetter(options)
+subsetter.populate(glyphs=glyphs, text=''.join(names))
+subsetter.subset(font)
+font.flavor = 'woff2'
+out = io.BytesIO(); font.save(out)
+json.dump({'names': names, 'font': base64.b64encode(out.getvalue()).decode()}, sys.stdout)
+`;
+const icons = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c', SUBSET_PY, path.join(SRC, 'design/assets/fonts/material-symbols-rounded.woff2')],
+  { input: JSON.stringify(iconNames()), encoding: 'utf8', maxBuffer: 1 << 26 }));
+const fontCss = rewrite('fonts.css', read('design/assets/fonts/fonts.css').replace(/\/\*[\s\S]*?\*\//g, ''),
+  [{ from: /url\('\.\/material-symbols-rounded\.woff2'\)/g, to: `url('data:font/woff2;base64,${icons.font}')`, n: 1 }]);
+
+// ── the wrapper page ─────────────────────────────────────────────────────────
+// The navigation keeps the look of the site's front page (Backdrop Nav.html), whose styles are taken from there.
+const front = /<style>([\s\S]*?)<\/style>/.exec(read('Backdrop Nav.html'));
+const frontCss = rewrite('index.html styles', front[1], [
+  { from: /^iframe\{[^\n]*\n/m, to: '', n: 1 },
+  { from: /(?<![\w.-])nav(?=[ .{[])/g, to: '.bn-nav', n: 9 },
+  { from: /(?<![\w.-])main(?=\{)/g, to: '.bn-main', n: 2 }
+]);
+const WRAPPER_CSS = `
+.bn-main{flex:1;min-width:0;min-height:0;overflow:auto;position:relative;container-type:size}
+/* narrow screens: the mockup's frame loses its margins (the phone is scaled to the width by the script below) */
+@media (max-width:700px){.bn-main [data-harness="frame"]:has(> [data-harness="frame"]){padding:0 0 24px !important}}
+`;
+
+const rootDc = `<x-dc>
+${PAGES.map(p => `<sc-if value="{{ ${p.id} }}" hint-placeholder-val="{{ false }}"><dc-import name="${p.dc}" dc-props="{{ props_${p.id} }}" hint-size="100%,100%"></dc-import></sc-if>`).join('\n')}
+</x-dc>`;
+const rootLogic = `class Component extends DCLogic {
+  state = { page: window.__bn.page };
+  componentDidMount() { this.onPage = () => this.setState({ page: window.__bn.page }); window.addEventListener('bn-page', this.onPage); this.onPage(); }
+  componentWillUnmount() { window.removeEventListener('bn-page', this.onPage); }
+  renderVals() {
+    const v = {};
+    ${JSON.stringify(PAGES.map(p => p.id))}.forEach(id => { v[id] = this.state.page === id; v['props_' + id] = window.__bn.pageProps[id]; });
+    return v;
+  }
+}`;
+dcs[ROOT + '.dc.html'] = `${rootDc}\n<script type="text/x-dc" data-dc-script>\n${rootLogic}\n</script>`;
+
+// Runs first: storage that cannot throw, and the inlined files.
+function prelude(data) {
+  try { const s = window.localStorage; s.setItem('bn-probe', '1'); s.removeItem('bn-probe'); }
+  catch (e) { // no storage in this frame: edits are held in memory for the visit
+    const m = new Map();
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: {
+      getItem: k => m.has(String(k)) ? m.get(String(k)) : null, setItem: (k, v) => { m.set(String(k), String(v)); },
+      removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } } });
+  }
+  const key = p => decodeURIComponent(String(p)).replace(/^(\.\/)+/, '');
+  const answer = (table, p) => {
+    const found = Object.prototype.hasOwnProperty.call(table, key(p)), text = found ? table[key(p)] : '';
+    return Promise.resolve({ ok: found, status: found ? 200 : 404, text: () => Promise.resolve(text), json: () => Promise.resolve(text).then(JSON.parse) });
+  };
+  window.__bn = {
+    modules: {}, pageProps: data.pageProps,
+    read: p => answer(data.files, p),       // a file, as a page reads it
+    dc: p => answer(data.dcs, p),           // a component, as support.js loads it
+    load: p => { const m = window.__bn.modules[key(p)]; return m ? Promise.resolve(m) : Promise.reject(new Error('not in the bundle: ' + p)); },
+    asset: p => data.assets[key(p)] || p
+  };
+}
+
+// The navigation: #hash links, the chosen page's styles, and the mockup scaled to a narrow screen.
+function navigate(pageCss, title) {
+  const bn = window.__bn, links = [...document.querySelectorAll('.bn-nav a')], main = document.querySelector('.bn-main');
+  const style = document.getElementById('bn-page-css');
+  let shown = null;
+  const show = id => {
+    const link = links.find(l => l.dataset.page === id) || links[0];
+    if (link.dataset.page === shown) return;
+    bn.page = shown = link.dataset.page;
+    links.forEach(l => l === link ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current'));
+    style.textContent = pageCss[shown];
+    main.scrollTop = 0;
+    document.title = link.textContent + ' · ' + title;
+    window.dispatchEvent(new Event('bn-page'));
+  };
+  // links are handled here: in an about:srcdoc frame, following "#x" would load the embedding page instead
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    const id = a.getAttribute('href').slice(1);
+    show(id);
+    try { location.hash = id; } catch (x) { /* the address cannot change here; the page has */ }
+  });
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+
+  const narrow = window.matchMedia('(max-width:700px)');
+  let phone = null;
+  const fit = () => {
+    if (!phone) return;
+    const s = narrow.matches && phone.offsetWidth ? main.clientWidth / phone.offsetWidth : 1;
+    Object.assign(phone.style, s === 1 ? { transform: '', transformOrigin: '', marginRight: '', marginBottom: '' }
+      : { transform: `scale(${s})`, transformOrigin: '0 0', marginRight: (s - 1) * phone.offsetWidth + 'px', marginBottom: (s - 1) * phone.offsetHeight + 'px' });
+  };
+  const sizes = new ResizeObserver(fit);
+  sizes.observe(main);
+  new MutationObserver(() => {
+    const now = main.querySelector('[data-harness="frame"] > [data-harness="frame"]');
+    if (now === phone) return;
+    if (phone) sizes.unobserve(phone);
+    phone = now;
+    if (phone) { sizes.observe(phone); fit(); }
+  }).observe(main, { childList: true, subtree: true });
+}
+
+// "<" written so that no inlined text can end its <script> early or open a comment in it
+const safeJson = v => JSON.stringify(v).replace(/</g, '\\u003c');
+const safeJs = js => js.replace(/<(?=\/script|!--)/gi, '\\x3C');
+
+const support = rewrite('support.js', read('support.js'), SUPPORT_RULES);
+const interactive = read('interactive.js');
+
+// ── nothing may be left that asks for a file ─────────────────────────────────
+// Checked over everything that runs. The data files are not: they are only ever text (the shell's source among them).
+const ALLOWED = [ // matches that ask for nothing
+  { where: 'bundle', pattern: 'from "../', reason: 'design/build.js writes this import into the .d.ts text it generates' },
+  { where: 'bundle', pattern: "from '../", reason: 'design/build.js writes this import into the .d.ts text it generates' }
+];
+const FORBIDDEN = [/\bfetch\(/g, /createObjectURL/g, /<iframe|createElement\(["']iframe/gi, /(?:\bfrom\s*|\bimport\s*\(?\s*)["']\.\.?\//g,
+  /\b(?:src|href)=["'](?!https:\/\/unpkg\.com|data:|#|\{\{)[^"']*["']/g, /new URL\([^)]*location/g];
+const running = { bundle, 'support.js': support, 'interactive.js': interactive, ...dcs };
+const leftovers = [];
+for (const [where, text] of Object.entries(running)) for (const pattern of FORBIDDEN) for (const m of text.matchAll(pattern))
+  if (!ALLOWED.some(a => a.where === where && a.pattern === m[0])) leftovers.push(`${where}: ${text.slice(Math.max(0, m.index - 40), m.index + 60).replace(/\s+/g, ' ')}`);
+if (leftovers.length) throw new Error('still asks for a file:\n' + leftovers.join('\n'));
+
+// ── write ────────────────────────────────────────────────────────────────────
+const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${TITLE}</title>
+<meta name="claude:search" content="${DESCRIPTION}">
+<style>${frontCss}${WRAPPER_CSS}</style>
+<style>${fontCss}</style>
+<style id="bn-page-css"></style>
+<style>x-dc{display:none!important}</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="bn-nav" aria-label="Pages">
+    <div class="title">${TITLE}</div>
+${PAGES.map(p => `    <a href="#${p.id}" data-page="${p.id}">${p.label}</a>`).join('\n')}
+    <div class="hint" style="margin-top:auto">Edits in Tokens and the Specs editor apply to the mockup.</div>
+  </nav>
+  <main class="bn-main">
+${rootDc}
+<script type="text/x-dc" data-dc-script>
+${rootLogic}
+</script>
+  </main>
+</div>
+<script>(${safeJs(prelude.toString())})(${safeJson({ files, dcs, assets, pageProps })});</script>
+<script>${safeJs(bundle)}</script>
+<script>(${safeJs(navigate.toString())})(${safeJson(pageCss)}, ${safeJson(TITLE)});</script>
+<script>${safeJs(interactive)}</script>
+<script>${safeJs(support)}</script>
+</body>
+</html>
+`;
+fs.mkdirSync(OUT, { recursive: true });
+fs.writeFileSync(path.join(OUT, 'index.html'), html);
+const kb = n => Math.round(n / 1024) + ' KB';
+console.log(`${path.join(OUT, 'index.html')}: ${kb(Buffer.byteLength(html))}`);
+console.log(`${dcFiles.length} components, ${dataFiles.length} data files, ${modules.length} modules, ${icons.names.length} icons (${kb(icons.font.length * 3 / 4)} of font)`);

@@ -61,7 +61,7 @@ api/        api.d.ts (contract) · contracts.js (contracts as data, single sourc
 core/       navigation.js · layout.js · interaction.js · player.js · compose.js (placements, hires, the look) · contracts.js (the contract tree)
 app/        app.json · composition.json (hire names, placements) · hires/<name>/{.json,.md,.d.ts} · texts/<locale>.json · load-app.js (loadApp, loadComposition) · fake-backend.js
 design/     design.json · tokens.json · choreography.json (rules → steps, sequences) · motions/ (temporary kinds) · components/<id>/{.json,.md,.d.ts} · texts/ · load.js · build.js · write-generated.mjs (writes generated/ + component .d.ts) · overrides.js · checks.js
-platforms/  web.json (manifest) · web/motions.js (player) · lint-web.js (shell lint: no look-and-feel literals or motion code in the shell)
+platforms/  web.json (manifest) · web/motions.js (player) · web/build-artifact.mjs (packs the site into one index.html for the artifact; always update the artifact with that file alone, since the Claude app's frame can't load separate files) · lint-web.js (shell lint: no look-and-feel literals or motion code in the shell)
 generated/  per-platform tokens (build.js output) · tokens.json (every token of every level)
 docs/       API.md · CHANGELOG.md · NOTES.md · RUST.md
 *.dc.html   Backdrop Nav Skeleton (mockup) · component DCs (IconButton … ContentBlock) · Specs Editor · Components · Tokens · Invariants
