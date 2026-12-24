@@ -1081,6 +1081,10 @@ Done (drawn from contract nodes through draw.js):
   (all core works out; `regions` too). A prop's name need not match its field's, but keep them the same unless they mean different things.
   (3) a song has no config: done, `data` (from the server) in its place.
   An entity has only the parts it needs of config, data, state, statePolicy, computed. A contract means it is drawn; a config means the app's author writes it. (4) the empty message can't be set in the config (proposed: `content.empty.text`). (5) `queued`.
+- **Data contract** (Sofia's idea, being discussed): the API says what an entity needs from the backend (a song: `title`, maybe `subtitle`, `image`), the
+  backend has its own shape, and the app connects them, like a hire connects a component to a contract (`title` from `trackName`). Today
+  `ItemData` types those fields as `unknown`, core expects the backend to use its names, and options come back as items too. No server exists
+  yet: the mockup makes up its data and nothing reads `wire`.
 - **Does the schema hold for the rest?** (read against all 28 contracts in api/contracts.js, core/contracts.js and design/choreography.json):
   - `From` must reach outside its own entity: another entity's state (frontHeader.expanded is the back layer's), the page's params
     (paramControl, find, switch), the player (seek, logo), loaded data (item, content), app state (destination, navigation), texts (find.closeLabel).
