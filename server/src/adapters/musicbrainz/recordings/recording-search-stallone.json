@@ -70,12 +70,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Best Movie Hits",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Compilation"
-                  ],
-                  "secondary-type-ids": [
-                    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
-                  ]
+                  "secondary-types": ["Compilation"],
+                  "secondary-type-ids": ["dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"]
                 },
                 "date": "2007-04",
                 "country": "SG",
@@ -86,9 +82,7 @@
                       "id": "aa344640-fd57-3960-afb4-84d0d3b69d3d",
                       "name": "Singapore",
                       "sort-name": "Singapore",
-                      "iso-3166-1-codes": [
-                        "SG"
-                      ]
+                      "iso-3166-1-codes": ["SG"]
                     }
                   }
                 ],
@@ -166,12 +160,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1984",
                 "country": "XE",
@@ -182,9 +172,7 @@
                       "id": "89a675c2-3e37-3518-b83c-418bad59a85a",
                       "name": "Europe",
                       "sort-name": "Europe",
-                      "iso-3166-1-codes": [
-                        "XE"
-                      ]
+                      "iso-3166-1-codes": ["XE"]
                     }
                   }
                 ],
@@ -232,12 +220,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1983",
                 "country": "XE",
@@ -248,9 +232,7 @@
                       "id": "89a675c2-3e37-3518-b83c-418bad59a85a",
                       "name": "Europe",
                       "sort-name": "Europe",
-                      "iso-3166-1-codes": [
-                        "XE"
-                      ]
+                      "iso-3166-1-codes": ["XE"]
                     }
                   }
                 ],
@@ -297,12 +279,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1991-05-01",
                 "country": "JP",
@@ -313,9 +291,7 @@
                       "id": "2db42837-c832-3c27-b4a3-08198f75693c",
                       "name": "Japan",
                       "sort-name": "Japan",
-                      "iso-3166-1-codes": [
-                        "JP"
-                      ]
+                      "iso-3166-1-codes": ["JP"]
                     }
                   }
                 ],
@@ -362,12 +338,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1983",
                 "country": "CA",
@@ -378,9 +350,7 @@
                       "id": "71bbafaa-e825-3e15-8ca9-017dcad1748b",
                       "name": "Canada",
                       "sort-name": "Canada",
-                      "iso-3166-1-codes": [
-                        "CA"
-                      ]
+                      "iso-3166-1-codes": ["CA"]
                     }
                   }
                 ],
@@ -427,12 +397,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1983-06-03",
                 "country": "DE",
@@ -443,9 +409,7 @@
                       "id": "85752fda-13c4-31a3-bee5-0e5cb1f51dad",
                       "name": "Germany",
                       "sort-name": "Germany",
-                      "iso-3166-1-codes": [
-                        "DE"
-                      ]
+                      "iso-3166-1-codes": ["DE"]
                     }
                   }
                 ],
@@ -491,12 +455,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1983",
                 "country": "US",
@@ -507,9 +467,7 @@
                       "id": "489ce91b-6658-3307-9877-795b68554c98",
                       "name": "United States",
                       "sort-name": "United States",
-                      "iso-3166-1-codes": [
-                        "US"
-                      ]
+                      "iso-3166-1-codes": ["US"]
                     }
                   }
                 ],
@@ -557,12 +515,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1988",
                 "country": "US",
@@ -573,9 +527,7 @@
                       "id": "489ce91b-6658-3307-9877-795b68554c98",
                       "name": "United States",
                       "sort-name": "United States",
-                      "iso-3166-1-codes": [
-                        "US"
-                      ]
+                      "iso-3166-1-codes": ["US"]
                     }
                   }
                 ],
@@ -622,12 +574,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1986",
                 "country": "HU",
@@ -638,9 +586,7 @@
                       "id": "312bc5bb-7e43-3e63-81c6-b4d712b37b2c",
                       "name": "Hungary",
                       "sort-name": "Hungary",
-                      "iso-3166-1-codes": [
-                        "HU"
-                      ]
+                      "iso-3166-1-codes": ["HU"]
                     }
                   }
                 ],
@@ -687,12 +633,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "date": "1983-06",
                 "country": "US",
@@ -703,9 +645,7 @@
                       "id": "489ce91b-6658-3307-9877-795b68554c98",
                       "name": "United States",
                       "sort-name": "United States",
-                      "iso-3166-1-codes": [
-                        "US"
-                      ]
+                      "iso-3166-1-codes": ["US"]
                     }
                   }
                 ],
@@ -729,9 +669,7 @@
                 ]
               }
             ],
-            "isrcs": [
-              "USA258300110"
-            ]
+            "isrcs": ["USA258300110"]
           },
           {
             "id": "e84e8708-fc92-4104-b21e-2e7382ef9521",
@@ -786,12 +724,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Staying Alive",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Soundtrack"
-                  ],
-                  "secondary-type-ids": [
-                    "22a628ad-c082-3c4f-b1b6-d41665107b88"
-                  ]
+                  "secondary-types": ["Soundtrack"],
+                  "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"]
                 },
                 "track-count": 12,
                 "media": [
@@ -813,9 +747,7 @@
                 ]
               }
             ],
-            "isrcs": [
-              "USA258300110"
-            ]
+            "isrcs": ["USA258300110"]
           },
           {
             "id": "ba8c810f-dd38-40c6-8174-6c8de741ae40",
@@ -868,12 +800,8 @@
                   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
                   "title": "Endless Love, Vol. 2: Die schönsten Pop‐Duos",
                   "primary-type": "Album",
-                  "secondary-types": [
-                    "Compilation"
-                  ],
-                  "secondary-type-ids": [
-                    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
-                  ]
+                  "secondary-types": ["Compilation"],
+                  "secondary-type-ids": ["dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"]
                 },
                 "date": "",
                 "country": "DE",
@@ -884,9 +812,7 @@
                       "id": "85752fda-13c4-31a3-bee5-0e5cb1f51dad",
                       "name": "Germany",
                       "sort-name": "Germany",
-                      "iso-3166-1-codes": [
-                        "DE"
-                      ]
+                      "iso-3166-1-codes": ["DE"]
                     }
                   }
                 ],

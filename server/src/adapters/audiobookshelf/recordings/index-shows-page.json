@@ -101,11 +101,7 @@
                 "author": "Cool Zone Media and iHeartPodcasts",
                 "description": "Megacorp is an investigative podcast series exposing some of the world's most unethical corporations.",
                 "releaseDate": "2025-10-08T04:00:00Z",
-                "genres": [
-                  "Society & Culture",
-                  "True Crime",
-                  "News"
-                ],
+                "genres": ["Society & Culture", "True Crime", "News"],
                 "feedUrl": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/2921b209-e6d0-4b59-b00a-ae39006db1c9/983c0b83-cc0b-436c-b4e1-ae39006db1d2/podcast.rss",
                 "imageUrl": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/2921b209-e6d0-4b59-b00a-ae39006db1c9/983c0b83-cc0b-436c-b4e1-ae39006db1d2/image.jpg?t=1644561564&size=Large",
                 "itunesPageUrl": "https://podcasts.apple.com/us/podcast/megacorp/id1596777564?uo=4",

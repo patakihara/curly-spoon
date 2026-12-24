@@ -200,9 +200,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "US"
-              ],
+              "iso-3166-1-codes": ["US"],
               "sort-name": "United States",
               "name": "United States"
             },
@@ -212,9 +210,7 @@
             "area": {
               "sort-name": "Afghanistan",
               "name": "Afghanistan",
-              "iso-3166-1-codes": [
-                "AF"
-              ],
+              "iso-3166-1-codes": ["AF"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -227,9 +223,7 @@
             "area": {
               "sort-name": "Albania",
               "name": "Albania",
-              "iso-3166-1-codes": [
-                "AL"
-              ],
+              "iso-3166-1-codes": ["AL"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -245,16 +239,12 @@
               "disambiguation": "",
               "name": "Algeria",
               "sort-name": "Algeria",
-              "iso-3166-1-codes": [
-                "DZ"
-              ]
+              "iso-3166-1-codes": ["DZ"]
             }
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "AD"
-              ],
+              "iso-3166-1-codes": ["AD"],
               "name": "Andorra",
               "sort-name": "Andorra",
               "disambiguation": "",
@@ -270,9 +260,7 @@
               "disambiguation": "",
               "id": "2afd5d6a-5fee-3836-8783-44d0ec9ac115",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "AO"
-              ],
+              "iso-3166-1-codes": ["AO"],
               "sort-name": "Angola",
               "name": "Angola"
             },
@@ -285,9 +273,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "AI"
-              ],
+              "iso-3166-1-codes": ["AI"],
               "name": "Anguilla",
               "sort-name": "Anguilla"
             }
@@ -295,9 +281,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "AG"
-              ],
+              "iso-3166-1-codes": ["AG"],
               "name": "Antigua and Barbuda",
               "sort-name": "Antigua and Barbuda",
               "type": null,
@@ -309,9 +293,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "AR"
-              ],
+              "iso-3166-1-codes": ["AR"],
               "sort-name": "Argentina",
               "name": "Argentina",
               "id": "0df04709-c7d8-3b55-a6ea-f3e5069a947b",
@@ -324,9 +306,7 @@
             "area": {
               "name": "Armenia",
               "sort-name": "Armenia",
-              "iso-3166-1-codes": [
-                "AM"
-              ],
+              "iso-3166-1-codes": ["AM"],
               "type-id": null,
               "id": "6474fa20-e0d6-3ef2-95ce-a6f73408cd5e",
               "type": null,
@@ -340,9 +320,7 @@
               "disambiguation": "",
               "id": "106e0bec-b638-3b37-b731-f53d507dc00e",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "AU"
-              ],
+              "iso-3166-1-codes": ["AU"],
               "name": "Australia",
               "sort-name": "Australia"
             },
@@ -352,9 +330,7 @@
             "area": {
               "sort-name": "Austria",
               "name": "Austria",
-              "iso-3166-1-codes": [
-                "AT"
-              ],
+              "iso-3166-1-codes": ["AT"],
               "type-id": null,
               "id": "caac77d1-a5c8-3e6e-8e27-90b44dcc1446",
               "disambiguation": "",
@@ -365,9 +341,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "AZ"
-              ],
+              "iso-3166-1-codes": ["AZ"],
               "name": "Azerbaijan",
               "sort-name": "Azerbaijan",
               "disambiguation": "",
@@ -378,9 +352,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "BS"
-              ],
+              "iso-3166-1-codes": ["BS"],
               "sort-name": "Bahamas",
               "name": "Bahamas",
               "disambiguation": "",
@@ -396,9 +368,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "BH"
-              ],
+              "iso-3166-1-codes": ["BH"],
               "sort-name": "Bahrain",
               "name": "Bahrain"
             },
@@ -411,9 +381,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "BD"
-              ],
+              "iso-3166-1-codes": ["BD"],
               "sort-name": "Bangladesh",
               "name": "Bangladesh"
             }
@@ -421,9 +389,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "BB"
-              ],
+              "iso-3166-1-codes": ["BB"],
               "name": "Barbados",
               "sort-name": "Barbados",
               "id": "e5d8d205-81d3-3cd3-8956-d5aaa0c0173f",
@@ -435,9 +401,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "BY"
-              ],
+              "iso-3166-1-codes": ["BY"],
               "sort-name": "Belarus",
               "name": "Belarus",
               "id": "660e3c48-b301-3c8c-9708-0f71d5d094d6",
@@ -452,9 +416,7 @@
               "disambiguation": "",
               "id": "5b8a5ee5-0bb3-34cf-9a75-c27c44e341fc",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "BE"
-              ],
+              "iso-3166-1-codes": ["BE"],
               "sort-name": "Belgium",
               "name": "Belgium"
             },
@@ -464,9 +426,7 @@
             "area": {
               "name": "Belize",
               "sort-name": "Belize",
-              "iso-3166-1-codes": [
-                "BZ"
-              ],
+              "iso-3166-1-codes": ["BZ"],
               "type-id": null,
               "type": null,
               "disambiguation": "",
@@ -483,9 +443,7 @@
               "id": "1f72ee74-2d3f-3a40-846b-e3d780b73dd2",
               "sort-name": "Benin",
               "name": "Benin",
-              "iso-3166-1-codes": [
-                "BJ"
-              ]
+              "iso-3166-1-codes": ["BJ"]
             }
           },
           {
@@ -495,9 +453,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "BM"
-              ],
+              "iso-3166-1-codes": ["BM"],
               "name": "Bermuda",
               "sort-name": "Bermuda"
             }
@@ -509,18 +465,14 @@
               "disambiguation": "",
               "id": "2cbd5484-647d-3752-8acd-933ced4f9a24",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "BT"
-              ],
+              "iso-3166-1-codes": ["BT"],
               "name": "Bhutan",
               "sort-name": "Bhutan"
             }
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "BO"
-              ],
+              "iso-3166-1-codes": ["BO"],
               "sort-name": "Bolivia",
               "name": "Bolivia",
               "id": "a5aed4a3-8ce1-3ab3-bfee-b008cff6b857",
@@ -532,9 +484,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "BA"
-              ],
+              "iso-3166-1-codes": ["BA"],
               "sort-name": "Bosnia and Herzegovina",
               "name": "Bosnia and Herzegovina",
               "type": null,
@@ -550,9 +500,7 @@
               "type": null,
               "id": "e5e11b08-d26d-341c-af28-69d3c26607f7",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "BW"
-              ],
+              "iso-3166-1-codes": ["BW"],
               "sort-name": "Botswana",
               "name": "Botswana"
             },
@@ -561,9 +509,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "BR"
-              ],
+              "iso-3166-1-codes": ["BR"],
               "sort-name": "Brazil",
               "name": "Brazil",
               "disambiguation": "",
@@ -577,9 +523,7 @@
             "area": {
               "sort-name": "British Virgin Islands",
               "name": "British Virgin Islands",
-              "iso-3166-1-codes": [
-                "VG"
-              ],
+              "iso-3166-1-codes": ["VG"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -595,9 +539,7 @@
               "type": null,
               "name": "Brunei",
               "sort-name": "Brunei",
-              "iso-3166-1-codes": [
-                "BN"
-              ]
+              "iso-3166-1-codes": ["BN"]
             }
           },
           {
@@ -606,9 +548,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "BG"
-              ],
+              "iso-3166-1-codes": ["BG"],
               "sort-name": "Bulgaria",
               "name": "Bulgaria"
             },
@@ -619,9 +559,7 @@
             "area": {
               "name": "Burkina Faso",
               "sort-name": "Burkina Faso",
-              "iso-3166-1-codes": [
-                "BF"
-              ],
+              "iso-3166-1-codes": ["BF"],
               "type-id": null,
               "id": "5f886d01-5c12-3abb-b8be-d758b282ab05",
               "disambiguation": "",
@@ -631,9 +569,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "BI"
-              ],
+              "iso-3166-1-codes": ["BI"],
               "sort-name": "Burundi",
               "name": "Burundi",
               "id": "bd96f09c-c2a8-3996-b52f-291521b688c0",
@@ -644,9 +580,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "KH"
-              ],
+              "iso-3166-1-codes": ["KH"],
               "name": "Cambodia",
               "sort-name": "Cambodia",
               "id": "ee26e886-87f5-33a2-8e8e-f9591490426d",
@@ -663,9 +597,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "CM"
-              ],
+              "iso-3166-1-codes": ["CM"],
               "sort-name": "Cameroon",
               "name": "Cameroon"
             }
@@ -675,9 +607,7 @@
             "area": {
               "name": "Canada",
               "sort-name": "Canada",
-              "iso-3166-1-codes": [
-                "CA"
-              ],
+              "iso-3166-1-codes": ["CA"],
               "type-id": null,
               "id": "71bbafaa-e825-3e15-8ca9-017dcad1748b",
               "type": null,
@@ -687,9 +617,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "CV"
-              ],
+              "iso-3166-1-codes": ["CV"],
               "name": "Cape Verde",
               "sort-name": "Cape Verde",
               "id": "41d328a3-01da-35c2-b26e-69c56d7121d1",
@@ -704,9 +632,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "KY"
-              ],
+              "iso-3166-1-codes": ["KY"],
               "name": "Cayman Islands",
               "sort-name": "Cayman Islands"
             },
@@ -720,9 +646,7 @@
               "id": "863f49fc-16d0-3fa8-beae-242fc8ab114b",
               "sort-name": "Central African Republic",
               "name": "Central African Republic",
-              "iso-3166-1-codes": [
-                "CF"
-              ]
+              "iso-3166-1-codes": ["CF"]
             },
             "date": "2018-05-10"
           },
@@ -733,9 +657,7 @@
               "disambiguation": "",
               "id": "6ce82d72-8123-3365-ab34-7b20581a34cf",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "TD"
-              ],
+              "iso-3166-1-codes": ["TD"],
               "name": "Chad",
               "sort-name": "Chad"
             }
@@ -745,9 +667,7 @@
             "area": {
               "sort-name": "Chile",
               "name": "Chile",
-              "iso-3166-1-codes": [
-                "CL"
-              ],
+              "iso-3166-1-codes": ["CL"],
               "type-id": null,
               "id": "82d5f4d6-aed4-3ff5-81d1-5363ac6e97a7",
               "type": null,
@@ -759,9 +679,7 @@
             "area": {
               "name": "China",
               "sort-name": "China",
-              "iso-3166-1-codes": [
-                "CN"
-              ],
+              "iso-3166-1-codes": ["CN"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -772,9 +690,7 @@
             "area": {
               "sort-name": "Colombia",
               "name": "Colombia",
-              "iso-3166-1-codes": [
-                "CO"
-              ],
+              "iso-3166-1-codes": ["CO"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -789,9 +705,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "KM"
-              ],
+              "iso-3166-1-codes": ["KM"],
               "name": "Comoros",
               "sort-name": "Comoros"
             }
@@ -802,9 +716,7 @@
               "disambiguation": "",
               "id": "185bc3c4-4c5a-3f69-9384-7c280dfdf072",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "CG"
-              ],
+              "iso-3166-1-codes": ["CG"],
               "name": "Congo",
               "sort-name": "Congo"
             },
@@ -814,9 +726,7 @@
             "area": {
               "name": "Costa Rica",
               "sort-name": "Costa Rica",
-              "iso-3166-1-codes": [
-                "CR"
-              ],
+              "iso-3166-1-codes": ["CR"],
               "type-id": null,
               "id": "ba544658-8266-36cb-ac0e-3bdfbf52cb00",
               "disambiguation": "",
@@ -831,9 +741,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "CI"
-              ],
+              "iso-3166-1-codes": ["CI"],
               "sort-name": "Côte d'Ivoire",
               "name": "Côte d'Ivoire"
             }
@@ -844,9 +752,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "HR"
-              ],
+              "iso-3166-1-codes": ["HR"],
               "name": "Croatia",
               "sort-name": "Croatia"
             },
@@ -855,25 +761,19 @@
           {
             "area": {
               "type-id": null,
-              "iso-3166-2-codes": [
-                "NL-CW"
-              ],
+              "iso-3166-2-codes": ["NL-CW"],
               "id": "53ccc8be-1551-3e28-965b-7f95465f2093",
               "disambiguation": "",
               "type": null,
               "sort-name": "Curaçao",
               "name": "Curaçao",
-              "iso-3166-1-codes": [
-                "CW"
-              ]
+              "iso-3166-1-codes": ["CW"]
             },
             "date": "2018-05-10"
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "CY"
-              ],
+              "iso-3166-1-codes": ["CY"],
               "name": "Cyprus",
               "sort-name": "Cyprus",
               "type": null,
@@ -892,18 +792,14 @@
               "id": "51d34c28-61bf-3d21-849f-7492672a9d44",
               "sort-name": "Czechia",
               "name": "Czechia",
-              "iso-3166-1-codes": [
-                "CZ"
-              ]
+              "iso-3166-1-codes": ["CZ"]
             }
           },
           {
             "area": {
               "name": "Democratic Republic of the Congo",
               "sort-name": "Democratic Republic of the Congo",
-              "iso-3166-1-codes": [
-                "CD"
-              ],
+              "iso-3166-1-codes": ["CD"],
               "type-id": null,
               "type": null,
               "disambiguation": "",
@@ -919,9 +815,7 @@
               "id": "4757b525-2a60-324a-b060-578765d2c993",
               "sort-name": "Denmark",
               "name": "Denmark",
-              "iso-3166-1-codes": [
-                "DK"
-              ]
+              "iso-3166-1-codes": ["DK"]
             },
             "date": "2018-05-10"
           },
@@ -932,9 +826,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "DJ"
-              ],
+              "iso-3166-1-codes": ["DJ"],
               "name": "Djibouti",
               "sort-name": "Djibouti"
             }
@@ -942,9 +834,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "DM"
-              ],
+              "iso-3166-1-codes": ["DM"],
               "name": "Dominica",
               "sort-name": "Dominica",
               "type": null,
@@ -960,9 +850,7 @@
               "disambiguation": "",
               "id": "696cb3e0-5084-30ab-9916-65ece70adbf6",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "DO"
-              ],
+              "iso-3166-1-codes": ["DO"],
               "name": "Dominican Republic",
               "sort-name": "Dominican Republic"
             }
@@ -974,9 +862,7 @@
               "type": null,
               "id": "967abc0e-f680-3cde-95d0-0b79b977d410",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "EC"
-              ],
+              "iso-3166-1-codes": ["EC"],
               "name": "Ecuador",
               "sort-name": "Ecuador"
             }
@@ -986,9 +872,7 @@
             "area": {
               "sort-name": "Egypt",
               "name": "Egypt",
-              "iso-3166-1-codes": [
-                "EG"
-              ],
+              "iso-3166-1-codes": ["EG"],
               "type-id": null,
               "id": "8e0551f2-95c2-3cc0-a0a9-f2d344f10667",
               "type": null,
@@ -1001,9 +885,7 @@
               "disambiguation": "",
               "id": "f2fa4bfb-97aa-3db4-8d49-cc64969ce1a7",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "SV"
-              ],
+              "iso-3166-1-codes": ["SV"],
               "sort-name": "El Salvador",
               "name": "El Salvador"
             },
@@ -1015,9 +897,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "GQ"
-              ],
+              "iso-3166-1-codes": ["GQ"],
               "name": "Equatorial Guinea",
               "sort-name": "Equatorial Guinea"
             },
@@ -1030,9 +910,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "ER"
-              ],
+              "iso-3166-1-codes": ["ER"],
               "sort-name": "Eritrea",
               "name": "Eritrea"
             }
@@ -1042,9 +920,7 @@
             "area": {
               "name": "Estonia",
               "sort-name": "Estonia",
-              "iso-3166-1-codes": [
-                "EE"
-              ],
+              "iso-3166-1-codes": ["EE"],
               "type-id": null,
               "id": "e1c1215f-dcc0-35b4-b840-d2ca2151593b",
               "type": null,
@@ -1053,9 +929,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "SZ"
-              ],
+              "iso-3166-1-codes": ["SZ"],
               "name": "Eswatini",
               "sort-name": "Eswatini",
               "disambiguation": "",
@@ -1073,9 +947,7 @@
               "id": "96699ab4-4bbf-332e-b037-b0119821f792",
               "name": "Ethiopia",
               "sort-name": "Ethiopia",
-              "iso-3166-1-codes": [
-                "ET"
-              ]
+              "iso-3166-1-codes": ["ET"]
             },
             "date": "2018-05-10"
           },
@@ -1084,9 +956,7 @@
             "area": {
               "name": "Federated States of Micronesia",
               "sort-name": "Federated States of Micronesia",
-              "iso-3166-1-codes": [
-                "FM"
-              ],
+              "iso-3166-1-codes": ["FM"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -1102,18 +972,14 @@
               "type": null,
               "sort-name": "Fiji",
               "name": "Fiji",
-              "iso-3166-1-codes": [
-                "FJ"
-              ]
+              "iso-3166-1-codes": ["FJ"]
             }
           },
           {
             "area": {
               "sort-name": "Finland",
               "name": "Finland",
-              "iso-3166-1-codes": [
-                "FI"
-              ],
+              "iso-3166-1-codes": ["FI"],
               "type-id": null,
               "id": "6a264f94-6ff1-30b1-9a81-41f7bfabd616",
               "disambiguation": "",
@@ -1129,18 +995,14 @@
               "type": null,
               "name": "Gabon",
               "sort-name": "Gabon",
-              "iso-3166-1-codes": [
-                "GA"
-              ]
+              "iso-3166-1-codes": ["GA"]
             },
             "date": "2018-05-10"
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "GM"
-              ],
+              "iso-3166-1-codes": ["GM"],
               "name": "Gambia",
               "sort-name": "Gambia",
               "id": "52641fae-20e3-3698-9fa9-1849f2c79ab8",
@@ -1158,18 +1020,14 @@
               "type": null,
               "name": "Georgia",
               "sort-name": "Georgia",
-              "iso-3166-1-codes": [
-                "GE"
-              ]
+              "iso-3166-1-codes": ["GE"]
             }
           },
           {
             "area": {
               "name": "Germany",
               "sort-name": "Germany",
-              "iso-3166-1-codes": [
-                "DE"
-              ],
+              "iso-3166-1-codes": ["DE"],
               "type-id": null,
               "id": "85752fda-13c4-31a3-bee5-0e5cb1f51dad",
               "disambiguation": "",
@@ -1179,9 +1037,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "GH"
-              ],
+              "iso-3166-1-codes": ["GH"],
               "name": "Ghana",
               "sort-name": "Ghana",
               "disambiguation": "",
@@ -1197,9 +1053,7 @@
               "disambiguation": "",
               "id": "803db0ca-b6ed-3bbc-aeb8-f89efd0a2168",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "GR"
-              ],
+              "iso-3166-1-codes": ["GR"],
               "sort-name": "Greece",
               "name": "Greece"
             },
@@ -1207,9 +1061,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "GD"
-              ],
+              "iso-3166-1-codes": ["GD"],
               "name": "Grenada",
               "sort-name": "Grenada",
               "disambiguation": "",
@@ -1224,9 +1076,7 @@
             "area": {
               "sort-name": "Guatemala",
               "name": "Guatemala",
-              "iso-3166-1-codes": [
-                "GT"
-              ],
+              "iso-3166-1-codes": ["GT"],
               "type-id": null,
               "id": "01448ddc-6ee3-3fa4-b136-507d984e31ee",
               "type": null,
@@ -1241,17 +1091,13 @@
               "id": "a58af0f8-b238-3da2-a57b-4aa0ff4ab574",
               "name": "Guinea",
               "sort-name": "Guinea",
-              "iso-3166-1-codes": [
-                "GN"
-              ]
+              "iso-3166-1-codes": ["GN"]
             },
             "date": "2018-05-10"
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "GW"
-              ],
+              "iso-3166-1-codes": ["GW"],
               "name": "Guinea-Bissau",
               "sort-name": "Guinea-Bissau",
               "type": null,
@@ -1268,9 +1114,7 @@
               "disambiguation": "",
               "id": "c4a33ce9-580e-3d57-9c32-f75daf2f75ef",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "GY"
-              ],
+              "iso-3166-1-codes": ["GY"],
               "sort-name": "Guyana",
               "name": "Guyana"
             }
@@ -1282,9 +1126,7 @@
               "type": null,
               "id": "cf25d306-7da5-3878-a2b1-a0370f847308",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "HT"
-              ],
+              "iso-3166-1-codes": ["HT"],
               "name": "Haiti",
               "sort-name": "Haiti"
             }
@@ -1296,26 +1138,20 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "HN"
-              ],
+              "iso-3166-1-codes": ["HN"],
               "sort-name": "Honduras",
               "name": "Honduras"
             }
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "HK"
-              ],
+              "iso-3166-1-codes": ["HK"],
               "name": "Hong Kong",
               "sort-name": "Hong Kong",
               "disambiguation": "",
               "type": null,
               "id": "0373cdff-eac8-3fbc-92dc-36a607da06d1",
-              "iso-3166-2-codes": [
-                "CN-91"
-              ],
+              "iso-3166-2-codes": ["CN-91"],
               "type-id": null
             },
             "date": "2018-05-10"
@@ -1324,9 +1160,7 @@
             "area": {
               "sort-name": "Hungary",
               "name": "Hungary",
-              "iso-3166-1-codes": [
-                "HU"
-              ],
+              "iso-3166-1-codes": ["HU"],
               "type-id": null,
               "id": "312bc5bb-7e43-3e63-81c6-b4d712b37b2c",
               "disambiguation": "",
@@ -1341,9 +1175,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "IS"
-              ],
+              "iso-3166-1-codes": ["IS"],
               "name": "Iceland",
               "sort-name": "Iceland"
             }
@@ -1353,9 +1185,7 @@
             "area": {
               "name": "India",
               "sort-name": "India",
-              "iso-3166-1-codes": [
-                "IN"
-              ],
+              "iso-3166-1-codes": ["IN"],
               "type-id": null,
               "id": "d31a9a15-537f-3669-ad53-25753ddd2772",
               "type": null,
@@ -1368,9 +1198,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "ID"
-              ],
+              "iso-3166-1-codes": ["ID"],
               "name": "Indonesia",
               "sort-name": "Indonesia"
             },
@@ -1380,9 +1208,7 @@
             "area": {
               "name": "Iraq",
               "sort-name": "Iraq",
-              "iso-3166-1-codes": [
-                "IQ"
-              ],
+              "iso-3166-1-codes": ["IQ"],
               "type-id": null,
               "type": null,
               "disambiguation": "",
@@ -1399,9 +1225,7 @@
               "type": null,
               "sort-name": "Ireland",
               "name": "Ireland",
-              "iso-3166-1-codes": [
-                "IE"
-              ]
+              "iso-3166-1-codes": ["IE"]
             }
           },
           {
@@ -1412,18 +1236,14 @@
               "disambiguation": "",
               "sort-name": "Israel",
               "name": "Israel",
-              "iso-3166-1-codes": [
-                "IL"
-              ]
+              "iso-3166-1-codes": ["IL"]
             },
             "date": "2018-05-10"
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "IT"
-              ],
+              "iso-3166-1-codes": ["IT"],
               "sort-name": "Italy",
               "name": "Italy",
               "type": null,
@@ -1434,9 +1254,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "JM"
-              ],
+              "iso-3166-1-codes": ["JM"],
               "sort-name": "Jamaica",
               "name": "Jamaica",
               "disambiguation": "",
@@ -1450,9 +1268,7 @@
             "area": {
               "sort-name": "Japan",
               "name": "Japan",
-              "iso-3166-1-codes": [
-                "JP"
-              ],
+              "iso-3166-1-codes": ["JP"],
               "type-id": null,
               "id": "2db42837-c832-3c27-b4a3-08198f75693c",
               "disambiguation": "",
@@ -1467,9 +1283,7 @@
               "type": null,
               "id": "2e40127e-0b8a-3a01-bfbc-58c7fcdba532",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "JO"
-              ],
+              "iso-3166-1-codes": ["JO"],
               "sort-name": "Jordan",
               "name": "Jordan"
             }
@@ -1480,9 +1294,7 @@
               "type": null,
               "id": "92d52542-3363-351c-a8b6-d991e0bccb8f",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "KZ"
-              ],
+              "iso-3166-1-codes": ["KZ"],
               "sort-name": "Kazakhstan",
               "name": "Kazakhstan"
             },
@@ -1495,18 +1307,14 @@
               "disambiguation": "",
               "id": "023da4a0-acee-3fb1-b91e-5de74ccf787b",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "KE"
-              ],
+              "iso-3166-1-codes": ["KE"],
               "name": "Kenya",
               "sort-name": "Kenya"
             }
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "KI"
-              ],
+              "iso-3166-1-codes": ["KI"],
               "name": "Kiribati",
               "sort-name": "Kiribati",
               "disambiguation": "",
@@ -1521,12 +1329,8 @@
             "area": {
               "sort-name": "Kosovo",
               "name": "Kosovo",
-              "iso-3166-1-codes": [
-                "XK"
-              ],
-              "iso-3166-2-codes": [
-                "RS-KM"
-              ],
+              "iso-3166-1-codes": ["XK"],
+              "iso-3166-2-codes": ["RS-KM"],
               "type-id": null,
               "id": "7b6ae6b7-6f4f-43df-aab8-0c72531ea8ae",
               "type": null,
@@ -1538,9 +1342,7 @@
             "area": {
               "sort-name": "Kuwait",
               "name": "Kuwait",
-              "iso-3166-1-codes": [
-                "KW"
-              ],
+              "iso-3166-1-codes": ["KW"],
               "type-id": null,
               "id": "f03f2625-dc7d-38b2-a058-4e9ca0e10424",
               "disambiguation": "",
@@ -1556,17 +1358,13 @@
               "id": "188b4a6b-a4d8-3864-ba46-8446c7b658b4",
               "sort-name": "Kyrgyzstan",
               "name": "Kyrgyzstan",
-              "iso-3166-1-codes": [
-                "KG"
-              ]
+              "iso-3166-1-codes": ["KG"]
             }
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "LA"
-              ],
+              "iso-3166-1-codes": ["LA"],
               "sort-name": "Laos",
               "name": "Laos",
               "type": null,
@@ -1580,9 +1378,7 @@
             "area": {
               "sort-name": "Latvia",
               "name": "Latvia",
-              "iso-3166-1-codes": [
-                "LV"
-              ],
+              "iso-3166-1-codes": ["LV"],
               "type-id": null,
               "id": "66eb3e73-d69e-3581-9a23-a73b4c64c8dd",
               "disambiguation": "",
@@ -1591,9 +1387,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "LB"
-              ],
+              "iso-3166-1-codes": ["LB"],
               "sort-name": "Lebanon",
               "name": "Lebanon",
               "id": "8138206e-5786-3f86-a53b-19a7303e7419",
@@ -1611,9 +1405,7 @@
               "type": null,
               "name": "Lesotho",
               "sort-name": "Lesotho",
-              "iso-3166-1-codes": [
-                "LS"
-              ]
+              "iso-3166-1-codes": ["LS"]
             },
             "date": "2018-05-10"
           },
@@ -1626,17 +1418,13 @@
               "id": "d66e68e6-6410-3d34-a8aa-9242045ed593",
               "sort-name": "Liberia",
               "name": "Liberia",
-              "iso-3166-1-codes": [
-                "LR"
-              ]
+              "iso-3166-1-codes": ["LR"]
             }
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "LY"
-              ],
+              "iso-3166-1-codes": ["LY"],
               "name": "Libya",
               "sort-name": "Libya",
               "disambiguation": "",
@@ -1649,9 +1437,7 @@
             "area": {
               "sort-name": "Liechtenstein",
               "name": "Liechtenstein",
-              "iso-3166-1-codes": [
-                "LI"
-              ],
+              "iso-3166-1-codes": ["LI"],
               "type-id": null,
               "id": "d2007481-eefe-37c0-be71-2256dfe148cb",
               "disambiguation": "",
@@ -1665,9 +1451,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "LT"
-              ],
+              "iso-3166-1-codes": ["LT"],
               "name": "Lithuania",
               "sort-name": "Lithuania"
             },
@@ -1675,9 +1459,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "LU"
-              ],
+              "iso-3166-1-codes": ["LU"],
               "sort-name": "Luxembourg",
               "name": "Luxembourg",
               "id": "563d21b7-4a8e-35e2-83a7-7804baefbfa7",
@@ -1690,17 +1472,13 @@
           {
             "area": {
               "type-id": null,
-              "iso-3166-2-codes": [
-                "CN-92"
-              ],
+              "iso-3166-2-codes": ["CN-92"],
               "type": null,
               "disambiguation": "",
               "id": "ed4e8ad9-2b33-3133-b105-28bb719d6ce8",
               "sort-name": "Macao",
               "name": "Macao",
-              "iso-3166-1-codes": [
-                "MO"
-              ]
+              "iso-3166-1-codes": ["MO"]
             },
             "date": "2018-05-10"
           },
@@ -1713,9 +1491,7 @@
               "id": "f3a30678-3d23-3f42-8056-d32ebe58c66d",
               "sort-name": "Madagascar",
               "name": "Madagascar",
-              "iso-3166-1-codes": [
-                "MG"
-              ]
+              "iso-3166-1-codes": ["MG"]
             }
           },
           {
@@ -1725,9 +1501,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "MW"
-              ],
+              "iso-3166-1-codes": ["MW"],
               "sort-name": "Malawi",
               "name": "Malawi"
             }
@@ -1741,9 +1515,7 @@
               "type": null,
               "sort-name": "Malaysia",
               "name": "Malaysia",
-              "iso-3166-1-codes": [
-                "MY"
-              ]
+              "iso-3166-1-codes": ["MY"]
             }
           },
           {
@@ -1751,9 +1523,7 @@
             "area": {
               "name": "Maldives",
               "sort-name": "Maldives",
-              "iso-3166-1-codes": [
-                "MV"
-              ],
+              "iso-3166-1-codes": ["MV"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -1762,9 +1532,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "ML"
-              ],
+              "iso-3166-1-codes": ["ML"],
               "name": "Mali",
               "sort-name": "Mali",
               "id": "c35e6d5e-9011-32e5-a23f-9e7639b7350c",
@@ -1781,9 +1549,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "MT"
-              ],
+              "iso-3166-1-codes": ["MT"],
               "name": "Malta",
               "sort-name": "Malta"
             }
@@ -1796,9 +1562,7 @@
               "type": null,
               "name": "Marshall Islands",
               "sort-name": "Marshall Islands",
-              "iso-3166-1-codes": [
-                "MH"
-              ]
+              "iso-3166-1-codes": ["MH"]
             },
             "date": "2018-05-10"
           },
@@ -1809,9 +1573,7 @@
               "type": null,
               "id": "657e69c5-cda0-3592-9d39-85b55610bc40",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "MR"
-              ],
+              "iso-3166-1-codes": ["MR"],
               "name": "Mauritania",
               "sort-name": "Mauritania"
             }
@@ -1819,9 +1581,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "MU"
-              ],
+              "iso-3166-1-codes": ["MU"],
               "name": "Mauritius",
               "sort-name": "Mauritius",
               "id": "bb019165-42ef-3470-bcb8-36d1b45e4bc1",
@@ -1839,9 +1599,7 @@
               "disambiguation": "",
               "sort-name": "Mexico",
               "name": "Mexico",
-              "iso-3166-1-codes": [
-                "MX"
-              ]
+              "iso-3166-1-codes": ["MX"]
             }
           },
           {
@@ -1853,9 +1611,7 @@
               "id": "560ddb6d-4304-3938-8407-c96605226fad",
               "sort-name": "Moldova",
               "name": "Moldova",
-              "iso-3166-1-codes": [
-                "MD"
-              ]
+              "iso-3166-1-codes": ["MD"]
             }
           },
           {
@@ -1864,9 +1620,7 @@
               "disambiguation": "",
               "id": "6f26d528-4467-3ecb-b105-10daf3466b40",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "MC"
-              ],
+              "iso-3166-1-codes": ["MC"],
               "name": "Monaco",
               "sort-name": "Monaco"
             },
@@ -1879,18 +1633,14 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "MN"
-              ],
+              "iso-3166-1-codes": ["MN"],
               "name": "Mongolia",
               "sort-name": "Mongolia"
             }
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "ME"
-              ],
+              "iso-3166-1-codes": ["ME"],
               "sort-name": "Montenegro",
               "name": "Montenegro",
               "id": "6f8faf25-44cb-313b-9162-77145cdc192d",
@@ -1906,9 +1656,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "MS"
-              ],
+              "iso-3166-1-codes": ["MS"],
               "sort-name": "Montserrat",
               "name": "Montserrat"
             },
@@ -1921,9 +1669,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "MA"
-              ],
+              "iso-3166-1-codes": ["MA"],
               "name": "Morocco",
               "sort-name": "Morocco"
             }
@@ -1933,9 +1679,7 @@
             "area": {
               "sort-name": "Mozambique",
               "name": "Mozambique",
-              "iso-3166-1-codes": [
-                "MZ"
-              ],
+              "iso-3166-1-codes": ["MZ"],
               "type-id": null,
               "id": "325ce9a0-d58f-3564-b24e-647b33098767",
               "disambiguation": "",
@@ -1949,9 +1693,7 @@
               "type": null,
               "id": "cd4fadac-d701-3401-8516-420de2cb4e5c",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "NA"
-              ],
+              "iso-3166-1-codes": ["NA"],
               "name": "Namibia",
               "sort-name": "Namibia"
             }
@@ -1963,9 +1705,7 @@
               "disambiguation": "",
               "id": "7784f515-5886-3831-9b33-a7f665795d7f",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "NR"
-              ],
+              "iso-3166-1-codes": ["NR"],
               "sort-name": "Nauru",
               "name": "Nauru"
             }
@@ -1975,9 +1715,7 @@
             "area": {
               "name": "Nepal",
               "sort-name": "Nepal",
-              "iso-3166-1-codes": [
-                "NP"
-              ],
+              "iso-3166-1-codes": ["NP"],
               "type-id": null,
               "type": null,
               "disambiguation": "",
@@ -1986,9 +1724,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "NL"
-              ],
+              "iso-3166-1-codes": ["NL"],
               "name": "Netherlands",
               "sort-name": "Netherlands",
               "id": "ef1b7cc0-cd26-36f4-8ea0-04d9623786c7",
@@ -2006,9 +1742,7 @@
               "type": null,
               "sort-name": "New Zealand",
               "name": "New Zealand",
-              "iso-3166-1-codes": [
-                "NZ"
-              ]
+              "iso-3166-1-codes": ["NZ"]
             },
             "date": "2018-05-10"
           },
@@ -2020,18 +1754,14 @@
               "disambiguation": "",
               "sort-name": "Nicaragua",
               "name": "Nicaragua",
-              "iso-3166-1-codes": [
-                "NI"
-              ]
+              "iso-3166-1-codes": ["NI"]
             },
             "date": "2018-05-10"
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "NE"
-              ],
+              "iso-3166-1-codes": ["NE"],
               "sort-name": "Niger",
               "name": "Niger",
               "id": "f27e792b-ddd2-3a70-bdd4-41fb11534b57",
@@ -2047,9 +1777,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "NG"
-              ],
+              "iso-3166-1-codes": ["NG"],
               "sort-name": "Nigeria",
               "name": "Nigeria"
             }
@@ -2063,9 +1791,7 @@
               "id": "fa75cdb9-cbc4-35de-8bf4-a21e7b811484",
               "sort-name": "North Macedonia",
               "name": "North Macedonia",
-              "iso-3166-1-codes": [
-                "MK"
-              ]
+              "iso-3166-1-codes": ["MK"]
             }
           },
           {
@@ -2077,9 +1803,7 @@
               "id": "6743d351-6f37-3049-9724-5041161fff4d",
               "name": "Norway",
               "sort-name": "Norway",
-              "iso-3166-1-codes": [
-                "NO"
-              ]
+              "iso-3166-1-codes": ["NO"]
             }
           },
           {
@@ -2091,17 +1815,13 @@
               "id": "7ccdff29-2e00-3e50-9520-b9ea1e918bc2",
               "name": "Oman",
               "sort-name": "Oman",
-              "iso-3166-1-codes": [
-                "OM"
-              ]
+              "iso-3166-1-codes": ["OM"]
             }
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "PK"
-              ],
+              "iso-3166-1-codes": ["PK"],
               "name": "Pakistan",
               "sort-name": "Pakistan",
               "id": "7c87112d-504d-31f1-8147-11ff45fc3bfd",
@@ -2117,9 +1837,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "PW"
-              ],
+              "iso-3166-1-codes": ["PW"],
               "name": "Palau",
               "sort-name": "Palau"
             }
@@ -2133,17 +1851,13 @@
               "disambiguation": "",
               "name": "Palestine",
               "sort-name": "Palestine",
-              "iso-3166-1-codes": [
-                "PS"
-              ]
+              "iso-3166-1-codes": ["PS"]
             }
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "PA"
-              ],
+              "iso-3166-1-codes": ["PA"],
               "name": "Panama",
               "sort-name": "Panama",
               "type": null,
@@ -2159,9 +1873,7 @@
               "type": null,
               "id": "2366f623-b236-3073-bbfe-c26d6d6f195f",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "PG"
-              ],
+              "iso-3166-1-codes": ["PG"],
               "name": "Papua New Guinea",
               "sort-name": "Papua New Guinea"
             }
@@ -2172,9 +1884,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "PY"
-              ],
+              "iso-3166-1-codes": ["PY"],
               "name": "Paraguay",
               "sort-name": "Paraguay"
             },
@@ -2186,9 +1896,7 @@
               "type": null,
               "id": "719f6082-95c7-3dd5-9503-e143010a6cc1",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "PE"
-              ],
+              "iso-3166-1-codes": ["PE"],
               "name": "Peru",
               "sort-name": "Peru"
             },
@@ -2198,9 +1906,7 @@
             "area": {
               "name": "Philippines",
               "sort-name": "Philippines",
-              "iso-3166-1-codes": [
-                "PH"
-              ],
+              "iso-3166-1-codes": ["PH"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -2210,9 +1916,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "PN"
-              ],
+              "iso-3166-1-codes": ["PN"],
               "name": "Pitcairn",
               "sort-name": "Pitcairn",
               "id": "27b5df20-d817-3126-b3a0-1be6a75f7496",
@@ -2226,9 +1930,7 @@
             "area": {
               "sort-name": "Poland",
               "name": "Poland",
-              "iso-3166-1-codes": [
-                "PL"
-              ],
+              "iso-3166-1-codes": ["PL"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -2238,9 +1940,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "PT"
-              ],
+              "iso-3166-1-codes": ["PT"],
               "sort-name": "Portugal",
               "name": "Portugal",
               "type": null,
@@ -2257,9 +1957,7 @@
               "disambiguation": "",
               "id": "348dcc25-7bb6-3f75-8739-97eabc84a330",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "QA"
-              ],
+              "iso-3166-1-codes": ["QA"],
               "name": "Qatar",
               "sort-name": "Qatar"
             }
@@ -2269,9 +1967,7 @@
             "area": {
               "name": "Romania",
               "sort-name": "Romania",
-              "iso-3166-1-codes": [
-                "RO"
-              ],
+              "iso-3166-1-codes": ["RO"],
               "type-id": null,
               "id": "61ed84b8-5a10-30a7-8376-ccd51801d6d1",
               "type": null,
@@ -2280,9 +1976,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "RU"
-              ],
+              "iso-3166-1-codes": ["RU"],
               "name": "Russia",
               "sort-name": "Russia",
               "disambiguation": "",
@@ -2294,9 +1988,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "RW"
-              ],
+              "iso-3166-1-codes": ["RW"],
               "sort-name": "Rwanda",
               "name": "Rwanda",
               "id": "5921efcf-344c-3e55-829d-34fca714fcde",
@@ -2315,9 +2007,7 @@
               "id": "b1439904-121a-38fb-8708-0573cb42e2ef",
               "sort-name": "Saint Kitts and Nevis",
               "name": "Saint Kitts and Nevis",
-              "iso-3166-1-codes": [
-                "KN"
-              ]
+              "iso-3166-1-codes": ["KN"]
             }
           },
           {
@@ -2329,9 +2019,7 @@
               "id": "178709ab-9e22-39ae-a93c-55e66a8183c2",
               "name": "Saint Lucia",
               "sort-name": "Saint Lucia",
-              "iso-3166-1-codes": [
-                "LC"
-              ]
+              "iso-3166-1-codes": ["LC"]
             }
           },
           {
@@ -2339,9 +2027,7 @@
             "area": {
               "name": "Saint Vincent and The Grenadines",
               "sort-name": "Saint Vincent and The Grenadines",
-              "iso-3166-1-codes": [
-                "VC"
-              ],
+              "iso-3166-1-codes": ["VC"],
               "type-id": null,
               "id": "7f9f87ec-3c1e-300d-9bb8-fa93f0754e6b",
               "type": null,
@@ -2354,9 +2040,7 @@
               "type": null,
               "id": "2cc3ea35-b05a-3ec0-a5a2-88e8a482854a",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "WS"
-              ],
+              "iso-3166-1-codes": ["WS"],
               "sort-name": "Samoa",
               "name": "Samoa"
             },
@@ -2370,18 +2054,14 @@
               "id": "d4dd44b6-fa46-30f5-b331-ce9e88d06242",
               "sort-name": "San Marino",
               "name": "San Marino",
-              "iso-3166-1-codes": [
-                "SM"
-              ]
+              "iso-3166-1-codes": ["SM"]
             },
             "date": "2018-05-10"
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "ST"
-              ],
+              "iso-3166-1-codes": ["ST"],
               "sort-name": "Sao Tome and Principe",
               "name": "Sao Tome and Principe",
               "type": null,
@@ -2398,9 +2078,7 @@
               "id": "9705be0d-51fb-3990-8726-ec9f56c66ba0",
               "sort-name": "Saudi Arabia",
               "name": "Saudi Arabia",
-              "iso-3166-1-codes": [
-                "SA"
-              ]
+              "iso-3166-1-codes": ["SA"]
             },
             "date": "2018-05-10"
           },
@@ -2410,9 +2088,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "SN"
-              ],
+              "iso-3166-1-codes": ["SN"],
               "sort-name": "Senegal",
               "name": "Senegal"
             },
@@ -2423,9 +2099,7 @@
             "area": {
               "sort-name": "Serbia",
               "name": "Serbia",
-              "iso-3166-1-codes": [
-                "RS"
-              ],
+              "iso-3166-1-codes": ["RS"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -2436,9 +2110,7 @@
             "area": {
               "name": "Seychelles",
               "sort-name": "Seychelles",
-              "iso-3166-1-codes": [
-                "SC"
-              ],
+              "iso-3166-1-codes": ["SC"],
               "type-id": null,
               "id": "be43ea01-053a-3b23-b03d-2df8317a57ff",
               "type": null,
@@ -2451,9 +2123,7 @@
             "area": {
               "sort-name": "Sierra Leone",
               "name": "Sierra Leone",
-              "iso-3166-1-codes": [
-                "SL"
-              ],
+              "iso-3166-1-codes": ["SL"],
               "type-id": null,
               "id": "2b547f54-a97c-3481-9625-7ad9a670b1e6",
               "type": null,
@@ -2463,9 +2133,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "SG"
-              ],
+              "iso-3166-1-codes": ["SG"],
               "name": "Singapore",
               "sort-name": "Singapore",
               "type": null,
@@ -2477,9 +2145,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "SK"
-              ],
+              "iso-3166-1-codes": ["SK"],
               "name": "Slovakia",
               "sort-name": "Slovakia",
               "id": "eb52ca74-dd11-37a1-a3fa-154430bf2df2",
@@ -2491,9 +2157,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "SI"
-              ],
+              "iso-3166-1-codes": ["SI"],
               "sort-name": "Slovenia",
               "name": "Slovenia",
               "type": null,
@@ -2508,9 +2172,7 @@
               "disambiguation": "",
               "id": "7fe4001e-eda5-3b5b-bbd8-0f773e76d09c",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "SB"
-              ],
+              "iso-3166-1-codes": ["SB"],
               "name": "Solomon Islands",
               "sort-name": "Solomon Islands"
             },
@@ -2525,9 +2187,7 @@
               "id": "d58b9eb1-c88d-3529-bb4c-b66c96b18c45",
               "sort-name": "Somalia",
               "name": "Somalia",
-              "iso-3166-1-codes": [
-                "SO"
-              ]
+              "iso-3166-1-codes": ["SO"]
             }
           },
           {
@@ -2537,9 +2197,7 @@
               "disambiguation": "",
               "id": "50cc7852-862e-30ae-aa82-385fe7135b7f",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "ZA"
-              ],
+              "iso-3166-1-codes": ["ZA"],
               "name": "South Africa",
               "sort-name": "South Africa"
             }
@@ -2551,9 +2209,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "KR"
-              ],
+              "iso-3166-1-codes": ["KR"],
               "sort-name": "South Korea",
               "name": "South Korea"
             }
@@ -2563,9 +2219,7 @@
             "area": {
               "sort-name": "Spain",
               "name": "Spain",
-              "iso-3166-1-codes": [
-                "ES"
-              ],
+              "iso-3166-1-codes": ["ES"],
               "type-id": null,
               "id": "471c46a7-afc5-31c4-923c-d0444f5053a4",
               "disambiguation": "",
@@ -2580,9 +2234,7 @@
               "type": null,
               "name": "Sri Lanka",
               "sort-name": "Sri Lanka",
-              "iso-3166-1-codes": [
-                "LK"
-              ]
+              "iso-3166-1-codes": ["LK"]
             },
             "date": "2018-05-10"
           },
@@ -2592,9 +2244,7 @@
               "disambiguation": "",
               "id": "9d1049fb-7b2d-3862-a26d-3cc58c8c7b5b",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "SR"
-              ],
+              "iso-3166-1-codes": ["SR"],
               "sort-name": "Suriname",
               "name": "Suriname"
             },
@@ -2606,9 +2256,7 @@
               "type": null,
               "disambiguation": "",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "SE"
-              ],
+              "iso-3166-1-codes": ["SE"],
               "sort-name": "Sweden",
               "name": "Sweden"
             },
@@ -2622,9 +2270,7 @@
               "type": null,
               "name": "Switzerland",
               "sort-name": "Switzerland",
-              "iso-3166-1-codes": [
-                "CH"
-              ]
+              "iso-3166-1-codes": ["CH"]
             },
             "date": "2018-05-10"
           },
@@ -2633,12 +2279,8 @@
             "area": {
               "name": "Taiwan",
               "sort-name": "Taiwan",
-              "iso-3166-1-codes": [
-                "TW"
-              ],
-              "iso-3166-2-codes": [
-                "CN-71"
-              ],
+              "iso-3166-1-codes": ["TW"],
+              "iso-3166-2-codes": ["CN-71"],
               "type-id": null,
               "id": "41637cec-9a4f-389c-86d2-fc6abf3357b5",
               "disambiguation": "",
@@ -2651,9 +2293,7 @@
               "disambiguation": "",
               "id": "8259e91f-10fa-3c38-92fb-8e6822c279d5",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "TJ"
-              ],
+              "iso-3166-1-codes": ["TJ"],
               "sort-name": "Tajikistan",
               "name": "Tajikistan"
             },
@@ -2661,9 +2301,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "TZ"
-              ],
+              "iso-3166-1-codes": ["TZ"],
               "sort-name": "Tanzania",
               "name": "Tanzania",
               "type": null,
@@ -2682,9 +2320,7 @@
               "disambiguation": "",
               "sort-name": "Thailand",
               "name": "Thailand",
-              "iso-3166-1-codes": [
-                "TH"
-              ]
+              "iso-3166-1-codes": ["TH"]
             }
           },
           {
@@ -2693,9 +2329,7 @@
               "disambiguation": "",
               "id": "738aed7d-cc30-3a90-af20-21477ba1e8cc",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "TL"
-              ],
+              "iso-3166-1-codes": ["TL"],
               "name": "Timor-Leste",
               "sort-name": "Timor-Leste"
             },
@@ -2707,9 +2341,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "TG"
-              ],
+              "iso-3166-1-codes": ["TG"],
               "name": "Togo",
               "sort-name": "Togo"
             },
@@ -2718,9 +2350,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "TO"
-              ],
+              "iso-3166-1-codes": ["TO"],
               "sort-name": "Tonga",
               "name": "Tonga",
               "disambiguation": "",
@@ -2734,9 +2364,7 @@
             "area": {
               "name": "Trinidad and Tobago",
               "sort-name": "Trinidad and Tobago",
-              "iso-3166-1-codes": [
-                "TT"
-              ],
+              "iso-3166-1-codes": ["TT"],
               "type-id": null,
               "type": null,
               "disambiguation": "",
@@ -2750,9 +2378,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "TN"
-              ],
+              "iso-3166-1-codes": ["TN"],
               "name": "Tunisia",
               "sort-name": "Tunisia"
             }
@@ -2766,17 +2392,13 @@
               "id": "d3be28b4-41f7-3752-8a05-ed45e1d1e492",
               "sort-name": "Türkiye",
               "name": "Türkiye",
-              "iso-3166-1-codes": [
-                "TR"
-              ]
+              "iso-3166-1-codes": ["TR"]
             }
           },
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "TM"
-              ],
+              "iso-3166-1-codes": ["TM"],
               "name": "Turkmenistan",
               "sort-name": "Turkmenistan",
               "id": "98e38a45-b90e-3575-943e-23e26ce3a69f",
@@ -2790,9 +2412,7 @@
             "area": {
               "name": "Turks and Caicos Islands",
               "sort-name": "Turks and Caicos Islands",
-              "iso-3166-1-codes": [
-                "TC"
-              ],
+              "iso-3166-1-codes": ["TC"],
               "type-id": null,
               "type": null,
               "disambiguation": "",
@@ -2805,9 +2425,7 @@
               "type": null,
               "id": "529117db-25de-3d09-9722-b54937a17590",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "TV"
-              ],
+              "iso-3166-1-codes": ["TV"],
               "name": "Tuvalu",
               "sort-name": "Tuvalu"
             },
@@ -2815,9 +2433,7 @@
           },
           {
             "area": {
-              "iso-3166-1-codes": [
-                "UG"
-              ],
+              "iso-3166-1-codes": ["UG"],
               "name": "Uganda",
               "sort-name": "Uganda",
               "disambiguation": "",
@@ -2835,9 +2451,7 @@
               "disambiguation": "",
               "name": "Ukraine",
               "sort-name": "Ukraine",
-              "iso-3166-1-codes": [
-                "UA"
-              ]
+              "iso-3166-1-codes": ["UA"]
             },
             "date": "2018-05-10"
           },
@@ -2847,9 +2461,7 @@
               "type": null,
               "id": "fe40c648-ba74-3e17-b768-58181d5ee563",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "AE"
-              ],
+              "iso-3166-1-codes": ["AE"],
               "sort-name": "United Arab Emirates",
               "name": "United Arab Emirates"
             },
@@ -2860,9 +2472,7 @@
             "area": {
               "name": "United Kingdom",
               "sort-name": "United Kingdom",
-              "iso-3166-1-codes": [
-                "GB"
-              ],
+              "iso-3166-1-codes": ["GB"],
               "type-id": null,
               "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
               "disambiguation": "",
@@ -2872,9 +2482,7 @@
           {
             "date": "2018-05-10",
             "area": {
-              "iso-3166-1-codes": [
-                "UY"
-              ],
+              "iso-3166-1-codes": ["UY"],
               "name": "Uruguay",
               "sort-name": "Uruguay",
               "type": null,
@@ -2887,9 +2495,7 @@
             "area": {
               "name": "Uzbekistan",
               "sort-name": "Uzbekistan",
-              "iso-3166-1-codes": [
-                "UZ"
-              ],
+              "iso-3166-1-codes": ["UZ"],
               "type-id": null,
               "disambiguation": "",
               "type": null,
@@ -2901,9 +2507,7 @@
             "area": {
               "sort-name": "Vanuatu",
               "name": "Vanuatu",
-              "iso-3166-1-codes": [
-                "VU"
-              ],
+              "iso-3166-1-codes": ["VU"],
               "type-id": null,
               "type": null,
               "disambiguation": "",
@@ -2917,9 +2521,7 @@
               "disambiguation": "",
               "id": "2ac90d6b-04fa-3006-8a91-89da01032365",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "VE"
-              ],
+              "iso-3166-1-codes": ["VE"],
               "sort-name": "Venezuela",
               "name": "Venezuela"
             },
@@ -2934,9 +2536,7 @@
               "disambiguation": "",
               "name": "Vietnam",
               "sort-name": "Vietnam",
-              "iso-3166-1-codes": [
-                "VN"
-              ]
+              "iso-3166-1-codes": ["VN"]
             }
           },
           {
@@ -2946,9 +2546,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "YE"
-              ],
+              "iso-3166-1-codes": ["YE"],
               "name": "Yemen",
               "sort-name": "Yemen"
             }
@@ -2959,9 +2557,7 @@
               "type": null,
               "id": "d662dd74-1fc1-3e36-b427-bbbe29684618",
               "type-id": null,
-              "iso-3166-1-codes": [
-                "ZM"
-              ],
+              "iso-3166-1-codes": ["ZM"],
               "sort-name": "Zambia",
               "name": "Zambia"
             },
@@ -2974,9 +2570,7 @@
               "disambiguation": "",
               "type": null,
               "type-id": null,
-              "iso-3166-1-codes": [
-                "ZW"
-              ],
+              "iso-3166-1-codes": ["ZW"],
               "name": "Zimbabwe",
               "sort-name": "Zimbabwe"
             }

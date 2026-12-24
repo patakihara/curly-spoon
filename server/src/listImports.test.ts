@@ -298,6 +298,9 @@ describe('[M3.spotify] importing a public Spotify playlist', { timeout: 30_000 }
     const { id } = s.ok(await importIt(s), ListDetail);
     expect(await importIt(s)).toEqual(refused(409, 'importing'));
     expect(await s.call('POST', `/lists/${id}/import`)).toEqual(refused(409, 'importing'));
+    expect(await s.call('PUT', `/lists/${id}/items`, { refs: [] })).toEqual(
+      refused(409, 'importing'),
+    );
     s.u.release();
     await finished(s, id);
   });

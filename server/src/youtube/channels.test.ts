@@ -36,6 +36,8 @@ let tube: {
   asked: string[];
 };
 let reindexed: string[];
+/** How many episodes the feed listed each time the stubs were told. */
+let told: number[];
 let channels: Channels;
 
 const page = <T>(name: string, value: () => T) => {
@@ -47,6 +49,7 @@ beforeEach(() => {
   db = openDatabase(':memory:');
   at = Date.parse('2026-12-24T12:00:00Z');
   reindexed = [];
+  told = [];
   tube = {
     uploads: [upload(3), upload(2), upload(1)],
     live: new Set(),
@@ -60,6 +63,7 @@ beforeEach(() => {
     now: () => at,
     log: { info: () => {}, warn: () => {} },
     reindex: (id) => Promise.resolve(void reindexed.push(id)),
+    tell: () => Promise.resolve(void told.push(listed().length)),
     client: {
       search: () => page('search', () => []),
       named: () => page('named', () => null),
@@ -143,11 +147,36 @@ describe('[M3.ytshows] opening a channel', () => {
 });
 
 describe('[M3.ytshows] the job', () => {
-  it('asks nothing for a channel nobody follows', async () => {
+  it('asks nothing for a channel nobody follows, and tells the stubs nothing', async () => {
     await channels.open(CHANNEL);
     tube.asked = [];
     await channels.turn();
     expect(tube.asked).toEqual([]);
+    expect(told).toEqual([]);
+  });
+
+  it('tells the stubs of the first episode, of ten times as many each time, and of the last', async () => {
+    tube.uploads = Array.from({ length: 30 }, (_, n) => upload(30 - n));
+    await channels.open(CHANNEL);
+    follow();
+    for (let n = 0; n < 40; n += 1) await channels.turn();
+    expect(told).toEqual([1, 10, 30]);
+
+    tube.uploads = [upload(31), ...tube.uploads];
+    at += READ_EVERY_MS;
+    for (let n = 0; n < 5; n += 1) await channels.turn();
+    expect(told).toEqual([1, 10, 30, 31]);
+  });
+
+  it('tells the stubs of what there is when YouTube turns the server away', async () => {
+    tube.uploads = Array.from({ length: 9 }, (_, n) => upload(9 - n));
+    await channels.open(CHANNEL);
+    follow();
+    await channels.turn();
+    await channels.turn();
+    tube.blocked = true;
+    for (let n = 0; n < 4; n += 1) await channels.turn();
+    expect(told).toEqual([1, 3]);
   });
 
   it('readies the rest one a turn, newest first, then rests until the next reading', async () => {
@@ -171,9 +200,16 @@ describe('[M3.ytshows] the job', () => {
   it('has the show read again while its feed lists more than the library, not every turn', async () => {
     await channels.open(CHANNEL);
     follow();
+    // The turn that tells the stubs reads nothing: they have not listed the episode yet.
+    await channels.turn();
+    expect(reindexed).toEqual([]);
+    at += 30_000;
     await channels.turn();
     await channels.turn();
     expect(reindexed).toEqual(['show']);
+    at += 30_000;
+    await channels.turn();
+    expect(reindexed).toEqual(['show', 'show']);
   });
 
   it('leaves a video out after four refusals of its own, and carries on with the next', async () => {

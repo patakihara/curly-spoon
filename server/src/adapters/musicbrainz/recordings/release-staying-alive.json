@@ -65,12 +65,8 @@
           "id": "c13fe4e1-f57c-394f-855e-445f690baa70",
           "primary-type": "Album",
           "title": "Staying Alive",
-          "secondary-type-ids": [
-            "22a628ad-c082-3c4f-b1b6-d41665107b88"
-          ],
-          "secondary-types": [
-            "Soundtrack"
-          ]
+          "secondary-type-ids": ["22a628ad-c082-3c4f-b1b6-d41665107b88"],
+          "secondary-types": ["Soundtrack"]
         },
         "barcode": "042281326929",
         "media": [
@@ -662,9 +658,7 @@
         "release-events": [
           {
             "area": {
-              "iso-3166-1-codes": [
-                "XE"
-              ],
+              "iso-3166-1-codes": ["XE"],
               "name": "Europe",
               "sort-name": "Europe",
               "type": null,

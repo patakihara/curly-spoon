@@ -147,12 +147,12 @@ function tracks(db: Db, album: StoredRow): ItemTrack[] {
 
 /** The headers art is passed on with: the image's own, and this server's caching. */
 /** A song's art cannot be served: it has none, or its host would not answer. */
-function artRefusal(error: unknown): never {
+export function artRefusal(error: unknown): never {
   if (error instanceof TrackRefused) throw new Refusal(404, 'not_found');
   return refusalFor(error);
 }
 
-function artAnswer(opened: UpstreamFile<ImageHeaders>): StreamAnswer {
+export function artAnswer(opened: UpstreamFile<ImageHeaders>): StreamAnswer {
   const { 'content-type': type, 'content-length': length, etag } = opened.headers;
   const lastModified = opened.headers['last-modified'];
   return {

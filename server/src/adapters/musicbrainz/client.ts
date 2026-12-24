@@ -207,6 +207,14 @@ export class MusicBrainzClient {
     });
   }
 
+  /** The release groups of this title by an artist of this name, best score first. */
+  groupsNamed(title: string, artist: string): Promise<ReleaseGroupSearch> {
+    return this.get('ws/2/release-group', releaseGroupSearchSchema, {
+      query: `releasegroup:${phrase(title)} AND artist:${phrase(artist)}`,
+      limit: String(MUSICBRAINZ_SEARCH_LIMIT),
+    });
+  }
+
   /** The albums credited to an artist of this name, whoever of that name. */
   albumsBy(artist: string): Promise<ReleaseGroupSearch> {
     return this.get('ws/2/release-group', releaseGroupSearchSchema, {
@@ -262,7 +270,9 @@ export class MusicBrainzClient {
           schema,
         );
       } catch (error) {
-        const busy = error instanceof AdapterError && error.status === BUSY;
+        // A connection it drops is the same crowd as a 503.
+        const busy =
+          error instanceof AdapterError && (error.status === BUSY || error.kind === 'network');
         if (!busy) throw stepFailure('musicbrainz', error);
         if (tries >= MUSICBRAINZ_TRIES) {
           throw new StepUnavailable(`musicbrainz: busy ${MUSICBRAINZ_TRIES} times`);

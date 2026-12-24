@@ -445,6 +445,7 @@ describe('[M4.browse] albums by the artists played', () => {
     firstReleaseDate: year,
     artistCredit: [{ name: 'Someone', joinPhrase: '', artistId: 'one', artistName: 'Someone' }],
     score: 100,
+    disambiguation: null,
     ...more,
   });
 

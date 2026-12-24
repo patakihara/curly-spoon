@@ -725,21 +725,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/search/albums/{mbid}/art": {
+    "/api/search/artists/albums": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The front cover of an album a search found, one the library lacks, from the Cover Art Archive */
+        /** The albums, EPs and singles of an artist that the library lacks */
+        get: operations["getArtistAlbums"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/albums/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An album a search found, with its songs, which play straight away */
+        get: operations["getSearchAlbum"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/albums/{id}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The front cover of an album a search found, one the library lacks, from where it was found */
         get: operations["getSearchAlbumArt"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
-        /** The front cover of an album a search found, one the library lacks, from the Cover Art Archive */
+        /** The front cover of an album a search found, one the library lacks, from where it was found */
         head: operations["getSearchAlbumArtHead"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/artists/{id}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of an artist a search found */
+        get: operations["getSearchArtistArt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** The picture of an artist a search found */
+        head: operations["getSearchArtistArtHead"];
         patch?: never;
         trace?: never;
     };
@@ -1020,6 +1072,7 @@ export interface components {
             /** Format: uri */
             feedUrl?: string;
             youtubeChannelId?: string;
+            youtubeAlbumId?: string;
             youtubeMusicId?: string;
             itunesId?: string;
         };
@@ -1035,6 +1088,18 @@ export interface components {
         SearchParent: {
             ref: components["schemas"]["MediaRef"];
             title: string;
+        };
+        SearchAlbum: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            artist: string | null;
+            year: number | null;
+            type: components["schemas"]["AlbumType"] | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            kept: number;
         };
         /** @enum {string} */
         LyricsSource: "jellyfin" | "lrclib";
@@ -1809,18 +1874,6 @@ export interface components {
             progress: number | null;
             item: components["schemas"]["MediaRef"] | null;
         };
-        SearchAlbum: {
-            ref: components["schemas"]["RequestRef"];
-            title: string;
-            artist: string | null;
-            year: number | null;
-            type: components["schemas"]["AlbumType"] | null;
-            art: string | null;
-            status: components["schemas"]["RequestStatus"] | null;
-            progress: number | null;
-            item: components["schemas"]["MediaRef"] | null;
-            kept: number;
-        };
         SearchShow: {
             ref: components["schemas"]["RequestRef"];
             title: string;
@@ -1841,6 +1894,10 @@ export interface components {
             art: string | null;
             availability: components["schemas"]["Availability"];
         };
+        SearchArtist: {
+            name: string;
+            art: string | null;
+        };
         SearchPlaylist: {
             from: string;
             name: string;
@@ -1856,10 +1913,20 @@ export interface components {
             albums: components["schemas"]["SearchAlbum"][];
             podcasts: components["schemas"]["SearchShow"][];
             songs: components["schemas"]["SearchSong"][];
+            artists: components["schemas"]["SearchArtist"][];
             playlists: components["schemas"]["SearchPlaylist"][];
             streaming: components["schemas"]["StreamingState"];
             youtubeResting?: boolean;
             hasRequests: boolean;
+        };
+        /** @enum {string} */
+        SearchFrom: "library" | "songs" | "albums" | "artists" | "books" | "podcasts";
+        ArtistAlbums: {
+            albums: components["schemas"]["SearchAlbum"][];
+        };
+        SearchAlbumPage: {
+            album: components["schemas"]["SearchAlbum"] | null;
+            songs: components["schemas"]["SearchSong"][];
         };
         /** @enum {string} */
         LyricsStatus: "synced" | "plain" | "instrumental" | "none";
@@ -4260,6 +4327,7 @@ export interface operations {
             query: {
                 q: string;
                 kinds?: components["schemas"]["SearchKind"][];
+                from?: components["schemas"]["SearchFrom"][];
                 remember?: "yes" | "no";
             };
             header?: never;
@@ -4400,6 +4468,107 @@ export interface operations {
             };
         };
     };
+    getArtistAlbums: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Albums first, then EPs and singles, each the newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistAlbums"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSearchAlbum: {
+        parameters: {
+            query?: {
+                title?: string;
+                artist?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The album as a row to request it from, and its songs in their order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAlbumPage"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getSearchAlbumArt: {
         parameters: {
             query?: {
@@ -4407,13 +4576,13 @@ export interface operations {
             };
             header?: never;
             path: {
-                mbid: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The image, as the archive holds it. */
+            /** @description The image, as it is held there. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4458,13 +4627,107 @@ export interface operations {
             };
             header?: never;
             path: {
-                mbid: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The image, as the archive holds it. */
+            /** @description The image, as it is held there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSearchArtistArt: {
+        parameters: {
+            query?: {
+                size?: components["schemas"]["ArtSize"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image, as it is held there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSearchArtistArtHead: {
+        parameters: {
+            query?: {
+                size?: components["schemas"]["ArtSize"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image, as it is held there. */
             200: {
                 headers: {
                     [name: string]: unknown;

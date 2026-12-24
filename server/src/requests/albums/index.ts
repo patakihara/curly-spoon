@@ -41,6 +41,8 @@ export interface AlbumStepsDeps {
   musicBrainz: MusicBrainzClient | null;
   /** The server's one Prowlarr, which books share; null when it is not set up or has no key. */
   prowlarr: SharedProwlarr | null;
+  /** Finds an album's release group by its page on YouTube Music (`OutsideMusic.match`). */
+  match?: (youtubeAlbumId: string) => Promise<string | null>;
   /** The clone into staging; only a test passes its own, on a filesystem that cannot clone. */
   clone?: Clone;
 }
@@ -50,7 +52,7 @@ export type AlbumSteps = { steps: MediumSteps; catalogue: AlbumCatalogue } | { o
 
 export function albumSteps(config: AppConfig, deps: AlbumStepsDeps): AlbumSteps {
   const { books, jellyfin, songs } = config;
-  const { db, fetch, log, now, people, musicBrainz, prowlarr, clone } = deps;
+  const { db, fetch, log, now, people, musicBrainz, prowlarr, clone, match } = deps;
   if (books.prowlarr === null) return { off: 'PROWLARR_URL and PROWLARR_API_KEY_FILE' };
   if (books.qbittorrent === null) return { off: 'QBITTORRENT_URL and QBITTORRENT_API_KEY_FILE' };
   if (books.downloadsPath === null) return { off: 'QBITTORRENT_DOWNLOADS_PATH' };
@@ -92,6 +94,7 @@ export function albumSteps(config: AppConfig, deps: AlbumStepsDeps): AlbumSteps 
         editions,
         prowlarr: new ProwlarrCache({ db, prowlarr, log }),
         log,
+        ...(match === undefined ? {} : { match }),
       }),
       download: albumDownload({ editions, qbittorrent, prowlarr, now, log }),
       import: albumImport({

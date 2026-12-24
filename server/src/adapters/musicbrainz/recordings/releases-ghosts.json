@@ -611,9 +611,7 @@
                   "type": null,
                   "type-id": null,
                   "id": "106e0bec-b638-3b37-b731-f53d507dc00e",
-                  "iso-3166-1-codes": [
-                    "AU"
-                  ]
+                  "iso-3166-1-codes": ["AU"]
                 },
                 "date": "2008-04-05"
               }
@@ -1206,9 +1204,7 @@
                   "disambiguation": "",
                   "name": "United Kingdom",
                   "sort-name": "United Kingdom",
-                  "iso-3166-1-codes": [
-                    "GB"
-                  ],
+                  "iso-3166-1-codes": ["GB"],
                   "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
                   "type-id": null,
                   "type": null
@@ -1833,9 +1829,7 @@
                   "name": "United States",
                   "disambiguation": "",
                   "sort-name": "United States",
-                  "iso-3166-1-codes": [
-                    "US"
-                  ],
+                  "iso-3166-1-codes": ["US"],
                   "id": "489ce91b-6658-3307-9877-795b68554c98",
                   "type": null,
                   "type-id": null
@@ -1871,9 +1865,7 @@
                 "date": "2008-03-02",
                 "area": {
                   "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
-                  "iso-3166-1-codes": [
-                    "XW"
-                  ],
+                  "iso-3166-1-codes": ["XW"],
                   "type-id": null,
                   "type": null,
                   "name": "[Worldwide]",
@@ -3098,9 +3090,7 @@
             "release-events": [
               {
                 "area": {
-                  "iso-3166-1-codes": [
-                    "JP"
-                  ],
+                  "iso-3166-1-codes": ["JP"],
                   "id": "2db42837-c832-3c27-b4a3-08198f75693c",
                   "type": null,
                   "type-id": null,
@@ -3727,9 +3717,7 @@
                   "type": null,
                   "type-id": null,
                   "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
-                  "iso-3166-1-codes": [
-                    "XW"
-                  ],
+                  "iso-3166-1-codes": ["XW"],
                   "sort-name": "[Worldwide]",
                   "name": "[Worldwide]",
                   "disambiguation": ""
@@ -3773,9 +3761,7 @@
             "release-events": [
               {
                 "area": {
-                  "iso-3166-1-codes": [
-                    "US"
-                  ],
+                  "iso-3166-1-codes": ["US"],
                   "id": "489ce91b-6658-3307-9877-795b68554c98",
                   "type-id": null,
                   "type": null,
@@ -6089,9 +6075,7 @@
                   "disambiguation": "",
                   "name": "United States",
                   "sort-name": "United States",
-                  "iso-3166-1-codes": [
-                    "US"
-                  ],
+                  "iso-3166-1-codes": ["US"],
                   "id": "489ce91b-6658-3307-9877-795b68554c98",
                   "type": null,
                   "type-id": null
@@ -6144,9 +6128,7 @@
                   "type": null,
                   "type-id": null,
                   "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
-                  "iso-3166-1-codes": [
-                    "XW"
-                  ]
+                  "iso-3166-1-codes": ["XW"]
                 },
                 "date": "2008-03-02"
               }

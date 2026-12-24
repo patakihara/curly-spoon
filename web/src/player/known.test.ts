@@ -28,6 +28,7 @@ const results = (over: object) =>
     albums: [],
     songs: [],
     podcasts: [],
+    artists: [],
     playlists: [],
     streaming: 'ok',
     hasRequests: false,

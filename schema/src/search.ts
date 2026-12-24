@@ -5,7 +5,7 @@
  */
 import { Availability } from './library.js';
 import { ArtUrl, MediaRef, YoutubeFlag } from './play.js';
-import { Asin, RequestRef, RequestStatus } from './requests.js';
+import { Asin, RequestRef, RequestStatus, YoutubeAlbumId } from './requests.js';
 import { z } from './zod.js';
 
 /** What a result is: a song, an album, an artist, a book, an author, a series, a show, an episode. */
@@ -99,7 +99,7 @@ export const AlbumType = z
 export type AlbumType = z.infer<typeof AlbumType>;
 
 /**
- * An album the library lacks, from MusicBrainz, as raw values the apps word themselves: `ref` is what
+ * An album the library lacks, from YouTube Music or MusicBrainz, as raw values the apps word themselves: `ref` is what
  * a request for it takes, `type` its kind, and `status` where a request for it stands, null while
  * there is none. `progress` runs from 0 to 1 while downloading. An album the household holds is not
  * listed, unless every track of it is a song kept from YouTube Music, or the person's own request
@@ -179,6 +179,12 @@ export const SearchShow = z
   .openapi('SearchShow');
 export type SearchShow = z.infer<typeof SearchShow>;
 
+/** An artist outside the library: the name, and a picture where there is one. */
+export const SearchArtist = z
+  .object({ name: z.string(), art: ArtUrl.nullable() })
+  .openapi('SearchArtist');
+export type SearchArtist = z.infer<typeof SearchArtist>;
+
 /** Whether songs from outside the library can play right now. */
 export const StreamingState = z.enum(['ok', 'unavailable']).openapi('StreamingState');
 export type StreamingState = z.infer<typeof StreamingState>;
@@ -187,9 +193,40 @@ export type StreamingState = z.infer<typeof StreamingState>;
 export const SearchBookParams = z.object({ asin: Asin });
 export type SearchBookParams = z.infer<typeof SearchBookParams>;
 
-/** An album row's cover, by its MusicBrainz release group id. */
-export const SearchAlbumParams = z.object({ mbid: z.string().uuid() });
+/** An album a search found, by its page on YouTube Music or its MusicBrainz release group id. */
+export const SearchAlbumParams = z.object({ id: z.union([YoutubeAlbumId, z.string().uuid()]) });
 export type SearchAlbumParams = z.infer<typeof SearchAlbumParams>;
+
+/** An artist row's picture, by its channel id. */
+export const SearchArtistParams = z.object({ id: z.string().regex(/^UC[\w-]{22}$/) });
+export type SearchArtistParams = z.infer<typeof SearchArtistParams>;
+
+/** What the album is called and who made it, which finds one known by its MusicBrainz id alone. */
+export const SearchAlbumQuery = z.object({
+  title: z.string().trim().min(1).max(QUERY_MAX).optional(),
+  artist: z.string().trim().min(1).max(QUERY_MAX).optional(),
+});
+export type SearchAlbumQuery = z.infer<typeof SearchAlbumQuery>;
+
+/**
+ * An album from outside the library: its row, null when the household holds it, and its songs in
+ * their order, each playing straight away. A song the household holds is its own track.
+ */
+export const SearchAlbumPage = z
+  .object({
+    album: SearchAlbum.nullable(),
+    songs: z.array(SearchSong),
+  })
+  .openapi('SearchAlbumPage');
+export type SearchAlbumPage = z.infer<typeof SearchAlbumPage>;
+
+/** The artist whose albums are asked for, by name. */
+export const ArtistAlbumsQuery = z.object({ name: z.string().trim().min(1).max(QUERY_MAX) });
+export type ArtistAlbumsQuery = z.infer<typeof ArtistAlbumsQuery>;
+
+/** Every album, EP and single of an artist that the library lacks, newest first in each kind. */
+export const ArtistAlbums = z.object({ albums: z.array(SearchAlbum) }).openapi('ArtistAlbums');
+export type ArtistAlbums = z.infer<typeof ArtistAlbums>;
 
 /** A show row's cover, by its iTunes collection id. */
 export const SearchShowParams = z.object({ itunesId: z.string().regex(/^\d{1,20}$/) });
@@ -222,6 +259,8 @@ export const SearchResults = z
     albums: z.array(SearchAlbum),
     podcasts: z.array(SearchShow),
     songs: z.array(SearchSong),
+    /** The artists outside the library; none unless `from` asks for them. */
+    artists: z.array(SearchArtist),
     playlists: z.array(SearchPlaylist),
     streaming: StreamingState,
     /** Whether YouTube turned the server away lately, so no channel is found or followed for now. */
@@ -247,6 +286,15 @@ export const SuggestQuery = z.object({ q: queryText() });
 export type SuggestQuery = z.infer<typeof SuggestQuery>;
 
 /**
+ * Where a search looks: the library, or one of the sources outside it. A client that shows each as
+ * it comes asks for each in a call of its own, so none waits for another.
+ */
+export const SearchFrom = z
+  .enum(['library', 'songs', 'albums', 'artists', 'books', 'podcasts'])
+  .openapi('SearchFrom');
+export type SearchFrom = z.infer<typeof SearchFrom>;
+
+/**
  * What to search for, trimmed, and the kinds to keep (`kinds=album&kinds=track`), all when
  * absent. A single `kinds` arrives as one value, not a list, so it is read as a list of one.
  */
@@ -256,6 +304,10 @@ export const SearchQuery = z.object({
     .openapi({ minLength: 1, maxLength: QUERY_MAX }),
   kinds: z
     .preprocess((v) => (typeof v === 'string' ? [v] : v), z.array(SearchKind).min(1))
+    .optional(),
+  /** Where to look, one or more; everywhere but `artists` when absent. A recent search is kept by `library`. */
+  from: z
+    .preprocess((v) => (typeof v === 'string' ? [v] : v), z.array(SearchFrom).min(1))
     .optional(),
   /** `no` for a search the person did not type, as a player finding a song: no recent search is kept. */
   remember: z.enum(['yes', 'no']).optional(),

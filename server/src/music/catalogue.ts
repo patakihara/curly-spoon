@@ -118,6 +118,26 @@ export function songRows(db: Db, userId: string, songs: readonly YtSong[]): Sear
   });
 }
 
+/** An album's songs in their order, each as the household's own track where it holds it. */
+export function pageSongs(db: Db, userId: string, songs: readonly YtSong[]): SearchSong[] {
+  const owned = ownedTracks(db);
+  return songs.filter(playable).map((song): SearchSong => {
+    const held = heldAs(db, owned, song);
+    const ref: MediaRef =
+      held === null ? { source: 'ytmusic', id: song.id } : { source: 'jellyfin', id: held };
+    const { title, artists, album, duration } = song;
+    return {
+      ref,
+      title,
+      artists,
+      album,
+      duration,
+      art: artOf(db, ref),
+      availability: held === null ? standing(db, userId, song.id) : { kind: 'owned' },
+    };
+  });
+}
+
 export interface SongSource {
   search(query: string): Promise<YtSong[]>;
   radio(id: string): Promise<YtSong[]>;

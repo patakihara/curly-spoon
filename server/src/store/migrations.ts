@@ -1348,6 +1348,34 @@ export const migrations: readonly Migration[] = [
   },
   {
     id: 48,
+    name: 'found_music',
+    // The albums and artists searches found on YouTube Music: what an album's page and a picture are
+    // read from, and the MusicBrainz release group an album proved to be. `matched_at` with no
+    // `mbid` says that MusicBrainz was asked and knows none.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE found_albums (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          artist TEXT NOT NULL,
+          year INTEGER,
+          type TEXT NOT NULL,
+          art_url TEXT,
+          mbid TEXT,
+          matched_at INTEGER,
+          seen_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX found_albums_mbid ON found_albums (mbid);
+        CREATE TABLE found_artists (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          art_url TEXT,
+          seen_at INTEGER NOT NULL
+        ) STRICT;
+      `),
+  },
+  {
+    id: 49,
     name: 'session_commands',
     up: (db) => {
       // What a session's commands need kept. Music's shuffle and repeat are the session's; music_from
@@ -1431,7 +1459,7 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
-    id: 49,
+    id: 50,
     name: 'index_files',
     up: (db) => {
       db.exec(`

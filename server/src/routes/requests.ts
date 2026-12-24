@@ -40,6 +40,7 @@ import {
 import { heldShow } from '../requests/podcasts/held.js';
 import { Refusal, serve } from '../route.js';
 import type { ShowCatalogue } from '../search/podcasts.js';
+import type { OutsideMusic } from '../music/outside.js';
 import {
   arrivedRequests,
   createRequest,
@@ -84,10 +85,15 @@ const pastCancel = ({ medium, state }: StoredRequest) =>
   medium === 'song' && state.status === 'importing';
 
 /** What asking for something takes. */
+/** How long a tap on Request waits for the album's release group. */
+const MATCH_LIMIT_MS = 1_500;
+
 export type RequestDoorDeps = RequestActDeps & {
   maxLive: number;
   /** Vouches for a podcast request's iTunes id; with none, no client's iTunes id is kept. */
   shows?: Pick<ShowCatalogue, 'confirmed'>;
+  /** Finds the release group of an album named by its page on YouTube Music. */
+  outside?: Pick<OutsideMusic, 'match'> | null;
 };
 
 /**
@@ -194,9 +200,35 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wa
     return found;
   };
 
+  /**
+   * The album with its release group, which its search and its import need. One found on YouTube Music is
+   * looked up at MusicBrainz, mostly before anyone asks; where that takes longer than a tap may
+   * wait, the request's own search does it. One MusicBrainz cannot tell for certain is refused, as
+   * another album might come.
+   */
+  const exactAlbum = async (ref: RequestRef): Promise<RequestRef> => {
+    const { youtubeAlbumId, mbid } = ref.target.ids;
+    if (youtubeAlbumId === undefined || deps.outside == null) return ref;
+    const found = await Promise.race([
+      deps.outside.match(youtubeAlbumId).catch(() => undefined),
+      new Promise<undefined>((resolve) => {
+        setTimeout(() => resolve(undefined), MATCH_LIMIT_MS).unref();
+      }),
+    ]);
+    // The pair is only what this server matched, so a client cannot tie one album to another.
+    if (found === undefined) return { ...ref, target: { ...ref.target, ids: { youtubeAlbumId } } };
+    if (found === null && mbid === undefined) throw new Refusal(422, 'album_unknown');
+    const ids = found === null ? { mbid } : { youtubeAlbumId, mbid: found };
+    return { ...ref, target: { ...ref.target, ids } };
+  };
+
   // A song is kept by `POST /keep`, which names it as search did: one door per medium.
   serve(app, createRequestRoute, async (request, _reply, { ref }) => {
     if (ref.medium === 'song') throw new Refusal(400, 'use_keep');
+    if (ref.medium === 'album') {
+      const { id } = signedIn(request);
+      return viewOf(await askFor(id, await exactAlbum(ref), null));
+    }
     if (ref.medium !== 'podcast') return viewOf(await askFor(signedIn(request).id, ref, null));
     // Only an iTunes id the server's own iTunes answer gave with this feed is kept.
     // A channel is named by its id alone: its feed is this server's to make.

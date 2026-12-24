@@ -331,6 +331,10 @@
             "type": "string",
             "pattern": "^UC[\\w-]{22}$"
           },
+          "youtubeAlbumId": {
+            "type": "string",
+            "pattern": "^MPREb_[\\w-]{5,40}$"
+          },
           "youtubeMusicId": {
             "type": "string",
             "pattern": "^[\\w-]{1,64}$"
@@ -398,6 +402,87 @@
         "required": [
           "ref",
           "title"
+        ]
+      },
+      "SearchAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlbumType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kept": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artist",
+          "year",
+          "type",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "kept"
         ]
       },
       "LyricsSource": {
@@ -3892,87 +3977,6 @@
           "item"
         ]
       },
-      "SearchAlbum": {
-        "type": "object",
-        "properties": {
-          "ref": {
-            "$ref": "#/components/schemas/RequestRef"
-          },
-          "title": {
-            "type": "string"
-          },
-          "artist": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "year": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "type": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AlbumType"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RequestStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "progress": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "item": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MediaRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "kept": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "ref",
-          "title",
-          "artist",
-          "year",
-          "type",
-          "art",
-          "status",
-          "progress",
-          "item",
-          "kept"
-        ]
-      },
       "SearchShow": {
         "type": "object",
         "properties": {
@@ -4084,6 +4088,24 @@
           "availability"
         ]
       },
+      "SearchArtist": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "art"
+        ]
+      },
       "SearchPlaylist": {
         "type": "object",
         "properties": {
@@ -4154,6 +4176,12 @@
               "$ref": "#/components/schemas/SearchSong"
             }
           },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchArtist"
+            }
+          },
           "playlists": {
             "type": "array",
             "items": {
@@ -4177,9 +4205,60 @@
           "albums",
           "podcasts",
           "songs",
+          "artists",
           "playlists",
           "streaming",
           "hasRequests"
+        ]
+      },
+      "SearchFrom": {
+        "type": "string",
+        "enum": [
+          "library",
+          "songs",
+          "albums",
+          "artists",
+          "books",
+          "podcasts"
+        ]
+      },
+      "ArtistAlbums": {
+        "type": "object",
+        "properties": {
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchAlbum"
+            }
+          }
+        },
+        "required": [
+          "albums"
+        ]
+      },
+      "SearchAlbumPage": {
+        "type": "object",
+        "properties": {
+          "album": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchAlbum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSong"
+            }
+          }
+        },
+        "required": [
+          "album",
+          "songs"
         ]
       },
       "LyricsStatus": {
@@ -7831,6 +7910,18 @@
           },
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SearchFrom"
+              },
+              "minItems": 1
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "enum": [
                 "yes",
@@ -8007,9 +8098,172 @@
         }
       }
     },
-    "/api/search/albums/{mbid}/art": {
+    "/api/search/artists/albums": {
       "get": {
-        "summary": "The front cover of an album a search found, one the library lacks, from the Cover Art Archive",
+        "summary": "The albums, EPs and singles of an artist that the library lacks",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getArtistAlbums",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "name",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Albums first, then EPs and singles, each the newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistAlbums"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/albums/{id}": {
+      "get": {
+        "summary": "An album a search found, with its songs, which play straight away",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchAlbum",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^MPREb_[\\w-]{5,40}$"
+                },
+                {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              ]
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "title",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "artist",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The album as a row to request it from, and its songs in their order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAlbumPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/albums/{id}/art": {
+      "get": {
+        "summary": "The front cover of an album a search found, one the library lacks, from where it was found",
         "security": [
           {
             "session": []
@@ -8022,11 +8276,19 @@
         "parameters": [
           {
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^MPREb_[\\w-]{5,40}$"
+                },
+                {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              ]
             },
             "required": true,
-            "name": "mbid",
+            "name": "id",
             "in": "path"
           },
           {
@@ -8040,7 +8302,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The image, as the archive holds it.",
+            "description": "The image, as it is held there.",
             "content": {
               "image/*": {
                 "schema": {
@@ -8083,7 +8345,7 @@
         }
       },
       "head": {
-        "summary": "The front cover of an album a search found, one the library lacks, from the Cover Art Archive",
+        "summary": "The front cover of an album a search found, one the library lacks, from where it was found",
         "security": [
           {
             "session": []
@@ -8096,11 +8358,19 @@
         "parameters": [
           {
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^MPREb_[\\w-]{5,40}$"
+                },
+                {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              ]
             },
             "required": true,
-            "name": "mbid",
+            "name": "id",
             "in": "path"
           },
           {
@@ -8114,7 +8384,128 @@
         ],
         "responses": {
           "200": {
-            "description": "The image, as the archive holds it."
+            "description": "The image, as it is held there."
+          },
+          "400": {
+            "description": "The request does not parse, or was refused."
+          },
+          "401": {
+            "description": "No session."
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site."
+          }
+        }
+      }
+    },
+    "/api/search/artists/{id}/art": {
+      "get": {
+        "summary": "The picture of an artist a search found",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchArtistArt",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^UC[\\w-]{22}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ArtSize"
+            },
+            "required": false,
+            "name": "size",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as it is held there.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "summary": "The picture of an artist a search found",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchArtistArtHead",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^UC[\\w-]{22}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ArtSize"
+            },
+            "required": false,
+            "name": "size",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as it is held there."
           },
           "400": {
             "description": "The request does not parse, or was refused."

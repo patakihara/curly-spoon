@@ -20,13 +20,24 @@ import {
   type ResponseContext,
   type Run,
   searchAnswerSchema,
+  albumSongSchema,
+  browseAnswerSchema,
+  headSchema,
+  type PageRow,
+  pageRowSchema,
+  releaseShelfSchema,
   searchRowSchema,
+  tileSchema,
 } from './schemas.js';
 
 export const YTMUSIC_URL = 'https://music.youtube.com';
 
 /** The search filter that lists songs alone: InnerTube's own opaque value (checked live). */
 export const SONGS_FILTER = 'EgWKAQIIAWoKEAkQBRAKEAMQBA==';
+
+/** The filters that list albums (with EPs and singles) and artists alone (checked live). */
+export const ALBUMS_FILTER = 'EgWKAQIYAWoKEAkQAxAEEAoQBQ==';
+export const ARTISTS_FILTER = 'EgWKAQIgAWoKEAkQAxAEEAoQBQ==';
 
 /** The country asked for: what the server may stream is what its own country gets. */
 export const YTMUSIC_COUNTRY = 'FI';
@@ -50,6 +61,23 @@ export interface YtSong {
   duration: number;
   artUrl: string | null;
   type: OfficialType;
+}
+
+/** An album, an EP or a single on YouTube Music, by its page there. */
+export interface YtAlbum {
+  id: string;
+  title: string;
+  /** Its artists as one line, as the upstream writes them. */
+  artist: string;
+  year: number | null;
+  type: 'album' | 'ep' | 'single';
+  artUrl: string | null;
+}
+
+export interface YtArtist {
+  id: string;
+  name: string;
+  artUrl: string | null;
 }
 
 /** A visitor id's form: base64 and its URL escapes, so it can only ever be one header's value. */
@@ -161,6 +189,31 @@ function officialType(musicVideoType: string): OfficialType | null {
   return OFFICIAL_TYPES[musicVideoType as keyof typeof OFFICIAL_TYPES] ?? null;
 }
 
+const ALBUM_ID = /^MPREb_[\w-]{5,40}$/;
+const ARTIST_ID = /^UC[\w-]{22}$/;
+
+/** Every `name` anywhere in an answer, in its order, as where a page puts its rows moves about. */
+function inside(value: unknown, name: string): unknown[] {
+  if (typeof value !== 'object' || value === null) return [];
+  if (Array.isArray(value)) return value.flatMap((one) => inside(one, name));
+  return Object.entries(value).flatMap(([key, one]) => (key === name ? [one] : inside(one, name)));
+}
+
+function albumType(word: string): YtAlbum['type'] | null {
+  const type = word.trim().toLowerCase();
+  return type === 'album' || type === 'ep' || type === 'single' ? type : null;
+}
+
+const yearIn = (parts: Run[][]): number | null =>
+  parts.map(textOf).flatMap((text) => (/^\d{4}$/.test(text) ? [Number(text)] : []))[0] ?? null;
+
+const rowTitle = (row: PageRow) =>
+  textOf(row.flexColumns[0]!.musicResponsiveListItemFlexColumnRenderer.text.runs ?? []);
+const byline = (row: PageRow) =>
+  row.flexColumns[1]!.musicResponsiveListItemFlexColumnRenderer.text.runs ?? [];
+const rowArt = (row: PageRow) =>
+  largest(row.thumbnail?.musicThumbnailRenderer.thumbnail.thumbnails ?? []);
+
 export class YtMusicClient {
   constructor(private readonly opts: YtMusicClientOptions) {}
 
@@ -193,6 +246,117 @@ export class YtMusicClient {
     if (panels.length === 0) this.opts.onBad?.('next: no tab held the radio panel');
     const rows = panels.flatMap((panel) => panel.content.playlistPanelRenderer.contents);
     return this.official(rows, (row) => this.radioRow(row)).filter((song) => song.id !== id);
+  }
+
+  /** Albums, EPs and singles for `query`, best first. */
+  async searchAlbums(query: string): Promise<YtAlbum[]> {
+    return (await this.found(query, ALBUMS_FILTER)).flatMap(({ row, id }): YtAlbum[] => {
+      const parts = segments(byline(row));
+      const type = albumType(textOf(parts[0] ?? []));
+      const artist = textOf(parts[1] ?? []).trim();
+      if (!ALBUM_ID.test(id) || type === null || artist === '') return [];
+      return [{ id, title: rowTitle(row), artist, type, year: yearIn(parts), artUrl: rowArt(row) }];
+    });
+  }
+
+  /** Artists for `query`, best first. */
+  async searchArtists(query: string): Promise<YtArtist[]> {
+    return (await this.found(query, ARTISTS_FILTER)).flatMap(({ row, id }): YtArtist[] =>
+      ARTIST_ID.test(id) ? [{ id, name: rowTitle(row), artUrl: rowArt(row) }] : [],
+    );
+  }
+
+  /** An album's page: the album, and its songs in their order. Null when there is no such page. */
+  async album(id: string): Promise<{ album: YtAlbum; songs: YtSong[] } | null> {
+    const answer = await this.ask('browse', { browseId: id }, browseAnswerSchema);
+    if (answer === null) return null;
+    const head = headSchema.safeParse(inside(answer, 'musicResponsiveHeaderRenderer')[0]);
+    if (!head.success) return null;
+    const { title, subtitle, straplineTextOne, thumbnail } = head.data;
+    const parts = segments(subtitle.runs);
+    const artist = textOf(straplineTextOne?.runs ?? []).trim();
+    const album: YtAlbum = {
+      id,
+      title: textOf(title.runs),
+      artist,
+      year: yearIn(parts),
+      type: albumType(textOf(parts[0] ?? [])) ?? 'album',
+      artUrl: largest(thumbnail?.musicThumbnailRenderer.thumbnail.thumbnails ?? []),
+    };
+    const by = artistsOf(straplineTextOne?.runs ?? []);
+    const shelf = inside(answer, 'musicShelfRenderer')[0];
+    const songs = inside(shelf, 'musicResponsiveListItemRenderer').flatMap((raw): YtSong[] => {
+      const row = albumSongSchema.safeParse(raw);
+      if (!row.success) return [];
+      const [name, credit] = row.data.flexColumns;
+      const runs = name!.musicResponsiveListItemFlexColumnRenderer.text.runs ?? [];
+      const type = officialType(
+        runs[0]?.navigationEndpoint?.watchEndpoint?.watchEndpointMusicSupportedConfigs
+          .watchEndpointMusicConfig.musicVideoType ?? '',
+      );
+      const own = artistsOf(credit?.musicResponsiveListItemFlexColumnRenderer.text.runs ?? []);
+      const duration = seconds(
+        textOf(
+          row.data.fixedColumns[0]?.musicResponsiveListItemFixedColumnRenderer.text.runs ?? [],
+        ),
+      );
+      const artists = own.length > 0 ? own : by;
+      if (type === null || duration === null || artists.length === 0) return [];
+      const { videoId } = row.data.playlistItemData;
+      const { title: named, artUrl } = album;
+      return [{ id: videoId, title: textOf(runs), artists, album: named, duration, artUrl, type }];
+    });
+    return { album, songs };
+  }
+
+  /** Every album, then every EP and single, on an artist's page. */
+  async albumsOf(artist: YtArtist): Promise<YtAlbum[]> {
+    const page = await this.ask('browse', { browseId: artist.id }, browseAnswerSchema);
+    const lists = await Promise.all(
+      inside(page, 'musicCarouselShelfRenderer').map(async (raw) => {
+        const shelf = releaseShelfSchema.safeParse(raw);
+        if (!shelf.success) return [];
+        const { header, contents } = shelf.data;
+        const { title, moreContentButton } = header.musicCarouselShelfBasicHeaderRenderer;
+        // The page is asked for in English, so its headings are these.
+        if (!/^(?:Albums|Singles)/.test(textOf(title.runs))) return [];
+        const more = moreContentButton?.buttonRenderer.navigationEndpoint.browseEndpoint;
+        const all = more === undefined ? null : await this.ask('browse', more, browseAnswerSchema);
+        const tiles = inside(all ?? contents, 'musicTwoRowItemRenderer');
+        return tiles.flatMap((tile): YtAlbum[] => {
+          const row = tileSchema.safeParse(tile);
+          if (!row.success) return [];
+          const { navigationEndpoint, subtitle, thumbnailRenderer } = row.data;
+          const id = navigationEndpoint.browseEndpoint.browseId;
+          const parts = segments(subtitle.runs);
+          if (!ALBUM_ID.test(id)) return [];
+          return [
+            {
+              id,
+              title: textOf(row.data.title.runs),
+              artist: artist.name,
+              year: yearIn(parts),
+              type: albumType(textOf(parts[0] ?? [])) ?? 'album',
+              artUrl: largest(thumbnailRenderer.musicThumbnailRenderer.thumbnail.thumbnails),
+            },
+          ];
+        });
+      }),
+    );
+    return lists.flat();
+  }
+
+  /** The rows of a filtered search that lead to a page, each with that page's id. */
+  private async found(query: string, params: string): Promise<{ row: PageRow; id: string }[]> {
+    const answer = await this.ask('search', { query, params }, searchAnswerSchema);
+    return inside(answer, 'musicResponsiveListItemRenderer').flatMap((raw) => {
+      const row = pageRowSchema.safeParse(raw);
+      if (row.success) {
+        return [{ row: row.data, id: row.data.navigationEndpoint.browseEndpoint.browseId }];
+      }
+      this.opts.onBad?.('a row is not understood');
+      return [];
+    });
   }
 
   private async ask<T extends { responseContext?: ResponseContext }>(
