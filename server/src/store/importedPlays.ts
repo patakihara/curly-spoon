@@ -89,9 +89,18 @@ export function listPlayImports(db: Db): PlayImport[] {
   );
 }
 
-/** Takes out an import and every play that came by it. False when there is none by that id. */
+/**
+ * Takes out an import, every play that came by it, and what is kept of songs no one's import names any
+ * more. False when there is none by that id.
+ */
 export function removePlayImport(db: Db, id: number): boolean {
-  return db.prepare('DELETE FROM play_imports WHERE id = ?').run(id).changes === 1;
+  return db.transaction(() => {
+    const removed = db.prepare('DELETE FROM play_imports WHERE id = ?').run(id).changes === 1;
+    db.prepare(
+      'DELETE FROM imported_songs WHERE song NOT IN (SELECT song FROM imported_plays)',
+    ).run();
+    return removed;
+  })();
 }
 
 const yearRow = z.object({ source: z.string(), year: z.string(), plays: z.number() });

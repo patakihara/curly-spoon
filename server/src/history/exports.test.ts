@@ -8,7 +8,9 @@ import {
   importedYears,
   importPlays,
   listPlayImports,
+  rememberSong,
   removePlayImport,
+  songKey,
 } from '../store/importedPlays.js';
 import { upsertUser } from '../store/users.js';
 import { readSpotify, readYoutube, UnknownExport } from './exports.js';
@@ -115,7 +117,9 @@ describe('[M4.reco] history exports', () => {
     expect(heard({ id: 'abcdefghijk', title: 'Another name', artist: 'x' })).toBe(true);
     expect(heard({ id: 'x', title: 'Unheard', artist: 'The Invented' })).toBe(false);
 
+    rememberSong(db, songKey('Paper Lanterns', 'The Invented'), null, 0);
     expect(removePlayImport(db, first!.id)).toBe(true);
+    expect(db.prepare('SELECT count(*) AS n FROM imported_songs').get()).toEqual({ n: 0 });
     expect(removePlayImport(db, first!.id)).toBe(false);
     expect(importedPlays(db, userId, 0).map(({ source }) => source)).toEqual(['youtube']);
     expect(listPlayImports(db)).toHaveLength(1);
