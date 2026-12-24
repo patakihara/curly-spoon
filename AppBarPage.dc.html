@@ -7,31 +7,54 @@
 </head>
 <body>
 <x-dc>
-<div style="position:absolute;left:0;right:0;top:{{ oc.top }}px;height:{{ oc.h }}px;border-radius:{{ oc.rad }};overflow:hidden;clip-path:{{ ovInsetCss }};transition:{{ mx.page.surface }}">
-<div style="position:absolute;top:{{ ov.top }}px;left:{{ ov.left }}px;width:{{ ov.w }}px;height:{{ ov.h }}px;border-radius:{{ ov.r }}px;background:{{ sv.front.fill }};overflow:hidden;transition:{{ mx.page.surface }}">
-  <div data-part="fill" style="position:relative;width:{{ cw }}px;height:{{ contentH }}px;background:{{ barVisApp.fill }};opacity:{{ ov.op }};transition:{{ mx.page.content }}">
-    <div data-part="list" ref="{{ ovScrollRef }}" onScroll="{{ onOvScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ barVisApp.sheetFill }};clip-path:inset({{ ab.sheetH }}px 0px 0px 0px)">
+<div style="position:absolute;top:0;bottom:0;left:0;width:{{ width }};overflow:hidden;clip-path:inset(0px);transition:{{ frameTr }}">
+  <div data-part="fill" style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }};transition:{{ frameTr }}">
+    <div data-part="list" ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
       <div data-part="rows" style="flex:none;display:flex;flex-direction:column">
-      <div style="flex:none;height:{{ ab.sheetH }}px"></div>
-      <sc-for list="{{ ovRows }}" as="or" hint-placeholder-count="5">
-        <dc-import name="ListRow" dc-props="{{ or.ix }}" item-id="{{ or.id }}" text="{{ or.label }}" sub="{{ or.sub }}" art="{{ or.art }}" thumb="40" hint-size="100%,65px"></dc-import>
-      </sc-for>
+        <div style="flex:none;height:{{ sheetH }}px"></div>
+        <sc-for list="{{ content }}" as="c" hint-placeholder-count="1">
+        <sc-if value="{{ c.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
+        <sc-if value="{{ c.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
+        <sc-if value="{{ c.is.ScrollerLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="ScrollerLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
+        </sc-for>
       </div>
     </div>
-    <div ref="{{ ovThumbRef }}" style="position:absolute;z-index:2;right:{{ sv.front.scrollThumbInset }}px;top:0;width:{{ sv.front.scrollThumbWidth }}px;height:0;border-radius:{{ sv.front.scrollThumbRadius }}px;background:{{ sv.front.scrollThumb }};opacity:0;pointer-events:none"></div>
-    <div style="position:absolute;left:0;right:0;top:0"><dc-import name="AppBarSheet" height="{{ ab.sheetH }}" visuals="{{ barVisApp }}" info="{{ ovX }}" find="{{ ab.find }}" buttons="{{ ab.buttons }}" btn-ref="{{ abBtnRef }}" ease="{{ ease }}" hint-size="100%,144px"></dc-import></div>
+    <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;right:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
   </div>
-</div>
-<div data-part="bar" style="position:absolute;left:0;right:0;top:0;opacity:{{ ahOp }};transition:{{ ahTrans }};pointer-events:{{ ahEv }}">
-  <dc-import name="Bar" height="{{ ahH }}" start="{{ ahLeft }}" end="{{ ahRight }}" title="{{ ahTitle }}" title-vis="{{ titleVisBar }}" title-op="{{ ahTitleOp }}" title-max-w="{{ ahTitleW }}" shadow="{{ ahShadow }}" ease="{{ ease }}" motion="{{ ahMo }}" visuals="{{ barVisApp }}" hint-size="100%,56px"></dc-import>
-</div>
+  <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="position:absolute;left:0;right:0;top:0;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,208px"></dc-import></div></sc-for>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;oc&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;ovInsetCss&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;mx&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;ov&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;sv&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;cw&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;contentH&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;barVisApp&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;ovScrollRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;onOvScroll&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;},&quot;ab&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;ovRows&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object[]&quot;},&quot;ovThumbRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;ovX&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;abBtnRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;ease&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;ahOp&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;ahTrans&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;ahEv&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;ahH&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;ahLeft&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object[]&quot;},&quot;ahRight&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object[]&quot;},&quot;ahTitle&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;titleVisBar&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;ahTitleOp&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;ahTitleW&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;ahShadow&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;ahMo&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;}}">
-// Web implementation of an app-bar page (design component appBar, page form): the page surface, the back-layer fill behind the
-// top row, the track list (its own fill stays solid in motions; what fades / slides is design (expandSurface fadeParts / slideParts) by data-part), the sheet (AppBarSheet, data-sheet)
-// and the top row (Bar). The shell places one instance and feeds it resolved visuals, layout and refs.
-class Component extends DCLogic {}
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+// Web implementation of design component appBarPage, drawn from its node (platforms/web/draw.js): its header slot (the app bar's
+// page form, drawn by Header) over the scrolling content (its content slot's layout: ListLayout, GridLayout or ScrollerLayout)
+// and the scroll thumb. The bar's top row is topHeight; with an expanded or bottom slot, a sheet below it takes the bar from
+// height to expandedHeight (progress 0 → 1 collapses it). The content scrolls behind the sheet, below the top row. What a
+// motion fades or slides is design (expandSurface fadeParts / slideParts) by data-part (list · rows · bar) and data-sheet. The
+// detail passes no wheel input on to the content.
+// Props from the node: slots { header, content }, visuals, transition. From the platform (the shell): refs { scroller } (the
+// content's scroll surface), width (px of the screen's content), frameTr (the frame's transition when its size changes), steady
+// ({ ms, ease } of header item changes), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). No
+// values of its own.
+class Component extends DCLogic {
+  thumbRef = React.createRef();
+  // the header node as Header takes it, with the bar's height and its sheet's
+  headerView(n) {
+    const p = this.props, v = n.props.visuals || {}, sl = n.props.slots || {}, top = +v.topHeight || +v.height || 0;
+    const detail = (sl.expanded || []).length, sheet = detail || (sl.bottom || []).length;
+    const h = +v.height || 0, x = detail ? +v.expandedHeight || h : h, height = sheet ? x - (x - h) * +(n.props.progress ?? 1) : top;
+    return { v, top, height, props: { ...n.props, height, scroller: null, transition: { ...p.transition, ...p.steady } } };
+  }
+  renderVals() {
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, node = (sl.header || [])[0], H = node ? this.headerView(node) : null;
+    const HV = H ? H.v : {}, sheetH = H ? Math.max(0, H.height - H.top) : 0;
+    return {
+      width: p.width ? p.width + 'px' : '100%', frameTr: p.frameTr || 'none', v, header: H ? [H] : [], content: sl.content || [],
+      barTop: H ? H.top : 0, sheetH, fill: HV.fill || 'transparent', sheetFill: HV.sheetFill || 'transparent',
+      scroller: (p.refs || {}).scroller || null, thumbRef: this.thumbRef,
+      onScroll: e => { const el = e.currentTarget; if (p.scrolled && p.scrolled(el)) p.thumb(el, this.thumbRef.current, v, sheetH); }
+    };
+  }
+}
 </script>
 </body>
 </html>

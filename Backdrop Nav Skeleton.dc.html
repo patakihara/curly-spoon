@@ -18,13 +18,12 @@
       <dc-import name="BackLayer" dc-props="{{ backLayer.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
       </div>
 
-      <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;visibility:hidden"><dc-import name="AppBarSheet" height="0" visuals="{{ barVisApp }}" info="{{ warm.info }}" find="{{ warm.none }}" buttons="{{ warm.buttons }}" hint-size="0px,0px"></dc-import><dc-import name="SearchField" value="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="SuggestionRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="MorePanel" title="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="Checklist" options="{{ warm.none }}" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="CheckRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import></div>
       <dc-import name="FrontLayer" dc-props="{{ front.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
 
-      <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;visibility:hidden"><dc-import name="AppBarSheet" height="0" visuals="{{ barVisApp }}" info="{{ warm.info }}" find="{{ warm.none }}" buttons="{{ warm.buttons }}" hint-size="0px,0px"></dc-import><dc-import name="AppBarPage" oc="{{ warm.box }}" ov-inset-css="none" mx="{{ mx }}" ov="{{ warm.box }}" sv="{{ sv }}" cw="0" content-h="0" bar-vis-app="{{ barVisApp }}" ov-scroll-ref="{{ warm.ref }}" on-ov-scroll="{{ warm.noop }}" ab="{{ warm.ab }}" ov-rows="{{ warm.none }}" ov-thumb-ref="{{ warm.ref2 }}" ov-x="{{ warm.info }}" ab-btn-ref="{{ warm.ref3 }}" ease="{{ ease }}" ah-op="0" ah-trans="none" ah-ev="none" ah-h="0" ah-left="{{ warm.none }}" ah-right="{{ warm.none }}" ah-title="" title-vis-bar="{{ titleVisBar }}" ah-title-op="0" ah-title-w="0px" ah-shadow="none" ah-mo="{{ ahMo }}" hint-size="0px,0px"></dc-import><dc-import name="SearchField" value="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="SuggestionRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="MorePanel" title="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="Checklist" options="{{ warm.none }}" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="CheckRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import></div>
+      <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;visibility:hidden"><dc-import name="AppBarPage" dc-props="{{ warm.page }}" hint-size="0px,0px"></dc-import><dc-import name="SearchField" value="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="SuggestionRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="MorePanel" title="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="Checklist" options="{{ warm.none }}" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="CheckRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import></div>
       <sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}">
       <div ref="{{ ovRef }}" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;opacity:{{ ftO.op }};transform:scale({{ ftO.sc }});transition:{{ ftO.tr }}"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:{{ ovEv }}">
-        <dc-import name="AppBarPage" oc="{{ oc }}" ov-inset-css="{{ ovInsetCss }}" mx="{{ mx }}" ov="{{ ov }}" sv="{{ sv }}" cw="{{ cw }}" content-h="{{ contentH }}" bar-vis-app="{{ barVisApp }}" ov-scroll-ref="{{ ovScrollRef }}" on-ov-scroll="{{ onOvScroll }}" ab="{{ ab }}" ov-rows="{{ ovRows }}" ov-thumb-ref="{{ ovThumbRef }}" ov-x="{{ ovX }}" ab-btn-ref="{{ abBtnRef }}" ease="{{ ease }}" ah-op="{{ ahOp }}" ah-trans="{{ ahTrans }}" ah-ev="{{ ahEv }}" ah-h="{{ ahH }}" ah-left="{{ ahLeft }}" ah-right="{{ ahRight }}" ah-title="{{ ahTitle }}" title-vis-bar="{{ titleVisBar }}" ah-title-op="{{ ahTitleOp }}" ah-title-w="{{ ahTitleW }}" ah-shadow="{{ ahShadow }}" ah-mo="{{ ahMo }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
+        <dc-import name="AppBarPage" dc-props="{{ appPage.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
       </div></div>
       </sc-if>
     </div>
@@ -57,7 +56,7 @@
     </sc-if>
   </div>
 
-  <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><dc-import name="IconButton" hint-size="1px,1px"></dc-import><dc-import name="Button" hint-size="1px,1px"></dc-import><dc-import name="Chip" hint-size="1px,1px"></dc-import><dc-import name="Tab" hint-size="1px,1px"></dc-import><dc-import name="NavItem" hint-size="1px,1px"></dc-import><dc-import name="ListItem" hint-size="1px,1px"></dc-import><dc-import name="ListRow" hint-size="1px,1px"></dc-import><dc-import name="GridCard" hint-size="1px,1px"></dc-import><dc-import name="ContentBlock" hint-size="1px,1px"></dc-import></div>
+  <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><dc-import name="IconButton" hint-size="1px,1px"></dc-import><dc-import name="Button" hint-size="1px,1px"></dc-import><dc-import name="Chip" hint-size="1px,1px"></dc-import><dc-import name="Tab" hint-size="1px,1px"></dc-import><dc-import name="NavItem" hint-size="1px,1px"></dc-import><dc-import name="ListItem" hint-size="1px,1px"></dc-import><dc-import name="ListRow" hint-size="1px,1px"></dc-import><dc-import name="GridCard" hint-size="1px,1px"></dc-import><dc-import name="ContentBlock" hint-size="1px,1px"></dc-import><dc-import name="DetailHeader" hint-size="1px,1px"></dc-import></div>
   <div data-harness="panel" style="width:300px;display:flex;flex-direction:column;gap:20px;font-size:13px;line-height:1.5">
     <div style="display:flex;flex-direction:column;gap:6px">
       <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">Layout width</div>
@@ -160,14 +159,12 @@ const DEVICES = {
 };
 /* lint:on */
 const G = { layout: 'compact', PW: DEVICES.phone.width, CW: DEVICES.phone.width, H: PHONE_H, side: null, touch: true, RAIL: 0 };
-const FF = () => ({ top: 0, left: 0, w: G.CW, h: G.H, r: 0, op: 1 });
-const CF = () => ({ top: G.AH || 0, left: 0, w: G.CW, h: G.H - (G.AH || 0), r: 0, op: 1 });
 const underIndex = st => { for (let i = st.length - 1; i >= 0; i--) if (st[i].page.config.kind === 'backdrop') return i; return 0; };
 const SHELL_ACTIONS = ['copyLink'];   // shell actions this mockup implements (§20)
 // the changes a page motion is timed by before the model has made them (choreography reads the page kind)
 const APP_BAR_PAGE = { changed: 'deck.stack', details: { page: 'appBar' } }, BACKDROP_PAGE = { changed: 'deck.stack', details: { page: 'backdrop' } };
 const INERT = {};   // not a control: an instance without resolve renders disabled
-const STUB_LISTS = ['railTop', 'railBottom', 'simToggles', 'railNav', 'nav', 'layouts', 'stackInfo', 'historyList', 'log', 'ahLeft', 'ahRight'];
+const STUB_LISTS = ['railTop', 'railBottom', 'simToggles', 'railNav', 'nav', 'layouts', 'stackInfo', 'historyList', 'log'];
 
 async function loadModules() {
   // plain ES modules via blob URLs; relative imports inside them are loaded the same way and rewritten
@@ -183,8 +180,8 @@ async function loadModules() {
 
 class Component extends DCLogic {
   state = { ready: false, layout: 'phone', log: ['start'],
-            ovRect: null, ovInset: null, ahOp: 1, ahTrans: 'none', ft: null, ghost: null, frontTr: null, ax: null, ddOrigin: null, gScrolled: false, gTitle: '', gKey: null };
-  abBtnRef = React.createRef(); ovThumbRef = React.createRef(); ovScrollRef = React.createRef(); ovRef = React.createRef(); fcRef = React.createRef(); surfRef = React.createRef(); measured = {};
+            ft: null, ghost: null, frontTr: null, ax: null, ddOrigin: null, gScrolled: false, gTitle: '', gKey: null };
+  ovScrollRef = React.createRef(); ovRef = React.createRef(); fcRef = React.createRef(); surfRef = React.createRef(); measured = {};
   backRef = React.createRef(); railRef = React.createRef(); navBarRef = React.createRef(); nnRef = React.createRef(); nnCardRef = React.createRef();
   splashBgRef = React.createRef(); splashLogoRef = React.createRef(); gateBgRef = React.createRef(); gateLogoRef = React.createRef(); gateTextRef = React.createRef();
   // cover (splash / sign-in page) → app, choreography enterApp. The state changes at once; the cover stays drawn
@@ -216,12 +213,12 @@ class Component extends DCLogic {
     if (this.entryHidden) { this.entryHidden.style.visibility = ''; this.entryHidden = null; }
   }
   // the front layer's shape in screen coordinates (clip-path): where an app-bar page's clip starts / ends
-  // an app-bar page's sheet in screen coordinates (page form with a sheet, 14.2): below its top row, sheet corners
-  sheetShape(page) {
-    const H = page && page.config.kind === 'appBar' ? this.pageNode(page).given.slots.header : null;
-    if (!H || !(this.sl(H, 'bottom').length || this.sl(H, 'expanded').length)) return null;
-    const V = this.vis(H, { surface: 'appBar' }), r = (+V.sheetRadius || 0) + 'px';
-    return this.mo.clipShape(+V.topHeight || 0, r + ' ' + r, 0);
+  // an app-bar page's sheet ([data-sheet]) as drawn: where the surface lands, with the sheet's corners
+  sheetShape() {
+    const page = this.ovRef.current, sh = page && page.querySelector('[data-sheet]'); if (!sh) return null;
+    const cs = getComputedStyle(sh);
+    let top = 0; for (let e = sh; e && e !== page; e = e.offsetParent) top += e.offsetTop;
+    return this.mo.clipShape(top, cs.borderTopLeftRadius + ' ' + cs.borderTopRightRadius, 0);
   }
   frontShape() {
     const f = this.frontRef.current; if (!f) return this.mo.clipShape(0, null, 0);
@@ -325,7 +322,7 @@ class Component extends DCLogic {
     const snap = this.model.query.snapshot(this.ms, this.model.config), d = DEVICES[this.state.layout];
     this.model = this.newModel(d);
     this.model.dispatch({ type: 'restore', snapshot: JSON.parse(JSON.stringify(snap)) });
-    this.setState({ ovRect: null, ovInset: null, ft: null, cf: null, entry: null });
+    this.setState({ ft: null, cf: null, entry: null });
     this.cancelEntry();
     this.log('restart · restored snapshot');
     this.scheduleLaunch();
@@ -339,7 +336,6 @@ class Component extends DCLogic {
   componentDidUpdate() { this.didUpdate(); const q = this.renderQueue; if (q && q.length) { this.renderQueue = []; q.forEach(f => f()); } }
   didUpdate() {
     this.syncPulse();
-    { const bw = this.abBtnRef.current ? this.abBtnRef.current.offsetWidth : 0; if (bw !== (this.abBtnW || 0)) { this.abBtnW = bw; this.forceUpdate(); } }
     if (this.pendingAnim && this.pendingAnim.ready()) { const p = this.pendingAnim; this.pendingAnim = null; p.run(); }
     if (!this.model) return;
     { const ov = this.ovScrollRef.current, ap = this.model.query.currentPage(this.ms);
@@ -395,7 +391,6 @@ class Component extends DCLogic {
     if (row && (r.right < row.left || r.left > row.right)) return null;
     return r.bottom < a.top || r.top > a.bottom ? null : el;
   }
-  insetFrom(r) { return { t: Math.max(0, r.top), l: Math.max(0, r.left), r: Math.max(0, G.CW - r.left - r.w), b: Math.max(0, G.H - r.top - r.h) }; }
   maxR(x, y, w, h) { return Math.ceil(Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y))); }
   // a scroll surface's state for collapse-first scrolling (platforms/web/scroll.js): its page's bar distance and offset.
   // field: 'front.scroll' (the deck's content) · 'back.scroll' (its back layer's panel) · 'scroll' (an app-bar page)
@@ -479,8 +474,8 @@ class Component extends DCLogic {
     if (this.reduced || d.kind !== 'expandSurface') return this.dispatch(intent, label);
     const from = this.frontShape(), to = this.mo.clipShape(0, null, d.cornerTo);
     clearTimeout(this.exT); this.cancelEx();
-    this.afterCommit(() => this.mo.expandSurface('surface', d, { surface: this.surfRef.current, page: this.ovRef.current, content: this.fcRef.current, from, to, surfaceTo: this.sheetShape(this.cur().top.page) }), () => !!this.ovRef.current && !!this.surfRef.current);
-    this.setState({ ghost: null, ovRect: null, ovInset: null, ahOp: 1, ahTrans: 'none' });
+    this.afterCommit(() => this.mo.expandSurface('surface', d, { surface: this.surfRef.current, page: this.ovRef.current, content: this.fcRef.current, from, to, surfaceTo: this.sheetShape() }), () => !!this.ovRef.current && !!this.surfRef.current);
+    this.setState({ ghost: null });
     this.dispatch(intent, label);
   }
   // the reverse, also one motion: the page fades out (0 → out) while the clip shrinks back to the front layer's shape (ms)
@@ -494,8 +489,8 @@ class Component extends DCLogic {
     clearTimeout(this.exT); this.cancelEx();
     const from = this.cur().top.openedFrom; let committed = false;   // the detail image flies back into the item it was opened from (choreography shared)
     this.mo.sharedFlight(d, this.mo.sharedIn(this.ovRef.current, 'image', 'detail'), this.phoneRef.current, () => committed && from && this.scrollRef.current ? this.mo.sharedIn(this.scrollRef.current.querySelector('[data-item-id="' + CSS.escape(from) + '"]')) : null);
-    this.afterCommit(() => this.mo.expandSurface('surface', d, { surface: this.surfRef.current, page: this.ovRef.current, content: this.fcRef.current, from: this.frontShape(), to, surfaceTo: this.sheetShape(ghost), reverse: true }), () => !!this.state.ghost && !!this.ovRef.current && this.cur().top.page !== ghost);
-    this.setState({ ghost, ovRect: null, ovInset: null, ahOp: 1, ahTrans: 'none', ...(cross ? { frontTr: 'none' } : {}) });
+    this.afterCommit(() => this.mo.expandSurface('surface', d, { surface: this.surfRef.current, page: this.ovRef.current, content: this.fcRef.current, from: this.frontShape(), to, surfaceTo: this.sheetShape(), reverse: true }), () => !!this.state.ghost && !!this.ovRef.current && this.cur().top.page !== ghost);
+    this.setState({ ghost, ...(cross ? { frontTr: 'none' } : {}) });
     this.dispatch(intent, label); committed = true;
     this.exT = setTimeout(() => this.setState({ ghost: null, ...(cross ? { frontTr: null } : {}) }, () => this.cancelEx()), total);
   }
@@ -524,7 +519,7 @@ class Component extends DCLogic {
     const label = 'back · ' + a, fromAppBar = !this.reduced && this.cur().top.page.config.kind === 'appBar';
     if (a === 'pop') return this.popDeck({ type: 'back' }, label);
     if (a === 'startDeck' && fromAppBar) return this.collapseFrom({ type: 'back' }, label, true);
-    if (a === 'startDeck') return this.fadeThrough('all', () => { this.dispatch({ type: 'back' }, label); this.setState({ ovRect: null, ovInset: null }); });
+    if (a === 'startDeck') return this.fadeThrough('all', () => { this.dispatch({ type: 'back' }, label); });
     if (a === 'undoRecord') {
       // peek the record the model will undo, to pick the matching motion
       const s = this.ms, r = (() => {
@@ -539,10 +534,9 @@ class Component extends DCLogic {
       if (r && r.kind === 'push' && r.deck === s.activeDeck && r.prevDeck === r.deck) return this.popDeck({ type: 'back' }, label + ' · pop');
       if (r && (r.kind === 'deckSwitch' || (r.kind === 'push' && r.prevDeck !== r.deck)) && fromAppBar) return this.collapseFrom({ type: 'back' }, label + ' · ' + r.kind, true);
       if (r && (r.kind === 'deckSwitch' || (r.kind === 'push' && r.prevDeck !== r.deck)))
-        return this.fadeThrough('all', () => { this.dispatch({ type: 'back' }, label + ' · ' + r.kind); this.setState({ ovRect: null, ovInset: null }); });
+        return this.fadeThrough('all', () => { this.dispatch({ type: 'back' }, label + ' · ' + r.kind); });
     }
-    const ev = this.dispatch({ type: 'back' }, label);
-    if (ev.some(x => x.changed === 'app.activeDeck')) this.setState({ ovRect: null, ovInset: null });
+    this.dispatch({ type: 'back' }, label);
   }
   up() {
     const deck = this.ms.activeDeck, tp = this.ms.decks[deck].stack.slice(-1)[0].page;
@@ -556,7 +550,7 @@ class Component extends DCLogic {
       return this.dispatch({ type: 'reselectDeck', deck: id }, 'reselect · ' + id + ' (at base → policy)');
     }
     if (!this.reduced && this.cur().top.page.config.kind === 'appBar') return this.collapseFrom({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id, true);
-    this.fadeThrough('all', () => { this.dispatch({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id); this.setState({ ovRect: null, ovInset: null }); });
+    this.fadeThrough('all', () => { this.dispatch({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id); });
   }
   setExpanded(v, via) { this.dispatch({ type: 'setExpanded', expanded: v }, (v ? 'expand' : 'conceal') + ' · ' + via); }
   openLayer(id, e) {
@@ -574,7 +568,6 @@ class Component extends DCLogic {
   extendsOf(id, base) { for (let c = id; c; c = (this.specs.components[c] || {}).extends) if (c === base) return true; return false; }   // design inheritance (interactive: state layer, ripple, focus)
   surfaceOf(id) {
     const k = String(id);
-    if (k.startsWith('deck:') || k.startsWith('page:')) return k.includes('.back.') || k.endsWith('.back') ? 'backLayer' : k.includes('.front.') ? 'frontLayer' : k.includes('.header.bottom') ? 'frontLayer' : k.includes('.header') ? 'backLayer' : 'frontLayer';
     if (k.startsWith('layer:')) { const L = this.model.config.layers.find(l => k.startsWith('layer:' + l.id)); if (k.includes('.peek')) return G.layout === 'wide' ? 'peekCard' : 'bottomSheet'; return L && L.presentation.kind === 'sheet' ? (G.layout === 'wide' ? 'sideSheet' : 'bottomSheet') : 'appBar'; }
     if (k.startsWith('nav')) return G.NAV === 'navRail' ? 'navRail' : 'navBar';
     if (k.startsWith('overlay:')) { const o = this.ms.overlays.find(x => k.startsWith('overlay:' + x.spec.id)); return o && o.spec.kind === 'snackbar' ? 'snackbar' : 'dialog'; }
@@ -607,44 +600,24 @@ class Component extends DCLogic {
   // a size a DC reports that the engine's layout needs (the back layer's panel height): kept per page, drawn again when it changes
   measure(n, name, px) { const id = n.page && n.page.config.id; if (!id) return; const m = this.measured[id] || {}; if (m[name] === px) return; this.measured = { ...this.measured, [id]: { ...m, [name]: px } }; this.forceUpdate(); }
   vis(n, extra = {}) { return n && n.component ? this.P.resolveVisuals(this.specs, n.component, 'enabled', { variant: n.variants || {}, over: n.hireVisuals, env: this.lenv(), ...extra }) : {}; }
-  // the FAB of a header's fab slot: its first node (several share one place; the icon morphs between them)
-  fabFor(nodes, top) {
-    const n = nodes.find(x => x.shown !== false); if (!n) return { show: false, top: 0, icon: '', vis: {}, ix: INERT };
-    return { show: true, top, icon: n.props.icon || '', vis: this.vis(n), ix: this.nix(n, { component: 'fab' }) };
-  }
-  barSpan(theme, start) {
-    if (theme === 'appbottom') {   // the app bar's bottom row: the field spans the row except its buttons
-      const V = this.P.resolveVisuals(this.specs, 'appBar', 'enabled', {});
-      const bw = this.abBtnW || 0;   // the row's buttons, measured after layout
-      return G.CW - 2 * (+V.bottomRowPadX || 0) - (bw ? bw + (+V.bottomRowGap || 0) : 0) - 2 * (+this.P.resolveVisuals(this.specs, 'localSearch', 'enabled', {}).padX || 0);
-    }
-    const RVc = (id, variant) => this.P.resolveVisuals(this.specs, id, 'enabled', { variant: variant || {} });
-    const inset = +RVc('appBar').spanInset || 0;
+  // the width a find field spanning a layer's bar takes: the bar less its inset and the other start items
+  barSpan(start) {
+    const inset = +this.P.resolveVisuals(this.specs, 'appBar', 'enabled', {}).spanInset || 0;
     const others = (start || []).filter(n => n.contract !== 'find' && n.shown !== false).reduce((w, n) => { const V = this.vis(n); return w + (+(V.slotWidth ?? V.size) || 0); }, 0);
     return G.CW - inset - others;
   }
-  // FAB inset from the end edge: centred under the bar's last end item
-  fabEnd(nodes, pad) {
-    const r = nodes.filter(x => x.shown !== false).pop(); if (!r) return pad;
-    const RVc = (id, variant) => this.P.resolveVisuals(this.specs, id, 'enabled', { variant: variant || {} }), fab = +RVc('fab', { size: 'md' }).size || 0;
-    if (r.contract === 'find') { const fr = this.sl(r, 'from')[0], b = fr ? +this.vis(fr).size || 0 : fab; return pad + (+RVc('localSearch').padX || 0) + (b - fab) / 2; }   // the closed morph: its button inside the field's padding
-    return pad + ((+this.vis(r).size || fab) - fab) / 2;
-  }
   // ── header items ───────────────────────────────────────
   // header slots: config ComponentRefs resolved by the core; this shell maps component ids to its own drawing
-  // the surface a header row's items sit on (design providers give their colours): the app bar page form's top row is on
-  // back-layer colours, its bottom row on the front-layer-coloured sheet (14.2)
-  surfaceOfTheme(theme) { return theme === 'appbar' ? 'backLayer' : theme === 'appbottom' ? 'frontLayer' : 'appBar'; }
-  hItems(nodes, theme, page, start = []) {   // start: the bar's start slot (a spanning find field leaves room for it)
-    const dur = this.dur, surface = theme === 'layer' ? null : this.surfaceOfTheme(theme);   // layer headers: their layer's surface
+  hItems(nodes, page, start = []) {   // a layer header's items; start: the bar's start slot (a spanning find field leaves room for it)
+    const dur = this.dur;
     return (nodes || []).map(n => {
-      const d = this.drawn(n, surface || this.surfaceOf(n.key)), RV = d.props.visuals, on = n.shown !== false;
+      const d = this.drawn(n, this.surfaceOf(n.key)), RV = d.props.visuals, on = n.shown !== false;
       const v = { ...d, dur, spans: false, maxW: +RV.slotMaxWidth || 0 };
       if (n.contract === 'find' && page) {   // arrangement: the field's width when open (spanning the bar except its caret) and its slot's width
         const F = d.props.slots.from && d.props.slots.from[0], T = (d.props.slots.to && d.props.slots.to[0]) || d, fv = T.props.visuals;
         const open = n.given.props.open, span = d.dc === 'Morph' && ['header', 'row'].includes(n.variants.span);
         const bs = F ? +F.props.visuals.size || 0 : +this.P.resolveVisuals(this.specs, 'iconButton', 'enabled', {}).size || 0;
-        const w = open ? (span ? Math.max(+fv.minWidth || 0, this.barSpan(theme, start)) : +fv.width || 0) : 0;
+        const w = open ? (span ? Math.max(+fv.minWidth || 0, this.barSpan(start)) : +fv.width || 0) : 0;
         v.props = { ...d.props, width: w, light: '1' };
         v.spans = open && span;
         v.maxW = (open ? w : bs) + 2 * (+fv.padX || 0) + (+fv.slotPad || 0);
@@ -706,6 +679,22 @@ class Component extends DCLogic {
       steady: { ms: this.dur, ease: this.ease }, reduced: this.reduced,
       scrolled: el => this.frontScrolled(ps, el), thumb: (el, t, V) => this.thumb('thumb', el, t, V, 0) } };
   }
+  // an app-bar page: its node, drawn by AppBarPage, plus what only the platform has: the content's scroll surface, the
+  // screen's width and the content's scroll
+  appPageVals(page, frameTr) {
+    const d = this.drawn(this.pageNode(page), 'frontLayer');
+    return { props: { ...d.props, refs: { scroller: this.ovScrollRef }, width: G.CW, frameTr, steady: { ms: this.dur, ease: this.ease },
+      scrolled: el => this.appPageScrolled(page, el), thumb: (el, t, V, clipTop) => this.thumb('thumb2', el, t, V, clipTop) } };
+  }
+  // an app-bar page's native scroll: collapse-first scroll dispatch, drawn again while the bar collapses; true: show the thumb
+  appPageScrolled(page, el) {
+    if (!this.mo.userScrolled(el)) return true;
+    const before = this.P.barView(page, this.look()).progress, s = this.surfaceState('scroll');
+    this.model.dispatch({ type: 'scroll', top: (s.distance ? Math.min(s.top, s.distance) : 0) + el.scrollTop });
+    const now = this.model.query.currentPage(this.ms);
+    if (now.config.kind === 'appBar' && this.P.barView(now, this.look()).progress !== before) { cancelAnimationFrame(this.ovRaf); this.ovRaf = requestAnimationFrame(() => { this.scrolling = true; this.forceUpdate(() => { this.scrolling = false; }); }); }
+    return true;
+  }
   // the content's native scroll: collapse-first scroll dispatch, header visibility, the tracked title; true: show the thumb
   frontScrolled(ps, el) {
     const q = this.model.query, cfg = this.model.config, restored = !this.mo.userScrolled(el);
@@ -732,21 +721,20 @@ class Component extends DCLogic {
           icon: !it.opens ? '' : it.opens.kind === 'layerPage' ? 'chevron_right' : 'arrow_outward',
           ix: this.nix(n, { action: a, run: e => {
             if (!a || !a.nav) return this.runAction(a, e);
-            const ev = this.dispatch(a.nav, id + (it.opens.kind === 'layerPage' ? ' → ' : ' link → ') + (n.props.title || it.id));
-            if (ev.some(x => x.changed === 'app.activeDeck')) this.setState({ ovRect: null, ovInset: null });
+            this.dispatch(a.nav, id + (it.opens.kind === 'layerPage' ? ' → ' : ' link → ') + (n.props.title || it.id));
           } }) }; }),
-      start: this.hItems(this.sl(H, 'start'), 'layer', pg), end: this.hItems(this.sl(H, 'end'), 'layer', pg, this.sl(H, 'start'))
+      start: this.hItems(this.sl(H, 'start'), pg), end: this.hItems(this.sl(H, 'end'), pg, this.sl(H, 'start'))
     };
   }
 
   renderVals() {
     if (!this.model) {
-      const v = { panelH: 'auto', dur: 0, ovDur: 0, ease: E, ddDur: 0, ddEase: E, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, navShift: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, warm: { noop: () => {}, none: [], info: { show: false }, buttons: [], ix: {} }, ab: { range: 0, full: 0, sheetH: 0, none: [], rowVis: {}, find: [], buttons: [] }, mx: { expand: {}, page: {}, layer: { nowPlaying: {}, Dedede: {}, menu: {}, account: {} } } };
+      const v = { panelH: 'auto', dur: 0, ovDur: 0, ease: E, ddDur: 0, ddEase: E, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, navShift: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, warm: { none: [], page: { slots: {} }, ix: {} }, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: { nowPlaying: {}, Dedede: {}, menu: {}, account: {} } } };
       STUB_LISTS.forEach(k => { v[k] = []; });
       v.nn = { rows: [], top: PHONE_H, h: PHONE_H, w: DEVICES.phone.width, left: 0, tx: 0, peekOp: 0, sheetOp: 0, rad: '0' }; v.dd = { rows: [], clip: 'circle(0)', ev: 'none' };
-      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.ahShadow = 'none'; v.ahTitleOp = 1; v.barVisApp = v.barVisLayer = {}; v.backLayer = v.front = { props: {} }; v.sv = { back: {}, sheet: {}, side: {}, drawer: {}, signIn: {}, splash: {}, navBar: {}, rail: {}, pageFill: 'transparent' }; v.barMo = v.ahMo = {}; v.ovX = { show: false }; v.railTop = []; v.railBottom = []; v.rail = { tr: 'none', collapsed: true, ex: false, w: 0, align: 'center', padX: 0, shadow: 'none', ms: 0, ease: E, mo: {}, padY: 0, gap: 0, groupGap: 0 }; v.railItemVis = v.drawerItemVis = {}; 
-      v.ahFab = { show: false, ix: INERT, end: 0, top: 0, vis: {}, icon: '' }; v.ahH = 0; v.np = { ctrls: [], tabBar: { props: {} }, rows: [], mini: [], miniOp: 0, miniEv: 'none', bodyOp: 1, empty: false, emptyText: '', artVis: {}, infoVis: {}, seekVis: {}, rowVis: {}, tabBar: { props: {} }, emptyVis: {} }; v.dr = { items: [], title: '', props: null }; v.acc = { ev: 'none', start: [], rows: [], signIx: INERT, title: '', name: '', email: '', plan: '', art: '', signText: '', ty: 100 };
-      v.gate = { ix: INERT }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.ovRows = []; v.ovHead = { title: '', sub: '', art: '' }; v.pl = { icon: '', t: INERT, n: INERT, t2: INERT, n2: INERT, card: [], peek: [], mini: [] }; v.sheetVis = { overflow: 'hidden' }; v.npVis = {}; v.npH = 0; v.titleVisBar = {}; v.urlDraft = '';
+      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.barVisLayer = {}; v.backLayer = v.front = { props: {} }; v.sv = { back: {}, sheet: {}, side: {}, drawer: {}, signIn: {}, splash: {}, navBar: {}, rail: {}, pageFill: 'transparent' }; v.barMo = {}; v.railTop = []; v.railBottom = []; v.rail = { tr: 'none', collapsed: true, ex: false, w: 0, align: 'center', padX: 0, shadow: 'none', ms: 0, ease: E, mo: {}, padY: 0, gap: 0, groupGap: 0 }; v.railItemVis = v.drawerItemVis = {}; 
+      v.np = { ctrls: [], tabBar: { props: {} }, rows: [], mini: [], miniOp: 0, miniEv: 'none', bodyOp: 1, empty: false, emptyText: '', artVis: {}, infoVis: {}, seekVis: {}, rowVis: {}, tabBar: { props: {} }, emptyVis: {} }; v.dr = { items: [], title: '', props: null }; v.acc = { ev: 'none', start: [], rows: [], signIx: INERT, title: '', name: '', email: '', plan: '', art: '', signText: '', ty: 100 };
+      v.gate = { ix: INERT }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.pl = { icon: '', t: INERT, n: INERT, t2: INERT, n2: INERT, card: [], peek: [], mini: [] }; v.sheetVis = { overflow: 'hidden' }; v.npVis = {}; v.npH = 0; v.titleVisBar = {}; v.urlDraft = '';
       v.ddCircleIx = INERT;
       Object.assign(v.nn, { title: '', titleIx: INERT, start: [], end: [] }); Object.assign(v.dd, { title: '', start: [], end: [] });
       v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
@@ -755,7 +743,6 @@ class Component extends DCLogic {
       return v;
     }
     this.geometry();
-    const barVisApp = this.P.resolveVisuals(this.specs, 'appBar', 'enabled', { surface: 'appBar', variant: { form: 'page' } });
     const ms = this.ms, cfg = this.model.config, q = this.model.query;
     const { stack, ui, ps, top } = this.cur();
     const v = { backRef: this.backRef, railRef: this.railRef, navBarRef: this.navBarRef, nnRef: this.nnRef, nnCardRef: this.nnCardRef,
@@ -782,43 +769,10 @@ class Component extends DCLogic {
     const apage = this.state.ghost || top.page, ac = apage.config;   // ghost: a popped page still fading out
     v.showOverlay = ac.kind === 'appBar'; v.ovEv = this.state.ghost ? 'none' : 'auto';
     v.front = this.frontVals(ps, PHONE_H - G.H, v.ftF, v.showOverlay);
-    v.oc = { top: 0, h: G.H, rad: '0px' };
-    if (v.showOverlay) G.AH = +barVisApp.topHeight || +barVisApp.height || 0;   // before CF(): the page's content box starts below its top row on the very first render too
-    const ovr = this.state.ovRect || CF(); v.ov = { ...ovr, top: ovr.top };
-    // the app-bar page's own content (its data source, its presentation's item component)
-    const APN = v.showOverlay ? this.pageNode(apage) : null, AHN = APN ? APN.given.slots.header : null;
-    { const ns = APN && APN.given.slots.content ? APN.given.slots.content.given.slots.items.filter(n => !n.given.props.placeholder) : [];
-      v.ovRows = ns.map(n => { const it = n.entity.data; return { id: it.id, label: n.props.title || it.id, sub: n.props.subtitle || '', art: this.S.imageCss(n.props.image), ix: this.nix(n, { run: e => { const a = this.actOf(n); if (a && a.nav && a.nav.type === 'open') return this.openItem(a.nav, e); this.runAction(a, e); } }) }; });
-      v.ovHead = APN ? { title: typeof ac.title === 'string' ? ac.title : '', sub: ns.length ? String(ns[0].props.subtitle || '').split(' · ')[0] + ' · ' + ns.length : '', art: this.S.mockArt(String(ac.id).split('/').pop()) } : { title: '', sub: '', art: '' }; }
-    const ahBase = +barVisApp.height || 0, ahH = +barVisApp.topHeight || ahBase;   // page form: the top row; the sheet below it holds expanded + bottom (14.2)
-    G.AH = ahH; v.ahLeft = AHN ? this.hItems(this.sl(AHN, 'start'), 'appbar', apage) : []; v.ahRight = AHN ? this.hItems(this.sl(AHN, 'end'), 'appbar', apage, this.sl(AHN, 'start')) : [];
-    v.ahTitle = AHN ? this.titleText(this.sl(AHN, 'title'), apage) : ''; v.ahH = ahH;
-    v.ahSpan = v.ahRight.some(x => x.spans); if (v.ahSpan) v.ahRight = v.ahRight.map(x => x.spans ? x : { ...x, maxW: 0, op: 0, ev: 'none' });
-    const bvA = apage ? this.P.barView(apage, this.look()) : { height: ahBase, progress: 1 }, Xr = this.sl(AHN, 'expanded')[0];
-    { const BOT = this.sl(AHN, 'bottom');
-      const btns = BOT.filter(n => n.contract !== 'find' && n.shown !== false);
-      const hasSheet = !!(BOT.length || Xr);   // a page form header with nothing below its top row has no sheet
-      v.ab = { full: hasSheet ? (+barVisApp.expandedHeight || ahBase) - ahH : 0, sheetH: hasSheet ? Math.max(0, bvA.height - ahH) : 0, range: hasSheet ? Math.max(0, (+barVisApp.expandedHeight || 0) - ahBase) : 0,
-        find: v.showOverlay ? this.hItems(BOT.filter(n => n.contract === 'find'), 'appbottom', apage) : [],
-        buttons: btns.map(n => ({ text: n.props.text || '', icon: n.props.icon || '', ix: this.nix(n) })) }; }
-    v.ab = v.ab || { full: 0, sheetH: 0, none: [], rowVis: {}, find: [], buttons: [] }; v.ovX = { show: false, vis: {}, h: 0, op: 1, art: 0, rad: '0', img: 'none', title: '', sub: '' }; v.ahTitleOp = 1;
-    if (v.showOverlay && apage && Xr) { const xr = Xr, XV = this.vis(Xr, { surface: 'appBar' });
-      const infoH = Math.max(0, v.ab.sheetH - (+barVisApp.sheetPadTop || 0) - (+barVisApp.bottomRowHeight || 0)), padB = +barVisApp.infoPadBottom || 0;
-      const art = Math.max(+barVisApp.infoArtMin || 0, Math.min(+XV.artSize || 0, infoH - (+XV.padTop || 0) - padB));   // the info stays: its artwork shrinks with the sheet
-      v.ovX = { show: true, vis: { ...XV, artSize: art, padBottom: padB }, h: infoH, op: 1, art, rad: (+XV.artRadius || 0) + 'px', img: this.S.imageCss(xr.props.image), title: xr.props.title || '', sub: xr.props.subtitle || '' };
-      v.ahTitleOp = 0; }
-    if (v.ahSpan) v.ahTitleOp = 0; v.ahTitleW = v.ahSpan ? '0px' : '100%';
-    v.barVisApp = barVisApp; v.abBtnRef = this.abBtnRef; v.ovThumbRef = this.ovThumbRef; v.ovScrollRef = this.ovScrollRef;
+    v.appPage = v.showOverlay ? this.appPageVals(apage, v.mx.page.surface) : { props: {} };
+    v.ovScrollRef = this.ovScrollRef;
     // warm-up instances (hidden, real props): the app-bar page's and a More's component files are loaded before their first use
-    { const wix = this.ix('warm/appbar', null, () => {}, { component: 'button', label: '' }); v.warm = { noop: () => {}, none: [], info: { show: true, title: '', sub: '', img: '', vis: {} }, buttons: [{ text: '', icon: '', ix: wix }], ix: this.ix('warm/row', null, () => {}, { component: 'listRow', label: '' }) }; }
-    if (!this.warmRefs) this.warmRefs = [React.createRef(), React.createRef(), React.createRef()];
-    Object.assign(v.warm, { ref: this.warmRefs[0], ref2: this.warmRefs[1], ref3: this.warmRefs[2], box: { top: 0, h: 0, rad: '0', left: 0, w: 0, r: 0, op: 0 }, ab: { sheetH: 0, find: [], buttons: [] } });
-    v.ahShadow = 'none';
-    v.onOvScroll = e => { if (!apage) return; if (this.ovThumbRef.current) this.thumb('thumb2', e.currentTarget, this.ovThumbRef.current, this.P.resolveVisuals(this.specs, 'frontLayer', 'enabled', {}), v.ab.sheetH); if (!this.mo.userScrolled(e.currentTarget)) return; const before = this.P.barView(apage, this.look()).progress; this.model.dispatch({ type: 'scroll', top: (s => (s.distance ? Math.min(s.top, s.distance) : 0) + e.currentTarget.scrollTop)(this.surfaceState('scroll')) }); const ap2 = this.model.query.currentPage(this.ms); if (ap2.config.kind === 'appBar' && this.P.barView(ap2, this.look()).progress !== before) { cancelAnimationFrame(this.ovRaf); this.ovRaf = requestAnimationFrame(() => { this.scrolling = true; this.forceUpdate(() => { this.scrolling = false; }); }); } };
-    v.ahFab = AHN ? this.fabFor(this.sl(AHN, 'fab'), v.ovX.show ? Math.max(ahBase, ahBase + v.ovX.h - (+this.M.getField(apage, 'scroll') || 0) - 20) : ahBase) : { show: false, ix: INERT }; v.ahFab.end = AHN ? this.fabEnd(this.sl(AHN, 'end'), 4) : 4; v.ahOp = this.state.ahOp; v.ahTrans = this.state.ahTrans; v.ahEv = this.state.ahOp > 0 ? 'auto' : 'none';
-    const ins = this.state.ovInset || { t: 0, r: 0, b: 0, l: 0 };
-    v.ovInsetCss = 'inset(' + ins.t + 'px ' + ins.r + 'px ' + ins.b + 'px ' + ins.l + 'px)';
-    v.cw = G.CW; v.contentH = G.H - (G.AH || 0);
+    v.warm = { none: [], page: { slots: {} }, ix: this.ix('warm/row', null, () => {}, { component: 'listRow', label: '' }) };
 
     // layers
     const wide = G.layout === 'wide', nOpen = ms.layers.nowPlaying.open, dOpen = ms.layers.Dedede.open;
@@ -876,7 +830,7 @@ class Component extends DCLogic {
       const AL = cfg.layers.find(l => l.id === 'account'), aOpen = !!(ms.layers.account && ms.layers.account.open);
       v.acc = { ty: aOpen ? 0 : 100, ev: aOpen ? 'auto' : 'none', title: '', name: '', email: '', plan: '', art: '', signText: '', signIx: INERT, start: [], headVis: {}, planVis: {} };
       if (AL) { const ap2 = ms.layers.account.stack[0].page, AN = this.pageNode(ap2, ['fullscreenLayer'], { layer: 'account' }), H2 = AN.given.slots.header; v.acc.title = this.titleText(this.sl(H2, 'title'), ap2);
-        v.acc.start = this.hItems(this.sl(H2, 'start'), 'layer', ap2);
+        v.acc.start = this.hItems(this.sl(H2, 'start'), ap2);
         AN.given.slots.body.forEach(n => {
           if (n.contract === 'detail') Object.assign(v.acc, { name: n.props.title || '', email: n.props.subtitle || '', art: this.S.imageCss(n.props.image), headVis: this.vis(n, { surface: 'appBar' }) });
           if (n.contract === 'text') { v.acc.plan = n.given.props.text || ''; v.acc.planVis = this.P.resolveVisuals(this.specs, 'panelRow', 'enabled', { surface: 'appBar' }); }
@@ -995,15 +949,15 @@ class Component extends DCLogic {
     v.urlDraft = this.state.urlEditing ? this.state.urlDraft : q.url(ms, cfg);
     v.onUrlChange = e => this.setState({ urlDraft: e.target.value, urlEditing: true });
     v.onUrlKey = e => {
-      if (e.key === 'Enter') { const u = this.state.urlDraft || ''; this.setState({ urlEditing: false, ovRect: null, ovInset: null }); this.dispatch({ type: 'navigateUrl', url: u }, 'navigateUrl · ' + u); }
+      if (e.key === 'Enter') { const u = this.state.urlDraft || ''; this.setState({ urlEditing: false }); this.dispatch({ type: 'navigateUrl', url: u }, 'navigateUrl · ' + u); }
       if (e.key === 'Escape') this.setState({ urlEditing: false });
     };
-    v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], ovRect: null, ovInset: null, ft: null, cf: null, entry: null }); this.cancelEntry(); this.scheduleLaunch(); };
+    v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], ft: null, cf: null, entry: null }); this.cancelEntry(); this.scheduleLaunch(); };
     /* lint:on */
     // bars (design: header / frontHeader / appBar)
     { const RVb = (id, ctx) => this.P.resolveVisuals(this.specs, id, 'enabled', ctx);
       v.barVisLayer = RVb('appBar', { surface: 'appBar', variant: { form: 'layer' } });
-      v.barMo = { ms: this.dur }; v.ahMo = { ms: +v.barVisApp.shadowMs || 0 };
+      v.barMo = { ms: this.dur };
     }
     { const RS = (id, st, ctx) => this.P.resolveVisuals(this.specs, id, st || 'enabled', ctx || {});
       v.sv = { back: RS('backLayer'), sheet: RS('bottomSheet', 0, { env: this.lenv() }), side: RS('sideSheet'), drawer: RS('drawer'), signIn: RS('signInPage', 0, { surface: 'signInPage' }), splash: RS('splash'), navBar: RS('navBar'), rail: RS('navRail', 0, { surface: 'navRail' }), pageFill: RS('appBar').pageFill };

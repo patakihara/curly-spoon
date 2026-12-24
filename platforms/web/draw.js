@@ -16,8 +16,9 @@
 // layout needs, e.g. the back layer's panel height), imageCss(ref) (an image reference as a CSS background), scroller
 // (collapse-first scrolling for the node's scroll event: bind(el) makes el a scroll surface, forward(el) passes wheel /
 // touch on el to the surface the node scrolls, offset() the native offset el should hold; platforms/web/scroll.js).
-// Surface: a node sits on the nearest drawn ancestor whose component provides colour roles (design `provides`); the shell
-// names the surface the top node is placed on.
+// Surface: a node sits on the nearest drawn ancestor whose component provides colour roles (design `provides`), unless that
+// ancestor's visuals name another surface for the slot the node is in (<slot>Surface: the app bar's top row and sheet); the
+// shell names the surface the top node is placed on.
 // The shell supplies the context: how to resolve visuals, interaction and events. Nothing here has values of its own.
 
 const pascal = id => id[0].toUpperCase() + id.slice(1);
@@ -56,7 +57,7 @@ export function drawNode(n, ctx, surface) {
   props.partVisuals = Object.fromEntries(Object.entries((ctx.specs.components[n.component] || {}).parts || {}).filter(([, c]) => c).map(([part, c]) => [part, ctx.visuals({ component: c, variants: {} }, inner)]));
   if (extendsOf(ctx.specs, n.component, 'interactive')) Object.assign(props, ctx.ix(n, surface));
   props.on = Object.fromEntries(Object.keys(n.events || {}).map(ev => [ev, (payload, e) => ctx.emit(n, ev, payload, e)]));
-  props.slots = Object.fromEntries(Object.entries(n.slots || {}).map(([k, v]) => [k, v.map(c => drawNode(c, ctx, inner)).filter(Boolean)]));
+  props.slots = Object.fromEntries(Object.entries(n.slots || {}).map(([k, v]) => [k, v.map(c => drawNode(c, ctx, props.visuals[k + 'Surface'] || inner)).filter(Boolean)]));
   props.motions = ctx.motions(n);
   props.symbolVisuals = ctx.visuals({ component: 'symbol', variants: {} }, inner);   // the symbol component's look on this surface, for glyphs a DC draws
   props.ixFor = piece => ctx.ix(n, inner, { key: n.key + '/' + piece.key, ...piece });

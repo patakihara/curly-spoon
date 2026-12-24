@@ -9,5 +9,31 @@
       "name": "scroll",
       "payload": "number"
     }
-  ]
+  ],
+  "visuals": {
+    "scrollThumb": {
+      "default": "rgba(0,0,0,.35)"
+    },
+    "scrollThumbWidth": {
+      "default": 4
+    },
+    "scrollThumbMin": {
+      "default": 24
+    },
+    "scrollThumbInset": {
+      "default": 2
+    },
+    "scrollThumbRadius": {
+      "default": 2
+    },
+    "scrollThumbInMs": {
+      "default": 120
+    },
+    "scrollThumbOutMs": {
+      "default": 400
+    },
+    "scrollThumbHoldMs": {
+      "default": 700
+    }
+  }
 }

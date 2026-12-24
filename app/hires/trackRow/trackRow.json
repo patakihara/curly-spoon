@@ -1,0 +1,15 @@
+{
+  "hires": "listRow",
+  "contract": "item",
+  "visuals": {
+    "thumb": {
+      "default": 40
+    }
+  },
+  "clauses": [
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

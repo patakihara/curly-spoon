@@ -4,6 +4,13 @@
   "picks": {
     "emphasis": "filled"
   },
+  "visuals": {
+    "focusRing": {
+      "keyboardFocus": {
+        "token": "color.onBackLayer"
+      }
+    }
+  },
   "clauses": [
     {
       "prop": "text",

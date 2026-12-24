@@ -164,6 +164,53 @@
     },
     "infoPadBottom": {
       "default": 4
+    },
+    "startSurface": {
+      "default": {
+        "variant": "form",
+        "cases": {
+          "page": "backLayer",
+          "layer": null
+        }
+      }
+    },
+    "titleSurface": {
+      "default": {
+        "variant": "form",
+        "cases": {
+          "page": "backLayer",
+          "layer": null
+        }
+      }
+    },
+    "endSurface": {
+      "default": {
+        "variant": "form",
+        "cases": {
+          "page": "backLayer",
+          "layer": null
+        }
+      }
+    },
+    "bottomSurface": {
+      "default": {
+        "variant": "form",
+        "cases": {
+          "page": "frontLayer",
+          "layer": null
+        }
+      }
+    },
+    "sheetInk": {
+      "default": {
+        "token": "color.onSurface"
+      }
+    },
+    "lightField": {
+      "default": true
+    },
+    "spanKeepsStart": {
+      "default": true
     }
   },
   "variants": {

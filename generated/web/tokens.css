@@ -347,6 +347,7 @@
   --listRow-artRadius: 4;
   --listRow-artRadiusCircle: 999;
   --listRow-thumbRadius: 4;
+  --listRow-thumb: 52;
   --dialog-radius: 16px;
   --dialog-focusRing-keyboardFocus: [object Object];
   --dialog-contentOpacity: 1;
@@ -703,6 +704,13 @@
   --appBar-sheetPadTop: 8;
   --appBar-infoArtMin: 56;
   --appBar-infoPadBottom: 4;
+  --appBar-startSurface: [object Object];
+  --appBar-titleSurface: [object Object];
+  --appBar-endSurface: [object Object];
+  --appBar-bottomSurface: [object Object];
+  --appBar-sheetInk: var(--color-onSurface);
+  --appBar-lightField: true;
+  --appBar-spanKeepsStart: true;
   --caret-stateLayer-hover: var(--state-hover-opacity-default);
   --caret-stateLayer-pressed: var(--state-pressed-opacity-default);
   --caret-stateLayer-keyboardFocus: var(--state-focus-opacity);
@@ -1125,6 +1133,7 @@
   --queueRow-artRadius: 4;
   --queueRow-artRadiusCircle: 999;
   --queueRow-thumbRadius: 4;
+  --queueRow-thumb: 52;
   --queueRow-fill: transparent;
   --queueRow-handle: drag_handle;
   --queueRow-currentFill: var(--color-surfaceVariant);
@@ -1184,5 +1193,21 @@
   --drawer-scrim: var(--color-scrim);
   --drawer-maxWidth: 85%;
   --drawer-width: 300;
+  --appBarPage-scrollThumb: rgba(0,0,0,.35);
+  --appBarPage-scrollThumbWidth: 4;
+  --appBarPage-scrollThumbMin: 24;
+  --appBarPage-scrollThumbInset: 2;
+  --appBarPage-scrollThumbRadius: 2;
+  --appBarPage-scrollThumbInMs: 120;
+  --appBarPage-scrollThumbOutMs: 400;
+  --appBarPage-scrollThumbHoldMs: 700;
+  --playerPage-scrollThumb: rgba(0,0,0,.35);
+  --playerPage-scrollThumbWidth: 4;
+  --playerPage-scrollThumbMin: 24;
+  --playerPage-scrollThumbInset: 2;
+  --playerPage-scrollThumbRadius: 2;
+  --playerPage-scrollThumbInMs: 120;
+  --playerPage-scrollThumbOutMs: 400;
+  --playerPage-scrollThumbHoldMs: 700;
   --sheetLayer-sideWidth: var(--size-sideSheet-width);
 }

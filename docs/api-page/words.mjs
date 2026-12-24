@@ -31,7 +31,7 @@ export const OBJECTS = {
   content: { name: 'Content', what: 'The list, grid or shelves of a page. It asks a data handshake for its items, using the page\'s params.', where: ['deck', 4, 80, 82, 62], drawn: true },
   item: { name: 'Item', what: 'One row or card. The song is the data in it; the item is what you see and press.', where: ['deck', 6, 82, 78, 13], drawn: true },
   contentState: { name: 'Content state', what: 'What a list shows when it has nothing: empty, an error, or offline.', where: ['deck', 20, 98, 50, 26], drawn: true },
-  appBarPage: { name: 'App-bar page', what: 'A page with a bar at the top and either a list or a fixed body.', where: ['bar', 0, 0, 90, 144], drawn: false },
+  appBarPage: { name: 'App-bar page', what: 'A page with a bar at the top and either a list or a fixed body.', where: ['bar', 0, 0, 90, 144], drawn: true },
   playerPage: { name: 'Player page', what: 'An app-bar page with a sheet inside it: Now playing, with Up next, Lyrics and Related.', where: ['player', 0, 0, 90, 160], drawn: false },
   pageSheet: { name: 'Page sheet', what: 'The sheet inside the player page: its tabs and their list.', where: ['player', 0, 122, 90, 38], drawn: false },
   sheetLayer: { name: 'Sheet layer', what: 'A layer that leaves a small piece of itself showing, the peek. Now playing is one.', where: ['deck', 0, 128, 90, 16], drawn: false },

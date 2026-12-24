@@ -17,6 +17,9 @@
     },
     "thumbRadius": {
       "default": 4
+    },
+    "thumb": {
+      "default": 52
     }
   },
   "placeholder": {
@@ -51,9 +54,6 @@
       },
       "barRadius": {
         "default": 4
-      },
-      "thumb": {
-        "default": 52
       },
       "thumbRadius": {
         "default": 4

@@ -391,6 +391,7 @@ object ListRowTokens {
     val ArtRadius = 4f
     val ArtRadiusCircle = 999f
     val ThumbRadius = 4f
+    val Thumb = 52f
 }
 
 object DialogTokens {
@@ -810,6 +811,13 @@ object AppBarTokens {
     val SheetPadTop = 8f
     val InfoArtMin = 56f
     val InfoPadBottom = 4f
+    val StartSurface = {"variant":"form","cases":{"page":"backLayer","layer":null}}
+    val TitleSurface = {"variant":"form","cases":{"page":"backLayer","layer":null}}
+    val EndSurface = {"variant":"form","cases":{"page":"backLayer","layer":null}}
+    val BottomSurface = {"variant":"form","cases":{"page":"frontLayer","layer":null}}
+    val SheetInk = DesignTokens.ColorOnSurface
+    val LightField = true
+    val SpanKeepsStart = true
 }
 
 object CaretTokens {
@@ -1325,6 +1333,7 @@ object QueueRowTokens {
     val ArtRadius = 4f
     val ArtRadiusCircle = 999f
     val ThumbRadius = 4f
+    val Thumb = 52f
     val Fill = "transparent"
     val Handle = "drag_handle"
     val CurrentFill = DesignTokens.ColorSurfaceVariant
@@ -1393,6 +1402,28 @@ object DrawerTokens {
     val Scrim = DesignTokens.ColorScrim
     val MaxWidth = "85%"
     val Width = 300f
+}
+
+object AppBarPageTokens {
+    val ScrollThumb = Color(0, 0, 0, 89)
+    val ScrollThumbWidth = 4f
+    val ScrollThumbMin = 24f
+    val ScrollThumbInset = 2f
+    val ScrollThumbRadius = 2f
+    val ScrollThumbInMs = 120f
+    val ScrollThumbOutMs = 400f
+    val ScrollThumbHoldMs = 700f
+}
+
+object PlayerPageTokens {
+    val ScrollThumb = Color(0, 0, 0, 89)
+    val ScrollThumbWidth = 4f
+    val ScrollThumbMin = 24f
+    val ScrollThumbInset = 2f
+    val ScrollThumbRadius = 2f
+    val ScrollThumbInMs = 120f
+    val ScrollThumbOutMs = 400f
+    val ScrollThumbHoldMs = 700f
 }
 
 object SheetLayerTokens {

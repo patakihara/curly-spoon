@@ -89,6 +89,7 @@
   "carouselEntry",
   "gridCard",
   "listRow",
+  "trackRow",
   "queueRow",
   "lyricLine",
   "emptyState",
@@ -841,6 +842,10 @@
      },
      "hire": "playLastFilled",
      "within": "header"
+    },
+    {
+     "contract": "item",
+     "hire": "trackRow"
     }
    ]
   },

@@ -333,7 +333,7 @@ export function createMotions({ fallbackEasing }) {
     return names.flatMap(n => n === 'sheetContent' ? (sh ? [...sh.children] : []) : [...page.querySelectorAll('[data-part="' + n + '"]')]);
   };
   const slides = (d, part) => String(d.slideParts || '').split(/\s+/).includes(part);
-  // the page's sheet ([data-sheet], AppBarSheet) starts where the front layer is and slides to its place with the surface (same
+  // the page's sheet ([data-sheet], Header) starts where the front layer is and slides to its place with the surface (same
   // ms / easing); reverse: back down onto the front layer
   const sheetSlide = (page, content, reverse, t) => {
     const sh = page && page.querySelector('[data-sheet]'), fr = content && content.parentElement;

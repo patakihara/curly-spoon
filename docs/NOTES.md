@@ -804,6 +804,12 @@ fields, not nodes · 6 verify ✓ (screens above).
     rule. The back header's menu button is in flow, its glyph on the 16 px margin, with the logo and title after it:
     it was half off the screen edge. iconButton loses variant `edge` and visuals offsetStart / offsetTop, and hire
     railMenu, now identical to menuButton, is gone.
+65. The app-bar page is drawn from its node (conversion step 5, 2026-12-25). Header draws its bar, the sheet below it
+    (detail, find, buttons) and works out the sheet's sizes from visuals and the node's progress; the content slot is its
+    layout's DC, so loading, failing and offline look as on the front layer. A layout's surface is `<slot>Surface` in
+    the component's visuals where the slot sits on another surface than its component. Track rows on a collection page
+    are hire trackRow (thumbnail 40). Not drawn: a FAB and a body slot (no app-bar page on a deck has either).
+
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
 - [x] 1. Rename ComponentId → ComponentName (api.d.ts, docs).
@@ -862,13 +868,14 @@ Done (drawn from contract nodes through draw.js):
 - [x] Drawer: the wrapper box: Drawer slides itself in from its node (width, max width from design; motion still the shell's).
 - [ ] Snackbar: the wrapper box (left, bottom, width).
 - [ ] Gate and splash: wrapper boxes with z-index 4 / 5, fades, the splash's role=status and aria-busy.
-- [ ] Warm-up instances: two hidden rows of real DCs (AppBarSheet, AppBarPage, SearchField, SuggestionRow,
-      MorePanel, Checklist, CheckRow) and a preload row (IconButton … ContentBlock).
+- [ ] Warm-up instances: a hidden row of real DCs (AppBarPage, SearchField, SuggestionRow, MorePanel, Checklist,
+      CheckRow) and a preload row (IconButton … ContentBlock).
 
 ### Wrapper DCs fed shell-built props (they carry shell layout inside them)
 - [x] FrontLayer: drawn from its node (decision 64); the shell passes only refs, motion state, the bottom inset,
       the scroll handler and the thumb's flash.
-- [ ] AppBarPage: 30 shell-built props (ov, ab, ah*, ovRows, ovX).
+- [x] AppBarPage: drawn from its node (decision 65); the shell passes only refs, width, the frame's and the header
+      items' transitions, the scroll handler and the thumb's flash.
 - [ ] NowPlayingSheet: 16 props (nn, np, pl, sheet and bar visuals). Its peek's tap comes from the sheetLayer node now
       (decision 57); the rest is still the shell's.
 - [~] PeekCard: its tap, place (peekRect), look (peekCard) and text / art come from the sheetLayer node now (decisions 57,
@@ -887,8 +894,9 @@ Done (drawn from contract nodes through draw.js):
 ### Visuals the shell resolves for other components
 - [ ] sv bundle: backLayer, bottomSheet, sideSheet, drawer, signInPage, splash, navBar, navRail,
       appBar pageFill; handed to wrapper DCs.
-- [ ] Bars: appBar page form, appBar layer form (the back and front headers' come from their nodes).
-- [ ] Titles: the shell picks the app bar title's size, lg (the back and front titles' come from their nodes).
+- [ ] Bars: appBar layer form (the back, front and app-bar pages' headers come from their nodes).
+- [ ] Titles: the shell picks the layer headers' title size, lg (the back, front and app-bar titles' come from
+      their nodes).
 - [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
       layout and item DCs get them from their nodes (decision 63).
 - [x] alphaIndex: FrontLayer draws it from its part visuals.
@@ -900,32 +908,31 @@ Done (drawn from contract nodes through draw.js):
 - [x] The back header's detail ink: resolveValue of backLayer's content role (Header's ink now).
 
 ### Layout the shell computes itself
-- [ ] Geometry kept in a global G; G.NH reads navBar's height; G.AH reads the app bar's top height.
+- [ ] Geometry kept in a global G; G.NH reads navBar's height.
 - [ ] Literal 720 for the phone height in several places (screenBottom, sheet height, the Dedede reveal radius).
 - [ ] Frame corner radius 16 / 28 by layout.
 - [ ] Screen offsets beside the rail; the expanded rail pushes the content aside.
 - [x] Back header detail: height, fade, shrink and the title's fade: Header, from progress and its visuals.
 - [x] Controls row height: BackLayer, the controls region's height over its rows.
-- [ ] Find field width: barSpan for the app-bar header (Header does the back and front ones from its width).
-- [ ] Header items: slot max widths, hiding the others when find spans: app-bar headers (hItems); the back and
-      front headers' are Header's. No item is placed by an offset any more (decision 64).
-- [ ] FAB: app-bar page and layer pages (fabFor, fabEnd); the front layer's is FrontLayer's.
+- [ ] Find field width: barSpan for the layer headers (Header does the back, front and app-bar ones from its width).
+- [ ] Header items: slot max widths, hiding the others when find spans: the layer headers (hItems); the back,
+      front and app-bar headers' are Header's. No item is placed by an offset any more (decision 64).
+- [x] FAB: the front layer's is FrontLayer's; no other page draws one.
 - [x] Grid: column count from gridLayout visuals and content width (GridLayout measures itself); carousel entry size
       (Carousel, its own visuals); block row padding (ScrollerLayout).
 - [x] Alphabetical index: whether it shows is the content node's `index`; its top and the scroll to a group are
       FrontLayer's (the anchors are the layout DCs' [data-group]).
 - [x] Loading placeholders: the items are the content node's; widths from listRow's placeholder visuals (decision 62).
 - [x] Placeholder forms: each item DC draws its own, from its node and its own design lineWidths.
-- [ ] Scroll thumb: the app-bar page's; position, height and flash timing are scroll.js `showThumb`, which
-      FrontLayer's also uses.
+- [x] Scroll thumb: position, height and flash timing are scroll.js `showThumb`, which FrontLayer and AppBarPage use.
 - [ ] Tracked title: the title whose [data-title] row is within 48 px of the top (track).
-- [ ] App-bar page: sheet heights, info height, shrinking artwork, FAB top, the clip inset, content height.
+- [x] App-bar page: sheet heights, info height, shrinking artwork, content height: AppBarPage and Header (decision 65).
 - [ ] Now playing: bottom sheet vs side sheet placement, radius, shadow, peek and sheet opacity, artwork width,
       the inner sheet's top and peek height, mini player and body opacity.
 - [ ] Dedede: the circular reveal's centre (tap point, default 28 / 28) and radius.
 - [ ] Drawer width and slide; Account's slide; snackbar left / width / bottom; the menu's anchor from the tap.
 - [x] Panel height: BackLayer measures it and reports it through draw.js (measure).
-- [ ] The app bar's bottom-row button width measured by the shell (abBtnW).
+- [x] The app bar's bottom-row button width: Header measures its find field.
 
 ### Decisions the shell makes itself
 - [x] Which DC draws a param control: controlView switches on the component id.
@@ -935,9 +942,9 @@ Done (drawn from contract nodes through draw.js):
 - [x] Which content layout and item DC to draw: the content node's hire, through draw.js (decision 63).
 - [x] Content blocks' type icon: removed with its unused drawing (no placement hires contentBlock).
 - [x] Empty / error / offline state: its text, component and icon come from the contentState node (decision 62).
-- [ ] Rows built by the shell (app-bar page, layers, the queue) skip placeholder item nodes themselves.
+- [ ] Rows built by the shell (layers, the queue) skip placeholder item nodes themselves.
 - [ ] Item press while expanded is ignored; open goes through openItem.
-- [ ] A node's surface parsed from its key string (surfaceOf); a header row's surface by theme (surfaceOfTheme).
+- [ ] A node's surface parsed from its key string (surfaceOf: the layer pages).
 - [ ] trackedTitle: the title comes from the shell's scroll tracking.
 - [x] Peek title and subtitle: config's fallback (decision 59); the shell's formatting is gone.
 - [ ] Now playing body: per contract (detail, seek, button), fab vs iconButton, queueRow drawn as listRow,
@@ -961,7 +968,7 @@ Done (drawn from contract nodes through draw.js):
 
 ### Fake data in the shell
 - [x] Mock artwork gradients from item ids: app/fake-backend.js (imageCss, mockArt); draw.js hands DCs imageCss.
-- [ ] The album page's art and subtitle built from ids by the shell (ovHead).
+- [x] The album page's art and subtitle: the detail node's.
 - [x] Simulated data layer (offline, slow, failing): app/fake-backend.js (simulate).
 - [ ] The fake player's 200 ms load and 1 s tick.
 
