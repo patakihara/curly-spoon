@@ -1033,14 +1033,19 @@ Done (drawn from contract nodes through draw.js):
 - Layer pages' local searches don't draw the ✕ yet if their header isn't drawn by Bar (Now playing / Settings pages) — check.
 
 ## Agreed with Sofia on 2026-12-24, not built yet
-- **Contract = the handshake between the config and the component.** Two sides:
-  - The app gives: `config`, `state` (the real state type, not a copy) and `computed` (only what is worked out from those two: the back
-    layer's `regions`).
-  - The component must provide: `slots` (each typed by the contract its content must meet: `header: HeaderContract`,
-    `actions: ButtonContract[]`) and `intents`.
-  - `values` and `children` go away. The tree of what is inside what is only in the config; the contract names the slots, the config
-    says what goes in them. A contract is a minimum: a component may have more props and slots.
-  - Reason: `values` repeated the state, and `children` repeated the config.
+- **Contract = the bridge between the API and a component: only what crosses it.** Proposed shape, waiting for Sofia's OK:
+  - `props` (app → component): what the component must take. A prop that comes from the state is typed by it
+    (`expanded: BackLayerState['expanded']`); the rest is worked out by core (`regions`).
+  - `slots`: what goes inside, each typed by the contract its content must meet (`header: HeaderContract`). Every slot is mandatory for the
+    component, also one the config doesn't list (songs, More); `| null` means it can be empty.
+  - `intents` (component → app): what happened.
+  - A component satisfies a contract when it takes the props, has the slots and sends the intents. The hire says how they map.
+  - Config and state stay the app's own types, outside the contract. Settings only core reads (`collapse`) never cross.
+- **How the shape got here (for the recap Sofia asked for):**
+  1. Was: config · values · intents · children.
+  2. `values` copied the state and nothing said how they connect → state + computed.
+  3. `children` repeated the config's tree → slots, typed by contracts.
+  4. A component must also take properties, and core-only settings don't belong on the bridge → props · slots · intents.
 - **Rules** (api/invariants.js): add no more. The API's types should say these things themselves.
 - **API page** (artifact): not to be built until Sofia says so. It explains the files and one object at a time, with drawn diagrams, not
   Markdown. It describes the agreed contract shape, so the contract change is built first, and the page is written from the code after it.
