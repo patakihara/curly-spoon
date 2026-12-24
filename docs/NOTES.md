@@ -1041,6 +1041,10 @@ Done (drawn from contract nodes through draw.js):
     component, also one the config doesn't list (songs) or lists deeper (More, on a filter); `| null` means it can be empty.
   - `intents` (component → app): what happened.
   - A component satisfies a contract when it takes the props, has the slots and sends the intents. The hire says how they map.
+  - Every prop is described in the schema's `state` or in its `layout` (new part, worked out by core: `regions`), and the contract
+    points at it. Every slot has a field of the same name in `config` or `state` that says what fills it (`more`: the state's).
+    Checked for the back layer only.
+  - Some config and state fields are read by core alone (`toggleOnTap`, `scroll`). That is fine: a component gets only what it needs to draw.
   - Config and state stay the app's own types, outside the contract. Settings only core reads (`collapse`) never cross.
 - **Schema (Sofia's idea):** each object gets one type, defined after the others, that ties them together: `BackLayerSchema { config; state;
   statePolicy; contract }`. In Rust, `BackLayerState['expanded']` becomes a named type used in both places (`struct Expanded(bool)`).
