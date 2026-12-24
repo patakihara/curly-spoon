@@ -13,7 +13,8 @@
  *
  * A ready video shows once the podcast stubs have listed it, which they do once an hour by themselves. So the job
  * tells them (`tell`) as soon as a followed channel has a first episode, then each time it has
- * `TELL_AT_TIMES` as many, and when no more can come for now: about five times for a hundred videos.
+ * `TELL_AT_TIMES` as many, and when no more can come for now: three times for a hundred videos. Each
+ * time costs: for a minute or two nobody can start another podcast's episode that is not downloaded yet.
  */
 import type { YoutubeClient } from '../adapters/youtube/client.js';
 import { YoutubeBlocked } from '../adapters/youtube/client.js';
@@ -47,7 +48,7 @@ const REINDEX_EVERY_MS = 10 * 60_000;
 /** How often a show is read again, and for how long, once the stubs were told of new episodes in it. */
 const REINDEX_SOON_MS = 30_000;
 const SOON_FOR_MS = 5 * 60_000;
-const TELL_AT_TIMES = 4;
+const TELL_AT_TIMES = 10;
 export const FIRST_REST_MS = 30 * 60_000;
 export const LONGEST_REST_MS = 12 * 3_600_000;
 

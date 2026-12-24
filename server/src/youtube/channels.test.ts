@@ -155,17 +155,17 @@ describe('[M3.ytshows] the job', () => {
     expect(told).toEqual([]);
   });
 
-  it('tells the stubs of the first episode, of four times as many each time, and of the last', async () => {
+  it('tells the stubs of the first episode, of ten times as many each time, and of the last', async () => {
     tube.uploads = Array.from({ length: 30 }, (_, n) => upload(30 - n));
     await channels.open(CHANNEL);
     follow();
     for (let n = 0; n < 40; n += 1) await channels.turn();
-    expect(told).toEqual([1, 4, 16, 30]);
+    expect(told).toEqual([1, 10, 30]);
 
     tube.uploads = [upload(31), ...tube.uploads];
     at += READ_EVERY_MS;
     for (let n = 0; n < 5; n += 1) await channels.turn();
-    expect(told).toEqual([1, 4, 16, 30, 31]);
+    expect(told).toEqual([1, 10, 30, 31]);
   });
 
   it('tells the stubs of what there is when YouTube turns the server away', async () => {
