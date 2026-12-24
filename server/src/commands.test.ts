@@ -28,9 +28,12 @@ import {
   show,
   tracks,
 } from './adapters/http/sessionsServer.js';
+import { seedsFrom, songOf } from './browse/seeds.js';
 import { OWED_RESEND_MS, POSITION_FAILED } from './queues/positions.js';
 import { claimsOf, unfollowShow } from './store/claims.js';
 import { heldOf } from './store/heldProgress.js';
+import { importedPlays } from './store/importedPlays.js';
+import { userPlays } from './store/listening.js';
 
 type Server = Awaited<ReturnType<typeof server>>;
 
@@ -617,6 +620,44 @@ describe('[M1.queue/c] what a device listened to on its own', () => {
       tracks[0]!.id,
       tracks[1]!.id,
     ]);
+  });
+
+  it('[M1.queue/c] counts once for Jellyfin and for Home’s taste, though /api/plays tells of the same play', async () => {
+    const s = await server();
+    const [first, after] = songs(tracks[0]!, tracks[1]!);
+    s.clock.now = NOW + 900_000;
+    await sendAll(
+      s,
+      log(
+        [0, { type: 'started', ...first! }],
+        [15_000, position(first!.itemId, 15_000, 15)],
+        [200_000, position(first!.itemId, 200_000, 185)],
+        [200_000, { type: 'started', ...after! }],
+      ),
+    );
+    const { duration, title } = songOf(s.db, first!.ref)!;
+    const play = { ref: first!.ref, at: NOW, listened: 200, position: duration!, planned: true };
+    await s.ok(s.call(PHONE, 'POST', '/api/plays', { plays: [play] }));
+    await vi.waitFor(() => expect(jellyfin(s)).toHaveLength(2));
+    await settle();
+
+    expect(counted(s)).toBe(1);
+    const now = s.clock.now;
+    const listened = {
+      heard: [],
+      tracks: [{ id: first!.ref.id, plays: counted(s), playedAt: now }],
+      plays: userPlays(s.db, user(s)),
+      airwyrm: importedPlays(s.db, user(s), 0),
+      imported: [],
+    };
+    expect(listened.plays).toHaveLength(1);
+    // Another song played one and a half times outweighs one play of it, and not two.
+    const rival = (playedAt: number) => ({ ...listened.plays[0]!, ref: lone, playedAt });
+    const plays = [...listened.plays, rival(now), rival(now - 60 * 24 * 60 * 60_000)];
+    expect(seedsFrom(s.db, listened, now).music.map((seed) => seed.title)).toEqual([title]);
+    expect(seedsFrom(s.db, { ...listened, plays }, now).music[0]!.title).toBe(
+      songOf(s.db, lone)!.title,
+    );
   });
 
   it('counts for nothing when none was listened to', async () => {

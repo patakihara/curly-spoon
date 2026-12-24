@@ -193,11 +193,22 @@ async function server(options: { songs?: boolean; maxLive?: number } = {}) {
     });
     expect(res.statusCode, res.body).toBe(200);
   };
+  /** What kara's player says of a play once it is over, `listened` seconds of it. */
+  const tellPlay = async (listened: number) => {
+    const ref = { source: 'ytmusic', id: ID };
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/plays',
+      headers: people.kara!.headers,
+      payload: { plays: [{ ref, at: clock, listened, position: listened, planned: true }] },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+  };
   const keepsOf = (who: 'kara' | 'otto') =>
     requestsOf(db, people[who]!.id).filter((r) => r.medium === 'song');
   /** Lets whatever a report set going finish. */
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-  return { db, people, play, tell, keepsOf, settle, logged };
+  return { db, people, play, tell, tellPlay, keepsOf, settle, logged };
 }
 
 describe('[M3.keep/b] a song played through is kept by itself, once', () => {
@@ -326,6 +337,15 @@ describe('[M1.queue/c] a song played through out of reach of the server', () => 
     await tell(5, position(195, 5));
     await settle();
     expect(db.prepare('SELECT COUNT(*) AS n FROM auto_keeps').get()).toEqual({ n: 1 });
+  });
+
+  it('[M1.queue/c] counts for what commands told of it, not again for what /api/plays does', async () => {
+    const { tell, tellPlay, keepsOf, settle } = await server();
+    await tell(0, start, position(100, 100));
+    await tellPlay(190);
+    await tell(0, position(195, 5));
+    await settle();
+    expect(keepsOf('kara')).toEqual([]);
   });
 
   it('is not kept for a skip to its end', async () => {
