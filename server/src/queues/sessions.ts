@@ -226,6 +226,7 @@ const valueOf = ({
   active,
   switchAfterCurrent,
   queueStyle,
+  autoplayOn,
   queues,
   history,
   shuffle,
@@ -240,6 +241,7 @@ const valueOf = ({
   active,
   switchAfterCurrent,
   queueStyle,
+  autoplayOn,
   queues,
   history,
   shuffle,
@@ -632,11 +634,12 @@ export class Sessions {
   }
 
   /**
-   * The person's queue style changed in their settings: each of their devices' sessions follows
-   * it as the engine's `setQueueStyle` says, whatever revision it is at, and works autoplay out
-   * again. Call it once the new style is stored, since a session reads its style from there.
+   * The person's queue style or autoplay switches changed in their settings: each of their devices'
+   * sessions follows the style as the engine's `setQueueStyle` says, whatever revision it is at, and
+   * works autoplay out again; the new revision drops picks being worked out under the old switches.
+   * Call it once the settings are stored, since a session reads them from there.
    */
-  restyle(user: User, style: QueueStyle): void {
+  followSettings(user: User, style: QueueStyle): void {
     for (const { deviceId } of listSessions(this.options.db, user.id)) {
       this.change({ ...user, deviceId }, undefined, (s) => setQueueStyle(s, style));
     }
@@ -961,7 +964,7 @@ export class Sessions {
     );
     if (held !== undefined) return resumeSaved(s, held.owner, this.deps);
     const next = s.saved.find((q) => {
-      const following = this.savedNext(q);
+      const following = this.savedNext(q, s.autoplayOn.spoken);
       return following !== null && covered.has(key(following.ref));
     });
     return next === undefined
@@ -972,9 +975,10 @@ export class Sessions {
   /**
    * What a saved queue plays next, when its current item finished (its position is within
    * `FINISHED_WITHIN_S` of the entry's end) or it has none: its next entry, else the first autoplay
-   * pick it kept for that item. Null when its current has not finished, or nothing follows.
+   * pick it kept for that item while the spoken queue autoplays. Null when its current has not
+   * finished, or nothing follows.
    */
-  private savedNext(saved: SavedQueue): QueueEntry | null {
+  private savedNext(saved: SavedQueue, autoplays: boolean): QueueEntry | null {
     const { current, position, user, context } = saved.queue;
     if (current !== null) {
       // A chapter's position runs from the start of its book, so it is measured to the chapter's
@@ -986,7 +990,8 @@ export class Sessions {
     const queued = user[0] ?? context?.items[0];
     if (queued !== undefined) return queued;
     const kept = saved.autoplay;
-    if (kept === null || current === null || !sameEntry(kept.after, current)) return null;
+    if (!autoplays || kept === null || current === null || !sameEntry(kept.after, current))
+      return null;
     return kept.picks[0] ?? null;
   }
 

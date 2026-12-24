@@ -186,6 +186,7 @@ function playing(
     active: queue,
     switchAfterCurrent: null,
     queueStyle: 'youtube',
+    autoplayOn: { music: true, spoken: true },
     queues: {
       music: idle,
       spoken: idle,

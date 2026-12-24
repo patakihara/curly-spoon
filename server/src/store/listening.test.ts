@@ -47,6 +47,7 @@ const value = (session: StoredSession): SessionValue => ({
   active: session.active,
   switchAfterCurrent: session.switchAfterCurrent,
   queueStyle: session.queueStyle,
+  autoplayOn: session.autoplayOn,
   queues: session.queues,
   history: session.history,
   shuffle: session.shuffle,
@@ -159,6 +160,7 @@ describe('a listening session in the store', () => {
       active: 'music',
       switchAfterCurrent: null,
       queueStyle: 'youtube',
+      autoplayOn: { music: true, spoken: true },
       queues: {
         music: { current: null, position: null, user: [], context: null },
         spoken: { current: null, position: null, user: [], context: null },
@@ -185,6 +187,7 @@ describe('a listening session in the store', () => {
       active: 'spoken',
       switchAfterCurrent: 'music',
       queueStyle: 'spotify',
+      autoplayOn: { music: true, spoken: true },
       queues: {
         music: {
           current: { ...entry(song), replayOf: 0 },
@@ -258,7 +261,7 @@ describe('a listening session in the store', () => {
     ]);
   });
 
-  it('reads the queue style from its person’s settings, on every device, and a save leaves it alone', () => {
+  it('reads the queue style and the autoplay switches from its person’s settings, on every device, and a save leaves it alone', () => {
     const { user, phone, laptop } = twoDevices();
     const start = openSession(db, user.id, phone.id)!;
     openSession(db, user.id, laptop.id);
@@ -266,12 +269,18 @@ describe('a listening session in the store', () => {
     const saved = saveSession(db, user.id, phone.id, start.rev, {
       ...value(start),
       queueStyle: 'spotify',
+      autoplayOn: { music: false, spoken: false },
     });
     expect(saved!.queueStyle).toBe('youtube');
+    expect(saved!.autoplayOn).toEqual({ music: true, spoken: true });
 
-    writeSettings(db, user.id, { queueStyle: 'spotify' }, 2000);
-    expect(openSession(db, user.id, phone.id)!.queueStyle).toBe('spotify');
-    expect(openSession(db, user.id, laptop.id)!.queueStyle).toBe('spotify');
+    writeSettings(db, user.id, { queueStyle: 'spotify', autoplay: { spoken: false } }, 2000);
+    for (const { id } of [phone, laptop]) {
+      expect(openSession(db, user.id, id)).toMatchObject({
+        queueStyle: 'spotify',
+        autoplayOn: { music: true, spoken: false },
+      });
+    }
     expect(openSession(db, user.id, phone.id)!.rev).toBe(saved!.rev);
   });
 

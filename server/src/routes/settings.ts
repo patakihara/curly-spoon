@@ -1,7 +1,7 @@
 /**
  * The signed-in person's settings, the same on every device of theirs (store/settings.ts). A
- * change names only what it changes; both routes answer every setting. A change of queue style
- * reaches every one of the person's device sessions at once.
+ * change names only what it changes; both routes answer every setting. A change of queue style, or
+ * of an autoplay switch, reaches every one of the person's device sessions at once.
  */
 import { getSettings, putSettings, type SettingsBody } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
@@ -20,11 +20,18 @@ export function settingsRoutes(
 
   serve(app, getSettings, (request) => readSettings(db, signedIn(request).id));
 
-  // The stored style and every session following it change together, or none of them does.
+  // What is stored and every session following it change together, or none of them does.
   const put = db.transaction((user: User, body: SettingsBody) => {
-    const was = readSettings(db, user.id).queueStyle;
+    const was = readSettings(db, user.id);
     const settings = writeSettings(db, user.id, body, now());
-    if (settings.queueStyle !== was) sessions.restyle(user, settings.queueStyle);
+    const { queueStyle, autoplay } = settings;
+    if (
+      queueStyle !== was.queueStyle ||
+      autoplay.music !== was.autoplay.music ||
+      autoplay.spoken !== was.autoplay.spoken
+    ) {
+      sessions.followSettings(user, queueStyle);
+    }
     return settings;
   });
 

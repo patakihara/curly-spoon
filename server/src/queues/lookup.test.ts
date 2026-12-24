@@ -39,6 +39,7 @@ function idle(history: SessionPlay[]): SessionValue {
     active: 'spoken',
     switchAfterCurrent: null,
     queueStyle: 'youtube',
+    autoplayOn: { music: true, spoken: true },
     queues: { music: queue, spoken: queue },
     history,
     shuffle: false,

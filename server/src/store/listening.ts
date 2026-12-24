@@ -129,6 +129,8 @@ export interface SessionValue {
   switchAfterCurrent: QueueType | null;
   /** The person's queue style, read from their settings; saving a session leaves it alone. */
   queueStyle: QueueStyle;
+  /** Whether each queue autoplays, by the person's settings; saving leaves it alone too. */
+  autoplayOn: Record<QueueType, boolean>;
   queues: Record<QueueType, SessionQueue>;
   history: SessionPlay[];
   /** Whether music's queue is shuffled, and how it repeats. */
@@ -225,6 +227,9 @@ const SessionRow = z.object({
   switch_after_current: QueueType.nullable(),
   /** The person's queue style; null when they never changed a setting. */
   queue_style: QueueStyle.nullable(),
+  /** Their autoplay switches; null likewise. */
+  autoplay_music: flag.nullable(),
+  autoplay_spoken: flag.nullable(),
   rev: z.number().int().nonnegative(),
   updated_at: z.number(),
   radio_seed_source: MediaSource.nullable(),
@@ -376,9 +381,10 @@ const RadioTrackRow = z
   .object({ source: MediaSource, upstream_id: z.string() })
   .transform((row): MediaRef => ({ source: row.source, id: row.upstream_id }));
 
-/** A session with its device's name and its person's queue style (store/settings.ts). */
+/** A session with its device's name, and its person's queue style and autoplay switches (store/settings.ts). */
 const SESSION_SELECT = `
-  SELECT listening_sessions.*, devices.name AS device_name, user_settings.queue_style
+  SELECT listening_sessions.*, devices.name AS device_name, user_settings.queue_style,
+    user_settings.autoplay_music, user_settings.autoplay_spoken
   FROM listening_sessions JOIN devices ON devices.id = listening_sessions.device_id
   LEFT JOIN user_settings ON user_settings.user_id = listening_sessions.user_id`;
 
@@ -483,6 +489,10 @@ function stored(db: Db, row: SessionRow): StoredSession {
     active: row.active,
     switchAfterCurrent: row.switch_after_current,
     queueStyle: row.queue_style ?? DEFAULT_SETTINGS.queueStyle,
+    autoplayOn: {
+      music: row.autoplay_music ?? DEFAULT_SETTINGS.autoplay.music,
+      spoken: row.autoplay_spoken ?? DEFAULT_SETTINGS.autoplay.spoken,
+    },
     queues: readQueues(db, row.device_id),
     history: readHistory(db, row.device_id),
     shuffle: row.shuffle,

@@ -219,6 +219,66 @@ describe('[M1.queue/b] what plays next, ready to play', () => {
   });
 });
 
+describe('[M1.queue/f] the autoplay switches', () => {
+  const LAPTOP = 'kara-laptop';
+  const settings = (s: Server, autoplay: object) =>
+    s.ok(s.call(PHONE, 'PUT', '/api/settings', { autoplay }));
+  const picks = async (s: Server, who: string) =>
+    (await s.session(who)).upcoming.filter((entry) => entry.autoplay);
+
+  it('[M1.queue/f] off, a queue gets no picks at once on every device, nor plays on; on again, they return', async () => {
+    const s = await server();
+    for (const who of [PHONE, LAPTOP]) {
+      await s.tell(who, { type: 'add', refs: songs(tracks[13]!), how: 'now' });
+      await s.autoplayed(who);
+      expect((await picks(s, who)).length).toBeGreaterThan(0);
+    }
+
+    await settings(s, { music: false });
+
+    for (const who of [PHONE, LAPTOP]) {
+      const { upcoming, queues } = await s.session(who);
+      expect(upcoming, who).toEqual([]);
+      expect(queues.music.autoplay, who).toBeNull();
+    }
+    expect((await s.tell(LAPTOP, { type: 'next' })).queues.music.current).toBeNull();
+
+    await settings(s, { music: true });
+
+    await vi.waitFor(async () => expect((await picks(s, PHONE)).length).toBeGreaterThan(0));
+  });
+
+  it('[M1.queue/f] each for its own queue: with music off, a show still plays on', async () => {
+    const s = await server();
+    await settings(s, { music: false });
+    await s.tell(PHONE, { type: 'add', refs: songs(tracks[13]!), how: 'now' });
+    await s.tell(PHONE, { type: 'add', refs: songs(episode), how: 'now' });
+
+    await vi.waitFor(async () => expect(refs(await picks(s, PHONE))).toContainEqual(nextEpisode));
+
+    await settings(s, { spoken: false });
+    expect(await picks(s, PHONE)).toEqual([]);
+  });
+
+  it('[M1.queue/f] off, a plan names nothing after its item', async () => {
+    const s = await server();
+    expect((await s.play(PHONE, episode)).next).toEqual(nextEpisode);
+    await settings(s, { spoken: false });
+
+    expect((await s.play(PHONE, episode)).next).toBeUndefined();
+  });
+
+  it('[M1.queue/f] take nothing back that played: a pick an offline player went on to still counts', async () => {
+    const s = await server();
+    await s.tell(PHONE, { type: 'add', refs: songs(tracks[13]!), how: 'now' });
+    await settings(s, { music: false });
+
+    const { queues } = await s.tell(PHONE, { type: 'started', ...songs(mixPick)[0]! });
+
+    expect(queues.music.current?.ref).toEqual(mixPick);
+  });
+});
+
 describe('[M1.queue/c] commands kept offline end where they would have ended live', () => {
   const queued = songs(...tracks.slice(0, 6));
   const [first, second, , fourth, fifth] = queued.map((q) => q.itemId);

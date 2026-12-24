@@ -102,6 +102,7 @@ const empty = (queueStyle: SessionValue['queueStyle'] = 'youtube'): SessionValue
   active: 'music',
   switchAfterCurrent: null,
   queueStyle,
+  autoplayOn: { music: true, spoken: true },
   queues: {
     music: { current: null, position: null, user: [], context: null },
     spoken: { current: null, position: null, user: [], context: null },

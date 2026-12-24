@@ -32,7 +32,8 @@
  * next pass asks again.
  *
  * A digest's queue autoplays nothing: it already holds all of the digest's episodes, so when it
- * runs out it stops, with nothing to wait for. Nor does music while its whole queue repeats.
+ * runs out it stops, with nothing to wait for. Nor does music while its whole queue repeats, nor a
+ * queue whose switch is off in the person's settings: any picks it still keeps go unread.
  */
 import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@auralis/schema';
 import type { AbsMe } from '../adapters/audiobookshelf/schemas.js';
@@ -90,9 +91,12 @@ const entryOf = (item: QueueEntry): QueueEntry => ({
 const sameEntry = (a: QueueEntry, b: QueueEntry) =>
   key(a.ref) === key(b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
 
-/** Whether `queue` never runs on into autoplay: a digest's queue, and music while it all repeats. */
+/**
+ * Whether `queue` never runs on into autoplay: one switched off, a digest's queue, and music while it
+ * all repeats.
+ */
 export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
-  queue === 'spoken' ? s.spokenDigest !== null : s.repeat === 'queue';
+  !s.autoplayOn[queue] || (queue === 'spoken' ? s.spokenDigest !== null : s.repeat === 'queue');
 
 /** Whether `play` is your own: any play but one made in a digest's queue, or one passed over. */
 export const isOwnPlay = (play: SessionPlay): boolean =>

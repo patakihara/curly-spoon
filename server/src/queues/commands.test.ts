@@ -40,6 +40,7 @@ function empty(change: Partial<SessionValue> = {}): SessionValue {
     active: 'music',
     switchAfterCurrent: null,
     queueStyle: 'youtube',
+    autoplayOn: { music: true, spoken: true },
     queues: { music: idle(), spoken: idle() },
     history: [],
     shuffle: false,
