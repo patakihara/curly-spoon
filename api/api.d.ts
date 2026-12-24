@@ -565,10 +565,11 @@ export interface DataLayer extends DataSource {
   refresh(ref: SourceRef, params?: Record<string, unknown>): void;
   offline: boolean;
 }
-export type ContentViewState = 'loading' | 'ready' | 'empty' | 'error' | 'offlineStale';
+export type ContentViewState = 'loading' | 'ready' | 'empty' | 'error' | 'offline' | 'offlineStale';
 export interface ContentView { state: ContentViewState; showItems: boolean; placeholders: number; banner: boolean; retry: boolean }   // which components: composition
 // Rules: loading never shows items; empty never shows placeholders; retryable errors offer retry;
-// offline with cached items shows them with a stale banner; offline without items = error.
+// offline with cached items shows them with a stale banner; offline with nothing saved = 'offline' (no retry).
+// A loading content node holds `placeholders` item nodes with `placeholder` set; they open nothing.
 
 // ═════════════════════════════════════════════════════════════
 // L. QUERIES (derived — never stored)
@@ -695,10 +696,10 @@ export interface ParamControlMoreValues { title: string | null }
 export interface ParamControlMoreChildren { paramControls: ParamControlRowContract[] }
 export interface ParamControlMoreContract extends Contract<ParamControlMoreConfig, ParamControlMoreValues, CloseMoreIntent> { children: ParamControlMoreChildren }
 // item: action: open it (ItemData.opens), else the presentation's itemAction · entries: a shelf's (absent on other items) (recursive: refers to itself)
-export interface ItemValues { title: string; subtitle: string | null; image: string | null; shape: ItemShape; current: boolean; navigable: boolean }
+export interface ItemValues { title: string; subtitle: string | null; image: string | null; shape: ItemShape; current: boolean; navigable: boolean; placeholder: boolean }
 export interface ItemChildren { entries?: ItemContract[] }
 export interface ItemContract extends Contract<PresentationConfig, ItemValues, Actions> { children: ItemChildren }
-// contentState: empty · error · offlineStale (the banner) · its words are design texts of the free component
+// contentState: empty · error · offline · offlineStale (the banner) · its words are design texts of the free component
 export interface ContentStateValues { state: ContentViewState; retry: boolean }
 export interface ContentStateContract extends Contract<ContentConfig, ContentStateValues, RetryIntent> {}
 // content
@@ -1025,7 +1026,7 @@ export interface Placement {
   match?: ItemSelector;                  // items: a kind or a name (destinations: the deck id; overlays: the kind)
   param?: ParamMatch;                    // param controls
   presentation?: PresentationKey;        // content items
-  state?: ContentViewState;              // content states: empty · error · offlineStale
+  state?: ContentViewState;              // content states: empty · error · offline · offlineStale
   env?: EnvEquals;                       // e.g. layout compact only
   hire: HireName | null;                 // null: not drawn here (e.g. the menu button on wide, where the rail has it)
 }

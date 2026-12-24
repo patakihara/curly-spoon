@@ -7,10 +7,22 @@
   "variant": true,
   "visuals": {
     "icon": {
+      "default": {
+        "variant": "cause",
+        "cases": {
+          "error": "error",
+          "offline": "cloud_off"
+        }
+      }
+    }
+  },
+  "variants": {
+    "cause": {
+      "options": [
+        "error",
+        "offline"
+      ],
       "default": "error"
-    },
-    "offlineIcon": {
-      "default": "cloud_off"
     }
   }
 }

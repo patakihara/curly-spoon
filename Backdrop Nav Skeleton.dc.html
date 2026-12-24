@@ -260,7 +260,7 @@ class Component extends DCLogic {
     this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.fileComp = comp; this.comp = this.patchedComp(); 
     this.mo = MO.createMotions({ fallbackEasing: () => this.specs && this.specs.tokens['motion.easing.standard'] });
     this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.specs = specs; this.fileSpecs = fileSpecs; E = specs.tokens['motion.easing.standard'] || E;
-    this.dataSrc = { get: (r, p) => this.getData(r, p) };
+    const shell = this; this.dataSrc = { get: (r, p) => this.getData(r, p), get offline() { return shell.sim.offline; } };
     this.player = Pl.createPlayer();
     this.model = this.newModel(DEVICES.phone);
     this.sim = { offline: false, slow: false, fail: false };
@@ -708,7 +708,7 @@ class Component extends DCLogic {
     if (n.component === 'trackedTitle') return this.state.gKey === page.config.id ? this.state.gTitle : '';
     return n.props.text || n.values.title || '';
   }
-  // the free component composition hires for a content node's items (also while none are loaded: placeholders)
+  // the free component composition hires for a content node's items (also while it has none)
   itemComponent(CN) {
     const n = CN.children.items[0]; if (n) return n.component;
     const h = this.CP.placementFor(this.comp, { contract: 'item', page: CN.at.page, within: ['content', ...CN.at.within], presentation: CN.values.presentation, env: this.lenv() });
@@ -749,14 +749,14 @@ class Component extends DCLogic {
     this.phMotion = loading ? this.P.motionFor(this.specs, itemComp, 'placeholder', s.prefs) : null;
     const cv = {
       state: view.state, banner: !!view.banner, loading, retry: view.retry,
-      message: view.state === 'empty' || view.state === 'error',
-      text: t(view.state === 'empty' ? 'content.empty' : this.sim.offline ? 'content.offline' : 'content.error'), staleText: t('content.stale'),
+      message: !!CN.children.state,
+      text: CN.children.state ? CN.children.state.props.text : '', staleText: t('content.stale'),
       phList: loading && layout === 'listLayout', phGrid: loading && layout === 'gridLayout', phGeneric: loading && generic,
       phVis: Object.fromEntries(Object.entries(phV).map(([k, x]) => [k, tok(x)])),
       bannerVis: this.P.resolveVisuals(this.specs, 'staleBanner', 'enabled', {}),
-      ...(() => { const err = view.state !== 'empty', id = err ? 'errorState' : 'emptyState', V = this.P.resolveVisuals(this.specs, id, 'enabled', {});
-        return { msgVis: V, icon: err && this.sim.offline ? (V.offlineIcon || 'cloud_off') : (V.icon || 'inbox'), retryLabel: view.retry ? t('common.retry') : '' }; })(),
-      placeholders: Array.from({ length: view.placeholders || 0 }, (_, k) => ({ w: [70, 55, 80, 60, 75][k % 5] }))
+      ...(() => { const st = CN.children.state, V = st ? this.P.resolveVisuals(this.specs, st.component, 'enabled', { variant: st.variants }) : {};
+        return { msgVis: V, icon: V.icon, retryLabel: view.retry ? t('common.retry') : '' }; })(),
+      placeholders: CN.children.items.filter(n => n.values.placeholder).map((n, k) => { const W = this.specs.components.listRow.placeholder.visuals.lineWidths.default; return { w: W[k % W.length] }; })
     };
     return {
       cv, retryText: t('common.retry'), retryIx: this.ix(this.key('deck:' + s.activeDeck, c.id, 'front.content.retry'), { nav: { type: 'retry' } }, () => this.dispatch({ type: 'retry' }, 'retry'), { component: 'button', variant: { emphasis: 'outlined' }, label: t('common.retry') }),
@@ -800,7 +800,7 @@ class Component extends DCLogic {
     return {
       title: top.body ? '' : this.model.query.derived(this.ms, this.model.config, 'pageTitle', pg),
       isList: !!top.content, isPlayer: !!top.body, hb: top.body ? 'transparent' : '', hh: top.body && pg.sheet && pg.sheet.expanded ? 0 : 56, hop: top.body && pg.sheet && pg.sheet.expanded ? 0 : 1,
-      rows: (CN ? CN.children.items : []).map(n => { const it = n.config.item, a = this.actOf(n);
+      rows: (CN ? CN.children.items.filter(n => !n.values.placeholder) : []).map(n => { const it = n.config.item, a = this.actOf(n);
         return { id: it.id, label: n.props.title || it.id, sub: n.props.subtitle || '', art: this.S.imageCss(n.props.image),
           icon: !it.opens ? '' : it.opens.kind === 'layerPage' ? 'chevron_right' : 'arrow_outward',
           ix: this.nix(n, { action: a, run: e => {
@@ -862,7 +862,7 @@ class Component extends DCLogic {
     const ovr = this.state.ovRect || CF(); v.ov = { ...ovr, top: ovr.top };
     // the app-bar page's own content (its data source, its presentation's item component)
     const APN = v.showOverlay ? this.pageNode(apage) : null, AHN = APN ? APN.children.header : null;
-    { const ns = APN && APN.children.content ? APN.children.content.children.items : [];
+    { const ns = APN && APN.children.content ? APN.children.content.children.items.filter(n => !n.values.placeholder) : [];
       v.ovRows = ns.map(n => { const it = n.config.item; return { id: it.id, label: n.props.title || it.id, sub: n.props.subtitle || '', art: this.S.imageCss(n.props.image), ix: this.nix(n, { run: e => { const a = this.actOf(n); if (a && a.nav && a.nav.type === 'open') return this.openItem(a.nav.item, e); this.runAction(a, e); } }) }; });
       v.ovHead = APN ? { title: typeof ac.title === 'string' ? ac.title : '', sub: ns.length ? String(ns[0].props.subtitle || '').split(' · ')[0] + ' · ' + ns.length : '', art: this.S.mockArt(String(ac.id).split('/').pop()) } : { title: '', sub: '', art: '' }; }
     const ahBase = +barVisApp.height || 0, ahH = +barVisApp.topHeight || ahBase;   // page form: the top row; the sheet below it holds expanded + bottom (14.2)
@@ -937,7 +937,7 @@ class Component extends DCLogic {
         if (SN) {
           const TB = SN.children.paramControl;
           np.tabBar = TB ? this.drawn(TB, 'bottomSheet') : { props: {} };   // the inner sheet's tabs, drawn from their node (platforms/web/draw.js)
-          const RN = SN.children.content.children.items, comp = this.itemComponent(SN.children.content), QV = this.P.resolveVisuals(this.specs, comp, 'enabled', {});
+          const RN = SN.children.content.children.items.filter(n => !n.values.placeholder), comp = this.itemComponent(SN.children.content), QV = this.P.resolveVisuals(this.specs, comp, 'enabled', {});
           np.rows = RN.map(n => ({ id: n.config.item.id, label: n.props.title || '', sub: n.props.subtitle || '', art: n.props.image ? this.S.imageCss(n.props.image) : 'transparent', trailing: comp === 'queueRow' ? (QV.handle || '') : '', bg: n.props.current ? (QV.currentFill || 'transparent') : 'transparent',
             ix: this.nix(n, { component: comp === 'queueRow' ? 'listRow' : comp }) }));
         }

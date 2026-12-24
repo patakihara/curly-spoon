@@ -786,6 +786,13 @@ fields, not nodes · 6 verify ✓ (screens above).
     they are exempt and not filled. The side sheet's edge handle also sends open but is a plain piece of sideSheet, not
     an interactive component, so it is not a source (open: make it a component or leave it). DCs still hard-code the
     component in their ixFor calls; they do not read the part map yet.
+62. Loading and offline on content nodes (Sofia approved "placeholder", 2026-12-24; 18.0.0 amended, breaking, no bump).
+    ContentViewState 'offline' (no connection, nothing saved; no retry); ItemValues.placeholder, with view.placeholders
+    stand-in item nodes while loading (keys `<content>.items:placeholder:<n>`); hire offlineState draws errorState with
+    setting cause offline. listRow's placeholder visuals hold the first-line widths (lineWidths); the shell reads them
+    for the grid and block forms too, as it used one list for all three. The shell leaves placeholder nodes out of the
+    rows it builds itself (app-bar page, layer, Now playing queue). Rule added (97 pass). Open: carousel (hired for
+    Browse items) declares no `placeholder` prop, and Browse loading shows an empty front layer (as before).
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
 - [x] 1. Rename ComponentId → ComponentName (api.d.ts, docs).
@@ -891,7 +898,8 @@ Done (drawn from contract nodes through draw.js):
 - [ ] FAB: its top under the header and its end inset centred under the bar's last end item (fabFor, fabEnd).
 - [ ] Grid: column count from gridLayout visuals and content width; carousel entry size; block row padding.
 - [ ] Alphabetical index top; group anchors and the scroll-to-group walk up the DOM.
-- [ ] Loading placeholders: widths 70 / 55 / 80 / 60 / 75 written in the shell.
+- [x] Loading placeholders: the items are the content node's; widths from listRow's placeholder visuals (decision 62).
+- [ ] The shell reads listRow's lineWidths for the grid and block placeholder forms too.
 - [ ] Scroll thumb: position, height and flash timing from frontLayer visuals (showThumb).
 - [ ] Tracked title: the title whose [data-title] row is within 48 px of the top (track).
 - [ ] App-bar page: sheet heights, info height, shrinking artwork, FAB top, the clip inset, content height.
@@ -909,7 +917,8 @@ Done (drawn from contract nodes through draw.js):
 - [x] Search field: Enter submits: now in SearchField.
 - [ ] Which content layout and item DC to draw (listLayout, gridLayout, scrollerLayout, carousel).
 - [ ] Content blocks' type icon: open_in_full or layers by the template's kind.
-- [ ] Empty / error / offline state: icon fallbacks cloud_off and inbox; which text id shows.
+- [x] Empty / error / offline state: its text, component and icon come from the contentState node (decision 62).
+- [ ] Rows built by the shell (app-bar page, layers, the queue) skip placeholder item nodes themselves.
 - [ ] Item press while expanded is ignored; open goes through openItem.
 - [ ] A node's surface parsed from its key string (surfaceOf); a header row's surface by theme (surfaceOfTheme).
 - [ ] trackedTitle: the title comes from the shell's scroll tracking.

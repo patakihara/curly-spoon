@@ -8,6 +8,7 @@ export interface ListRowProps extends ListItemProps {
   subtitle: string;
   image: string;
   navigable: boolean;
+  placeholder: boolean;
   shape: string;
 }
 export type ListRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

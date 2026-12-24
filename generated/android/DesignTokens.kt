@@ -473,8 +473,7 @@ object ErrorStateTokens {
     val PadY = {"variant":"size","cases":{"md":48,"sm":40}}
     val PadX = 24f
     val Gap = 12f
-    val Icon = "error"
-    val OfflineIcon = "cloud_off"
+    val Icon = {"variant":"cause","cases":{"error":"error","offline":"cloud_off"}}
 }
 
 object StaleBannerTokens {

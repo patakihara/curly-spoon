@@ -384,7 +384,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       if (!d || d.status === 'loading') return { state: 'loading', showItems: false, placeholders: 6, banner: false, retry: false };
       if (d.status === 'error') {
         if (offline && items.length) return { state: 'offlineStale', showItems: true, placeholders: 0, banner: true, retry: true };
-        return { state: 'error', showItems: false, placeholders: 0, banner: false, retry: !offline && (d.error ? d.error.retryable : true) };
+        if (offline) return { state: 'offline', showItems: false, placeholders: 0, banner: false, retry: false };
+        return { state: 'error', showItems: false, placeholders: 0, banner: false, retry: d.error ? d.error.retryable : true };
       }
       if (offline && d.stale) return { state: 'offlineStale', showItems: items.length > 0, placeholders: 0, banner: true, retry: true };
       if (!items.length) return { state: 'empty', showItems: false, placeholders: 0, banner: false, retry: false };

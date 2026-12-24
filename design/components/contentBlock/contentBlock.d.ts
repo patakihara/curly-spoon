@@ -8,5 +8,6 @@ export interface ContentBlockProps extends ListItemProps {
   subtitle: string;
   image: string;
   navigable: boolean;
+  placeholder: boolean;
 }
 export type ContentBlockState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

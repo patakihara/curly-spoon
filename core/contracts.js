@@ -176,16 +176,18 @@ export function contractTree(model, specs, composition, opts = {}) {
   // ── content: the page's data under its params, by presentation
   function contentNode(C, key, ctx, origin) {
     const page = ctx.page, w = inside(ctx, 'content');
-    const d = data.get(C.dataSource, q.contentParams(page)), view = q.contentView(page, d, c, false), P = q.presentation(page);
+    const d = data.get(C.dataSource, q.contentParams(page)), view = q.contentView(page, d, c, !!data.offline), P = q.presentation(page);
     const shown = view.showItems ? q.visibleItems(page, d) : [];
     const itemNodeOf = (it, k, wctx) => {
-      const values = { title: String(it.title ?? ''), subtitle: it.subtitle ?? null, image: it.image ?? null, shape: it.shape || 'square', current: !!it.current, navigable: !!it.opens };
+      const values = { title: String(it.title ?? ''), subtitle: it.subtitle ?? null, image: it.image ?? null, shape: it.shape || 'square', current: !!it.current, navigable: !!it.opens, placeholder: false };
       const kids = it.entries ? { entries: it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'))) } : {};
       return node('item', k, wctx, { ...P, item: it }, values, kids, { at: { presentation: P.key }, itemAction: P.itemAction });
     };
     const itemCtx = { ...w, origin };
-    const children = { items: shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx)) };
-    const st = view.state === 'empty' || view.state === 'error' ? view.state : null;
+    // while loading: stand-ins for the items to come, with nothing to show and nothing to open
+    const placeholderNode = j => node('item', key + '.items:placeholder:' + j, itemCtx, { ...P, item: { id: 'placeholder:' + j, title: '', opens: null } }, { title: '', subtitle: null, image: null, shape: 'square', current: false, navigable: false, placeholder: true }, {}, { at: { presentation: P.key } });
+    const children = { items: [...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx)), ...Array.from({ length: view.placeholders }, (_, j) => placeholderNode(j))] };
+    const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
     if (st) children.state = node('contentState', key + '.state', w, C, { state: st, retry: !!view.retry }, {}, { at: { state: st } });
     if (view.banner) children.banner = node('contentState', key + '.banner', w, C, { state: 'offlineStale', retry: !!view.retry }, {}, { at: { state: 'offlineStale' } });
     const groups = q.groups(s, c, page, shown);

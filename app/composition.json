@@ -94,6 +94,7 @@
   "lyricLine",
   "emptyState",
   "errorState",
+  "offlineState",
   "staleBanner",
   "navBar",
   "navRail",
@@ -736,6 +737,11 @@
    "contract": "contentState",
    "state": "error",
    "hire": "errorState"
+  },
+  {
+   "contract": "contentState",
+   "state": "offline",
+   "hire": "offlineState"
   },
   {
    "contract": "contentState",

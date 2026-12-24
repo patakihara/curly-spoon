@@ -29,7 +29,7 @@ export function placesOf(config) {
       out.push({ contract: 'content', page: page.id, within, presentation: pr.key }, { contract: 'item', page: page.id, within: w, presentation: pr.key });
       out.push({ contract: 'item', page: page.id, within: ['item', ...w], presentation: pr.key });   // a shelf's entries (data decides whether any exist)
     });
-    ['empty', 'error', 'offlineStale'].forEach(state => out.push({ contract: 'contentState', page: page.id, within: w, state }));
+    ['empty', 'error', 'offline', 'offlineStale'].forEach(state => out.push({ contract: 'contentState', page: page.id, within: w, state }));
   };
   const control = (page, within, x) => out.push({ contract: 'paramControl', page: page.id, within, param: paramOf(page, x) });
   // param-control rows and their controls, and each control's More (its rows, or the default one row for the same param)

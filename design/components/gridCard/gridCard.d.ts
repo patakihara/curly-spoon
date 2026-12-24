@@ -8,6 +8,7 @@ export interface GridCardProps extends ListItemProps {
   subtitle: string;
   image: string;
   navigable: boolean;
+  placeholder: boolean;
   shape: string;
 }
 export type GridCardState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

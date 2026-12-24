@@ -1,0 +1,17 @@
+{
+  "hires": "errorState",
+  "contract": "contentState",
+  "picks": {
+    "cause": "offline"
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "text": "content.offline"
+    },
+    {
+      "event": "retry",
+      "send": "retry"
+    }
+  ]
+}

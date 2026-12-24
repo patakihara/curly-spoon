@@ -4,7 +4,8 @@
     "title": "string",
     "subtitle": "string",
     "image": "string",
-    "navigable": "boolean"
+    "navigable": "boolean",
+    "placeholder": "boolean"
   },
   "visuals": {
     "radius": {

@@ -27,7 +27,7 @@ Rules of thumb
 | 12 persist            | core/navigation.js (snapshot, restore) | `persist` (serde)              | Android: save on `onStop`; web: `localStorage` |
 | 13 player             | core/player.js           | `player`                                | shells execute `PlayerCommand`s; report facts back |
 | 14 layout             | core/layout.js     | `layout`                          | shells pass measured rects in; sizes come through a Look (composition + design) |
-| contracts, composition | api/contracts.js (data) · core/compose.js · core/contracts.js | `compose` (placements, hires, look) · `contracts` (the contract tree) | contracts and composition.json are data (serde); the tree is a pure function of state + config + composition + design |
+| contracts, composition | api/contracts.js (data) · core/compose.js · core/contracts.js | `compose` (placements, hires, look) · `contracts` (the contract tree) | contracts and composition.json are data (serde); the tree is a pure function of state + config + composition + design + data (`offline`; a loading page's placeholder items) |
 | 15 specs              | design/ (load.js assembles, resolves extends; motions/ = motion kinds) · generated/ (build.js) · platforms/*.json (manifests) | `specs` (serde + JSON Schema validation) | validated at startup / in CI; build.rs can emit the Kotlin/CSS tokens |
 | 16 wire               | app/fake-backend.js (fake data; config in app/app.json via serde) | `data` (reqwest, cache, offline)      | shares data types with the backend if it's Rust |
 | rules                 | api/invariants.js · api/composition-rules.js | `tests/` + data-driven `rules.yaml` runner | same rules for every implementation |

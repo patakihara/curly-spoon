@@ -649,9 +649,29 @@ export const INVARIANTS = [
     assert(Er.state === 'error' && Er.retry && !Er.showItems, 'retryable error must offer retry');
     const Os = v({ status: 'ready', items, stale: true }, true);
     assert(Os.state === 'offlineStale' && Os.showItems && Os.banner, 'offline stale must show items + banner');
-    const Oe = v({ status: 'error', items: [] }, true);
-    assert(Oe.state === 'error' && !Oe.retry, 'offline without items must not offer retry');
+    const Oe = v({ status: 'error', items: [], error: { message: 'x', retryable: true } }, true);
+    assert(Oe.state === 'offline' && !Oe.showItems && !Oe.banner && !Oe.retry, 'offline with nothing saved must be offline, without retry');
+    const Oc = v({ status: 'error', items }, true);
+    assert(Oc.state === 'offlineStale' && Oc.showItems && Oc.banner, 'offline with saved items must be offlineStale');
     assert(v({ status: 'ready', items }).state === 'ready', 'ready');
+  }],
+  ['content nodes: a loading page holds view.placeholders placeholder items that open nothing, and no other page any', f => {
+    const Kt = need(f.contracts, 'no contract tree'), K = need(f.composition, 'no composition'), m = f.mk(dev.any(f));
+    const tree = data => Kt.contractTree(m, f.specs, K, { look: LOOK(m), data }).deck.children.front.children.content;
+    const loading = tree({ get: () => ({ status: 'loading', items: [] }) }), its = loading.children.items;
+    assert(loading.values.view.placeholders > 0 && its.length === loading.values.view.placeholders, 'loading: ' + its.length + ' items for ' + loading.values.view.placeholders + ' placeholders');
+    assert(new Set(its.map(n => n.key)).size === its.length && its.map(n => n.key).join() === tree({ get: () => ({ status: 'loading', items: [] }) }).children.items.map(n => n.key).join(), 'placeholder keys are not unique and stable');
+    its.forEach(n => {
+      assert(n.values.placeholder === true, n.key + ' is not marked a placeholder');
+      assert(!['listRow', 'queueRow', 'gridCard', 'contentBlock'].includes(n.component) || n.props.placeholder === true, n.key + ': ' + n.component + ' is not told it is a placeholder');
+      assert(n.values.title === '' && n.values.subtitle === null && n.values.image === null && !n.values.navigable, n.key + ' shows content');
+      Object.values(n.events).forEach(e => assert(e(null) === null, n.key + ' opens something'));
+    });
+    const ready = tree(f.data).children.items;
+    assert(ready.length && ready.every(n => n.values.placeholder === false), 'a ready page has placeholders, or an item without the flag');
+    const off = tree({ offline: true, get: () => ({ status: 'error', items: [], error: { message: 'x', retryable: false } }) });
+    assert(!off.children.items.length && off.values.view.state === 'offline' && off.children.state && off.children.state.values.state === 'offline' && !off.children.state.values.retry, 'offline with nothing saved: no items, an offline state node');
+    [{ status: 'ready', items: [] }, { status: 'error', items: [] }].forEach(d => assert(!tree({ get: () => d }).children.items.length, d.status + ' without items has item nodes'));
   }],
   ['retry emits retryRequested for the current content', f => {
     const m = f.mk(dev.any(f));

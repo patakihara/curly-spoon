@@ -417,8 +417,7 @@
   --errorState-padY: [object Object];
   --errorState-padX: 24;
   --errorState-gap: 12;
-  --errorState-icon: error;
-  --errorState-offlineIcon: cloud_off;
+  --errorState-icon: [object Object];
   --staleBanner-fill: var(--color-surfaceVariant);
   --staleBanner-ink: var(--color-onSurfaceSubtle);
   --staleBanner-fontSize: 12;

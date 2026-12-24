@@ -5,6 +5,7 @@
     "subtitle": "string",
     "image": "string",
     "navigable": "boolean",
+    "placeholder": "boolean",
     "shape": "string"
   },
   "visuals": {
@@ -35,6 +36,15 @@
       },
       "line2Height": {
         "default": 8
+      },
+      "lineWidths": {
+        "default": [
+          70,
+          55,
+          80,
+          60,
+          75
+        ]
       },
       "line2Width": {
         "default": 40

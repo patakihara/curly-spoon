@@ -15,7 +15,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:200},&quot;text&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Nothing here yet&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;icon&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;inbox&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;retry&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;retryIx&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design components emptyState and errorState (variant: icon + retry). Props: text, icon (resolved by the shell from the
-// component's visuals: icon / offlineIcon), retry (label; shown with retryIx), retryIx (Button props), visuals (resolved). No values of its own.
+// component's visuals: icon; errorState's setting `cause` picks it), retry (label; shown with retryIx), retryIx (Button props), visuals (resolved). No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const v = this.props.visuals || {};
