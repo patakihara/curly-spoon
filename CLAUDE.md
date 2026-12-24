@@ -1,11 +1,12 @@
 # Project rules
 
 ## Approval
-- Changes inside `design/` and `core/` may proceed, and so may the component DCs (`*.dc.html` that implement design components) and the Components page. Anything else (api/, app/, platforms/, the mockup shell `Backdrop Nav Skeleton.dc.html`, docs/, CLAUDE.md) — ask first, and say which files and why.
+- Changes inside `design/` and `core/` may proceed, and so may the component DCs (`*.dc.html` that implement design components) and the Components page. Anything else (api/ beyond the small additions under API below, app/, platforms/, the mockup shell `Backdrop Nav Skeleton.dc.html`, docs/, CLAUDE.md) — ask first, and say which files and why.
 - Don't state guesses as facts. When I don't know something (what a thing is, which parts it has, what the user means), say so and ask.
 
 ## API
-- API changes need approval first. Before editing `api/api.d.ts` or `api/invariants.js` (shapes, intents, events, queries, rules), describe the proposed change (TS diff or bullet list + version impact + which files/layers it touches) and wait for the user's OK.
+- Small additions to the API (a new field, a new rule, a wider check) need no approval: make them and tell Sofia in the same report.
+- Renames, removals and restructuring need approval first. Before such a change to `api/api.d.ts` or `api/invariants.js` (shapes, intents, events, queries, rules), describe the proposed change (TS diff or bullet list + version impact + which files/layers it touches) and wait for the user's OK.
 - Every turn that changes the API is a release: bump the version for it (minor = additive/optional, major = breaking). A release counts as released once the user has moved on from it; until then, fixes to it (missed spots, follow-ups found while reviewing it) amend that same version and its CHANGELOG entry instead of opening a new one. Never fold changes into a version the user has already moved on from. Check the bump honestly — removals, renames and new required fields are major.
 - Don't leave loose ends: when changing something, update everything it touches (core, invariants, app config, design, platform manifest, mockup + component DCs, Specs Editor, Components preview, docs/API.md, docs/CHANGELOG.md, docs/NOTES.md, docs/RUST.md). Run the rules after every change and report the count.
 
@@ -34,7 +35,7 @@
 ## Current work: emptying the shell
 - Under way (Sofia, 2026-10-10): removing everything the shell (Backdrop Nav Skeleton) still draws, lays out, decides or runs itself, so every drawn object comes from its contract node through draw.js and its hired component. Sofia asked for all such limitations to be fixed.
 - The list and its order live in docs/NOTES.md, "Shell conversion list". Keep it current with every change: tick an item when it is gone from the shell, add any new one found, and keep the gaps under each step accurate.
-- Moving what the shell does itself to its right place needs no OK first (see "No mockup-only changes"). Adding to the shell still is not allowed. API changes it needs still go through a proposal first.
+- Moving what the shell does itself to its right place needs no OK first (see "No mockup-only changes"). Adding to the shell still is not allowed. API renames, removals and restructuring it needs still go through a proposal first.
 
 ## Division of powers (test before adding anything to the API)
 - API = contracts + state + behaviour. Something is in the API only if the engine's behaviour depends on it.
