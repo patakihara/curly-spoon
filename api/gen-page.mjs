@@ -4,7 +4,9 @@
 // Written by hand here: the plain sentences (PLAIN, FILES, CHANGE, the steps). A file FILES doesn't explain, or one it
 // explains that is gone, stops the build, so the page can't fall behind the folders.
 //
-//   TYPESCRIPT=<path to a typescript package> node api/gen-page.mjs <source folder> <output folder>
+// It takes the look of Sofia's html-doc skill: base.css for the shape, page-tokens.css for the colours, light and dark.
+//
+//   TYPESCRIPT=<a typescript package> HTML_DOC=<the html-doc skill's folder> node api/gen-page.mjs <source folder> <output folder>
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
@@ -14,6 +16,8 @@ const [srcArg, outArg] = process.argv.slice(2);
 if (!srcArg || !outArg) throw new Error('usage: node api/gen-page.mjs <source folder> <output folder>');
 const SRC = path.resolve(srcArg), OUT = path.resolve(outArg);
 const ts = createRequire(import.meta.url)(path.resolve(process.env.TYPESCRIPT || 'typescript'));
+if (!process.env.HTML_DOC) throw new Error('set HTML_DOC to the folder of the html-doc skill');
+const sheet = f => fs.readFileSync(path.join(process.env.HTML_DOC, f), 'utf8').trimEnd();
 const text = fs.readFileSync(path.join(SRC, 'api/api.d.ts'), 'utf8');
 const { INVARIANTS } = await import(pathToFileURL(path.join(SRC, 'api/invariants.js')));
 
@@ -41,7 +45,7 @@ const PLAIN = {
 // what each file is for, by layer · a name ending in / is a folder of many, matched by its pattern
 const FILES = [
   ['The agreement', 'The words every other file uses. It holds no logic.', [
-    ['api/api.d.ts', 'Every type: what config, state, requests and events look like. The rest of this page lists it.'],
+    ['api/api.d.ts', 'Every type: what config, state, requests and events look like. All of them are listed further down.'],
     ['api/contracts.js', 'For each thing on screen: which values its component gets, what it may ask for, what sits inside it.'],
     ['api/invariants.js', 'The rules that must always hold, as checks that run against the real code.'],
     ['api/composition-rules.js', 'Checks that every thing on screen has a component, and that the component gets all it needs.'],
@@ -117,12 +121,12 @@ const code = s => {
   for (const m of s.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:[^'\\\n]|\\.)*'|[A-Za-z_]\w*/g)) {
     out += esc(s.slice(at, m.index)); at = m.index + m[0].length;
     const t = m[0];
-    out += /^\/[/*]/.test(t) ? `<i>${esc(t)}</i>` : t[0] === "'" ? `<q>${esc(t)}</q>` : names.has(t) ? link(t) : esc(t);
+    out += /^\/[/*]/.test(t) ? `<span class="cm">${esc(t)}</span>` : t[0] === "'" ? `<span class="str">${esc(t)}</span>` : names.has(t) ? link(t) : esc(t);
   }
   return out + esc(s.slice(at));
 };
 // a comment's words → html, type names linked, 'quoted' and $path words as code
-const words = s => esc(s).replace(/&#39;/g, "'").replace(/'[^'\s][^']{0,60}'|\$[\w.<>&;]+|\b[A-Z]\w*\b/g, t => names.has(t) ? link(t) : t[0] === "'" || t[0] === '$' ? `<code>${t}</code>` : t);
+const words = s => esc(s).replace(/&#39;/g, "'").replace(/(?<!\w)'[^'\s][^']{0,60}'(?!\w)|\$[\w.<>&;]+|\b[A-Z]\w*\b/g, t => names.has(t) ? link(t) : t[0] === "'" || t[0] === '$' ? `<code>${t}</code>` : t);
 const strip = l => l.replace(/^\s*\/\/ ?/, '');
 
 // ── the file → sections of blocks (a declaration, a sub-heading or a note), in its own order
@@ -201,16 +205,17 @@ function decl(b) {
   const ext = s.heritageClauses ? ` <span class="x">adds to ${s.heritageClauses.flatMap(h => [...h.types]).map(t => code(t.getText(file))).join(', ')}</span>` : '';
   const users = [...(usedBy[b.name] || [])];
   return `<article${again ? '' : ` id="${b.name}"`} data-n="${esc((b.name + ' ' + b.src).toLowerCase())}">
-<h4>${b.name}${params} <span class="k">${kindOf(s)}</span>${ext}</h4>
-<div class="r">${b.doc ? `<p>${words(b.doc)}</p>` : ''}${b.note ? `<p>${words(b.note)}</p>` : ''}${inner}${users.length ? `<p class="by">Used by ${users.slice(0, 6).map(link).join(', ')}${users.length > 6 ? ` <details><summary>and ${users.length - 6} more</summary>${users.slice(6).map(link).join(', ')}</details>` : ''}</p>` : ''}</div>
-<pre class="c">${code(b.src)}${b.note || after(s.end, s.end + 400) ? ' <i>// ' + esc(after(s.end, s.end + 400)) + '</i>' : ''}</pre>
+<h4>${b.name}${params} <span class="kind">${kindOf(s)}</span>${ext}</h4>
+<div class="r">${b.doc ? `<p>${words(b.doc)}</p>` : ''}${b.note ? `<p>${words(b.note)}</p>` : ''}${inner}${users.length ? `<p class="by">Used by ${users.slice(0, 6).map(link).join(', ')}${users.length > 6 ? ` <details class="more"><summary>and ${users.length - 6} more</summary>${users.slice(6).map(link).join(', ')}</details>` : ''}</p>` : ''}</div>
+<div class="code c"><pre>${code(b.src)}${b.note || after(s.end, s.end + 400) ? ' <span class="cm">// ' + esc(after(s.end, s.end + 400)) + '</span>' : ''}</pre></div>
 </article>`;
 }
 const sentence = t => { const s = t.toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
-const block = b => b.name ? decl(b) : b.head ? `<h3>${words(b.full.replace(/^D\d\. /, '').replace(/^(.)/, c => c.toUpperCase()))}</h3>` : `<div class="n">${b.note.map(l => /^\s{2,}/.test(l) ? `<br>${words(l.trim())}` : ' ' + words(l)).join('').replace(/^(\s|<br>)+/, '')}</div>`;
+const block = b => b.name ? decl(b) : b.head ? `<h4 class="sub">${words(b.full.replace(/^D\d\. /, '').replace(/^(.)/, c => c.toUpperCase()))}</h4>` : `<div class="n">${b.note.map(l => /^\s{2,}/.test(l) ? `<br>${words(l.trim())}` : ' ' + words(l)).join('').replace(/^(\s|<br>)+/, '')}</div>`;
 const types = sections.flatMap(s => s.blocks).filter(b => b.name).length;
-const main = sections.map(s => `<section id="part-${s.id.toLowerCase()}"><h2>${esc(sentence(s.title))}</h2><p class="lead">${esc(PLAIN[s.id] ?? '')}</p>${s.about.length ? `<p class="n">${words(s.about.join(' '))}</p>` : ''}
-${s.blocks.map(block).join('\n')}</section>`).join('\n');
+const count = x => x.blocks.filter(b => b.name).length;
+const boxes = sections.map(s => `<details class="part" id="part-${s.id.toLowerCase()}"><summary>${esc(sentence(s.title))} <span class="where">${count(s)} types</span></summary><div class="body"><p class="lead">${esc(PLAIN[s.id] ?? '')}</p>${s.about.length ? `<p class="n">${words(s.about.join(' '))}</p>` : ''}
+${s.blocks.map(block).join('\n')}</div></details>`).join('\n');
 // ── one real album through every file, computed by the app's own code
 const load = f => import(pathToFileURL(path.join(SRC, f))), rd = async f => fs.readFileSync(path.join(SRC, f), 'utf8'), json = f => JSON.parse(fs.readFileSync(path.join(SRC, f), 'utf8'));
 const { loadApp, loadComposition } = await load('app/load-app.js'), { loadDesign } = await load('design/load.js'), { bind } = await load('app/fake-backend.js');
@@ -233,123 +238,121 @@ if (!fs.existsSync(path.join(SRC, dcOf(album.component)))) throw new Error('no f
 const motion = json('design/choreography.json').rules.find(x => x.on.event === 'pushed' && x.on.kind === opened.config.kind);
 if (!motion) throw new Error('no motion for opening a page of kind ' + opened.config.kind);
 const { CONTRACTS } = await load('api/contracts.js');
-const STEPS = [
-  ['app/fake-backend.js', 'The server sends the album.', js(item, ['id', 'title', 'subtitle', 'image', 'shape', 'opens'])],
-  ['api/api.d.ts', `The agreement says what an album is here: ${link('ItemData')}. The engine reads only its id and what it opens; the rest is passed along.`, lineOf('api/api.d.ts', /^export interface ItemData /)],
-  ['app/app.json', `The app says Library's front layer shows this source, as a ${esc(pres.key)} by default.`, js({ dataSource: front.dataSource, view: front.view, presentations: front.presentations.map(p => ({ key: p.key })) })],
-  ['api/contracts.js', `The agreement lists what any drawn item offers its component: ${link('ItemValues')}.`, js(CONTRACTS.item.values)],
-  ['core/contracts.js', 'The engine fills those values in for this album, now.', js(album.values)],
-  ['app/composition.json', `Composition picks who draws it: an item shown as a ${esc(pres.key)} goes to the hire "${esc(album.hire)}".`, js(placed)],
-  [`app/hires/${album.hire}/${album.hire}.json`, 'The hire names the component, and says a tap sends the item\'s own action.', js(json(`app/hires/${album.hire}/${album.hire}.json`))],
-  [`design/components/${album.component}/${album.component}.json`, 'The design says how that component looks.', js(Object.fromEntries(looks))],
-  [dcOf(album.component), 'And this file finally draws it.', null],
-  ['core/navigation.js', `You tap it. The component asks for ${link('OpenIntent')}, and the engine puts a new page on top of Library.`, js({ type: intent.type, item: intent.item.id, origin: intent.origin }) + '\n\n' + js({ page: { from: before, to: opened.config.id } })],
-  ['design/choreography.json', `The engine announces ${link('PushedEvent')}, and the design picks the motion for it.`, js({ on: motion.on, steps: motion.steps.map(x => ({ do: x.do, kind: x.kind, shared: x.shared })) })]
+const SHOW = [
+  ['The server sends the album', 'app/fake-backend.js', '', js(item, ['id', 'title', 'subtitle', 'image', 'shape', 'opens'])],
+  ['The agreement says what an album is', 'api/api.d.ts', `Here it is an ${link('ItemData')}. The engine reads only its id and what it opens, and passes the rest along.`, lineOf('api/api.d.ts', /^export interface ItemData /)],
+  ['The app asks for albums on this page', 'app/app.json', `Library's front layer shows this source, as a ${esc(pres.key)} unless you pick the other view.`, js({ dataSource: front.dataSource, view: front.view, presentations: front.presentations.map(p => ({ key: p.key })) })],
+  ['The agreement lists what an item offers', 'api/contracts.js', `Whatever draws an item gets these values: ${link('ItemValues')}.`, js(CONTRACTS.item.values)],
+  ['The engine fills those values in', 'core/contracts.js', 'For this album, at this moment.', js(album.values)],
+  ['Composition picks who draws it', 'app/composition.json', `An item shown as a ${esc(pres.key)} goes to the hire "${esc(album.hire)}".`, js(placed)],
+  ['The hire says how the component is used', `app/hires/${album.hire}/${album.hire}.json`, 'It names the component, and says a tap sends the item\'s own action.', js(json(`app/hires/${album.hire}/${album.hire}.json`))],
+  ['The design says how it looks', `design/components/${album.component}/${album.component}.json`, 'Its first few look values.', js(Object.fromEntries(looks))],
+  ['The component draws it', dcOf(album.component), 'A sketch of the result, with the real title and subtitle.', null]
+], TAP = [
+  ['The engine opens a page', 'core/navigation.js', `The component sends an ${link('OpenIntent')}, and the engine puts the album's page on top of Library.`, js({ type: intent.type, item: intent.item.id, origin: intent.origin }) + '\n\n' + js({ page: { from: before, to: opened.config.id } })],
+  ['The design picks the motion', 'design/choreography.json', `The engine announces a ${link('PushedEvent')}, and this rule answers it.`, js({ on: motion.on, steps: motion.steps.map(x => ({ do: x.do, kind: x.kind, shared: x.shared })) })]
 ];
 const card = `<div class="card" role="img" aria-label="${esc(album.values.title)}, as a card"><span></span><b>${esc(album.values.title)}</b><small>${esc(album.values.subtitle)}</small></div>`;
-const story = STEPS.map(([f, say, src]) => `<li><h4>${esc(f)}</h4><p>${say}</p>${src ? `<pre>${code(src)}</pre>` : card}</li>`).join('');
+const steps = (list, from, open) => list.map(([t, f, say, src], i) => `<details${open && !i ? ' open' : ''}><summary>${from + i} · ${esc(t)}</summary><div class="body"><p class="n"><code>${esc(f)}</code></p>${say ? `<p>${say}</p>` : ''}${src ? `<div class="code"><pre>${code(src)}</pre></div>` : card}</div></details>`).join('\n');
 
 // ── every file, explained
 const walk = d => fs.readdirSync(path.join(SRC, d), { withFileTypes: true }).flatMap(e => { const f = d ? d + '/' + e.name : e.name; return e.name[0] === '.' ? [] : e.isDirectory() ? walk(f) : [f]; });
 const left = new Set(walk('').filter(f => !UNLISTED.test(f)));
 const take = ([f, , re, not]) => { const hit = [...left].filter(x => re ? re.test(x) && !(not && not.test(x)) : x === f); if (!hit.length) throw new Error('this page explains a file that is gone: ' + f); hit.forEach(x => left.delete(x)); return hit.length; };
-const layers = FILES.map(([name, about, files]) => `<h3>${esc(name)}</h3><p class="n">${esc(about)}</p><dl>${files.map(x => { const n = take(x); return `<div class="f"><dt>${esc(x[0])}${x[2] ? `<small>${n} files</small>` : ''}</dt><dd>${esc(x[1])}</dd></div>`; }).join('')}</dl>`).join('');
+const idOf = n => n.toLowerCase().replace(/ /g, '-');
+const table = (head, rows) => `<div class="table-wrap"><table class="grid"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(c => `<tr>${c.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const layers = FILES.map(([name, about, files]) => `<h3 id="${idOf(name)}">${esc(name)}</h3><p>${esc(about)}</p>${table(['File', 'What it is for'], files.map(x => { const n = take(x); return [`<code>${esc(x[0])}</code>${x[2] ? ` <small>${n} files</small>` : ''}`, esc(x[1])]; }))}`).join('');
 if (left.size) throw new Error('files this page does not explain (add them to FILES): ' + [...left].join(', '));
-const known = new Set(FILES.flatMap(l => l[2].map(x => x[0]))), change = CHANGE.map(([want, f]) => { if (!known.has(f)) throw new Error('not in FILES: ' + f); return `<div class="f"><dt>${esc(want)}</dt><dd class="t">${esc(f)}</dd></div>`; }).join('');
-const shape = `<section id="part-story"><h2>One album, file by file</h2><p class="lead">What happens between the server sending "${esc(item.title)}" and you seeing it, then tapping it. The values are real: this page ran the app's code to get them.</p><ol class="story">${story}</ol></section>
-<section id="part-files"><h2>What each file is for</h2><p class="lead">The app says what exists, the engine works out what happens, the design says how it looks, and the web version draws it. The agreement is what lets them fit together.</p>${layers}</section>
-<section id="part-change"><h2>Where to change things</h2><dl class="want">${change}</dl></section>`;
+const known = new Set(FILES.flatMap(l => l[2].map(x => x[0]))), change = CHANGE.map(([want, f]) => { if (!known.has(f)) throw new Error('not in FILES: ' + f); return [esc(want), `<code>${esc(f)}</code>`]; });
 const missing = sections.filter(s => !PLAIN[s.id]).map(s => s.id); if (missing.length) throw new Error('no plain sentence for section ' + missing);
-const rules = INVARIANTS.map(([n]) => `<li data-n="${esc(n.toLowerCase())}">${words(n)}</li>`).join('');
+const rules = INVARIANTS.map(([n]) => `<li>${words(n)}</li>`).join('');
 const version = text.match(/CONTRACT_VERSION: '([^']+)'/)[1];
+
+const START = [['AppConfig', 'What exists: the whole app as data.'], ['Intent', 'Everything you can ask the app to do.'], ['AppState', 'What the running app remembers.'], ['Contract', 'What a drawn thing gives whatever draws it.'], ['Composition', 'Which component draws what.']];
+const SCREEN = [['The dark back layer', 'BackLayerConfig'], ['Its top row: menu, logo, title, account', 'HeaderConfig'], ['Tabs, chips and dropdowns', 'ParamControlConfig'], ['The title row of the light front layer', 'FrontHeaderConfig'], ['The list or grid', 'ContentConfig'], ['One album, book or show', 'ItemData'], ['The mini player', 'PeekConfig'], ['Browse, Library and Search', 'DeckConfig']];
+const TOC = [['parts', 'The parts and how they fit', FILES.map(l => [idOf(l[0]), l[0]])], ['album', 'One album through all of them', [['to-screen', 'From the server to the screen'], ['on-tap', 'From a tap to its page']]], ['change', 'Where to change things', []], ['types', 'Every type in the API', [['start', 'Five to start from'], ['screen', 'By place on the screen'], ['all-types', 'All, in the file\'s order']]], ['rules', 'The rules', []]];
+const toc = TOC.map(([id, t, subs]) => `<a href="#${id}">${esc(t)}</a>${subs.map(([i, x]) => `<a class="l2" href="#${i}">${esc(x)}</a>`).join('')}`).join('');
+const box = (x, y, w, name, sub, cls = '') => `<rect class="box ${cls}" x="${x}" y="${y}" width="${w}" height="62"/><text x="${x + w / 2}" y="${y + 27}" text-anchor="middle">${name}</text><text class="sub" x="${x + w / 2}" y="${y + 47}" text-anchor="middle">${sub}</text>`;
+const diagram = `<figure class="diagram"><svg class="flow" viewBox="0 0 460 392" role="img" aria-label="The app and the server feed the engine. The engine tells the web version what to draw, the design tells it how it looks, and taps go back to the engine. All of them sit inside the agreement.">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#87867F"/></marker><marker id="arrow-clay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D97757"/></marker></defs>
+<rect class="frame" x="4" y="4" width="452" height="384"/><text x="22" y="33">The agreement</text><text class="sub" x="438" y="33" text-anchor="end">the words they all share</text>
+${box(22, 54, 196, 'The app', 'what exists')}
+${box(22, 176, 196, 'The engine', 'what happens', 'hot')}${box(262, 176, 176, 'The server', 'sends the albums')}
+${box(22, 306, 196, 'The web version', 'puts it on screen')}${box(262, 306, 176, 'The design', 'looks and motion')}
+<path class="edge" d="M120,116 L120,176"/><path class="edge" d="M262,207 L218,207"/><path class="edge" d="M262,337 L218,337"/>
+<path class="edge" d="M52,238 L52,306"/><text class="lbl" x="60" y="276">what to draw</text>
+<path class="edge async" d="M172,306 L172,238"/><text class="lbl" x="180" y="276">a tap</text></svg>
+<figcaption>Solid: what each part gives the next. Dashed: your taps going back. The engine also asks the design for sizes and motions.</figcaption></figure>`;
 
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Backdrop Nav API</title>
-<meta name="claude:search" content="How Backdrop Nav's code is put together: one album followed through every file, what each file is for, then every API type and field, linked to each other, and the rules. A person searches it, follows links between types, and can switch to the exact source code. Dark header with a labelled phone, white sheet below. Also: API docs, contract, api.d.ts.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="How Backdrop Nav's code is put together: a diagram of its parts, what each file is for, one album followed through every file, where to change things, then every API type and field, linked to each other, and the rules. A person reads it, searches the types and can switch to the exact source. Cream page with serif headings. Also: architecture note, API docs, api.d.ts.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{color-scheme:light dark;--back:#3a3a3a;--on:#fff;--dim:#c9c9c6;--bg:light-dark(#fafaf8,#1b1b1a);--ink:light-dark(#161616,#efeeea);--mute:light-dark(#5e5d58,#a9a7a0);--line:light-dark(#dddcd6,#3a3936);--link:light-dark(#00695c,#6fd3c3);--str:light-dark(#9a3d00,#f0a875);--soft:light-dark(#efeee9,#282725)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:84px;background:var(--bg)}
-body{margin:0;background:var(--back);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
-a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
-:focus-visible{outline:3px solid #2bb5a0;outline-offset:2px}
-header{color:var(--on);padding:clamp(24px,4vw,48px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;max-width:1240px;margin:auto;align-items:center}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:500}
-header p{color:var(--dim);max-width:56ch;margin:0 0 16px}header a{color:#8fe3d5}
-header ol{margin:0;padding-inline-start:1.3em;color:var(--dim);max-width:56ch}header ol li{margin-block:6px}header ol b{color:#fff;font-weight:600}
-.phone{justify-self:center;width:min(100%,300px);background:#232323;border-radius:28px;overflow:hidden;font-size:14px;line-height:1.3;box-shadow:0 18px 0 -6px #2b2b2b}
-.phone a{display:block;padding:11px 16px;min-height:44px}.phone small{display:block;color:var(--dim);font-size:13px}
-.phone .sheet{background:#fafaf8;border-radius:16px 16px 0 0;margin-top:6px}.phone .sheet a{color:#00594e;border-bottom:1px solid #dddcd6}.phone .sheet small{color:#5e5d58}
-.phone .peek{background:#fff;border-radius:12px 12px 0 0;box-shadow:0 -2px 8px #0002}.phone .nav{background:#3a3a3a}
-.front{background:var(--bg);border-radius:20px 20px 0 0;padding:0 max(5vw,16px) 64px}
-.in{max-width:1000px;margin:auto}
-.bar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--line)}
-input,button{font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:22px;height:44px;padding:0 16px}
-input{flex:1;font-size:16px}button{cursor:pointer;flex:none}
-.parts{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px}.parts a{flex:none;border:1px solid var(--line);border-radius:18px;padding:6px 14px;color:var(--ink);font-size:14px}
-h2{font-size:clamp(26px,4vw,34px);line-height:1.1;font-weight:500;margin:52px 0 6px}
-.lead{font-size:18px;margin:0 0 8px;max-width:62ch}
-h2,h3{overflow-wrap:anywhere}h3{font-size:18px;line-height:1.35;margin:34px 0 0;max-width:62ch}
-.n{color:var(--mute);font-size:15px;max-width:72ch;margin:8px 0;overflow-wrap:anywhere}
-article{padding:18px 0 14px;border-bottom:1px solid var(--line)}
-h4,.t,dt,pre,code,.u{font-family:ui-monospace,"Roboto Mono",Menlo,Consolas,monospace}
-h4{font-size:17px;margin:0 0 4px;overflow-wrap:anywhere}article:target h4{background:light-dark(#c9f2ea,#0d5a4e);border-radius:4px}
-.k,.x{font:14px system-ui,sans-serif;color:var(--mute)}
-.r>p{margin:4px 0;max-width:72ch;overflow-wrap:anywhere}
-dl{margin:6px 0}.f{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:2px 18px;padding:7px 0;border-top:1px dotted var(--line)}
-dt{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}dt small{font:13px system-ui,sans-serif;color:var(--mute);margin-inline-start:8px}
-dd{margin:0;overflow-wrap:anywhere}dd p{margin:2px 0 0;font-size:15px;color:var(--mute)}
-.t{font-size:14px}.is{overflow-wrap:anywhere}
-.u{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:8px 0;font-size:14px}.u li{background:var(--soft);border-radius:6px;padding:3px 9px;overflow-wrap:anywhere}
-q{quotes:none;color:var(--str)}q::before,q::after{content:none}
-code{font-size:.92em;background:var(--soft);border-radius:4px;padding:0 4px}
-.by{font-size:14px;color:var(--mute)}details{display:inline}summary{display:inline;cursor:pointer;text-decoration:underline}
-pre{display:none;overflow-x:auto;font-size:13.5px;line-height:1.55;background:var(--soft);border-radius:8px;padding:12px;margin:8px 0}pre i{color:var(--mute)}
-.code .c{display:block}.code .r{display:none}
-.rules{padding-inline-start:1.4em}.rules li{margin-block:8px;max-width:76ch;overflow-wrap:anywhere}
-.none{padding:32px 0}[hidden]{display:none!important}
-@media(max-width:720px){header{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:minmax(0,1fr)}}
-.story{list-style:none;padding:0;margin:20px 0}.story li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 24px;padding:16px 0;border-top:1px solid var(--line)}.story li>*{grid-column:1}.story pre,.story .card{display:block;grid-column:2;grid-row:1/4;margin:0;align-self:start}.story p{margin:0;max-width:60ch}
-.card{width:140px;overflow:hidden}.card span{display:block;aspect-ratio:1;border-radius:4px;background:linear-gradient(135deg,#009fb7,#5a3d80)}.card b{display:block;font-weight:400;font-size:14px;padding:8px 12px 0}.card small{display:block;font:13px ui-monospace,monospace;color:var(--mute);padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:720px){.story li{grid-template-columns:minmax(0,1fr)}.story pre,.story .card{grid-column:1;grid-row:auto;margin-top:6px}}
-</style></head><body>
-<header><div><h1>Backdrop Nav API</h1>
-<p>Version ${version}, not yet released. ${types} types and ${INVARIANTS.length} rules, taken straight from the code. New here? Start with <a href="#part-story">one album, file by file</a>. Tap any type name to jump to it.</p>
-<ol><li><b>Config</b> says what exists: ${link('AppConfig')}</li>
-<li><b>Intents</b> ask for a change: ${link('Intent')}</li>
-<li><b>State</b> is what the app remembers: ${link('AppState')}</li>
-<li><b>Contracts</b> hand each thing's current values to whatever draws it: ${link('Contract')}</li>
-<li><b>Composition</b> picks the component that draws it: ${link('Composition')}</li></ol></div>
-<nav class="phone" aria-label="The app's parts and their types">
-<a href="#BackLayerConfig">BackLayerConfig<small>the dark back layer</small></a>
-<a href="#HeaderConfig">HeaderConfig<small>menu, logo, title, account</small></a>
-<a href="#ParamControlConfig">ParamControlConfig<small>tabs, chips, dropdowns</small></a>
-<div class="sheet"><a href="#FrontHeaderConfig">FrontHeaderConfig<small>the front layer's title row</small></a>
-<a href="#ContentConfig">ContentConfig<small>the list or grid</small></a>
-<a href="#ItemData">ItemData<small>one album, book or show</small></a></div>
-<div class="sheet peek"><a href="#PeekConfig">PeekConfig<small>the mini player</small></a></div>
-<a class="nav" href="#DeckConfig">DeckConfig<small>Browse, Library, Search</small></a></nav></header>
-<div class="front"><div class="in">
+${sheet('base.css')}
+${sheet('page-tokens.css')}
+/* this page: base.css's names on page-tokens' colours, so that both themes work */
+:root{--ivory:var(--ground);--white:var(--surface);--slate:var(--ink);--clay:var(--accent);--olive:var(--done);--gray-300:var(--line);--gray-500:var(--muted);--gray-150:color-mix(in srgb,var(--ink) 6%,var(--ground));--gray-700:color-mix(in srgb,var(--ink) 85%,var(--ground))}
+*{min-width:0}body{overflow-x:clip}h4{color:var(--slate)}
+.code{background:#141413;border:1px solid var(--line)}.code a{color:#E8E6DE}.code .str{color:#9DB07F}.code .cm{color:#A8A69D}
+.pill.accent{color:#141413}
+figure.diagram svg{max-width:560px;margin:auto}.flow text{font-size:15px}.flow .sub,.flow .lbl{font-size:12.5px}.flow .frame{fill:none;stroke:var(--slate);stroke-width:2;rx:14}
+table.grid small{color:var(--muted);white-space:nowrap}table.grid td:first-child{width:42%}code{overflow-wrap:anywhere}
+.contents{display:none}.contents nav{display:block;padding:0 16px 14px}.contents a{display:block;padding:9px 0;text-decoration:none;color:var(--gray-700)}.contents a.l2{padding-left:18px;color:var(--muted)}
+nav.toc{max-height:calc(100vh - 48px);overflow:auto}
+.bar{position:sticky;top:0;z-index:2;background:var(--ivory);display:flex;gap:10px;padding:10px 0}
+.bar input,.bar button{font:16px var(--sans);color:var(--slate);background:var(--white);border:var(--border);border-radius:8px;height:44px;padding:0 14px}.bar input{flex:1}.bar button{flex:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.part .body{padding-top:2px}.n{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+h4.sub{font-family:var(--serif);font-weight:500;font-size:17px;line-height:1.35;margin:30px 0 4px;max-width:680px}
+article{padding:16px 0 12px;border-top:1px solid var(--line);scroll-margin-top:70px}article h4,.t,article dt,.u{font-family:var(--mono)}article h4{font-size:15.5px;overflow-wrap:anywhere}
+article.on h4{background:color-mix(in srgb,var(--accent) 28%,transparent);border-radius:4px}
+.f dt small{margin-left:8px}.kind,.x,article dt small{font:13px var(--sans);color:var(--muted)}article p{margin:3px 0;overflow-wrap:anywhere}
+.f{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:2px 16px;padding:6px 0}.f dt{font-size:13.5px;font-weight:600;color:var(--slate);overflow-wrap:anywhere}.f dd{overflow-wrap:anywhere}.f dd p{font-size:14px;color:var(--muted)}
+.t{font-size:13.5px}.str{color:var(--olive)}
+.u{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:8px 0;font-size:13.5px}.u li{background:var(--gray-150);border-radius:6px;padding:3px 9px;margin:0;overflow-wrap:anywhere}
+.by{font-size:13.5px;color:var(--muted)}details.more{display:inline;border:0;background:none;margin:0;border-radius:0}details.more summary{display:inline;padding:0;font:inherit;color:inherit;text-decoration:underline}details.more summary::before{content:none}
+.c{display:none}.src .c{display:block}.src .r{display:none}
+.card{width:150px;padding-bottom:8px}.card span{display:block;aspect-ratio:1;border-radius:4px;background:linear-gradient(135deg,#009fb7,#5a3d80)}.card b{display:block;font-weight:400;padding:8px 12px 0}.card small{display:block;font:12px var(--mono);color:var(--muted);padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rules li{overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:920px){.contents{display:block}}
+@media(max-width:600px){body{padding:32px 16px 80px}.f{grid-template-columns:minmax(0,1fr)}figure.diagram{padding:12px}table.grid thead{display:none}table.grid tr{display:block;padding:10px 14px;border-bottom:1px solid var(--line)}table.grid tr:last-child{border:0}table.grid td,table.grid td:first-child{display:block;width:auto;padding:1px 0;border:0}h1{font-size:31px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}summary::before{transition:none}}
+</style></head><body><div class="page cols">
+<header><div class="eyebrow">Architecture note: Backdrop Nav</div><h1>How Backdrop Nav is put together</h1>
+<div class="meta-row"><span class="pill accent">API ${version}, unreleased</span><span class="pill"><span class="v">${types}</span> <span class="k">types</span></span><span class="pill"><span class="v">${INVARIANTS.length}</span> <span class="k">rules</span></span></div></header>
+<main><div class="tldr" id="tldr"><div class="k">In short</div><p>The app says what exists, the engine works out what happens, the design says how it looks, and the web version puts it on screen. They fit together because they all use the same agreed words: the API. To change something, find the part whose job it is.</p></div>
+<details class="contents"><summary>On this page</summary><nav aria-label="On this page">${toc}</nav></details>
+<section id="parts"><h2>The parts and how they fit</h2><hr class="rule">${diagram}${layers}</section>
+<section id="album"><h2>One album through all of them</h2><hr class="rule"><p>This follows "${esc(item.title)}" in Library. The values are real: building this page ran the app's own code to get them.</p>
+<h3 id="to-screen">From the server to the screen</h3>${steps(SHOW, 1, true)}
+<h3 id="on-tap">From a tap to its page</h3>${steps(TAP, SHOW.length + 1)}</section>
+<section id="change"><h2>Where to change things</h2><hr class="rule">${table(['To do this', 'Edit this'], change)}</section>
+<section id="types"><h2>Every type in the API</h2><hr class="rule"><p>A type says what fields a thing has. These come straight from <code>api/api.d.ts</code>, with the comments written there. Tap a type's name to jump to it.</p>
+<h3 id="start">Five to start from</h3>${table(['Type', 'What it is'], START.map(([n, t]) => [link(n), t]))}
+<h3 id="screen">By place on the screen</h3>${table(['On the screen', 'Its type'], SCREEN.map(([t, n]) => [t, link(n)]))}
+<h3 id="all-types">All, in the file's order</h3>
 <div class="bar"><input id="find" type="search" placeholder="Find a type or field" aria-label="Find a type or field"><button id="view" type="button" aria-pressed="false">Show code</button></div>
-<nav class="parts" aria-label="Sections"><a href="#part-story">One album, file by file</a><a href="#part-files">What each file is for</a><a href="#part-change">Where to change things</a>${sections.map(s => `<a href="#part-${s.id.toLowerCase()}">${esc(sentence(s.title))}</a>`).join('')}<a href="#part-rules">Rules</a></nav>
-<p class="none" id="none" hidden>Nothing matches.</p>
-<main id="all">${shape}
-${main}
-<section id="part-rules"><h2>Rules</h2><p class="lead">What must always be true. The rules page in the mockup runs these.</p><ul class="rules">${rules}</ul></section></main>
-</div></div>
+<p id="none" hidden>Nothing matches.</p><div id="boxes">${boxes}</div></section>
+<section id="rules"><h2>The rules</h2><hr class="rule"><p>What must always be true. The mockup's Rules page runs them as checks, along with those of <code>api/composition-rules.js</code>.</p><details><summary>All ${INVARIANTS.length} rules <span class="where">api/invariants.js</span></summary><div class="body"><ul class="rules">${rules}</ul></div></details></section>
+<footer>Built by api/gen-page.mjs from the project's own files.</footer></main>
+<nav class="toc" aria-label="Contents"><div class="label">On this page</div>${toc}</nav></div>
 <script>{
-const $ = i => document.getElementById(i), all = [...document.querySelectorAll('[data-n]')], secs = [...document.querySelectorAll('main section')];
-const filter = () => { const q = $('find').value.trim().toLowerCase(); let any = false;
-  for (const e of all) { e.hidden = !!q && !e.dataset.n.includes(q); any ||= !e.hidden; }
-  for (const e of document.querySelectorAll('main h3,main .n,main .lead,.story,#part-files dl,.want')) e.hidden = !!q;
-  for (const s of secs) s.hidden = !!q && !s.querySelector('[data-n]:not([hidden])');
-  $('none').hidden = any; };
+const $ = i => document.getElementById(i), types = [...document.querySelectorAll('#boxes article')], parts = [...document.querySelectorAll('.part')];
+const reveal = () => { const e = $(location.hash.slice(1)); if (!e) return;
+  if ($('find').value && e.closest('#boxes')) { $('find').value = ''; filter(); }
+  for (let d = e.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  document.querySelector('article.on')?.classList.remove('on'); if (e.matches('article')) e.classList.add('on');
+  e.scrollIntoView(); };
+const filter = () => { const q = $('find').value.trim().toLowerCase();
+  for (const a of types) a.hidden = !!q && !a.dataset.n.includes(q);
+  for (const p of parts) { p.hidden = !!q && !p.querySelector('article:not([hidden])'); p.open = !!q && !p.hidden; for (const x of p.querySelectorAll('.lead,.n,.sub')) x.hidden = !!q; }
+  $('none').hidden = !parts.every(p => p.hidden); };
 $('find').addEventListener('input', filter);
-document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && $('find').value) { $('find').value = ''; filter(); } });
-const view = on => { document.body.classList.toggle('code', on); $('view').textContent = on ? 'Show readable' : 'Show code'; $('view').setAttribute('aria-pressed', on); };
-$('view').addEventListener('click', () => { const at = all.find(e => e.getBoundingClientRect().bottom > 90), y = at && at.getBoundingClientRect().top; view(!document.body.classList.contains('code')); if (at) scrollBy(0, at.getBoundingClientRect().top - y); });
+addEventListener('hashchange', reveal);
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.hash === location.hash) reveal(); });
+$('view').addEventListener('click', () => { const on = document.body.classList.toggle('src'); $('view').textContent = on ? 'Show readable' : 'Show code'; $('view').setAttribute('aria-pressed', on); });
+if (location.hash) reveal();
 }</script></body></html>
 `;
 fs.mkdirSync(OUT, { recursive: true });
