@@ -69,9 +69,18 @@ export type NextCommand = z.infer<typeof NextCommand>;
 export const BackCommand = z.object({ ...Made, type: z.literal('back') }).openapi('BackCommand');
 export type BackCommand = z.infer<typeof BackCommand>;
 
-/** An entry of a queue, or one of autoplay's picks, plays now; those before it are passed over. */
+/**
+ * An entry of a queue, or one of autoplay's picks, plays now; those before it are passed over. The
+ * current entry's own coming round, last in `upcoming` while music's whole queue repeats, is named by
+ * its `again`, as in `started`; without it, a jump to the current entry changes nothing.
+ */
 export const JumpCommand = z
-  .object({ ...Made, type: z.literal('jump'), itemId: EntryId })
+  .object({
+    ...Made,
+    type: z.literal('jump'),
+    itemId: EntryId,
+    again: z.number().int().positive().optional(),
+  })
   .openapi('JumpCommand');
 export type JumpCommand = z.infer<typeof JumpCommand>;
 
@@ -181,12 +190,14 @@ export type Command = z.infer<typeof Command>;
 
 /**
  * Commands, applied in order. `rev`, when given, must be the session's revision, else 409 and none
- * applies; a player sending what it did offline leaves it out. `sentAt` is the player's own clock as it
+ * applies; a player sending what it did offline leaves it out. `person` is whose doing they were, as
+ * the session's answers name them, and must be who is signed in, else 409 and none applies. `sentAt` is the player's own clock as it
  * sends them: every `at` is moved by how far that is from the server's.
  */
 export const CommandsBody = z
   .object({
     rev: Revision.optional(),
+    person: z.string().optional(),
     sentAt: z.number().int().nonnegative(),
     commands: z.array(Command).min(1).max(COMMANDS_MAX),
   })
@@ -257,7 +268,7 @@ export const QueueViews = z.object({ music: QueueView, spoken: QueueView }).open
 export type QueueViews = z.infer<typeof QueueViews>;
 
 /**
- * This device's session: its queues, the one the controls drive and the one to land on after the
+ * This device's session: whose it is (`person`, their id), its queues, the one the controls drive and the one to land on after the
  * current item, music's shuffle and repeat, and what plays next, in order: queued entries, at most
  * `UPCOMING_QUEUED`, then autoplay's picks. The picks follow the last entry queued, so they are listed
  * only when every entry ahead of them is. While music's whole queue repeats it lists the coming round,
@@ -266,6 +277,7 @@ export type QueueViews = z.infer<typeof QueueViews>;
  */
 export const SessionView = z
   .object({
+    person: z.string(),
     rev: Revision,
     active: QueueType,
     switchAfterCurrent: QueueType.nullable(),

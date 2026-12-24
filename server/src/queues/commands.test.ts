@@ -21,7 +21,7 @@ function expand(ref: MediaRef): Expansion | null {
       from: { kind: 'album', ref },
     };
   }
-  if (ref.id === 'book') {
+  if (/^book2?$/.test(ref.id)) {
     return {
       kind: 'book',
       entries: [0, 1, 2, 3].map((chapter) => ({ ref, chapter })),
@@ -914,5 +914,81 @@ describe('when a command happened', () => {
     d.tell({ type: 'next' }, 5000);
     d.tell({ type: 'next' }, NOW + 60_000);
     expect(d.session.history.map((h) => h.playedAt)).toEqual([5000, NOW]);
+  });
+});
+
+describe('a jump to the round of what plays', () => {
+  const round = () => {
+    const d = device();
+    d.add(['a', 'b', 'c']);
+    d.tell({ type: 'repeat', mode: 'queue' });
+    return { d, itemId: d.session.queues.music.current!.itemId };
+  };
+
+  it('starts it: a new play of it, with what lies between passed over', () => {
+    const { d, itemId } = round();
+    expect(d.tell({ type: 'jump', itemId, again: 1 })).toEqual(APPLIED);
+    expect(d.playing()).toBe('a');
+    expect(d.session.queues.music.current).toMatchObject({ itemId, again: 1 });
+    expect(d.history()).toEqual(['a', '(b)', '(c)']);
+    expect(d.line()).toEqual(['b', 'c']);
+  });
+
+  it('does nothing without the round, or told of the one that plays already', () => {
+    const { d, itemId } = round();
+    d.tell({ type: 'jump', itemId });
+    expect(d.history()).toEqual([]);
+    d.tell({ type: 'jump', itemId, again: 1 });
+    d.tell({ type: 'jump', itemId, again: 1 });
+    expect(d.history()).toEqual(['a', '(b)', '(c)']);
+  });
+});
+
+describe('a chapter autoplay picked, started before its picks are worked out', () => {
+  const started = (chapter: number, ref = book) =>
+    ({ type: 'started', itemId: randomUUID(), ref, chapter }) as const;
+  /** The book's first chapter playing, with nothing queued after it. */
+  const alone = () => {
+    const d = device();
+    d.add(['book']);
+    d.tell({ type: 'clear', queue: 'spoken' });
+    return d;
+  };
+
+  it('plays alone, the rest of its book left to autoplay', () => {
+    const d = alone();
+    const command = started(1);
+    expect(d.tell(command)).toEqual(APPLIED);
+    expect(d.playing()).toBe('book:1');
+    expect(d.session.queues.spoken.current!.itemId).toBe(command.itemId);
+    expect(d.line('spoken')).toEqual([]);
+    d.tell(started(2));
+    expect(d.playing()).toBe('book:2');
+    expect(d.line('spoken')).toEqual([]);
+  });
+
+  it('passes over the picks before it', () => {
+    const d = alone();
+    d.tell(started(3));
+    expect(d.session.history.map((h) => [h.chapter, h.skipped === true])).toEqual([
+      [0, false],
+      [1, true],
+      [2, true],
+    ]);
+  });
+
+  it('follows the end of another book the same way', () => {
+    const d = alone();
+    d.tell(started(3));
+    d.tell(started(0, spoken('book2')));
+    expect(d.playing()).toBe('book2:0');
+    expect(d.line('spoken')).toEqual([]);
+  });
+
+  it('brings the rest of a book nothing led to', () => {
+    const d = device();
+    d.add(['a']);
+    d.tell(started(1));
+    expect(d.line('spoken')).toEqual(['book:2', 'book:3']);
   });
 });

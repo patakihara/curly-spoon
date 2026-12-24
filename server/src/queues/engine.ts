@@ -375,10 +375,18 @@ function advance(
 /**
  * Jump: the entry `itemId` plays, and those a Next would have played on the way are passed over. It
  * may be queued, one of autoplay's picks once the queue has run out, or the paused queue's current
- * item, which resumes. Unchanged when it is what plays; null when the session holds no such entry.
+ * item, which resumes. Unchanged when it is what plays, unless its queue repeats and `again` says a
+ * later round of it is meant; null when the session holds no such entry.
  */
-export function jump(session: SessionValue, itemId: string, deps: EngineDeps): SessionValue | null {
-  if (session.queues[session.active].current?.itemId === itemId) return session;
+export function jump(
+  session: SessionValue,
+  itemId: string,
+  deps: EngineDeps,
+  again?: number,
+): SessionValue | null {
+  if (session.queues[session.active].current?.itemId === itemId) {
+    return comeRound(session, { itemId, again }, deps) ?? session;
+  }
   const ahead = forwardTo(session, itemId, deps);
   if (ahead !== null) return ahead;
   for (const type of QUEUES) {
@@ -458,8 +466,8 @@ function passOver(
 
 /**
  * The player moved on by itself to `entry`: the session jumps to it, by its id, else to the first
- * in line that is the same item, of the round `again` names if there is one, else in the queue
- * `resume` brings back for it, else it plays now, a book from that chapter on. It is under the
+ * in line that is the same item, of the round `again` names if there is one, else in the session
+ * `elsewhere` finds it in, else it plays now, a book from that chapter on. It is under the
  * player's id from then on, so what the player says of it next finds it. Unchanged when it is what
  * plays, unless its queue repeats and `again` says it came round; null when it is not in line and
  * the index does not hold it.
@@ -468,12 +476,12 @@ export function started(
   session: SessionValue,
   entry: QueueItem,
   deps: EngineDeps,
-  resume: (session: SessionValue) => SessionValue | null = () => null,
+  elsewhere: (session: SessionValue) => SessionValue | null = () => null,
 ): SessionValue | null {
   const reached = reach(session, entry, deps);
   if (reached !== null) return reached;
-  const back = resume(session);
-  if (back !== null) return started(back, entry, deps);
+  const found = elsewhere(session);
+  if (found !== null) return started(found, entry, deps);
   const expansion = deps.expand(entry.ref);
   if (expansion === null) return null;
   const at = expansion.entries.findIndex((e) => sameEntry(e, entry));
@@ -488,24 +496,32 @@ export function started(
   });
 }
 
+/** Whether `again` names a later round of what plays than the one playing. */
+const isLaterRound = (s: SessionValue, again = 0): boolean => {
+  const { current } = s.queues[s.active];
+  return current !== null && repeats(s, s.active) && again > (current.again ?? 0);
+};
+
+/** The session gone on to what plays, come round again under `entry`'s id; null when it has not. */
+function comeRound(
+  session: SessionValue,
+  entry: Pick<QueueItem, 'itemId' | 'again'>,
+  deps: EngineDeps,
+): SessionValue | null {
+  if (!isLaterRound(session, entry.again)) return null;
+  const next = forwardTo(session, session.queues[session.active].current!.itemId, deps);
+  return next === null ? null : renamed(next, entry);
+}
+
 /** The session gone on to `entry` where it is in line, as `started` says; null when it is not. */
 function reach(session: SessionValue, entry: QueueItem, deps: EngineDeps): SessionValue | null {
   const current = session.queues[session.active].current;
-  const round =
-    current !== null &&
-    repeats(session, session.active) &&
-    (entry.again ?? 0) > (current.again ?? 0);
-  /** The session gone on to what plays, come round again. */
-  const comeRound = () => {
-    const next = round ? forwardTo(session, current.itemId, deps) : null;
-    return next === null ? null : renamed(next, entry);
-  };
-  if (current?.itemId === entry.itemId) return comeRound() ?? session;
+  if (current?.itemId === entry.itemId) return comeRound(session, entry, deps) ?? session;
   const known = jump(session, entry.itemId, deps);
   if (known !== null) return renamed(known, entry);
   const other = session.active === 'music' ? 'spoken' : 'music';
   const same = [
-    round ? null : current,
+    isLaterRound(session, entry.again) ? null : current,
     ...queued(session.queues[session.active]),
     ...(session.autoplay[session.active]?.picks ?? []),
     session.queues[other].current,
@@ -516,7 +532,7 @@ function reach(session: SessionValue, entry: QueueItem, deps: EngineDeps): Sessi
     const reached = jump(session, itemId, deps);
     if (reached !== null) return renamed(reached, entry);
   }
-  return current !== null && sameEntry(current, entry) ? comeRound() : null;
+  return current !== null && sameEntry(current, entry) ? comeRound(session, entry, deps) : null;
 }
 
 /**

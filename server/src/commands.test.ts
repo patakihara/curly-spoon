@@ -62,6 +62,28 @@ const kept = (s: Server, who = PHONE) => {
 
 const sessionsOpened = (s: Server) => s.sent.filter((call) => /\/play(\/|$)/.test(call));
 
+describe('[M1.queue/d] whose commands they are', () => {
+  it('[M1.queue/d] takes none that name another person, and names the person in every answer', async () => {
+    const s = await server();
+    const { person } = await s.session(PHONE);
+    const send = (body: object) =>
+      s.call(PHONE, 'POST', '/api/sessions/this/commands', {
+        sentAt: s.clock.now,
+        commands: log([0, { type: 'add', refs: songs(tracks[0]!), how: 'now' }]),
+        ...body,
+      });
+
+    const refused = await send({ person: randomUUID() });
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: 'other_person' });
+    expect((await s.session(PHONE)).queues.music.current).toBeNull();
+    const taken = await s.ok<CommandsAnswer>(send({ person }));
+    expect(taken.session.person).toBe(person);
+    expect(taken.session.queues.music.current?.ref).toEqual(tracks[0]);
+  });
+});
+
 describe('[M1.queue/b] what plays next, ready to play', () => {
   it('[M1.queue/b] lists the queued entries, then autoplay’s picks, each with tracks to play', async () => {
     const s = await server();

@@ -195,6 +195,7 @@ export const sessionOf = ({
   music?: QueueView;
   spoken?: QueueView;
 }): SessionView => ({
+  person: 'kara',
   rev: 1,
   active: 'music',
   switchAfterCurrent: null,

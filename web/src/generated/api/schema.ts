@@ -1344,6 +1344,7 @@ export interface components {
             tracks: components["schemas"]["PlaybackTrack"][] | null;
         };
         SessionView: {
+            person: string;
             rev: number;
             active: components["schemas"]["QueueType"];
             switchAfterCurrent: components["schemas"]["QueueType"] | null;
@@ -1418,6 +1419,7 @@ export interface components {
             type: "jump";
             /** Format: uuid */
             itemId: string;
+            again?: number;
         };
         StartedCommand: {
             /** Format: uuid */
@@ -1522,6 +1524,7 @@ export interface components {
         Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"];
         CommandsBody: {
             rev?: number;
+            person?: string;
             sentAt: number;
             commands: components["schemas"]["Command"][];
         };
@@ -3580,7 +3583,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision. */
+            /** @description The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in. */
             200: {
                 headers: {
                     [name: string]: unknown;

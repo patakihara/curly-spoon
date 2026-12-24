@@ -1821,6 +1821,9 @@
       "SessionView": {
         "type": "object",
         "properties": {
+          "person": {
+            "type": "string"
+          },
           "rev": {
             "type": "integer",
             "minimum": 0
@@ -1856,6 +1859,7 @@
           }
         },
         "required": [
+          "person",
           "rev",
           "active",
           "switchAfterCurrent",
@@ -2058,6 +2062,10 @@
           "itemId": {
             "type": "string",
             "format": "uuid"
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
           }
         },
         "required": [
@@ -2403,6 +2411,9 @@
           "rev": {
             "type": "integer",
             "minimum": 0
+          },
+          "person": {
+            "type": "string"
           },
           "sentAt": {
             "type": "integer",
@@ -6896,7 +6907,7 @@
         },
         "responses": {
           "200": {
-            "description": "The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision.",
+            "description": "The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.",
             "content": {
               "application/json": {
                 "schema": {

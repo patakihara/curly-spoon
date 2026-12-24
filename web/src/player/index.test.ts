@@ -271,6 +271,7 @@ describe('[M1.queue/e] what the queue page does', () => {
     played: [],
   });
   const session: SessionView = {
+    person: 'kara',
     rev: 1,
     active: 'music',
     switchAfterCurrent: 'spoken',

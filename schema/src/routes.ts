@@ -484,7 +484,7 @@ export const sendCommands = {
   operationId: 'sendCommands',
   summary: "Change this device's session: every change to a queue, live or made offline, in order",
   responseDescription:
-    'The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision.',
+    'The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.',
   response: CommandsAnswer,
   access: 'member',
   body: CommandsBody,

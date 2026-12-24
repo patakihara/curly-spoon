@@ -12,6 +12,7 @@ import {
   type QueueItem,
 } from '@auralis/schema';
 import type { SessionItem, SessionValue } from '../store/listening.js';
+import { bookPicked } from './autoplay.js';
 import {
   addEntries,
   clear,
@@ -68,7 +69,7 @@ export function applyCommand(
     case 'back':
       return applied(step(session, command.type, then));
     case 'jump':
-      return applied(jump(session, command.itemId, then));
+      return applied(jump(session, command.itemId, then, command.again));
     case 'started': {
       const { itemId, ref, chapter, again } = command;
       const entry = {
@@ -78,7 +79,7 @@ export function applyCommand(
         ...(again === undefined ? {} : { again }),
       };
       return applied(
-        started(session, entry, then, (s) => then.resume(s, ref)),
+        started(session, entry, then, (s) => bookPicked(s, entry, then) ?? then.resume(s, ref)),
         'not_found',
       );
     }

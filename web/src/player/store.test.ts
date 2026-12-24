@@ -90,6 +90,7 @@ const sessionOf = (
     played: [],
   });
   return {
+    person: 'kara',
     rev: 1,
     active,
     switchAfterCurrent: null,

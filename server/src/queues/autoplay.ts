@@ -262,6 +262,36 @@ async function spokenPicks(
   return row?.kind === 'book' ? nextBook(row, deps) : [];
 }
 
+/**
+ * `session` with autoplay's picks for its spoken queue, when they are chapters, `entry` among them
+ * under its own id, and yet to be worked out: a player that was offline moved on to one in the same
+ * batch as the change they follow. A book's own chapters need no upstream; which book follows its
+ * last one does, and there the player's word for it is taken. Null when that is not how it plays.
+ */
+export function bookPicked(
+  session: SessionValue,
+  entry: QueueItem,
+  deps: Pick<AutoplayDeps, 'expand' | 'newId'>,
+): SessionValue | null {
+  const after = followed(session, 'spoken');
+  const kept = session.autoplay.spoken;
+  if (autoplaysNothing('spoken', session) || after === null) return null;
+  if (kept !== null && sameEntry(kept.after, after)) return null;
+  const chaptersOf = (ref: MediaRef) => {
+    const item = deps.expand(ref);
+    return item?.kind === 'book' ? item.entries : [];
+  };
+  const chapters = chaptersOf(after.ref);
+  const at = chapters.findIndex((e) => sameEntry(e, after));
+  if (at === -1) return null;
+  const rest = chapters.slice(at + 1);
+  const picks = (rest.length > 0 ? rest : chaptersOf(entry.ref))
+    .slice(0, UPCOMING_PICKS)
+    .map((e) => ({ itemId: sameEntry(e, entry) ? entry.itemId : deps.newId(), ...entryOf(e) }));
+  if (!picks.some(({ itemId }) => itemId === entry.itemId)) return null;
+  return { ...session, autoplay: { ...session.autoplay, spoken: { after, picks } } };
+}
+
 /** `finishedSet`, read from Audiobookshelf only once something first asks it. */
 function finishedOnce(deps: AutoplayDeps): () => Promise<Set<string>> {
   let finished: Promise<Set<string>> | undefined;

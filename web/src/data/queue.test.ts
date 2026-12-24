@@ -58,6 +58,7 @@ const session = ({
   music?: Partial<QueueView>;
   spoken?: Partial<QueueView>;
 }): SessionView => ({
+  person: 'kara',
   rev: 3,
   active: 'music',
   switchAfterCurrent: null,

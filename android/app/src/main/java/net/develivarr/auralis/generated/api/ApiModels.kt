@@ -278,6 +278,7 @@ data class CommandsAnswer(
 @Serializable
 data class CommandsBody(
     val rev: Long? = null,
+    val person: String? = null,
     val sentAt: Long,
     val commands: List<Command>,
 )
@@ -559,6 +560,7 @@ data class JumpCommand(
     val id: String,
     val at: Long,
     val itemId: String,
+    val again: Long? = null,
 ) : Command
 
 @Serializable
@@ -1432,6 +1434,7 @@ enum class Service {
 
 @Serializable
 data class SessionView(
+    val person: String,
     val rev: Long,
     val active: QueueType,
     val switchAfterCurrent: QueueType?,

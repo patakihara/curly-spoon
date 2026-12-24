@@ -19,7 +19,7 @@ describe('a command', () => {
     { type: 'add', refs: [{ ref: song, itemId: uuid(2) }, { ref: song }], how: 'now', start: 1 },
     { type: 'next' },
     { type: 'back' },
-    { type: 'jump', itemId: uuid(2) },
+    { type: 'jump', itemId: uuid(2), again: 1 },
     { type: 'started', itemId: uuid(2), ref: song, chapter: 3, again: 2 },
     { type: 'position', itemId: uuid(2), ms: 12_000, listened: 9.5, paused: true },
     { type: 'remove', itemIds: [uuid(2)] },
@@ -68,7 +68,7 @@ describe('a command', () => {
     expect(kotlin).toContain('@Serializable\nsealed interface Command\n');
     expect(kotlin).toContain(
       '@Serializable\n@SerialName("jump")\ndata class JumpCommand(\n    val id: String,\n' +
-        '    val at: Long,\n    val itemId: String,\n) : Command\n',
+        '    val at: Long,\n    val itemId: String,\n    val again: Long? = null,\n) : Command\n',
     );
     expect(kotlin).toContain('    val commands: List<Command>,\n');
     expect(kotlin).toContain('    val tracks: List<PlaybackTrack>?,\n');

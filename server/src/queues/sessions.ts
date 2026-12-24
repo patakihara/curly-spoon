@@ -481,15 +481,19 @@ export class Sessions {
    * Applies a device's commands, in order, each as of when it happened, in one write with what
    * became of each: one sent again changes nothing and is answered as it was, and one that names an
    * entry since gone is dropped for good while the rest apply. The device's clock is set by the
-   * server's as `sentAt` has it. A `rev` that is not the session's answers 409 `stale_revision`, and
-   * none applies.
+   * server's as `sentAt` has it. A `rev` that is not the session's answers 409 `stale_revision`, a
+   * `person` who is not the caller 409 `other_person`, and none applies.
    *
    * A Next at a queue's end waits for autoplay's pick being worked out, up to the wait. An episode a
    * Next, a jump or a player's moving on takes out of a digest's queue is marked played; one passed
    * over is not. Where the device was is kept in the session and told upstream (`positions.ts`), and
    * what it listened to counts (`listens.ts`).
    */
-  async apply(caller: Caller, { rev, sentAt, ...body }: CommandsBody): Promise<CommandResult[]> {
+  async apply(
+    caller: Caller,
+    { rev, person, sentAt, ...body }: CommandsBody,
+  ): Promise<CommandResult[]> {
+    if (person !== undefined && person !== caller.id) throw new Refusal(409, 'other_person');
     const { db, positions, listens } = this.options;
     const arrived = this.options.now();
     const commands = body.commands.map((c) => ({ ...c, at: atHere(c.at, sentAt, arrived) }));
@@ -1222,6 +1226,7 @@ export class Sessions {
     ]);
     const { rev, active, switchAfterCurrent, shuffle, repeat } = s;
     return {
+      person: caller.id,
       rev,
       active,
       switchAfterCurrent,

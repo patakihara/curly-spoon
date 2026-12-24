@@ -47,6 +47,7 @@ const queue = (type: string) => ({
 });
 
 const session = (over: object) => ({
+  person: 'kara',
   rev: 0,
   active: 'spoken',
   switchAfterCurrent: null,
