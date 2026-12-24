@@ -1033,14 +1033,18 @@ Done (drawn from contract nodes through draw.js):
 - Layer pages' local searches don't draw the ✕ yet if their header isn't drawn by Bar (Now playing / Settings pages) — check.
 
 ## Agreed with Sofia on 2026-12-24, not built yet
-- **Contract shape:** `config` · `state` · `computed` · `intents` · `children`. `state` is the real state type (`BackLayerState`), not a copy;
-  `computed` holds only what is worked out from config and state (the back layer's `regions`). `values` goes away everywhere.
-  Reason: `values` repeated the state, and nothing in the API said how the two connect.
+- **Contract = the handshake between the config and the component.** Two sides:
+  - The app gives: `config`, `state` (the real state type, not a copy) and `computed` (only what is worked out from those two: the back
+    layer's `regions`).
+  - The component must provide: `slots` (names only: room for what the config lists, or for data and the open page) and `intents`.
+  - `values` and `children` go away. The tree of what is inside what is only in the config; the contract names the slots, the config
+    says what goes in them. A contract is a minimum: a component may have more props and slots.
+  - Reason: `values` repeated the state, and `children` repeated the config.
 - **Rules** (api/invariants.js): add no more. The API's types should say these things themselves.
 - **API page** (artifact): not to be built until Sofia says so. It explains the files and one object at a time, with drawn diagrams, not
   Markdown. It describes the agreed contract shape, so the contract change is built first, and the page is written from the code after it.
   - Opens with the file hierarchy, then how core connects to app, design and web.
-  - Then one object at a time (first the back layer), split into config, state and contract. A child is a contract inside a contract.
+  - Then one object at a time (first the back layer), split into config, state and contract.
   - Says that `design/motions/` is temporary: the plan is four building blocks (tween, travel, swap, reveal).
 - **Open:** renaming app/app.json (Sofia: "app_config.json"; suggested: app-config.json) · contracts as interfaces that say what a kind
   needs, instead of lists of allowed kinds (parked).
