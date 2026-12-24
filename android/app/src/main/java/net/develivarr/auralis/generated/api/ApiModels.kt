@@ -62,6 +62,17 @@ enum class ArtSize {
 }
 
 @Serializable
+data class ArtistPicture(
+    val name: String,
+    val art: String,
+)
+
+@Serializable
+data class ArtistPictures(
+    val artists: List<ArtistPicture>,
+)
+
+@Serializable
 data class AutoplaySwitches(
     val music: Boolean,
     val spoken: Boolean,
@@ -109,6 +120,22 @@ data class BookmarkList(
 @Serializable
 data class Browse(
     val shelves: List<BrowseShelf>,
+    val rows: List<HomeRowId>,
+)
+
+@Serializable
+data class BrowseAlbum(
+    val ref: RequestRef,
+    val title: String,
+    val artist: String?,
+    val year: Long?,
+    val type: AlbumType?,
+    val art: String?,
+    val status: RequestStatus?,
+    val progress: Double?,
+    val item: MediaRef?,
+    val kept: Long,
+    val because: BrowseReason,
 )
 
 @Serializable
@@ -136,6 +163,7 @@ data class BrowseShelf(
     val id: BrowseShelfId,
     val because: BrowseReason?,
     val songs: List<BrowseSong>,
+    val albums: List<BrowseAlbum>,
     val books: List<BrowseBook>,
     val shows: List<BrowseShow>,
 )
@@ -146,6 +174,8 @@ enum class BrowseShelfId {
     QUICK_PICKS,
     @SerialName("because")
     BECAUSE,
+    @SerialName("albums")
+    ALBUMS,
     @SerialName("books")
     BOOKS,
     @SerialName("podcasts")
@@ -284,6 +314,42 @@ enum class HealthResponseStatus {
 }
 
 const val HLS_MIME = "application/vnd.apple.mpegurl"
+
+@Serializable
+enum class HomeRowId {
+    @SerialName("pinned")
+    PINNED,
+    @SerialName("quickPlay")
+    QUICK_PLAY,
+    @SerialName("recent")
+    RECENT,
+    @SerialName("continue")
+    CONTINUE,
+    @SerialName("quick-picks")
+    QUICK_PICKS,
+    @SerialName("because")
+    BECAUSE,
+    @SerialName("topSongs")
+    TOP_SONGS,
+    @SerialName("albums")
+    ALBUMS,
+    @SerialName("topAlbums")
+    TOP_ALBUMS,
+    @SerialName("upNext")
+    UP_NEXT,
+    @SerialName("added")
+    ADDED,
+    @SerialName("ownBooks")
+    OWN_BOOKS,
+    @SerialName("ownShows")
+    OWN_SHOWS,
+    @SerialName("books")
+    BOOKS,
+    @SerialName("podcasts")
+    PODCASTS,
+    @SerialName("lucky")
+    LUCKY,
+}
 
 @Serializable
 data class ImportListBody(
@@ -1398,6 +1464,40 @@ enum class Theme {
 data class TokenBody(
     val code: String,
     val codeVerifier: String,
+)
+
+@Serializable
+data class Top(
+    val songs: List<TopSong>,
+    val albums: List<TopAlbum>,
+)
+
+@Serializable
+data class TopAlbum(
+    val ref: MediaRef?,
+    val title: String,
+    val artist: String,
+    val art: String?,
+    val plays: Long,
+)
+
+@Serializable
+enum class TopPeriod {
+    @SerialName("halfYear")
+    HALF_YEAR,
+    @SerialName("all")
+    ALL,
+}
+
+@Serializable
+data class TopSong(
+    val ref: MediaRef?,
+    val title: String,
+    val artists: List<String>,
+    val album: String?,
+    val duration: Double?,
+    val art: String?,
+    val plays: Long,
 )
 
 @Serializable

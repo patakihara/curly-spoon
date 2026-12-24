@@ -10,6 +10,7 @@ import { replayFetch } from '../adapters/http/replay.js';
 import { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { openDatabase, type Db } from '../store/connection.js';
 import { runIndex } from './job.js';
+import { albumTree } from './rows.js';
 import {
   booksInSeries,
   episodesInOrder,
@@ -875,5 +876,24 @@ describe('an index that holds other numbers than its source', () => {
     songs = 0;
     await runIndex({ db, jellyfin, now: () => 2 });
     expect(indexDiffers(db)).toBe(false);
+  });
+});
+
+describe('an album Jellyfin names no artist of', () => {
+  const album = { id: 'a', kind: 'album', libraryId: 'm', title: 'A', creators: [] };
+  const track = (id: string, ...by: string[]) =>
+    ({
+      Id: id,
+      Name: id,
+      Type: 'Audio',
+      ArtistItems: by.map((n) => ({ Id: n, Name: n })),
+    }) as never;
+  const names = (...tracks: never[]) =>
+    albumTree(album as never, tracks).top.creators.map(({ name, role }) => [name, role]);
+
+  it('takes the artist on every track, and none when they differ', () => {
+    expect(names(track('1', 'x', 'y'), track('2', 'x'))).toEqual([['x', 'album-artist']]);
+    expect(names(track('1', 'x'), track('2', 'y'))).toEqual([]);
+    expect(names()).toEqual([]);
   });
 });

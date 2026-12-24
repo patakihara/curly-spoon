@@ -3,10 +3,13 @@
  * starts from other seeds. The rules are hard ones: nothing in two shelves, one of each artist, author
  * and host in a shelf, nothing the household holds, and no song played before.
  *
- * Quick picks, books and podcasts take their seeds in turn. A `because` shelf is one seed's own, when
- * enough of it is left. `lucky` is one of each kind from what the person listens to least.
+ * Music leads: quick picks and albums, and a shelf each for several songs, where a book or a show has one
+ * only now and then. Quick picks, albums, books and podcasts take their seeds in turn. A `because` shelf is
+ * one seed's own, when enough of it is left. `lucky` is one of each kind from what the person listens to
+ * least. An album is new to them: no song of it was played from it.
  */
 import type {
+  BrowseAlbum,
   BrowseBook,
   BrowseReason,
   BrowseShelf,
@@ -16,21 +19,29 @@ import type {
 } from '@auralis/schema';
 import { BROWSE_SHELF_MAX } from '@auralis/schema';
 import type { AudibleProduct } from '../adapters/audible/client.js';
+import type { ReleaseGroupHit } from '../adapters/musicbrainz/schemas.js';
 import { songRows } from '../music/catalogue.js';
+import { albumRows } from '../requests/albums/catalogue.js';
 import { bookRows } from '../requests/books/catalogue.js';
 import { type FoundShow, showRows } from '../search/podcasts.js';
-import { type BrowseMedium, candidatesOf, type Seed, seedsOf } from '../store/browse.js';
+import { type PoolMedium, candidatesOf, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
-import { heardBefore } from '../store/importedPlays.js';
+import { albumsHeard, heardBefore } from '../store/importedPlays.js';
 import { userPlays } from '../store/listening.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { searchFold } from '../text/fold.js';
+import { albumArtists } from './seeds.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 /** The fewest cards a shelf of one seed's is worth. */
 export const BECAUSE_LEAST = 5;
 /** How many of the heaviest seeds take turns at having a shelf of their own. */
-const BECAUSE_OF = 4;
+const BECAUSE_OF = 6;
+/** How many songs have a shelf of their own, and how many cards each. */
+const BECAUSE_SONGS = 3;
+const BECAUSE_MOST = 12;
+/** Every how many days a book, and then a show, has one. */
+const SPOKEN_EVERY = 4;
 /** How many of a seed's candidates are moved past each day, so its first card changes. */
 const DAILY_STEP = 3;
 
@@ -102,16 +113,20 @@ class Deck<Row> {
     return taken.map(({ row }) => row);
   }
 
-  /** One seed's own cards, when it has enough of them; the heaviest take turns by the day. */
+  /** The own cards of `most` seeds, of those with enough of them; the heaviest take turns by the day. */
   because(
     day: number,
-  ): { because: BrowseReason; rows: (Row & { because: BrowseReason })[] } | null {
-    for (const seed of turned(this.seeds.slice(0, BECAUSE_OF), day)) {
-      const taken = take(this.cards, BROWSE_SHELF_MAX, seed.seed);
+    most: number,
+  ): { because: BrowseReason; rows: (Row & { because: BrowseReason })[] }[] {
+    const shelves = [];
+    for (const seed of turned(this.seeds.slice(0, BECAUSE_OF), day * most)) {
+      if (shelves.length === most) break;
+      const taken = take(this.cards, BECAUSE_MOST, seed.seed);
       if (taken.length < BECAUSE_LEAST) continue;
-      return { because: { title: seed.title, heard: seed.heard }, rows: this.give(taken) };
+      const because = { title: seed.title, heard: seed.heard };
+      shelves.push({ because, rows: this.give(taken) });
     }
-    return null;
+    return shelves;
   }
 
   lucky(): (Row & { because: BrowseReason })[] {
@@ -127,18 +142,18 @@ class Deck<Row> {
 export function composeBrowse(db: Db, userId: string, now: number): BrowseShelf[] {
   const day = Math.floor(now / DAY_MS);
   const pool =
-    <Item>(medium: BrowseMedium, read: (id: string, item: unknown) => Item | null) =>
+    <Item>(medium: PoolMedium, read: (id: string, item: unknown) => Item | null) =>
     ({ seed }: Seed) =>
       turned(candidatesOf(db, medium, seed), day * DAILY_STEP).flatMap(({ id, item }) => {
         const held = read(id, item);
         return held === null ? [] : [{ id, item: held }];
       });
   const deck = <Item, Row>(
-    medium: BrowseMedium,
+    medium: PoolMedium,
+    seeds: Seed[],
     read: (id: string, item: unknown) => Item | null,
     rows: (items: Item[]) => { id: string; by: string | null; row: Row }[],
   ) => {
-    const seeds = seedsOf(db, userId, medium);
     return new Deck<Row>(seeds, cardsOf(turned(seeds, day), pool(medium, read), rows));
   };
 
@@ -148,6 +163,7 @@ export function composeBrowse(db: Db, userId: string, now: number): BrowseShelf[
   const heard = heardBefore(db, userId);
   const songs = deck(
     'music',
+    seedsOf(db, userId, 'music'),
     (id) => {
       const song = played.has(id) ? undefined : streamedTrack(db, id);
       if (song === undefined || heard({ id, title: song.title, artist: song.artists[0] ?? '' }))
@@ -162,8 +178,23 @@ export function composeBrowse(db: Db, userId: string, now: number): BrowseShelf[
       })),
   );
   // The pool's items are the adapters' own answers, written by the job.
+  const known = albumsHeard(db, userId);
+  const albums = deck(
+    'albums',
+    albumArtists(db, userId).map((artist) => ({ seed: artist, title: artist, heard: true })),
+    (_, item) => {
+      const album = item as ReleaseGroupHit;
+      return known(album.title, album.artistCredit[0]?.name ?? '') ? null : album;
+    },
+    (items) =>
+      albumRows(db, userId, items, { art: true }).flatMap((row) => {
+        const id = row.ref.medium === 'album' ? row.ref.target.ids.mbid : undefined;
+        return id === undefined || row.item !== null ? [] : [{ id, by: row.artist, row }];
+      }),
+  );
   const books = deck(
     'books',
+    seedsOf(db, userId, 'books'),
     (_, item) => item as AudibleProduct,
     (items) =>
       bookRows(db, userId, items).flatMap((row) =>
@@ -174,6 +205,7 @@ export function composeBrowse(db: Db, userId: string, now: number): BrowseShelf[
   );
   const shows = deck(
     'podcasts',
+    seedsOf(db, userId, 'podcasts'),
     (_, item) => item as FoundShow,
     (items) =>
       showRows(db, userId, items, null).flatMap((row) => {
@@ -184,9 +216,14 @@ export function composeBrowse(db: Db, userId: string, now: number): BrowseShelf[
 
   const shelf = (
     id: BrowseShelfId,
-    cards: { songs?: BrowseSong[]; books?: BrowseBook[]; shows?: BrowseShow[] },
+    cards: {
+      songs?: BrowseSong[];
+      albums?: BrowseAlbum[];
+      books?: BrowseBook[];
+      shows?: BrowseShow[];
+    },
     because: BrowseReason | null = null,
-  ): BrowseShelf => ({ id, because, songs: [], books: [], shows: [], ...cards });
+  ): BrowseShelf => ({ id, because, songs: [], albums: [], books: [], shows: [], ...cards });
 
   // The surprise is dealt first: one seed's own shelf may take all that is left of its medium.
   const lucky = shelf('lucky', {
@@ -194,16 +231,17 @@ export function composeBrowse(db: Db, userId: string, now: number): BrowseShelf[
     books: books.lucky(),
     shows: shows.lucky(),
   });
-  const likeSong = songs.because(day);
-  const likeBook = books.because(day);
-  const likeShow = shows.because(day);
+  const likeSongs = songs.because(day, BECAUSE_SONGS);
+  const [likeBook = null] = books.because(day, day % SPOKEN_EVERY === 0 ? 1 : 0);
+  const [likeShow = null] = shows.because(day, day % SPOKEN_EVERY === SPOKEN_EVERY / 2 ? 1 : 0);
   return [
     shelf('quick-picks', { songs: songs.rest() }),
-    ...(likeSong === null ? [] : [shelf('because', { songs: likeSong.rows }, likeSong.because)]),
+    ...likeSongs.map(({ rows, because }) => shelf('because', { songs: rows }, because)),
+    shelf('albums', { albums: albums.rest() }),
     shelf('books', { books: books.rest() }),
     ...(likeBook === null ? [] : [shelf('because', { books: likeBook.rows }, likeBook.because)]),
     shelf('podcasts', { shows: shows.rest() }),
     ...(likeShow === null ? [] : [shelf('because', { shows: likeShow.rows }, likeShow.because)]),
     lucky,
-  ].filter((s) => s.songs.length + s.books.length + s.shows.length > 0);
+  ].filter((s) => s.songs.length + s.albums.length + s.books.length + s.shows.length > 0);
 }

@@ -284,6 +284,16 @@
           "heard"
         ]
       },
+      "AlbumType": {
+        "type": "string",
+        "enum": [
+          "album",
+          "ep",
+          "single",
+          "broadcast",
+          "other"
+        ]
+      },
       "RequestStatus": {
         "type": "string",
         "enum": [
@@ -398,16 +408,6 @@
         "required": [
           "ref",
           "title"
-        ]
-      },
-      "AlbumType": {
-        "type": "string",
-        "enum": [
-          "album",
-          "ep",
-          "single",
-          "broadcast",
-          "other"
         ]
       },
       "LyricsSource": {
@@ -2326,6 +2326,7 @@
         "enum": [
           "quick-picks",
           "because",
+          "albums",
           "books",
           "podcasts",
           "lucky"
@@ -2377,6 +2378,91 @@
           "duration",
           "art",
           "availability",
+          "because"
+        ]
+      },
+      "BrowseAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlbumType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kept": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artist",
+          "year",
+          "type",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "kept",
           "because"
         ]
       },
@@ -2549,6 +2635,13 @@
             },
             "maxItems": 20
           },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseAlbum"
+            },
+            "maxItems": 20
+          },
           "books": {
             "type": "array",
             "items": {
@@ -2568,8 +2661,30 @@
           "id",
           "because",
           "songs",
+          "albums",
           "books",
           "shows"
+        ]
+      },
+      "HomeRowId": {
+        "type": "string",
+        "enum": [
+          "pinned",
+          "quickPlay",
+          "recent",
+          "continue",
+          "quick-picks",
+          "because",
+          "topSongs",
+          "albums",
+          "topAlbums",
+          "upNext",
+          "added",
+          "ownBooks",
+          "ownShows",
+          "books",
+          "podcasts",
+          "lucky"
         ]
       },
       "Browse": {
@@ -2580,10 +2695,171 @@
             "items": {
               "$ref": "#/components/schemas/BrowseShelf"
             }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeRowId"
+            }
           }
         },
         "required": [
-          "shelves"
+          "shelves",
+          "rows"
+        ]
+      },
+      "TopSong": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plays": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artists",
+          "album",
+          "duration",
+          "art",
+          "plays"
+        ]
+      },
+      "TopAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plays": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artist",
+          "art",
+          "plays"
+        ]
+      },
+      "Top": {
+        "type": "object",
+        "properties": {
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopSong"
+            },
+            "maxItems": 50
+          },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopAlbum"
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "songs",
+          "albums"
+        ]
+      },
+      "TopPeriod": {
+        "type": "string",
+        "enum": [
+          "halfYear",
+          "all"
+        ],
+        "default": "halfYear"
+      },
+      "ArtistPicture": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "art": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "art"
+        ]
+      },
+      "ArtistPictures": {
+        "type": "object",
+        "properties": {
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistPicture"
+            }
+          }
+        },
+        "required": [
+          "artists"
         ]
       },
       "ItemKind": {
@@ -6575,11 +6851,123 @@
         "operationId": "getFeedShelves",
         "responses": {
           "200": {
-            "description": "Shelves of songs, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.",
+            "description": "Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Browse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/top": {
+      "get": {
+        "summary": "What the signed-in person played most",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFeedTop",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/TopPeriod"
+            },
+            "required": false,
+            "name": "period",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Top"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/library/artists": {
+      "get": {
+        "summary": "The library’s artists that have a picture",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getArtists",
+        "responses": {
+          "200": {
+            "description": "Each artist of the music library that has a picture, by name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistPictures"
                 }
               }
             }

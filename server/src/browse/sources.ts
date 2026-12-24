@@ -9,12 +9,15 @@ import { type MediaRef, mediaRefKey } from '@auralis/schema';
 import type { ApplePodcastsClient } from '../adapters/applepodcasts/client.js';
 import type { AudibleClient } from '../adapters/audible/client.js';
 import type { ItunesClient } from '../adapters/itunes/client.js';
+import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
+import type { ReleaseGroupHit as ReleaseGroup } from '../adapters/musicbrainz/schemas.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Music } from '../music/index.js';
 import { isOwned, ownedBook } from '../requests/books/catalogue.js';
 import { feedKey } from '../requests/podcasts/held.js';
 import { type BrowseMedium, type Candidate, foundAsin, keepAsin } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
+import { searchFold } from '../text/fold.js';
 import { channelOfFeed } from '../youtube/address.js';
 
 export interface BrowseSource {
@@ -27,6 +30,28 @@ export interface BrowseSource {
 }
 
 export type BrowseSources = Partial<Record<BrowseMedium, BrowseSource>>;
+
+/**
+ * An artist's own studio albums, the newest first: credited to them alone, and none of them live, a
+ * compilation or a soundtrack. Two artists may share a name, and then the one with more albums is meant.
+ */
+export async function albumsBy(
+  musicBrainz: Pick<MusicBrainzClient, 'albumsBy'>,
+  artist: string,
+): Promise<Candidate[]> {
+  const { releaseGroups } = await musicBrainz.albumsBy(artist);
+  const byArtist = new Map<string, ReleaseGroup[]>();
+  for (const album of releaseGroups) {
+    const [credit, ...others] = album.artistCredit;
+    if (credit === undefined || others.length > 0 || album.secondaryTypes.length > 0) continue;
+    if (searchFold(credit.name) !== searchFold(artist) || album.firstReleaseDate === null) continue;
+    byArtist.set(credit.artistId, [...(byArtist.get(credit.artistId) ?? []), album]);
+  }
+  const [albums = []] = [...byArtist.values()].sort((a, b) => b.length - a.length);
+  return albums
+    .sort((a, b) => b.firstReleaseDate!.localeCompare(a.firstReleaseDate!))
+    .map((album) => ({ source: 'musicbrainz', id: album.id, item: album }));
+}
 
 export function musicSource(radio: Music['radio']): BrowseSource {
   return {

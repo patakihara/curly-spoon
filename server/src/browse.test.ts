@@ -28,17 +28,26 @@ import { ItunesClient } from './adapters/itunes/client.js';
 import { YtMusicClient } from './adapters/ytmusic/client.js';
 import { composeBrowse } from './browse/compose.js';
 import { ASK_AGAIN_MS, runBrowse } from './browse/job.js';
-import { seedsFrom } from './browse/seeds.js';
-import { bookSource, type BrowseSource, musicSource, podcastSource } from './browse/sources.js';
+import { albumArtists, seedsFrom } from './browse/seeds.js';
+import { topPlayed } from './browse/top.js';
+import {
+  albumsBy,
+  bookSource,
+  type BrowseSource,
+  musicSource,
+  podcastSource,
+} from './browse/sources.js';
 import { absTree, type IndexRow } from './libraryIndex/rows.js';
 import { applyTree, emptyCounts } from './libraryIndex/store.js';
 import { SongCatalogue } from './music/catalogue.js';
 import { candidatesOf, foundAsin, replaceSeeds, seedsOf, writeCandidates } from './store/browse.js';
 import { type Db, openDatabase } from './store/connection.js';
 import {
+  fillAlbums,
   importedPlays,
   importPlays,
   listPlayImports,
+  rememberSong,
   removePlayImport,
 } from './store/importedPlays.js';
 import { rememberTracks } from './store/streamedTracks.js';
@@ -337,9 +346,10 @@ describe('[M4.reco] what was played elsewhere', () => {
       'Whole',
       'Skipped',
     ]);
-    expect(names.sort()).toEqual(['Now', 'Nowhere', 'Skipped', 'Whole']);
+    // The old one is no seed, but it is in the list of what was played most.
+    expect(names.sort()).toEqual(['Now', 'Nowhere', 'Old Love', 'Skipped', 'Whole']);
     await run();
-    expect(names).toHaveLength(4);
+    expect(names).toHaveLength(5);
   });
 
   it('[M4.reco] what is played here keeps half the places, however much was played elsewhere', () => {
@@ -356,6 +366,123 @@ describe('[M4.reco] what was played elsewhere', () => {
     const seeds = seedsFrom(db, listened, NOW).music.map(({ title }) => title);
     expect(seeds.filter((title) => title.startsWith('here'))).toHaveLength(6);
     expect(seeds.slice(6)).toEqual(['away9', 'away8', 'away7', 'away6', 'away5', 'away4']);
+  });
+});
+
+describe('[M4.reco] what was played most', () => {
+  const lasting = { playedMs: 200_000, skipped: false };
+  const plays = (title: string, album: string | null, count: number, daysAgo = 1, more = {}) =>
+    Array.from({ length: count }, (_, n) => ({
+      trackId: `${title}-${album}-${daysAgo}-${n}`,
+      title,
+      artist: 'Someone',
+      album,
+      at: NOW - daysAgo * DAY + n,
+      ...lasting,
+      ...more,
+    }));
+  const played = async () => {
+    const db = household();
+    const { users } = await listsServer(db);
+    const userId = Object.values(users)[0]!;
+    const from = { userId, source: 'spotify', label: 'x', at: NOW } as const;
+    importPlays(db, from, [
+      ...plays('First', 'Record', 3),
+      ...plays('First - 2011 Remaster', 'Record (Remastered)', 2),
+      ...plays('Second', 'Record', 3, 1, { skipped: true }),
+      ...plays('Hardly', 'Record', 9, 1, { playedMs: 10_000 }),
+      ...plays('Alone', 'Alone', 4),
+      ...plays('Long ago', 'Older', 20, 400),
+      ...plays('Longer ago', 'Older', 1, 400),
+    ]);
+    return { db, userId };
+  };
+
+  it('counts a song once across its editions, a skip as half, and one hardly heard as nothing', async () => {
+    const { db, userId } = await played();
+    const { songs, albums } = topPlayed(db, userId, 'halfYear', NOW);
+    expect(songs.map(({ title, plays: n }) => [title, n])).toEqual([
+      ['First', 5],
+      ['Alone', 4],
+      ['Second', 2],
+    ]);
+    // Two of its songs were played, and only one of the other's.
+    expect(albums).toEqual([
+      { ref: null, title: 'Record', artist: 'Someone', art: null, plays: 7 },
+    ]);
+    const all = topPlayed(db, userId, 'all', NOW);
+    expect(all.songs[0]).toMatchObject({ title: 'Long ago', plays: 20, ref: null });
+    expect(all.albums.map(({ title }) => title)).toEqual(['Older', 'Record']);
+  });
+
+  it('gives a song that streams its ref and cover, and its album that cover too', async () => {
+    const { db, userId } = await played();
+    const found = { id: 'first000000', title: 'First', artists: ['Someone'], album: 'Record' };
+    rememberTracks(db, [{ ...found, duration: 9, artUrl: 'https://lh3.example/x' }], NOW);
+    rememberSong(db, 'first\nsomeone', { source: 'ytmusic', id: 'first000000' }, NOW);
+    const { songs, albums } = topPlayed(db, userId, 'halfYear', NOW);
+    const art = '/api/media/ytmusic:first000000/art';
+    expect(songs[0]).toMatchObject({ ref: { id: 'first000000' }, duration: 9, art });
+    expect(albums[0]).toMatchObject({ ref: null, art });
+  });
+
+  it('gives plays held without an album the one their export names, once', async () => {
+    const { db, userId } = await played();
+    const bare = plays('Bare', null, 2);
+    importPlays(db, { userId, source: 'spotify', label: 'y', at: NOW }, bare);
+    const named = bare.map((play) => ({ ...play, album: 'Named' }));
+    expect(fillAlbums(db, userId, 'spotify', named)).toBe(2);
+    expect(fillAlbums(db, userId, 'spotify', named)).toBe(0);
+  });
+});
+
+describe('[M4.browse] albums by the artists played', () => {
+  const group = (id: string, title: string, year: string, more = {}) => ({
+    id,
+    title,
+    primaryType: 'Album',
+    secondaryTypes: [] as string[],
+    firstReleaseDate: year,
+    artistCredit: [{ name: 'Someone', joinPhrase: '', artistId: 'one', artistName: 'Someone' }],
+    score: 100,
+    ...more,
+  });
+
+  it('are the artist’s own studio albums, the newest first', async () => {
+    const other = [{ name: 'Someone', joinPhrase: '', artistId: 'two', artistName: 'Someone' }];
+    const releaseGroups = [
+      group('a', 'Old', '1999'),
+      group('b', 'New', '2020'),
+      group('c', 'Live', '2021', { secondaryTypes: ['Live'] }),
+      group('d', 'Of another by that name', '2022', { artistCredit: other }),
+      group('e', 'By two', '2023', { artistCredit: [...other, ...other] }),
+    ];
+    const asked = { albumsBy: () => Promise.resolve({ count: 5, releaseGroups }) };
+    expect((await albumsBy(asked, 'Someone')).map(({ id }) => id)).toEqual(['b', 'a']);
+  });
+
+  it('are on a shelf to request, without those a song was played from', async () => {
+    const { db, kara } = await browsing();
+    const id = (n: number) => `${String(n).repeat(8)}-0000-4000-8000-000000000000`;
+    const heard = { id: 'heard000000', title: 'Heard', artists: ['Someone'], album: null };
+    rememberTracks(db, [{ ...heard, duration: 9, artUrl: null }], NOW);
+    const seed = mediaRefKey({ source: 'ytmusic', id: heard.id });
+    replaceSeeds(db, kara, 'music', [{ seed, title: heard.title, heard: true }]);
+    const [artist] = albumArtists(db, kara);
+    const by = [{ name: artist!, joinPhrase: '', artistId: 'one', artistName: artist! }];
+    const items = ['Known', 'Unknown'].map((title, n) =>
+      group(id(n + 1), title, '2000', { artistCredit: by }),
+    );
+    const found = items.map((item) => ({ source: 'musicbrainz', id: item.id, item }));
+    writeCandidates(db, 'albums', artist!, found, NOW);
+    const known = { trackId: 't', title: 'x', artist: artist!, album: 'Known', at: NOW };
+    importPlays(db, { userId: kara, source: 'spotify', label: 'x', at: NOW }, [
+      { ...known, playedMs: 1, skipped: false },
+    ]);
+    const shelf = composeBrowse(db, kara, NOW).find((one) => one.id === 'albums')!;
+    expect(shelf.albums).toMatchObject([
+      { title: 'Unknown', artist, status: null, because: { title: artist, heard: true } },
+    ]);
   });
 });
 

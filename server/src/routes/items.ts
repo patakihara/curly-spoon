@@ -21,7 +21,9 @@
  *   `GET /api/me`, and its notes from its show's own answer.
  * - Art: the Audiobookshelf cover or the Jellyfin primary image, asked for through that account and
  *   passed on as it streams, at the size asked for. The client only ever sees this
- *   server's own `/api/media/{ref}/art`; it is kept a day, private to the person. Who may see
+ *   server's own `/api/media/{ref}/art`; it is kept a day, private to the person.
+ *   An artist's picture is served the same way, to who may see something of theirs: the artists the
+ *   index names carry their Jellyfin ids. Who may see
  *   art is checked once a minute per person, so a grid of covers costs one lookup of each
  *   upstream; a page always checks afresh, since it shows how far through the person is.
  */
@@ -38,7 +40,13 @@ import {
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ImageHeaders, UpstreamFile } from '../adapters/stream.js';
-import { albumTracks, episodesInOrder, indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import {
+  albumBy,
+  albumTracks,
+  episodesInOrder,
+  indexedRow,
+  type StoredRow,
+} from '../libraryIndex/store.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
 import type { Upstreams } from '../upstream/links.js';
@@ -70,7 +78,13 @@ type Openable =
       following: boolean;
     }
   | { row: StoredRow; kind: 'episode'; show: StoredRow; abs: Abs; access: AbsAccess }
-  | { row: StoredRow; kind: 'album'; jellyfin: NonNullable<Upstreams['jellyfin']> };
+  | {
+      row: StoredRow;
+      kind: 'album';
+      jellyfin: NonNullable<Upstreams['jellyfin']>;
+      /** Whose image its art is: its own, or its artist's when that was asked for. */
+      image: string;
+    };
 
 const notFound = () => new Refusal(404, 'not_found');
 
@@ -179,7 +193,10 @@ export function itemRoutes(
   ): Promise<Openable> => {
     const user = signedIn(request);
     const ref = parseMediaRefKey(key);
-    const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
+    const own = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
+    // An artist is no row: their picture is asked for as something of theirs would be.
+    const by = forArt && own === undefined && ref?.source === 'jellyfin' ? ref.id : null;
+    const row = by === null ? own : albumBy(db, by);
     const show =
       !forArt && row?.kind === 'episode' && row.parentId !== null
         ? indexedRow(db, row.source, row.parentId)
@@ -190,7 +207,7 @@ export function itemRoutes(
       if (row.kind === 'album') {
         const acting = await reach.pick(user, 'jellyfin', row, !forArt);
         if (acting === null) throw notFound();
-        return { row, kind: 'album', jellyfin: acting.client };
+        return { row, kind: 'album', jellyfin: acting.client, image: by ?? row.id };
       }
       const { acting, own } = await reach.pickAbs(user, show ?? row, !forArt);
       if (acting === null) throw notFound();
@@ -275,7 +292,7 @@ export function itemRoutes(
     const width = query.size === undefined ? undefined : ART_WIDTH[query.size];
     const opened =
       item.kind === 'album'
-        ? item.jellyfin.openImage(item.row.id, width)
+        ? item.jellyfin.openImage(item.image, width)
         : item.abs.openCover(item.row.id, width);
     return artAnswer(await opened.catch(refusalFor));
   });

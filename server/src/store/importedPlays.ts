@@ -7,7 +7,7 @@
  */
 import type { MediaRef } from '@auralis/schema';
 import { z } from 'zod';
-import { searchFold } from '../text/fold.js';
+import { searchFold, titleKey } from '../text/fold.js';
 import type { Db } from './connection.js';
 
 export type HistorySource = 'spotify' | 'youtube' | 'airwyrm';
@@ -17,6 +17,8 @@ export interface ImportedPlay {
   trackId: string;
   title: string;
   artist: string;
+  /** Null, or left out, where the service does not say. */
+  album?: string | null;
   at: number;
   /** Null where the export does not say. */
   playedMs: number | null;
@@ -46,12 +48,14 @@ function addPlays(
 ): number {
   const write = db.prepare(
     `INSERT INTO imported_plays
-       (user_id, source, at, track_id, title, artist, song, played_ms, skipped, planned, import_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       (user_id, source, at, track_id, title, artist, song, played_ms, skipped, planned, import_id,
+        album)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT DO NOTHING`,
   );
   let added = 0;
-  for (const { trackId, title, artist, at, playedMs, skipped, planned = false } of plays) {
+  for (const play of plays) {
+    const { trackId, title, artist, at, playedMs, skipped, planned = false, album = null } = play;
     const row = [
       to.userId,
       to.source,
@@ -62,7 +66,7 @@ function addPlays(
       songKey(title, artist),
       playedMs,
     ];
-    added += write.run(...row, skipped ? 1 : 0, planned ? 1 : 0, to.id).changes;
+    added += write.run(...row, skipped ? 1 : 0, planned ? 1 : 0, to.id, album).changes;
   }
   return added;
 }
@@ -112,6 +116,26 @@ export function importPlays(
     }
     return { id, userId, source, label, at, plays: added };
   })();
+}
+
+/** Gives the plays held without an album the one their export names, and says how many got one. */
+export function fillAlbums(
+  db: Db,
+  userId: string,
+  source: HistorySource,
+  plays: readonly ImportedPlay[],
+): number {
+  const write = db.prepare(
+    `UPDATE imported_plays SET album = ?
+     WHERE user_id = ? AND source = ? AND at = ? AND track_id = ? AND album IS NULL`,
+  );
+  return db.transaction(() =>
+    plays.reduce(
+      (filled, { album, at, trackId }) =>
+        album == null ? filled : filled + write.run(album, userId, source, at, trackId).changes,
+      0,
+    ),
+  )();
 }
 
 const importRow = z
@@ -169,6 +193,7 @@ const heardRow = z.object({
   title: z.string(),
   artist: z.string(),
   song: z.string(),
+  album: z.string().nullable(),
   at: z.number(),
   played_ms: z.number().nullable(),
   skipped: z.number(),
@@ -203,6 +228,18 @@ export function heardBefore(
   );
   return ({ id, title, artist }) =>
     byName.get(userId, songKey(title, artist)) !== undefined || byId.get(userId, id) !== undefined;
+}
+
+/** Whether a song of an album is known to have been played from it. */
+export function albumsHeard(db: Db, userId: string): (album: string, artist: string) => boolean {
+  const rows = db
+    .prepare(
+      'SELECT DISTINCT album, artist FROM imported_plays WHERE user_id = ? AND album IS NOT NULL',
+    )
+    .all(userId) as { album: string; artist: string }[];
+  const key = (album: string, artist: string) => `${titleKey(album)}\n${searchFold(artist)}`;
+  const heard = new Set(rows.map(({ album, artist }) => key(album, artist)));
+  return (album, artist) => heard.has(key(album, artist));
 }
 
 /** How long until a song nothing was found for is looked for again. */

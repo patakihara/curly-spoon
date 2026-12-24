@@ -1328,6 +1328,18 @@ export const migrations: readonly Migration[] = [
     up: (db) => db.exec('ALTER TABLE index_runs ADD COLUMN differs TEXT;'),
   },
   {
+    id: 46,
+    name: 'album_names',
+    // The album an export says a play was from. And the albums Jellyfin names no artist of are read
+    // again, as they now take the one all their tracks share.
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE imported_plays ADD COLUMN album TEXT;
+        DELETE FROM index_sync WHERE source = 'jellyfin' AND upstream_id IN
+          (SELECT upstream_id FROM index_items WHERE kind = 'album' AND creators = '[]');
+      `),
+  },
+  {
     id: 47,
     name: 'file_imports',
     // The entries an import from Spotify's data export came with, JSON; null when it came from a link.

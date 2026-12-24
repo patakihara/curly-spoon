@@ -6,13 +6,14 @@
  *   docker exec auralis node --import tsx src/history/main.ts list
  *   docker exec auralis node --import tsx src/history/main.ts remove <id>
  *
- * It prints counts only.
+ * An export read again gives the plays held without an album theirs. It prints counts only.
  */
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import Database from 'better-sqlite3';
 import { loadConfig } from '../config.js';
 import {
+  fillAlbums,
   importedYears,
   importPlays,
   listPlayImports,
@@ -38,6 +39,7 @@ try {
     const from = { userId: user.id, source, label, at: Date.now() } as const;
     const added = importPlays(db, from, plays);
     say(`${plays.length} plays of songs, ${added?.plays ?? 0} new, as import ${added?.id ?? '-'}`);
+    say(`given their album: ${fillAlbums(db, user.id, source, plays)}`);
     for (const [why, count] of Object.entries(left)) say(`left out, ${why}: ${count}`);
   } else if (command === 'list') {
     for (const { id, source, label, plays } of listPlayImports(db))

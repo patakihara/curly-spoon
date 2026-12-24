@@ -28,11 +28,12 @@ import {
   type IndexSource,
   orderingFromFeed,
   type ShowOrdering,
-  trackRows,
+  albumTree,
 } from './rows.js';
 import {
   applyRow,
   countIndexed,
+  indexedRow,
   applyTree,
   emptyCounts,
   type IndexCounts,
@@ -172,7 +173,7 @@ export async function indexOneJellyfinAlbum(
   if (album === undefined) throw new Error('Jellyfin has no such album');
   const row = albumRow(album, libraryId);
   const tracks = await jellyfin.getAlbumTracks(albumId);
-  applyTree(db, { top: row, children: trackRows(albumId, libraryId, tracks) }, now, emptyCounts());
+  applyTree(db, albumTree(row, tracks), now, emptyCounts());
   writeSync(db, 'jellyfin', albumId, row.upstreamVersion, now);
 }
 
@@ -234,11 +235,16 @@ async function indexMusicLibrary(
       if (stale(pass, 'jellyfin', album.Id, row.upstreamVersion)) {
         const tracks = await jellyfin.getAlbumTracks(album.Id);
         pass.counts.fetched += 1;
-        const tree = { top: row, children: trackRows(album.Id, libraryId, tracks) };
-        applyTree(pass.db, tree, pass.now, pass.counts);
+        applyTree(pass.db, albumTree(row, tracks), pass.now, pass.counts);
         markRead(pass, 'jellyfin', album.Id, row.upstreamVersion);
       } else {
-        applyRow(pass.db, row, pass.now, pass.counts);
+        const held = row.creators.length > 0 ? null : indexedRow(pass.db, 'jellyfin', row.id);
+        applyRow(
+          pass.db,
+          { ...row, ...(held && { creators: held.creators }) },
+          pass.now,
+          pass.counts,
+        );
       }
     }
     if (listed.Items.length === 0 || (page + 1) * pass.size >= listed.TotalRecordCount) {

@@ -62,6 +62,7 @@ describe('[M4.reco] history exports', () => {
         trackId: id('a'),
         title: 'Paper Lanterns',
         artist: 'The Invented',
+        album: 'Made Up',
         at: Date.UTC(2026, 7, 1, 10),
         playedMs: 200_000,
         skipped: false,

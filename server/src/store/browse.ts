@@ -7,6 +7,8 @@ import { z } from 'zod';
 import type { Db } from './connection.js';
 
 export type BrowseMedium = 'music' | 'books' | 'podcasts';
+/** What the pool holds: each medium's, and artists' albums, whose seed is the artist's name. */
+export type PoolMedium = BrowseMedium | 'albums';
 
 /** Something a person listened to, or, when they have played no music, owns (`heard` false). */
 export interface Seed {
@@ -58,7 +60,7 @@ export function seedsOf(db: Db, userId: string, medium: BrowseMedium): Seed[] {
 }
 
 /** When this seed was last asked about, in milliseconds since the epoch; null if never. */
-export function askedAt(db: Db, medium: BrowseMedium, seed: string): number | null {
+export function askedAt(db: Db, medium: PoolMedium, seed: string): number | null {
   const row = db
     .prepare('SELECT asked_at FROM browse_asked WHERE medium = ? AND seed = ?')
     .get(medium, seed) as { asked_at: number } | undefined;
@@ -68,7 +70,7 @@ export function askedAt(db: Db, medium: BrowseMedium, seed: string): number | nu
 /** Puts a seed's candidates in the pool, best first, in place of the ones it had. */
 export function writeCandidates(
   db: Db,
-  medium: BrowseMedium,
+  medium: PoolMedium,
   seed: string,
   candidates: readonly Candidate[],
   now: number,
@@ -90,7 +92,7 @@ export function writeCandidates(
 }
 
 /** A seed's candidates, best first. */
-export function candidatesOf(db: Db, medium: BrowseMedium, seed: string): Candidate[] {
+export function candidatesOf(db: Db, medium: PoolMedium, seed: string): Candidate[] {
   const rows = db
     .prepare(
       'SELECT source, id, item FROM browse_candidates WHERE medium = ? AND seed = ? ORDER BY ord',
@@ -100,7 +102,7 @@ export function candidatesOf(db: Db, medium: BrowseMedium, seed: string): Candid
 }
 
 /** What the pool holds of one candidate, whichever seed named it; undefined when none did. */
-export function candidate(db: Db, medium: BrowseMedium, id: string): unknown {
+export function candidate(db: Db, medium: PoolMedium, id: string): unknown {
   const row = db
     .prepare('SELECT item FROM browse_candidates WHERE medium = ? AND id = ? LIMIT 1')
     .get(medium, id) as { item: string } | undefined;
