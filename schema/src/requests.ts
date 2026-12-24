@@ -167,11 +167,15 @@ export const RequestCandidate = z
   .openapi('RequestCandidate');
 export type RequestCandidate = z.infer<typeof RequestCandidate>;
 
+/** What a request waits for, when it is held up: YouTube, which turned the server away for a while. */
+export const RequestWait = z.enum(['youtube']).openapi('RequestWait');
+export type RequestWait = z.infer<typeof RequestWait>;
+
 /**
  * One request as a person sees it, in raw values the apps word themselves. `source` and `size` are
  * its release's, once it has one. `art` is the item's, once the index holds it. `progress` runs from
  * 0 to 1 while downloading; `reason` is set only when failed. `candidates` lists what `choose` or
- * `pickAnother` can take.
+ * `pickAnother` can take. `waiting` says what holds it up; it goes on by itself.
  */
 export const RequestView = z
   .object({
@@ -187,12 +191,21 @@ export const RequestView = z
     reason: RequestFailure.nullable(),
     verbs: z.array(RequestVerb),
     candidates: z.array(RequestCandidate),
+    waiting: RequestWait.optional(),
   })
   .openapi('RequestView');
 export type RequestView = z.infer<typeof RequestView>;
 
-/** A person's requests under way, and those waiting for them to choose a release. */
+/**
+ * A person's requests under way, and those waiting for them to choose a release. The shows they are
+ * `subscribing` to are listed apart: a Requests page leaves them out, and a row that asked for one says
+ * how it stands.
+ */
 export const RequestList = z
-  .object({ inFlight: z.array(RequestView), needsChoice: z.array(RequestView) })
+  .object({
+    inFlight: z.array(RequestView),
+    needsChoice: z.array(RequestView),
+    subscribing: z.array(RequestView).optional(),
+  })
   .openapi('RequestList');
 export type RequestList = z.infer<typeof RequestList>;

@@ -300,6 +300,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     maxLive: options.requests?.maxLive ?? MOST_LIVE_REQUESTS,
     ...(options.showCatalogue === undefined ? {} : { shows: options.showCatalogue }),
     outside: options.outside ?? null,
+    channels: options.youtube?.channels ?? null,
   };
   playRoutes(app, {
     db,

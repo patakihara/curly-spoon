@@ -1461,6 +1461,12 @@
           "size"
         ]
       },
+      "RequestWait": {
+        "type": "string",
+        "enum": [
+          "youtube"
+        ]
+      },
       "RequestView": {
         "type": "object",
         "properties": {
@@ -1528,6 +1534,9 @@
             "items": {
               "$ref": "#/components/schemas/RequestCandidate"
             }
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/RequestWait"
           }
         },
         "required": [
@@ -1555,6 +1564,12 @@
             }
           },
           "needsChoice": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequestView"
+            }
+          },
+          "subscribing": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequestView"
@@ -2681,6 +2696,10 @@
           "youtube": {
             "type": "boolean"
           },
+          "subscribers": {
+            "type": "integer",
+            "minimum": 0
+          },
           "because": {
             "$ref": "#/components/schemas/BrowseReason"
           }
@@ -3456,6 +3475,10 @@
           },
           "youtube": {
             "type": "boolean"
+          },
+          "subscribers": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -3559,6 +3582,46 @@
           "art"
         ]
       },
+      "BestKind": {
+        "type": "string",
+        "enum": [
+          "result",
+          "book",
+          "album",
+          "podcast",
+          "song",
+          "artist"
+        ]
+      },
+      "SearchBest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/BestKind"
+          },
+          "result": {
+            "$ref": "#/components/schemas/SearchResult"
+          },
+          "book": {
+            "$ref": "#/components/schemas/SearchBook"
+          },
+          "album": {
+            "$ref": "#/components/schemas/SearchAlbum"
+          },
+          "podcast": {
+            "$ref": "#/components/schemas/SearchShow"
+          },
+          "song": {
+            "$ref": "#/components/schemas/SearchSong"
+          },
+          "artist": {
+            "$ref": "#/components/schemas/SearchArtist"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
       "StreamingState": {
         "type": "string",
         "enum": [
@@ -3614,6 +3677,12 @@
               "$ref": "#/components/schemas/SearchPlaylist"
             }
           },
+          "best": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchBest"
+            }
+          },
           "streaming": {
             "$ref": "#/components/schemas/StreamingState"
           },
@@ -3645,7 +3714,8 @@
           "albums",
           "artists",
           "books",
-          "podcasts"
+          "podcasts",
+          "best"
         ]
       },
       "ArtistAlbums": {
@@ -5829,7 +5899,7 @@
         }
       },
       "get": {
-        "summary": "The signed-in person's requests under way; podcasts never show, subscribing is instant",
+        "summary": "The signed-in person's requests under way, the shows they are subscribing to apart",
         "security": [
           {
             "session": []

@@ -294,6 +294,8 @@ export interface ExtractorOptions {
   onDirectFailed?: (reason: string) => void;
   /** The visitor id held now, which trims the plain run; null or none runs it untrimmed. */
   visitor?: () => string | null;
+  /** Told when a URL is refused before its time, which the visitor id held may be to blame for. */
+  onVisitorRefused?: () => void;
 }
 
 /** Rejects once `ms` pass; the work itself is left to end on its own, its result unread. */
@@ -317,23 +319,24 @@ export class Extractor {
 
   /**
    * A stream for `id`: the one in hand while it holds, else a run shared by everyone asking. A run
-   * ahead of the tap that is going is joined; if it fails, the extractor answers, once. When a URL of
-   * the direct call's is refused before its time, the extractor answers, as a second direct one is
-   * likely refused too.
+   * ahead of the tap that is going is joined; if it fails, the extractor answers, once. A URL
+   * refused before its time is replaced by the next way of asking, as a second one got the same way
+   * is likely refused too: after the direct call the plain tier, untrimmed, since the visitor id held
+   * may be what is refused; after the plain tier, node.
    */
   async resolve(id: string, options: ResolveOptions = {}): Promise<ResolvedAudio> {
     const last = this.urls.get(id);
-    const directRefused =
-      last?.tier === 'direct' && last.url === options.replacing && this.opts.now() < last.expiresAt;
+    const refused =
+      last !== undefined && last.url === options.replacing && this.opts.now() < last.expiresAt
+        ? last.tier
+        : null;
     const held = this.held(id, options);
     if (held !== undefined) return held;
     const running = this.running.get(id);
     if (running !== undefined && !running.ahead) return running.run;
     const run =
       running === undefined
-        ? directRefused
-          ? this.extracted(id)
-          : this.extract(id)
+        ? this.after(id, refused)
         : running.run.catch((error: unknown) => {
             if (error instanceof ExtractorFailure && error.reason === 'live') throw error;
             return this.extracted(id);
@@ -379,6 +382,13 @@ export class Extractor {
     return entry.run;
   }
 
+  /** A fresh resolve, past the way whose URL was `refused`. */
+  private after(id: string, refused: ResolvedTier | null): Promise<ResolvedAudio> {
+    if (refused === null) return this.extract(id);
+    this.opts.onVisitorRefused?.();
+    return refused === 'direct' ? this.extracted(id, true) : this.noded(id);
+  }
+
   private async extract(id: string): Promise<ResolvedAudio> {
     const direct = await this.direct(id);
     if (direct === null) return this.extracted(id);
@@ -387,14 +397,21 @@ export class Extractor {
   }
 
   /** The extractor's answer: the plain tier, trimmed while a visitor id is held, then node. */
-  private async extracted(id: string): Promise<ResolvedAudio> {
-    let audio: ResolvedAudio;
+  private async extracted(id: string, untrimmed = false): Promise<ResolvedAudio> {
     try {
-      audio = await this.plain.run(() => this.plainRun(id));
+      const audio = await this.plain.run(() =>
+        untrimmed ? this.attempt(id, 'plain') : this.plainRun(id),
+      );
+      this.hold(audio);
+      return audio;
     } catch (error) {
       if (!(error instanceof ExtractorFailure)) throw error;
-      audio = await this.node.run(() => this.attempt(id, 'node'));
+      return this.noded(id);
     }
+  }
+
+  private async noded(id: string): Promise<ResolvedAudio> {
+    const audio = await this.node.run(() => this.attempt(id, 'node'));
     this.hold(audio);
     return audio;
   }

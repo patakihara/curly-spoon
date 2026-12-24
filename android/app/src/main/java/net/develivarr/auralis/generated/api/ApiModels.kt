@@ -110,6 +110,22 @@ enum class AvailabilityKind {
 }
 
 @Serializable
+enum class BestKind {
+    @SerialName("result")
+    RESULT,
+    @SerialName("book")
+    BOOK,
+    @SerialName("album")
+    ALBUM,
+    @SerialName("podcast")
+    PODCAST,
+    @SerialName("song")
+    SONG,
+    @SerialName("artist")
+    ARTIST,
+}
+
+@Serializable
 data class Bookmark(
     val ref: MediaRef,
     val time: Double,
@@ -200,6 +216,7 @@ data class BrowseShow(
     val item: MediaRef?,
     val following: Boolean,
     val youtube: Boolean? = null,
+    val subscribers: Long? = null,
     val because: BrowseReason,
 )
 
@@ -1093,6 +1110,7 @@ data class RequestIds(
 data class RequestList(
     val inFlight: List<RequestView>,
     val needsChoice: List<RequestView>,
+    val subscribing: List<RequestView>? = null,
 )
 
 @Serializable
@@ -1166,7 +1184,14 @@ data class RequestView(
     val reason: RequestFailure?,
     val verbs: List<RequestVerb>,
     val candidates: List<RequestCandidate>,
+    val waiting: RequestWait? = null,
 )
+
+@Serializable
+enum class RequestWait {
+    @SerialName("youtube")
+    YOUTUBE,
+}
 
 @Serializable
 data class RequestedEntry(
@@ -1213,6 +1238,17 @@ data class SearchArtist(
 )
 
 @Serializable
+data class SearchBest(
+    val kind: BestKind,
+    val result: SearchResult? = null,
+    val book: SearchBook? = null,
+    val album: SearchAlbum? = null,
+    val podcast: SearchShow? = null,
+    val song: SearchSong? = null,
+    val artist: SearchArtist? = null,
+)
+
+@Serializable
 data class SearchBook(
     val ref: RequestRef,
     val title: String,
@@ -1239,6 +1275,8 @@ enum class SearchFrom {
     BOOKS,
     @SerialName("podcasts")
     PODCASTS,
+    @SerialName("best")
+    BEST,
 }
 
 @Serializable
@@ -1301,6 +1339,7 @@ data class SearchResults(
     val songs: List<SearchSong>,
     val artists: List<SearchArtist>,
     val playlists: List<SearchPlaylist>,
+    val best: List<SearchBest>? = null,
     val streaming: StreamingState,
     val youtubeResting: Boolean? = null,
     val hasRequests: Boolean,
@@ -1317,6 +1356,7 @@ data class SearchShow(
     val item: MediaRef?,
     val following: Boolean,
     val youtube: Boolean? = null,
+    val subscribers: Long? = null,
 )
 
 @Serializable

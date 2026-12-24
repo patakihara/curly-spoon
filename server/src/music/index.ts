@@ -110,6 +110,8 @@ export interface MusicDeps {
   direct?: DirectResolve;
   /** The visitor id YouTube Music's answers named last, which trims the extractor's plain run. */
   visitor?: () => string | null;
+  /** Lets that id go, once a URL got with it was refused. */
+  dropVisitor?: () => void;
   /** Looks up a stream's host as soon as its song resolves, ahead of the first fetch. */
   warmHost?: (url: StreamUrl) => void;
 }
@@ -190,6 +192,7 @@ export class Music {
       ...(spawn === undefined ? {} : { spawn }),
       ...(deps.direct === undefined ? {} : { direct: deps.direct }),
       ...(deps.visitor === undefined ? {} : { visitor: deps.visitor }),
+      ...(deps.dropVisitor === undefined ? {} : { onVisitorRefused: deps.dropVisitor }),
       onDirectFailed: (reason) =>
         log.warn({ reason }, 'the direct resolve did not answer, so the extractor does'),
     });
@@ -558,6 +561,7 @@ export function ytMusic(
     client,
     direct,
     visitor: () => visitor.get(),
+    dropVisitor: () => visitor.drop(),
     warmHost: (url) => hosts.warm(url),
     canary: canaryOf({
       search: (query) => client.search(query),

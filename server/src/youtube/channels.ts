@@ -7,9 +7,10 @@
  * YouTube turns away a server that asks too much. So a turn of the job does one thing at most, and a
  * refusal rests everything here, for `FIRST_REST_MS` and twice as long after each refusal that follows,
  * up to `LONGEST_REST_MS`. While resting nothing is asked, whoever asks; `resting` says until when.
- * One audio address refused is no such refusal, since the same video often answers a moment later: it
- * takes a second in a row, with no audio between them.
- * Audio that comes brings the next rest back to the shortest: a page can answer while audio is refused.
+ * One audio address refused is no such refusal, since the same video often answers a moment later. A
+ * second in a row, with no audio between them, rests audio alone, for `FIRST_AUDIO_REST_MS` and twice
+ * as long after each that follows, up to `LONGEST_AUDIO_REST_MS`: channels are found and read meanwhile.
+ * Audio that comes brings both rests back to the shortest: a page can answer while audio is refused.
  *
  * A ready video shows once the podcast stubs have listed it, which they do once an hour by themselves. So the job
  * tells them (`tell`) as soon as a followed channel has a first episode, then each time it has
@@ -18,7 +19,7 @@
  */
 import type { YoutubeClient } from '../adapters/youtube/client.js';
 import { YoutubeBlocked } from '../adapters/youtube/client.js';
-import type { YtChannel } from '../adapters/youtube/schemas.js';
+import type { YtChannel, YtUpload } from '../adapters/youtube/schemas.js';
 import { ExtractorFailure } from '../music/extractor.js';
 import type { Music } from '../music/index.js';
 import { type StreamAnswer, StreamFailure } from '../music/streamCache.js';
@@ -51,6 +52,12 @@ const SOON_FOR_MS = 5 * 60_000;
 const TELL_AT_TIMES = 10;
 export const FIRST_REST_MS = 30 * 60_000;
 export const LONGEST_REST_MS = 12 * 3_600_000;
+export const FIRST_AUDIO_REST_MS = 60_000;
+export const LONGEST_AUDIO_REST_MS = 30 * 60_000;
+
+/** How long a channel looked at before following it is kept, and how many are. */
+const LOOKED_KEPT_MS = 3_600_000;
+const MOST_LOOKED = 100;
 
 /** What the podcast stubs read of a file whose header names no MP3 length: up to 2 MiB. */
 const READIED_BYTES = 2 * 1024 * 1024;
@@ -78,6 +85,13 @@ export class YoutubeResting extends Error {
 
 /** There is no such channel, or no such episode in it. */
 export class NoSuchVideo extends Error {}
+
+/** A channel as it stands on YouTube, for someone who may follow it. */
+export interface LookedAt {
+  channel: YtChannel;
+  /** Its newest videos, newest first. */
+  uploads: YtUpload[];
+}
 
 export interface ChannelsDeps {
   db: Db;
@@ -111,9 +125,25 @@ const isRefusal = (error: unknown): boolean =>
 const isAddressRefused = (error: unknown): boolean =>
   error instanceof StreamFailure && error.reason === 'refused';
 
+interface Rest {
+  until: number;
+  length: number;
+}
+
+/** The rest after `last`: the shortest, or twice as long up to the longest. */
+const restAfter = (last: Rest | null, first: number, longest: number, now: number): Rest => {
+  const length = last === null ? first : Math.min(last.length * 2, longest);
+  return { until: now + length, length };
+};
+
 export class Channels {
   /** The last rest, over or not; null once audio has come since. */
-  private rest: { until: number; length: number } | null = null;
+  private rest: Rest | null = null;
+
+  /** The same for audio alone. */
+  private audioRest: Rest | null = null;
+
+  private readonly looked = new Map<string, { at: number; found: LookedAt }>();
 
   /** Whether the last audio asked for was refused at its address. */
   private addressRefused = false;
@@ -131,6 +161,13 @@ export class Channels {
     return this.rest !== null && this.rest.until > this.deps.now() ? this.rest.until : null;
   }
 
+  /** The same for a video's audio, which rests alone when only its addresses are refused. */
+  audioResting(): number | null {
+    const audio = this.audioRest?.until ?? 0;
+    const until = Math.max(audio > this.deps.now() ? audio : 0, this.resting() ?? 0);
+    return until === 0 ? null : until;
+  }
+
   feedUrl(channelId: string): string {
     return channelFeedUrl(this.deps.origin, channelId);
   }
@@ -140,6 +177,21 @@ export class Channels {
     if (!pasted) return this.ask(() => this.deps.client.search(q, signal));
     const channel = await this.ask(() => this.deps.client.named(q, signal));
     return channel === null ? [] : [channel];
+  }
+
+  /** A channel and its newest videos, to look at before following it; null when there is none. */
+  async look(channelId: string, signal?: AbortSignal): Promise<LookedAt | null> {
+    const kept = this.looked.get(channelId);
+    if (kept !== undefined && this.deps.now() - kept.at < LOOKED_KEPT_MS) return kept.found;
+    const { client } = this.deps;
+    const channel = await this.ask(() => client.channel(channelId, signal));
+    if (channel === null) return null;
+    const found = { channel, uploads: await this.ask(() => client.uploads(channelId, signal)) };
+    this.looked.delete(channelId);
+    this.looked.set(channelId, { at: this.deps.now(), found });
+    const oldest = this.looked.keys().next().value;
+    if (this.looked.size > MOST_LOOKED && oldest !== undefined) this.looked.delete(oldest);
+    return found;
   }
 
   /**
@@ -154,7 +206,11 @@ export class Channels {
       keepChannel(this.deps.db, channel);
     }
     if (readyVideos(this.deps.db, channelId).length === 0) {
-      await this.read(channelId);
+      // Asked again after a rest, it reads the uploads again only when they are due, or it knows none.
+      const due = channelDue(this.deps.db, [channelId], this.deps.now()) !== null;
+      if (due || videoToReady(this.deps.db, [channelId], Number.MAX_SAFE_INTEGER) === null) {
+        await this.read(channelId);
+      }
       // One video that will not play says nothing of the next.
       for (let n = 0; n < 5 && readyVideos(this.deps.db, channelId).length === 0; n += 1) {
         if (!(await this.readyOne([channelId]))) break;
@@ -247,8 +303,31 @@ export class Channels {
     if (!isEpisode(this.deps.db, videoId)) throw new NoSuchVideo();
     const { music } = this.deps;
     if (music.holdsEpisode(videoId)) return music.openEpisode(videoId, range, signal);
-    const answer = await this.ask(() => music.openEpisode(videoId, range, signal));
+    const until = this.audioResting();
+    if (until !== null) throw new YoutubeResting(until);
+    let answer: StreamAnswer;
+    try {
+      answer = await this.ask(() => music.openEpisode(videoId, range, signal));
+    } catch (error) {
+      if (!isAddressRefused(error)) throw error;
+      if (!this.addressRefused) {
+        this.addressRefused = true;
+        throw error;
+      }
+      this.audioRest = restAfter(
+        this.audioRest,
+        FIRST_AUDIO_REST_MS,
+        LONGEST_AUDIO_REST_MS,
+        this.deps.now(),
+      );
+      this.deps.log.warn(
+        { reason: reasonOf(error), minutes: this.audioRest.length / 60_000 },
+        'YouTube refused two videos’ audio in a row, so no audio is asked of it for a while',
+      );
+      throw new YoutubeResting(this.audioRest.until);
+    }
     this.rest = null;
+    this.audioRest = null;
     this.addressRefused = false;
     return answer;
   }
@@ -269,6 +348,9 @@ export class Channels {
     const { db, now, log } = this.deps;
     const next = videoToReady(db, channelIds, now());
     if (next === null) return false;
+    // A rest already on says nothing of this video, so it keeps its place in line.
+    const until = this.audioResting();
+    if (until !== null) throw new YoutubeResting(until);
     try {
       const video = await this.ask(() => this.deps.client.video(next.id));
       if (video === null || video.live) {
@@ -302,16 +384,10 @@ export class Channels {
     try {
       return await work();
     } catch (error) {
-      const again = this.addressRefused;
-      if (isAddressRefused(error)) this.addressRefused = true;
-      if (!isRefusal(error) && !(again && isAddressRefused(error))) throw error;
-      const length = Math.min(
-        this.rest === null ? FIRST_REST_MS : this.rest.length * 2,
-        LONGEST_REST_MS,
-      );
-      this.rest = { until: this.deps.now() + length, length };
+      if (!isRefusal(error)) throw error;
+      this.rest = restAfter(this.rest, FIRST_REST_MS, LONGEST_REST_MS, this.deps.now());
       this.deps.log.warn(
-        { reason: reasonOf(error), minutes: length / 60_000 },
+        { reason: reasonOf(error), minutes: this.rest.length / 60_000 },
         'YouTube turned the server away, so nothing is asked of it for a while',
       );
       throw new YoutubeResting(this.rest.until);

@@ -353,7 +353,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's requests under way; podcasts never show, subscribing is instant */
+        /** The signed-in person's requests under way, the shows they are subscribing to apart */
         get: operations["listRequests"];
         put?: never;
         /** Request something for the household, or join the request already under way for it */
@@ -1360,6 +1360,8 @@ export interface components {
             source: string;
             size: number | null;
         };
+        /** @enum {string} */
+        RequestWait: "youtube";
         RequestView: {
             id: string;
             medium: components["schemas"]["RequestMedium"];
@@ -1373,10 +1375,12 @@ export interface components {
             reason: components["schemas"]["RequestFailure"] | null;
             verbs: components["schemas"]["RequestVerb"][];
             candidates: components["schemas"]["RequestCandidate"][];
+            waiting?: components["schemas"]["RequestWait"];
         };
         RequestList: {
             inFlight: components["schemas"]["RequestView"][];
             needsChoice: components["schemas"]["RequestView"][];
+            subscribing?: components["schemas"]["RequestView"][];
         };
         QueueCurrents: {
             music: components["schemas"]["QueueItem"] | null;
@@ -1599,6 +1603,7 @@ export interface components {
             item: components["schemas"]["MediaRef"] | null;
             following: boolean;
             youtube?: boolean;
+            subscribers?: number;
             because: components["schemas"]["BrowseReason"];
         };
         BrowseShelf: {
@@ -1740,6 +1745,7 @@ export interface components {
             item: components["schemas"]["MediaRef"] | null;
             following: boolean;
             youtube?: boolean;
+            subscribers?: number;
         };
         SearchSong: {
             ref: components["schemas"]["MediaRef"];
@@ -1761,6 +1767,17 @@ export interface components {
             art: string | null;
         };
         /** @enum {string} */
+        BestKind: "result" | "book" | "album" | "podcast" | "song" | "artist";
+        SearchBest: {
+            kind: components["schemas"]["BestKind"];
+            result?: components["schemas"]["SearchResult"];
+            book?: components["schemas"]["SearchBook"];
+            album?: components["schemas"]["SearchAlbum"];
+            podcast?: components["schemas"]["SearchShow"];
+            song?: components["schemas"]["SearchSong"];
+            artist?: components["schemas"]["SearchArtist"];
+        };
+        /** @enum {string} */
         StreamingState: "ok" | "unavailable";
         SearchResults: {
             query: string;
@@ -1771,12 +1788,13 @@ export interface components {
             songs: components["schemas"]["SearchSong"][];
             artists: components["schemas"]["SearchArtist"][];
             playlists: components["schemas"]["SearchPlaylist"][];
+            best?: components["schemas"]["SearchBest"][];
             streaming: components["schemas"]["StreamingState"];
             youtubeResting?: boolean;
             hasRequests: boolean;
         };
         /** @enum {string} */
-        SearchFrom: "library" | "songs" | "albums" | "artists" | "books" | "podcasts";
+        SearchFrom: "library" | "songs" | "albums" | "artists" | "books" | "podcasts" | "best";
         ArtistAlbums: {
             albums: components["schemas"]["SearchAlbum"][];
         };

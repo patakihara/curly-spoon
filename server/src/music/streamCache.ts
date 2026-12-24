@@ -8,7 +8,7 @@
  * with streaming down.
  *
  * Only stream hosts are asked, and a redirect is followed only to another. An answer that is not
- * audio is refused. A refused URL is resolved once more and tried again, so one that expires
+ * audio is refused. A refused URL is resolved again and tried, twice at most, so one that expires
  * mid-song does not end it. When the last client waiting on a chunk leaves, its upstream read stops.
  *
  * Held bytes plus bytes being written never pass the cap: room is made before a write, by evicting
@@ -36,11 +36,14 @@ const CHUNK_TIMEOUT_MS = 30_000;
 
 const MOST_REDIRECTS = 2;
 
+/** The addresses asked for one chunk: one from each way the resolver has of getting it. */
+const MOST_ADDRESSES = 3;
+
 /** One plain `bytes=first-last` range, either end optional but not both; the route's own form. */
 const BYTES_RANGE = /^bytes=(?:(\d{1,15})-(\d{0,15})|-(\d{1,15}))$/;
 
 export type StreamFailureReason =
-  /** The stream host refused the URL, and the one resolved after it. */
+  /** The stream host refused the URL, and those resolved after it. */
   | 'refused'
   /** The answer was not an audio type. */
   | 'notAudio'
@@ -576,7 +579,7 @@ export class StreamCache {
 
   /**
    * A chunk's upstream answer, its headers checked: what reads its body. A refused URL is resolved
-   * once more and asked again; a failure once the body has begun is the body's own.
+   * again and asked, up to `MOST_ADDRESSES` in all; a failure once the body has begun is the body's own.
    */
   private async openChunk(
     id: string,
@@ -587,7 +590,7 @@ export class StreamCache {
     const { start, length } = this.spanOfChunk(row.size, n);
     const last = start + length - 1;
     let source = await this.opts.resolver.resolve(id);
-    for (let retried = false; ; retried = true) {
+    for (let asked = 1; ; asked += 1) {
       if (stop.aborted) throw new StreamFailure('gone');
       if (source.itag !== row.itag || (source.size !== null && source.size !== row.size)) {
         this.changed.add(id);
@@ -603,7 +606,13 @@ export class StreamCache {
         return body;
       } catch (error) {
         if (error instanceof StreamFailure && error.reason === 'changed') this.changed.add(id);
-        if (retried || !(error instanceof StreamFailure) || error.reason !== 'refused') throw error;
+        if (
+          asked === MOST_ADDRESSES ||
+          !(error instanceof StreamFailure) ||
+          error.reason !== 'refused'
+        ) {
+          throw error;
+        }
         source = await this.opts.resolver.resolve(id, { replacing: source.url });
       }
     }

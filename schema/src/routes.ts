@@ -82,6 +82,8 @@ import {
   SearchPlaylistParams,
   SearchChannelParams,
   SearchShowParams,
+  SearchShowPage,
+  SearchShowPageQuery,
   SearchBookParams,
   SearchQuery,
   SearchResults,
@@ -420,7 +422,7 @@ export const listRequests = {
   method: 'GET',
   path: '/api/requests',
   operationId: 'listRequests',
-  summary: "The signed-in person's requests under way; podcasts never show, subscribing is instant",
+  summary: "The signed-in person's requests under way, the shows they are subscribing to apart",
   responseDescription: 'Requests in flight, and those waiting for a choice of release.',
   response: RequestList,
   access: 'member',
@@ -739,6 +741,18 @@ export const getArtistAlbums = {
   response: ArtistAlbums,
   access: 'member',
   query: ArtistAlbumsQuery,
+} as const satisfies Route;
+
+export const getSearchShow = {
+  method: 'GET',
+  path: '/api/search/shows',
+  operationId: 'getSearchShow',
+  summary: 'A podcast or YouTube channel a search found, to look at before following it',
+  responseDescription:
+    'Its row, what it says of itself and its newest episodes; 404 when its address answers no show, 503 `youtube_resting` while YouTube turns the server away.',
+  response: SearchShowPage,
+  access: 'member',
+  query: SearchShowPageQuery,
 } as const satisfies Route;
 
 export const searchArtistArt = {

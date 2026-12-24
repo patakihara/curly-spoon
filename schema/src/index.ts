@@ -198,6 +198,7 @@ export {
   searchPlaylistArt,
   searchChannelArt,
   searchShowArt,
+  getSearchShow,
   mediaHls,
   mediaTrack,
   play,
@@ -234,6 +235,7 @@ export {
   RequestStatus,
   RequestTarget,
   RequestVerb,
+  RequestWait,
   RequestView,
 } from './requests.js';
 export {
@@ -255,6 +257,11 @@ export {
   SearchShow,
   SearchChannelParams,
   SearchShowParams,
+  SearchShowPage,
+  SearchShowPageQuery,
+  SearchEpisode,
+  SearchBest,
+  BestKind,
   SearchSong,
   StreamingState,
   SearchKind,

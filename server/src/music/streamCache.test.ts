@@ -776,14 +776,14 @@ describe('[M3.ytmusic/a] an expired or refused URL', () => {
     expect(resolver.resolve.mock.calls.filter(([, o]) => o?.replacing)).toHaveLength(1);
   });
 
-  it('[M3.ytmusic/a] two refusals in a row fail, with a reason and no URL', async () => {
-    const host = streamHost({ refuse: 2 });
+  it('[M3.ytmusic/a] three refusals in a row fail, with a reason and no URL', async () => {
+    const host = streamHost({ refuse: 3 });
     const failed = await cacheWith({ fetch: host.fetch })
       .open(ID, 'bytes=0-')
       .catch((error: unknown) => error);
     expect(failed).toBeInstanceOf(StreamFailure);
     expect((failed as StreamFailure).reason).toBe('refused');
-    expect(host.asks).toHaveLength(2);
+    expect(host.asks).toHaveLength(3);
     expect(String(failed)).not.toContain('googlevideo');
     expect(JSON.stringify(failed)).not.toContain('googlevideo');
     expect((failed as Error).cause).toBeUndefined();
