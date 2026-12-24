@@ -20,36 +20,45 @@ The rule: **the server works out how to play something; the clients just play th
 
 ### Queues and autoplay
 
+What plays next is the first thing in the first layer that isn't empty.
+
 ::: grid g2
+::: card
+#### Four layers
+
+1. **Right after this**: single songs, episodes and chapters, in the order added.
+2. **Playing from**: the album, playlist or book you're in, to its end.
+3. **Lined up**: every Play next, then every Play last, each in the order added.
+4. **Keeps going**: a podcast, a radio, similar music or the listening list. Endless.
+
+- **Play next** puts a single thing in layer 1, a whole one in 3; **Play last** puts either at the end of 3. With nothing playing, both play.
+- **Play** starts now. An album, playlist or book, whole or from a song or chapter on its page, replaces layer 2; a podcast or radio, likewise, replaces 4 and empties 2. A single thing from elsewhere replaces neither. What you added stays.
+- **Jumping** to an entry in the queue skips those before it. **Clear** empties what follows the current item. **A seek is not a play**: seeking back a chapter queues those after it again, unrecorded.
+- The default button plays when nothing does. While music plays, a **song → Play next**, an **album → Play last**; while a podcast or book plays, either → **Play**. An episode or book → **Play next**, and tapping one opens its page. Buttons never move, and name their action.
+:::
+
 ::: card
 #### Two queues
 
-- **Music queue.** **Spoken queue**, shared by podcasts and audiobooks by default. A book enters as its chapters; played now, from the one you are in.
-- Switching is a **meta-queue** over the two. Play next on an episode or chapter while music plays puts it right after the current song, where playback changes queue. Starting one queue pauses, not clears, the other.
-- **Back walks your play history, Forward walks the queue.** Only Clear and Remove take an entry out unrecoverably. A new play ends its queue's walk, recording what Back stepped over; a paused queue keeps its walk queued.
-- **A seek is not a play.** Seeking back a chapter queues those after it again, unrecorded.
-- **Autoplay** comes at the end and continues from the last queue that played. Each queue's switch turns it off, on all your devices.
-- **Jumping** to an entry plays it; those passed over stay listed as skipped, and Back ignores them. **Clear** empties what follows the current item. Music has **shuffle**, undone by switching it off, and **repeat** (the queue or one song).
-:::
-
-::: card
-#### Music queue: two styles, a per-user setting
-
-- **YouTube Music style, the default.** No "playing from": an album goes into the queue whole. _Play next_ inserts after the current item; _Add to queue_ appends after everything, album included. Then autoplay.
-- **Spotify style.** Current → your queue → the "playing from" album or playlist → autoplay. **Play** on a second album makes it "playing from", the first's unplayed rest after it.
-- Default button actions: with nothing playing, any item's button plays it. While music plays, a **song → Play next** and an **album → Add to queue**; while a podcast or book plays, a song or album → **Play**. Either way, an episode or book → **Play next**. Tapping an episode or book opens its page. Long-press or double-tap for the other action (untried). Buttons never move, and name their action.
+- **Music** and **spoken** (podcasts and audiobooks) each have the four layers. Starting one pauses the other as it was; a resume button in Browse brings it back whole.
+- Play next on the other queue's item plays it when the current one ends; Play last, once the playing queue's layers 1 to 3 are empty. Nothing else switches by itself.
+- **Runs**: books and podcasts keep a bookmark for each listen. Playing the title resumes its latest run; Play on an episode starts one there. Albums and playlists start over.
+- **Shuffle** is saved with each album or playlist; **repeat** covers layer 2 or one song.
+- Editing a playlist changes the queue playing from it; editing a queue never changes the playlist.
+- **Back walks what really played**, across both queues, changing no layer; Forward retraces it.
+- **Autoplay**, layer 4 when you started nothing there, has a switch per queue, on all your devices.
 :::
 :::
 
-| Queue runs out | What autoplay does |
+| Layer 4 | What it plays |
 |---|---|
-| Music | The rest of the album, then similar music you own (Jellyfin's Instant Mix); from M3, YouTube Music's radio for the last track (not personalised) joins it. Then Discovery's algorithm takes over. With no Jellyfin account, Instant Mix goes through Auralis's own. One source failing leaves the others; when none has anything, music stops and says why. |
-| Spoken | The show's next unplayed episode, whatever its page's sort (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`), or the next chapter or book in the series. Later, the next entry of your listening list. |
+| Music | Similar music you own (Jellyfin's Instant Mix); from M3, YouTube Music's radio for the last track (not personalised) joins it. Then Discovery's algorithm takes over. Without a Jellyfin account, Instant Mix uses Auralis's own. When no source has anything, music stops and says why. |
+| Podcast | The run's next episode, towards newer ones if any are unplayed, keeping the filter it started with; then the run before it; then the first unplayed from the top of the page as sorted (by default oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
+| Book | The top of your listening list, else the next in the series. A book played for a while joins the top by itself; a podcast never does. |
 
 **The server decides, the player plays ahead.** Each session answer lists what is current and the next entries, autoplay's included, ready to play. Offline the player goes down that list as far as it holds the audio, and sends each change on reconnecting, applied through the same queue rules. What played always counts, what plays is never interrupted, and a command applies once.
 
 ### Lists that aren't queues
 
 - **Listening lists** (books, and limited-run podcasts): finished items crossed off. Below, what to add next, filterable by type.
-- **Playlists**: episodes or songs you pick, never both, or a Spotify playlist imported in order, from a public link or Spotify's data export: your own copy of a song, else YouTube Music's, listing those neither has. **Digests**: a rule over shows: unplayed episodes of the last 14 days. _The Digest_ covers every subscription; a custom digest, a group you name. Each digest plays oldest or newest first; played episodes leave. Finishing one, or Next, marks it played; jumping past does not; autoplay and Up next still keep your place in the show. Playing a digest saves the spoken queue and plays the digest's instead; once it runs out, nothing autoplays. Playing the saved queue's current episode, or its next if that finished, restores it; playing the digest, or an episode from its page, restores the digest's queue.
-- **Later**: alternating two books: an editable generated spoken queue that interleaves their chapters, skipping each chapter's intro where metadata allows.
+- **Playlists**: episodes or songs you pick, never both, or a Spotify playlist imported in order, from a public link or Spotify's data export: your own copy of a song, else YouTube Music's, listing those neither has. **Digests**: a rule over shows: unplayed episodes of the last 14 days. _The Digest_ covers every subscription; a custom digest, a group you name. Each digest plays oldest or newest first; played episodes leave. Finishing one, or Next, marks it played; jumping past does not; autoplay and Up next still keep your place in the show. Playing a digest sets the spoken queue aside; nothing autoplays once it ends. Playing the queue's current episode, or its next if that finished, brings it back; playing the digest or one of its episodes brings the digest's back.

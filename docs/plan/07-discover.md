@@ -35,7 +35,7 @@ Spotify, YouTube and open-source recommender techniques at small scale: no GPU, 
 | 3 · Learning from you | Your reactions become the signal: completions, **graded skips** (instant, early, late), adds to library, requests. Every Browse shelf and autoplay pick keeps a small **share of exploration** (about 10–20%) so taste can move. Later this becomes a per-source bandit that shifts weight to the sources you respond to. Once your own history is big enough, a nightly **item2vec** job learns "sounds like it belongs next to" vectors from your sessions. | SQLite counters and one batch job, Spotify's BaRT pattern. |
 | 4 · Maybe: audio similarity | Audio features from the files themselves (Essentia models), for "sounds like" radio. | Only if a benchmark shows it fits in RAM overnight; skipping it is fine. |
 
-- **Autoplay**, when a queue runs out: music takes the last track's next-item and co-occurrence neighbours, mixed with ListenBrainz and YouTube Music radio candidates. Spoken continues the show or series, then close matches by author, narrator and description.
+- **Autoplay**, when a queue runs out: music takes the last track's next-item and co-occurrence neighbours, mixed with ListenBrainz and YouTube Music radio candidates.
 - **"Are you feeling lucky?"** is the exploration share turned up: a strong candidate from outside your neighbourhood, one per medium.
 - **Diversity is hard rules first** (one per artist, show and album per shelf, your carousel rules). Finer "not too similar to what's shown" tuning comes only with similarity scores.
 - **Per user**: every table is keyed by user.
