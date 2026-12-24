@@ -20,11 +20,15 @@ The rule: **the server works out how to play something; the clients just play th
 
 ### Queues and autoplay
 
-What plays next is the first thing in the first layer that isn't empty.
+**Queue style** is a per-user setting:
+
+- **YouTube Music style, the default**: one list. An album goes in whole; Play next inserts after the current item, Play last after everything.
+- **Spotify style**: what you add plays before the rest of the album or playlist. Play on a second album puts the first's unplayed rest after it.
+- **Auralis style**: four layers. What plays next is the first thing in the first layer that isn't empty.
 
 ::: grid g2
 ::: card
-#### Four layers
+#### Auralis style's four layers
 
 1. **Right after this**: single songs, episodes and chapters, in the order added.
 2. **Playing from**: the album, playlist or book you're in, to its end.
@@ -38,22 +42,22 @@ What plays next is the first thing in the first layer that isn't empty.
 :::
 
 ::: card
-#### Two queues
+#### Two queues, in every style
 
-- **Music** and **spoken** (podcasts and audiobooks) each have the four layers. Starting one pauses the other as it was; a resume button in Browse brings it back whole.
-- Play next on the other queue's item plays it when the current one ends; Play last, once the playing queue's layers 1 to 3 are empty. Nothing else switches by itself.
+- **Music** and **spoken** (podcasts and audiobooks) follow the same style. Starting one pauses the other as it was; a resume button in Browse brings it back whole.
+- Play next on the other queue's item plays it when the current one ends; Play last, once the playing queue has only autoplay left. Nothing else switches by itself.
 - **Runs**: books and podcasts keep a bookmark for each listen. Playing the title resumes its latest run; Play on an episode starts one there. Albums and playlists start over.
-- **Shuffle** is saved with each album or playlist; **repeat** covers layer 2 or one song.
+- **Shuffle** is saved with each album or playlist; **repeat** covers what you're playing from, or one song.
 - Editing a playlist changes the queue playing from it; editing a queue never changes the playlist.
-- **Back walks what really played**, across both queues, changing no layer; Forward retraces it.
-- **Autoplay**, layer 4 when you started nothing there, has a switch per queue, on all your devices.
+- **Back walks what really played**, across both queues, changing neither; Forward retraces it.
+- **Autoplay**, last in every style, has a switch per queue, on all your devices.
 :::
 :::
 
-| Layer 4 | What it plays |
+| Autoplay | What it plays |
 |---|---|
 | Music | Similar music you own (Jellyfin's Instant Mix); from M3, YouTube Music's radio for the last track (not personalised) joins it. Then Discovery's algorithm takes over. Without a Jellyfin account, Instant Mix uses Auralis's own. When no source has anything, music stops and says why. |
-| Podcast | The run's next episode, towards newer ones if any are unplayed, keeping the filter it started with; then the run before it; then the first unplayed from the top of the page as sorted (by default oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
+| Podcast | The run's next episode, towards newer ones if any are unplayed, keeping the filter it started with; then the run before it; then the first unplayed from the top of the page as sorted (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
 | Book | The top of your listening list, else the next in the series. A book played for a while joins the top by itself; a podcast never does. |
 
 **The server decides, the player plays ahead.** Each session answer lists what is current and the next entries, autoplay's included, ready to play. Offline the player goes down that list as far as it holds the audio, and sends each change on reconnecting, applied through the same queue rules. What played always counts, what plays is never interrupted, and a command applies once.

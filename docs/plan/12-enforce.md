@@ -9,7 +9,6 @@ part: How it's built
 
 - **Generated code can't be edited by hand.** The web UI package, Android's component props, the routes and the page layouts are generated from `design/`. CI fails on any difference from a regeneration, and a repo hook refuses edits there.
 - **No component without a design.** CI fails if app code uses a component that doesn't exist in Sonora with its `.d.ts`, card and previews. Lint rejects styled elements, raw colours and one-off components outside the UI package, and from M5 raw strings, formats, icons and literals.
-- **No screen without a page, and looks match:** see "From design to both apps".
 
 ### Keep the artifacts current
 
@@ -50,7 +49,7 @@ part: How it's built
 
 ### Your ideas, without derailing
 
-Anything you say about Auralis takes one fixed path, each step safe to interrupt.
+Anything you say about Auralis takes one fixed path.
 
 1. **Filed.** One file per idea in `docs/inbox/`: your words verbatim, where it came from, and the date. The session replies `Noted: <title>` (in the thread, for a comment) and carries on. Filing never touches the plan or the work in progress, unless you say "do it now", answer one of its outbox items, or tell the session to stop or pause.
 2. **Sorted, at set moments:** each milestone demo, when you say "let's go through my ideas", or once about ten are waiting. The orchestrator gives each idea to a fresh subagent that weighs it against the whole plan:
@@ -62,7 +61,7 @@ Anything you say about Auralis takes one fixed path, each step safe to interrupt
    - **a drop**: only with your OK, asked through the outbox.
 
    It also edits whatever else in the plan the change affects.
-3. **Applied in one commit**: the plan edit, the inbox file's deletion, and a message naming the plan item and inbox file. Until that commit lands the idea stays in the inbox, so a crash loses none.
+3. **Applied in one commit**: the plan edit, the inbox file's deletion, and a message naming the plan item and inbox file.
 4. **Closed the loop with you.** The plan page is republished, a comment thread gets a reply naming where the idea landed and is resolved, and the page and session-start summary list recently sorted ideas.
 
 ### What needs you, without waiting on you

@@ -27,7 +27,7 @@ Fixed inputs, not re-opened.
 ::: card
 #### Playback
 
-- **Queues**: a **music queue** and a **spoken queue that podcasts and audiobooks share** by default, with books split into chapters. Each has the same four layers. **Back always walks play history.** Every queue can be cleared.
+- **Queues**: a **music queue** and a **spoken queue that podcasts and audiobooks share** by default, with books split into chapters. Each person picks a queue style: YouTube Music's by default, Spotify's or Auralis's own. **Back always walks play history.** Every queue can be cleared.
 - Transcoding is acceptable. <span class="pill t-req">premise fixed</span> The plan makes it work _and_ adds direct play, since offline downloads need the original files anyway.
 - **Never video.** Auralis has no way to show video, anywhere: not for YouTube, music, or podcast feeds publishing video episodes. Everything plays as audio; YouTube thumbnails serve only as cover art.
 :::

@@ -30,7 +30,6 @@ This is M5's work; until then the frontend is M1.shell's minimal shell.
 #### The canvas: the app
 
 - The **navigation map** (every destination, route, parameter and back behaviour, per breakpoint) and every **page**, composed only of Sonora components, with real copy and states.
-- If a page needs something Sonora lacks, the component is added to Sonora first. The canvas never styles anything itself.
 :::
 :::
 
@@ -38,7 +37,7 @@ This is M5's work; until then the frontend is M1.shell's minimal shell.
 
 ### Sonora, pruned and ordered
 
-- **One hierarchy:** tokens → basic pieces (buttons, chips, inputs, cover art) → components (cards, rows, transport, headers) → page layouts (backdrop shell, sections, shelves, the player's pages). The artifact is organised the same way. Pages live only on the canvas.
+- **One hierarchy:** tokens → basic pieces (buttons, chips, inputs, cover art) → components (cards, rows, transport, headers) → page layouts (backdrop shell, sections, shelves, the player's pages).
 - **Pruned against the screens.** Each component lists the canvas pages that draw it, directly or inside a component they draw, and a test fails on one no page draws. A component a later milestone needs, such as the output device button for "Play on…", arrives with its page.
 - **No hard-coding, no copies.** Every size, colour, timing and layer is a token, and a component reuses another by composing it; a check refuses raw literals (M5.sonoraclean).
 - **Every app string is a token.** All app text, accessible names included, lives in one string table in `design/app`, generated for both apps. Pages and the shell pass its keys, Sonora components take text only as props, and the server sends UI text as keys with parameters (M5.strings).
@@ -62,7 +61,7 @@ This is M5's work; until then the frontend is M1.shell's minimal shell.
 #### What the rebuild does with it
 
 - **Web uses Sonora's components directly, not ports**: real React with typed props. `pnpm gen` rewrites Sonora's global-namespace lookups as imports in `web/src/generated/ui`, the app's UI package. The `.d.ts` files are the props, unchanged.
-- **Android**: `SonoraTokens.kt` as the theme, plus a same-named Compose component per Sonora component. Its props class is **generated from the same `.d.ts`**, so a required prop added in Sonora breaks the Android build until passed. Layout bodies are hand-written, as `export/README.md` spells out.
+- **Android**: `SonoraTokens.kt` as the theme, plus a same-named Compose component per Sonora component. Its props class is **generated from the same `.d.ts`**, so a required prop added in Sonora breaks the Android build until passed. Layout bodies are hand-written.
 :::
 :::
 
@@ -121,4 +120,4 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 
 ### How parity stays true
 
-- Each screen has a shared set of recorded API responses (one per state: loading, empty, full, error). Web (Playwright) and Android (Paparazzi) render the same set as screenshots. Each page's render sits beside its Sonora UI kit render in a committed comparison under `design/app/compare`, differences listed; a test fails when a page changes without a fresh comparison.
+- Each screen has a shared set of recorded API responses (one per state: loading, empty, full, error). Web (Playwright) and Android (Paparazzi) render the same set as screenshots. Each page's render sits beside its Sonora UI kit render in a committed comparison under `design/app/compare`, as M0.canvas checks.
