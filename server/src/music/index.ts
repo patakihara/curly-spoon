@@ -20,6 +20,7 @@ import { PLAYER_URL, YtPlayer } from '../adapters/ytmusic/player.js';
 import type { AppConfig } from '../config.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
 import type { Db } from '../store/connection.js';
+import { isEpisode } from '../store/youtube.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Canary, canaryOf, type CanaryResult } from './canary.js';
 import { MOST_SONG_SECONDS, SongCatalogue, type SongSource } from './catalogue.js';
@@ -148,7 +149,9 @@ export class Music {
       const audio = this.aheadOnly.has(id)
         ? await this.extractor.resolveAhead(id, options)
         : await this.extractor.resolve(id, options);
-      if (audio.duration > MOST_SONG_SECONDS) throw new TrackRefused('unsupported_format', 422);
+      if (audio.duration > MOST_SONG_SECONDS && !isEpisode(this.deps.db, id)) {
+        throw new TrackRefused('unsupported_format', 422);
+      }
       this.deps.warmHost?.(audio.url);
       return audio;
     },
@@ -249,6 +252,20 @@ export class Music {
       if (error instanceof RangeRefused) throw error;
       throw this.refusalOf(error, id);
     }
+  }
+
+  /**
+   * A range of a YouTube channel's episode, of any length, through the same cache. Why it failed is
+   * thrown as it came, for the channels to weigh, and says nothing of streaming songs.
+   */
+  async openEpisode(id: string, range?: string, signal?: AbortSignal): Promise<StreamAnswer> {
+    this.aheadOnly.delete(id);
+    return this.cache.open(id, range, signal);
+  }
+
+  /** Whether an episode's audio is all on disk, so that no YouTube is needed to play it. */
+  holdsEpisode(id: string): boolean {
+    return this.cache.whole(id) !== null;
   }
 
   /**

@@ -763,6 +763,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/channels/{channelId}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of a YouTube channel a search found, from YouTube's image hosts */
+        get: operations["getSearchChannelArt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** The picture of a YouTube channel a search found, from YouTube's image hosts */
+        head: operations["getSearchChannelArtHead"];
+        patch?: never;
+        trace?: never;
+    };
     "/api/lyrics/{ref}": {
         parameters: {
             query?: never;
@@ -925,6 +943,7 @@ export interface components {
             title: string;
             sub: string | null;
             duration: number | null;
+            youtube?: boolean;
         };
         QueuePosition: {
             ms: number;
@@ -946,6 +965,7 @@ export interface components {
             title: string;
             sub: string | null;
             duration: number | null;
+            youtube?: boolean;
         };
         QueueContext: {
             from: components["schemas"]["PlayingFrom"];
@@ -966,6 +986,7 @@ export interface components {
             mbid?: string;
             /** Format: uri */
             feedUrl?: string;
+            youtubeChannelId?: string;
             youtubeMusicId?: string;
             itunesId?: string;
         };
@@ -1116,6 +1137,7 @@ export interface components {
             sub: string | null;
             art: string | null;
             variant: components["schemas"]["PlaybackVariant"];
+            youtube?: boolean;
         };
         PlaybackTrack: {
             url: string;
@@ -1228,6 +1250,7 @@ export interface components {
             title: string;
             sub: string | null;
             duration: number | null;
+            youtube?: boolean;
         };
         QueueView: {
             type: components["schemas"]["QueueType"];
@@ -1316,6 +1339,7 @@ export interface components {
             art: string | null;
             progress: number | null;
             availability: components["schemas"]["Availability"];
+            youtube?: boolean;
         };
         RequestedEntry: {
             id: string;
@@ -1407,6 +1431,7 @@ export interface components {
             status: components["schemas"]["RequestStatus"] | null;
             item: components["schemas"]["MediaRef"] | null;
             following: boolean;
+            youtube?: boolean;
             because: components["schemas"]["BrowseReason"];
         };
         BrowseShelf: {
@@ -1460,6 +1485,7 @@ export interface components {
             sort?: components["schemas"]["EpisodeOrder"];
             following?: boolean;
             request: components["schemas"]["RequestRef"] | null;
+            youtube?: boolean;
         };
         /** @enum {string} */
         ArtSize: "small" | "medium" | "large";
@@ -1488,6 +1514,7 @@ export interface components {
             publishedAt: number | null;
             availability: components["schemas"]["Availability"];
             inYourLibrary: boolean;
+            youtube?: boolean;
         };
         SearchBook: {
             ref: components["schemas"]["RequestRef"];
@@ -1521,6 +1548,7 @@ export interface components {
             status: components["schemas"]["RequestStatus"] | null;
             item: components["schemas"]["MediaRef"] | null;
             following: boolean;
+            youtube?: boolean;
         };
         SearchSong: {
             ref: components["schemas"]["MediaRef"];
@@ -4340,6 +4368,100 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The image, as Apple holds it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSearchChannelArt: {
+        parameters: {
+            query?: {
+                size?: components["schemas"]["ArtSize"];
+            };
+            header?: never;
+            path: {
+                channelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image, as YouTube holds it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSearchChannelArtHead: {
+        parameters: {
+            query?: {
+                size?: components["schemas"]["ArtSize"];
+            };
+            header?: never;
+            path: {
+                channelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image, as YouTube holds it. */
             200: {
                 headers: {
                     [name: string]: unknown;

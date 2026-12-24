@@ -4,7 +4,7 @@
  * part here is an object or a string enum, so both generated clients can carry it: availability
  * is one object with its kind, and the details only that kind has.
  */
-import { ArtUrl, MediaRef, MediaRefKey, PlaybackChapter } from './play.js';
+import { ArtUrl, MediaRef, MediaRefKey, PlaybackChapter, YoutubeFlag } from './play.js';
 import { RequestRef, RequestStatus } from './requests.js';
 import { z } from './zod.js';
 
@@ -71,6 +71,7 @@ export const LibraryEntry = z
     art: ArtUrl.nullable(),
     progress: Fraction.nullable(),
     availability: Availability,
+    youtube: YoutubeFlag,
   })
   .openapi('LibraryEntry');
 export type LibraryEntry = z.infer<typeof LibraryEntry>;
@@ -275,6 +276,7 @@ export const ItemDetail = z
     sort: EpisodeOrder.optional(),
     following: z.boolean().optional(),
     request: RequestRef.nullable(),
+    youtube: YoutubeFlag,
   })
   .superRefine((value, ctx) => {
     const owner = { chapters: 'book', episodes: 'show', tracks: 'album' } as const;

@@ -60,7 +60,7 @@ export const Asin = z.string().regex(/^[A-Z0-9]{10}$/);
 /**
  * The catalogue ids a request names its target by: an Audible ASIN, an ISBN-10 or ISBN-13, a
  * MusicBrainz release group id (an album, whichever its edition), a podcast's feed address and its
- * iTunes id, a YouTube Music video id.
+ * iTunes id, a YouTube channel followed as a podcast, a YouTube Music video id.
  */
 export const RequestIds = z
   .object({
@@ -76,6 +76,7 @@ export const RequestIds = z
         const { username, password } = new URL(value);
         return username === '' && password === '';
       }, 'a feed address carries no credentials'),
+    youtubeChannelId: z.string().regex(/^UC[\w-]{22}$/),
     youtubeMusicId: z.string().regex(/^[\w-]{1,64}$/),
     itunesId: z.string().regex(/^\d{1,20}$/),
   })
@@ -100,7 +101,7 @@ export const REQUEST_ID_KEYS = {
   book: ['asin', 'isbn'],
   album: ['mbid'],
   song: ['youtubeMusicId'],
-  podcast: ['feedUrl'],
+  podcast: ['feedUrl', 'youtubeChannelId'],
 } as const satisfies Record<RequestMedium, readonly (keyof RequestIds)[]>;
 
 /** A request to make: the medium and its target, which names it by its medium's catalogue id. */

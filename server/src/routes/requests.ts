@@ -35,6 +35,7 @@ import {
   pickAnotherRelease,
   type RequestActDeps,
   retryRequest,
+  type Wake,
 } from '../requests/job.js';
 import { heldShow } from '../requests/podcasts/held.js';
 import { Refusal, serve } from '../route.js';
@@ -175,7 +176,7 @@ export function requestDoor(deps: RequestDoorDeps) {
   return { askFor, viewOf };
 }
 
-export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps): void {
+export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wake?: Wake }): void {
   const { db, log, steps } = deps;
   const { askFor, viewOf } = requestDoor(deps);
 
@@ -198,11 +199,19 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps): void
     if (ref.medium === 'song') throw new Refusal(400, 'use_keep');
     if (ref.medium !== 'podcast') return viewOf(await askFor(signedIn(request).id, ref, null));
     // Only an iTunes id the server's own iTunes answer gave with this feed is kept.
+    // A channel is named by its id alone: its feed is this server's to make.
+    const { youtubeChannelId } = ref.target.ids;
     const { itunesId: _unvouched, ...feedOnly } = ref.target.ids;
-    const ids = deps.shows?.confirmed(ref.target.ids) ?? feedOnly;
+    const ids =
+      youtubeChannelId === undefined
+        ? (deps.shows?.confirmed(ref.target.ids) ?? feedOnly)
+        : { youtubeChannelId };
     const vouched = { ...ref, target: { ...ref.target, ids } };
     // A show the household holds is followed at once, asking no upstream.
-    return viewOf(await askFor(signedIn(request).id, vouched, heldShow(db, ids)));
+    const asked = await askFor(signedIn(request).id, vouched, heldShow(db, ids));
+    // Following a show downloads nothing, so it is done now, not on the job's next turn.
+    deps.wake?.now();
+    return viewOf(asked);
   });
 
   serve(app, listRequests, (request) => {

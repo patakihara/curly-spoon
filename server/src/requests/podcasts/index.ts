@@ -18,6 +18,7 @@ import type { AppConfig } from '../../config.js';
 import { readSecretFile } from '../../secretFile.js';
 import { candidate } from '../../store/browse.js';
 import type { Db } from '../../store/connection.js';
+import type { Channels } from '../../youtube/channels.js';
 import type { MediumSteps } from '../steps.js';
 import { podcastImport, podcastSearch } from './steps.js';
 
@@ -28,6 +29,8 @@ export interface PodcastStepsDeps {
   log: JobLog;
   /** How a feed address a client named is read; by default every name is looked up in DNS. */
   feed?: FeedFetch;
+  /** YouTube's channels, followed as shows; without them none is found or can be. */
+  channels?: Channels | null;
 }
 
 /** The steps, or which setting keeps shows from being requested. */
@@ -60,6 +63,8 @@ export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): Podcast
       itunes,
       keptArt: (id) => (candidate(db, 'podcasts', id) as FoundShow | undefined)?.art ?? null,
       feed,
+      channels: deps.channels ?? null,
+      now,
       fetchArt: publicFetch({ lookup: addressesOf }),
       log,
     }),
@@ -69,6 +74,7 @@ export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): Podcast
       search: podcastSearch({
         feed,
         provisioner,
+        channels: deps.channels ?? null,
       }),
       import: podcastImport({
         db,

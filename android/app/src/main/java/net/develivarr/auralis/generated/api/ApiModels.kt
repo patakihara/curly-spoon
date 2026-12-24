@@ -164,6 +164,7 @@ data class BrowseShow(
     val status: RequestStatus?,
     val item: MediaRef?,
     val following: Boolean,
+    val youtube: Boolean? = null,
     val because: BrowseReason,
 )
 
@@ -305,6 +306,7 @@ data class ItemDetail(
     val sort: EpisodeOrder? = null,
     val following: Boolean? = null,
     val request: RequestRef?,
+    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -434,6 +436,7 @@ data class LibraryEntry(
     val art: String?,
     val progress: Double?,
     val availability: Availability,
+    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -750,6 +753,7 @@ data class PlaybackMeta(
     val sub: String?,
     val art: String?,
     val variant: PlaybackVariant,
+    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -923,6 +927,7 @@ data class QueueViewAutoplay(
     val title: String,
     val sub: String?,
     val duration: Double?,
+    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -939,6 +944,7 @@ data class QueueViewItem(
     val title: String,
     val sub: String?,
     val duration: Double?,
+    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -951,6 +957,7 @@ data class QueueViewPlayed(
     val title: String,
     val sub: String?,
     val duration: Double?,
+    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -998,6 +1005,7 @@ data class RequestIds(
     val isbn: String? = null,
     val mbid: String? = null,
     val feedUrl: String? = null,
+    val youtubeChannelId: String? = null,
     val youtubeMusicId: String? = null,
     val itunesId: String? = null,
 )
@@ -1173,6 +1181,7 @@ data class SearchResult(
     val publishedAt: Long?,
     val availability: Availability,
     val inYourLibrary: Boolean,
+    val youtube: Boolean? = null,
 )
 
 @Serializable
@@ -1198,6 +1207,7 @@ data class SearchShow(
     val status: RequestStatus?,
     val item: MediaRef?,
     val following: Boolean,
+    val youtube: Boolean? = null,
 )
 
 @Serializable

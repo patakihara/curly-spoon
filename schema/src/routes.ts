@@ -71,6 +71,7 @@ import {
 import {
   SearchAlbumParams,
   SearchPlaylistParams,
+  SearchChannelParams,
   SearchShowParams,
   SearchBookParams,
   SearchQuery,
@@ -715,6 +716,19 @@ export const searchShowArt = {
   stream: 'image',
 } as const satisfies Route;
 
+export const searchChannelArt = {
+  method: 'GET',
+  path: '/api/search/channels/{channelId}/art',
+  operationId: 'getSearchChannelArt',
+  summary: "The picture of a YouTube channel a search found, from YouTube's image hosts",
+  responseDescription: 'The image, as YouTube holds it.',
+  response: ImageBytes,
+  access: 'member',
+  params: SearchChannelParams,
+  query: ArtQuery,
+  stream: 'image',
+} as const satisfies Route;
+
 export const getLyrics = {
   method: 'GET',
   path: '/api/lyrics/{ref}',
@@ -902,6 +916,7 @@ export const routes: readonly Route[] = [
   searchAlbumArt,
   searchPlaylistArt,
   searchShowArt,
+  searchChannelArt,
   getLyrics,
   listLists,
   createList,

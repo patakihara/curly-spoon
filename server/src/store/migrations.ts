@@ -1197,6 +1197,42 @@ export const migrations: readonly Migration[] = [
         );
       `),
   },
+  {
+    // YouTube channels followed as shows, and the videos their feeds list as episodes. A channel is
+    // looked at again at `next_read_at`. A video is `found` until its details, its size and its first
+    // bytes are had, then `ready`, which is when the feed lists it; `leftOut` is one that never will be.
+    // `place` orders what is still to be readied: the newest reading first, then YouTube's own order.
+    id: 41,
+    name: 'youtube-channels',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE youtube_channels (
+          channel_id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          handle TEXT,
+          description TEXT,
+          art TEXT,
+          next_read_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE youtube_videos (
+          video_id TEXT PRIMARY KEY,
+          channel_id TEXT NOT NULL REFERENCES youtube_channels(channel_id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          duration INTEGER NOT NULL,
+          place INTEGER NOT NULL,
+          state TEXT NOT NULL CHECK (state IN ('found', 'ready', 'leftOut')),
+          tries INTEGER NOT NULL DEFAULT 0,
+          try_at INTEGER NOT NULL DEFAULT 0,
+          description TEXT NOT NULL DEFAULT '',
+          published_at INTEGER,
+          art TEXT,
+          mime TEXT,
+          size INTEGER
+        ) STRICT;
+        CREATE INDEX youtube_videos_by_channel ON youtube_videos (channel_id, state, place);
+      `);
+    },
+  },
 ];
 
 /**

@@ -42,6 +42,7 @@ import { requestRoutes } from './routes/requests.js';
 import { MOST_LIVE_REQUESTS } from './store/requests.js';
 import { searchRoutes } from './routes/search.js';
 import type { ShowCatalogue } from './search/podcasts.js';
+import type { Channels } from './youtube/channels.js';
 import type { SpotifyPlaylistSource } from './search/playlists.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
@@ -93,6 +94,8 @@ export interface BuildAppOptions {
   bookCatalogue?: BookCatalogue;
   /** What Search lists of the albums the library lacks, while albums can be requested. */
   albumCatalogue?: AlbumCatalogue;
+  /** YouTube's channels, and the media folder their episodes' files are seen in; null or absent while off. */
+  youtube?: { channels: Channels; mediaDir: string | null } | null;
   /** What Search lists of podcasts, while shows can be requested. */
   showCatalogue?: ShowCatalogue;
   /** How transcodes are held open and their segments waited for. */
@@ -292,6 +295,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           log: app.log,
         })
       : null,
+    youtube: options.youtube ?? null,
     ...(options.playback ? { playback: options.playback } : {}),
     ...(options.now ? { now: options.now } : {}),
   });
@@ -359,7 +363,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   settingsRoutes(app, { db, sessions, now: options.now ?? Date.now });
 
-  requestRoutes(app, requestDeps);
+  requestRoutes(app, { ...requestDeps, wake });
   keepRoutes(app, { ...requestDeps, wake });
 
   if (options.requests !== undefined) {

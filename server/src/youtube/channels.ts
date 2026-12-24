@@ -1,0 +1,263 @@
+/**
+ * YouTube channels as shows. A channel someone follows is read a few times a day, and each of its
+ * new videos is made ready one at a time: its details asked, its audio resolved and its first bytes
+ * fetched, so its feed names an exact length and Audiobookshelf's episode shows without the whole
+ * file being downloaded. The rest is fetched when somebody plays it.
+ *
+ * YouTube turns away a server that asks too much. So a turn of the job does one thing at most, and a
+ * refusal rests everything here, for `FIRST_REST_MS` and twice as long after each refusal that follows,
+ * up to `LONGEST_REST_MS`. While resting nothing is asked, whoever asks; `resting` says until when.
+ * Audio that comes brings the next rest back to the shortest: a page can answer while audio is refused.
+ */
+import type { YoutubeClient } from '../adapters/youtube/client.js';
+import { YoutubeBlocked } from '../adapters/youtube/client.js';
+import type { YtChannel } from '../adapters/youtube/schemas.js';
+import { ExtractorFailure } from '../music/extractor.js';
+import type { Music } from '../music/index.js';
+import { type StreamAnswer, StreamFailure } from '../music/streamCache.js';
+import type { Db } from '../store/connection.js';
+import {
+  channelDue,
+  channelOf,
+  isEpisode,
+  keepChannel,
+  keepUploads,
+  readAgainAt,
+  readyVideos,
+  videoFailed,
+  videoLeftOut,
+  videoReady,
+  videoToReady,
+} from '../store/youtube.js';
+import { channelFeedUrl } from './address.js';
+import { channelFeed } from './feed.js';
+import { type FollowedChannel, followedChannels } from './flag.js';
+
+/** How often a followed channel's uploads are read. */
+export const READ_EVERY_MS = 6 * 3_600_000;
+/** How often the job takes a turn, so a hundred videos take about 35 minutes. */
+export const TURN_EVERY_MS = 20_000;
+const REINDEX_EVERY_MS = 10 * 60_000;
+export const FIRST_REST_MS = 30 * 60_000;
+export const LONGEST_REST_MS = 12 * 3_600_000;
+
+/** What the podcast stubs read of a file whose header names no MP3 length: up to 2 MiB. */
+const READIED_BYTES = 2 * 1024 * 1024;
+const MOST_TRIES = 4;
+const FIRST_RETRY_MS = 3_600_000;
+
+/** What says a video will never be an episode, and nothing of YouTube's mood. */
+const NEVER = new Set([
+  'gone',
+  'live',
+  'noLength',
+  'regionBlocked',
+  'membersOnly',
+  'noAudio',
+  'badId',
+]);
+
+/** YouTube turned this server away, and nothing is asked of it until `until`. */
+export class YoutubeResting extends Error {
+  constructor(readonly until: number) {
+    super('YouTube is resting');
+    this.name = 'YoutubeResting';
+  }
+}
+
+/** There is no such channel, or no such episode in it. */
+export class NoSuchVideo extends Error {}
+
+export interface ChannelsDeps {
+  db: Db;
+  client: Pick<YoutubeClient, 'channel' | 'uploads' | 'video' | 'search' | 'named'>;
+  music: Pick<Music, 'openEpisode' | 'holdsEpisode'>;
+  /** Where Audiobookshelf reaches the feeds, with no trailing slash. */
+  origin: string;
+  /** Reads one show from Audiobookshelf into the library index now; absent, its hourly job does. */
+  reindex?: (showId: string) => Promise<void>;
+  now: () => number;
+  log: {
+    info: (details: Record<string, unknown>, message: string) => void;
+    warn: (details: Record<string, unknown>, message: string) => void;
+  };
+}
+
+const reasonOf = (error: unknown): string =>
+  error instanceof ExtractorFailure || error instanceof StreamFailure
+    ? error.reason
+    : error instanceof Error
+      ? error.name
+      : 'unknown';
+
+/** Whether a failure is YouTube turning the server away, not one video's own. */
+const isRefusal = (error: unknown): boolean =>
+  error instanceof YoutubeBlocked ||
+  (error instanceof ExtractorFailure && error.reason === 'blocked') ||
+  (error instanceof StreamFailure && error.reason === 'refused');
+
+export class Channels {
+  /** The last rest, over or not; null once audio has come since. */
+  private rest: { until: number; length: number } | null = null;
+
+  /** When each show was last read into the index from here. */
+  private readonly reindexed = new Map<string, number>();
+
+  constructor(private readonly deps: ChannelsDeps) {}
+
+  /** Until when nothing is asked of YouTube; null when it may be asked. */
+  resting(): number | null {
+    return this.rest !== null && this.rest.until > this.deps.now() ? this.rest.until : null;
+  }
+
+  feedUrl(channelId: string): string {
+    return channelFeedUrl(this.deps.origin, channelId);
+  }
+
+  /** The channels YouTube finds for these words, or the one a pasted address names. */
+  async search(q: string, pasted: boolean, signal: AbortSignal): Promise<YtChannel[]> {
+    if (!pasted) return this.ask(() => this.deps.client.search(q, signal));
+    const channel = await this.ask(() => this.deps.client.named(q, signal));
+    return channel === null ? [] : [channel];
+  }
+
+  /**
+   * Readies a channel to be subscribed to: its details and uploads read and its newest video made ready, so its
+   * feed has an episode. Its feed's address, or null when there is no such channel, or it has no
+   * video to play.
+   */
+  async open(channelId: string): Promise<string | null> {
+    if (channelOf(this.deps.db, channelId) === null) {
+      const channel = await this.ask(() => this.deps.client.channel(channelId));
+      if (channel === null) return null;
+      keepChannel(this.deps.db, channel);
+    }
+    if (readyVideos(this.deps.db, channelId).length === 0) {
+      await this.read(channelId);
+      // One video that will not play says nothing of the next.
+      for (let n = 0; n < 5 && readyVideos(this.deps.db, channelId).length === 0; n += 1) {
+        if (!(await this.readyOne([channelId]))) break;
+      }
+    }
+    return readyVideos(this.deps.db, channelId).length === 0 ? null : this.feedUrl(channelId);
+  }
+
+  /** A kept channel's picture. */
+  picture(channelId: string): string | null {
+    return channelOf(this.deps.db, channelId)?.art ?? null;
+  }
+
+  /** One turn of the job: a channel read, or a video made ready, or nothing. */
+  async turn(): Promise<void> {
+    const shows = followedChannels(this.deps.db);
+    await this.reindexBehind(shows);
+    if (this.resting() !== null) return;
+    const followed = shows.map(({ channelId }) => channelId);
+    try {
+      const due = channelDue(this.deps.db, followed, this.deps.now());
+      if (due !== null) await this.read(due);
+      else await this.readyOne(followed);
+    } catch (error) {
+      if (!(error instanceof YoutubeResting)) throw error;
+    }
+  }
+
+  /**
+   * Shows Audiobookshelf may have found new episodes of since the index was last written: those with
+   * fewer episodes indexed than their feed lists, one show a turn, each at most every ten minutes.
+   */
+  private async reindexBehind(shows: readonly FollowedChannel[]): Promise<void> {
+    const { db, now, reindex } = this.deps;
+    const show = shows.find(
+      ({ channelId, showId, indexed }) =>
+        now() - (this.reindexed.get(showId) ?? -Infinity) >= REINDEX_EVERY_MS &&
+        indexed < readyVideos(db, channelId).length,
+    );
+    if (reindex === undefined || show === undefined) return;
+    this.reindexed.set(show.showId, now());
+    await reindex(show.showId).catch((error: unknown) =>
+      this.deps.log.warn({ reason: reasonOf(error) }, 'a channel’s show could not be read again'),
+    );
+  }
+
+  /** A kept channel's feed; null for any other. */
+  feed(channelId: string): string | null {
+    const channel = channelOf(this.deps.db, channelId);
+    return channel === null
+      ? null
+      : channelFeed(this.deps.origin, channel, readyVideos(this.deps.db, channelId));
+  }
+
+  /** An episode's audio, whole or a range of it; one held whole plays while YouTube is resting too. */
+  async audio(videoId: string, range?: string, signal?: AbortSignal): Promise<StreamAnswer> {
+    if (!isEpisode(this.deps.db, videoId)) throw new NoSuchVideo();
+    const { music } = this.deps;
+    if (music.holdsEpisode(videoId)) return music.openEpisode(videoId, range, signal);
+    const answer = await this.ask(() => music.openEpisode(videoId, range, signal));
+    this.rest = null;
+    return answer;
+  }
+
+  private async read(channelId: string): Promise<void> {
+    const { db, now, log } = this.deps;
+    try {
+      const uploads = await this.ask(() => this.deps.client.uploads(channelId));
+      const fresh = keepUploads(db, channelId, uploads);
+      if (fresh > 0) log.info({ fresh }, 'a YouTube channel has new videos');
+    } finally {
+      readAgainAt(db, channelId, now() + READ_EVERY_MS);
+    }
+  }
+
+  /** Makes the next waiting video ready; false when none waits. */
+  private async readyOne(channelIds: readonly string[]): Promise<boolean> {
+    const { db, now, log } = this.deps;
+    const next = videoToReady(db, channelIds, now());
+    if (next === null) return false;
+    try {
+      const video = await this.ask(() => this.deps.client.video(next.id));
+      if (video === null || video.live) {
+        videoLeftOut(db, next.id);
+        return true;
+      }
+      const { headers, body } = await this.audio(next.id, `bytes=0-${READIED_BYTES - 1}`);
+      for await (const chunk of body) void chunk;
+      const size = Number(/\/(\d+)$/.exec(headers['content-range'] ?? '')?.[1]);
+      const mime = headers['content-type'];
+      if (!(size > 0) || mime === undefined) throw new Error('an answer with no size');
+      videoReady(db, video, { mime, size });
+    } catch (error) {
+      if (error instanceof YoutubeResting) {
+        // It may be this video that is refused, so it does not stay first in line for ever.
+        videoFailed(db, next.id, error.until + FIRST_RETRY_MS);
+        throw error;
+      }
+      const reason = reasonOf(error);
+      if (NEVER.has(reason) || next.tries + 1 >= MOST_TRIES) videoLeftOut(db, next.id);
+      else videoFailed(db, next.id, now() + FIRST_RETRY_MS * 2 ** next.tries);
+      log.warn({ reason }, 'a YouTube video could not be made an episode');
+    }
+    return true;
+  }
+
+  /** Asks YouTube, unless it is resting; a refusal starts a rest. */
+  private async ask<T>(work: () => Promise<T>): Promise<T> {
+    const until = this.resting();
+    if (until !== null) throw new YoutubeResting(until);
+    try {
+      return await work();
+    } catch (error) {
+      if (!isRefusal(error)) throw error;
+      const length = Math.min(
+        this.rest === null ? FIRST_REST_MS : this.rest.length * 2,
+        LONGEST_REST_MS,
+      );
+      this.rest = { until: this.deps.now() + length, length };
+      this.deps.log.warn(
+        { reason: reasonOf(error), minutes: length / 60_000 },
+        'YouTube turned the server away, so nothing is asked of it for a while',
+      );
+      throw new YoutubeResting(this.rest.until);
+    }
+  }
+}

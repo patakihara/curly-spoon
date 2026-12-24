@@ -59,6 +59,7 @@ import {
 } from '../adapters/audiobookshelf/client.js';
 import {
   type playSessionSchema,
+  type ShowSummary,
   SUPPORTED_MIME_TYPES,
 } from '../adapters/audiobookshelf/schemas.js';
 import { AdapterError, type FetchLike } from '../adapters/http/fetch.js';
@@ -89,10 +90,15 @@ import {
   StreamingUnavailable,
   TrackRefused,
 } from '../music/index.js';
-import { RangeRefused } from '../music/streamCache.js';
+import { ExtractorFailure } from '../music/extractor.js';
+import { RangeRefused, StreamFailure } from '../music/streamCache.js';
 import { keptTrack } from '../requests/songs/kept.js';
 import type { AutoKeep } from '../music/autoKeep.js';
 import { streamedTrack } from '../store/streamedTracks.js';
+import { type Channels, YoutubeResting } from '../youtube/channels.js';
+import { channelOfItem, youtubeFlag } from '../youtube/flag.js';
+import { videoOfAudio } from '../youtube/address.js';
+import { isStub } from '../youtube/stub.js';
 import { type z } from 'zod';
 
 /** What the server needs to act upstream as a person: their tokens' key and the upstreams. */
@@ -177,6 +183,7 @@ function absMeta(db: Db, session: AbsSession, ref: MediaRef, show: string | null
     sub: show === null ? (session.displayAuthor ?? null) : named,
     art: artOf(db, show === null ? ref : { source: 'abs', id: show }),
     variant: 'spoken',
+    ...youtubeFlag(db, ref),
   };
 }
 
@@ -278,6 +285,21 @@ export function songRefusal(error: unknown): never {
   throw error;
 }
 
+/** Why a YouTube channel's episode cannot play, as this server's answer. */
+function youtubeRefusal(error: unknown): never {
+  if (error instanceof YoutubeResting) {
+    const seconds = Math.max(1, Math.ceil((error.until - Date.now()) / 1000));
+    throw new Refusal(503, 'youtube_resting', { 'retry-after': String(seconds) });
+  }
+  if (error instanceof ExtractorFailure && error.reason !== 'unavailable') {
+    throw new Refusal(404, 'youtube_gone');
+  }
+  if (error instanceof ExtractorFailure || error instanceof StreamFailure) {
+    throw new Refusal(502, 'upstream_failed');
+  }
+  return songRefusal(error);
+}
+
 /** `body` as it is, telling `first` when its first bytes are read. */
 function onFirstBytes(
   body: ReadableStream<Uint8Array>,
@@ -316,6 +338,8 @@ export function playRoutes(
     music?: Music | null;
     /** Keeps a song played far enough through; null or absent while songs cannot be kept. */
     autoKeep?: AutoKeep | null;
+    /** YouTube's channels, and the media folder their episodes' files are seen in. */
+    youtube?: { channels: Channels; mediaDir: string | null } | null;
     now?: () => number;
   },
 ): void {
@@ -384,6 +408,27 @@ export function playRoutes(
     const { client, ...owner } = await personFor(request, 'abs', ref);
     return { abs: client, ...owner };
   };
+
+  /**
+   * The YouTube video an episode plays from, because its file is still a stub; null when it plays
+   * from Audiobookshelf, as every other episode does.
+   */
+  const videoOf = (
+    episode: ShowSummary['media']['episodes'][number] | undefined,
+  ): string | null => {
+    if (!options.youtube) return null;
+    const video = videoOfAudio(episode?.enclosure?.url ?? '')?.videoId ?? null;
+    if (video === null) return null;
+    return isStub(options.youtube.mediaDir, episode?.audioFile?.metadata?.path) ? video : null;
+  };
+  const episodeOf = async (abs: AbsClient, show: string, id: string) => {
+    const summary = await abs.getItemSummary(show).catch(refusalFor);
+    return summary.mediaType === 'podcast'
+      ? summary.media.episodes.find((e) => e.id === id)
+      : undefined;
+  };
+  const audioOf = (video: string, range?: string, signal?: AbortSignal) =>
+    options.youtube!.channels.audio(video, range, signal).catch(youtubeRefusal);
 
   /**
    * Where a play's plan starts. A household play's own position is what Auralis holds. On the
@@ -623,6 +668,11 @@ export function playRoutes(
     const { abs, household, userId, deviceId } = await absFor(request, body.ref);
     const show = showOf(body.ref.id);
     const device = { deviceId, clientVersion: CLIENT_VERSION };
+    if (show !== null && channelOfItem(db, body.ref) !== null) {
+      // Asked before the play starts, so a refusal is said in words and never as silence.
+      const video = videoOf(await episodeOf(abs, show, body.ref.id));
+      if (video !== null) await (await audioOf(video, 'bytes=-1')).body.cancel();
+    }
     const session = await (
       show === null ? abs.play(body.ref.id, device) : abs.playEpisode(show, body.ref.id, device)
     ).catch(refusalFor);
@@ -736,11 +786,9 @@ export function playRoutes(
     if (show !== null) {
       // An episode is one file of its show, read as the index reads the show.
       if (params.n !== '0') throw new Refusal(404, 'not_found');
-      const summary = await abs.getItemSummary(show).catch(refusalFor);
-      const episode =
-        summary.mediaType === 'podcast'
-          ? summary.media.episodes.find((e) => e.id === ref.id)
-          : undefined;
+      const episode = await episodeOf(abs, show, ref.id);
+      const video = videoOf(episode);
+      if (video !== null) return audioOf(video, range, signal);
       const ino = episode?.audioFile?.ino;
       if (ino === undefined) throw new Refusal(404, 'not_found');
       return passOn(await abs.openFile({ itemId: show, ino }, range).catch(refusalFor));

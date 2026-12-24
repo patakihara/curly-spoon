@@ -42,6 +42,7 @@ import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { requestsOf, type StoredRequest } from '../store/requests.js';
 import { readSettings } from '../store/settings.js';
+import { channelOfFeed } from '../youtube/address.js';
 import { upstreamFor } from '../upstream/links.js';
 import { absAccess, type AbsAccess, withHeld } from '../upstream/reach.js';
 import { accessCache } from './accessCache.js';
@@ -71,6 +72,7 @@ export function entry(
     art: row.hasArt ? artUrl(ref) : null,
     progress,
     availability: { kind: 'owned' },
+    ...(channelOfFeed(row.ids['feed_url'] ?? '') === null ? {} : { youtube: true as const }),
   };
 }
 

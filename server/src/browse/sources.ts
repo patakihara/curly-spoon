@@ -15,6 +15,7 @@ import { isOwned, ownedBook } from '../requests/books/catalogue.js';
 import { feedKey } from '../requests/podcasts/held.js';
 import { type BrowseMedium, type Candidate, foundAsin, keepAsin } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
+import { channelOfFeed } from '../youtube/address.js';
 
 export interface BrowseSource {
   /** How long to leave the service alone after each ask. */
@@ -87,6 +88,8 @@ export function podcastSource(deps: {
     if (row === undefined) return null;
     const known = row.ids['itunes_id'];
     if (known !== undefined) return known;
+    // A YouTube channel is not in iTunes.
+    if (channelOfFeed(row.ids['feed_url'] ?? '') !== null) return null;
     const feed = feedKey(row.ids['feed_url'] ?? '');
     if (feed === null) return null;
     const shows = await itunes.searchShows(row.title);

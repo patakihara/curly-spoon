@@ -81,6 +81,10 @@ const envSchema = z.object({
   OIDC_ISSUER: z.string().url().optional(),
   OIDC_CLIENT_ID: z.string().min(1).default('auralis'),
   OIDC_CLIENT_SECRET_FILE: z.string().min(1).optional(),
+  // YouTube channels as podcasts: the address Audiobookshelf reaches this server's feeds at, which only
+  // it and the podcast stubs should reach, and the port they are served on. Unset, channels are off.
+  FEEDS_ORIGIN: httpUrl.transform((value) => new URL(value).origin).optional(),
+  FEEDS_PORT: z.coerce.number().int().min(1).max(65535).default(8788),
   // Each upstream, with the file its admin-level key is in.
   ABS_URL: z.string().url().optional(),
   ABS_PROVISION_KEY_FILE: z.string().min(1).optional(),
@@ -168,6 +172,8 @@ export interface AppConfig {
   playIdleMinutes: number;
   /** The extractor the image brings, and the song its canary checks. */
   ytmusic: { extractorPath: string | null; canaryId: string; canaryQuery: string };
+  /** YouTube channels' feeds; null while channels are off. */
+  feeds: FeedsConfig | null;
   /** MiB the capped disk cache of streamed songs may hold. */
   streamCacheMib: number;
   secretKey: string | undefined;
@@ -213,6 +219,12 @@ export interface RequestsConfig {
   holdAfterMinutes: number;
   /** How many live requests of all media one person may be on. */
   maxLive: number;
+}
+
+export interface FeedsConfig {
+  /** Where Audiobookshelf reaches the feeds, with no trailing slash. */
+  origin: string;
+  port: number;
 }
 
 export interface UpstreamConfig {
@@ -328,6 +340,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       musicBrainzUrl: parsed.MUSICBRAINZ_URL === '' ? null : parsed.MUSICBRAINZ_URL,
       coverArtUrl: parsed.COVERART_URL === '' ? null : parsed.COVERART_URL,
     },
+    feeds:
+      parsed.FEEDS_ORIGIN === undefined
+        ? null
+        : { origin: parsed.FEEDS_ORIGIN, port: parsed.FEEDS_PORT },
     playIdleMinutes: parsed.PLAY_IDLE_MINUTES,
     streamCacheMib: parsed.STREAM_CACHE_MIB,
     ytmusic: {

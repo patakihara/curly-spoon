@@ -101,7 +101,8 @@ function audioStream(
  */
 export const audioFormatSchema = z
   .object({
-    format_id: z.string().regex(/^\d+$/),
+    // `251`, or `251-14` where a video has several languages, each its own row.
+    format_id: z.string().regex(/^\d+(?:-\d+)?$/),
     vcodec: z.literal('none'),
     acodec: z.string().regex(/^(?:opus|mp4a\.[\w.]+)$/),
     protocol: z.literal('https'),
@@ -110,14 +111,15 @@ export const audioFormatSchema = z
     filesize: z.number().int().positive().nullish(),
   })
   .transform((row, ctx): AudioFormat => {
-    const stream = audioStream(row.url, row.format_id);
+    const itag = row.format_id.split('-')[0]!;
+    const stream = audioStream(row.url, itag);
     if (stream === null) {
       ctx.addIssue({ code: 'custom', message: NOT_AUDIO });
       return z.NEVER;
     }
     const clen = Number(stream.url.searchParams.get('clen') ?? '');
     return {
-      itag: Number(row.format_id),
+      itag: Number(itag),
       url: new StreamUrl(row.url),
       mime: stream.mime,
       codec: row.acodec,
@@ -126,6 +128,9 @@ export const audioFormatSchema = z
       expiresAt: stream.expiresAt,
     };
   });
+
+/** How much yt-dlp prefers a row's language: the original's is above every dub's. */
+const languageSchema = z.object({ language_preference: z.number().catch(-1) });
 
 const infoSchema = z.object({
   id: z.string().regex(YT_ID),
@@ -168,10 +173,15 @@ export function parseInfo(raw: unknown): AudioInfo {
   if (duration === undefined || duration === null || duration <= 0) {
     throw new InfoRefused('noLength');
   }
-  const formats = info.data.formats.flatMap((row) => {
+  const rows = info.data.formats.flatMap((row) => {
     const format = audioFormatSchema.safeParse(row);
-    return format.success ? [format.data] : [];
+    if (!format.success) return [];
+    const { language_preference: preference } = languageSchema.parse(row);
+    return [{ format: format.data, preference }];
   });
+  // A dubbed video lists every language; the one it was made in is preferred over the rest.
+  const original = Math.max(...rows.map(({ preference }) => preference));
+  const formats = rows.flatMap((row) => (row.preference === original ? [row.format] : []));
   if (formats.length === 0) throw new InfoRefused('noAudio');
   return { id: info.data.id, duration, formats };
 }
@@ -182,7 +192,9 @@ const PLAYER_MIME = /^(audio\/[\w.+-]+);\s*codecs="(opus|mp4a\.[\w.]+)"$/;
 /**
  * Rule 8 on a player's format row: an audio type with one audio codec, no width, height, frame rate
  * or quality label, a plain URL (a `signatureCipher` row has none, and is dropped), and that URL
- * passing the check yt-dlp's rows pass, its own audio type the one its row names.
+ * passing the check yt-dlp's rows pass, its own audio type the one its row names. A dub is dropped, so
+ * a video in several languages plays in its own, and so is a copy with its loudness evened out, which
+ * shares its format's number but not its bytes.
  */
 export const playerFormatSchema = z
   .object({
@@ -193,6 +205,8 @@ export const playerFormatSchema = z
     height: z.undefined(),
     fps: z.undefined(),
     qualityLabel: z.undefined(),
+    isDrc: z.literal(false).optional(),
+    audioTrack: z.object({ audioIsDefault: z.literal(true) }).optional(),
     averageBitrate: z.number().positive().optional(),
     bitrate: z.number().positive().optional(),
     contentLength: z.string().regex(/^\d+$/).optional(),

@@ -150,6 +150,9 @@ export type ProgressAnswer = z.infer<typeof ProgressAnswer>;
 export const ArtUrl = z.string().startsWith('/api/');
 export type ArtUrl = z.infer<typeof ArtUrl>;
 
+/** Set on a show that is a YouTube channel, and on its episodes; absent on everything else. */
+export const YoutubeFlag = z.boolean().optional();
+
 /** How a plan plays: music, or spoken (a book or an episode), with speed and the sleep timer. */
 export const PlaybackVariant = z.enum(['music', 'spoken']).openapi('PlaybackVariant');
 export type PlaybackVariant = z.infer<typeof PlaybackVariant>;
@@ -166,6 +169,7 @@ export const PlaybackMeta = z
     sub: z.string().nullable(),
     art: ArtUrl.nullable(),
     variant: PlaybackVariant,
+    youtube: YoutubeFlag,
   })
   .openapi('PlaybackMeta');
 export type PlaybackMeta = z.infer<typeof PlaybackMeta>;

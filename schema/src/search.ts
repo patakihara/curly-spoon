@@ -4,7 +4,7 @@
  * titles are the upstreams' own text; kinds are enums, lengths seconds, dates milliseconds.
  */
 import { Availability } from './library.js';
-import { ArtUrl, MediaRef } from './play.js';
+import { ArtUrl, MediaRef, YoutubeFlag } from './play.js';
 import { Asin, RequestRef, RequestStatus } from './requests.js';
 import { z } from './zod.js';
 
@@ -42,6 +42,7 @@ export const SearchResult = z
     publishedAt: z.number().int().nullable(),
     availability: Availability,
     inYourLibrary: z.boolean(),
+    youtube: YoutubeFlag,
   })
   .openapi('SearchResult');
 export type SearchResult = z.infer<typeof SearchResult>;
@@ -159,7 +160,8 @@ export type SearchPlaylist = z.infer<typeof SearchPlaylist>;
  * counts (or the pasted feed holds). A show the household holds, by its feed or iTunes id, carries
  * that show in `item`, `status` `inLibrary`, and whether the person follows it; following it is
  * `PUT /subscriptions/{item}`, not a request. A show the household lacks has `status` where a request
- * for it stands, null while there is none, and is not followed.
+ * for it stands, null while there is none, and is not followed. A YouTube channel is such a show too, marked
+ * `youtube`, with its `@name` as its host.
  */
 export const SearchShow = z
   .object({
@@ -172,6 +174,7 @@ export const SearchShow = z
     /** The household's show this row names, held already or brought by a request. */
     item: MediaRef.nullable(),
     following: z.boolean(),
+    youtube: YoutubeFlag,
   })
   .openapi('SearchShow');
 export type SearchShow = z.infer<typeof SearchShow>;
@@ -191,6 +194,12 @@ export type SearchAlbumParams = z.infer<typeof SearchAlbumParams>;
 /** A show row's cover, by its iTunes collection id. */
 export const SearchShowParams = z.object({ itunesId: z.string().regex(/^\d{1,20}$/) });
 export type SearchShowParams = z.infer<typeof SearchShowParams>;
+
+/** A YouTube channel row's picture, by its channel id. */
+export const SearchChannelParams = z.object({
+  channelId: z.string().regex(/^UC[\w-]{22}$/),
+});
+export type SearchChannelParams = z.infer<typeof SearchChannelParams>;
 
 /** A playlist row's cover, by its Spotify image id (40 hex digits). */
 export const SearchPlaylistParams = z.object({ image: z.string().regex(/^[0-9a-f]{40}$/) });

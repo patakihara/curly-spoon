@@ -8,7 +8,12 @@
  * logged without the address, which a client named. At most `MOST_PASTED_READS` run at once, and a
  * read still running when Search answers is stopped.
  *
- * A row names the household's show when the index holds one with its feed or iTunes id; it then
+ * While YouTube channels can be followed, a search lists those YouTube finds for it too, among the
+ * podcasts (`among`), each marked as YouTube, and a pasted channel address answers that channel
+ * alone. Their pictures come only from YouTube's image hosts. What a search found is kept an hour, so
+ * the same words ask YouTube once.
+ *
+ * A row names the household's show when the index holds one with its feed, iTunes id or channel; it then
  * says whether the person follows it, as their own library counts it. A cover comes from the
  * address iTunes gave in a search, fetched only from Apple's image hosts, never from a client.
  */
@@ -23,13 +28,16 @@ import { readNamedFeed } from '../adapters/feed/client.js';
 import type { FetchLike } from '../adapters/http/fetch.js';
 import { type FeedFetch, FeedRefused, readCapped } from '../adapters/http/publicFetch.js';
 import { type ItunesClient, isItunesArtHost } from '../adapters/itunes/client.js';
+import { isChannelAddress } from '../adapters/youtube/client.js';
+import { isYoutubeArtHost } from '../adapters/youtube/schemas.js';
 import type { JobLog } from '../jobs/schedule.js';
 import { follows } from '../library/follows.js';
 import { feedKey, heldShow } from '../requests/podcasts/held.js';
 import { requestStanding } from '../requests/standing.js';
-import { itunesArtUrl } from '../routes/art.js';
+import { channelArtUrl, itunesArtUrl } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
 import type { AbsAccess } from '../upstream/reach.js';
+import type { Channels } from '../youtube/channels.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 /** Pasted feeds read at once; another meanwhile answers no row. */
@@ -40,7 +48,10 @@ const MAX_ART_BYTES = 2 * 1024 * 1024;
 /** What a cover may be: anything else could carry script, which would run on the app's own address. */
 const ART_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-/** A show found for a search: from iTunes, or from a pasted feed, which has no iTunes id or art. */
+/**
+ * A show found for a search: from iTunes, from YouTube, whose channel has no feed until it is asked
+ * for, or from a pasted feed, which has no iTunes id or art.
+ */
 export interface FoundShow {
   itunesId: string | null;
   title: string;
@@ -48,6 +59,7 @@ export interface FoundShow {
   feedUrl: string;
   episodes: number | null;
   art: string | null;
+  youtubeChannelId?: string;
 }
 
 export interface ShowArt {
@@ -62,6 +74,8 @@ export interface ShowCatalogue {
   pasted(address: string, gone: AbortSignal): Promise<FoundShow[]>;
   /** A found show's cover, by its iTunes id; null when there is none to give. */
   art(itunesId: string, gone: AbortSignal): Promise<ShowArt | null>;
+  /** A YouTube channel's picture; null when there is none to give. */
+  channelArt(channelId: string, gone: AbortSignal): Promise<ShowArt | null>;
   /**
    * A request's ids as the server can vouch for them: the iTunes id only when Auralis's own iTunes
    * answer listed it with this feed, so a client cannot pin one show's id on another's feed.
@@ -77,7 +91,10 @@ export interface ShowCatalogueDeps {
   fetchArt: FetchLike;
   /** Where the cover of a show Browse holds is, by its iTunes id: no search has to have found it. */
   keptArt?: (itunesId: string) => string | null;
+  /** YouTube's channels, while they can be followed. */
+  channels?: Pick<Channels, 'search' | 'feedUrl' | 'picture'> | null;
   log: JobLog;
+  now?: () => number;
   limitMs?: number;
 }
 
@@ -90,6 +107,33 @@ export function isFeedAddress(q: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Channels listed for one search: enough for the one meant, and few beside the podcasts. */
+const MOST_CHANNELS = 6;
+const CHANNELS_KEPT_MS = 3_600_000;
+
+const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').trim().toLowerCase();
+
+/**
+ * Podcasts and channels as one list: those named exactly as searched first, then turn by turn, a
+ * podcast before a channel, each in its own catalogue's order.
+ */
+export function among(q: string, shows: FoundShow[], channels: FoundShow[]): FoundShow[] {
+  const turns = Array.from({ length: Math.max(shows.length, channels.length) }, (_, n) => [
+    ...shows.slice(n, n + 1),
+    ...channels.slice(n, n + 1),
+  ]).flat();
+  const named = (show: FoundShow) => plain(show.title) === plain(q);
+  return [...turns.filter(named), ...turns.filter((show) => !named(show))];
+}
+
+/** Keeps `value`, letting the oldest go past the most kept. */
+function keep<T>(kept: Map<string, T>, key: string, value: T): void {
+  kept.delete(key);
+  kept.set(key, value);
+  const oldest = kept.keys().next().value;
+  if (kept.size > MOST_KEPT && oldest !== undefined) kept.delete(oldest);
 }
 
 /** `found`, or none once the limit passes or `gone` aborts. */
@@ -114,32 +158,89 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
   const { itunes, feed, fetchArt, log } = deps;
   const limitMs = deps.limitMs ?? SEARCH_LIMIT_MS;
   const covers = new Map<string, string>();
+  const now = deps.now ?? Date.now;
   let pastedReading = 0;
 
-  const remember = (itunesId: string, art: string) => {
-    covers.delete(itunesId);
-    covers.set(itunesId, art);
-    const oldest = covers.keys().next().value;
-    if (covers.size > MOST_KEPT && oldest !== undefined) covers.delete(oldest);
+  const channelsFound = new Map<string, { at: number; found: FoundShow[] }>();
+  const pictures = new Map<string, string>();
+
+  /** The channels for a search, or the one a pasted address names; none when YouTube does not answer. */
+  const channelRows = async (
+    q: string,
+    pasted: boolean,
+    gone: AbortSignal,
+  ): Promise<FoundShow[]> => {
+    if (!deps.channels) return [];
+    const { channels } = deps;
+    const kept = channelsFound.get(plain(q));
+    if (kept !== undefined && now() - kept.at < CHANNELS_KEPT_MS) return kept.found;
+    try {
+      const asked = channels.search(q, pasted, gone).then((list) => {
+        const found = list.slice(0, MOST_CHANNELS).map((channel): FoundShow => {
+          if (channel.art !== null) keep(pictures, channel.id, channel.art);
+          return {
+            itunesId: null,
+            title: channel.title,
+            host: channel.handle,
+            feedUrl: channels.feedUrl(channel.id),
+            episodes: null,
+            art: channel.art,
+            youtubeChannelId: channel.id,
+          };
+        });
+        keep(channelsFound, plain(q), { at: now(), found });
+        return found;
+      });
+      return await within(asked, limitMs, gone);
+    } catch (err) {
+      log.error({ reason: err instanceof Error ? err.name : 'unknown' }, 'no channel rows');
+      return [];
+    }
+  };
+
+  /** A picture from one of `hosts` alone; null for anything else, or none. */
+  const picture = async (
+    address: string | null,
+    isHost: (host: string) => boolean,
+    gone: AbortSignal,
+  ): Promise<ShowArt | null> => {
+    if (address === null || !isHost(new URL(address).hostname)) return null;
+    try {
+      const response = await fetchArt(address, {
+        redirect: 'manual',
+        signal: AbortSignal.any([gone, AbortSignal.timeout(ART_LIMIT_MS)]),
+      });
+      const type = (response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+      if (!response.ok || !ART_TYPES.has(type)) {
+        await response.body?.cancel();
+        return null;
+      }
+      const bytes = await readCapped(response, MAX_ART_BYTES);
+      return bytes === null ? null : { type, bytes };
+    } catch (err) {
+      log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no show cover');
+      return null;
+    }
   };
 
   return {
     async search(q, gone) {
+      const channels = channelRows(q, false, gone);
       const found = itunes.searchShows(q).then((shows) =>
         shows.map((show): FoundShow => {
-          if (show.art !== null) remember(show.itunesId, show.art);
+          if (show.art !== null) keep(covers, show.itunesId, show.art);
           return { ...show };
         }),
       );
-      try {
-        return await within(found, limitMs, gone);
-      } catch (err) {
+      const shows = await within(found, limitMs, gone).catch((err: unknown) => {
         log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no show rows');
         return [];
-      }
+      });
+      return among(q, shows, await channels);
     },
 
     async pasted(address, gone) {
+      if (deps.channels && isChannelAddress(address)) return channelRows(address, true, gone);
       if (pastedReading >= MOST_PASTED_READS) {
         log.error({ reason: 'busy' }, 'no row for a pasted feed');
         return [];
@@ -191,39 +292,35 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
 
     async art(itunesId, gone) {
       const address = covers.get(itunesId) ?? deps.keptArt?.(itunesId) ?? null;
-      if (address === null || !isItunesArtHost(new URL(address).hostname)) return null;
-      try {
-        const response = await fetchArt(address, {
-          redirect: 'manual',
-          signal: AbortSignal.any([gone, AbortSignal.timeout(ART_LIMIT_MS)]),
-        });
-        const type = (response.headers.get('content-type') ?? '')
-          .split(';')[0]!
-          .trim()
-          .toLowerCase();
-        if (!response.ok || !ART_TYPES.has(type)) {
-          await response.body?.cancel();
-          return null;
-        }
-        const bytes = await readCapped(response, MAX_ART_BYTES);
-        return bytes === null ? null : { type, bytes };
-      } catch (err) {
-        log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no show cover');
-        return null;
-      }
+      return picture(address, isItunesArtHost, gone);
+    },
+
+    async channelArt(channelId, gone) {
+      const address = pictures.get(channelId) ?? deps.channels?.picture(channelId) ?? null;
+      return picture(address, isYoutubeArtHost, gone);
     },
   };
 }
 
-/** Whether the household holds any of the shows found. */
-export function holdsAny(db: Db, shows: readonly FoundShow[]): boolean {
-  return shows.some(
-    (show) =>
-      heldShow(db, {
+/** What a request names a found show by. A channel's feed is this server's own, so it goes unnamed. */
+const idsOf = (show: FoundShow): RequestIds =>
+  show.youtubeChannelId !== undefined
+    ? { youtubeChannelId: show.youtubeChannelId }
+    : {
         feedUrl: show.feedUrl,
         ...(show.itunesId === null ? {} : { itunesId: show.itunesId }),
-      }) !== null,
-  );
+      };
+
+/** Where a row's cover is served; null when it has none. */
+function artUrlOf(show: FoundShow) {
+  if (show.art === null) return null;
+  if (show.youtubeChannelId !== undefined) return channelArtUrl(show.youtubeChannelId);
+  return show.itunesId === null ? null : itunesArtUrl(show.itunesId);
+}
+
+/** Whether the household holds any of the shows found. */
+export function holdsAny(db: Db, shows: readonly FoundShow[]): boolean {
+  return shows.some((show) => heldShow(db, idsOf(show)) !== null);
 }
 
 /** The rows a person sees for the shows found, in their order; one a request cannot take is left out. */
@@ -235,10 +332,7 @@ export function showRows(
 ): SearchShow[] {
   if (shows.length === 0) return [];
   return shows.flatMap((show) => {
-    const ids = {
-      feedUrl: show.feedUrl,
-      ...(show.itunesId === null ? {} : { itunesId: show.itunesId }),
-    };
+    const ids = idsOf(show);
     const ref = RequestRefSchema.safeParse({
       medium: 'podcast',
       target: { title: show.title, creator: show.host, ids },
@@ -258,10 +352,11 @@ export function showRows(
         title: show.title,
         host: show.host,
         episodes: show.episodes,
-        art: show.itunesId === null || show.art === null ? null : itunesArtUrl(show.itunesId),
+        art: artUrlOf(show),
         status,
         item,
         following: item !== null && follows(db, userId, item, own),
+        ...(show.youtubeChannelId === undefined ? {} : { youtube: true as const }),
       },
     ];
   });

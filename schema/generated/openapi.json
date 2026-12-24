@@ -143,6 +143,9 @@
               "null"
             ],
             "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -236,6 +239,9 @@
               "null"
             ],
             "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -320,6 +326,10 @@
             "maxLength": 2048,
             "format": "uri",
             "pattern": "^https?:\\/\\/"
+          },
+          "youtubeChannelId": {
+            "type": "string",
+            "pattern": "^UC[\\w-]{22}$"
           },
           "youtubeMusicId": {
             "type": "string",
@@ -975,6 +985,9 @@
           },
           "variant": {
             "$ref": "#/components/schemas/PlaybackVariant"
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1500,6 +1513,9 @@
               "null"
             ],
             "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1913,6 +1929,9 @@
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2395,6 +2414,9 @@
           "following": {
             "type": "boolean"
           },
+          "youtube": {
+            "type": "boolean"
+          },
           "because": {
             "$ref": "#/components/schemas/BrowseReason"
           }
@@ -2679,6 +2701,9 @@
                 "type": "null"
               }
             ]
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2832,6 +2857,9 @@
             "$ref": "#/components/schemas/Availability"
           },
           "inYourLibrary": {
+            "type": "boolean"
+          },
+          "youtube": {
             "type": "boolean"
           }
         },
@@ -3051,6 +3079,9 @@
             ]
           },
           "following": {
+            "type": "boolean"
+          },
+          "youtube": {
             "type": "boolean"
           }
         },
@@ -7251,6 +7282,127 @@
         "responses": {
           "200": {
             "description": "The image, as Apple holds it."
+          },
+          "400": {
+            "description": "The request does not parse, or was refused."
+          },
+          "401": {
+            "description": "No session."
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site."
+          }
+        }
+      }
+    },
+    "/api/search/channels/{channelId}/art": {
+      "get": {
+        "summary": "The picture of a YouTube channel a search found, from YouTube's image hosts",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchChannelArt",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^UC[\\w-]{22}$"
+            },
+            "required": true,
+            "name": "channelId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ArtSize"
+            },
+            "required": false,
+            "name": "size",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as YouTube holds it.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "summary": "The picture of a YouTube channel a search found, from YouTube's image hosts",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchChannelArtHead",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^UC[\\w-]{22}$"
+            },
+            "required": true,
+            "name": "channelId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ArtSize"
+            },
+            "required": false,
+            "name": "size",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as YouTube holds it."
           },
           "400": {
             "description": "The request does not parse, or was refused."

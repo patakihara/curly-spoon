@@ -7,7 +7,7 @@
  * current item, and autoplay's pick, are kept as playback goes and leave `rev` alone, so a
  * progress report never makes a view stale.
  */
-import { MediaRef } from './play.js';
+import { MediaRef, YoutubeFlag } from './play.js';
 import { z } from './zod.js';
 
 /** Which queue: music, or the spoken queue podcasts and audiobooks share. */
@@ -196,6 +196,7 @@ const EntryLabel = {
   title: z.string(),
   sub: z.string().nullable(),
   duration: z.number().nonnegative().nullable(),
+  youtube: YoutubeFlag,
 };
 
 /** A queue entry as the queue page shows it: the entry and its label. */

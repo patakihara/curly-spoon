@@ -324,12 +324,13 @@ const bookMetadataSchema = z.object({
 
 /**
  * One audio file of an item; a book's length is the sum of the files it plays. `ino` names the
- * file an episode streams from, under its show (recorded).
+ * file an episode streams from, under its show (recorded). `metadata.path` is where Audiobookshelf has it.
  */
 const audioFileSchema = z.object({
   ino: inoSchema.optional(),
   duration: z.number().nullable().optional(),
   exclude: z.boolean().optional(),
+  metadata: z.object({ path: z.string().optional() }).optional(),
 });
 
 /**

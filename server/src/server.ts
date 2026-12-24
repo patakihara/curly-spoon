@@ -6,6 +6,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Server as HttpServer } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
 import { AbsProvisioner } from './adapters/audiobookshelf/provision.js';
@@ -23,6 +24,7 @@ import { createProxyTrust } from './auth/proxy.js';
 import { startBrowseJob } from './browse/start.js';
 import type { AppConfig } from './config.js';
 import { loadSecretKey } from './crypto/secretBox.js';
+import { indexOneAbsItem } from './libraryIndex/job.js';
 import { startIndexJob } from './libraryIndex/start.js';
 import { lyricsService, startLyricsJob } from './lyrics/start.js';
 import { type Music, type MusicLog, ytMusic } from './music/index.js';
@@ -46,10 +48,14 @@ import { spotifyTrackCache } from './store/spotifyTracks.js';
 import { issueSetupCode } from './store/setupCode.js';
 import { getUserById, hasAdmin } from './store/users.js';
 import { Linker, type Provisioner, upstreamFor } from './upstream/links.js';
+import type { ChannelsDeps } from './youtube/channels.js';
+import { youtubeChannels } from './youtube/index.js';
 
 export interface Server {
   /** Built and ready, not yet listening. */
   app: FastifyInstance;
+  /** YouTube channels' feeds, on their own port, not yet listening; null while channels are off. */
+  feeds: { server: HttpServer; port: number } | null;
   /** Closes the app, stops the session sweep and every job, and closes the database. */
   close(): Promise<void>;
 }
@@ -179,20 +185,42 @@ export async function assembleServer(
     prowlarr,
   });
 
-  const podcasts = podcastSteps(config, {
-    db,
-    fetch,
-    now: Date.now,
-    log: { error: (details, message) => app.log.error(details, message) },
-  });
-
   // Makes no upstream call at start, so a server with no network still starts.
-  const musicLog: MusicLog = {
+  const musicLog: MusicLog & Pick<ChannelsDeps['log'], 'info'> = {
+    info: (details, message) => app.log.info(details, message),
     warn: (details, message) => app.log.warn(details, message),
     error: (details, message) => app.log.error(details, message),
   };
   const streamed =
     deps.music?.(musicLog, db) ?? ytMusic(config, { db, fetch, log: musicLog, now: Date.now });
+
+  const household = householdClients(config, fetch);
+  // Channels play through the songs' extractor and cache, so they are off without it.
+  const youtube =
+    streamed === null
+      ? null
+      : youtubeChannels(config, {
+          db,
+          fetch,
+          music: streamed.music,
+          log: musicLog,
+          now: Date.now,
+          ...(household.abs === null
+            ? {}
+            : {
+                reindex: async (showId: string) => {
+                  await indexOneAbsItem(db, household.abs!, showId, Date.now());
+                },
+              }),
+        });
+
+  const podcasts = podcastSteps(config, {
+    db,
+    fetch,
+    now: Date.now,
+    log: { error: (details, message) => app.log.error(details, message) },
+    channels: youtube?.channels ?? null,
+  });
 
   // The song steps wake the job, which only the app starts.
   const wake = new Wake();
@@ -231,10 +259,12 @@ export async function assembleServer(
       config: upstreamConfig,
       fetch,
       linker,
-      household: householdClients(config, fetch),
+      household,
     },
     playback: { idleMs: config.playIdleMinutes * 60_000 },
     music: streamed?.music ?? null,
+    youtube:
+      youtube === null ? null : { channels: youtube.channels, mediaDir: config.books.mediaDir },
     spotifyImport: deps.spotifyImport ?? { spotify },
     lyrics,
     // A medium with no steps here cannot be requested.
@@ -275,6 +305,8 @@ export async function assembleServer(
   if ('off' in books) app.log.info({ missing: books.off }, 'Books cannot be requested');
   if ('off' in albums) app.log.info({ missing: albums.off }, 'Albums cannot be requested');
   if ('off' in songs) app.log.info({ missing: songs.off }, 'Songs cannot be kept');
+  if (youtube === null)
+    app.log.info({ missing: 'FEEDS_ORIGIN' }, 'YouTube channels cannot be followed');
   if ('off' in podcasts) app.log.info({ missing: podcasts.off }, 'Shows cannot be requested');
 
   if (!hasAdmin(db)) {
@@ -295,10 +327,14 @@ export async function assembleServer(
   });
   const stopLyricsJob = startLyricsJob(config, { db, fetch, lyrics, log: app.log });
 
+  const stopYoutube = youtube?.start(app.log) ?? (() => undefined);
+
   return {
     app,
+    feeds: youtube === null ? null : { server: youtube.server, port: youtube.port },
     async close() {
       await app.close();
+      stopYoutube();
       stopSessionSweep();
       stopIndexJob();
       stopBrowseJob();
