@@ -205,7 +205,7 @@ function decl(b) {
   const ext = s.heritageClauses ? ` <span class="x">adds to ${s.heritageClauses.flatMap(h => [...h.types]).map(t => code(t.getText(file))).join(', ')}</span>` : '';
   const users = [...(usedBy[b.name] || [])];
   return `<article${again ? '' : ` id="${b.name}"`} data-n="${esc((b.name + ' ' + b.src).toLowerCase())}">
-<h4>${b.name}${params} <span class="kind">${kindOf(s)}</span>${ext}</h4>
+<h4>${b.name}${params} <span class="kind">${kindOf(s)}</span>${ext}</h4><button class="flip" type="button" aria-label="${b.name}: switch between code and explanation">Code</button>
 <div class="r">${b.doc ? `<p>${words(b.doc)}</p>` : ''}${b.note ? `<p>${words(b.note)}</p>` : ''}${inner}${users.length ? `<p class="by">Used by ${users.slice(0, 6).map(link).join(', ')}${users.length > 6 ? ` <details class="more"><summary>and ${users.length - 6} more</summary>${users.slice(6).map(link).join(', ')}</details>` : ''}</p>` : ''}</div>
 <div class="code c"><pre>${code(b.src)}${b.note || after(s.end, s.end + 400) ? ' <span class="cm">// ' + esc(after(s.end, s.end + 400)) + '</span>' : ''}</pre></div>
 </article>`;
@@ -301,7 +301,7 @@ table.grid small{color:var(--muted);white-space:nowrap}table.grid td:first-child
 .contents{display:none}.contents nav{display:block;padding:0 16px 14px}.contents a{display:block;padding:9px 0;text-decoration:none;color:var(--gray-700)}.contents a.l2{padding-left:18px;color:var(--muted)}
 nav.toc{max-height:calc(100vh - 48px);overflow:auto}
 .bar{position:sticky;top:0;z-index:2;background:var(--ivory);display:flex;gap:10px;padding:10px 0}
-.bar input,.bar button{font:16px var(--sans);color:var(--slate);background:var(--white);border:var(--border);border-radius:8px;height:44px;padding:0 14px}.bar input{flex:1}.bar button{flex:none;cursor:pointer}
+.bar input{font:16px var(--sans);color:var(--slate);background:var(--white);border:var(--border);border-radius:8px;height:44px;padding:0 14px}.bar input{flex:1}article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:start}article>.r,article>.c{grid-column:1/-1}.flip{font:13px var(--sans);color:var(--slate);background:var(--gray-150);border:var(--border);border-radius:8px;padding:0 12px;min-height:36px;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .part .body{padding-top:2px}.n{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
 h4.sub{font-family:var(--serif);font-weight:500;font-size:17px;line-height:1.35;margin:30px 0 4px;max-width:680px}
@@ -332,7 +332,7 @@ article.on h4{background:color-mix(in srgb,var(--accent) 28%,transparent);border
 <h3 id="start">Five to start from</h3>${table(['Type', 'What it is'], START.map(([n, t]) => [link(n), t]))}
 <h3 id="screen">By place on the screen</h3>${table(['On the screen', 'Its type'], SCREEN.map(([t, n]) => [t, link(n)]))}
 <h3 id="all-types">All, in the file's order</h3>
-<div class="bar"><input id="find" type="search" placeholder="Find a type or field" aria-label="Find a type or field"><button id="view" type="button" aria-pressed="false">Show code</button></div>
+<div class="bar"><input id="find" type="search" placeholder="Find a type or field" aria-label="Find a type or field"></div>
 <p id="none" hidden>Nothing matches.</p><div id="boxes">${boxes}</div></section>
 <section id="rules"><h2>The rules</h2><hr class="rule"><p>What must always be true. The mockup's Rules page runs them as checks, along with those of <code>api/composition-rules.js</code>.</p><details><summary>All ${INVARIANTS.length} rules <span class="where">api/invariants.js</span></summary><div class="body"><ul class="rules">${rules}</ul></div></details></section>
 <footer>Built by api/gen-page.mjs from the project's own files.</footer></main>
@@ -351,7 +351,7 @@ const filter = () => { const q = $('find').value.trim().toLowerCase();
 $('find').addEventListener('input', filter);
 addEventListener('hashchange', reveal);
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.hash === location.hash) reveal(); });
-$('view').addEventListener('click', () => { const on = document.body.classList.toggle('src'); $('view').textContent = on ? 'Show readable' : 'Show code'; $('view').setAttribute('aria-pressed', on); });
+$('boxes').addEventListener('click', e => { const b = e.target.closest('.flip'); if (!b) return; const on = b.closest('article').classList.toggle('src'); b.textContent = on ? 'Explained' : 'Code'; });
 if (location.hash) reveal();
 }</script></body></html>
 `;
