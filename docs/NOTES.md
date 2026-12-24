@@ -1050,6 +1050,7 @@ Done (drawn from contract nodes through draw.js):
   3. `children` repeated the config's tree → slots, typed by contracts.
   4. A component must also take properties, and core-only settings don't belong on the bridge → props · slots · intents.
   5. Config, state and contract were no longer tied together anywhere → a schema per object.
+- **Rename** `ButtonItem` to `ButtonConfig`: it is what the config says for one button, like the types around it.
 - **Rules** (api/invariants.js): add no more. The API's types should say these things themselves.
 - **API page** (artifact): not to be built until Sofia says so. It explains the files and one object at a time, with drawn diagrams, not
   Markdown. It describes the agreed contract shape, so the contract change is built first, and the page is written from the code after it.
