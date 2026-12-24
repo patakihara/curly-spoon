@@ -1070,6 +1070,10 @@ Done (drawn from contract nodes through draw.js):
   Tried in TypeScript: the types come through and a misspelled path is an error. The entity's fields stay bare (no props / slots inside it).
   `state.more` says which filter's More is open (it is not the slot's content; name `openMore` proposed). `scroll` and `more` feed the layout
   and the slot, so they are not props. Proposed: both get a state policy too, and a reaction can take its value from the intent.
+- **Paths in `From` / `Slot`** (agreed): they walk the app's tree. A path starts at the thing itself (`config.title`) or at anything above it
+  (`page.back.state.expanded`: my page, its back layer), never at the top of the app, since one contract serves every page.
+- **Being settled one at a time:** (1) props from another entity: done, by paths. (2) worked-out props: `layout` becomes `computed` (proposed).
+  (3) a song has no config (proposed: `data`). (4) the empty message can't be set in the config (proposed: `content.empty.text`). (5) `queued`.
 - **Does the schema hold for the rest?** (read against all 28 contracts in api/contracts.js, core/contracts.js and design/choreography.json):
   - `From` must reach outside its own entity: another entity's state (frontHeader.expanded is the back layer's), the page's params
     (paramControl, find, switch), the player (seek, logo), loaded data (item, content), app state (destination, navigation), texts (find.closeLabel).
