@@ -39,8 +39,8 @@ Each takes `?refresh` (pull to refresh)
 
 `POST /play` → PlaybackPlan\
 `POST /progress` · `POST /play/{id}/close`\
-`GET/PUT /queues/{type}` · `POST /queues/{type}/items` (now, next, end, default)\
-`POST /sessions/this/step` (next, back) · `PUT /sessions/this/active` (the meta-queue switch)\
+`GET /sessions/this` (both queues, and what plays next, ready to play)\
+`POST /sessions/this/commands` (every change to a queue, in order, each with its own id)\
 `GET/POST/DELETE /bookmarks`\
 `GET /lyrics/{ref}`
 :::

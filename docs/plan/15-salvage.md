@@ -11,26 +11,16 @@ Each carried-over part is taken from the tag `legacy` when its plan item starts.
 ::: card
 #### <span class="pill t-lib">Carry over</span>
 
-- Session and crypto: `db/crypto.ts`, `sessionsRepo`, `auth/*` (fix the cookie flags)
-- `packages/jellyfin-client`, the most complete module; re-record its fixtures
-- Request building blocks: `requestStatus`, `torrentId`, `prowlarr`, `qbittorrent`
 - Recommendation core: `profile`, `score`, `shelves`, `ownership` (pure functions), `listenbrainz.ts`
-- Self-hosted Inter, Archivo and Sonora's icon font; the legacy icons and Roboto Flex stay behind
 - Android: `ApiClient` cookie jar, DownloadManager wiring, Auto `BrowseTree`, the service skeleton
 - Release and F-Droid publishing (`release.yml`, `fdroid-repo.yml`, `docs/FDROID_REPO.md`), the app id and both signing keys
-- The e2e idea: the real server on recorded upstreams
 :::
 
 ::: card
 #### <span class="pill t-err">Rewrite</span>
 
-- Playback on both platforms: the file-id/HLS chain, the player core, queues and loaders
+- Android playback: the file-id/HLS chain, the player core, queues and loaders
 - Android `PlayerViewModel` (multi-file, progress, speed, sleep)
-- The three hand-copied contracts → generated
-- `abs-client` schemas (re-derived from recordings; request body; token type)
-- Setup and the authorisation model
-- AudiobookBay's detail-page parser; the duplicated book and music request services.
 - Live fan-out in recommendations → index plus candidate pool
-- Fake-upstream routing that ships in the image
 :::
 :::
