@@ -1060,8 +1060,11 @@ Done (drawn from contract nodes through draw.js):
   (2) intents, only in the contract; (3) events (`expandedChanged`), which start the animations, in neither. Next: a closer look at the animations.
   Agreed: (1) all behavior goes into the state policy, also `toggleOnTap` and `hideHeaderOnScroll`.
   The name is "reaction", never "rule" (rules are the checks in api/invariants.js).
-  Proposed, not agreed: one reaction shape per field, `{ when: <intent or lifecycle event>, set }` (then `resetOn` is `set: 'default'`), and
-  the back layer's events are just "this state field changed", so nobody defines them.
+  Agreed: one reaction shape, `{ when, set }`; `when` is a lifecycle event or an intent, both written the same way, a `type` plus details:
+  `{ when: { type: 'paramChange', name: 'genre' }, set: 'default' }`, `{ when: { type: 'toggleExpanded' }, set: 'toggle' }`. So the mixed
+  `LifecycleEvent` list (names and `{ paramChange: name }` objects) goes, and `resetOn` becomes `set: 'default'`.
+  The contract still lists the intents a component may send; the policy says what reacts to them.
+  Proposed: the back layer's events are just "this state field changed", so nobody defines them. To check with the animations.
 - **An intent's definition says what it changes** (Sofia's idea): `changes: 'backLayer.expanded' | 'pageSheet.expanded'` on
   `ToggleExpandedIntent`. It names fields, lists only what the intent asks for (knock-on effects stay in core), and is not in the
   message that is sent; `type` stays, since several intents change the same field. The schemas do not list which intents change a field.
