@@ -10,7 +10,13 @@ import { replayFetch } from '../adapters/http/replay.js';
 import { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { openDatabase, type Db } from '../store/connection.js';
 import { runIndex } from './job.js';
-import { booksInSeries, episodesInOrder, listIndexed, type StoredRow } from './store.js';
+import {
+  booksInSeries,
+  episodesInOrder,
+  listIndexed,
+  type StoredRow,
+  indexDiffers,
+} from './store.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
 const HOUR = 60 * 60 * 1000;
@@ -849,5 +855,25 @@ describe('series order for books', () => {
     await done;
     const seriesId = books[0]!.media.metadata.series[0]!.id;
     expect(booksInSeries(db, seriesId).map((b) => b.id)).toEqual([books[1]!.id, books[0]!.id]);
+  });
+});
+
+describe('an index that holds other numbers than its source', () => {
+  it('is told of after a complete pass, until a pass finds them the same', async () => {
+    const db = openDatabase(':memory:');
+    let songs = 12;
+    const jellyfin = {
+      getLibraries: () => Promise.resolve([{ Id: 'm', Name: 'Music', CollectionType: 'music' }]),
+      getAlbums: () => Promise.resolve({ Items: [], TotalRecordCount: 0 }),
+      getAlbumTracks: () => Promise.resolve([]),
+      findAlbum: () => Promise.resolve(undefined),
+      musicTotals: () => Promise.resolve({ albums: 0, songs }),
+    } as unknown as NonNullable<Parameters<typeof runIndex>[0]['jellyfin']>;
+    const { jellyfin: run } = await runIndex({ db, jellyfin, now: () => 1 });
+    expect(run).toMatchObject({ complete: true, differs: '0 of 0 albums, 0 of 12 songs' });
+    expect(indexDiffers(db)).toBe(true);
+    songs = 0;
+    await runIndex({ db, jellyfin, now: () => 2 });
+    expect(indexDiffers(db)).toBe(false);
   });
 });

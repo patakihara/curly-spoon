@@ -5,7 +5,7 @@ part: Why and what
 ---
 ## Where it stands
 
-The old Android app is still unreplaced; everything else in the old project is.
+Only the old Android app is still unreplaced.
 
 | What | Evidence | Effect |
 |---|---|---|

@@ -14,6 +14,8 @@ export const HealthResponse = z
      * with none, nobody can sign in, and the web app draws the canvas's placeholders.
      */
     signOn: z.boolean(),
+    /** True while the library index holds other numbers of albums or songs than its source; else left out. */
+    libraryDiffers: z.boolean().optional(),
   })
   .openapi('HealthResponse');
 

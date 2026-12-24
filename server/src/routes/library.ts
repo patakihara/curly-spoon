@@ -21,6 +21,7 @@ import {
   type LibraryEntry,
   type LibraryEntryKind,
   type LibraryMedium,
+  type LibraryMusic,
   LIBRARY_SEED_MAX,
   listLibrary,
   listMusicTracks,
@@ -32,6 +33,8 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
+import { discTitle } from '../adapters/jellyfin/discs.js';
+import { searchFold } from '../text/fold.js';
 import { sortEntries } from '../library/sort.js';
 import type { Creator } from '../libraryIndex/rows.js';
 import { personalRows } from '../library/personal.js';
@@ -113,6 +116,39 @@ function requestedEntry(db: Db, request: StoredRequest, kind: LibraryEntryKind):
       ...(state.status === 'downloading' ? { progress: state.progress } : {}),
     },
   };
+}
+
+type MusicAlbum = LibraryMusic['albums'][number];
+
+/**
+ * A set whose discs Jellyfin holds as albums of their own ("Fugazi (CD 1)", "Fugazi (Bonus CD)") as the one
+ * album it is: the same title but for the disc, the same artists, and no disc twice. Any other stays.
+ */
+export function setsAsOne(albums: readonly MusicAlbum[]): MusicAlbum[] {
+  const sets = new Map<string, { album: MusicAlbum; title: string; disc: number }[]>();
+  for (const album of albums) {
+    const named = discTitle(album.title);
+    if (named === null) continue;
+    const key = [named.title, ...album.artists].map(searchFold).join('\n');
+    sets.set(key, [...(sets.get(key) ?? []), { album, ...named }]);
+  }
+  const whole = new Map<MusicAlbum, MusicAlbum | null>();
+  for (const discs of sets.values()) {
+    if (discs.length < 2 || new Set(discs.map(({ disc }) => disc)).size < discs.length) continue;
+    discs.sort((a, b) => a.disc - b.disc);
+    const [first, ...others] = discs;
+    for (const { album } of others) whole.set(album, null);
+    whole.set(first!.album, {
+      ...first!.album,
+      title: first!.title,
+      art: discs.find(({ album }) => album.art !== null)?.album.art ?? null,
+      tracks: discs.flatMap(({ album, disc }, i) => {
+        const at = Number.isFinite(disc) ? disc : (discs[i - 1]?.disc ?? 0) + 1;
+        return album.tracks.map((track) => ({ ...track, disc: at }));
+      }),
+    });
+  }
+  return albums.flatMap((album) => whole.get(album) ?? (whole.has(album) ? [] : [album]));
 }
 
 export function libraryRoutes(
@@ -201,25 +237,24 @@ export function libraryRoutes(
     const counted = (n: number | null) => (n !== null && n > 0 ? n : null);
     const rows = new Map(personalRows(db, user.id, 'album').map((row) => [row.id, row]));
     const entries = [...rows.values()].map((row) => entry(row, 'album', null));
-    return {
-      albums: sortEntries(entries, 'title', null).map(({ ref, title, art }) => {
-        const row = rows.get(ref.id)!;
-        return {
-          ref,
-          title,
-          artists: named(row, 'album-artist'),
-          year: row.year,
-          art,
-          tracks: albumTracks(db, row.id).map((track) => ({
-            ref: { source: 'jellyfin' as const, id: track.id },
-            title: track.title,
-            artists: named(track, 'artist'),
-            number: counted(track.position),
-            disc: counted(track.disc),
-            duration: track.duration,
-          })),
-        };
-      }),
-    };
+    const albums = sortEntries(entries, 'title', null).map(({ ref, title, art }) => {
+      const row = rows.get(ref.id)!;
+      return {
+        ref,
+        title,
+        artists: named(row, 'album-artist'),
+        year: row.year,
+        art,
+        tracks: albumTracks(db, row.id).map((track) => ({
+          ref: { source: 'jellyfin' as const, id: track.id },
+          title: track.title,
+          artists: named(track, 'artist'),
+          number: counted(track.position),
+          disc: counted(track.disc),
+          duration: track.duration,
+        })),
+      };
+    });
+    return { albums: setsAsOne(albums) };
   });
 }

@@ -1324,6 +1324,12 @@ export const migrations: readonly Migration[] = [
   },
   {
     id: 45,
+    name: 'index_differs',
+    // How the index differed from its upstream's own totals after a complete run; null when it did not.
+    up: (db) => db.exec('ALTER TABLE index_runs ADD COLUMN differs TEXT;'),
+  },
+  {
+    id: 46,
     name: 'session_commands',
     up: (db) => {
       // What a session's commands need kept. Music's shuffle and repeat are the session's; music_from
@@ -1397,7 +1403,7 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
-    id: 46,
+    id: 47,
     name: 'index_files',
     up: (db) => {
       db.exec(`

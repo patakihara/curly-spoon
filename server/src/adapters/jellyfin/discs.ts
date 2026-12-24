@@ -1,7 +1,10 @@
 /**
  * An album's songs by disc. Many a set keeps each disc in a folder of its own ("CD 2 - Live"), and its
  * songs often carry no disc number. Then the folder says it: by the number in its name, else, where no
- * song of the album has a disc, by its place among the album's folders.
+ * song of the album has a disc, by its place among the album's folders, a bonus disc after the others.
+ *
+ * Jellyfin can also make each disc's folder an album of its own, titled "Fugazi (CD 1)" and "Fugazi (Bonus
+ * CD)". Such titles say so themselves, which is what `discTitle` reads.
  */
 
 interface Song {
@@ -24,12 +27,18 @@ export function inDiscs<T extends Song>(albumId: string, songs: readonly T[]): T
     byName,
   );
   const unnumbered = own.every(({ ParentIndexNumber }) => ParentIndexNumber == null);
-  const discs = new Map(
-    folders.map((folder, i) => {
-      const named = DISC.exec(nameOf(folder))?.[1];
-      return [folder, named !== undefined ? Number(named) : unnumbered ? i + 1 : null];
+  const named = new Map(
+    folders.flatMap((folder) => {
+      const disc = DISC.exec(nameOf(folder))?.[1];
+      return disc === undefined ? [] : [[folder, Number(disc)] as const];
     }),
   );
+  const rest = folders.filter((folder) => !named.has(folder));
+  const after = Math.max(0, ...named.values()) + 1;
+  const discs = new Map([
+    ...named,
+    ...(unnumbered ? rest.map((folder, i) => [folder, after + i] as const) : []),
+  ]);
   const placed = own.map((song) => {
     const disc =
       folders.length > 1 && song.ParentIndexNumber == null && song.Path
@@ -46,4 +55,13 @@ export function inDiscs<T extends Song>(albumId: string, songs: readonly T[]): T
         ? 0
         : (a.IndexNumber ?? last) - (b.IndexNumber ?? last)),
   );
+}
+
+const DISC_TITLE = /^(.+?)\s*[([](?:(?:cd|dis[ck])[\s._-]*0*(\d{1,2})|bonus (?:cd|dis[ck]))[)\]]$/i;
+
+/** The album and the disc an album's title names itself as; a bonus disc is the last. Null for any other. */
+export function discTitle(title: string): { title: string; disc: number } | null {
+  const [, whole, disc] = DISC_TITLE.exec(title.trim()) ?? [];
+  if (whole === undefined) return null;
+  return { title: whole, disc: disc === undefined ? Number.POSITIVE_INFINITY : Number(disc) };
 }

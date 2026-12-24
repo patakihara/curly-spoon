@@ -334,6 +334,7 @@ data class HealthResponse(
     val status: HealthResponseStatus,
     val commit: String?,
     val signOn: Boolean,
+    val libraryDiffers: Boolean? = null,
 )
 
 @Serializable

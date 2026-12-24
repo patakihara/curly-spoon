@@ -27,6 +27,7 @@ import {
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
+import { setsAsOne } from './routes/library.js';
 import { type FetchLike } from './adapters/http/fetch.js';
 import { type Recording, recordingSchema } from './adapters/http/recording.js';
 import { replayFetch, standInsBeside } from './adapters/http/replay.js';
@@ -591,6 +592,45 @@ describe('[M1.shell] a person’s music with its tracks, for a player that keeps
         })),
       ).toEqual(page.tracks);
     }
+  });
+
+  it('[M1.shell] gives a set Jellyfin split by disc as one album, and nothing else as one', () => {
+    const album = (id: string, title: string, artist = 'Marillion') => ({
+      ref: { source: 'jellyfin' as const, id },
+      title,
+      artists: [artist],
+      year: null,
+      art: null,
+      tracks: [
+        {
+          ref: { source: 'jellyfin' as const, id: `${id}-1` },
+          title: 'One',
+          artists: [artist],
+          number: 1,
+          disc: null,
+          duration: 1,
+        },
+      ],
+    });
+    const listed = setsAsOne([
+      album('b', 'Fugazi (Bonus CD)'),
+      album('a', 'Fugazi (CD 1)'),
+      album('c', 'Fugazi'),
+      album('d', 'Best (Disc 1)', 'A'),
+      album('e', 'Best (Disc 1)', 'A'),
+      album('f', 'Best (Disc 2)', 'B'),
+    ]);
+    expect(listed.map(({ title }) => title)).toEqual([
+      'Fugazi',
+      'Fugazi',
+      'Best (Disc 1)',
+      'Best (Disc 1)',
+      'Best (Disc 2)',
+    ]);
+    expect(listed[0]!.tracks.map(({ ref, disc }) => [ref.id, disc])).toEqual([
+      ['a-1', 1],
+      ['b-1', 2],
+    ]);
   });
 
   it('[M1.shell] gives no one the albums that are not theirs', async () => {

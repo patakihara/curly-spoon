@@ -26,7 +26,7 @@ The rule: **the server works out how to play something; the clients just play th
 
 - **Music queue.** **Spoken queue**, shared by podcasts and audiobooks by default. A book enters as its chapters, since a chapter is roughly an episode.
 - Switching is a **meta-queue** over the two. Play next on an episode or chapter while music plays puts it right after the current song, where playback moves to the spoken queue. Starting one queue pauses, not clears, the other.
-- **Back walks your play history, Forward walks the queue.** Nothing leaves the queue unrecoverably. A new play ends its queue's walk, recording what Back stepped over; a paused queue keeps its walk queued.
+- **Back walks your play history, Forward walks the queue.** Only Clear and Remove take an entry out unrecoverably. A new play ends its queue's walk, recording what Back stepped over; a paused queue keeps its walk queued.
 - **Autoplay** always comes at the end and continues from the last queue that played.
 - **Jumping** to an entry plays it; those passed over stay listed as skipped, and Back ignores them. **Clear** empties what follows the current item. Music has **shuffle**, undone by switching it off, and **repeat** (the queue or one song).
 :::
@@ -45,7 +45,7 @@ The rule: **the server works out how to play something; the clients just play th
 | Music | The rest of the album, then similar music you own (Jellyfin's Instant Mix); from M3, YouTube Music's radio for the last track (not personalised) joins it. Then the recommendation algorithm under Discovery takes over. With no Jellyfin account, Instant Mix goes through Auralis's own. One source failing leaves the others; when none has anything, the music stops and says why. |
 | Spoken | The show's next unplayed episode, whatever its page's sort (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`), or the next chapter or book in the series. Later, the next entry of your listening list. |
 
-**The server decides, the player plays ahead.** Each session answer lists the next entries, autoplay's picks included, ready to play, so a player plays on without asking. Offline it plays down that list, notes each change, and sends the notes on reconnecting; the server applies them through the same queue rules. What really played always counts, what is playing is never interrupted, and a command sent twice applies once.
+**The server decides, the player plays ahead.** Each session answer lists the next entries, autoplay's included, ready to play, so players never wait. Offline it plays down that list as far as the device holds the audio, notes each change, and sends the notes on reconnecting; the server applies them through the same queue rules. What played always counts, what plays is never interrupted, and a command applies once.
 
 ### Lists that aren't queues
 

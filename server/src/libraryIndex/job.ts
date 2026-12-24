@@ -32,6 +32,7 @@ import {
 } from './rows.js';
 import {
   applyRow,
+  countIndexed,
   applyTree,
   emptyCounts,
   type IndexCounts,
@@ -50,7 +51,8 @@ export const DEFAULT_REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
 export interface IndexJobOptions {
   db: Db;
   abs?: Pick<AbsClient, 'getLibraries' | 'getLibraryItems' | 'getItemSummary' | 'findItemSummary'>;
-  jellyfin?: Pick<JellyfinClient, 'getLibraries' | 'getAlbums' | 'getAlbumTracks' | 'findAlbum'>;
+  jellyfin?: Pick<JellyfinClient, 'getLibraries' | 'getAlbums' | 'getAlbumTracks' | 'findAlbum'> &
+    Partial<Pick<JellyfinClient, 'musicTotals'>>;
   /** Reads a show's feed from its URL. */
   feeds?: (url: string) => Promise<Feed>;
   now?: () => number;
@@ -65,6 +67,8 @@ export interface IndexJobOptions {
 
 export interface SourceRun {
   complete: boolean;
+  /** How the index differs from its upstream's own totals after a complete run; null when it does not. */
+  differs: string | null;
   error: string | null;
   counts: IndexCounts;
 }
@@ -277,6 +281,24 @@ async function indexJellyfin(
   return complete;
 }
 
+/** How many albums and songs the index holds against Jellyfin's own totals, when they are not the same. */
+async function differsFromJellyfin(
+  db: Db,
+  jellyfin: NonNullable<IndexJobOptions['jellyfin']>,
+): Promise<string | null> {
+  if (jellyfin.musicTotals === undefined) return null;
+  const there = { album: 0, track: 0 };
+  for (const library of await jellyfin.getLibraries()) {
+    if (library.CollectionType !== 'music') continue;
+    const { albums, songs } = await jellyfin.musicTotals(library.Id);
+    there.album += albums;
+    there.track += songs;
+  }
+  const here = (kind: 'album' | 'track') => countIndexed(db, 'jellyfin', kind);
+  if (here('album') === there.album && here('track') === there.track) return null;
+  return `${here('album')} of ${there.album} albums, ${here('track')} of ${there.track} songs`;
+}
+
 /**
  * One run over every configured upstream. A failing upstream is recorded in `index_runs` and
  * leaves the other to run; what it indexed before failing stays.
@@ -305,14 +327,27 @@ export async function runIndex(options: IndexJobOptions): Promise<IndexRun> {
     };
     let complete = false;
     let error: string | null = null;
+    let differs: string | null = null;
     try {
       complete = await index(pass);
+      if (complete && source === 'jellyfin' && jellyfin) {
+        // The pass itself is done, so totals that cannot be read leave it unchecked, not failed.
+        differs = await differsFromJellyfin(options.db, jellyfin).catch(() => null);
+      }
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause);
     }
     const { counts } = pass;
-    recordRun(options.db, { source, startedAt, finishedAt: now(), complete, error, counts });
-    result[source] = { complete, error, counts };
+    recordRun(options.db, {
+      source,
+      startedAt,
+      finishedAt: now(),
+      complete,
+      error,
+      differs,
+      counts,
+    });
+    result[source] = { complete, error, differs, counts };
   }
   return result;
 }

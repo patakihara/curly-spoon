@@ -1021,6 +1021,7 @@ export interface components {
             status: "ok";
             commit: string | null;
             signOn: boolean;
+            libraryDiffers?: boolean;
         };
         SetupStatus: {
             configured: boolean;
