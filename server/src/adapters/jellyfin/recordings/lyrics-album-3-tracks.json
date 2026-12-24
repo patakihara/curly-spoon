@@ -6,9 +6,10 @@
     "method": "GET",
     "path": "/Items",
     "query": {
-      "Fields": "ProviderIds,Genres,Etag",
+      "Fields": "ProviderIds,Genres,Etag,Path",
       "IncludeItemTypes": "Audio",
       "ParentId": "492af77ac70e1a2171125144cd4c10e3",
+      "Recursive": "true",
       "SortBy": "ParentIndexNumber,IndexNumber,SortName"
     },
     "headers": {
@@ -34,9 +35,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 1006759180,
             "ProductionYear": 2022,
             "IndexNumber": 1,
@@ -52,12 +51,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -104,9 +99,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 1893877550,
             "ProductionYear": 2022,
             "IndexNumber": 2,
@@ -122,12 +115,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -174,9 +163,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 2094236730,
             "ProductionYear": 2022,
             "IndexNumber": 3,
@@ -192,12 +179,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -244,9 +227,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 1644930610,
             "ProductionYear": 2022,
             "IndexNumber": 4,
@@ -262,12 +243,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -314,9 +291,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 2896718370,
             "ProductionYear": 2022,
             "IndexNumber": 5,
@@ -332,12 +307,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -384,9 +355,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 2054791840,
             "ProductionYear": 2022,
             "IndexNumber": 6,
@@ -402,12 +371,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -454,9 +419,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 2332212240,
             "ProductionYear": 2022,
             "IndexNumber": 7,
@@ -472,12 +435,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -524,9 +483,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 2218057140,
             "ProductionYear": 2022,
             "IndexNumber": 8,
@@ -542,12 +499,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -594,9 +547,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 1969110200,
             "ProductionYear": 2022,
             "IndexNumber": 9,
@@ -612,12 +563,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -664,9 +611,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 1968326530,
             "ProductionYear": 2022,
             "IndexNumber": 10,
@@ -682,12 +627,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -734,9 +675,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 2180179590,
             "ProductionYear": 2022,
             "IndexNumber": 11,
@@ -752,12 +691,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -804,9 +739,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 3835559180,
             "ProductionYear": 2022,
             "IndexNumber": 12,
@@ -822,12 +755,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -874,9 +803,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 2287542860,
             "ProductionYear": 2022,
             "IndexNumber": 13,
@@ -892,12 +819,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -944,9 +867,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 1902236730,
             "ProductionYear": 2022,
             "IndexNumber": 14,
@@ -962,12 +883,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -1014,9 +931,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 1887869390,
             "ProductionYear": 2022,
             "IndexNumber": 15,
@@ -1032,12 +947,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",
@@ -1084,9 +995,7 @@
             "Container": "mp3",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative"
-            ],
+            "Genres": ["Alternative"],
             "RunTimeTicks": 2276048980,
             "ProductionYear": 2022,
             "IndexNumber": 16,
@@ -1102,12 +1011,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",

@@ -171,9 +171,10 @@ describe('the Jellyfin client', () => {
     expect(await jf.getAlbumTracks('a1')).toEqual([track]);
     expect(Object.fromEntries(new URL(sent[0]?.url ?? '').searchParams)).toEqual({
       ParentId: 'a1',
+      Recursive: 'true',
       IncludeItemTypes: 'Audio',
       SortBy: 'ParentIndexNumber,IndexNumber,SortName',
-      Fields: 'ProviderIds,Genres,Etag',
+      Fields: 'ProviderIds,Genres,Etag,Path',
     });
   });
 

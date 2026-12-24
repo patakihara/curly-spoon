@@ -32,13 +32,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2245839000,
             "ProductionYear": 2023,
             "IndexNumber": 14,
@@ -69,12 +63,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -121,11 +111,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 2688000000,
             "ProductionYear": 2021,
             "IndexNumber": 9,
@@ -149,12 +135,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -201,11 +183,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 1097142860,
             "ProductionYear": 2021,
             "IndexNumber": 6,
@@ -229,12 +207,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -281,13 +255,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 1871300680,
             "ProductionYear": 2023,
             "IndexNumber": 9,
@@ -318,12 +286,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -370,11 +334,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 1321273469,
             "ProductionYear": 2021,
             "IndexNumber": 9,
@@ -398,12 +358,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -450,11 +406,7 @@
             "Container": "flac",
             "PremiereDate": "2017-06-15T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Synth-Pop",
-              "Electronic"
-            ],
+            "Genres": ["Indie Pop", "Synth-Pop", "Electronic"],
             "RunTimeTicks": 2710883670,
             "ProductionYear": 2017,
             "IndexNumber": 4,
@@ -484,12 +436,8 @@
             ],
             "ParentLogoItemId": "bb3008156c89044f10babcc27f7209a7",
             "ParentBackdropItemId": "bb3008156c89044f10babcc27f7209a7",
-            "ParentBackdropImageTags": [
-              "c8ca8ce6e8b334516f0ba2d641073020"
-            ],
-            "Artists": [
-              "Lorde"
-            ],
+            "ParentBackdropImageTags": ["c8ca8ce6e8b334516f0ba2d641073020"],
+            "Artists": ["Lorde"],
             "ArtistItems": [
               {
                 "Name": "Lorde",
@@ -536,11 +484,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 1735836730,
             "ProductionYear": 2021,
             "IndexNumber": 2,
@@ -564,12 +508,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -616,13 +556,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 1980894780,
             "ProductionYear": 2023,
             "IndexNumber": 13,
@@ -653,12 +587,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -705,11 +635,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 1951869390,
             "ProductionYear": 2021,
             "IndexNumber": 5,
@@ -733,12 +659,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -785,11 +707,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 1117779590,
             "ProductionYear": 2021,
             "IndexNumber": 7,
@@ -813,12 +731,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -865,11 +779,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 2499918370,
             "ProductionYear": 2021,
             "IndexNumber": 4,
@@ -893,12 +803,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -945,11 +851,7 @@
             "Container": "flac",
             "PremiereDate": "2017-06-15T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Synth-Pop",
-              "Electronic"
-            ],
+            "Genres": ["Indie Pop", "Synth-Pop", "Electronic"],
             "RunTimeTicks": 1360195690,
             "ProductionYear": 2017,
             "IndexNumber": 10,
@@ -979,12 +881,8 @@
             ],
             "ParentLogoItemId": "bb3008156c89044f10babcc27f7209a7",
             "ParentBackdropItemId": "bb3008156c89044f10babcc27f7209a7",
-            "ParentBackdropImageTags": [
-              "c8ca8ce6e8b334516f0ba2d641073020"
-            ],
-            "Artists": [
-              "Lorde"
-            ],
+            "ParentBackdropImageTags": ["c8ca8ce6e8b334516f0ba2d641073020"],
+            "Artists": ["Lorde"],
             "ArtistItems": [
               {
                 "Name": "Lorde",
@@ -1031,11 +929,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 1309257140,
             "ProductionYear": 2021,
             "IndexNumber": 5,
@@ -1059,12 +953,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -1111,11 +1001,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 3560489799,
             "ProductionYear": 2021,
             "IndexNumber": 2,
@@ -1139,12 +1025,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -1191,11 +1073,7 @@
             "Container": "flac",
             "PremiereDate": "2017-06-15T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Synth-Pop",
-              "Electronic"
-            ],
+            "Genres": ["Indie Pop", "Synth-Pop", "Electronic"],
             "RunTimeTicks": 2775062590,
             "ProductionYear": 2017,
             "IndexNumber": 9,
@@ -1225,12 +1103,8 @@
             ],
             "ParentLogoItemId": "bb3008156c89044f10babcc27f7209a7",
             "ParentBackdropItemId": "bb3008156c89044f10babcc27f7209a7",
-            "ParentBackdropImageTags": [
-              "c8ca8ce6e8b334516f0ba2d641073020"
-            ],
-            "Artists": [
-              "Lorde"
-            ],
+            "ParentBackdropImageTags": ["c8ca8ce6e8b334516f0ba2d641073020"],
+            "Artists": ["Lorde"],
             "ArtistItems": [
               {
                 "Name": "Lorde",
@@ -1277,11 +1151,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 1397551020,
             "ProductionYear": 2021,
             "IndexNumber": 1,
@@ -1305,12 +1175,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -1357,11 +1223,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 958432650,
             "ProductionYear": 2021,
             "IndexNumber": 9,
@@ -1385,12 +1247,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -1437,12 +1295,7 @@
             "Container": "mp3",
             "PremiereDate": "2011-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Electronic",
-              "Pop",
-              "Pop Rock",
-              "Rock"
-            ],
+            "Genres": ["Electronic", "Pop", "Pop Rock", "Rock"],
             "RunTimeTicks": 2354187000,
             "ProductionYear": 2011,
             "IndexNumber": 4,
@@ -1477,12 +1330,8 @@
             ],
             "ParentLogoItemId": "a498c3e7c4abd0782fff69f3566d0d0f",
             "ParentBackdropItemId": "a498c3e7c4abd0782fff69f3566d0d0f",
-            "ParentBackdropImageTags": [
-              "b33a01b2347dececa211069c66da16d9"
-            ],
-            "Artists": [
-              "The Gift"
-            ],
+            "ParentBackdropImageTags": ["b33a01b2347dececa211069c66da16d9"],
+            "Artists": ["The Gift"],
             "ArtistItems": [
               {
                 "Name": "The Gift",
@@ -1529,13 +1378,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2048570290,
             "ProductionYear": 2023,
             "IndexNumber": 3,
@@ -1566,12 +1409,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1618,11 +1457,7 @@
             "Container": "mp3",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Alternative",
-              "Indie Pop",
-              "Indie Rock"
-            ],
+            "Genres": ["Alternative", "Indie Pop", "Indie Rock"],
             "RunTimeTicks": 1361763269,
             "ProductionYear": 2021,
             "IndexNumber": 6,
@@ -1646,12 +1481,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",

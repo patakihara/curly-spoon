@@ -1315,6 +1315,12 @@ export const migrations: readonly Migration[] = [
         CREATE UNIQUE INDEX one_airwyrm_import ON play_imports (user_id) WHERE source = 'airwyrm';
       `),
   },
+  {
+    id: 44,
+    name: 'songs_in_disc_folders',
+    // Albums were read without the songs in a disc's own folder, so each is read again.
+    up: (db) => db.exec(`DELETE FROM index_sync WHERE source = 'jellyfin';`),
+  },
 ];
 
 /**

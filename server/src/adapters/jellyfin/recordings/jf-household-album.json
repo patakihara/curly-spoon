@@ -35,12 +35,8 @@
             "Type": "MusicAlbum",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",

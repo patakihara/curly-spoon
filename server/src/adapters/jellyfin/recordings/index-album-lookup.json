@@ -32,9 +32,7 @@
             "Etag": "582d8655b92bfa99213dc4abc1591c82",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop"
-            ],
+            "Genres": ["Indie Pop"],
             "RunTimeTicks": 29484592509,
             "ProductionYear": 2023,
             "ProviderIds": {
@@ -54,12 +52,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",

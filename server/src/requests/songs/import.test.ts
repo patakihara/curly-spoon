@@ -570,9 +570,11 @@ describe('[M3.keep/c] Jellyfin is told of each saved file, and the song arrives'
       .filter((call) => call.startsWith('GET /Items?'))
       .map((call) => new URLSearchParams(call.split('?')[1]).get('ParentId'));
     expect(parents.slice(0, 3)).toEqual([LIBRARY_ID, ARTIST_ID, ALBUM_ID]);
-    expect(
-      asked.some((call) => /SortBy=DateCreated|Recursive=true&IncludeItemTypes=Audio/.test(call)),
-    ).toBe(false);
+    // Only the album's own songs are ever listed at every depth.
+    const wide = asked.filter((call) =>
+      /SortBy=DateCreated|Recursive=true&IncludeItemTypes=Audio/.test(call),
+    );
+    expect(wide.filter((call) => !call.includes(`ParentId=${ALBUM_ID}&`))).toEqual([]);
   });
 
   it('[M3.keep/c] once Jellyfin lists the file, its album is indexed and the request names the track, claiming the album', async () => {

@@ -32,9 +32,7 @@
             "Etag": "0f3b8fdab19fbab3ee0d57173e6e3c3d",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Electronic"
-            ],
+            "Genres": ["Electronic"],
             "RunTimeTicks": 47508208000,
             "ProductionYear": 2001,
             "ProviderIds": {
@@ -54,12 +52,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",

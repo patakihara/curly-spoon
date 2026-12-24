@@ -52,9 +52,7 @@
         "ChannelId": null,
         "Overview": "",
         "Taglines": [],
-        "Genres": [
-          "Indie Pop"
-        ],
+        "Genres": ["Indie Pop"],
         "CumulativeRunTimeTicks": 29484592509,
         "RunTimeTicks": 29484592509,
         "PlayAccess": "Full",
@@ -80,9 +78,7 @@
         ],
         "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
         "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-        "ParentBackdropImageTags": [
-          "9855482c023325ef94625c10994d5dc5"
-        ],
+        "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
         "LocalTrailerCount": 0,
         "UserData": {
           "PlaybackPositionTicks": 0,
@@ -98,9 +94,7 @@
         "DisplayPreferencesId": "f13d7f51d4f1f8b6fcd620855eb88c1e",
         "Tags": [],
         "PrimaryImageAspectRatio": 1,
-        "Artists": [
-          "Chappell Roan"
-        ],
+        "Artists": ["Chappell Roan"],
         "ArtistItems": [
           {
             "Name": "Chappell Roan",

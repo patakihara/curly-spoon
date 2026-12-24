@@ -14,6 +14,7 @@ import {
   type UpstreamFile,
 } from '../stream.js';
 import { buildAuthorizationHeader, type JellyfinDeviceInfo } from './auth.js';
+import { inDiscs } from './discs.js';
 import {
   baseItemDtoSchema,
   baseItemQueryResultSchema,
@@ -230,15 +231,16 @@ export class JellyfinClient {
     };
   }
 
-  /** Every track of one album, in disc and track order. */
+  /** Every track of one album, those in a disc's own folder included, in disc and track order. */
   async getAlbumTracks(albumId: string): Promise<IndexItem[]> {
     const query = {
       ParentId: albumId,
+      Recursive: 'true',
       IncludeItemTypes: 'Audio',
       SortBy: 'ParentIndexNumber,IndexNumber,SortName',
-      Fields: INDEX_FIELDS,
+      Fields: `${INDEX_FIELDS},Path`,
     };
-    return (await this.get('Items', indexQueryResultSchema, query)).Items;
+    return inDiscs(albumId, (await this.get('Items', indexQueryResultSchema, query)).Items);
   }
 
   /**
@@ -331,15 +333,16 @@ export class JellyfinClient {
     return item;
   }
 
-  /** An album's tracks as the token's own user sees them, in Jellyfin's disc and track order. */
+  /** An album's tracks as the token's own user sees them, in disc and track order. */
   async getAlbumPlayables(albumId: string): Promise<PlayableItem[]> {
     const query = {
       ParentId: albumId,
+      Recursive: 'true',
       IncludeItemTypes: 'Audio',
       SortBy: 'ParentIndexNumber,IndexNumber,SortName',
-      Fields: 'MediaStreams',
+      Fields: 'MediaStreams,Path',
     };
-    return (await this.get('Items', playableQueryResultSchema, query)).Items;
+    return inDiscs(albumId, (await this.get('Items', playableQueryResultSchema, query)).Items);
   }
 
   /**
