@@ -1005,6 +1005,7 @@ describe('[M3.spotify] a pasted Spotify playlist link in Search', () => {
       albums: [],
       podcasts: [],
       songs: [],
+      artists: [],
       playlists,
       streaming: 'ok',
       hasRequests: false,
