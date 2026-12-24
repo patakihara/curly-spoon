@@ -10,6 +10,10 @@
  * One audio address refused is no such refusal, since the same video often answers a moment later: it
  * takes a second in a row, with no audio between them.
  * Audio that comes brings the next rest back to the shortest: a page can answer while audio is refused.
+ *
+ * A ready video shows once the podcast stubs have listed it, which they do once an hour by themselves. So the job
+ * tells them (`tell`) as soon as a followed channel has a first episode, then each time it has
+ * `TELL_AT_TIMES` as many, and when no more can come for now: about five times for a hundred videos.
  */
 import type { YoutubeClient } from '../adapters/youtube/client.js';
 import { YoutubeBlocked } from '../adapters/youtube/client.js';
@@ -40,6 +44,10 @@ export const READ_EVERY_MS = 6 * 3_600_000;
 /** How often the job takes a turn, so a hundred videos take about 35 minutes. */
 export const TURN_EVERY_MS = 20_000;
 const REINDEX_EVERY_MS = 10 * 60_000;
+/** How often a show is read again, and for how long, once the stubs were told of new episodes in it. */
+const REINDEX_SOON_MS = 30_000;
+const SOON_FOR_MS = 5 * 60_000;
+const TELL_AT_TIMES = 4;
 export const FIRST_REST_MS = 30 * 60_000;
 export const LONGEST_REST_MS = 12 * 3_600_000;
 
@@ -78,6 +86,8 @@ export interface ChannelsDeps {
   origin: string;
   /** Reads one show from Audiobookshelf into the library index now; absent, its hourly job does. */
   reindex?: (showId: string) => Promise<void>;
+  /** Tells the podcast stubs that a feed lists new episodes; absent, they find them on their own time. */
+  tell?: () => Promise<void>;
   now: () => number;
   log: {
     info: (details: Record<string, unknown>, message: string) => void;
@@ -109,6 +119,9 @@ export class Channels {
 
   /** When each show was last read into the index from here. */
   private readonly reindexed = new Map<string, number>();
+
+  /** Per followed channel, how many episodes the stubs were last told of, and when. */
+  private told = new Map<string, { episodes: number; at: number }>();
 
   constructor(private readonly deps: ChannelsDeps) {}
 
@@ -157,6 +170,7 @@ export class Channels {
   /** One turn of the job: a channel read, or a video made ready, or nothing. */
   async turn(): Promise<void> {
     const shows = followedChannels(this.deps.db);
+    await this.tellNew(shows);
     await this.reindexBehind(shows);
     if (this.resting() !== null) return;
     const followed = shows.map(({ channelId }) => channelId);
@@ -169,15 +183,47 @@ export class Channels {
     }
   }
 
+  /** Tells the stubs once for all channels that have enough new episodes to be worth a run. */
+  private async tellNew(shows: readonly FollowedChannel[]): Promise<void> {
+    const { db, now, tell, log } = this.deps;
+    if (tell === undefined) return;
+    const before = this.told;
+    this.told = new Map();
+    let worthIt = false;
+    for (const { channelId, showId, indexed } of shows) {
+      // After a restart, what the index holds is what the stubs have listed.
+      const last = before.get(channelId) ?? { episodes: indexed, at: -Infinity };
+      const episodes = readyVideos(db, channelId).length;
+      const enough =
+        episodes > last.episodes &&
+        (episodes >= last.episodes * TELL_AT_TIMES ||
+          this.resting() !== null ||
+          videoToReady(db, [channelId], now()) === null);
+      this.told.set(channelId, enough ? { episodes, at: now() } : last);
+      if (!enough) continue;
+      worthIt = true;
+      this.reindexed.set(showId, now());
+    }
+    if (!worthIt) return;
+    await tell().catch((error: unknown) =>
+      log.warn({ reason: reasonOf(error) }, 'the podcast stubs could not be told of new episodes'),
+    );
+  }
+
   /**
    * Shows Audiobookshelf may have found new episodes of since the index was last written: those with
-   * fewer episodes indexed than their feed lists, one show a turn, each at most every ten minutes.
+   * fewer episodes indexed than their feed lists, one show a turn, each at most every ten minutes, or
+   * more often just after the stubs were told of it.
    */
   private async reindexBehind(shows: readonly FollowedChannel[]): Promise<void> {
     const { db, now, reindex } = this.deps;
+    const every = (channelId: string) =>
+      now() - (this.told.get(channelId)?.at ?? -Infinity) < SOON_FOR_MS
+        ? REINDEX_SOON_MS
+        : REINDEX_EVERY_MS;
     const show = shows.find(
       ({ channelId, showId, indexed }) =>
-        now() - (this.reindexed.get(showId) ?? -Infinity) >= REINDEX_EVERY_MS &&
+        now() - (this.reindexed.get(showId) ?? -Infinity) >= every(channelId) &&
         indexed < readyVideos(db, channelId).length,
     );
     if (reindex === undefined || show === undefined) return;
