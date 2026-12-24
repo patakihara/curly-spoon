@@ -1327,6 +1327,12 @@ export const migrations: readonly Migration[] = [
     // How the index differed from its upstream's own totals after a complete run; null when it did not.
     up: (db) => db.exec('ALTER TABLE index_runs ADD COLUMN differs TEXT;'),
   },
+  {
+    id: 47,
+    name: 'file_imports',
+    // The entries an import from Spotify's data export came with, JSON; null when it came from a link.
+    up: (db) => db.exec('ALTER TABLE list_imports ADD COLUMN entries TEXT;'),
+  },
 ];
 
 /**

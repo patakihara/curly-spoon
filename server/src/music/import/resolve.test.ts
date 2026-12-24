@@ -91,7 +91,7 @@ describe('[M3.spotify/a] a recorded public Spotify playlist, resolved on YouTube
     const { out, playlist } = await resolveAll();
     expect(out.map((r) => r.position)).toEqual(playlist.entries.map((e) => e.position));
     for (const r of out) {
-      if (r.unmatched === null) expect(r.youtubeId).toMatch(/^[\w-]{11}$/);
+      if (r.unmatched === null) expect(r.song.id).toMatch(/^[\w-]{11}$/);
       else {
         expect(r.unmatched.position).toBe(r.position);
         expect(['noMatch', 'notASong', 'unavailable', 'listFull']).toContain(r.unmatched.reason);
@@ -103,7 +103,7 @@ describe('[M3.spotify/a] a recorded public Spotify playlist, resolved on YouTube
 
   it('[M3.spotify/a] gives each recorded track the YouTube Music id its rules pick', async () => {
     const { out } = await resolveAll();
-    expect(out.map((r) => r.youtubeId)).toEqual(RECORDED_PICKS);
+    expect(out.map((r) => r.song?.id ?? null)).toEqual(RECORDED_PICKS);
     expect(RECORDED_PICKS.flatMap((id, n) => (id === null ? [n] : []))).toEqual(RECORDED_UNMATCHED);
   });
 
@@ -152,8 +152,7 @@ describe('[M3.spotify/a] a recorded public Spotify playlist, resolved on YouTube
 
   it('[M3.spotify/a] writes each match to streamed_tracks, so it may stream', async () => {
     const { out, db } = await resolveAll();
-    for (const r of out)
-      if (r.youtubeId !== null) expect(streamedTrack(db, r.youtubeId)).toBeDefined();
+    for (const r of out) if (r.song !== null) expect(streamedTrack(db, r.song.id)).toBeDefined();
   });
 
   it('[M3.spotify/a] a track resolved before asks nothing', async () => {
@@ -289,6 +288,21 @@ describe('[M3.spotify/a] the match rules, on recorded rows', () => {
     expect(matchSpotifyTrack(track, [far, other]).match?.id).toBe('otherAlbum0');
     const twin = { ...other, id: 'twinTWIN000' };
     expect(matchSpotifyTrack(track, [other, twin]).match?.id).toBe('otherAlbum0');
+  });
+
+  it('[M3.spotifyfile/d] with no length known, title, take and artist must all hold, the same album alone never enough', async () => {
+    const { track: read, rows } = await rowsFor(0);
+    const track = { ...read, durationMs: null };
+    const row = { ...rows[0]!, title: read.title, artists: read.artists, album: 'Greatest Hits' };
+    expect(failedRule(track, row)).toBe(null);
+    expect(failedRule(track, { ...row, title: `${read.title} (2003 Remaster)` })).toBe(null);
+    expect(failedRule(track, { ...row, title: `${read.title} (Live)` })).toBe('title');
+    expect(failedRule({ ...track, title: `${read.title} - Live` }, row)).toBe('title');
+    expect(failedRule(track, { ...row, title: 'Another Song' })).toBe('title');
+    const onAlbum = { ...row, artists: ['Someone Else'], album: read.album };
+    expect(failedRule(track, onAlbum)).toBe('artist');
+    const same = { ...row, id: 'sameAlbum00', album: read.album };
+    expect(matchSpotifyTrack(track, [row, same]).match?.id).toBe('sameAlbum00');
   });
 
   it('[M3.spotify/a] with no row passing, the nearest row and the rule it failed are named', async () => {

@@ -149,14 +149,25 @@ function holder(r: Reader, row: StoredRow): StoredRow | undefined {
   return row.parentId === null ? undefined : indexedRow(r.db, row.source, row.parentId);
 }
 
+/** Whether an indexed Jellyfin row is in one of `views`. */
+function inViews(db: Db, views: Set<string> | 'all' | null, row: StoredRow): boolean {
+  const top = row.parentId === null ? row : indexedRow(db, row.source, row.parentId);
+  const library = (top ?? row).libraryId;
+  return views === 'all' || (views !== null && library !== null && views.has(library));
+}
+
+/** Which Jellyfin rows `user` may open, as `opens` says, for a job that reads no more of them. */
+export async function jellyfinOpens(
+  context: ListsContext,
+  user: User,
+): Promise<(row: StoredRow) => boolean> {
+  const views = await viewsOf(context, user);
+  return (row) => inViews(context.db, views, row);
+}
+
 /** Whether the person may open an indexed row: it, or what holds it, is in their library. */
 export function opens(r: Reader, row: StoredRow): boolean {
-  if (row.source === 'jellyfin') {
-    const top = row.parentId === null ? row : indexedRow(r.db, row.source, row.parentId);
-    const library = (top ?? row).libraryId;
-    const views = r.views ?? null;
-    return views === 'all' || (views !== null && library !== null && views.has(library));
-  }
+  if (row.source === 'jellyfin') return inViews(r.db, r.views ?? null, row);
   const top = holder(r, row);
   return (
     top !== undefined && row.source === 'abs' && r.access !== null && r.access.open(top.libraryId)

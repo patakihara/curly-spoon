@@ -904,6 +904,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lists/import/spotify-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import the playlists of Spotify's account data export as music lists of yours */
+        post: operations["importSpotifyFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lists/{id}/import": {
         parameters: {
             query?: never;
@@ -1050,6 +1067,15 @@ export interface components {
             duplicates: number;
             stopped: components["schemas"]["ListImportStop"] | null;
             importedAt: number;
+        };
+        SpotifyFileTrack: {
+            trackName?: string | null;
+            artistName?: string | null;
+            albumName?: string | null;
+            trackUri?: string | null;
+        };
+        SpotifyFileOther: {
+            uri?: string | null;
         };
         HealthResponse: {
             /** @enum {string} */
@@ -1692,6 +1718,29 @@ export interface components {
         };
         ImportListBody: {
             from: string;
+        };
+        /** @enum {string} */
+        SpotifyFileSkip: "alreadyImported" | "noSongs";
+        SkippedPlaylist: {
+            name: string;
+            reason: components["schemas"]["SpotifyFileSkip"];
+        };
+        SpotifyFileImport: {
+            lists: components["schemas"]["ListSummary"][];
+            skipped: components["schemas"]["SkippedPlaylist"][];
+        };
+        SpotifyFileItem: {
+            track?: components["schemas"]["SpotifyFileTrack"] | null;
+            episode?: components["schemas"]["SpotifyFileOther"] | null;
+            audiobook?: components["schemas"]["SpotifyFileOther"] | null;
+            localTrack?: components["schemas"]["SpotifyFileOther"] | null;
+        };
+        SpotifyFilePlaylist: {
+            name: string;
+            items: components["schemas"]["SpotifyFileItem"][];
+        };
+        ImportSpotifyFileBody: {
+            playlists: components["schemas"]["SpotifyFilePlaylist"][];
         };
     };
     responses: never;
@@ -5032,13 +5081,64 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`. */
+            /** @description The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ListDetail"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    importSpotifyFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ImportSpotifyFileBody"];
+            };
+        };
+        responses: {
+            /** @description The lists made, one per playlist that holds a track, in the file's order, and the playlists skipped, each with why. Each list's songs fill in as an imported link's do, and its import stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. 409 `medium_unavailable` where importing is not set up, 413 past 8 MiB. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotifyFileImport"];
                 };
             };
             /** @description The request does not parse, or was refused. */
@@ -5081,7 +5181,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. 404 for a list not yours or not imported, 409 `importing` while its import runs, `medium_unavailable` while YouTube Music streaming is off. */
+            /** @description The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off. */
             200: {
                 headers: {
                     [name: string]: unknown;

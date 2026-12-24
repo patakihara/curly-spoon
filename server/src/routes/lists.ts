@@ -15,6 +15,8 @@
  *
  * - A music list takes songs: a streamed song search or an import named, or a Jellyfin track the
  *   person may open; a song goes on no other list (400 `wrong_kind`).
+ * - A file of Spotify's data export makes lists and never changes one: a finished import of a file
+ *   has nothing newer to read, so importing it again is 409 `imported_from_file`, its songs kept.
  *
  * Playing a listening list or playlist (lists/play.ts) plays it now on this device's spoken
  * queue, a music list on its music queue. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
@@ -26,11 +28,15 @@ import {
   addListItem,
   createList,
   importList,
+  importSpotifyFile,
   reimportList,
+  type SkippedPlaylist,
   deleteList,
   getList,
   LIST_ENTRIES_MAX,
   listLists,
+  type ListDetail,
+  type ListSummary,
   type MediaRef,
   mediaRefKey,
   playList,
@@ -54,7 +60,14 @@ import {
 import { NOT_A_SPOTIFY_PLAYLIST, spotifyPlaylistId } from '../adapters/spotify/link.js';
 import { SpotifyError } from '../adapters/spotify/client.js';
 import type { ImportJob, SpotifyReader } from '../lists/import/job.js';
-import { importFor, importOf, queueImport, requeueImport, running } from '../lists/import/state.js';
+import {
+  filePlaylist,
+  importFor,
+  importOf,
+  queueImport,
+  requeueImport,
+  running,
+} from '../lists/import/state.js';
 import { listExpansion, listRun, nothingToPlay } from '../lists/play.js';
 import { addEntries, enterDigest, queueFor } from '../queues/engine.js';
 import type { Sessions } from '../queues/sessions.js';
@@ -67,6 +80,15 @@ export interface ListImports {
   job: ImportJob;
   spotify: SpotifyReader;
   available: () => boolean;
+}
+
+/** The largest export file taken; a real one is about 10 KB a playlist. */
+export const SPOTIFY_FILE_MAX_BYTES = 8 * 1024 * 1024;
+
+/** A list's summary, from its detail. */
+function summary(list: ListDetail): ListSummary {
+  const { shows: _shows, items: _items, import: _import, ...rest } = list;
+  return rest;
 }
 
 export function listRoutes(
@@ -92,10 +114,7 @@ export function listRoutes(
   serve(app, listLists, async (request) => {
     const r = await reader(request);
     return {
-      lists: store.listLists(db, r.userId).map((list) => {
-        const { shows: _shows, items: _items, import: _import, ...summary } = shown(r, list);
-        return summary;
-      }),
+      lists: store.listLists(db, r.userId).map((list) => summary(shown(r, list))),
     };
   });
 
@@ -280,9 +299,43 @@ export function listRoutes(
     return shown(r, owned(r, made.id));
   });
 
+  serve(
+    app,
+    importSpotifyFile,
+    async (request, _reply, { playlists }) => {
+      // Streaming may be off: the songs the library holds need none.
+      const { imports } = context;
+      if (imports === null) throw new Refusal(409, 'medium_unavailable');
+      const r = await reader(request);
+      const made: store.StoredList[] = [];
+      const skipped: SkippedPlaylist[] = [];
+      db.transaction(() => {
+        for (const playlist of playlists) {
+          const { name } = playlist;
+          const { playlistId, entries, holdsSongs } = filePlaylist(playlist);
+          if (!holdsSongs) skipped.push({ name, reason: 'noSongs' });
+          else if (importFor(db, r.userId, playlistId) !== null) {
+            skipped.push({ name, reason: 'alreadyImported' });
+          } else {
+            const list = store.createList(db, r.userId, { kind: 'music', name }, r.now);
+            queueImport(db, { listId: list.id, userId: r.userId, playlistId, entries }, r.now);
+            made.push(list);
+          }
+        }
+      })();
+      imports.job.wake();
+      return { lists: made.map((list) => summary(shown(r, list))), skipped };
+    },
+    { bodyLimit: SPOTIFY_FILE_MAX_BYTES },
+  );
+
   serve(app, reimportList, async (request, _reply, _body, { params }) => {
-    const imports = importing();
     const r = await reader(request);
-    return reimported(r, imports, owned(r, params.id).id);
+    const { id } = owned(r, params.id);
+    const before = importOf(db, id);
+    if (before?.fromFile !== true) return reimported(r, importing(), id);
+    if (before.state === 'done') throw new Refusal(409, 'imported_from_file');
+    if (context.imports === null) throw new Refusal(409, 'medium_unavailable');
+    return reimported(r, context.imports, id);
   });
 }

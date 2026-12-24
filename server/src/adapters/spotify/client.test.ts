@@ -213,6 +213,19 @@ describe('[M3.spotify] the Spotify reader, on recorded answers', () => {
     expect(asked.at(-2)!.path).toBe(`/embed/playlist/${ID}`);
   });
 
+  it('[M3.spotifyfile] reads a track with no playlist read before, its session from the track’s own embed page', async () => {
+    const { client, asked } = setUp();
+    const id = byCall('embed-track').request.path.split('/').at(-1)!;
+    expect(await client.track(id)).toMatchObject({ title: 'Thriller', durationMs: 358807 });
+    expect(asked.map((a) => a.path.split('/').slice(1, 3).join('/'))).toEqual([
+      'embed/track',
+      'metadata/4',
+    ]);
+    // The next track goes by the same session.
+    await client.track(MISSING_TRACK);
+    expect(asked).toHaveLength(3);
+  });
+
   it('a kept track asks nothing', async () => {
     const db = openDatabase(':memory:');
     const time = { now: () => expiresAt - 10 * 60_000 };

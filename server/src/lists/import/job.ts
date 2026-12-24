@@ -11,15 +11,34 @@
  * asked to run again goes on from where it stopped, keeping the songs it added; a finished one
  * asked again starts over (lists/import/state.ts `requeueImport`). Nothing upstream is asked while
  * none is queued.
+ *
+ * A song the person's library holds is taken from there, else YouTube Music's (resolve.ts). An
+ * import from Spotify's data export runs on the entries it came with and asks Spotify only for each
+ * track's length and ISRC: refused, it goes by what the file names and leaves Spotify alone for
+ * `SPOTIFY_REST_MS`, never stopping.
  */
 import type { ListImportStop } from '@auralis/schema';
 import type { Clock } from '../../adapters/musicbrainz/client.js';
+import { AdapterError } from '../../adapters/http/fetch.js';
 import { SpotifyError, type SpotifyPlaylist } from '../../adapters/spotify/client.js';
 import type { SpotifyTrack } from '../../adapters/spotify/schemas.js';
 import type { YtSong } from '../../adapters/ytmusic/client.js';
 import { pacedSearch, resolveEntries } from '../../music/import/resolve.js';
+import type { StoredRow } from '../../libraryIndex/store.js';
+import { librarySongs } from '../../music/import/library.js';
 import type { Db } from '../../store/connection.js';
-import { handled, importOf, nextImport, setState, type StoredImport, unhandled } from './state.js';
+import {
+  fileEntries,
+  handled,
+  importOf,
+  nextImport,
+  setState,
+  type StoredImport,
+  unhandled,
+} from './state.js';
+
+/** How long file imports ask Spotify nothing after it refused: each refusal may take a minute. */
+export const SPOTIFY_REST_MS = 10 * 60_000;
 
 /** What the job reads of Spotify: a playlist's name, cover and order, and one track. */
 export interface SpotifyReader {
@@ -35,6 +54,8 @@ export interface ImportJobDeps {
   search: (query: string) => Promise<YtSong[]>;
   /** Whether YouTube Music streaming is on. */
   available: () => boolean;
+  /** Which indexed Jellyfin tracks a person may open. */
+  opens: (userId: string) => Promise<(row: StoredRow) => boolean>;
   clock: Clock;
   log: { warn(details: object, message: string): void };
 }
@@ -49,6 +70,8 @@ class Stop extends Error {
 export class ImportJob {
   private running: Promise<void> | null = null;
   private stopping = false;
+  /** Until when file imports ask Spotify nothing. */
+  private spotifyRestsUntil = Number.NEGATIVE_INFINITY;
   private readonly search: (query: string) => Promise<YtSong[]>;
 
   constructor(private readonly deps: ImportJobDeps) {
@@ -93,23 +116,27 @@ export class ImportJob {
   private async run(i: StoredImport): Promise<void> {
     const { db, clock } = this.deps;
     try {
-      const playlist = await this.spotify(() => this.deps.spotify.playlist(i.playlistId));
+      const entries = i.fromFile
+        ? fileEntries(db, i.listId)
+        : (await this.spotify(() => this.deps.spotify.playlist(i.playlistId))).entries;
       if (importOf(db, i.listId) === null) return;
-      setState(db, i.listId, { state: 'matching', total: playlist.entries.length });
+      setState(db, i.listId, { state: 'matching', total: entries.length });
       const deps = {
         db,
         clock,
         search: this.search,
-        track: (id: string) => this.spotify(() => this.deps.spotify.track(id)),
+        track: (id: string) =>
+          i.fromFile ? this.trackIfAsked(id) : this.spotify(() => this.deps.spotify.track(id)),
+        library: librarySongs(db, () => this.deps.opens(i.userId)),
       };
-      for await (const r of resolveEntries(deps, unhandled(i, playlist.entries))) {
+      for await (const r of resolveEntries(deps, unhandled(i, entries))) {
         handled(
           db,
           i.listId,
-          r.youtubeId === null
+          r.song === null
             ? { report: r.unmatched }
             : {
-                song: r.youtubeId,
+                song: r.song,
                 entry: {
                   position: r.position,
                   uri: r.uri,
@@ -122,6 +149,8 @@ export class ImportJob {
               },
           clock.now(),
         );
+        // A run of places that ask nothing upstream still lets the server answer between them.
+        await new Promise((resolve) => setImmediate(resolve));
         // A list deleted while it imports takes its import with it: nothing more is read for it.
         if (this.stopping || importOf(db, i.listId) === null) return;
       }
@@ -131,6 +160,22 @@ export class ImportJob {
       const reason = error instanceof Stop ? error.reason : 'spotify_unavailable';
       this.deps.log.warn({ list: i.listId, reason, error: String(error) }, 'An import stopped');
       setState(db, i.listId, { state: 'stopped', stopped: reason });
+    }
+  }
+
+  /** A track's metadata for a file import: null when Spotify has none, refuses, or rests. */
+  private async trackIfAsked(id: string): Promise<SpotifyTrack | null> {
+    const { clock, log, spotify } = this.deps;
+    if (clock.now() < this.spotifyRestsUntil) return null;
+    try {
+      return await spotify.track(id);
+    } catch (error) {
+      log.warn({ error: String(error) }, 'A file import goes by the file’s names');
+      // An answer that does not parse is about that track alone.
+      if (!(error instanceof AdapterError && error.kind === 'parse')) {
+        this.spotifyRestsUntil = clock.now() + SPOTIFY_REST_MS;
+      }
+      return null;
     }
   }
 

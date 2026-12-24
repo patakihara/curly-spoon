@@ -28,7 +28,7 @@ describe('runMigrations', () => {
     ).run(now, now);
 
     const later: Migration = {
-      id: migrations.length + 1,
+      id: Math.max(...migrations.map((m) => m.id)) + 1,
       name: 'probe',
       up: (d) => d.exec("ALTER TABLE users ADD COLUMN probe TEXT NOT NULL DEFAULT 'x'"),
     };
@@ -779,7 +779,7 @@ describe('[M3.spotify/b] the music lists migration', () => {
     db.pragma('foreign_keys = ON');
     runMigrations(
       db,
-      migrations.filter((m) => m.name !== 'music_lists'),
+      migrations.filter((m) => m.id < migrations.find((l) => l.name === 'music_lists')!.id),
     );
     db.exec(`
       INSERT INTO users (id, username, role, created_at, updated_at)
@@ -831,6 +831,29 @@ describe('[M3.spotify/b] the music lists migration', () => {
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM _migrations WHERE name = 'music_lists'").get(),
     ).toEqual({ n: 1 });
+    db.close();
+  });
+});
+
+describe('[M3.spotifyfile] the file imports migration', () => {
+  it('keeps every import made before it, each from a link', () => {
+    const db = new Database(':memory:');
+    runMigrations(
+      db,
+      migrations.filter((m) => m.name !== 'file_imports'),
+    );
+    db.exec(`
+      INSERT INTO users (id, username, role, created_at, updated_at)
+        VALUES ('user-1', 'kara', 'member', 1, 1);
+      INSERT INTO lists (id, user_id, kind, name, all_shows, play_order, created_at, updated_at)
+        VALUES ('music-1', 'user-1', 'music', 'All Out 80s', 0, NULL, 4, 4);
+      INSERT INTO list_imports (list_id, user_id, source, playlist_id, state, done, total,
+          unmatched, imported_at)
+        VALUES ('music-1', 'user-1', 'spotify', '37i9dQZF1DX4UtSsGT1Sbe', 'done', 150, 150, '[]', 4);
+    `);
+    const before = db.prepare('SELECT * FROM list_imports').get() as object;
+    runMigrations(db);
+    expect(db.prepare('SELECT * FROM list_imports').get()).toEqual({ ...before, entries: null });
     db.close();
   });
 });

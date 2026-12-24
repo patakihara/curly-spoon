@@ -291,6 +291,11 @@ data class ImportListBody(
 )
 
 @Serializable
+data class ImportSpotifyFileBody(
+    val playlists: List<SpotifyFilePlaylist>,
+)
+
+@Serializable
 data class ItemDetail(
     val ref: MediaRef,
     val kind: ItemKind,
@@ -1261,6 +1266,12 @@ data class SetupStatus(
 )
 
 @Serializable
+data class SkippedPlaylist(
+    val name: String,
+    val reason: SpotifyFileSkip,
+)
+
+@Serializable
 data class SongPlay(
     val ref: MediaRef,
     val at: Long,
@@ -1272,6 +1283,47 @@ data class SongPlay(
 @Serializable
 data class SongPlaysBody(
     val plays: List<SongPlay>,
+)
+
+@Serializable
+data class SpotifyFileImport(
+    val lists: List<ListSummary>,
+    val skipped: List<SkippedPlaylist>,
+)
+
+@Serializable
+data class SpotifyFileItem(
+    val track: SpotifyFileTrack? = null,
+    val episode: SpotifyFileOther? = null,
+    val audiobook: SpotifyFileOther? = null,
+    val localTrack: SpotifyFileOther? = null,
+)
+
+@Serializable
+data class SpotifyFileOther(
+    val uri: String? = null,
+)
+
+@Serializable
+data class SpotifyFilePlaylist(
+    val name: String,
+    val items: List<SpotifyFileItem>,
+)
+
+@Serializable
+enum class SpotifyFileSkip {
+    @SerialName("alreadyImported")
+    ALREADY_IMPORTED,
+    @SerialName("noSongs")
+    NO_SONGS,
+}
+
+@Serializable
+data class SpotifyFileTrack(
+    val trackName: String? = null,
+    val artistName: String? = null,
+    val albumName: String? = null,
+    val trackUri: String? = null,
 )
 
 @Serializable

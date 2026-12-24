@@ -29,6 +29,8 @@ import { libraryRoutes } from './routes/library.js';
 import { type ListImports, listRoutes } from './routes/lists.js';
 import type { Clock } from './adapters/musicbrainz/client.js';
 import type { YtSong } from './adapters/ytmusic/client.js';
+import { jellyfinOpens, type ListsContext } from './lists/reader.js';
+import { getUserById } from './store/users.js';
 import { ImportJob, type SpotifyReader } from './lists/import/job.js';
 import { lyricsRoutes } from './routes/lyrics.js';
 import { OpenPlays } from './routes/openPlays.js';
@@ -170,7 +172,11 @@ const realClock: Clock = {
  * The import job and what its routes ask, or null when import is off. The job goes on with what
  * was queued once the app is ready, and stops after its current place when the app closes.
  */
-function listImports(options: BuildAppOptions, app: FastifyInstance): ListImports | null {
+function listImports(
+  options: BuildAppOptions,
+  app: FastifyInstance,
+  context: ListsContext,
+): ListImports | null {
   const given = options.spotifyImport ?? null;
   const music = options.music ?? null;
   if (given === null) return null;
@@ -182,6 +188,10 @@ function listImports(options: BuildAppOptions, app: FastifyInstance): ListImport
     spotify: given.spotify,
     search,
     available,
+    opens: async (userId) => {
+      const user = getUserById(options.db, userId);
+      return user === null ? () => false : jellyfinOpens(context, user);
+    },
     clock: given.clock ?? realClock,
     log: { warn: (details, message) => app.log.warn(details, message) },
   });
@@ -324,14 +334,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     albumRequests: requestDeps.steps.has('album'),
   });
   subscriptionRoutes(app, { db, now: options.now ?? Date.now });
-  const imports = listImports(options, app);
-  listRoutes(app, {
-    db,
-    upstreams,
-    sessions,
-    now: options.now ?? Date.now,
-    imports,
-  });
+  const lists: ListsContext = { db, upstreams, now: options.now ?? Date.now };
+  const imports = listImports(options, app, lists);
+  listRoutes(app, { ...lists, sessions, imports });
   browseRoutes(app, { db, now: options.now ?? Date.now });
   feedRoutes(app, { db, upstreams, now: options.now ?? Date.now });
   const lyrics =

@@ -6,15 +6,24 @@
  * the tracks not yet handled, wherever Spotify's order now has them. The report (`unmatched`,
  * JSON parsed with zod on read) keeps each entry left off, and each that named a song already on
  * the list (`duplicate`, counted, never listed as unmatched).
+ *
+ * An import from Spotify's data export keeps the file's entries (`entries`), as the file names no
+ * playlist to read again: its `playlist_id` is `fileId`, a hash of the playlist's name and order.
  */
 import {
   type ListImport,
   ListImportState,
   ListImportStop,
   type ListUnmatched,
+  type MediaRef,
+  type SpotifyFileItem,
+  type SpotifyFilePlaylist,
   UnmatchedReason,
 } from '@auralis/schema';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { entryOf } from '../../adapters/spotify/client.js';
+import type { ImportEntry } from '../../music/import/resolve.js';
 import type { Db } from '../../store/connection.js';
 
 /** One entry of the report: left off for a reason, or a song already on the list. */
@@ -43,12 +52,20 @@ const Row = z.object({
   unmatched: z.string().transform((text) => z.array(ReportEntry).parse(JSON.parse(text))),
   handled: z.string().transform((text) => z.array(z.string()).parse(JSON.parse(text))),
   imported_at: z.number().int(),
+  from_file: z.number().transform((n) => n === 1),
 });
+
+/** An import's row but its file's entries, which only its run reads (`fileEntries`). */
+const COLUMNS = `list_id, user_id, source, playlist_id, state, stopped, done, total, unmatched,
+  handled, imported_at, entries IS NOT NULL AS from_file`;
 
 export interface StoredImport {
   listId: string;
   userId: string;
+  /** Spotify's id, or `fileId`. */
   playlistId: string;
+  /** It came from an export file, not a link. */
+  fromFile: boolean;
   state: ListImportState;
   stopped: ListImportStop | null;
   done: number;
@@ -65,6 +82,7 @@ const stored = (raw: unknown): StoredImport => {
     listId: row.list_id,
     userId: row.user_id,
     playlistId: row.playlist_id,
+    fromFile: row.from_file,
     state: row.state,
     stopped: row.stopped,
     done: row.done,
@@ -81,14 +99,14 @@ export const running = (i: StoredImport): boolean =>
 
 /** The import of this list; null when it was never imported. */
 export function importOf(db: Db, listId: string): StoredImport | null {
-  const raw = db.prepare('SELECT * FROM list_imports WHERE list_id = ?').get(listId);
+  const raw = db.prepare(`SELECT ${COLUMNS} FROM list_imports WHERE list_id = ?`).get(listId);
   return raw === undefined ? null : stored(raw);
 }
 
 /** This person's import of this playlist; null when they never imported it. */
 export function importFor(db: Db, userId: string, playlistId: string): StoredImport | null {
   const raw = db
-    .prepare('SELECT * FROM list_imports WHERE user_id = ? AND playlist_id = ?')
+    .prepare(`SELECT ${COLUMNS} FROM list_imports WHERE user_id = ? AND playlist_id = ?`)
     .get(userId, playlistId);
   return raw === undefined ? null : stored(raw);
 }
@@ -97,24 +115,85 @@ export function importFor(db: Db, userId: string, playlistId: string): StoredImp
 export function nextImport(db: Db): StoredImport | null {
   const raw = db
     .prepare(
-      `SELECT * FROM list_imports WHERE state IN ('reading', 'matching')
+      `SELECT ${COLUMNS} FROM list_imports WHERE state IN ('reading', 'matching')
        ORDER BY imported_at, rowid LIMIT 1`,
     )
     .get();
   return raw === undefined ? null : stored(raw);
 }
 
-/** A new import of a list just made, queued. */
+/** One entry of a file's playlist, as it is stored: its URI, and what the file names a track. */
+const FileEntry = z.object({
+  uri: z.string(),
+  title: z.string(),
+  artist: z.string(),
+  album: z.string().nullable(),
+});
+export type FileEntry = z.infer<typeof FileEntry>;
+
+/** What stands for the URI of an entry the file gives none. */
+const NO_URI = 'spotify:unknown';
+
+function fileEntry({ track, episode, audiobook, localTrack }: SpotifyFileItem): FileEntry {
+  const other = Object.values(episode ?? audiobook ?? localTrack ?? {});
+  const uri = other.find((v): v is string => typeof v === 'string' && v.startsWith('spotify:'));
+  return {
+    uri: track?.trackUri ?? uri ?? NO_URI,
+    title: track?.trackName?.trim() ?? '',
+    artist: track?.artistName?.trim() ?? '',
+    album: track?.albumName?.trim() || null,
+  };
+}
+
+/** A playlist of an export file: what its import is known by, its entries, and whether any is a track. */
+export function filePlaylist({ name, items }: SpotifyFilePlaylist) {
+  const entries = items.map(fileEntry);
+  const content = JSON.stringify([name, entries.map((e) => e.uri)]);
+  return {
+    // The colon keeps it from ever being a Spotify id, which is base62.
+    playlistId: `file:${createHash('sha256').update(content).digest('hex')}`,
+    entries,
+    holdsSongs: entries.some((e) => entryOf(e.uri, 0).kind === 'track'),
+  };
+}
+
+/** The entries the import of this list came with, in the file's order; none when it is gone. */
+export function fileEntries(db: Db, listId: string): ImportEntry[] {
+  const row = z
+    .object({ entries: z.string() })
+    .optional()
+    .parse(db.prepare('SELECT entries FROM list_imports WHERE list_id = ?').get(listId));
+  if (row === undefined) return [];
+  return z
+    .array(FileEntry)
+    .parse(JSON.parse(row.entries))
+    .map(({ uri, title, artist, album }, position) => {
+      const entry = entryOf(uri, position);
+      // With no title or no artist, nothing could be matched by them.
+      return title === '' || artist === ''
+        ? entry
+        : { ...entry, named: { title, artists: [artist], album } };
+    });
+}
+
+/** A new import of a list just made, queued; a file's with the entries it came with. */
 export function queueImport(
   db: Db,
-  i: { listId: string; userId: string; playlistId: string },
+  i: { listId: string; userId: string; playlistId: string; entries?: readonly FileEntry[] },
   now: number,
 ): void {
   db.prepare(
     `INSERT INTO list_imports
-       (list_id, user_id, source, playlist_id, state, stopped, done, total, unmatched, imported_at)
-     VALUES (?, ?, 'spotify', ?, 'reading', NULL, 0, 0, '[]', ?)`,
-  ).run(i.listId, i.userId, i.playlistId, now);
+       (list_id, user_id, source, playlist_id, state, stopped, done, total, unmatched, imported_at,
+        entries)
+     VALUES (?, ?, 'spotify', ?, 'reading', NULL, 0, 0, '[]', ?, ?)`,
+  ).run(
+    i.listId,
+    i.userId,
+    i.playlistId,
+    now,
+    i.entries === undefined ? null : JSON.stringify(i.entries),
+  );
 }
 
 /**
@@ -157,7 +236,7 @@ export function setState(
 export function handled(
   db: Db,
   listId: string,
-  place: { song: string; entry: Omit<ReportEntry, 'reason'> } | { report: ReportEntry },
+  place: { song: MediaRef; entry: Omit<ReportEntry, 'reason'> } | { report: ReportEntry },
   now: number,
 ): void {
   db.transaction(() => {
@@ -166,10 +245,8 @@ export function handled(
     let report: ReportEntry | null = 'report' in place ? place.report : null;
     if ('song' in place) {
       const held = db
-        .prepare(
-          `SELECT 1 FROM list_items WHERE list_id = ? AND source = 'ytmusic' AND upstream_id = ?`,
-        )
-        .get(listId, place.song);
+        .prepare('SELECT 1 FROM list_items WHERE list_id = ? AND source = ? AND upstream_id = ?')
+        .get(listId, place.song.source, place.song.id);
       if (held === undefined) {
         const { n } = z
           .object({ n: z.number().int() })
@@ -179,8 +256,8 @@ export function handled(
               .get(listId),
           );
         db.prepare(
-          `INSERT INTO list_items (list_id, ord, source, upstream_id) VALUES (?, ?, 'ytmusic', ?)`,
-        ).run(listId, n, place.song);
+          'INSERT INTO list_items (list_id, ord, source, upstream_id) VALUES (?, ?, ?, ?)',
+        ).run(listId, n, place.song.source, place.song.id);
         db.prepare('UPDATE lists SET updated_at = ? WHERE id = ?').run(now, listId);
       } else report = { ...place.entry, reason: 'duplicate' };
     }

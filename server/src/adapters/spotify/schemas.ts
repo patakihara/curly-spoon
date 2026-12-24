@@ -6,6 +6,8 @@
  *   holds the playlist's name, its cover and an anonymous session token with its expiry; for a
  *   playlist that does not exist it answers 200 with a page whose own status is 404 (null here). Its
  *   `trackList` stops at 100 and names no album or ISRC, so it is not read.
+ * - A track's embed page, `open.spotify.com/embed/track/<id>`, names no cover but hands out the
+ *   same session (live, 24 Dec 2026), so a track is read without a playlist.
  * - `spclient`'s `playlist/v2/playlist/<id>` gives the playlist's length and one page of its items'
  *   URIs, in the playlist's order, from `pos`.
  * - `spclient`'s `metadata/4/track/<gid>` gives one track's title, artists, album, length and ISRC.
