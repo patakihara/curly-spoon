@@ -60,7 +60,7 @@ export interface Finding {
  * art, the one stream host a scrubbed recording can name, and the Internet Archive, which the Cover
  * Art Archive redirects to, with the one node name a recording keeps; Spotify's image host,
  * which a public playlist's cover names; and the image host and podcast feed hosts iTunes' podcast
- * search rows name (recorded).
+ * search rows name (recorded); and the song pages MusicBrainz links a recording to.
  */
 export const PUBLIC_HOSTS: readonly string[] = [
   'musicbrainz.org',
@@ -75,6 +75,8 @@ export const PUBLIC_HOSTS: readonly string[] = [
   'yt3.ggpht.com',
   'i.ytimg.com',
   'www.youtube.com',
+  'music.youtube.com',
+  'open.spotify.com',
   'lh3.googleusercontent.com',
   RECORDED_STREAM_HOST,
   'archive.org',

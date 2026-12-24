@@ -104,6 +104,7 @@ export function standInMusic(
 
   return (log: MusicLog, db: Db) => {
     const music = new Music({
+      searchGapMs: 0,
       db,
       log,
       now: Date.now,

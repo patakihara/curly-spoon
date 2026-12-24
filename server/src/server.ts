@@ -341,7 +341,9 @@ export async function assembleServer(
     music: streamed?.music ?? null,
     audible: 'steps' in books ? books.audible : null,
     itunes: 'steps' in podcasts ? podcasts.itunes : null,
-    musicBrainz: 'steps' in albums ? musicBrainz : null,
+    albumsMusicBrainz: 'steps' in albums ? musicBrainz : null,
+    musicBrainz,
+    spotify,
     log: app.log,
   });
   const stopLyricsJob = startLyricsJob(config, { db, fetch, lyrics, log: app.log });

@@ -312,3 +312,31 @@ export const groupReleasesSchema = z
   }));
 export type GroupReleases = z.infer<typeof groupReleasesSchema>;
 export type GroupRelease = GroupReleases['releases'][number];
+
+/** A recording with the addresses linked to it (`inc=url-rels`), those no longer good left out. */
+export const linkedRecordingSchema = z
+  .object({
+    id: text,
+    title: text,
+    length,
+    relations: z
+      .array(z.object({ ended: z.boolean().optional(), url: z.object({ resource: text }) }))
+      .optional(),
+  })
+  .transform(({ id, title, length: ms, relations }) => ({
+    id,
+    title,
+    length: ms,
+    links: (relations ?? []).flatMap(({ ended, url }) => (ended === true ? [] : [url.resource])),
+  }));
+export type LinkedRecording = z.infer<typeof linkedRecordingSchema>;
+
+/** `GET /ws/2/isrc/<isrc>?inc=url-rels`. */
+export const isrcSchema = z
+  .object({ recordings: z.array(linkedRecordingSchema) })
+  .transform(({ recordings }) => recordings);
+
+/** `GET /ws/2/url?resource=…&inc=recording-rels`: what is linked to an address; recordings only. */
+export const urlSchema = z
+  .object({ relations: z.array(z.object({ recording: z.object({ id: text }).optional() })) })
+  .transform(({ relations }) => relations.flatMap(({ recording }) => recording?.id ?? []));

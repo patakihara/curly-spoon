@@ -233,6 +233,16 @@ export class YtMusicClient {
 
   /** The radio YouTube Music makes from a song: official songs in order, the song itself left out. */
   async radio(id: string): Promise<YtSong[]> {
+    return (await this.queueOf(id)).filter((song) => song.id !== id);
+  }
+
+  /** The song of this id as YouTube Music lists it; null for anything but an official song. */
+  async songOf(id: string): Promise<YtSong | null> {
+    return (await this.queueOf(id)).find((song) => song.id === id) ?? null;
+  }
+
+  /** What YouTube Music would play from a song on, itself first: the official songs of it. */
+  private async queueOf(id: string): Promise<YtSong[]> {
     const answer = await this.ask(
       'next',
       { videoId: id, playlistId: `RDAMVM${id}`, isAudioOnly: true },
@@ -245,7 +255,7 @@ export class YtMusicClient {
       );
     if (panels.length === 0) this.opts.onBad?.('next: no tab held the radio panel');
     const rows = panels.flatMap((panel) => panel.content.playlistPanelRenderer.contents);
-    return this.official(rows, (row) => this.radioRow(row)).filter((song) => song.id !== id);
+    return this.official(rows, (row) => this.radioRow(row));
   }
 
   /** Albums, EPs and singles for `query`, best first. */

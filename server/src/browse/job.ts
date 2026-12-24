@@ -5,6 +5,7 @@
  */
 import type { MediaRef } from '@auralis/schema';
 import type { JellyfinClient, PlayedTrack } from '../adapters/jellyfin/client.js';
+import type { SongFinder } from '../history/find.js';
 import type { JobLog } from '../jobs/schedule.js';
 import {
   askedAt,
@@ -16,13 +17,14 @@ import {
   writeCandidates,
 } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
-import { importedPlays, importedSong, rememberSong } from '../store/importedPlays.js';
+import { importedPlays, importedSong } from '../store/importedPlays.js';
 import { userPlays } from '../store/listening.js';
 import { listUsers, type User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import { absAccess } from '../upstream/reach.js';
 import {
   albumArtists,
+  type ElsewhereSong,
   heaviestElsewhere,
   IMPORTED_SINCE_MS,
   type Listened,
@@ -35,14 +37,13 @@ export const ASK_AGAIN_MS = 7 * 24 * 60 * 60_000;
 export const MOST_ASKS = 60;
 const FAILURES_IN_A_ROW = 3;
 const PAGE = 500;
-const SONG_GAP_MS = 2_000;
 const MOST_TRACKS = 10_000;
 
 export interface BrowseJobDeps {
   db: Db;
   sources: BrowseSources;
-  /** What a song is here, by its name and artist; null when nothing is it. Absent where songs do not stream. */
-  songNamed?: (title: string, artist: string) => Promise<MediaRef | null>;
+  /** Finds songs played elsewhere here (history/find.ts). Absent where songs do not stream. */
+  songs?: Pick<SongFinder, 'begin' | 'find' | 'improve'>;
   /** An artist's albums to request; absent where albums cannot be. */
   albumsBy?: (artist: string) => Promise<Candidate[]>;
   /** This person's own clients. */
@@ -69,41 +70,25 @@ async function playedTracks(jellyfin: JellyfinClient): Promise<PlayedTrack[]> {
   }
 }
 
-/** Looks a song played elsewhere up, once for all; nothing more is asked after a failure. */
-function songFinder({ db, songNamed, now, sleep, log, stopped }: BrowseJobDeps) {
-  let asking = songNamed !== undefined;
-  return async (song: { song: string; title: string; artist: string }) => {
-    const known = importedSong(db, song.song, now());
-    if (known !== undefined || !asking || stopped?.() === true) return known ?? null;
-    try {
-      const ref = await songNamed!(song.title, song.artist);
-      rememberSong(db, song.song, ref, now());
-      await sleep(SONG_GAP_MS);
-      return ref;
-    } catch (err) {
-      asking = false;
-      log.error({ err: reason(err) }, 'browse: songs played elsewhere not looked for');
-      return null;
-    }
-  };
-}
-
-/** The songs a person played most elsewhere, each looked for once, with a gap between. */
+/** The songs a person played most elsewhere, those never looked for looked for first. */
 async function playedElsewhere(
-  deps: BrowseJobDeps,
-  plays: ReturnType<typeof importedPlays>,
+  { db, songs, now, stopped }: BrowseJobDeps,
+  heaviest: readonly ElsewhereSong[],
 ): Promise<Listened['imported']> {
-  const find = songFinder(deps);
   const found: { ref: MediaRef; weight: number }[] = [];
-  for (const song of heaviestElsewhere(plays, deps.now())) {
-    const ref = await find(song);
+  for (const song of heaviest) {
+    if (stopped?.() === true) break;
+    const ref = (await songs?.find(song)) ?? importedSong(db, song.song, now()) ?? null;
     if (ref !== null) found.push({ ref, weight: song.weight });
   }
   return found;
 }
 
-/** The person's seeds, written; a medium whose service failed keeps the ones it had. */
-async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
+/**
+ * The person's seeds, written; a medium whose service failed keeps the ones it had. Returns the songs
+ * played elsewhere they come from.
+ */
+async function readListening(deps: BrowseJobDeps, user: User): Promise<ElsewhereSong[]> {
   const { db, log, now } = deps;
   const { abs, jellyfin } = deps.clients(user);
   const failed = new Set<BrowseMedium>();
@@ -117,6 +102,10 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
     }
   };
   const songs = importedPlays(db, user.id, now() - IMPORTED_SINCE_MS);
+  const heaviest = heaviestElsewhere(
+    songs.filter(({ source }) => source !== 'airwyrm'),
+    now(),
+  );
   const listened: Listened = {
     heard:
       abs === null
@@ -125,16 +114,14 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
     tracks: jellyfin === null ? [] : await read(['music'], [], () => playedTracks(jellyfin)),
     plays: userPlays(db, user.id),
     airwyrm: songs.filter(({ source }) => source === 'airwyrm'),
-    imported: await playedElsewhere(
-      deps,
-      songs.filter(({ source }) => source !== 'airwyrm'),
-    ),
+    imported: await playedElsewhere(deps, heaviest),
   };
-  if (deps.stopped?.() === true) return;
+  if (deps.stopped?.() === true) return heaviest;
   const seeds = seedsFrom(db, listened, now());
   for (const medium of MEDIA) {
     if (!failed.has(medium)) replaceSeeds(db, user.id, medium, seeds[medium]);
   }
+  return heaviest;
 }
 
 /** Everyone's seeds in turns, each person's heaviest first, once each. */
@@ -159,9 +146,11 @@ export async function runBrowse(deps: BrowseJobDeps): Promise<void> {
   const { db, sources, log, now, sleep } = deps;
   const stopped = () => deps.stopped?.() === true;
   const users = listUsers(db);
+  deps.songs?.begin();
+  const heaviest: ElsewhereSong[] = [];
   for (const user of users) {
     if (stopped()) return;
-    await readListening(deps, user);
+    heaviest.push(...(await readListening(deps, user)));
   }
 
   const { albumsBy } = deps;
@@ -208,7 +197,10 @@ export async function runBrowse(deps: BrowseJobDeps): Promise<void> {
     }
   }
 
-  // Last, as there may be many: they are only looked for once.
-  const find = songFinder(deps);
-  for (const { id } of users) for (const song of topToFind(db, id, now())) await find(song);
+  // Last, as there may be many: the lists' songs never looked for, then those found by less.
+  const { songs } = deps;
+  if (songs === undefined) return;
+  const wanted = users.flatMap(({ id }) => topToFind(db, id, now()));
+  for (const song of wanted) if (!stopped()) await songs.find(song);
+  for (const song of [...heaviest, ...wanted]) if (!stopped()) await songs.improve(song);
 }

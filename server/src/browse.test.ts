@@ -29,6 +29,7 @@ import { YtMusicClient } from './adapters/ytmusic/client.js';
 import { composeBrowse } from './browse/compose.js';
 import { ASK_AGAIN_MS, runBrowse } from './browse/job.js';
 import { albumArtists, seedsFrom } from './browse/seeds.js';
+import type { ElsewhereSong } from './history/find.js';
 import { topPlayed } from './browse/top.js';
 import {
   albumsBy,
@@ -45,6 +46,7 @@ import { type Db, openDatabase } from './store/connection.js';
 import {
   fillAlbums,
   importedPlays,
+  importedSong,
   importPlays,
   listPlayImports,
   rememberSong,
@@ -322,19 +324,28 @@ describe('[M4.reco] what was played elsewhere', () => {
       play('Nowhere', 'Unfound', 1),
     ]);
     const names: string[] = [];
-    const songNamed = async (title: string, artist: string): Promise<MediaRef | null> => {
+    const settled = { by: 'search', recording: null, exact: true, unasked: null } as const;
+    const improve = vi.fn(async () => undefined);
+    const find = async ({ title, artist, song: key }: ElsewhereSong): Promise<MediaRef | null> => {
+      const known = importedSong(db, key, NOW);
+      if (known !== undefined) return known;
       names.push(title);
-      if (title === 'Nowhere') return null;
+      if (title === 'Nowhere') {
+        rememberSong(db, key, null, NOW, settled);
+        return null;
+      }
       const id = title.padEnd(11, '0');
       const song = { id, title, artists: [artist], album: null, duration: 200, artUrl: null };
       rememberTracks(db, [song], NOW);
-      return { source: 'ytmusic', id };
+      const ref: MediaRef = { source: 'ytmusic', id };
+      rememberSong(db, key, ref, NOW, settled);
+      return ref;
     };
     const run = () =>
       runBrowse({
         db,
         sources: {},
-        songNamed,
+        songs: { begin: () => undefined, find, improve },
         clients: () => ({ abs: null, jellyfin: null }),
         now: () => NOW,
         sleep: async () => undefined,

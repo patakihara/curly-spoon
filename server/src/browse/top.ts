@@ -19,7 +19,7 @@ import { indexedRow, topLevelOf, topLevelOfKind } from '../libraryIndex/store.js
 import { type OwnedTracks, ownedTrack, ownedTracks } from '../music/catalogue.js';
 import { artOf } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
-import { importedSong } from '../store/importedPlays.js';
+import { importedSong, songFound } from '../store/importedPlays.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { searchFold, titleKey } from '../text/fold.js';
 import { HEARD_LEAST_MS, SKIPPED_WEIGHT } from './seeds.js';
@@ -129,11 +129,17 @@ function playedAlbums(songs: readonly PlayedSong[]): PlayedAlbum[] {
 const since = (period: TopPeriod, now: number) => (period === 'all' ? 0 : now - HALF_YEAR_MS);
 const counted = (weight: number) => Math.max(1, Math.round(weight));
 
-/** What a song is here: the library's track, or one that streams; null when it was not found, or not looked for. */
-function refOf(db: Db, owned: OwnedTracks, song: PlayedSong, now: number): MediaRef | null {
+/** What a song is here with nothing looked for: the library's track, or what Airwyrm streamed. */
+function hereAs(owned: OwnedTracks, song: PlayedSong): MediaRef | null {
   const track = ownedTrack(owned, { title: song.title, artists: [song.artist] });
   if (track !== null) return { source: 'jellyfin', id: track };
-  if (song.played?.source === 'ytmusic') return song.played;
+  return song.played?.source === 'ytmusic' ? song.played : null;
+}
+
+/** What a song is here: the library's track, or one that streams; null when it was not found, or not looked for. */
+function refOf(db: Db, owned: OwnedTracks, song: PlayedSong, now: number): MediaRef | null {
+  const here = hereAs(owned, song);
+  if (here !== null) return here;
   for (const name of song.names) {
     const ref = importedSong(db, name, now);
     if (ref) return ref;
@@ -184,7 +190,7 @@ export function topPlayed(db: Db, userId: string, period: TopPeriod, now: number
   };
 }
 
-/** The songs to look for so that the lists can play, and show covers: those in them not looked for yet. */
+/** The songs to look for so that the lists can play, and show covers: those in them with anything left to ask. */
 export function topToFind(
   db: Db,
   userId: string,
@@ -200,9 +206,11 @@ export function topToFind(
     }
   }
   return [...wanted.values()].flatMap((song) => {
-    const [name] = song.names;
-    const looked = [...song.names].some((one) => importedSong(db, one, now) !== undefined);
-    return name === undefined || looked || refOf(db, owned, song, now) !== null
+    if (hereAs(owned, song) !== null) return [];
+    const names = [...song.names];
+    // Under several names, the one it was looked for by.
+    const name = names.find((one) => songFound(db, one, now) !== null) ?? names[0];
+    return name === undefined || songFound(db, name, now)?.settled === true
       ? []
       : [{ song: name, title: song.title, artist: song.artist }];
   });

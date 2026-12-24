@@ -1,0 +1,30 @@
+{
+  "upstream": "musicbrainz",
+  "upstreamVersion": "MusicBrainz web service 2",
+  "call": "isrc-none",
+  "request": {
+    "method": "GET",
+    "path": "/ws/2/isrc/ZZZZZ0000000",
+    "query": {
+      "fmt": "json",
+      "inc": "url-rels"
+    },
+    "headers": {
+      "accept": "application/json",
+      "user-agent": "Auralis/0.0.0 ( https://github.com/patakihara/curly-spoon )"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 404,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "json": {
+        "help": "For usage, please see: http://upstream.invalid/development/mmd",
+        "error": "Not Found"
+      }
+    }
+  }
+}

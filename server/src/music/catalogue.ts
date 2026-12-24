@@ -18,7 +18,6 @@ import { artOf } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
 import { rememberTracks, streamedTrack } from '../store/streamedTracks.js';
 import { searchFold, titleKey } from '../text/fold.js';
-import { nameQuery, wholeTitle } from './import/match.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;
@@ -88,6 +87,14 @@ function heldAs(db: Db, owned: OwnedTracks, song: Pick<YtSong, 'id' | 'title' | 
   return keptTrack(db, song.id)?.id ?? ownedTrack(owned, song);
 }
 
+/** The household's own track of a song, as it is when asked; null when it holds none. */
+export function householdRef(db: Db, song: Named & { id?: string }): MediaRef | null {
+  const owned = ownedTracks(db);
+  const id =
+    song.id === undefined ? ownedTrack(owned, song) : heldAs(db, owned, { ...song, id: song.id });
+  return id === null ? null : { source: 'jellyfin', id };
+}
+
 /** Where this person stands with a song the household does not hold. */
 function standing(db: Db, userId: string, id: string): SearchSong['availability'] {
   const keep = liveKeep(db, userId, id);
@@ -141,6 +148,8 @@ export function pageSongs(db: Db, userId: string, songs: readonly YtSong[]): Sea
 export interface SongSource {
   search(query: string): Promise<YtSong[]>;
   radio(id: string): Promise<YtSong[]>;
+  /** Absent where only searches and radios are asked. */
+  songOf?(id: string): Promise<YtSong | null>;
 }
 
 export interface SongCatalogueDeps {
@@ -240,22 +249,12 @@ export class SongCatalogue {
     });
   }
 
-  /** The song by this name and artist: the household's own track of it, or a streamed one. */
-  async songNamed(title: string, artist: string): Promise<MediaRef | null> {
-    const found = await this.lookUp(nameQuery({ title, artists: [artist] }));
-    const named = { title, artists: [artist] };
-    // Else one whose title says the same words, a dash's note in a bracket: "Song - Ao Vivo".
-    const whole = wholeTitle(title);
-    const song =
-      found.find((one) => sameSong(named, one)) ??
-      found.find(
-        (one) =>
-          wholeTitle(one.title) === whole &&
-          sameArtists([searchFold(artist)], one.artists.map(searchFold)),
-      );
-    if (song === undefined) return null;
-    const held = heldAs(this.deps.db, ownedTracks(this.deps.db), song);
-    return held === null ? { source: 'ytmusic', id: song.id } : { source: 'jellyfin', id: held };
+  /** The song of this id, remembered so it may stream; null for a video that is not an official song. */
+  async song(id: string): Promise<YtSong | null> {
+    const song = (await this.deps.client.songOf?.(id)) ?? null;
+    if (song === null || !playable(song)) return null;
+    rememberTracks(this.deps.db, [song], this.deps.now());
+    return song;
   }
 
   /** The song on YouTube Music that is this Jellyfin track, or null: its radio is what can follow. */

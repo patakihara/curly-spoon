@@ -38,12 +38,17 @@ const ELLIPSIS = /\s*(?:\.\.\.|…)\s*/g;
 /** A dash's soundtrack note: "Song - From "Top Gun"", "Song - Love Theme from the Motion Picture". */
 const SOUNDTRACK = /\s+-\s+(?:[^-]*\s)?from\s+(?:["“”]|the\s).*$/i;
 
+/** A title that is all brackets, "(515) - Live" or "(sic)", is named by what is in them. */
+const unbracketed = (title: string) => title.replace(/[([{}\])]/g, '');
+
 /**
  * A song's title as written, its brackets and its dash's edition dropped, case and apostrophes
  * kept: what is sent to a catalogue that matches words only as spelled, such as MusicBrainz.
  */
 export function plainTitle(title: string): string {
-  return title.replace(BRACKETED, '').replace(EDITION, '').replace(/\s+/g, ' ').trim();
+  const plain = (text: string) =>
+    text.replace(BRACKETED, '').replace(EDITION, '').replace(/\s+/g, ' ').trim();
+  return plain(title) || plain(unbracketed(title));
 }
 
 /**
@@ -51,13 +56,16 @@ export function plainTitle(title: string): string {
  * and soundtrack note dropped, and an ellipsis always followed by one space.
  */
 export function titleKey(title: string): string {
-  return searchFold(title)
-    .replace(BRACKETED, '')
-    .replace(SOUNDTRACK, '')
-    .replace(EDITION, '')
-    .replace(PART, '')
-    .replace(ELLIPSIS, '... ')
-    .trim();
+  const key = (text: string) =>
+    text
+      .replace(BRACKETED, '')
+      .replace(SOUNDTRACK, '')
+      .replace(EDITION, '')
+      .replace(PART, '')
+      .replace(ELLIPSIS, '... ')
+      .trim();
+  const folded = searchFold(title);
+  return key(folded) || key(unbracketed(folded));
 }
 
 /**

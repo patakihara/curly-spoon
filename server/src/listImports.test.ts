@@ -445,6 +445,7 @@ describe(
         canary: async () => ({ passed: false, reason: 'unavailable', ms: 1 }),
         client,
         searchLimitMs: limitMs,
+        searchGapMs: 0,
       });
       music.prepare();
       const u = upstreams();

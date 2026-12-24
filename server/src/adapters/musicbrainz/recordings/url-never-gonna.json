@@ -1,0 +1,54 @@
+{
+  "upstream": "musicbrainz",
+  "upstreamVersion": "MusicBrainz web service 2",
+  "call": "url-never-gonna",
+  "request": {
+    "method": "GET",
+    "path": "/ws/2/url",
+    "query": {
+      "fmt": "json",
+      "inc": "recording-rels",
+      "resource": "https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg"
+    },
+    "headers": {
+      "accept": "application/json",
+      "user-agent": "Auralis/0.0.0 ( https://github.com/patakihara/curly-spoon )"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "json": {
+        "resource": "https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg",
+        "relations": [
+          {
+            "source-credit": "",
+            "target-credit": "",
+            "attributes": [],
+            "ended": false,
+            "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+            "type": "free streaming",
+            "begin": null,
+            "end": null,
+            "direction": "backward",
+            "target-type": "recording",
+            "attribute-ids": {},
+            "recording": {
+              "length": 212946,
+              "video": false,
+              "id": "8f3471b5-7e6a-48da-86a9-c1c07a0f47ae",
+              "title": "Never Gonna Give You Up",
+              "disambiguation": ""
+            },
+            "attribute-values": {}
+          }
+        ],
+        "id": "838f2859-5383-47c3-9e8f-b00286a41180"
+      }
+    }
+  }
+}

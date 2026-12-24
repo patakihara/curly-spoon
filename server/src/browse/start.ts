@@ -5,7 +5,9 @@ import type { AudibleClient } from '../adapters/audible/client.js';
 import type { FetchLike } from '../adapters/http/fetch.js';
 import type { ItunesClient } from '../adapters/itunes/client.js';
 import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
+import type { SpotifyClient } from '../adapters/spotify/client.js';
 import type { BrowseConfig } from '../config.js';
+import { SongFinder } from '../history/find.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
 import type { Music } from '../music/index.js';
 import type { Db } from '../store/connection.js';
@@ -21,20 +23,40 @@ export function startBrowseJob(
     clients: (user: User) => Upstreams;
     fetch: FetchLike;
     /** Null where songs do not stream, or that medium cannot be requested: nothing is gathered then. */
-    music: Pick<Music, 'radio'> | null;
+    music: Pick<Music, 'radio' | 'importSearch' | 'songOf'> | null;
     audible: Pick<AudibleClient, 'search' | 'similar'> | null;
     itunes: ItunesClient | null;
     /** Null as well where albums cannot be requested. */
+    albumsMusicBrainz: MusicBrainzClient | null;
     musicBrainz: MusicBrainzClient | null;
+    spotify: Pick<SpotifyClient, 'track'>;
     log: JobLog;
   },
 ): () => void {
-  const { db, clients, fetch, music, audible, itunes, musicBrainz, log } = deps;
+  const { db, clients, fetch, music, audible, itunes, albumsMusicBrainz, log } = deps;
   const { everyMinutes } = config.browse;
   if (everyMinutes === 0) return () => undefined;
   const now = Date.now;
+  const songs =
+    music === null
+      ? null
+      : new SongFinder({
+          db,
+          now,
+          log,
+          youtube: {
+            available: () => music.radio.available(),
+            search: (query) => music.importSearch(query),
+            song: (id) => music.songOf(id),
+          },
+          spotify: (id) => deps.spotify.track(id),
+          musicBrainz: deps.musicBrainz,
+        });
   const sources: BrowseSources = {
-    ...(music === null ? {} : { music: musicSource(music.radio) }),
+    // A refusal to one is a refusal to both.
+    ...(music === null || songs === null
+      ? {}
+      : { music: musicSource({ ...music.radio, available: () => songs.ready() }) }),
     ...(audible === null ? {} : { books: bookSource({ db, audible, now }) }),
     ...(itunes === null
       ? {}
@@ -56,10 +78,10 @@ export function startBrowseJob(
         runBrowse({
           db,
           sources,
-          ...(music?.radio.available() === true ? { songNamed: music.radio.songNamed } : {}),
-          ...(musicBrainz === null
+          ...(songs === null ? {} : { songs }),
+          ...(albumsMusicBrainz === null
             ? {}
-            : { albumsBy: (artist: string) => albumsBy(musicBrainz, artist) }),
+            : { albumsBy: (artist: string) => albumsBy(albumsMusicBrainz, artist) }),
           clients,
           now,
           sleep,

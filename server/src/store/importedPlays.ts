@@ -261,8 +261,104 @@ export function importedSong(db: Db, song: string, now: number): MediaRef | null
   return now - row.asked_at < LOOK_AGAIN_MS ? null : undefined;
 }
 
-export function rememberSong(db: Db, song: string, ref: MediaRef | null, now: number): void {
+/** The way a song played elsewhere was found; `none` when nothing was. */
+export type FoundBy =
+  | 'library'
+  | 'ownId'
+  | 'isrc'
+  | 'spotifyLink'
+  | 'musicBrainzName'
+  | 'search'
+  | 'searchIsrc'
+  | 'none';
+
+/** How a song was found, for what is to be asked again and for links worth giving back. */
+export interface HowFound {
+  by: FoundBy;
+  /** The MusicBrainz recording it is, where known. */
+  recording: string | null;
+  /** As long as what was played, within the rules' 4 s; false as well where no length is known. */
+  exact: boolean;
+  /** Who was away, so is asked later. */
+  unasked: 'musicbrainz' | 'spotify' | null;
+}
+
+export interface SongFound extends HowFound {
+  ref: MediaRef | null;
+  /** Nothing is left to ask. */
+  settled: boolean;
+}
+
+const foundRow = z.object({
+  found_by: z.string().nullable(),
+  recording: z.string().nullable(),
+  exact: z.number(),
+  unasked: z.enum(['musicbrainz', 'spotify']).nullable(),
+});
+
+/** What is known of an imported song and how; null when it was never looked for, or long ago in vain. */
+export function songFound(
+  db: Db,
+  song: string,
+  now: number,
+): (Omit<SongFound, 'by'> & { by: FoundBy | null }) | null {
+  const ref = importedSong(db, song, now);
+  if (ref === undefined) return null;
+  const row = foundRow.parse(db.prepare('SELECT * FROM imported_songs WHERE song = ?').get(song));
+  return {
+    ref,
+    by: row.found_by as FoundBy | null,
+    recording: row.recording,
+    exact: row.exact === 1,
+    unasked: row.unasked,
+    settled: row.found_by !== null && row.unasked === null,
+  };
+}
+
+export function rememberSong(
+  db: Db,
+  song: string,
+  ref: MediaRef | null,
+  now: number,
+  how?: HowFound,
+): void {
   db.prepare(
-    `INSERT OR REPLACE INTO imported_songs (song, source, id, asked_at) VALUES (?, ?, ?, ?)`,
-  ).run(song, ref?.source ?? null, ref?.id ?? null, now);
+    `INSERT OR REPLACE INTO imported_songs
+       (song, source, id, asked_at, found_by, recording, exact, unasked)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    song,
+    ref?.source ?? null,
+    ref?.id ?? null,
+    now,
+    how?.by ?? null,
+    how?.recording ?? null,
+    how?.exact === true ? 1 : 0,
+    how?.unasked ?? null,
+  );
+}
+
+/** What a song was played as elsewhere: at each service, the id and album it was played by most. */
+export function playedAs(
+  db: Db,
+  song: string,
+): Partial<Record<'spotify' | 'youtube', { id: string; album: string | null }>> {
+  const rows = z
+    .array(
+      z.object({
+        source: z.enum(['spotify', 'youtube']),
+        id: z.string(),
+        album: z.string().nullable(),
+      }),
+    )
+    .parse(
+      db
+        .prepare(
+          `SELECT source, track_id AS id, max(album) AS album FROM imported_plays
+           WHERE song = ? AND source IN ('spotify', 'youtube')
+           GROUP BY source, track_id ORDER BY count(*), max(at)`,
+        )
+        .all(song),
+    );
+  return Object.fromEntries(rows.map(({ source, id, album }) => [source, { id, album }]));
 }

@@ -19,6 +19,10 @@
  *   `front-302` to one of its nodes, and `front-200`, whose body is a stand-in. A node's name
  *   varies, so each recording names one recorded node instead.
  *
+ * `song-links` (no key): `isrc-never-gonna`, the recordings one ISRC names with the addresses linked to
+ * each, `url-never-gonna`, what is linked to one of its Spotify addresses, `recording-never-gonna`, and
+ * `isrc-none`.
+ *
  * `keep` (the Jellyfin API key): `virtual-folders`, cut to the music library; one folder walk, a
  * folder at a time with each item's path: `items-folder-library` (the library's artists' folders),
  * `items-folder-artist` (the first artist's albums) and `items-folder-album` (the first album's
@@ -302,6 +306,85 @@ export async function recordMusicBrainz(
     }
   }
   out(`search-503: MusicBrainz was never busy in ${BUSY_TRIES} tries; the committed file is kept`);
+  return { written };
+}
+
+const LINKED_SITES = /^https:\/\/(?:(?:www|music)\.youtube\.com|open\.spotify\.com)\//;
+
+/** The `song-links` hook: each recording's links cut to YouTube and Spotify; others name lyrics sites. */
+export function linksCut(raw: RawExchange): RawExchange {
+  const body = raw.response.body;
+  if (body === null || !('json' in body)) return raw;
+  type Linked = { relations?: { url?: { resource: string } }[]; recordings?: Linked[] };
+  const cut = (one: Linked): Linked => ({
+    ...one,
+    ...(one.relations === undefined
+      ? {}
+      : { relations: one.relations.filter((r) => !r.url || LINKED_SITES.test(r.url.resource)) }),
+    ...(one.recordings === undefined ? {} : { recordings: one.recordings.map(cut) }),
+  });
+  const json = cut(body.json as Linked);
+  return { ...raw, response: { ...raw.response, body: { json } } };
+}
+
+/** A song whose recording is linked to YouTube Music, to its video and to Spotify (checked live). */
+export const SONG_LINKS = {
+  isrc: 'GBARL9300135',
+  recording: '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae',
+  spotify: 'https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg',
+  youtubeMusic: 'https://music.youtube.com/watch?v=Om61naQC8is',
+  /** An ISRC of a country code no country has. */
+  none: 'ZZZZZ0000000',
+} as const;
+
+export async function recordSongLinks(
+  input: MusicBrainzRecordInput,
+): Promise<{ written: string[] }> {
+  const clock = input.clock ?? realClock;
+  const written: string[] = [];
+  const dir = join(input.root, 'musicbrainz', 'recordings');
+  const rec = createRecorder({
+    fetch: input.fetch,
+    dir,
+    upstream: 'musicbrainz',
+    upstreamVersion: MUSICBRAINZ_VERSION,
+    secrets: [],
+    baseUrl: input.musicBrainzUrl,
+    prepare: linksCut,
+  });
+  const mb = new MusicBrainzClient({
+    baseUrl: input.musicBrainzUrl,
+    fetch: rec.fetch,
+    userAgent: MUSICBRAINZ_USER_AGENT,
+    clock,
+  });
+  const record = politely(rec, dir, clock, input.out, written);
+  const { isrc, recording, spotify, youtubeMusic, none } = SONG_LINKS;
+  await record(
+    'isrc-never-gonna',
+    () => mb.recordingsOfIsrc(isrc),
+    (found) =>
+      check(
+        found.some(({ id, links }) => id === recording && links.includes(youtubeMusic)),
+        'isrc-never-gonna: not linked to YouTube Music',
+      ),
+  );
+  await record(
+    'url-never-gonna',
+    () => mb.recordingsLinkedTo(spotify),
+    (found) => check(found.includes(recording), 'url-never-gonna: not linked to the recording'),
+  );
+  await record(
+    'recording-never-gonna',
+    () => mb.recording(recording),
+    (found) =>
+      check(found?.links.includes(youtubeMusic) === true, 'recording-never-gonna: no link'),
+  );
+  await record(
+    'isrc-none',
+    () => mb.recordingsOfIsrc(none),
+    (found) => check(found.length === 0, 'isrc-none: found something'),
+  );
   return { written };
 }
 

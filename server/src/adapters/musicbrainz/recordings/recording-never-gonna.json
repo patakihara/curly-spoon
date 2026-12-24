@@ -1,0 +1,112 @@
+{
+  "upstream": "musicbrainz",
+  "upstreamVersion": "MusicBrainz web service 2",
+  "call": "recording-never-gonna",
+  "request": {
+    "method": "GET",
+    "path": "/ws/2/recording/8f3471b5-7e6a-48da-86a9-c1c07a0f47ae",
+    "query": {
+      "fmt": "json",
+      "inc": "url-rels"
+    },
+    "headers": {
+      "accept": "application/json",
+      "user-agent": "Auralis/0.0.0 ( https://github.com/patakihara/curly-spoon )"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "json": {
+        "id": "8f3471b5-7e6a-48da-86a9-c1c07a0f47ae",
+        "length": 212946,
+        "disambiguation": "",
+        "video": false,
+        "relations": [
+          {
+            "begin": null,
+            "attributes": [],
+            "type": "free streaming",
+            "url": {
+              "id": "adf4f232-c0b5-4f49-82b2-40b9dc6971e5",
+              "resource": "https://music.youtube.com/watch?v=Om61naQC8is"
+            },
+            "direction": "forward",
+            "attribute-values": {},
+            "target-type": "url",
+            "attribute-ids": {},
+            "source-credit": "",
+            "end": null,
+            "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+            "target-credit": "",
+            "ended": false
+          },
+          {
+            "url": {
+              "resource": "https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg",
+              "id": "838f2859-5383-47c3-9e8f-b00286a41180"
+            },
+            "direction": "forward",
+            "begin": null,
+            "attributes": [],
+            "type": "free streaming",
+            "target-type": "url",
+            "attribute-ids": {},
+            "source-credit": "",
+            "attribute-values": {},
+            "end": null,
+            "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+            "ended": false,
+            "target-credit": ""
+          },
+          {
+            "target-type": "url",
+            "attribute-ids": {},
+            "source-credit": "",
+            "attribute-values": {},
+            "url": {
+              "id": "1609064e-fb9a-45c0-b08a-1f9b3b1546ef",
+              "resource": "https://open.spotify.com/track/6JEK0CvvjDjjMUBFoXShNZ"
+            },
+            "direction": "forward",
+            "begin": null,
+            "attributes": [],
+            "type": "free streaming",
+            "ended": false,
+            "target-credit": "",
+            "end": null,
+            "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c"
+          },
+          {
+            "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+            "end": null,
+            "target-credit": "",
+            "ended": false,
+            "begin": null,
+            "type": "free streaming",
+            "attributes": [
+              "video"
+            ],
+            "url": {
+              "resource": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+              "id": "29566add-95ae-45e8-9bbd-a77fbd14094f"
+            },
+            "direction": "forward",
+            "attribute-values": {},
+            "target-type": "url",
+            "source-credit": "",
+            "attribute-ids": {
+              "video": "112054d5-e706-4dd8-99ea-09aabee36cd6"
+            }
+          }
+        ],
+        "first-release-date": "1987-07-27",
+        "title": "Never Gonna Give You Up"
+      }
+    }
+  }
+}

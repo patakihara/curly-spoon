@@ -71,6 +71,9 @@ describe('folding text for search', () => {
     );
     expect(titleKey('Dreams - 2004 Remaster')).toBe('dreams');
     expect(titleKey('Yeah - Bonus Track')).toBe('yeah');
+    expect(titleKey('(515) - Live in London, 2002')).toBe('515');
+    expect(titleKey('(sic)')).toBe('sic');
+    expect(plainTitle('(515) - Live in London, 2002')).toBe('515');
   });
 
   it('[M3.spotify/a] a title compared drops a soundtrack note, dashed or bracketed', () => {

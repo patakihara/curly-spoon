@@ -22,11 +22,15 @@ import {
   type Release,
   releaseSchema,
   type ReleaseGroup,
+  isrcSchema,
+  type LinkedRecording,
+  linkedRecordingSchema,
   releaseGroupLookupSchema,
   type ReleaseGroupSearch,
   releaseGroupSearchSchema,
   type ReleaseSearch,
   releaseSearchSchema,
+  urlSchema,
 } from './schemas.js';
 
 export const MUSICBRAINZ_URL = 'https://musicbrainz.org';
@@ -149,6 +153,31 @@ export class MusicBrainzClient {
       query: recordingQuery(query),
       limit: String(MUSICBRAINZ_SEARCH_LIMIT),
     });
+  }
+
+  /** The recordings an ISRC names, each with the addresses linked to it; none when it names none. */
+  async recordingsOfIsrc(isrc: string): Promise<LinkedRecording[]> {
+    const found = await this.orNull(() =>
+      this.get(`ws/2/isrc/${encodeURIComponent(isrc)}`, isrcSchema, { inc: 'url-rels' }),
+    );
+    return found ?? [];
+  }
+
+  /** The ids of the recordings an address is linked to. */
+  async recordingsLinkedTo(address: string): Promise<string[]> {
+    const found = await this.orNull(() =>
+      this.get('ws/2/url', urlSchema, { resource: address, inc: 'recording-rels' }),
+    );
+    return found ?? [];
+  }
+
+  /** One recording with the addresses linked to it; null when gone. */
+  recording(id: string): Promise<LinkedRecording | null> {
+    return this.orNull(() =>
+      this.get(`ws/2/recording/${encodeURIComponent(id)}`, linkedRecordingSchema, {
+        inc: 'url-rels',
+      }),
+    );
   }
 
   /** One release with its tracks, their recordings, its credits and its group; null when gone. */

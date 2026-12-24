@@ -1470,6 +1470,21 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 51,
+    name: 'songs_found_by_id',
+    up: (db) => {
+      db.exec(`
+        -- How a song played elsewhere was found: null for one found by its title alone, which is looked
+        -- for again. The MusicBrainz recording it is, where known. Whether it is as long as what was
+        -- played, within the rules' 4 s. And what could not be asked, so is to be asked later.
+        ALTER TABLE imported_songs ADD COLUMN found_by TEXT;
+        ALTER TABLE imported_songs ADD COLUMN recording TEXT;
+        ALTER TABLE imported_songs ADD COLUMN exact INTEGER NOT NULL DEFAULT 0 CHECK (exact IN (0, 1));
+        ALTER TABLE imported_songs ADD COLUMN unasked TEXT CHECK (unasked IN ('musicbrainz', 'spotify'));
+      `);
+    },
+  },
 ];
 
 /**

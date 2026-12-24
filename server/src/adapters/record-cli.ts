@@ -92,7 +92,8 @@
  *
  * `--only musicbrainz` records M3.keep's MusicBrainz searches and lookups, and one busy answer, from
  * this machine; `--only albums-musicbrainz`, M3.albums' release groups, their official releases,
- * two releases and two release-group searches, for freely licensed albums only; `--only coverart`,
+ * two releases and two release-group searches, for freely licensed albums only; `--only song-links`,
+ * one song's recordings with what is linked to them (M4.reco); `--only coverart`,
  * the Cover Art Archive's redirects to one front cover (record-musicbrainz.ts). None takes a key;
  * nothing goes on stdin.
  *
@@ -174,6 +175,7 @@ import {
   recordCoverArt,
   recordKeep,
   recordMusicBrainz,
+  recordSongLinks,
 } from './record-musicbrainz.js';
 import { MUSICBRAINZ_URL } from './musicbrainz/client.js';
 import { COVERART_URL } from './coverart/client.js';
@@ -204,7 +206,7 @@ Records Audiobookshelf's and Jellyfin's calls into server/src/adapters/*/recordi
   --only <name>      record only abs, jellyfin, index, play, episode, jfplay, progress,
                      sessions, shell, lyrics, lists, played, books, albums, shelf, qbit, ytmusic,
                      youtube,
-                     extractor, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, spotify,
+                     extractor, musicbrainz, albums-musicbrainz, song-links, albums-qbit, albums-live, spotify,
                      spotify-ytmusic, spotify-misfires, coverart, keep, itunes, abs-podcasts or
                      browse; or
                      oidc, a sign-in and its links
@@ -799,6 +801,7 @@ export async function runRecord(io: RecordIo): Promise<number> {
       'github',
       'musicbrainz',
       'albums-musicbrainz',
+      'song-links',
       'albums-qbit',
       'albums-live',
       'coverart',
@@ -813,7 +816,7 @@ export async function runRecord(io: RecordIo): Promise<number> {
     ].includes(only)
   ) {
     io.err(
-      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, youtube, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, abs-podcasts or browse, not ${only}`,
+      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, youtube, extractor, github, musicbrainz, albums-musicbrainz, song-links, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, abs-podcasts or browse, not ${only}`,
     );
     return 2;
   }
@@ -846,6 +849,7 @@ export async function runRecord(io: RecordIo): Promise<number> {
   if (only === 'spotify-ytmusic') return runSpotifyYtMusic(io, root, recordSpotifyYtMusic);
   if (only === 'spotify-misfires') return runSpotifyYtMusic(io, root, recordSpotifyMisfires);
   if (only === 'albums-musicbrainz') return runAlbumGroups(io, root);
+  if (only === 'song-links') return runSongLinks(io, root);
   if (only === 'albums-qbit') return runAlbumsQbit(io, values, parseKeys(io.stdin), root);
   if (only === 'albums-live') return runAlbumsLive(io, values, root);
   if (only === 'coverart') return runCoverArt(io, root);
@@ -1491,6 +1495,16 @@ async function runAbsPodcasts(
 
 async function runAlbumGroups(io: RecordIo, root: string): Promise<number> {
   const { written } = await recordAlbumGroups({
+    fetch: io.fetch,
+    out: io.out,
+    root,
+    musicBrainzUrl: MUSICBRAINZ_URL,
+  });
+  return scanWritten(io, written, []);
+}
+
+async function runSongLinks(io: RecordIo, root: string): Promise<number> {
+  const { written } = await recordSongLinks({
     fetch: io.fetch,
     out: io.out,
     root,

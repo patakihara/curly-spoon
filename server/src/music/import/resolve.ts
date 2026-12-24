@@ -75,19 +75,19 @@ export interface ResolveDeps {
   library?: (track: TrackToMatch) => Promise<string | null>;
 }
 
-/** `search`, one at a time, each at least `IMPORT_SEARCH_GAP_MS` after the last one ended. */
-export function pacedSearch(
-  search: (query: string) => Promise<YtSong[]>,
+/** Runs asks one at a time, each at least `gapMs` after the last one ended. */
+export function pacer(
   clock: Clock,
-): (query: string) => Promise<YtSong[]> {
+  gapMs = IMPORT_SEARCH_GAP_MS,
+): <T>(ask: () => Promise<T>) => Promise<T> {
   let tail: Promise<unknown> = Promise.resolve();
   let lastEnded = Number.NEGATIVE_INFINITY;
-  return (query) => {
+  return (ask) => {
     const run = async () => {
-      const wait = lastEnded + IMPORT_SEARCH_GAP_MS - clock.now();
+      const wait = lastEnded + gapMs - clock.now();
       if (wait > 0) await clock.sleep(wait);
       try {
-        return await search(query);
+        return await ask();
       } finally {
         lastEnded = clock.now();
       }
@@ -96,6 +96,15 @@ export function pacedSearch(
     tail = turn.catch(() => undefined);
     return turn;
   };
+}
+
+/** `search`, paced. */
+export function pacedSearch(
+  search: (query: string) => Promise<YtSong[]>,
+  clock: Clock,
+): (query: string) => Promise<YtSong[]> {
+  const paced = pacer(clock);
+  return (query) => paced(() => search(query));
 }
 
 const nearSchema = z

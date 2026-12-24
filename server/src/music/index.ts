@@ -7,6 +7,7 @@
  */
 import type { MediaRef, SearchSong } from '@auralis/schema';
 import { basename, dirname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { FetchLike } from '../adapters/http/fetch.js';
 import { publicFetch } from '../adapters/http/publicFetch.js';
 import {
@@ -25,6 +26,7 @@ import { streamedTrack } from '../store/streamedTracks.js';
 import { type Canary, canaryOf, type CanaryResult } from './canary.js';
 import { MOST_SONG_SECONDS, SongCatalogue, type SongSource } from './catalogue.js';
 import { type DirectResolve, directResolver } from './direct.js';
+import { pacer } from './import/resolve.js';
 import {
   DIRECT_LIMIT_MS,
   Extractor,
@@ -108,6 +110,8 @@ export interface MusicDeps {
   client?: SongSource;
   /** How long a search waits for it. */
   searchLimitMs?: number;
+  /** How long YouTube Music is left alone between two asks no one waits for; the imports' by default. */
+  searchGapMs?: number;
   /** YouTube's player, asked ahead of the extractor. */
   direct?: DirectResolve;
   /** The visitor id YouTube Music's answers named last, which trims the extractor's plain run. */
@@ -156,6 +160,8 @@ export class Music {
   /** Songs whose first chunk is fetched ahead, by how many such fetches, that no play has asked for. */
   private readonly aheadOnly = new Map<string, number>();
   private directState: DirectState | null = null;
+  /** Runs what no one waits for, one ask at a time. */
+  private readonly paced: ReturnType<typeof pacer>;
 
   /**
    * The extractor, for a song: one it names as too long is refused before a byte is asked. A song
@@ -177,6 +183,10 @@ export class Music {
   constructor(private readonly deps: MusicDeps) {
     const { db, now, dataDir, imagePath, streamFetch, spawn, log } = deps;
     this.state = new StreamingState(now);
+    this.paced = pacer(
+      { now: Date.now, sleep: (ms) => delay(ms, undefined, { ref: false }) },
+      deps.searchGapMs,
+    );
     this.chunkBytes = deps.chunkBytes ?? CHUNK_BYTES;
     const home = join(dataDir, 'extractor', 'home');
     this.versions = new ExtractorVersions({
@@ -357,9 +367,21 @@ export class Music {
    * The songs an import's search finds, waiting for YouTube Music's answer however long it takes.
    * Its failure is thrown, and so is `StreamingUnavailable` while streaming is unavailable.
    */
-  async importSearch(q: string): Promise<YtSong[]> {
-    if (this.catalogue === null || !this.state.available) throw new StreamingUnavailable();
-    return this.catalogue.lookUp(q);
+  importSearch(q: string): Promise<YtSong[]> {
+    return this.unhurried((catalogue) => catalogue.lookUp(q));
+  }
+
+  /** The official song of this id, or null; as slow, and failing, as `importSearch`. */
+  songOf(id: string): Promise<YtSong | null> {
+    return this.unhurried((catalogue) => catalogue.song(id));
+  }
+
+  /** What no one waits for: one ask at a time, whoever asks, as YouTube Music refuses a burst. */
+  private unhurried<T>(ask: (catalogue: SongCatalogue) => Promise<T>): Promise<T> {
+    return this.paced(async () => {
+      if (this.catalogue === null || !this.state.available) throw new StreamingUnavailable();
+      return ask(this.catalogue);
+    });
   }
 
   /**
@@ -444,14 +466,12 @@ export class Music {
     this.aheadChunks.delete(deviceId);
   }
 
-  /** What autoplay and Browse ask of YouTube Music. Only `songNamed` throws when it does not answer. */
+  /** What autoplay and Browse ask of YouTube Music. */
   readonly radio = {
     available: (): boolean => this.catalogue !== null && this.state.available,
     radio: (id: string): Promise<MediaRef[]> => this.catalogue?.radio(id) ?? Promise.resolve([]),
     seedFor: (jellyfinId: string): Promise<string | null> =>
       this.catalogue?.seedFor(jellyfinId) ?? Promise.resolve(null),
-    songNamed: (title: string, artist: string): Promise<MediaRef | null> =>
-      this.catalogue?.songNamed(title, artist) ?? Promise.resolve(null),
   };
 
   /** What a job tick does. While streaming is unavailable each one checks again, due or not. */

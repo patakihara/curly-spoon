@@ -1,0 +1,126 @@
+{
+  "upstream": "musicbrainz",
+  "upstreamVersion": "MusicBrainz web service 2",
+  "call": "isrc-never-gonna",
+  "request": {
+    "method": "GET",
+    "path": "/ws/2/isrc/GBARL9300135",
+    "query": {
+      "fmt": "json",
+      "inc": "url-rels"
+    },
+    "headers": {
+      "accept": "application/json",
+      "user-agent": "Auralis/0.0.0 ( https://github.com/patakihara/curly-spoon )"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "json": {
+        "recordings": [
+          {
+            "relations": [],
+            "id": "e00ebb77-541e-41f3-86ba-a90530414922",
+            "title": "Never Gonna Give You Up",
+            "first-release-date": "2002-12-09",
+            "video": false,
+            "length": 178933,
+            "disambiguation": ""
+          },
+          {
+            "first-release-date": "1987-07-27",
+            "video": false,
+            "disambiguation": "",
+            "length": 212946,
+            "id": "8f3471b5-7e6a-48da-86a9-c1c07a0f47ae",
+            "relations": [
+              {
+                "direction": "forward",
+                "target-type": "url",
+                "source-credit": "",
+                "target-credit": "",
+                "ended": false,
+                "begin": null,
+                "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+                "attribute-values": {},
+                "end": null,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=Om61naQC8is",
+                  "id": "adf4f232-c0b5-4f49-82b2-40b9dc6971e5"
+                },
+                "attributes": [],
+                "attribute-ids": {},
+                "type": "free streaming"
+              },
+              {
+                "end": null,
+                "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+                "attribute-values": {},
+                "target-credit": "",
+                "ended": false,
+                "source-credit": "",
+                "begin": null,
+                "target-type": "url",
+                "direction": "forward",
+                "attribute-ids": {},
+                "type": "free streaming",
+                "attributes": [],
+                "url": {
+                  "id": "838f2859-5383-47c3-9e8f-b00286a41180",
+                  "resource": "https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg"
+                }
+              },
+              {
+                "attribute-ids": {},
+                "type": "free streaming",
+                "url": {
+                  "id": "1609064e-fb9a-45c0-b08a-1f9b3b1546ef",
+                  "resource": "https://open.spotify.com/track/6JEK0CvvjDjjMUBFoXShNZ"
+                },
+                "attributes": [],
+                "end": null,
+                "attribute-values": {},
+                "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+                "begin": null,
+                "target-credit": "",
+                "ended": false,
+                "source-credit": "",
+                "target-type": "url",
+                "direction": "forward"
+              },
+              {
+                "begin": null,
+                "source-credit": "",
+                "target-credit": "",
+                "ended": false,
+                "target-type": "url",
+                "direction": "forward",
+                "end": null,
+                "attribute-values": {},
+                "type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+                "type": "free streaming",
+                "attribute-ids": {
+                  "video": "112054d5-e706-4dd8-99ea-09aabee36cd6"
+                },
+                "url": {
+                  "id": "29566add-95ae-45e8-9bbd-a77fbd14094f",
+                  "resource": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                },
+                "attributes": [
+                  "video"
+                ]
+              }
+            ],
+            "title": "Never Gonna Give You Up"
+          }
+        ],
+        "isrc": "GBARL9300135"
+      }
+    }
+  }
+}
