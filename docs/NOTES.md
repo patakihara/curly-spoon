@@ -1084,6 +1084,9 @@ Done (drawn from contract nodes through draw.js):
   the words stay in app/texts; left out, it is the design's "Nothing here yet". (5) `queued`: done. An event is always what changed plus the
   intent that changed it, `{ changed: 'player.queue', by: { type: 'enqueue', next: true, from: <node key> } }`; the intent carries `from`, the
   component instance that sent it (its node key, not the item's id: one item can be drawn twice), so the animation knows where to start. Nobody defines events one by one.
+- **`sentBy` on every intent** (proposed name for the `from` in (5)): `from` is taken (`MoveInQueue.from` is a queue index, `DeckSwitchedEvent.from` a deck). The same
+  idea exists under four names, which `sentBy` could probably replace (to check): `OpenIntent.origin`, `OpenLayerIntent.returnFocus`, `OpenOverlayIntent.openedAt`,
+  `QueuedEvent.from` (also `openedFrom` in the state).
 - **Names in reactions** (agreed): `reactions: [{ on, set }]` in place of `on: [{ when, set }]`, since a config's `when` is a condition (true or false now),
   not something that happens. A config's `action` is an intent, or a list of them.
 - **Handshake** (Sofia's idea and name, being discussed; the data side's contract): the API says what an entity needs from the backend (a song: `title`, maybe `subtitle`, `image`), the
