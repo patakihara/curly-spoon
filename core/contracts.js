@@ -6,7 +6,7 @@
 // The platform walks the tree and draws node.component with node.props.
 //
 // given.props are read off the schema's paths, and each held node's needs off its slot's gives paths: nothing is filled
-// in beside the schema.
+// in beside the schema. A path into config (config.…) hands over the answer of the rule written there.
 //
 //   contractTree(model, specs, composition, opts) → Node (the app)
 //   opts = { look (compose.js lookAt), measured: { <pageId>: { panel } }, peek: number, data: DataSource, page?, within?, origin?, key? }
@@ -34,6 +34,12 @@ export function contractTree(model, specs, composition, opts = {}) {
   const holds = (it, page) => !it.when || q.condition(s, c, it.when, page);
   const pageIdOf = page => page ? Layout.pageId(page) : null;
   const player = q.playerView() || null;
+  // the answer of a config value, on a page: null where none is written; a rule that finds nothing to say is empty text
+  const answer = (x, page) => {
+    if (x === undefined) return null;
+    const v = val(x, page);
+    return v == null || typeof v === 'object' && !Array.isArray(v) ? '' : typeof v === 'number' ? String(v) : v;
+  };
 
   // ── a node: needs (of what its holder gives, those its schema asks for) and entity → given; placement → hire → free
   // component; props and events from the hire's clauses (implied where names match). fill(give) → its slots' nodes, where
@@ -42,8 +48,9 @@ export function contractTree(model, specs, composition, opts = {}) {
     const X = SCHEMAS[contract], needs = {};
     for (const k of Object.keys(X.needs)) { const name = k.replace('?', ''); if (gifts[name] !== undefined) needs[name] = gifts[name]; }
     const src = { needs, ...entity };
-    const props = Object.fromEntries(Object.entries(X.contract.props).map(([k, p]) => [k, read(src, p)]));
-    const give = slot => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, read(src, p)]));
+    const on = extra.on || ctx.page, value = p => p.startsWith('config.') ? answer(read(src, p), on) : read(src, p);   // on: the page rules are answered on
+    const props = Object.fromEntries(Object.entries(X.contract.props).map(([k, p]) => [k, value(p)]));
+    const give = slot => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, value(p)]));
     const slots = Object.fromEntries(Object.entries(fill(give)).filter(([, v]) => v));
     const at = { contract, page: pageIdOf(ctx.page), within: ctx.within, env, ...extra.at };
     const hn = placementFor(composition, at), h = hn ? hireOf(composition, hn) : null;
@@ -143,28 +150,24 @@ export function contractTree(model, specs, composition, opts = {}) {
   const paramOf = (page, name) => page ? q.value(s, c, { bind: 'params.' + name }, page) : undefined;
   function itemNode(it, key, ctx, gifts) {
     const page = ctx.page, k = key + ':' + it.name, at = { kind: it.kind, name: it.name };
-    const make = computed => node(it.kind, k, ctx, gifts, { config: it, computed }, undefined, { at });
+    const make = (computed = {}) => node(it.kind, k, ctx, gifts, { config: it, computed }, undefined, { at });
     switch (it.kind) {
-      case 'button': return make({ label: String(val(it.label, page) ?? ''), checked: it.checked == null ? null : !!val(it.checked, page), state: it.state == null ? null : val(it.state, page) });
-      case 'logo': return make({ label: String(val(it.label, page) ?? ''), playing: !!(player && player.status === 'playing') });
-      case 'text': return make({ text: String(val(it.text, page) ?? '') });
+      case 'button': case 'text': return make();
+      case 'logo': return make({ playing: !!(player && player.status === 'playing') });
       case 'switch': {
         const options = q.paramOptions(s, c, page, it.param) || [], v = paramOf(page, it.param), ix = options.findIndex(o => o.value === v);
-        return make({ label: String(val(it.label, page) ?? ''), value: v ?? null, next: options.length ? options[(ix + 1) % options.length].value : null, options });
+        return make({ value: v ?? null, next: options.length ? options[(ix + 1) % options.length].value : null, options });
       }
-      case 'find': return make({ value: String(paramOf(page, it.param) ?? ''), placeholder: String(val(it.placeholder, page) ?? ''), closeLabel: text('find.close') });
-      case 'detail': return detailNode(it.detail, k, ctx, gifts, it, at);
+      case 'find': return make({ value: String(paramOf(page, it.param) ?? ''), closeLabel: text('find.close') });
+      case 'detail': return detailNode(it.detail, k, ctx, gifts, at);
       case 'seek': {
         const cur = player && player.current;
-        return make({ label: String(val(it.label, page) ?? ''), positionMs: player ? +player.positionMs || 0 : 0, durationMs: cur ? cur.durationMs ?? null : null });
+        return make({ positionMs: player ? +player.positionMs || 0 : 0, durationMs: cur ? cur.durationMs ?? null : null });
       }
     }
     return null;
   }
-  function detailNode(d, key, ctx, gifts, config = d, at = {}) {
-    const page = ctx.page, v = x => x == null ? null : val(x, page) ?? null;
-    return node('detail', key, ctx, gifts, { config, computed: { title: String(v(d.title) ?? ''), subtitle: v(d.subtitle), image: v(d.image), meta: v(d.meta) } }, undefined, { at });
-  }
+  const detailNode = (d, key, ctx, gifts, at = {}) => node('detail', key, ctx, gifts, { config: d }, undefined, { at });
   // every item, each with shown (its when holds): a platform keeps hidden ones drawn so they can fade in and out
   const items = (list, key, ctx, gifts) => (list || []).map(it => { const n = itemNode(it, key, ctx, gifts); if (n) n.shown = holds(it, ctx.page); return n; }).filter(Boolean);
   const inside = (ctx, contract) => ({ ...ctx, within: [contract, ...ctx.within] });
@@ -231,7 +234,6 @@ export function contractTree(model, specs, composition, opts = {}) {
     const groups = q.groups(s, c, page, shown), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
     const computed = {
       view, presentation: P.key, groups, index: !!(G && G.index) && groups.length > 1, items: [...shown, ...standIns], itemAction: P.itemAction,
-      emptyText: C.empty ? String(val(C.empty, page) ?? '') : null,
       stateRetry: st !== 'empty' && !!view.retry, bannerState: 'offlineStale',
     };
     return node('content', key, ctx, gifts, { config: C, data: d, computed }, give => ({
@@ -246,7 +248,7 @@ export function contractTree(model, specs, composition, opts = {}) {
 
   // ── pages
   function pageNode(page, key, ctx, origin) {
-    const cfg = page.config, title = q.derived(s, c, 'pageTitle', page), params = paramsOf(page);
+    const cfg = page.config, params = paramsOf(page);
     if (cfg.kind === 'backdrop') {
       const w = { ...inside(ctx, 'backdropPage'), page }, bw = inside(w, 'backLayer'), fw = inside(w, 'frontLayer');
       const bar = Layout.barView(page, look), measured = (opts.measured || {})[cfg.id] || {};
@@ -260,7 +262,7 @@ export function contractTree(model, specs, composition, opts = {}) {
           more: moreNode(B, page, k + '.more', bw, give('more')),
         }));
       const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts,
-        { config: H, computed: { title: String(val(H.title, page) ?? ''), disclosureLabel: text(gifts.expanded ? 'backLayer.conceal' : 'backLayer.reveal') } },
+        { config: H, computed: { disclosureLabel: text(gifts.expanded ? 'backLayer.conceal' : 'backLayer.reveal') } },
         give => ({ items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
       const frontNode = (F, k, gifts) => {
         const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);
@@ -271,12 +273,12 @@ export function contractTree(model, specs, composition, opts = {}) {
             content: contentNode(F.content, k + '.content', fw, give('content'), origin),
           }));
       };
-      return node('backdropPage', key, ctx, {}, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed: { title, params } },
-        give => ({ back: backNode(cfg.back, key + '.back', give('back')), front: frontNode(cfg.front, key + '.front', give('front')) }));
+      return node('backdropPage', key, ctx, {}, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed: { params } },
+        give => ({ back: backNode(cfg.back, key + '.back', give('back')), front: frontNode(cfg.front, key + '.front', give('front')) }), { on: page });
     }
     const pc = Layout.pageContract(cfg), w = { ...inside(ctx, pc), page };
     const bar = Layout.barView(page, look, ctx.within);
-    const computed = { title, params, headerProgress: bar.progress, contentOffset: Layout.contentOffset(page, look, ctx.within), findOpen: findOpen(page, cfg.header.items) };
+    const computed = { params, headerProgress: bar.progress, contentOffset: Layout.contentOffset(page, look, ctx.within), findOpen: findOpen(page, cfg.header.items) };
     const sheetNode = (S, k, gifts) => {
       const sw = inside(w, 'pageSheet'), state = page.sheet || { expanded: false };
       return node('pageSheet', k, w, gifts, { config: S, state, statePolicy: cfg.statePolicy.sheet }, give => ({
@@ -289,7 +291,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       content: cfg.content ? contentNode(cfg.content, key + '.content', w, give('content'), origin) : null,
       body: items(cfg.body, key + '.body', w, give('body')),
       sheet: cfg.sheet ? sheetNode(cfg.sheet, key + '.sheet', give('sheet')) : null,
-    }));
+    }), { on: page });
   }
   const top = stack => stack[stack.length - 1].page;
 
@@ -319,9 +321,8 @@ export function contractTree(model, specs, composition, opts = {}) {
     }));
   }
   function overlayNode(entry, j) {
-    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s) }, T = o.texts || {}, t = k => T[k] == null ? null : String(val(T[k], ctx.page) ?? '');
-    const key = 'overlay:' + (o.id || j), computed = { title: t('title'), body: t('body'), confirm: t('confirm'), cancel: t('cancel'), text: t('text'), action: t('action') };
-    return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry, computed }, give => ({ items: items(o.items, key + '.items', ctx, give('items')) }), { at: { overlay: o.kind, name: o.id } });
+    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s) }, key = 'overlay:' + (o.id || j);
+    return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({ items: items(o.items, key + '.items', ctx, give('items')) }), { on: ctx.page, at: { overlay: o.kind, name: o.id } });
   }
   const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch, computed: { label: text('splash.loading') } });
 

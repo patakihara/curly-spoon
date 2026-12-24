@@ -83,9 +83,10 @@ export interface Not { not: Condition }
 export interface Bind { bind: StatePath }
 export interface Derived { derived: DerivedId; of?: StatePath }
 // recursive: refers to TextRef, IfValue (defined below)
-export type PropValue = string | number | boolean | null | Bind | Derived | TextRef | IfValue;
+// PropValue<T>: a value of type T, written plain or as a rule that answers with one (a TextRef answers a string)
+export type PropValue<T = string | number | boolean | null> = T | Bind | Derived | (string extends T ? TextRef : never) | IfValue<T>;
 export interface TextRef { text: TextId; args?: Record<string, PropValue> }   // ICU MessageFormat subset
-export interface IfValue { if: Condition; then: PropValue; else: PropValue }
+export interface IfValue<T = string | number | boolean | null> { if: Condition; then: PropValue<T>; else: PropValue<T> }
 
 export interface DataSourceRef { dataSource: SourceRef; params?: Record<string, PropValue> }
 /** Fixed in config or fetched (the dataSource's items). Fixed values resolve as 'ready'. */
@@ -203,7 +204,7 @@ export declare const PLAYER_INTENT_TYPES: readonly PlayerIntent['type'][];
 // ── D5. Overlay (§9) — transient UI above everything; back closes the topmost blocking one first
 export type OverlayKind = 'dialog' | 'menu' | 'actionSheet' | 'snackbar';
 export type OverlayHistory = 'transient' | 'ignore';
-export interface OverlayTexts { title?: PropValue; body?: PropValue; confirm?: PropValue; cancel?: PropValue; text?: PropValue; action?: PropValue }   // a dialog's · a snackbar's text and action
+export interface OverlayTexts { title?: PropValue<string>; body?: PropValue<string>; confirm?: PropValue<string>; cancel?: PropValue<string>; text?: PropValue<string>; action?: PropValue<string> }   // a dialog's · a snackbar's text and action
 // recursive: refers to ButtonConfig (§F) — a menu's items
 export interface OverlaySpec { id: string; kind: OverlayKind; texts: OverlayTexts; items?: ButtonConfig[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
 // ── D6. Items — content. The engine reads only id and opens; other fields are for components ('$item.<field>').
@@ -290,17 +291,17 @@ export type ItemKind = 'button' | 'logo' | 'text' | 'switch' | 'find' | 'detail'
 
 // ── Items: what a header, body or row holds. Which side or row an item sits in is composition's choice.
 export interface ButtonConfig {
-  kind: 'button'; name: ItemName; label: PropValue; action: Actions; when?: Condition;
-  checked?: PropValue;                   // a toggle's on / off (shuffle, repeat)
-  state?: PropValue;                     // a name for what the button shows now ('pause' | 'playNow', 'repeat' | 'repeatOne'); composition picks tokens by it
+  kind: 'button'; name: ItemName; label: PropValue<string>; action: Actions; when?: Condition;
+  checked?: PropValue<boolean>;                   // a toggle's on / off (shuffle, repeat)
+  state?: PropValue<string>;                     // a name for what the button shows now ('pause' | 'playNow', 'repeat' | 'repeatOne'); composition picks tokens by it
 }
-export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
-export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue; when?: Condition }
-export interface SwitchConfig { kind: 'switch'; name: ItemName; param: ParamName; label: PropValue; when?: Condition }   // steps a choice param to its next option
-export interface FindConfig { kind: 'find'; name: ItemName; param: ParamName; placeholder: PropValue; when?: Condition }   // a local search over the content; open / closed is engine state (FindState)
-export interface DetailConfig { title: PropValue; subtitle?: PropValue; image?: PropValue; meta?: PropValue }   // one item shown large: the opened item, the current track, the account
+export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue<string>; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
+export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue<string>; when?: Condition }
+export interface SwitchConfig { kind: 'switch'; name: ItemName; param: ParamName; label: PropValue<string>; when?: Condition }   // steps a choice param to its next option
+export interface FindConfig { kind: 'find'; name: ItemName; param: ParamName; placeholder: PropValue<string>; when?: Condition }   // a local search over the content; open / closed is engine state (FindState)
+export interface DetailConfig { title: PropValue<string>; subtitle?: PropValue<string>; image?: PropValue<string>; meta?: PropValue<string> }   // one item shown large: the opened item, the current track, the account
 export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
-export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue; when?: Condition }   // the player's position
+export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue<string>; when?: Condition }   // the player's position
 export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig;
 export type BodyItemConfig = ButtonConfig | TextConfig | DetailItemConfig | SeekConfig;
 // Items whose `when` does not hold are still drawn, hidden (contract nodes carry shown: false), so they can fade in and out.
@@ -394,7 +395,7 @@ export interface BackLayerConfig {
   controls?: ParamControlRowConfig[];    // param-control rows shown concealed and revealed, top to bottom
   panel?: ParamControlRowConfig[];       // param-control rows shown only revealed, top to bottom; they scroll when taller than the room
 }
-export interface FrontHeaderConfig { title: PropValue; items: HeaderItemConfig[] }   // the disclosure is built in: every front header has one
+export interface FrontHeaderConfig { title: PropValue<string>; items: HeaderItemConfig[] }   // the disclosure is built in: every front header has one
 export type FrontCollapse = 'partial' | 'full';
 export interface FrontLayerConfig { header: FrontHeaderConfig; collapse: FrontCollapse; content: ContentConfig }
 export interface BackdropPageConfig {
@@ -679,7 +680,8 @@ export interface Measurements { itemRect?: Rect; targetRect?: Rect; origin?: Poi
 //   entity     the thing itself: config (written in app/app.json) · data (from the backend) · state (core keeps it) ·
 //              statePolicy (how its state behaves; written in app/app.json) · computed (core works it out)
 //   contract   the only part that crosses between core and a component: props and slots it is given, intents it may send
-//   A prop or a slot says where it comes from: a path into the schema's own needs or entity.
+//   A prop or a slot says where it comes from: a path into the schema's own needs or entity. A config value may be a rule
+//   (text, bind, derived, if): a path to one (config.…) is typed as, and hands over, its answer.
 // ═════════════════════════════════════════════════════════════
 /** A prop, and the path it comes from: From<'state.expanded'>. */
 export interface From<Path extends string> { from: Path }
@@ -694,10 +696,14 @@ type Fields<T> = NonNullable<T>;
 type At<T, P extends string> =
   P extends `${infer A}.${infer Rest}` ? (A extends keyof Fields<T> ? At<Fields<T>[A], Rest> : { missing: P })
   : P extends keyof Fields<T> ? Fields<T>[P] : { missing: P };
-/** What a path of a schema points at ('needs.title', 'state.expanded', 'config.header'). */
+// what a config value answers: a rule's type, null where an optional one is not written
+type AnswerOf<V> =
+  V extends IfValue<infer T> ? T : V extends TextRef | TitleFromItem | DataSourceRef ? string
+  : V extends Bind | Derived ? never : V extends undefined ? null : V;
+/** What a path of a schema gives ('needs.title', 'state.expanded', 'config.label': the answer of what is written there). */
 export type PathValue<S, P extends string> =
   P extends `needs.${infer R}` ? (S extends { needs: infer N } ? At<N, R> : { missing: P })
-  : S extends { entity: infer E } ? At<E, P> : { missing: P };
+  : S extends { entity: infer E } ? (P extends `config.${string}` ? AnswerOf<At<E, P>> : At<E, P>) : { missing: P };
 type IsMissing<T> = [T] extends [never] ? false : [T] extends [{ missing: string }] ? true : false;
 type BadPath<S, P extends string> = P extends string ? (IsMissing<PathValue<S, P>> extends true ? P : never) : never;
 type SchemaOf<C> = C extends { schema?: infer H } ? NonNullable<H> : never;
@@ -749,17 +755,12 @@ export interface BackLayerRegionView {   // Layout
 export interface ButtonSchema {
   entity: {
     config: ButtonConfig
-    computed: {
-      label: string
-      checked: boolean | null
-      state: string | null
-    }
   }
   contract: {
     props: {
-      label: From<'computed.label'>
-      checked: From<'computed.checked'>
-      state: From<'computed.state'>
+      label: From<'config.label'>
+      checked: From<'config.checked'>
+      state: From<'config.state'>
     }
     intents: Actions
   }
@@ -771,13 +772,12 @@ export interface LogoSchema {
   entity: {
     config: LogoConfig
     computed: {
-      label: string
       playing: boolean
     }
   }
   contract: {
     props: {
-      label: From<'computed.label'>
+      label: From<'config.label'>
       playing: From<'computed.playing'>
     }
     intents: Actions
@@ -789,13 +789,10 @@ export interface LogoContract extends ContractOf<LogoSchema> {}
 export interface TextSchema {
   entity: {
     config: TextConfig
-    computed: {
-      text: string
-    }
   }
   contract: {
     props: {
-      text: From<'computed.text'>
+      text: From<'config.text'>
     }
     intents: never
   }
@@ -810,7 +807,6 @@ export interface SwitchSchema {
   entity: {
     config: SwitchConfig
     computed: {
-      label: string
       value: ParamValue
       next: ParamValue
       options: ParamOption[]
@@ -818,7 +814,7 @@ export interface SwitchSchema {
   }
   contract: {
     props: {
-      label: From<'computed.label'>
+      label: From<'config.label'>
       value: From<'computed.value'>
       next: From<'computed.next'>
       options: From<'computed.options'>
@@ -838,15 +834,14 @@ export interface FindSchema {
     config: FindConfig
     computed: {
       value: string
-      placeholder: string
       closeLabel: string
     }
   }
   contract: {
     props: {
       open: From<'needs.findOpen'>
+      placeholder: From<'config.placeholder'>
       value: From<'computed.value'>
-      placeholder: From<'computed.placeholder'>
       closeLabel: From<'computed.closeLabel'>
     }
     intents: OpenFindIntent | CloseFindIntent | SetParamsIntent
@@ -857,20 +852,14 @@ export interface FindContract extends ContractOf<FindSchema> {}
 // detail
 export interface DetailSchema {
   entity: {
-    config: DetailConfig | DetailItemConfig
-    computed: {
-      title: string
-      subtitle: string | null
-      image: string | null
-      meta: string | null
-    }
+    config: DetailConfig
   }
   contract: {
     props: {
-      title: From<'computed.title'>
-      subtitle: From<'computed.subtitle'>
-      image: From<'computed.image'>
-      meta: From<'computed.meta'>
+      title: From<'config.title'>
+      subtitle: From<'config.subtitle'>
+      image: From<'config.image'>
+      meta: From<'config.meta'>
     }
     intents: never
   }
@@ -882,14 +871,13 @@ export interface SeekSchema {
   entity: {
     config: SeekConfig
     computed: {
-      label: string
       positionMs: number
       durationMs: number | null
     }
   }
   contract: {
     props: {
-      label: From<'computed.label'>
+      label: From<'config.label'>
       positionMs: From<'computed.positionMs'>
       durationMs: From<'computed.durationMs'>
     }
@@ -1075,7 +1063,6 @@ export interface ContentSchema {
       index: boolean
       items: ItemData[]
       itemAction?: Actions
-      emptyText: string | null
       stateRetry: boolean
       bannerState: ContentViewState
     }
@@ -1090,8 +1077,8 @@ export interface ContentSchema {
     }
     slots: {
       items: Slot<ItemContract[], 'computed.items', { itemAction: 'computed.itemAction' }>
-      state: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.view.state'; retry: 'computed.stateRetry'; text: 'computed.emptyText' }>
-      banner: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.bannerState'; retry: 'computed.view.retry'; text: 'computed.emptyText' }>
+      state: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.view.state'; retry: 'computed.stateRetry'; text: 'config.empty' }>
+      banner: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.bannerState'; retry: 'computed.view.retry'; text: 'config.empty' }>
     }
     intents: never
   }
@@ -1141,13 +1128,12 @@ export interface FrontHeaderSchema {
   entity: {
     config: FrontHeaderConfig
     computed: {
-      title: string
       disclosureLabel: string
     }
   }
   contract: {
     props: {
-      title: From<'computed.title'>
+      title: From<'config.title'>
       expanded: From<'needs.expanded'>
       disclosureLabel: From<'computed.disclosureLabel'>
     }
@@ -1198,13 +1184,12 @@ export interface BackdropPageSchema {
     state: BackdropPageState
     statePolicy: BackdropPageStatePolicy
     computed: {
-      title: string
       params: PageParams
     }
   }
   contract: {
     slots: {
-      back: Slot<BackLayerContract, 'config.back', { title: 'computed.title'; params: 'computed.params' }>
+      back: Slot<BackLayerContract, 'config.back', { title: 'config.title'; params: 'computed.params' }>
       front: Slot<FrontLayerContract, 'config.front', { expanded: 'state.back.expanded'; params: 'computed.params' }>
     }
     intents: never
@@ -1242,7 +1227,6 @@ export interface AppBarPageSchema {
     state: AppBarPageState
     statePolicy: AppBarPageStatePolicy
     computed: {
-      title: string
       params: PageParams
       headerProgress: number
       contentOffset: number
@@ -1254,7 +1238,7 @@ export interface AppBarPageSchema {
       contentOffset: From<'computed.contentOffset'>
     }
     slots: {
-      header: Slot<HeaderContract, 'config.header', { title: 'computed.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
+      header: Slot<HeaderContract, 'config.header', { title: 'config.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
       content: Slot<ContentContract | null, 'config.content', { params: 'computed.params' }>
       body: Slot<BodyItemContract[], 'config.body'>
     }
@@ -1270,7 +1254,6 @@ export interface PlayerPageSchema {
     state: PlayerPageState
     statePolicy: PlayerPageStatePolicy
     computed: {
-      title: string
       params: PageParams
       headerProgress: number
       contentOffset: number
@@ -1282,7 +1265,7 @@ export interface PlayerPageSchema {
       contentOffset: From<'computed.contentOffset'>
     }
     slots: {
-      header: Slot<HeaderContract, 'config.header', { title: 'computed.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
+      header: Slot<HeaderContract, 'config.header', { title: 'config.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
       content: Slot<ContentContract | null, 'config.content', { params: 'computed.params' }>
       body: Slot<BodyItemContract[], 'config.body'>
       sheet: Slot<PageSheetContract, 'config.sheet', { params: 'computed.params' }>
@@ -1436,23 +1419,15 @@ export interface OverlaySchema {
   entity: {
     config: OverlaySpec
     state: OverlayEntry
-    computed: {
-      title: string | null
-      body: string | null
-      confirm: string | null
-      cancel: string | null
-      text: string | null
-      action: string | null
-    }
   }
   contract: {
     props: {
-      title: From<'computed.title'>
-      body: From<'computed.body'>
-      confirm: From<'computed.confirm'>
-      cancel: From<'computed.cancel'>
-      text: From<'computed.text'>
-      action: From<'computed.action'>
+      title: From<'config.texts.title'>
+      body: From<'config.texts.body'>
+      confirm: From<'config.texts.confirm'>
+      cancel: From<'config.texts.cancel'>
+      text: From<'config.texts.text'>
+      action: From<'config.texts.action'>
       openedAt: From<'state.openedAt'>
     }
     slots: {

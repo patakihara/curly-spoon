@@ -5,8 +5,10 @@
 //
 //   needs      what the holder's slot must give it: name → type ('?' at the end of the name: may be left out)
 //   entity     config (written in app/app.json) · data (from the backend) · state (core keeps it) · statePolicy (how the state
-//              behaves; written in app/app.json) · computed (core works it out: name → type). Only the parts it has.
-//   contract   props: what the component is given, name → where it comes from (a path into needs or the entity)
+//              behaves; written in app/app.json) · computed (core works it out, from what is written nowhere: name → type).
+//              Only the parts it has.
+//   contract   props: what the component is given, name → where it comes from (a path into needs or the entity). A config
+//              value may be a rule (text, bind, derived, if): a path to one (config.…) hands over its answer
 //              slots: holes other drawn objects go in → slot(what goes there, where it comes from, what it is given)
 //              intents: what the component may ask core for ('action': the config's own action)
 
@@ -31,30 +33,28 @@ export const SCHEMAS = {
   button: {
     entity: {
       config: 'ButtonConfig',
-      computed: { label: 'string', checked: 'boolean | null', state: 'string | null' },
     },
     contract: {
-      props: computed('label', 'checked', 'state'),
+      props: { label: 'config.label', checked: 'config.checked', state: 'config.state' },
       intents: ['action'],
     },
   },
   logo: {
     entity: {
       config: 'LogoConfig',
-      computed: { label: 'string', playing: 'boolean' },   // playing: the player's
+      computed: { playing: 'boolean' },   // the player's
     },
     contract: {
-      props: computed('label', 'playing'),
+      props: { label: 'config.label', ...computed('playing') },
       intents: ['action'],
     },
   },
   text: {
     entity: {
       config: 'TextConfig',
-      computed: { text: 'string' },
     },
     contract: {
-      props: computed('text'),
+      props: { text: 'config.text' },
     },
   },
   switch: {
@@ -62,10 +62,10 @@ export const SCHEMAS = {
     needs: { params: 'PageParams' },
     entity: {
       config: 'SwitchConfig',
-      computed: { label: 'string', value: 'ParamValue', next: 'ParamValue', options: 'ParamOption[]' },
+      computed: { value: 'ParamValue', next: 'ParamValue', options: 'ParamOption[]' },
     },
     contract: {
-      props: computed('label', 'value', 'next', 'options'),
+      props: { label: 'config.label', ...computed('value', 'next', 'options') },
       intents: ['setParams'],
     },
   },
@@ -73,29 +73,28 @@ export const SCHEMAS = {
     needs: { params: 'PageParams', 'findOpen?': 'boolean' },
     entity: {
       config: 'FindConfig',
-      computed: { value: 'string', placeholder: 'string', closeLabel: 'string' },   // closeLabel: text find.close
+      computed: { value: 'string', closeLabel: 'string' },   // closeLabel: text find.close
     },
     contract: {
-      props: { open: 'needs.findOpen', ...computed('value', 'placeholder', 'closeLabel') },
+      props: { open: 'needs.findOpen', placeholder: 'config.placeholder', ...computed('value', 'closeLabel') },
       intents: ['openFind', 'closeFind', 'setParams'],
     },
   },
   detail: {
     entity: {
-      config: 'DetailConfig | DetailItemConfig',
-      computed: { title: 'string', subtitle: 'string | null', image: 'string | null', meta: 'string | null' },
+      config: 'DetailConfig',
     },
     contract: {
-      props: computed('title', 'subtitle', 'image', 'meta'),
+      props: { title: 'config.title', subtitle: 'config.subtitle', image: 'config.image', meta: 'config.meta' },
     },
   },
   seek: {
     entity: {
       config: 'SeekConfig',
-      computed: { label: 'string', positionMs: 'number', durationMs: 'number | null' },   // positionMs, durationMs: the player's
+      computed: { positionMs: 'number', durationMs: 'number | null' },   // the player's
     },
     contract: {
-      props: computed('label', 'positionMs', 'durationMs'),
+      props: { label: 'config.label', ...computed('positionMs', 'durationMs') },
       intents: ['seek'],
     },
   },
@@ -192,14 +191,14 @@ export const SCHEMAS = {
     entity: {
       config: 'ContentConfig',
       data: 'ContentData',
-      computed: { view: 'ContentView', presentation: 'PresentationKey', groups: 'ItemGroup[]', index: 'boolean', items: 'ItemData[]', 'itemAction?': 'Actions', emptyText: 'string | null', stateRetry: 'boolean', bannerState: 'ContentViewState' },
+      computed: { view: 'ContentView', presentation: 'PresentationKey', groups: 'ItemGroup[]', index: 'boolean', items: 'ItemData[]', 'itemAction?': 'Actions', stateRetry: 'boolean', bannerState: 'ContentViewState' },
     },
     contract: {
       props: { ...computed('view', 'presentation', 'groups', 'index'), placeholders: 'computed.view.placeholders' },
       slots: {
         items: slots('item', 'computed.items', { itemAction: 'computed.itemAction' }),
-        state: maybe(slot('contentState', 'computed.view', { state: 'computed.view.state', retry: 'computed.stateRetry', text: 'computed.emptyText' })),
-        banner: maybe(slot('contentState', 'computed.view', { state: 'computed.bannerState', retry: 'computed.view.retry', text: 'computed.emptyText' })),
+        state: maybe(slot('contentState', 'computed.view', { state: 'computed.view.state', retry: 'computed.stateRetry', text: 'config.empty' })),
+        banner: maybe(slot('contentState', 'computed.view', { state: 'computed.bannerState', retry: 'computed.view.retry', text: 'config.empty' })),
       },
     },
   },
@@ -231,10 +230,10 @@ export const SCHEMAS = {
     needs: { expanded: 'boolean', params: 'PageParams', 'findOpen?': 'boolean' },
     entity: {
       config: 'FrontHeaderConfig',
-      computed: { title: 'string', disclosureLabel: 'string' },
+      computed: { disclosureLabel: 'string' },
     },
     contract: {
-      props: { title: 'computed.title', expanded: 'needs.expanded', disclosureLabel: 'computed.disclosureLabel' },
+      props: { title: 'config.title', expanded: 'needs.expanded', disclosureLabel: 'computed.disclosureLabel' },
       slots: {
         items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen' }),
       },
@@ -263,11 +262,11 @@ export const SCHEMAS = {
       config: 'BackdropPageConfig',
       state: 'BackdropPageState',
       statePolicy: 'BackdropPageStatePolicy',
-      computed: { title: 'string', params: 'PageParams' },
+      computed: { params: 'PageParams' },
     },
     contract: {
       slots: {
-        back: slot('backLayer', 'config.back', { title: 'computed.title', params: 'computed.params' }),
+        back: slot('backLayer', 'config.back', { title: 'config.title', params: 'computed.params' }),
         front: slot('frontLayer', 'config.front', { expanded: 'state.back.expanded', params: 'computed.params' }),
       },
     },
@@ -295,12 +294,12 @@ export const SCHEMAS = {
       config: 'AppBarPageConfig',
       state: 'AppBarPageState',
       statePolicy: 'AppBarPageStatePolicy',
-      computed: { title: 'string', params: 'PageParams', headerProgress: 'number', contentOffset: 'number', findOpen: 'boolean' },
+      computed: { params: 'PageParams', headerProgress: 'number', contentOffset: 'number', findOpen: 'boolean' },
     },
     contract: {
       props: computed('contentOffset'),
       slots: {
-        header: slot('header', 'config.header', { title: 'computed.title', progress: 'computed.headerProgress', params: 'computed.params', findOpen: 'computed.findOpen' }),
+        header: slot('header', 'config.header', { title: 'config.title', progress: 'computed.headerProgress', params: 'computed.params', findOpen: 'computed.findOpen' }),
         content: maybe(slot('content', 'config.content', { params: 'computed.params' })),
         body: slots('bodyItem', 'config.body'),
       },
@@ -407,10 +406,9 @@ export const SCHEMAS = {
     entity: {
       config: 'OverlaySpec',
       state: 'OverlayEntry',
-      computed: { title: 'string | null', body: 'string | null', confirm: 'string | null', cancel: 'string | null', text: 'string | null', action: 'string | null' },
     },
     contract: {
-      props: { ...computed('title', 'body', 'confirm', 'cancel', 'text', 'action'), openedAt: 'state.openedAt' },
+      props: { title: 'config.texts.title', body: 'config.texts.body', confirm: 'config.texts.confirm', cancel: 'config.texts.cancel', text: 'config.texts.text', action: 'config.texts.action', openedAt: 'state.openedAt' },
       slots: { items: maybe(slots('button', 'config.items')) },
       intents: ['closeOverlay'],
     },
