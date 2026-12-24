@@ -1087,6 +1087,11 @@ Done (drawn from contract nodes through draw.js):
 - **`sentBy` on every intent** (agreed; the name for the `from` in (5)): `from` is taken (`MoveInQueue.from` is a queue index, `DeckSwitchedEvent.from` a deck). The same
   idea exists under four names, which `sentBy` could probably replace (to check): `OpenIntent.origin`, `OpenLayerIntent.returnFocus`, `OpenOverlayIntent.openedAt`,
   `QueuedEvent.from` (also `openedFrom` in the state).
+- **The back layer's whole schema** (shown to Sofia 2026-12-24 21:35): `needs { title, params }` · entity `config { header, actions, controls, panel }`, `state { expanded,
+  headerHidden, openMore, scroll }`, `statePolicy` for all four (agreed, as is the name `openMore`), `computed { regions, headerProgress }` · contract `props` (From), `slots`
+  (`Slot<contract, source, { need: 'path' }>`), `intents`. A reaction's `set` can take its value from the intent (`{ use: 'top' }`). `needs` never appears in the
+  app's config. Open: `needs` makes things pass on what they don't use. Parts (what a component draws itself, listed in design/) stay out of
+  contracts: only animations point at them.
 - **Names in reactions** (agreed): `reactions: [{ on, set }]` in place of `on: [{ when, set }]`, since a config's `when` is a condition (true or false now),
   not something that happens. A config's `action` is an intent, or a list of them.
 - **Handshake** (Sofia's idea and name, being discussed; the data side's contract): the API says what an entity needs from the backend (a song: `title`, maybe `subtitle`, `image`), the
