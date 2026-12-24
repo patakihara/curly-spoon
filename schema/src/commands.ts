@@ -204,8 +204,16 @@ export type CommandResult = z.infer<typeof CommandResult>;
 
 /**
  * An entry that plays later, as a Next would reach it: what it is, whether autoplay picked it, and
- * how to play it with nothing more asked. `startAt` is where in its `tracks` it starts, in seconds;
- * `tracks` is null when the server cannot say without opening the item upstream.
+ * how to play it with nothing more asked.
+ *
+ * `startAt`, `endAt` and each track's `offset` are seconds from the start of the whole item, as in a
+ * plan, so a `position` told of the entry is too. A book's chapter shares the book's files: its
+ * `tracks` are those it plays from, and it ends at `endAt`, mostly inside the last of them, where the
+ * player stops or runs on into the next chapter. Without `endAt` an entry ends with its last track.
+ *
+ * `tracks` is null when the server cannot say without opening the item upstream (one that plays as a
+ * transcode), or the entry cannot play now. A streamed song not yet resolved is given the type most
+ * have; the track's own answer says what it is.
  */
 export const UpcomingEntry = z
   .object({
@@ -215,6 +223,7 @@ export const UpcomingEntry = z
     art: ArtUrl.nullable(),
     autoplay: z.boolean(),
     startAt: z.number().nonnegative(),
+    endAt: z.number().nonnegative().optional(),
     tracks: z.array(PlaybackTrack).min(1).nullable(),
   })
   .openapi('UpcomingEntry');
@@ -226,8 +235,11 @@ export type QueueViews = z.infer<typeof QueueViews>;
 
 /**
  * This device's session: its queues, the one the controls drive and the one to land on after the
- * current item, music's shuffle and repeat, and what plays next, in order: queued entries, then
- * autoplay's picks.
+ * current item, music's shuffle and repeat, and what plays next, in order: queued entries, at most
+ * `UPCOMING_QUEUED`, then autoplay's picks. The picks follow the last entry queued, so they are listed
+ * only when every entry ahead of them is. While music's whole queue repeats it lists the coming round,
+ * the current item last, and no picks. A change's answer never waits for picks being worked out: they
+ * are in the session's next answer.
  */
 export const SessionView = z
   .object({

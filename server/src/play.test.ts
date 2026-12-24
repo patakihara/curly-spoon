@@ -11,9 +11,15 @@ import { type AddressInfo } from 'node:net';
 import { setTimeout as pause } from 'node:timers/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HLS_MIME, type PlaybackPlan } from '@auralis/schema';
+import {
+  type CommandsAnswer,
+  HLS_MIME,
+  type PlaybackPlan,
+  type SessionView,
+} from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Told, told } from './adapters/http/commands.js';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
 import { itemSummarySchema } from './adapters/audiobookshelf/schemas.js';
 import { type FetchLike } from './adapters/http/fetch.js';
@@ -1149,8 +1155,39 @@ describe('[M3.requests/d] a household play, for someone whose own accounts do no
     ]);
 
     await s.plan(multiId, 'nora-phone');
-    const queue = await s.get('/api/queues/spoken', 'nora-phone');
-    expect(queue.json<{ position: { ms: number } | null }>().position?.ms).toBe(60_000);
+    const session = await s.get('/api/sessions/this', 'nora-phone');
+    expect(session.json<SessionView>().queues.spoken.position?.ms).toBe(60_000);
+  });
+
+  it('holds a position told to the session as it holds a report’s, telling no upstream, and resumes there on another device', async () => {
+    const s = await householdServer();
+    const send = async (command: Told) => {
+      const answer = await s.app.inject({
+        method: 'POST',
+        url: '/api/sessions/this/commands',
+        headers: s.as('nora'),
+        payload: told(command),
+      });
+      expect(answer.statusCode, answer.body).toBe(200);
+      return answer.json<CommandsAnswer>();
+    };
+    const { session } = await send({ type: 'add', refs: [{ ref: bookRef }], how: 'now' });
+    const { itemId } = session.queues.spoken.current!;
+    s.sent.length = 0;
+
+    const { results } = await send({
+      type: 'position',
+      itemId,
+      ms: 60_000,
+      listened: 30,
+      paused: true,
+    });
+
+    expect(results[0]!.outcome).toBe('applied');
+    expect(heldOf(s.db, s.users.nora!, bookRef)?.position).toBe(60);
+    await new Promise((settled) => setTimeout(settled, 50));
+    expect(s.sent.filter((c) => c.method !== 'GET')).toEqual([]);
+    expect((await s.plan(multiId, 'nora-phone')).startAt).toBe(60);
   });
 
   it('[M3.requests/d] shows a held position on an episode’s page, and the show’s', async () => {
@@ -1174,8 +1211,8 @@ describe('[M3.requests/d] a household play, for someone whose own accounts do no
     await s.report(book.progressTarget.playId, 60);
     await s.plan(episodeId);
 
-    const queue = await s.get('/api/queues/spoken');
-    const played = queue.json<{ played: { ref: { id: string }; title: string }[] }>().played;
+    const session = await s.get('/api/sessions/this');
+    const played = session.json<SessionView>().queues.spoken.played;
     expect(played.at(-1)).toMatchObject({ ref: { id: multiId } });
     expect(played.at(-1)!.title).not.toBe('');
     expect((await s.plan(multiId, 'nora-phone')).startAt).toBe(60);
@@ -1186,8 +1223,8 @@ describe('[M3.requests/d] a household play, for someone whose own accounts do no
 
     await s.plan(multiId);
 
-    const queue = await s.get('/api/queues/spoken');
-    const current = queue.json<{ current: { title: string; sub: string | null } | null }>().current;
+    const session = await s.get('/api/sessions/this');
+    const current = session.json<SessionView>().queues.spoken.current;
     expect(current!.title).toBe(multiSession.chapters[0]!.title);
   });
 
@@ -1253,9 +1290,9 @@ describe('[M1.sessions/e] radio from music you own, for someone with no Jellyfin
     const last = albumTrackIds.at(-1)!;
     const put = await s.app.inject({
       method: 'POST',
-      url: '/api/queues/music/items',
+      url: '/api/sessions/this/commands',
       headers: s.as('nora'),
-      payload: { ref: { source: 'jellyfin', id: last }, how: 'now' },
+      payload: told({ type: 'add', refs: [{ ref: { source: 'jellyfin', id: last } }], how: 'now' }),
     });
     expect(put.statusCode, put.body).toBe(200);
 
@@ -1263,7 +1300,7 @@ describe('[M1.sessions/e] radio from music you own, for someone with no Jellyfin
     const picked = householdMix.find((id) => id !== last && albumTrackIds.includes(id));
     expect(householdMix.some((id) => !albumTrackIds.includes(id))).toBe(true);
     await vi.waitFor(async () => {
-      const view = (await s.get('/api/queues/music')).json<{ autoplay: { ref: object } | null }>();
+      const view = (await s.get('/api/sessions/this')).json<SessionView>().queues.music;
       expect(view.autoplay?.ref).toEqual({ source: 'jellyfin', id: picked });
     });
     const mix = s.sent.filter((c) => c.path.endsWith('/InstantMix'));
@@ -1300,8 +1337,8 @@ describe('[M3.requests/d] a household play, tried against what could break it', 
 
     await s.plan(multiId, 'kara');
 
-    const queue = await s.get('/api/queues/spoken', 'kara');
-    const current = queue.json<{ current: { title: string } | null }>().current;
+    const session = await s.get('/api/sessions/this', 'kara');
+    const current = session.json<SessionView>().queues.spoken.current;
     expect(current!.title).toBe(multiSession.chapters[0]!.title);
   });
 

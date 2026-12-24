@@ -13,10 +13,14 @@ data class Account(
 )
 
 @Serializable
-data class ActiveQueueBody(
-    val queue: QueueType,
-    val rev: Long? = null,
-)
+@SerialName("add")
+data class AddCommand(
+    val id: String,
+    val at: Long,
+    val refs: List<AddedRef>,
+    val how: QueueHow,
+    val start: Long? = null,
+) : Command
 
 @Serializable
 data class AddListItemBody(
@@ -24,10 +28,9 @@ data class AddListItemBody(
 )
 
 @Serializable
-data class AddToQueueBody(
+data class AddedRef(
     val ref: MediaRef,
-    val how: QueueHow,
-    val rev: Long? = null,
+    val itemId: String? = null,
 )
 
 @Serializable
@@ -92,6 +95,13 @@ enum class AvailabilityKind {
     @SerialName("external")
     EXTERNAL,
 }
+
+@Serializable
+@SerialName("back")
+data class BackCommand(
+    val id: String,
+    val at: Long,
+) : Command
 
 @Serializable
 data class Bookmark(
@@ -181,12 +191,62 @@ data class BrowseSong(
 )
 
 @Serializable
+@SerialName("clear")
+data class ClearCommand(
+    val id: String,
+    val at: Long,
+    val queue: QueueType,
+) : Command
+
+@Serializable
 enum class ClientKind {
     @SerialName("web")
     WEB,
     @SerialName("android")
     ANDROID,
 }
+
+@Serializable
+sealed interface Command
+
+@Serializable
+enum class CommandOutcome {
+    @SerialName("applied")
+    APPLIED,
+    @SerialName("repeated")
+    REPEATED,
+    @SerialName("dropped")
+    DROPPED,
+}
+
+@Serializable
+enum class CommandReason {
+    @SerialName("gone")
+    GONE,
+    @SerialName("not_found")
+    NOT_FOUND,
+    @SerialName("mixed_kinds")
+    MIXED_KINDS,
+}
+
+@Serializable
+data class CommandResult(
+    val id: String,
+    val outcome: CommandOutcome,
+    val reason: CommandReason? = null,
+)
+
+@Serializable
+data class CommandsAnswer(
+    val session: SessionView,
+    val results: List<CommandResult>,
+)
+
+@Serializable
+data class CommandsBody(
+    val rev: Long? = null,
+    val commands: List<Command>,
+)
 
 @Serializable
 data class CreateBookmarkBody(
@@ -416,6 +476,14 @@ enum class JobVersionState {
     @SerialName("failed")
     FAILED,
 }
+
+@Serializable
+@SerialName("jump")
+data class JumpCommand(
+    val id: String,
+    val at: Long,
+    val itemId: String,
+) : Command
 
 @Serializable
 data class LibraryAlbum(
@@ -725,6 +793,22 @@ enum class MediaSource {
 }
 
 @Serializable
+@SerialName("move")
+data class MoveCommand(
+    val id: String,
+    val at: Long,
+    val itemId: String,
+    val before: String?,
+) : Command
+
+@Serializable
+@SerialName("next")
+data class NextCommand(
+    val id: String,
+    val at: Long,
+) : Command
+
+@Serializable
 data class Ok(
     val ok: Boolean,
 )
@@ -803,6 +887,17 @@ enum class PlayingFromKind {
 }
 
 @Serializable
+@SerialName("position")
+data class PositionCommand(
+    val id: String,
+    val at: Long,
+    val itemId: String,
+    val ms: Long,
+    val listened: Double,
+    val paused: Boolean,
+) : Command
+
+@Serializable
 data class ProgressAnswer(
     val taken: Boolean,
     val lastSeq: Long,
@@ -834,13 +929,6 @@ data class ProgressTarget(
 @Serializable
 data class PutListItemsBody(
     val refs: List<MediaRef>,
-)
-
-@Serializable
-data class PutQueueBody(
-    val rev: Long,
-    val user: List<String>,
-    val context: List<String>? = null,
 )
 
 @Serializable
@@ -962,9 +1050,41 @@ data class QueueViewPlayed(
 )
 
 @Serializable
+data class QueueViews(
+    val music: QueueView,
+    val spoken: QueueView,
+)
+
+@Serializable
+@SerialName("remove")
+data class RemoveCommand(
+    val id: String,
+    val at: Long,
+    val itemIds: List<String>,
+) : Command
+
+@Serializable
 data class RenameDeviceBody(
     val name: String,
 )
+
+@Serializable
+@SerialName("repeat")
+data class RepeatCommand(
+    val id: String,
+    val at: Long,
+    val mode: RepeatMode,
+) : Command
+
+@Serializable
+enum class RepeatMode {
+    @SerialName("off")
+    OFF,
+    @SerialName("queue")
+    QUEUE,
+    @SerialName("one")
+    ONE,
+}
 
 @Serializable
 data class RequestCandidate(
@@ -1232,6 +1352,17 @@ enum class Service {
 }
 
 @Serializable
+data class SessionView(
+    val rev: Long,
+    val active: QueueType,
+    val switchAfterCurrent: QueueType?,
+    val shuffle: Boolean,
+    val repeat: RepeatMode,
+    val queues: QueueViews,
+    val upcoming: List<UpcomingEntry>,
+)
+
+@Serializable
 data class Settings(
     val theme: Theme,
     val autoplay: AutoplaySwitches,
@@ -1261,6 +1392,15 @@ data class SetupStatus(
 )
 
 @Serializable
+@SerialName("shuffle")
+data class ShuffleCommand(
+    val id: String,
+    val at: Long,
+    val on: Boolean,
+    val order: List<String>? = null,
+) : Command
+
+@Serializable
 data class SongPlay(
     val ref: MediaRef,
     val at: Long,
@@ -1275,18 +1415,14 @@ data class SongPlaysBody(
 )
 
 @Serializable
-data class StepBody(
-    val direction: StepDirection,
-    val rev: Long? = null,
-)
-
-@Serializable
-enum class StepDirection {
-    @SerialName("next")
-    NEXT,
-    @SerialName("back")
-    BACK,
-}
+@SerialName("started")
+data class StartedCommand(
+    val id: String,
+    val at: Long,
+    val itemId: String,
+    val ref: MediaRef,
+    val chapter: Long? = null,
+) : Command
 
 @Serializable
 enum class StreamingState {
@@ -1332,6 +1468,14 @@ data class SuggestionList(
 )
 
 @Serializable
+@SerialName("switch")
+data class SwitchCommand(
+    val id: String,
+    val at: Long,
+    val queue: QueueType,
+) : Command
+
+@Serializable
 enum class Theme {
     @SerialName("system")
     SYSTEM,
@@ -1358,6 +1502,23 @@ enum class UnmatchedReason {
     @SerialName("listFull")
     LIST_FULL,
 }
+
+@Serializable
+data class UpcomingEntry(
+    val itemId: String,
+    val ref: MediaRef,
+    val chapter: Long? = null,
+    val title: String,
+    val sub: String?,
+    val duration: Double?,
+    val youtube: Boolean? = null,
+    val queue: QueueType,
+    val art: String?,
+    val autoplay: Boolean,
+    val startAt: Double,
+    val endAt: Double? = null,
+    val tracks: List<PlaybackTrack>?,
+)
 
 @Serializable
 data class UpdateListBody(

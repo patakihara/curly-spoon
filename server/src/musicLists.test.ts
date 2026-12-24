@@ -15,6 +15,7 @@ import {
 } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { told } from './adapters/http/commands.js';
 import { type Recording, recordingSchema } from './adapters/http/recording.js';
 import { index, listsServer, refused, two } from './adapters/http/listsServer.js';
 import { RECORDED_PLAYLIST, replayedSpotify, replayedYtMusic } from './adapters/record-spotify.js';
@@ -116,7 +117,11 @@ const play = async (s: Server, id: string, body: object = {}) =>
 describe('[M3.spotify/b] an imported playlist plays in its original order', () => {
   it('[M3.spotify/b] a music list of the recorded matches plays them on the music queue in Spotify’s order, the spoken queue untouched', async () => {
     const s = await server();
-    await s.call('POST', '/queues/spoken/items', { ref: two, how: 'now' });
+    await s.call(
+      'POST',
+      '/sessions/this/commands',
+      told({ type: 'add', refs: [{ ref: two }], how: 'now' }),
+    );
     const list = await musicList(s, songs);
 
     expect(songs.length).toBeGreaterThan(100);

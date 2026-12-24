@@ -140,10 +140,10 @@ export function playingOf(state: PlayerState, store: PlayerStore, canvas: boolea
 
 /** `store`'s Play: a ref that names no playable item gets no handler, so its Play stays disabled. */
 export function playOf(store: PlayerStore): Play {
-  return (ref, queue, mode) => {
+  return (ref, _queue, mode) => {
     const item = parseMediaRefKey(ref);
     if (item === null) return undefined;
-    return mode === 'next' ? () => void store.queueNext(item, queue) : () => void store.play(item);
+    return mode === 'next' ? () => void store.queueNext(item) : () => void store.play(item);
   };
 }
 

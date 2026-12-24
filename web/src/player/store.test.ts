@@ -1,4 +1,9 @@
-import { type MediaRef, type PlaybackPlan, type ProgressAnswer } from '@auralis/schema';
+import {
+  type Command,
+  type MediaRef,
+  type PlaybackPlan,
+  type ProgressAnswer,
+} from '@auralis/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '../api/client';
 import { type Player, type PlayerOptions, type ProgressReport } from '../playback';
@@ -163,7 +168,43 @@ interface Sent {
   body: Record<string, unknown> | null;
 }
 
-/** The server: plans, progress answers and steps, each request kept. */
+/** The commands sent to the session, in order. */
+const commandsIn = (sent: Sent[]) =>
+  sent
+    .filter(({ path }) => path === '/api/sessions/this/commands')
+    .flatMap(({ body }) => body!.commands as Command[]);
+
+/** This device's session with `current` in the queue its controls drive, and nothing after it. */
+const sessionOf = (
+  active: 'music' | 'spoken',
+  current: { ref: MediaRef; title: string } | null,
+) => {
+  const queue = (type: string) => ({
+    type,
+    current:
+      type !== active || current === null
+        ? null
+        : { itemId: crypto.randomUUID(), sub: null, duration: null, ...current },
+    position: null,
+    user: [],
+    context: null,
+    digest: null,
+    rev: 1,
+    autoplay: null,
+    played: [],
+  });
+  return {
+    rev: 1,
+    active,
+    switchAfterCurrent: null,
+    shuffle: false,
+    repeat: 'off',
+    queues: { music: queue('music'), spoken: queue('spoken') },
+    upcoming: [],
+  };
+};
+
+/** The server: plans, progress answers and commands, each request kept. */
 function rig(
   options: {
     answers?: (body: Record<string, unknown>) => ProgressAnswer | 404;
@@ -251,52 +292,21 @@ function rig(
         if (answer === 404) return Response.json({ error: 'not_found' }, { status: 404 });
         return Response.json(answer);
       }
-      if (path === '/api/queues/music' && walked !== null) {
-        return Response.json({
-          type: 'music',
-          current: {
-            itemId: crypto.randomUUID(),
-            ref: walked.ref,
-            title: walked.title,
-            sub: null,
-            duration: null,
-          },
-          position: null,
-          user: [],
-          context: null,
-          digest: null,
-          rev: 1,
-          autoplay: null,
-          played: [],
-        });
-      }
-      if (path === '/api/sessions/this/step' && options.walk !== undefined) {
-        walked = options.walk.shift() ?? null;
-        const current = walked === null ? null : { itemId: crypto.randomUUID(), ref: walked.ref };
-        return Response.json({
-          deviceId: 'd',
-          deviceName: 'This browser',
-          thisDevice: true,
-          active: 'music',
-          switchAfterCurrent: null,
-          currents: { music: current, spoken: null },
-          rev: 1,
-          updatedAt: 0,
-        });
-      }
-      if (path === '/api/sessions/this/step') {
-        const ref = after[body!.direction as 'next' | 'back'];
-        const current = ref === null ? null : { itemId: crypto.randomUUID(), ref };
-        return Response.json({
-          deviceId: 'd',
-          deviceName: 'This browser',
-          thisDevice: true,
-          active: 'spoken',
-          switchAfterCurrent: null,
-          currents: { music: null, spoken: current },
-          rev: 1,
-          updatedAt: 0,
-        });
+      if (path === '/api/sessions/this') return Response.json(sessionOf('music', walked));
+      if (path === '/api/sessions/this/commands') {
+        const [command] = body!.commands as Command[];
+        const results = [{ id: command!.id, outcome: 'applied' }];
+        const { type } = command!;
+        if (type !== 'next' && type !== 'back') {
+          return Response.json({ session: sessionOf('spoken', null), results });
+        }
+        if (options.walk !== undefined) {
+          walked = options.walk.shift() ?? null;
+          return Response.json({ session: sessionOf('music', walked), results });
+        }
+        const ref = after[type];
+        const current = ref === null ? null : { ref, title: 'What plays now' };
+        return Response.json({ session: sessionOf('spoken', current), results });
       }
       const listPlay = /^\/api\/lists\/([^/]+)\/play$/.exec(path);
       if (listPlay !== null) {
@@ -311,16 +321,6 @@ function rig(
           context: null,
           digest: null,
           rev: 2,
-        });
-      }
-      if (path.startsWith('/api/queues/')) {
-        return Response.json({
-          type: 'spoken',
-          current: null,
-          position: null,
-          user: [],
-          context: null,
-          rev: 1,
         });
       }
       return Response.json({ ok: true });
@@ -505,7 +505,12 @@ describe('[M1.shell] the web player store', () => {
     await store.play(book);
     engines[0]!.at(100);
     await clock.advance(10_000);
-    expect(paths()).toEqual(['/api/play', '/api/progress', '/api/sessions/this/step', '/api/play']);
+    expect(paths()).toEqual([
+      '/api/play',
+      '/api/progress',
+      '/api/sessions/this/commands',
+      '/api/play',
+    ]);
     expect(engines[0]!.closedWith).toMatchObject({ position: 100, paused: true });
     expect(engines).toHaveLength(2);
     expect(store.getState().ref).toEqual(episode);
@@ -518,9 +523,7 @@ describe('[M1.shell] the web player store', () => {
     engines[0]!.at(600);
     engines[0]!.options.onEnded?.();
     await settle();
-    expect(sent.find((s) => s.path === '/api/sessions/this/step')?.body).toEqual({
-      direction: 'next',
-    });
+    expect(commandsIn(sent)).toEqual([expect.objectContaining({ type: 'next' })]);
     expect(sent.at(-1)).toEqual({ path: '/api/play', body: { ref: episode } });
     expect(engines[0]!.closedWith).toMatchObject({ position: 600, paused: true });
     expect(engines[1]!.calls).toContain('play');
@@ -559,9 +562,7 @@ describe('[M1.shell] the web player store', () => {
     await store.play(episode);
     await store.step('next');
     await store.step('back');
-    expect(
-      sent.filter((s) => s.path === '/api/sessions/this/step').map((s) => s.body!.direction),
-    ).toEqual(['next', 'back']);
+    expect(commandsIn(sent).map(({ type }) => type)).toEqual(['next', 'back']);
     expect(store.getState().ref).toEqual(book);
   });
 
@@ -687,24 +688,23 @@ describe('[M1.shell] the web player store', () => {
 
   it('[M1.shell] puts an item next in its queue, and plays it at once when nothing is loaded', async () => {
     const { store, sent } = rig();
-    await store.queueNext(episode, 'spoken');
+    await store.queueNext(episode);
     expect(sent.map((s) => s.path)).toEqual(['/api/play']);
-    await store.queueNext(book, 'spoken');
-    expect(sent.find((s) => s.path === '/api/queues/spoken/items')?.body).toEqual({
-      ref: book,
-      how: 'next',
-    });
+    await store.queueNext(book);
+    expect(commandsIn(sent)).toEqual([
+      expect.objectContaining({ type: 'add', refs: [{ ref: book }], how: 'next' }),
+    ]);
   });
 
   it('[M1.shell] says where it is before putting an item next, so the cut lands after the part playing', async () => {
     const { store, engine, sent } = rig();
     await store.play(book);
     engine().at(230);
-    await store.queueNext(episode, 'spoken');
+    await store.queueNext(episode);
     const after = sent.slice(sent.findIndex((s) => s.path === '/api/play') + 1);
     expect(after.map((s) => s.path)).toEqual([
       '/api/progress',
-      '/api/queues/spoken/items',
+      '/api/sessions/this/commands',
       '/api/progress',
     ]);
     expect(after[0]!.body).toMatchObject({ position: 230 });
@@ -772,7 +772,7 @@ describe('[M1.shell] the web player store', () => {
       title: `Song ${n}`,
     });
     const stepsSent = (sent: { path: string }[]) =>
-      sent.filter(({ path }) => path === '/api/sessions/this/step').length;
+      sent.filter(({ path }) => path === '/api/sessions/this/commands').length;
 
     it.each([
       ['refused', 'song_region_blocked'],
@@ -843,7 +843,7 @@ describe('[M1.shell] the web player store', () => {
       title: `Song ${n}`,
     });
     const stepsSent = (sent: Sent[]) =>
-      sent.filter(({ path }) => path === '/api/sessions/this/step');
+      sent.filter(({ path }) => path === '/api/sessions/this/commands');
     /** Fails what plays `times` times, each answered before the next. */
     const failInTurn = async (engine: () => FakeEngine, times: number) => {
       for (let n = 0; n < times; n += 1) {
@@ -951,7 +951,7 @@ describe('[M1.shell] the web player store', () => {
       await store.step('back');
       engine().fail();
       await settle();
-      expect(stepsSent(sent).map(({ body }) => body!.direction)).toEqual(['back', 'back']);
+      expect(commandsIn(sent).map(({ type }) => type)).toEqual(['back', 'back']);
     });
 
     it('[M3.ytmusic] goes on forward once a song stepped back to has played', async () => {
@@ -961,7 +961,7 @@ describe('[M1.shell] the web player store', () => {
       engine().heard();
       engine().fail();
       await settle();
-      expect(stepsSent(sent).map(({ body }) => body!.direction)).toEqual(['back', 'next']);
+      expect(commandsIn(sent).map(({ type }) => type)).toEqual(['back', 'next']);
     });
 
     it('[M3.ytmusic] stays paused when it fails while paused', async () => {

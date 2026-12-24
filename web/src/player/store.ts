@@ -6,7 +6,7 @@
  * since the last report the server took, on a monotonic clock. A play the server no longer holds (404) is
  * planned again, from where the server says to start. A cut the server answers (`endAt`) goes to
  * the engine; a cut at or before where it is stops it at once and steps on. An item's end, Next
- * and Back step the device's session (`POST /api/sessions/this/step`) and plan what it plays now,
+ * and Back step the device's session (`POST /api/sessions/this/commands`) and plan what it plays now,
  * reporting under that play from then on. Closing a play is best-effort: a failed close is logged and
  * never keeps the player from what comes next. Every change to what plays runs one at a time, in
  * order. After a reload, `restore` plans what this device's session plays, paused where it
@@ -22,17 +22,16 @@
  */
 import {
   ErrorResponse,
-  ListeningSession,
   ListeningSessionList,
   type MediaRef,
   PlaybackPlan,
   ProgressAnswer,
   Queue,
-  type QueueType,
-  QueueView,
+  SessionView,
 } from '@auralis/schema';
 import { type ApiClient, createApiClient } from '../api/client';
 import { createPlayer, type Player, type PlayerOptions, type ProgressReport } from '../playback';
+import { tellSession } from './commands';
 import { browserMediaControls, type MediaControls, type Transport } from './media-session';
 
 /** The speed steps, from 1 and round to 1 again. */
@@ -138,8 +137,8 @@ export interface PlayerStore {
    * signed in.
    */
   restore(): Promise<void>;
-  /** Puts `ref` next in `queue`; with nothing loaded, plays it. */
-  queueNext(ref: MediaRef, queue: QueueType): Promise<void>;
+  /** Puts `ref` next in its queue; with nothing loaded, plays it. */
+  queueNext(ref: MediaRef): Promise<void>;
   resume(): Promise<void>;
   pause(): Promise<void>;
   /** Moves to `position` seconds from the item's start. */
@@ -544,11 +543,9 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
 
   /** What the session's music queue calls its current item, when it says. */
   const currentTitle = async () => {
-    const answered = await api
-      .GET('/api/queues/{type}', { params: { path: { type: 'music' } } })
-      .catch(() => null);
-    const view = QueueView.safeParse(answered?.data);
-    return view.success ? (view.data.current?.title ?? null) : null;
+    const answered = await api.GET('/api/sessions/this').catch(() => null);
+    const view = SessionView.safeParse(answered?.data);
+    return view.success ? (view.data.queues.music.current?.title ?? null) : null;
   };
 
   /** Says `song` was stepped over, with so many in a row, and whether that many stop the player. */
@@ -574,25 +571,22 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     const left = ref;
     await closeCurrent();
     for (;;) {
-      const answered = await api
-        .POST('/api/sessions/this/step', { body: { direction: heading } })
-        .catch(() => null);
-      if (answered?.response.status === 401) {
+      const { status, session } = await tellSession(api, { type: heading });
+      if (status === 401) {
         await signOut();
         return;
       }
-      const session = ListeningSession.safeParse(answered?.data);
-      const now = session.success ? session.data.currents[session.data.active] : null;
+      const now = session === null ? null : session.queues[session.active].current;
       if (now === null) {
         // The music queue ran out and autoplay had nothing: say so, unless a skip already says why.
-        const ranOut = session.success && session.data.active === 'music' && heading === 'next';
+        const ranOut = session?.active === 'music' && heading === 'next';
         if (ranOut && refused === null && left !== null && left.source !== 'abs') {
           refused = { ref: left, error: null, ranOut: true };
         }
         break;
       }
       if (await start(now.ref, playOn)) return;
-      if (session.data?.active !== 'music') break;
+      if (session?.active !== 'music') break;
       const said = store.getState().refused;
       if (await stepOver(now.ref, said?.ref === now.ref ? said.error : null)) break;
     }
@@ -728,7 +722,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
           emit();
         }
       })),
-    queueNext: (to, queue) =>
+    queueNext: (to) =>
       run(async () => {
         refused = null;
         if (plan === null) {
@@ -738,12 +732,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
         // Decision (M1.shell): the server puts it next after the part it last heard of, and cuts
         // the play there, so it hears where the play is first.
         await report();
-        await api
-          .POST('/api/queues/{type}/items', {
-            params: { path: { type: queue } },
-            body: { ref: to, how: 'next' },
-          })
-          .catch(() => null);
+        await tellSession(api, { type: 'add', refs: [{ ref: to }], how: 'next' });
         // Where the play must now stop comes back on the next report: this one.
         await report();
       }),

@@ -16,7 +16,7 @@ function fakeStore(state: PlayerState) {
         `list ${id}${start === undefined ? '' : ` from ${start.source}:${start.id}`}`,
       ),
     restore: async () => void calls.push('restore'),
-    queueNext: async (ref, queue) => void calls.push(`next ${ref.source}:${ref.id} ${queue}`),
+    queueNext: async (ref) => void calls.push(`next ${ref.source}:${ref.id}`),
     resume: async () => void calls.push('resume'),
     pause: async () => void calls.push('pause'),
     seek: async (to) => void calls.push(`seek ${to}`),
@@ -209,7 +209,7 @@ describe('[M1.shell] Play', () => {
     play('abs:book-1', 'spoken', 'now')!();
     play('abs:book-1', 'spoken', 'source')!();
     play(`${ref.source}:${ref.id}`, 'spoken', 'next')!();
-    expect(calls).toEqual(['play abs:book-1', 'play abs:book-1', 'next abs:book-1 spoken']);
+    expect(calls).toEqual(['play abs:book-1', 'play abs:book-1', 'next abs:book-1']);
   });
 });
 
@@ -227,7 +227,7 @@ describe("[M2.lists] a list page's Play", () => {
     const play = listPlayOf(store, 'list-1');
     expect(play('list-1', 'spoken', 'next')).toBeUndefined();
     play('abs:ep-2', 'spoken', 'next')!();
-    expect(calls).toEqual(['next abs:ep-2 spoken']);
+    expect(calls).toEqual(['next abs:ep-2']);
   });
 
   it('[M2.lists] has no Play while the list has not loaded, nor for a ref that names nothing', () => {

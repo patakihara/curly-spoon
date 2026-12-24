@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { type Recorded, serveRecorded } from './recorded';
-import { goWithin, keyOf, signIn as signInAt, titlePlaying } from './shell-steps';
+import {
+  goWithin,
+  keyOf,
+  sessionOf,
+  signIn as signInAt,
+  tellSession,
+  titlePlaying,
+} from './shell-steps';
 
 /**
  * Every Play button in the web shell names its action (M1.shell, check (e)): an item's own page
@@ -105,9 +112,9 @@ test.describe('[M1.shell/e] Play now on an episode while another show plays', ()
     // The other show plays: one episode, then another, then Back to the first, as Sofia may
     // have pressed it (Back parks the episode it leaves ahead in the queue).
     for (const ref of [earlier!, otherEpisode!]) {
-      await api('/api/queues/spoken/items', { method: 'POST', data: { ref, how: 'now' } });
+      await tellSession(page, recorded.origin, { type: 'add', refs: [{ ref }], how: 'now' });
     }
-    await api('/api/sessions/this/step', { method: 'POST', data: { direction: 'back' } });
+    await tellSession(page, recorded.origin, { type: 'back' });
 
     const row = page
       .getByRole('button', { name: 'Play episode', exact: true })
@@ -119,20 +126,18 @@ test.describe('[M1.shell/e] Play now on an episode while another show plays', ()
 
     await expect
       .poll(async () => {
-        const queue = await api<{ current: { ref: Ref } | null; autoplay: { ref: Ref } | null }>(
-          '/api/queues/spoken',
-        );
+        const { spoken: queue } = (await sessionOf(page, recorded.origin)).queues;
         return [
           queue.current && keyOf(queue.current.ref),
           queue.autoplay && keyOf(queue.autoplay.ref),
         ];
       })
       .toEqual([keyOf(recorded.episode), expect.any(String)]);
-    const queue = await api<{ user: { ref: Ref }[]; autoplay: { ref: Ref } }>('/api/queues/spoken');
+    const { spoken: queue } = (await sessionOf(page, recorded.origin)).queues;
     expect(queue.user).toEqual([]);
     // The recorded serial show's episode after the one recorded played, in its feed's order (as
     // the server's sessions test names it).
-    expect(queue.autoplay.ref).toEqual({
+    expect(queue.autoplay?.ref).toEqual({
       source: 'abs',
       id: 'fef398e0-ce0f-48ad-86fe-9b45c96c1911',
     });

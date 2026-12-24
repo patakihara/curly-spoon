@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { type Recorded, serveRecorded } from './recorded';
-import { keyOf, signIn as signInAt, titlePlaying } from './shell-steps';
+import { keyOf, sessionOf, signIn as signInAt, titlePlaying } from './shell-steps';
 
 /**
  * A show's episode sort in the web shell, on the server with recorded upstreams (M2.sorting, check
@@ -108,11 +108,7 @@ test.describe('[M2.sorting/c] a show’s episodes oldest or newest first', () =>
     await expect.poll(() => titlePlaying(page)).not.toBeNull();
     await expect
       .poll(async () => {
-        const queue = await page.request.get(`${recorded.origin}/api/queues/spoken`);
-        const { current, autoplay } = (await queue.json()) as {
-          current: { ref: Ref } | null;
-          autoplay: { ref: Ref } | null;
-        };
+        const { current, autoplay } = (await sessionOf(page, recorded.origin)).queues.spoken;
         return [current && keyOf(current.ref), autoplay && keyOf(autoplay.ref)];
       })
       .toEqual([keyOf(recorded.episode), keyOf(next.ref)]);

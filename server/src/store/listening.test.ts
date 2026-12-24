@@ -514,6 +514,28 @@ describe('a listening session in the store', () => {
     expect(read.rev).toBe(saved.rev);
   });
 
+  it('keeps a position in an entry that waits in your queue, leaving the current one’s alone', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const [playing, waiting] = [entry(song), entry(album)];
+    const at = { ms: 5_000, takenAt: 6000 };
+    const saved = saveSession(db, user.id, phone.id, start.rev, {
+      ...value(start),
+      queues: {
+        ...start.queues,
+        music: { current: playing, position: at, user: [waiting], context: null },
+      },
+    })!;
+    const position = { ms: 61_000, takenAt: 7000 };
+
+    expect(savePosition(db, user.id, phone.id, 'music', waiting.itemId, position)).toBe(true);
+
+    const read = openSession(db, user.id, phone.id)!;
+    expect(read.queues.music.user).toEqual([{ ...waiting, position }]);
+    expect(read.queues.music.position).toEqual(at);
+    expect(read.rev).toBe(saved.rev);
+  });
+
   it('keeps autoplay worked out from the current revision, leaving it alone, and drops a stale one', () => {
     const { user, phone } = twoDevices();
     const start = openSession(db, user.id, phone.id)!;

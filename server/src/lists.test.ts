@@ -5,14 +5,16 @@
 import {
   LIST_ENTRIES_MAX,
   ListDetail,
-  ListeningSession,
+  CommandsAnswer,
   ListeningSessionList,
   Queue,
+  SessionView,
   type MediaRef,
   type QueueItem,
 } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { told } from './adapters/http/commands.js';
 import { DIGEST_NEW_DAYS } from './lists/rules.js';
 import { addClaim } from './store/claims.js';
 import {
@@ -497,11 +499,11 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
   }
   /** Next, as the end of an entry or the button sends it, answering what the spoken queue is on. */
   async function next(s: Awaited<ReturnType<typeof server>>) {
-    const session = s.ok(
-      await s.call('POST', '/sessions/this/step', { direction: 'next' }),
-      ListeningSession,
+    const { session } = s.ok(
+      await s.call('POST', '/sessions/this/commands', told({ type: 'next' })),
+      CommandsAnswer,
     );
-    const { ref, chapter } = session.currents.spoken!;
+    const { ref, chapter } = session.queues.spoken.current!;
     return { ref, chapter };
   }
 
@@ -532,7 +534,7 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
 
     expect(entries(queue)).toEqual([two, four].map(episode));
     expect(await s.call('POST', '/play', { ref: two })).toMatchObject({ status: 200 });
-    const after = s.ok(await s.call('GET', '/queues/spoken'), Queue);
+    const after = s.ok(await s.call('GET', '/sessions/this'), SessionView).queues.spoken;
     expect([after.current, ...after.user].map((i) => i!.itemId)).toEqual(
       [queue.current, ...queue.user].map((i) => i!.itemId),
     );
@@ -576,7 +578,11 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
 
   it('plays from no item: a list play sets no playing-from, over the one before it too', async () => {
     const s = await server();
-    await s.call('POST', '/queues/spoken/items', { ref: four, how: 'now' });
+    await s.call(
+      'POST',
+      '/sessions/this/commands',
+      told({ type: 'add', refs: [{ ref: four }], how: 'now' }),
+    );
     const list = await s.create({ kind: 'listening', name: 'Road trip' });
     await s.call('PUT', `/lists/${list.id}/items`, { refs: [bookRef, show1] });
 
@@ -598,7 +604,11 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
   it('pauses music with its current item kept, and drives the spoken queue', async () => {
     const s = await server();
     const song: MediaRef = { source: 'jellyfin', id: '0'.repeat(32) };
-    await s.call('POST', '/queues/music/items', { ref: song, how: 'now' });
+    await s.call(
+      'POST',
+      '/sessions/this/commands',
+      told({ type: 'add', refs: [{ ref: song }], how: 'now' }),
+    );
     const list = await s.create({ kind: 'playlist', name: 'Commute' });
     await s.call('PUT', `/lists/${list.id}/items`, { refs: [two] });
 
@@ -624,8 +634,16 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
     const s = await server();
     const list = await s.create({ kind: 'playlist', name: 'Commute' });
     await s.call('PUT', `/lists/${list.id}/items`, { refs: [four] });
-    await s.call('POST', '/queues/spoken/items', { ref: two, how: 'now' });
-    await s.call('POST', '/queues/spoken/items', { ref: three, how: 'end' });
+    await s.call(
+      'POST',
+      '/sessions/this/commands',
+      told({ type: 'add', refs: [{ ref: two }], how: 'now' }),
+    );
+    await s.call(
+      'POST',
+      '/sessions/this/commands',
+      told({ type: 'add', refs: [{ ref: three }], how: 'end' }),
+    );
 
     const queue = await played(s, list.id);
 

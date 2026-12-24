@@ -3,7 +3,7 @@ import { type QueueData } from '../generated/pages/Queue';
 import { clock, span } from './format';
 
 /**
- * The queue page's data: the queue the controls drive (`GET /api/queues/{active}`), what played,
+ * The queue page's data: the queue the controls drive (`GET /api/sessions/this`), what played,
  * what plays now and what plays next, then autoplay's kept pick. When the session moves over to
  * the other queue after the current item (`switchAfterCurrent`), up next runs on into that queue,
  * its first entry marked where playback moves over, and this queue's rest follows, marked where it

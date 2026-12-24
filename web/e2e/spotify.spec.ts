@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { type Recorded, serveRecorded } from './recorded';
-import { advances, fontsLoaded, goWithin, signIn, titlePlaying } from './shell-steps';
+import { advances, fontsLoaded, goWithin, sessionOf, signIn, titlePlaying } from './shell-steps';
 
 /**
  * Importing a public Spotify playlist, on the server with recorded upstreams, a stand-in Spotify
@@ -76,9 +76,7 @@ test('[M3.spotify] a pasted playlist imports from Search, fills in order, lists 
   await played;
   await advances(page);
   await expect.poll(() => titlePlaying(page)).toBe(list.items[0]!.title);
-  const queue = (await (await page.request.get(`${recorded.origin}/api/queues/music`)).json()) as {
-    user: unknown[];
-  };
+  const queue = (await sessionOf(page, recorded.origin)).queues.music;
   expect(queue.user.length).toBe(144);
 
   await goWithin(page, '/music');

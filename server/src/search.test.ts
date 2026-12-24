@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { type AddressInfo, connect } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LibraryList, SearchResults, SuggestionList } from '@auralis/schema';
+import { LibraryList, SearchResults, SessionView, SuggestionList } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
@@ -224,7 +224,7 @@ describe('the answers the OpenAPI document describes, for the clients generated 
 
     const searched = await body(`/api/search?${q('the')}`);
     const suggested = await body(`/api/search/suggest?${q('ru')}`);
-    const queue = await body('/api/queues/music');
+    const session = SessionView.parse(await body('/api/sessions/this'));
 
     const results = SearchResults.parse(searched).results;
     expect(results.some((r) => r.parent === null)).toBe(true);
@@ -232,10 +232,10 @@ describe('the answers the OpenAPI document describes, for the clients generated 
     const suggestions = SuggestionList.parse(suggested).suggestions;
     expect(suggestions.some((x) => x.ref === null)).toBe(true);
     expect(suggestions.some((x) => x.ref !== null)).toBe(true);
-    expect(queue).toMatchObject({ current: null, position: null });
+    expect(session.queues.music).toMatchObject({ current: null, position: null });
     expect(againstOpenApi('get', '/api/search', searched)).toEqual([]);
     expect(againstOpenApi('get', '/api/search/suggest', suggested)).toEqual([]);
-    expect(againstOpenApi('get', '/api/queues/{type}', queue)).toEqual([]);
+    expect(againstOpenApi('get', '/api/sessions/this', session)).toEqual([]);
   });
 });
 

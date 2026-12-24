@@ -135,7 +135,7 @@ import { answerFrom, type Answer, pageKey, SignedOut } from './store';
  * `GET /api/lists/{id}`, whose Play plays it through its own route (`listPlayOf`) and whose menu
  * renames, turns round, imports again or deletes it, a playlist's page looking again while its
  * import runs, a pasted Spotify playlist's Import making one (`POST /api/lists/import`) and opening it, a book's, show's or episode's menu adding it to your lists
- * (`./menus`), the queue from `GET /api/queues/{active}`, Search from what is typed into it
+ * (`./menus`), the queue from `GET /api/sessions/this`, Search from what is typed into it
  * (`../query`) and `GET /api/search/suggest` or `GET /api/search`, whose book rows ask through
  * `POST /api/requests` and whose song rows' menus keep through `POST /api/keep`, looking again
  * while either moves, sign in from the address,
@@ -445,8 +445,8 @@ const screens: Screen<never>[] = [
     empty: fixed(emptyQueue('music')),
     followsPlayer: true,
     load: async (api) => {
-      const queues = await loadQueues(api);
-      return queues === null ? emptyQueue('music') : queueData(queues.active, queues.then);
+      const { active, then } = await loadQueues(api);
+      return queueData(active, then);
     },
   } satisfies Screen<QueueData>,
   {

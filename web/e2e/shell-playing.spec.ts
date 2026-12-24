@@ -9,6 +9,7 @@ import {
   pageOf,
   progressOf as progressAt,
   seekBar,
+  sessionOf,
   signIn as signInAt,
   songsIn,
   titleIn as titleAt,
@@ -195,8 +196,7 @@ test.describe('[M1.shell/c] Now Playing and the queue, around what plays', () =>
     await page.getByRole('button', { name: /^play_arrow\s*Play$/ }).click();
     await expect.poll(() => titlePlaying(page)).toBe(await episodeTitle(page));
     // The server lists the session's plays on either queue: the song among the spoken queue's.
-    const spoken = await page.request.get(`${recorded.origin}/api/queues/spoken`);
-    const { played } = (await spoken.json()) as { played: { queue: string; title: string }[] };
+    const { played } = (await sessionOf(page, recorded.origin)).queues.spoken;
     expect(played).toContainEqual(expect.objectContaining({ queue: 'music', title: song }));
 
     await page.getByRole('button', { name: 'Queue', exact: true }).click();

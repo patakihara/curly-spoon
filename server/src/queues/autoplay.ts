@@ -331,7 +331,9 @@ async function musicPicks(
   const onRadio =
     run !== null &&
     (key(run.seed) === key(after.ref) || run.tracks.some((t) => key(t) === key(after.ref)));
-  if (!onRadio) {
+  // A run asked for ahead, after a song that never played, does not take an album over.
+  const begun = onRadio && s.history.some((h) => key(h.ref) === key(run.seed));
+  if (!begun) {
     const rest = albumRest(s, after, deps);
     if (rest.length > 0) return rest;
   }

@@ -47,6 +47,8 @@ import { ExtractorVersions, type VersionRow } from './versions.js';
 
 export { MOST_SONG_SECONDS };
 
+/** The type of the format a play prefers (schemas.ts), which nearly every song has. */
+const USUAL_MIME = 'audio/webm';
 const PRELOADED_CHUNKS = 2;
 const RESOLVED_AHEAD_MS = 5 * 60_000;
 const MOST_RESOLVED_AHEAD = 200;
@@ -237,6 +239,16 @@ export class Music {
     } catch (error) {
       throw this.refusalOf(error, id);
     }
+  }
+
+  /**
+   * How a song's file is typed, with nothing asked: as the cache holds it, else as most songs are.
+   * Null while the song cannot play.
+   */
+  mimeAhead(id: string): string | null {
+    const whole = this.cache.whole(id);
+    if (whole !== null) return whole.mime;
+    return this.state.available ? (this.cache.mimeOf(id) ?? USUAL_MIME) : null;
   }
 
   /** A client's range of a track, every byte through the cache. */

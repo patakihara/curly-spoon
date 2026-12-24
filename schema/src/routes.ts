@@ -1,3 +1,4 @@
+import { CommandsAnswer, CommandsBody, SessionView } from './commands.js';
 import {
   Account,
   AppToken,
@@ -81,17 +82,7 @@ import {
   SuggestQuery,
 } from './search.js';
 import { Settings, SettingsBody } from './settings.js';
-import {
-  ActiveQueueBody,
-  AddToQueueBody,
-  ListeningSession,
-  ListeningSessionList,
-  PutQueueBody,
-  Queue,
-  QueueParams,
-  QueueView,
-  StepBody,
-} from './sessions.js';
+import { ListeningSessionList, Queue } from './sessions.js';
 import { type z } from './zod.js';
 
 /**
@@ -473,64 +464,27 @@ export const listSessions = {
   access: 'member',
 } as const satisfies Route;
 
-export const getQueue = {
+export const getSession = {
   method: 'GET',
-  path: '/api/queues/{type}',
-  operationId: 'getQueue',
-  summary:
-    "One of this device's queues as the queue page shows it: every entry labelled, autoplay's kept pick and the newest plays",
+  path: '/api/sessions/this',
+  operationId: 'getSession',
+  summary: "This device's session: both queues as the queue page shows them, and what plays next",
   responseDescription:
-    'The queue, with the newer of where this device was and where the upstream says.',
-  response: QueueView,
+    "The session, each queue's position the newer of where this device was and where the upstream says.",
+  response: SessionView,
   access: 'member',
-  params: QueueParams,
 } as const satisfies Route;
 
-export const putQueue = {
-  method: 'PUT',
-  path: '/api/queues/{type}',
-  operationId: 'putQueue',
-  summary: "Reorder or remove entries of one of this device's queues",
-  responseDescription: 'The queue as it now is; 409 when `rev` is not the session revision.',
-  response: Queue,
-  access: 'member',
-  params: QueueParams,
-  body: PutQueueBody,
-} as const satisfies Route;
-
-export const addToQueue = {
+export const sendCommands = {
   method: 'POST',
-  path: '/api/queues/{type}/items',
-  operationId: 'addToQueue',
-  summary: 'Play an item now, put it next, add it to the end, or do what its button does',
+  path: '/api/sessions/this/commands',
+  operationId: 'sendCommands',
+  summary: "Change this device's session: every change to a queue, live or made offline, in order",
   responseDescription:
-    'The queue as it now is; 400 `wrong_queue` for an item of the other queue, 404 for one not indexed.',
-  response: Queue,
+    'The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision.',
+  response: CommandsAnswer,
   access: 'member',
-  params: QueueParams,
-  body: AddToQueueBody,
-} as const satisfies Route;
-
-export const stepSession = {
-  method: 'POST',
-  path: '/api/sessions/this/step',
-  operationId: 'stepSession',
-  summary: "Next or back on this device's session; a queue that runs out autoplays",
-  responseDescription: "This device's session, with each queue's current item.",
-  response: ListeningSession,
-  access: 'member',
-  body: StepBody,
-} as const satisfies Route;
-
-export const setActiveQueue = {
-  method: 'PUT',
-  path: '/api/sessions/this/active',
-  operationId: 'setActiveQueue',
-  summary: 'The meta-queue switch: drive the other queue, pausing this one',
-  responseDescription: "This device's session, with each queue's current item.",
-  response: ListeningSession,
-  access: 'member',
-  body: ActiveQueueBody,
+  body: CommandsBody,
 } as const satisfies Route;
 
 export const getSettings = {
@@ -908,11 +862,8 @@ export const routes: readonly Route[] = [
   cancelRequest,
   chooseRelease,
   listSessions,
-  getQueue,
-  putQueue,
-  addToQueue,
-  stepSession,
-  setActiveQueue,
+  getSession,
+  sendCommands,
   getSettings,
   putSettings,
   listLibrary,

@@ -47,14 +47,13 @@ const queue = (type: string) => ({
 });
 
 const session = (over: object) => ({
-  deviceId: 'd1',
-  deviceName: 'Web browser',
-  thisDevice: true,
+  rev: 0,
   active: 'spoken',
   switchAfterCurrent: null,
-  currents: { music: null, spoken: null },
-  rev: 0,
-  updatedAt: 1,
+  shuffle: false,
+  repeat: 'off',
+  queues: { music: queue('music'), spoken: queue('spoken') },
+  upcoming: [],
   ...over,
 });
 
@@ -86,26 +85,14 @@ describe('[M1.shell] what the pages read from the API', () => {
   });
 
   it('reads the queue the controls drive, and the other one when the session moves over to it', async () => {
-    const one = api({
-      '/api/sessions': [200, { sessions: [session({ thisDevice: false }), session({})] }],
-      '/api/queues/spoken': [200, queue('spoken')],
-    });
+    const one = api({ '/api/sessions/this': [200, session({})] });
     expect(await loadQueues(one.client)).toEqual({ active: queue('spoken'), then: null });
-    const both = api({
-      '/api/sessions': [200, { sessions: [session({ switchAfterCurrent: 'music' })] }],
-      '/api/queues/spoken': [200, queue('spoken')],
-      '/api/queues/music': [200, queue('music')],
-    });
+    expect(one.asked).toEqual(['/api/sessions/this']);
+    const both = api({ '/api/sessions/this': [200, session({ switchAfterCurrent: 'music' })] });
     expect(await loadQueues(both.client)).toEqual({
       active: queue('spoken'),
       then: queue('music'),
     });
-  });
-
-  it('reads no queue for a device with no session yet', async () => {
-    const { client, asked } = api({ '/api/sessions': [200, { sessions: [] }] });
-    expect(await loadQueues(client)).toBeNull();
-    expect(asked).toEqual(['/api/sessions']);
   });
 });
 

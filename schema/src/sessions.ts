@@ -139,56 +139,12 @@ export const ListeningSessionList = z
   .openapi('ListeningSessionList');
 export type ListeningSessionList = z.infer<typeof ListeningSessionList>;
 
-/** One of this device's queues, by its type, as it sits in a path. */
-export const QueueParams = z.object({ type: QueueType });
-export type QueueParams = z.infer<typeof QueueParams>;
-
-/**
- * This device's queue rewritten by its entries' ids: `user` is your queue and `context` what is
- * left of playing-from, each in the order given. An entry left out is removed; every id named must
- * be one of the queue's own entries (not its current item), named once. `rev` must be the
- * session's revision, else 409.
- */
-export const PutQueueBody = z
-  .object({
-    rev: Revision,
-    user: z.array(z.string().uuid()),
-    context: z.array(z.string().uuid()).default([]),
-  })
-  .openapi('PutQueueBody');
-export type PutQueueBody = z.infer<typeof PutQueueBody>;
-
 /**
  * Where an item goes: play it now, put it next, add it to the end of its queue, or what its button
  * does (`default`).
  */
 export const QueueHow = z.enum(['now', 'next', 'end', 'default']).openapi('QueueHow');
 export type QueueHow = z.infer<typeof QueueHow>;
-
-/**
- * An item put into its queue: an album enters as its tracks and a book as its chapters, placed by
- * the session's queue style. `rev`, when given, must be the session's revision, else 409; so it is
- * on every change to a session below.
- */
-export const AddToQueueBody = z
-  .object({ ref: MediaRef, how: QueueHow, rev: Revision.optional() })
-  .openapi('AddToQueueBody');
-export type AddToQueueBody = z.infer<typeof AddToQueueBody>;
-
-/** Next plays what follows; back plays again what played before the current item. */
-export const StepDirection = z.enum(['next', 'back']).openapi('StepDirection');
-export type StepDirection = z.infer<typeof StepDirection>;
-
-export const StepBody = z
-  .object({ direction: StepDirection, rev: Revision.optional() })
-  .openapi('StepBody');
-export type StepBody = z.infer<typeof StepBody>;
-
-/** The meta-queue switch: the queue the controls drive from now on. */
-export const ActiveQueueBody = z
-  .object({ queue: QueueType, rev: Revision.optional() })
-  .openapi('ActiveQueueBody');
-export type ActiveQueueBody = z.infer<typeof ActiveQueueBody>;
 
 /**
  * What a queue row shows of its entry: its title, its artist, author or show (`sub`), and its

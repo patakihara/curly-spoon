@@ -326,6 +326,11 @@ export class StreamCache {
     return { path: this.path(row), mime: row.mime, size: row.size };
   }
 
+  /** How the track's file is typed, when any of it is held; else null. */
+  mimeOf(id: string): string | null {
+    return this.row(id)?.mime ?? null;
+  }
+
   /** Bytes on disk by the table's count. */
   heldBytes(): number {
     const { total } = this.opts.db

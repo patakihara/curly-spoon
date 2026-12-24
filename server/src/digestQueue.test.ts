@@ -9,15 +9,16 @@
  * play, and Parts One and Three the ones they mark finished.
  */
 import {
-  ListeningSession,
+  CommandsAnswer,
   ListeningSessionList,
   type MediaRef,
   Queue,
-  QueueView,
+  SessionView,
   type QueuePosition,
 } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Told, told } from './adapters/http/commands.js';
 import { type Recording } from './adapters/http/recording.js';
 import { indexedRow } from './libraryIndex/store.js';
 import { DIGEST_NEW_DAYS } from './lists/rules.js';
@@ -75,20 +76,26 @@ async function server(now = PAST_TWO, me?: Recording, abs?: Recording[]) {
   apps.push(s.app);
   /** Each call is made from kara's device `device` (her first, unless named). */
   const queue = async (device = 'kara') =>
-    s.ok(await s.call('GET', '/queues/spoken', undefined, device), QueueView);
+    s.ok(await s.call('GET', '/sessions/this', undefined, device), SessionView).queues.spoken;
   const session = async () =>
     s
       .ok(await s.call('GET', '/sessions'), ListeningSessionList)
       .sessions.find((x) => x.thisDevice)!;
+  /** The session after commands, sent as they happen. */
+  const tell = async (device: string, ...commands: Told[]) =>
+    s.ok(await s.call('POST', '/sessions/this/commands', told(...commands), device), CommandsAnswer)
+      .session;
   const add = async (ref: MediaRef, how: 'now' | 'next' | 'end', device = 'kara') =>
-    s.ok(await s.call('POST', '/queues/spoken/items', { ref, how }, device), Queue);
+    (await tell(device, { type: 'add', refs: [{ ref }], how })).queues.spoken;
   const playList = async (id: string, body: object = {}, device = 'kara') =>
     s.ok(await s.call('POST', `/lists/${id}/play`, body, device), Queue);
   /** A play started on the device, as the player sends it. */
   const play = async (ref: MediaRef, device = 'kara') =>
     expect(await s.call('POST', '/play', { ref }, device)).toMatchObject({ status: 200 });
-  const next = async () =>
-    s.ok(await s.call('POST', '/sessions/this/step', { direction: 'next' }), ListeningSession);
+  const next = async () => {
+    await tell('kara', { type: 'next' });
+    return session();
+  };
   /** Keeps a position in the spoken queue's current item, as a progress report does. */
   const at = async (ms: number, device = 'kara') => {
     const { current } = await queue(device);
@@ -103,7 +110,7 @@ async function server(now = PAST_TWO, me?: Recording, abs?: Recording[]) {
   const marked = () => [...playedMarks(db, s.users.kara!).keys()];
   /** Every call made to mark an episode finished. */
   const marks = () => s.sent.filter((c) => c.startsWith('PATCH /api/me/progress/'));
-  return { ...s, queue, session, add, playList, play, next, at, stored, marked, marks };
+  return { ...s, queue, session, add, tell, playList, play, next, at, stored, marked, marks };
 }
 
 const refsOf = (q: { current: { ref: MediaRef } | null; user: { ref: MediaRef }[] }) => [
@@ -189,15 +196,32 @@ describe('marking a digest’s episodes played', () => {
     expect((await s.detail(digest.id)).items).toEqual([]);
   });
 
+  it.each(['jump', 'started'] as const)(
+    'marks the episode a %s leaves, and not the one it passes over',
+    async (type) => {
+      const s = await server();
+      const digest = await s.theDigest();
+      await s.playList(digest.id);
+      await s.add(elsewhere, 'end');
+      const { current, user } = await s.queue();
+      expect([current!.ref, ...user.map((i) => i.ref)]).toEqual([three, four, elsewhere]);
+
+      const { itemId, ref } = user[1]!;
+      await s.tell('kara', type === 'jump' ? { type, itemId } : { type, itemId, ref });
+
+      expect((await s.queue()).current?.ref).toEqual(elsewhere);
+      expect(s.marked()).toEqual([keyOf(three)]);
+      await vi.waitFor(() => expect(s.marks()).toEqual([markCall(three)]));
+    },
+  );
+
   it('marks nothing it leaves on Play now of another item, or on the switch', async () => {
     const s = await server();
     const digest = await s.theDigest();
     await s.playList(digest.id);
     await s.add(elsewhere, 'now');
     await s.playList(digest.id);
-    expect(await s.call('PUT', '/sessions/this/active', { queue: 'music' })).toMatchObject({
-      status: 200,
-    });
+    expect((await s.tell('kara', { type: 'switch', queue: 'music' })).active).toBe('music');
     await s.playList(digest.id);
     // Play now of the digest's other episode, from within its queue.
     await s.add(four, 'now');
@@ -533,7 +557,7 @@ describe('a digest’s queue', () => {
   it('pauses music with its current item kept, and drives the spoken queue', async () => {
     const s = await server();
     const song: MediaRef = { source: 'jellyfin', id: '0'.repeat(32) };
-    await s.call('POST', '/queues/music/items', { ref: song, how: 'now' });
+    await s.tell('kara', { type: 'add', refs: [{ ref: song }], how: 'now' });
 
     await s.playList((await s.theDigest()).id);
 
@@ -695,7 +719,7 @@ describe('[M3.requests/d] a digest’s episode played past a person’s own reac
     expect(await s.call('POST', '/play', { ref: two }, 'otto')).toMatchObject({ status: 200 });
     s.sent.length = 0;
 
-    await s.call('POST', '/sessions/this/step', { direction: 'next' }, 'otto');
+    await s.call('POST', '/sessions/this/commands', told({ type: 'next' }), 'otto');
     await vi.waitFor(() => expect(s.sent.length).toBeGreaterThan(0));
     await new Promise((resolve) => setTimeout(resolve, 20));
 

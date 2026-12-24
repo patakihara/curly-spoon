@@ -8,6 +8,7 @@
 import { Feed, type FeedCard, type MediaRef } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { told } from './adapters/http/commands.js';
 import {
   type AbsMe,
   book,
@@ -69,7 +70,14 @@ async function server() {
   const s = await listsServer(db, { now: DEC_20 });
   apps.push(s.app);
   const add = async (r: MediaRef, how: 'now' | 'next', device = 'kara') =>
-    expect(await s.call('POST', '/queues/spoken/items', { ref: r, how }, device)).toMatchObject({
+    expect(
+      await s.call(
+        'POST',
+        '/sessions/this/commands',
+        told({ type: 'add', refs: [{ ref: r }], how }),
+        device,
+      ),
+    ).toMatchObject({
       status: 200,
     });
   /** A play started on the device, as the player sends it. */
@@ -79,7 +87,7 @@ async function server() {
   const next = async (at: number, device = 'kara') => {
     s.clock.now = at;
     expect(
-      await s.call('POST', '/sessions/this/step', { direction: 'next' }, device),
+      await s.call('POST', '/sessions/this/commands', told({ type: 'next' }), device),
     ).toMatchObject({ status: 200 });
   };
   const feed = async (name = 'kara') => s.ok(await s.call('GET', '/feed', undefined, name), Feed);

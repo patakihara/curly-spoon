@@ -181,6 +181,42 @@ export class OpenPlays {
   }
 
   /**
+   * Passes on what a device tells of an entry of the play it holds, as it was at `at`: `placed` is
+   * where the entry starts in the plan, and the report's place is within it. Says whether the device
+   * holds a play of that entry, whose listening is then this play's to count: at `at` or before the
+   * last report taken, it is counted already. It takes no report number, so the player's own go on.
+   */
+  async tell(
+    owner: Owner,
+    place: (plan: HeldPlan) => number | null,
+    report: UpstreamReport,
+    at: number,
+  ): Promise<boolean> {
+    const held = [...this.held.values()].find(
+      (h) => h.userId === owner.userId && h.deviceId === owner.deviceId,
+    );
+    const start =
+      held === undefined
+        ? null
+        : place({ playId: held.playId, ref: held.ref, entries: held.entries });
+    if (held === undefined || start === null) return false;
+    held.lastSeen = this.options.now();
+    if (at <= held.lastReportAt) return true;
+    const before = { lastReportAt: held.lastReportAt, ahead: held.ahead };
+    const bounded = this.bounded(held, { ...report, position: start + report.position }, at);
+    held.lastReportAt = at;
+    held.ahead = bounded.ahead;
+    try {
+      await held.report(bounded.report);
+    } catch (error) {
+      if (held.lastReportAt === at) Object.assign(held, before);
+      throw error;
+    }
+    if (held.lastReportAt === at) held.lastPosition = bounded.report.position;
+    return true;
+  }
+
+  /**
    * Stops holding the play, if this person's device opened it, and closes it with `report`; with
    * a report no newer than one already taken, at the last position taken with no listening added.
    */
@@ -218,8 +254,12 @@ export class OpenPlays {
    * The report as it may reach the upstream, and how far the listening counted then runs ahead of
    * the server's clock: listening may use what is left of the slack, never the whole slack again.
    */
-  private bounded(held: Held, report: ProgressReport): { report: UpstreamReport; ahead: number } {
-    const elapsed = Math.max(0, (this.options.now() - held.lastReportAt) / 1000);
+  private bounded(
+    held: Held,
+    report: UpstreamReport,
+    at = this.options.now(),
+  ): { report: UpstreamReport; ahead: number } {
+    const elapsed = Math.max(0, (at - held.lastReportAt) / 1000);
     const listened = Math.min(
       report.listened,
       Math.max(0, elapsed + LISTENED_SLACK_S - held.ahead),

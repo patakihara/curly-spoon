@@ -251,24 +251,6 @@
           "duration"
         ]
       },
-      "QueueContext": {
-        "type": "object",
-        "properties": {
-          "from": {
-            "$ref": "#/components/schemas/PlayingFrom"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QueueItem"
-            }
-          }
-        },
-        "required": [
-          "from",
-          "items"
-        ]
-      },
       "BrowseReason": {
         "type": "object",
         "properties": {
@@ -548,6 +530,24 @@
           "duplicates",
           "stopped",
           "importedAt"
+        ]
+      },
+      "QueueContext": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/PlayingFrom"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "items"
         ]
       },
       "HealthResponse": {
@@ -1524,6 +1524,14 @@
           "sessions"
         ]
       },
+      "RepeatMode": {
+        "type": "string",
+        "enum": [
+          "off",
+          "queue",
+          "one"
+        ]
+      },
       "QueueViewPlayed": {
         "type": "object",
         "properties": {
@@ -1659,95 +1667,211 @@
           "played"
         ]
       },
-      "Queue": {
+      "QueueViews": {
         "type": "object",
         "properties": {
-          "type": {
-            "$ref": "#/components/schemas/QueueType"
+          "music": {
+            "$ref": "#/components/schemas/QueueView"
           },
-          "current": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueueItem"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "spoken": {
+            "$ref": "#/components/schemas/QueueView"
+          }
+        },
+        "required": [
+          "music",
+          "spoken"
+        ]
+      },
+      "UpcomingEntry": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "position": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueuePosition"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
           },
-          "user": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QueueItem"
-            }
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
           },
-          "context": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueueContext"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "title": {
+            "type": "string"
           },
-          "digest": {
+          "sub": {
             "type": [
               "string",
               "null"
             ]
           },
-          "rev": {
-            "type": "integer",
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
             "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueType"
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autoplay": {
+            "type": "boolean"
+          },
+          "startAt": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endAt": {
+            "type": "number",
+            "minimum": 0
+          },
+          "tracks": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlaybackTrack"
+            },
+            "minItems": 1
           }
         },
         "required": [
-          "type",
-          "current",
-          "position",
-          "user",
-          "context",
-          "digest",
-          "rev"
+          "itemId",
+          "ref",
+          "title",
+          "sub",
+          "duration",
+          "queue",
+          "art",
+          "autoplay",
+          "startAt",
+          "tracks"
         ]
       },
-      "PutQueueBody": {
+      "SessionView": {
         "type": "object",
         "properties": {
           "rev": {
             "type": "integer",
             "minimum": 0
           },
-          "user": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
+          "active": {
+            "$ref": "#/components/schemas/QueueType"
           },
-          "context": {
+          "switchAfterCurrent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shuffle": {
+            "type": "boolean"
+          },
+          "repeat": {
+            "$ref": "#/components/schemas/RepeatMode"
+          },
+          "queues": {
+            "$ref": "#/components/schemas/QueueViews"
+          },
+          "upcoming": {
             "type": "array",
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/UpcomingEntry"
             },
-            "default": []
+            "maxItems": 30
           }
         },
         "required": [
           "rev",
-          "user"
+          "active",
+          "switchAfterCurrent",
+          "shuffle",
+          "repeat",
+          "queues",
+          "upcoming"
+        ]
+      },
+      "CommandOutcome": {
+        "type": "string",
+        "enum": [
+          "applied",
+          "repeated",
+          "dropped"
+        ]
+      },
+      "CommandReason": {
+        "type": "string",
+        "enum": [
+          "gone",
+          "not_found",
+          "mixed_kinds"
+        ]
+      },
+      "CommandResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/CommandOutcome"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/CommandReason"
+          }
+        },
+        "required": [
+          "id",
+          "outcome"
+        ]
+      },
+      "CommandsAnswer": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/SessionView"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandResult"
+            }
+          }
+        },
+        "required": [
+          "session",
+          "results"
+        ]
+      },
+      "AddedRef": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "ref"
         ]
       },
       "QueueHow": {
@@ -1759,60 +1883,468 @@
           "default"
         ]
       },
-      "AddToQueueBody": {
+      "AddCommand": {
         "type": "object",
         "properties": {
-          "ref": {
-            "$ref": "#/components/schemas/MediaRef"
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "add"
+            ]
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddedRef"
+            },
+            "minItems": 1,
+            "maxItems": 200
           },
           "how": {
             "$ref": "#/components/schemas/QueueHow"
           },
-          "rev": {
+          "start": {
             "type": "integer",
             "minimum": 0
           }
         },
         "required": [
-          "ref",
+          "id",
+          "at",
+          "type",
+          "refs",
           "how"
         ]
       },
-      "StepDirection": {
-        "type": "string",
-        "enum": [
-          "next",
-          "back"
-        ]
-      },
-      "StepBody": {
+      "NextCommand": {
         "type": "object",
         "properties": {
-          "direction": {
-            "$ref": "#/components/schemas/StepDirection"
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
-          "rev": {
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "next"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type"
+        ]
+      },
+      "BackCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "back"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type"
+        ]
+      },
+      "JumpCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "jump"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemId"
+        ]
+      },
+      "StartedCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "started"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
             "type": "integer",
             "minimum": 0
           }
         },
         "required": [
-          "direction"
+          "id",
+          "at",
+          "type",
+          "itemId",
+          "ref"
         ]
       },
-      "ActiveQueueBody": {
+      "PositionCommand": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "position"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "listened": {
+            "type": "number",
+            "minimum": 0
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemId",
+          "ms",
+          "listened",
+          "paused"
+        ]
+      },
+      "RemoveCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "remove"
+            ]
+          },
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemIds"
+        ]
+      },
+      "MoveCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "move"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemId",
+          "before"
+        ]
+      },
+      "ClearCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "clear"
+            ]
+          },
           "queue": {
             "$ref": "#/components/schemas/QueueType"
-          },
-          "rev": {
-            "type": "integer",
-            "minimum": 0
           }
         },
         "required": [
+          "id",
+          "at",
+          "type",
           "queue"
+        ]
+      },
+      "SwitchCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "switch"
+            ]
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueType"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "queue"
+        ]
+      },
+      "ShuffleCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "shuffle"
+            ]
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "on"
+        ]
+      },
+      "RepeatCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "repeat"
+            ]
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RepeatMode"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "mode"
+        ]
+      },
+      "Command": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AddCommand"
+          },
+          {
+            "$ref": "#/components/schemas/NextCommand"
+          },
+          {
+            "$ref": "#/components/schemas/BackCommand"
+          },
+          {
+            "$ref": "#/components/schemas/JumpCommand"
+          },
+          {
+            "$ref": "#/components/schemas/StartedCommand"
+          },
+          {
+            "$ref": "#/components/schemas/PositionCommand"
+          },
+          {
+            "$ref": "#/components/schemas/RemoveCommand"
+          },
+          {
+            "$ref": "#/components/schemas/MoveCommand"
+          },
+          {
+            "$ref": "#/components/schemas/ClearCommand"
+          },
+          {
+            "$ref": "#/components/schemas/SwitchCommand"
+          },
+          {
+            "$ref": "#/components/schemas/ShuffleCommand"
+          },
+          {
+            "$ref": "#/components/schemas/RepeatCommand"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "add": "#/components/schemas/AddCommand",
+            "next": "#/components/schemas/NextCommand",
+            "back": "#/components/schemas/BackCommand",
+            "jump": "#/components/schemas/JumpCommand",
+            "started": "#/components/schemas/StartedCommand",
+            "position": "#/components/schemas/PositionCommand",
+            "remove": "#/components/schemas/RemoveCommand",
+            "move": "#/components/schemas/MoveCommand",
+            "clear": "#/components/schemas/ClearCommand",
+            "switch": "#/components/schemas/SwitchCommand",
+            "shuffle": "#/components/schemas/ShuffleCommand",
+            "repeat": "#/components/schemas/RepeatCommand"
+          }
+        }
+      },
+      "CommandsBody": {
+        "type": "object",
+        "properties": {
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Command"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "commands"
         ]
       },
       "Theme": {
@@ -3682,6 +4214,69 @@
         },
         "required": [
           "refs"
+        ]
+      },
+      "Queue": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/QueueType"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueuePosition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            }
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "current",
+          "position",
+          "user",
+          "context",
+          "digest",
+          "rev"
         ]
       },
       "PlayListBody": {
@@ -5759,9 +6354,9 @@
         }
       }
     },
-    "/api/queues/{type}": {
+    "/api/sessions/this": {
       "get": {
-        "summary": "One of this device's queues as the queue page shows it: every entry labelled, autoplay's kept pick and the newest plays",
+        "summary": "This device's session: both queues as the queue page shows them, and what plays next",
         "security": [
           {
             "session": []
@@ -5770,107 +6365,14 @@
             "bearer": []
           }
         ],
-        "operationId": "getQueue",
-        "parameters": [
-          {
-            "schema": {
-              "$ref": "#/components/schemas/QueueType"
-            },
-            "required": true,
-            "name": "type",
-            "in": "path"
-          }
-        ],
+        "operationId": "getSession",
         "responses": {
           "200": {
-            "description": "The queue, with the newer of where this device was and where the upstream says.",
+            "description": "The session, each queue's position the newer of where this device was and where the upstream says.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/QueueView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request does not parse, or was refused.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Without the role this route needs, or sent from another site.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "summary": "Reorder or remove entries of one of this device's queues",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "operationId": "putQueue",
-        "parameters": [
-          {
-            "schema": {
-              "$ref": "#/components/schemas/QueueType"
-            },
-            "required": true,
-            "name": "type",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PutQueueBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The queue as it now is; 409 when `rev` is not the session revision.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Queue"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request does not parse, or was refused.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/SessionView"
                 }
               }
             }
@@ -5898,9 +6400,9 @@
         }
       }
     },
-    "/api/queues/{type}/items": {
+    "/api/sessions/this/commands": {
       "post": {
-        "summary": "Play an item now, put it next, add it to the end, or do what its button does",
+        "summary": "Change this device's session: every change to a queue, live or made offline, in order",
         "security": [
           {
             "session": []
@@ -5909,163 +6411,23 @@
             "bearer": []
           }
         ],
-        "operationId": "addToQueue",
-        "parameters": [
-          {
-            "schema": {
-              "$ref": "#/components/schemas/QueueType"
-            },
-            "required": true,
-            "name": "type",
-            "in": "path"
-          }
-        ],
+        "operationId": "sendCommands",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AddToQueueBody"
+                "$ref": "#/components/schemas/CommandsBody"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The queue as it now is; 400 `wrong_queue` for an item of the other queue, 404 for one not indexed.",
+            "description": "The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Queue"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request does not parse, or was refused.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Without the role this route needs, or sent from another site.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sessions/this/step": {
-      "post": {
-        "summary": "Next or back on this device's session; a queue that runs out autoplays",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "operationId": "stepSession",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StepBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "This device's session, with each queue's current item.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListeningSession"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request does not parse, or was refused.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Without the role this route needs, or sent from another site.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sessions/this/active": {
-      "put": {
-        "summary": "The meta-queue switch: drive the other queue, pausing this one",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "operationId": "setActiveQueue",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ActiveQueueBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "This device's session, with each queue's current item.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListeningSession"
+                  "$ref": "#/components/schemas/CommandsAnswer"
                 }
               }
             }

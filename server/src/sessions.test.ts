@@ -1,324 +1,39 @@
 /**
- * Listening sessions and their queues through the real routes. The library index holds the
- * recorded album (its fourteen tracks), a track of the second recorded album, the recorded
- * four-file book, the recorded serial show (its four episodes, ordered by its recorded feed) and
- * the second recorded show.
- * Audiobookshelf answers from the recordings of that book (its chapters, its direct-play session,
- * a sync, a close and a progress read), of one episode played and its file, and of what the user
- * has finished; Jellyfin from the recordings of the album and its first track played, and of
- * Instant Mix for the album's last track. Replay matches a call by method, path and query; a test
- * may slow an upstream path down. Autoplay works its picks out in the background, so a test
- * waits for them in the store.
+ * Listening sessions and their queues through the real routes, on the recorded index and upstreams of
+ * adapters/http/sessionsServer.ts.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import type {
-  ListeningSession,
-  MediaRef,
-  PlaybackPlan,
-  ProgressAnswer,
-  Queue,
-  QueueView,
-} from '@auralis/schema';
-import { type FastifyInstance } from 'fastify';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { itemSummarySchema } from './adapters/audiobookshelf/schemas.js';
-import { type FetchLike } from './adapters/http/fetch.js';
-import { type Recording, recordingSchema } from './adapters/http/recording.js';
-import { replayFetch, standInsBeside } from './adapters/http/replay.js';
-import { PLACEHOLDER_ORIGIN } from './adapters/http/scrub.js';
-import { parseFeed } from './adapters/feed/client.js';
-import { indexQueryResultSchema } from './adapters/jellyfin/schemas.js';
-import { buildApp } from './app.js';
+import type { CommandsAnswer, ListeningSession, MediaRef } from '@auralis/schema';
+import { describe, expect, it, vi } from 'vitest';
+import type { Told } from './adapters/http/commands.js';
+import { type Recording } from './adapters/http/recording.js';
 import { AUTOPLAY_MISSED, Sessions } from './queues/sessions.js';
-import { absTree, albumRow, orderingFromFeed, trackRows } from './libraryIndex/rows.js';
-import { applyTree, emptyCounts, removeItem } from './libraryIndex/store.js';
-import { openDatabase, type Db } from './store/connection.js';
-import { createDevice } from './store/devices.js';
-import { openSession, savePosition, saveSession, type SessionValue } from './store/listening.js';
-import { createSession } from './store/sessions.js';
-import { saveLink } from './store/upstreamLinks.js';
-import { upsertUser } from './store/users.js';
-
-const adapters = join(dirname(fileURLToPath(import.meta.url)), 'adapters');
-const recording = (upstream: string, call: string) =>
-  recordingSchema.parse(
-    JSON.parse(readFileSync(join(adapters, upstream, 'recordings', `${call}.json`), 'utf8')),
-  );
-const json = (r: Recording) => (r.response.body as { json: unknown }).json;
-
-const abs = (call: string) => recording('audiobookshelf', call);
-const jf = (call: string) => recording('jellyfin', call);
-
-const albumTracks = indexQueryResultSchema.parse(json(jf('index-album-tracks-1'))).Items;
-const otherTracks = indexQueryResultSchema.parse(json(jf('index-album-tracks-2'))).Items;
-const albumsPage = jf('jf-library-albums-1');
-const musicLibrary = albumsPage.request.query.ParentId!;
-const albumSummary = indexQueryResultSchema
-  .parse(json(albumsPage))
-  .Items.find((a) => a.Id === albumTracks[0]!.AlbumId)!;
-const book = itemSummarySchema.parse(json(abs('multi-detail')));
-const show = itemSummarySchema.parse(json(abs('index-show-1')));
-const showFeed = parseFeed(
-  (recording('feed', 'show-1-feed').response.body as { text: string }).text,
-);
-const otherShow = itemSummarySchema.parse(json(abs('index-show-2')));
-const otherFeed = parseFeed(
-  (recording('feed', 'show-2-feed').response.body as { text: string }).text,
-);
-const progressRead = json(abs('progress-read')) as { currentTime: number; lastUpdate: number };
-
-const ref = (source: MediaRef['source'], id: string): MediaRef => ({ source, id });
-const album = ref('jellyfin', albumSummary.Id);
-const tracks = albumTracks.map((t) => ref('jellyfin', t.Id));
-const lone = ref('jellyfin', otherTracks[0]!.Id);
-const bookRef = ref('abs', book.id);
-/** The serial show's second episode, the one recorded played, and the episode after it. */
-const played = json(abs('episode-play')) as { episodeId: string };
-const episode = ref('abs', played.episodeId);
-const nextEpisode = ref('abs', 'fef398e0-ce0f-48ad-86fe-9b45c96c1911');
-/** The first track of the recorded Instant Mix for the album's last track that is not that track. */
-const mixPick = tracks[11]!;
-/** The recorded mix’s first track from outside the album: autoplay’s pick while the album is queued. */
-const mixed = ref(
-  'jellyfin',
-  indexQueryResultSchema
-    .parse(json(jf('jf-instant-mix')))
-    .Items.find((t) => !tracks.some((own) => own.id === t.Id))!.Id,
-);
-/** The recorded book's chapters, from its recorded answer. */
-const chapters = (
-  json(abs('multi-detail')) as {
-    media: { chapters: { title: string; start: number; end: number }[] };
-  }
-).media.chapters;
-const bookChapters = chapters.length;
-
-/** After the recorded progress read, so a position this device keeps now is the newer. */
-const NOW = progressRead.lastUpdate + 60_000;
-const KEY = Buffer.alloc(32, 7);
-
-const RECORDINGS = [
-  // The book's chapters, read as `GET /api/items/{id}?expanded=1`, and a listen to it.
-  abs('multi-detail'),
-  abs('progress-play'),
-  abs('progress-sync'),
-  abs('progress-close'),
-  abs('progress-read'),
-  // A book the index does not hold, played.
-  abs('item-play'),
-  abs('session-close'),
-  // An episode of the serial show played, its file, its show read, and what the user finished.
-  abs('episode-play'),
-  abs('episode-file'),
-  abs('episode-close'),
-  abs('index-show-1'),
-  abs('me'),
-  // The album and its first track, planned and played.
-  jf('jf-album'),
-  jf('jf-album-tracks'),
-  jf('jf-track'),
-  jf('jf-playing'),
-  jf('jf-progress'),
-  jf('jf-stopped'),
-  jf('jf-instant-mix'),
-];
-
-let dirs: string[] = [];
-let apps: FastifyInstance[] = [];
-afterEach(async () => {
-  await Promise.all(apps.map((app) => app.close()));
-  apps = [];
-  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
-  dirs = [];
-});
-
-function indexed(db: Db): void {
-  const counts = emptyCounts();
-  applyTree(
-    db,
-    {
-      top: albumRow(albumSummary, musicLibrary),
-      children: trackRows(album.id, musicLibrary, albumTracks),
-    },
-    1,
-    counts,
-  );
-  applyTree(
-    db,
-    {
-      top: albumRow({ ...albumSummary, Id: otherTracks[0]!.AlbumId! }, musicLibrary),
-      children: trackRows(otherTracks[0]!.AlbumId!, musicLibrary, otherTracks.slice(0, 1)),
-    },
-    1,
-    counts,
-  );
-  applyTree(db, absTree(book), 1, counts);
-  if (show.mediaType === 'podcast')
-    applyTree(db, absTree(show, orderingFromFeed(show, showFeed)), 1, counts);
-  if (otherShow.mediaType === 'podcast')
-    applyTree(db, absTree(otherShow, orderingFromFeed(otherShow, otherFeed)), 1, counts);
-}
-
-/** kara on her phone and her laptop, and otto on his phone, each linked to both upstreams. */
-function people(db: Db) {
-  const bearer: Record<string, string> = {};
-  const devices: Record<string, string> = {};
-  const users: Record<string, string> = {};
-  for (const [name, device] of [
-    ['kara', 'phone'],
-    ['kara', 'laptop'],
-    ['otto', 'phone'],
-  ] as const) {
-    const user = upsertUser(db, { username: name, role: 'member' });
-    users[name] = user.id;
-    for (const service of ['abs', 'jellyfin'] as const) {
-      saveLink(db, KEY, {
-        userId: user.id,
-        service,
-        upstreamUserId: `${service}-${name}`,
-        token: `${service}-token-${name}`,
-        state: 'linked',
-      });
-    }
-    const made = createDevice(db, { userId: user.id, kind: 'web', name: device });
-    devices[`${name}-${device}`] = made.id;
-    bearer[`${name}-${device}`] = createSession(db, {
-      userId: user.id,
-      deviceId: made.id,
-      kind: 'bearer',
-    }).token;
-  }
-  return { bearer, devices, users };
-}
-
-/** How the test server runs: upstream paths slowed down, and how long autoplay is waited for. */
-interface Setup {
-  /** Milliseconds each call whose path contains the key waits before it is answered. */
-  slow?: Record<string, number>;
-  autoplayWaitMs?: number;
-  /** Recordings answered in place of the usual ones for the same call. */
-  recordings?: Recording[];
-}
-
-async function appOn(db: Db, fetch: FetchLike, setup: Setup, logs: string[]) {
-  const app = await buildApp({
-    webDistDir: null,
-    db,
-    now: () => NOW,
-    ...(setup.autoplayWaitMs === undefined
-      ? {}
-      : { playback: { autoplayWaitMs: setup.autoplayWaitMs } }),
-    logger: {
-      stream: {
-        write: (line: string) => {
-          const entry = JSON.parse(line) as { level: number; msg: string };
-          if (entry.level >= 40) logs.push(entry.msg);
-        },
-      },
-    },
-    upstreams: {
-      key: KEY,
-      config: { absUrl: PLACEHOLDER_ORIGIN, jellyfinUrl: 'http://jellyfin.upstream.invalid' },
-      fetch,
-    },
-  });
-  apps.push(app);
-  return app;
-}
-
-async function server(setup: Setup = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'auralis-sessions-'));
-  dirs.push(dir);
-  const file = join(dir, 'auralis.db');
-  const db = openDatabase(file);
-  indexed(db);
-  const { bearer, devices, users } = people(db);
-  const sent: string[] = [];
-  const logs: string[] = [];
-  const replay = replayFetch([...RECORDINGS, ...(setup.recordings ?? [])], {
-    readBytes: standInsBeside(adapters),
-  });
-  const fetch: FetchLike = async (url, init) => {
-    const path = new URL(url).pathname;
-    sent.push(`${init?.method ?? 'GET'} ${path}`);
-    const slow = Object.entries(setup.slow ?? {}).find(([part]) => path.includes(part));
-    if (slow !== undefined) await new Promise((r) => setTimeout(r, slow[1]));
-    return replay(url, init);
-  };
-  let app = await appOn(db, fetch, setup, logs);
-
-  const call = (who: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
-    app.inject({
-      method,
-      url,
-      headers: { authorization: `Bearer ${bearer[who] ?? ''}` },
-      ...(payload === undefined ? {} : { payload }),
-    });
-  const ok = async <T>(res: Promise<{ statusCode: number; body: string; json(): unknown }>) => {
-    const answer = await res;
-    expect(answer.statusCode, answer.body).toBe(200);
-    return answer.json() as T;
-  };
-  const queue = (who: string, type: 'music' | 'spoken') =>
-    ok<QueueView>(call(who, 'GET', `/api/queues/${type}`));
-  const put = (who: string, ref: MediaRef, how: string, extra: object = {}) =>
-    call(who, 'POST', `/api/queues/${ref.source === 'abs' ? 'spoken' : 'music'}/items`, {
-      ref,
-      how,
-      ...extra,
-    });
-  const stepped = (who: string, direction: 'next' | 'back') =>
-    ok<ListeningSession>(call(who, 'POST', '/api/sessions/this/step', { direction }));
-  const play = (who: string, item: MediaRef) =>
-    ok<PlaybackPlan>(call(who, 'POST', '/api/play', { ref: item }));
-  const stored = (who: string) => {
-    const [name] = who.split('-') as [string];
-    return openSession(db, users[name]!, devices[who]!)!;
-  };
-  /** Saves a change no route here makes yet to `who`'s session. */
-  const change = (who: string, to: (value: SessionValue) => SessionValue) => {
-    const from = stored(who);
-    saveSession(db, from.userId, from.deviceId, from.rev, to(from), NOW);
-  };
-  /** Waits for autoplay, worked out in the background, to have a music pick for `who`. */
-  const autoplayed = (who: string) =>
-    vi.waitFor(() => expect(stored(who).autoplay.music?.picks[0]).toBeTruthy());
-
-  /** A new app on the same database file, as after a restart. */
-  const restart = async () => {
-    await app.close();
-    db.close();
-    const reopened = openDatabase(file);
-    app = await appOn(reopened, fetch, setup, logs);
-    return reopened;
-  };
-  /** Reports `position` seconds into the play `playId`, as report number `seq`. */
-  const progress = (who: string, playId: string, seq: number, position: number) =>
-    ok<ProgressAnswer>(
-      call(who, 'POST', '/api/progress', { playId, seq, position, listened: 1, paused: false }),
-    );
-  return {
-    db,
-    sent,
-    logs,
-    call,
-    ok,
-    queue,
-    put,
-    stepped,
-    play,
-    progress,
-    stored,
-    change,
-    autoplayed,
-    restart,
-  };
-}
-
-const refs = (items: { ref: MediaRef }[]) => items.map((i) => i.ref);
+import { emptyCounts, removeItem } from './libraryIndex/store.js';
+import { savePosition } from './store/listening.js';
+import {
+  json,
+  abs,
+  albumTracks,
+  otherTracks,
+  book,
+  show,
+  otherShow,
+  progressRead,
+  ref,
+  album,
+  tracks,
+  lone,
+  bookRef,
+  episode,
+  nextEpisode,
+  mixPick,
+  mixed,
+  chapters,
+  bookChapters,
+  NOW,
+  server,
+  emptied,
+  refs,
+} from './adapters/http/sessionsServer.js';
 
 describe('[M1.sessions/a] one listening session per device, through the API', () => {
   it('[M1.sessions/a] keeps two devices of one user in separate sessions and queues, across a restart', async () => {
@@ -369,7 +84,7 @@ describe('[M1.sessions/a] one listening session per device, through the API', ()
     expect(theirs.sessions.map((x) => x.deviceName)).toEqual([]);
     expect((await s.queue('otto-phone', 'music')).current).toBeNull();
     await s.stepped('otto-phone', 'next');
-    await s.ok(s.call('otto-phone', 'PUT', '/api/sessions/this/active', { queue: 'spoken' }));
+    await s.tell('otto-phone', { type: 'switch', queue: 'spoken' });
     await s.ok(s.call('otto-phone', 'PUT', '/api/settings', { queueStyle: 'spotify' }));
 
     const after = s.stored('kara-phone');
@@ -443,9 +158,8 @@ describe('[M2.settings] the queue style, one per person in PUT /api/settings', (
       });
     }
 
-    const stale = await s.call('kara-phone', 'PUT', '/api/queues/music', {
+    const stale = await s.send('kara-phone', [{ type: 'clear', queue: 'music' }], {
       rev: before.phone.rev,
-      user: [],
     });
     expect(stale.statusCode, stale.body).toBe(409);
     expect(await s.queue('kara-phone', 'music')).toEqual(phone);
@@ -507,67 +221,65 @@ describe('changing a queue through the API', () => {
     await s.ok(s.put('kara-phone', lone, 'end', { rev: seen.rev }));
     const newer = await s.queue('kara-phone', 'music');
 
-    const late = await s.call('kara-phone', 'PUT', '/api/queues/music', {
-      rev: seen.rev,
-      user: [],
-    });
-    expect(late.statusCode).toBe(409);
-    expect(late.json()).toEqual({ error: 'stale_revision' });
-    for (const [method, url, payload] of [
-      ['POST', '/api/queues/music/items', { ref: lone, how: 'next', rev: seen.rev }],
-      ['POST', '/api/sessions/this/step', { direction: 'next', rev: seen.rev }],
-      ['PUT', '/api/sessions/this/active', { queue: 'spoken', rev: seen.rev }],
-    ] as const) {
-      expect((await s.call('kara-phone', method, url, payload)).statusCode, url).toBe(409);
+    for (const command of [
+      { type: 'clear', queue: 'music' },
+      { type: 'add', refs: [{ ref: lone }], how: 'next' },
+      { type: 'next' },
+      { type: 'switch', queue: 'spoken' },
+    ] satisfies Told[]) {
+      const late = await s.send('kara-phone', [{ type: 'repeat', mode: 'one' }, command], {
+        rev: seen.rev,
+      });
+      expect(late.statusCode, command.type).toBe(409);
+      expect(late.json()).toEqual({ error: 'stale_revision' });
     }
     expect(await s.queue('kara-phone', 'music')).toEqual(newer);
   });
 
-  it('reorders and removes your queue’s entries by id, refusing an id it does not hold', async () => {
+  it('reorders and removes your queue’s entries by id, dropping an id it does not hold', async () => {
     const s = await server();
     await s.ok(s.put('kara-phone', album, 'now'));
     const q = await s.queue('kara-phone', 'music');
     const [second, third, ...rest] = q.user;
-    const kept = [third!, second!, ...rest.slice(0, 2)];
 
-    const changed = await s.ok<Queue>(
-      s.call('kara-phone', 'PUT', '/api/queues/music', {
-        rev: q.rev,
-        user: kept.map((i) => i.itemId),
-      }),
+    const changed = await s.tell(
+      'kara-phone',
+      { type: 'move', itemId: third!.itemId, before: second!.itemId },
+      { type: 'remove', itemIds: rest.slice(2).map((i) => i.itemId) },
     );
-    // The change answers the queue's entries without the labels the queue page shows.
-    const unlabelled = ({ itemId, ref }: { itemId: string; ref: MediaRef }) => ({ itemId, ref });
-    expect(changed.user).toEqual(kept.map(unlabelled));
-    expect(changed.current).toEqual(unlabelled(q.current!));
+    expect(changed.queues.music.user).toEqual([third, second, ...rest.slice(0, 2)]);
+    expect(changed.queues.music.current).toEqual(q.current);
     expect(changed.rev).toBe(q.rev + 1);
 
-    const unknown = await s.call('kara-phone', 'PUT', '/api/queues/music', {
-      rev: changed.rev,
-      user: [q.current!.itemId],
-    });
-    expect(unknown.statusCode).toBe(400);
-    expect(unknown.json()).toEqual({ error: 'unknown_item' });
+    const unknown = await s.ok<CommandsAnswer>(
+      s.send('kara-phone', [{ type: 'remove', itemIds: [q.current!.itemId] }]),
+    );
+    expect(unknown.results).toMatchObject([{ outcome: 'dropped', reason: 'gone' }]);
+    expect(unknown.session.queues.music.user).toEqual(changed.queues.music.user);
+    expect(unknown.session.rev).toBe(changed.rev);
   });
 
-  it('puts an item only into its own queue, and refuses one the index does not hold', async () => {
+  it('puts an item only into its own queue, and drops one the index does not hold', async () => {
     const s = await server();
-    const wrong = await s.call('kara-phone', 'POST', '/api/queues/spoken/items', {
-      ref: album,
-      how: 'now',
-    });
-    expect(wrong.statusCode).toBe(400);
-    expect(wrong.json()).toEqual({ error: 'wrong_queue' });
-    const missing = await s.call('kara-phone', 'POST', '/api/queues/spoken/items', {
-      ref: ref('abs', 'not-indexed'),
-      how: 'now',
-    });
-    expect(missing.statusCode).toBe(404);
+    const both = await s.ok<CommandsAnswer>(
+      s.send('kara-phone', [
+        { type: 'add', refs: [{ ref: album }, { ref: episode }], how: 'now' },
+        { type: 'add', refs: [{ ref: ref('abs', 'not-indexed') }], how: 'now' },
+      ]),
+    );
+    expect(both.results).toMatchObject([
+      { outcome: 'dropped', reason: 'mixed_kinds' },
+      { outcome: 'dropped', reason: 'not_found' },
+    ]);
+    expect(both.session.queues.music.current).toBeNull();
+    expect(both.session.rev).toBe(0);
   });
 
   it('enters a book as its chapters, read from Audiobookshelf as the person', async () => {
     const s = await server();
-    const q = await s.ok<Queue>(s.put('kara-phone', bookRef, 'now'));
+    const { spoken: q } = (
+      await s.tell('kara-phone', { type: 'add', refs: [{ ref: bookRef }], how: 'now' })
+    ).queues;
     expect(q.current).toMatchObject({ ref: bookRef, chapter: 0 });
     expect(q.user.map((i) => i.chapter)).toEqual(
       Array.from({ length: bookChapters - 1 }, (_, n) => n + 1),
@@ -580,26 +292,23 @@ describe('stepping through the API', () => {
   it('autoplays the rest of the album when the queue runs out', async () => {
     const s = await server();
     await s.ok(s.put('kara-phone', album, 'now'));
-    const q = await s.queue('kara-phone', 'music');
-    await s.ok(s.call('kara-phone', 'PUT', '/api/queues/music', { rev: q.rev, user: [] }));
+    await emptied(s, 'kara-phone');
     await s.autoplayed('kara-phone');
 
     const next = await s.stepped('kara-phone', 'next');
-    expect(next.currents.music?.ref).toEqual(tracks[1]);
+    expect(next.queues.music.current?.ref).toEqual(tracks[1]);
     const back = await s.stepped('kara-phone', 'back');
-    expect(back.currents.music?.ref).toEqual(tracks[0]);
+    expect(back.queues.music.current?.ref).toEqual(tracks[0]);
   });
 
   it('switches the controls to the other queue, pausing this one', async () => {
     const s = await server();
     await s.ok(s.put('kara-phone', album, 'now'));
     await s.ok(s.put('kara-phone', bookRef, 'end'));
-    const switched = await s.ok<ListeningSession>(
-      s.call('kara-phone', 'PUT', '/api/sessions/this/active', { queue: 'spoken' }),
-    );
+    const switched = await s.tell('kara-phone', { type: 'switch', queue: 'spoken' });
     expect(switched.active).toBe('spoken');
-    expect(switched.currents.music?.ref).toEqual(tracks[0]);
-    expect(switched.currents.spoken).toMatchObject({ ref: bookRef, chapter: 0 });
+    expect(switched.queues.music.current?.ref).toEqual(tracks[0]);
+    expect(switched.queues.spoken.current).toMatchObject({ ref: bookRef, chapter: 0 });
   });
 });
 
@@ -633,8 +342,7 @@ describe('POST /api/play keeps the session', () => {
   it('names autoplay’s kept pick as next when the queue has nothing after the item', async () => {
     const s = await server();
     await s.ok(s.put('kara-phone', album, 'now'));
-    const q = await s.queue('kara-phone', 'music');
-    await s.ok(s.call('kara-phone', 'PUT', '/api/queues/music', { rev: q.rev, user: [] }));
+    await emptied(s, 'kara-phone');
     await s.autoplayed('kara-phone');
 
     expect((await s.play('kara-phone', tracks[0]!)).next).toEqual(tracks[1]);
@@ -722,7 +430,7 @@ describe('a plan of many tracks or chapters, through its progress reports', () =
     expect(s.stored('kara-phone').history).toHaveLength(2);
 
     const next = await s.stepped('kara-phone', 'next');
-    expect(next.currents.spoken).toMatchObject({ ref: bookRef, chapter: 3 });
+    expect(next.queues.spoken.current).toMatchObject({ ref: bookRef, chapter: 3 });
   });
 
   it('[M1.sessions/c] plays an item put next mid-album right after the track the album is on, then the album goes on from the next track', async () => {
@@ -732,8 +440,8 @@ describe('a plan of many tracks or chapters, through its progress reports', () =
     expect(s.stored('kara-phone').queues.music.current?.ref).toEqual(tracks[2]);
 
     await s.ok(s.put('kara-phone', lone, 'next'));
-    expect((await s.stepped('kara-phone', 'next')).currents.music?.ref).toEqual(lone);
-    expect((await s.stepped('kara-phone', 'next')).currents.music?.ref).toEqual(tracks[3]);
+    expect((await s.stepped('kara-phone', 'next')).queues.music.current?.ref).toEqual(lone);
+    expect((await s.stepped('kara-phone', 'next')).queues.music.current?.ref).toEqual(tracks[3]);
     expect(s.stored('kara-phone').history.map((h) => h.ref)).toEqual([
       tracks[0],
       tracks[1],
@@ -747,7 +455,7 @@ describe('a plan of many tracks or chapters, through its progress reports', () =
     const plan = await s.play('kara-phone', album);
     await s.progress('kara-phone', plan.progressTarget.playId, 0, plan.tracks[2]!.offset + 5);
 
-    expect((await s.stepped('kara-phone', 'back')).currents.music?.ref).toEqual(tracks[1]);
+    expect((await s.stepped('kara-phone', 'back')).queues.music.current?.ref).toEqual(tracks[1]);
   });
 
   it('starts the album again at the track it reached, where the device left off in it', async () => {
@@ -780,7 +488,7 @@ describe('[M1.sessions/d] a seek back within a plan, and reports from a play no 
     expect(queued.position).toEqual({ ms: 30_000, takenAt: NOW });
 
     expect((await s.play('kara-phone', bookRef)).startAt).toBe(30);
-    expect((await s.stepped('kara-phone', 'next')).currents.spoken).toMatchObject({
+    expect((await s.stepped('kara-phone', 'next')).queues.spoken.current).toMatchObject({
       ref: bookRef,
       chapter: 2,
     });
@@ -801,7 +509,7 @@ describe('[M1.sessions/d] a seek back within a plan, and reports from a play no 
     expect(kept.history).toEqual(history);
 
     expect((await s.play('kara-phone', album)).startAt).toBeCloseTo(30, 3);
-    expect((await s.stepped('kara-phone', 'next')).currents.music?.ref).toEqual(tracks[1]);
+    expect((await s.stepped('kara-phone', 'next')).queues.music.current?.ref).toEqual(tracks[1]);
   });
 
   it('puts a track heard again after a seek back at the end of a repeating queue once', async () => {
@@ -838,7 +546,7 @@ describe('[M1.sessions/d] a seek back within a plan, and reports from a play no 
     expect(kept.queues.spoken.current).toMatchObject({ ref: bookRef, chapter });
     expect(kept.queues.spoken.position).toEqual({ ms: at * 1000, takenAt: NOW });
 
-    expect((await s.stepped('kara-phone', 'next')).currents.spoken).toMatchObject({
+    expect((await s.stepped('kara-phone', 'next')).queues.spoken.current).toMatchObject({
       ref: bookRef,
       chapter: chapter + 1,
     });
@@ -866,7 +574,7 @@ describe('[M1.sessions/d] a seek back within a plan, and reports from a play no 
     const s = await server();
     const plan = await s.play('kara-phone', bookRef);
     await s.progress('kara-phone', plan.progressTarget.playId, 0, 90);
-    expect((await s.stepped('kara-phone', 'back')).currents.spoken).toMatchObject({
+    expect((await s.stepped('kara-phone', 'back')).queues.spoken.current).toMatchObject({
       ref: bookRef,
       chapter: 1,
     });
@@ -919,7 +627,7 @@ describe('[M1.sessions/d] within one play, and where a step lands', () => {
     const kept = s.stored('kara-phone');
     expect(kept.queues.spoken.current).toMatchObject({ ref: bookRef, chapter: 3 });
     expect(kept.history.map((h) => h.chapter)).toEqual([0, 1, 2]);
-    expect((await s.stepped('kara-phone', 'back')).currents.spoken).toMatchObject({
+    expect((await s.stepped('kara-phone', 'back')).queues.spoken.current).toMatchObject({
       ref: bookRef,
       chapter: 2,
     });
@@ -936,7 +644,7 @@ describe('[M1.sessions/d] within one play, and where a step lands', () => {
     const kept = s.stored('kara-phone');
     expect(kept.queues.music.current?.ref).toEqual(tracks[9]);
     expect(kept.history.map((h) => h.ref)).toEqual(tracks.slice(0, 9));
-    expect((await s.stepped('kara-phone', 'back')).currents.music?.ref).toEqual(tracks[8]);
+    expect((await s.stepped('kara-phone', 'back')).queues.music.current?.ref).toEqual(tracks[8]);
   });
 
   it('[M1.sessions/d] starts the plan after a Back at the start of the chapter Back returned to', async () => {
@@ -1023,7 +731,7 @@ describe('autoplay, as a play or a Next meets it', () => {
     await s.ok(s.put('kara-phone', tracks[13]!, 'now'));
 
     const next = await s.stepped('kara-phone', 'next');
-    expect(next.currents.music?.ref).toEqual(mixPick);
+    expect(next.queues.music.current?.ref).toEqual(mixPick);
   });
 
   it('works autoplay out again on a session that changed meanwhile, and logs a second miss', async () => {
@@ -1031,9 +739,9 @@ describe('autoplay, as a play or a Next meets it', () => {
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     await s.ok(s.put('kara-phone', tracks[13]!, 'now'));
     await wait(100);
-    await s.ok(s.call('kara-phone', 'PUT', '/api/sessions/this/active', { queue: 'spoken' }));
+    await s.tell('kara-phone', { type: 'switch', queue: 'spoken' });
     await wait(350);
-    await s.ok(s.call('kara-phone', 'PUT', '/api/sessions/this/active', { queue: 'music' }));
+    await s.tell('kara-phone', { type: 'switch', queue: 'music' });
 
     await vi.waitFor(() => expect(s.logs).toContain(AUTOPLAY_MISSED), { timeout: 2_000 });
     await vi.waitFor(() =>
@@ -1061,7 +769,7 @@ describe('[M1.shell/e] Play now on an episode while another show plays', () => {
     expect(s.stored('kara-phone').queues.spoken.current?.ref).toEqual(episode);
 
     const next = await s.stepped('kara-phone', 'next');
-    expect(next.currents.spoken?.ref).toEqual(nextEpisode);
+    expect(next.queues.spoken.current?.ref).toEqual(nextEpisode);
   });
 });
 
@@ -1133,7 +841,7 @@ describe('[M1.shell/e] Play now on an episode while another show plays, as the w
     const end = plan.tracks[0]!.duration;
     await s.ok(s.call('kara-phone', 'POST', `/api/play/${playId}/close`, report(1, end, true)));
     const next = await s.stepped('kara-phone', 'next');
-    expect(next.currents.spoken?.ref).toEqual(nextEpisode);
+    expect(next.queues.spoken.current?.ref).toEqual(nextEpisode);
   });
 });
 
@@ -1153,7 +861,7 @@ describe('[M1.shell/e] Play now after a Back while another show plays', () => {
     expect(s.stored('kara-phone').history.map((h) => h.ref)).toContainEqual(left);
 
     const next = await s.stepped('kara-phone', 'next');
-    expect(next.currents.spoken?.ref).toEqual(nextEpisode);
+    expect(next.queues.spoken.current?.ref).toEqual(nextEpisode);
   });
 });
 
@@ -1230,7 +938,7 @@ describe('[M1.shell] what a plan names', () => {
   });
 });
 
-describe('[M1.shell] GET /api/queues/{type} answers the queue page', () => {
+describe('[M1.shell] GET /api/sessions/this answers the queue page', () => {
   it('labels the current entry and your queue from the index: title, artists and length', async () => {
     const s = await server();
     await s.ok(s.put('kara-phone', album, 'now'));
@@ -1278,8 +986,7 @@ describe('[M1.shell] GET /api/queues/{type} answers the queue page', () => {
   it('names autoplay’s kept pick, labelled, without asking an upstream for it again', async () => {
     const s = await server();
     await s.ok(s.put('kara-phone', album, 'now'));
-    const q = await s.queue('kara-phone', 'music');
-    await s.ok(s.call('kara-phone', 'PUT', '/api/queues/music', { rev: q.rev, user: [] }));
+    await emptied(s, 'kara-phone');
     await s.autoplayed('kara-phone');
 
     const asked = s.sent.length;
@@ -1424,7 +1131,7 @@ describe('[M1.shell] a Next or Back inside an album plans the rest of it as one 
   it('plans tracks 2 to the last, in order, starting at track 2, after a Next from track 1', async () => {
     const s = await server();
     const whole = await s.play('kara-phone', album);
-    expect((await s.stepped('kara-phone', 'next')).currents.music?.ref).toEqual(tracks[1]);
+    expect((await s.stepped('kara-phone', 'next')).queues.music.current?.ref).toEqual(tracks[1]);
 
     const plan = await s.play('kara-phone', tracks[1]!);
     expect(plan.tracks.map((t) => t.url)).toEqual(urls(tracks.slice(1)));
@@ -1448,7 +1155,7 @@ describe('[M1.shell] a Next or Back inside an album plans the rest of it as one 
     const s = await server();
     const whole = await s.play('kara-phone', album);
     await s.progress('kara-phone', whole.progressTarget.playId, 0, whole.tracks[2]!.offset + 5);
-    expect((await s.stepped('kara-phone', 'back')).currents.music?.ref).toEqual(tracks[1]);
+    expect((await s.stepped('kara-phone', 'back')).queues.music.current?.ref).toEqual(tracks[1]);
 
     const plan = await s.play('kara-phone', tracks[1]!);
     expect(plan.tracks.map((t) => t.url)).toEqual(urls(tracks.slice(1)));

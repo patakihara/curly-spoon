@@ -27,7 +27,7 @@ const view = (type: QueueType, over: Partial<QueueView>): QueueView =>
 
 const titles = (rows: { title: string }[]) => rows.map((r) => r.title);
 
-describe('[M1.shell] the queue page from GET /api/queues/{active}', () => {
+describe('[M1.shell] the queue page from GET /api/sessions/this', () => {
   it('shows what plays now, then your queue and what is left of playing-from as up next', () => {
     const now = entry('Femininomenon', 219);
     const data = queueData(

@@ -441,6 +441,15 @@ describe('[M1.sessions/e] autoplay on the music queue', () => {
     expect(calls.filter((c) => c.endsWith('/InstantMix'))).toHaveLength(1);
   });
 
+  it('goes on with the album over a run asked for ahead, after a song that never played', async () => {
+    const s = playing('music', { ref: tracks[2]! }, [], fromAlbum);
+    s.radio = { seed: tracks.at(-1)!, tracks: [tracks[2]!, ...mix] };
+    const { deps, calls } = resolver();
+
+    expect(pick(await prepareAutoplay(s, deps), 'music')).toEqual({ ref: tracks[3] });
+    expect(calls).toEqual([]);
+  });
+
   it('fetches the run again once every track of it has played', async () => {
     const last = tracks.at(-1)!;
     const run = mix.slice(0, 3);

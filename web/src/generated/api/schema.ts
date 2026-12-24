@@ -466,17 +466,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/queues/{type}": {
+    "/api/sessions/this": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** One of this device's queues as the queue page shows it: every entry labelled, autoplay's kept pick and the newest plays */
-        get: operations["getQueue"];
-        /** Reorder or remove entries of one of this device's queues */
-        put: operations["putQueue"];
+        /** This device's session: both queues as the queue page shows them, and what plays next */
+        get: operations["getSession"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -484,7 +483,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/queues/{type}/items": {
+    "/api/sessions/this/commands": {
         parameters: {
             query?: never;
             header?: never;
@@ -493,42 +492,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Play an item now, put it next, add it to the end, or do what its button does */
-        post: operations["addToQueue"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sessions/this/step": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Next or back on this device's session; a queue that runs out autoplays */
-        post: operations["stepSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sessions/this/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** The meta-queue switch: drive the other queue, pausing this one */
-        put: operations["setActiveQueue"];
-        post?: never;
+        /** Change this device's session: every change to a queue, live or made offline, in order */
+        post: operations["sendCommands"];
         delete?: never;
         options?: never;
         head?: never;
@@ -984,10 +949,6 @@ export interface components {
             duration: number | null;
             youtube?: boolean;
         };
-        QueueContext: {
-            from: components["schemas"]["PlayingFrom"];
-            items: components["schemas"]["QueueItem"][];
-        };
         BrowseReason: {
             title: string;
             heard: boolean;
@@ -1050,6 +1011,10 @@ export interface components {
             duplicates: number;
             stopped: components["schemas"]["ListImportStop"] | null;
             importedAt: number;
+        };
+        QueueContext: {
+            from: components["schemas"]["PlayingFrom"];
+            items: components["schemas"]["QueueItem"][];
         };
         HealthResponse: {
             /** @enum {string} */
@@ -1268,6 +1233,8 @@ export interface components {
         ListeningSessionList: {
             sessions: components["schemas"]["ListeningSession"][];
         };
+        /** @enum {string} */
+        RepeatMode: "off" | "queue" | "one";
         QueueViewPlayed: {
             seq: number;
             queue: components["schemas"]["QueueType"];
@@ -1291,37 +1258,204 @@ export interface components {
             autoplay: components["schemas"]["QueueViewAutoplay"] | null;
             played: components["schemas"]["QueueViewPlayed"][];
         };
-        Queue: {
-            type: components["schemas"]["QueueType"];
-            current: components["schemas"]["QueueItem"] | null;
-            position: components["schemas"]["QueuePosition"] | null;
-            user: components["schemas"]["QueueItem"][];
-            context: components["schemas"]["QueueContext"] | null;
-            digest: string | null;
-            rev: number;
+        QueueViews: {
+            music: components["schemas"]["QueueView"];
+            spoken: components["schemas"]["QueueView"];
         };
-        PutQueueBody: {
+        UpcomingEntry: {
+            /** Format: uuid */
+            itemId: string;
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            title: string;
+            sub: string | null;
+            duration: number | null;
+            youtube?: boolean;
+            queue: components["schemas"]["QueueType"];
+            art: string | null;
+            autoplay: boolean;
+            startAt: number;
+            endAt?: number;
+            tracks: components["schemas"]["PlaybackTrack"][] | null;
+        };
+        SessionView: {
             rev: number;
-            user: string[];
-            /** @default [] */
-            context: string[];
+            active: components["schemas"]["QueueType"];
+            switchAfterCurrent: components["schemas"]["QueueType"] | null;
+            shuffle: boolean;
+            repeat: components["schemas"]["RepeatMode"];
+            queues: components["schemas"]["QueueViews"];
+            upcoming: components["schemas"]["UpcomingEntry"][];
+        };
+        /** @enum {string} */
+        CommandOutcome: "applied" | "repeated" | "dropped";
+        /** @enum {string} */
+        CommandReason: "gone" | "not_found" | "mixed_kinds";
+        CommandResult: {
+            /** Format: uuid */
+            id: string;
+            outcome: components["schemas"]["CommandOutcome"];
+            reason?: components["schemas"]["CommandReason"];
+        };
+        CommandsAnswer: {
+            session: components["schemas"]["SessionView"];
+            results: components["schemas"]["CommandResult"][];
+        };
+        AddedRef: {
+            ref: components["schemas"]["MediaRef"];
+            /** Format: uuid */
+            itemId?: string;
         };
         /** @enum {string} */
         QueueHow: "now" | "next" | "end" | "default";
-        AddToQueueBody: {
-            ref: components["schemas"]["MediaRef"];
+        AddCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "add";
+            refs: components["schemas"]["AddedRef"][];
             how: components["schemas"]["QueueHow"];
-            rev?: number;
+            start?: number;
         };
-        /** @enum {string} */
-        StepDirection: "next" | "back";
-        StepBody: {
-            direction: components["schemas"]["StepDirection"];
-            rev?: number;
+        NextCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "next";
         };
-        ActiveQueueBody: {
+        BackCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "back";
+        };
+        JumpCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "jump";
+            /** Format: uuid */
+            itemId: string;
+        };
+        StartedCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "started";
+            /** Format: uuid */
+            itemId: string;
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+        };
+        PositionCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "position";
+            /** Format: uuid */
+            itemId: string;
+            ms: number;
+            listened: number;
+            paused: boolean;
+        };
+        RemoveCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "remove";
+            itemIds: string[];
+        };
+        MoveCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "move";
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            before: string | null;
+        };
+        ClearCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "clear";
             queue: components["schemas"]["QueueType"];
+        };
+        SwitchCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "switch";
+            queue: components["schemas"]["QueueType"];
+        };
+        ShuffleCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shuffle";
+            on: boolean;
+            order?: string[];
+        };
+        RepeatCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "repeat";
+            mode: components["schemas"]["RepeatMode"];
+        };
+        Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"];
+        CommandsBody: {
             rev?: number;
+            commands: components["schemas"]["Command"][];
         };
         /** @enum {string} */
         Theme: "system" | "light" | "dark";
@@ -1685,6 +1819,15 @@ export interface components {
         };
         PutListItemsBody: {
             refs: components["schemas"]["MediaRef"][];
+        };
+        Queue: {
+            type: components["schemas"]["QueueType"];
+            current: components["schemas"]["QueueItem"] | null;
+            position: components["schemas"]["QueuePosition"] | null;
+            user: components["schemas"]["QueueItem"][];
+            context: components["schemas"]["QueueContext"] | null;
+            digest: string | null;
+            rev: number;
         };
         PlayListBody: {
             start?: components["schemas"]["MediaRef"];
@@ -3246,33 +3389,22 @@ export interface operations {
             };
         };
     };
-    getQueue: {
+    getSession: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                type: components["schemas"]["QueueType"];
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The queue, with the newer of where this device was and where the upstream says. */
+            /** @description The session, each queue's position the newer of where this device was and where the upstream says. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["QueueView"];
-                };
-            };
-            /** @description The request does not parse, or was refused. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["SessionView"];
                 };
             };
             /** @description No session. */
@@ -3295,113 +3427,7 @@ export interface operations {
             };
         };
     };
-    putQueue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                type: components["schemas"]["QueueType"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PutQueueBody"];
-            };
-        };
-        responses: {
-            /** @description The queue as it now is; 409 when `rev` is not the session revision. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Queue"];
-                };
-            };
-            /** @description The request does not parse, or was refused. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    addToQueue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                type: components["schemas"]["QueueType"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AddToQueueBody"];
-            };
-        };
-        responses: {
-            /** @description The queue as it now is; 400 `wrong_queue` for an item of the other queue, 404 for one not indexed. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Queue"];
-                };
-            };
-            /** @description The request does not parse, or was refused. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    stepSession: {
+    sendCommands: {
         parameters: {
             query?: never;
             header?: never;
@@ -3410,68 +3436,17 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["StepBody"];
+                "application/json": components["schemas"]["CommandsBody"];
             };
         };
         responses: {
-            /** @description This device's session, with each queue's current item. */
+            /** @description The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListeningSession"];
-                };
-            };
-            /** @description The request does not parse, or was refused. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    setActiveQueue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActiveQueueBody"];
-            };
-        };
-        responses: {
-            /** @description This device's session, with each queue's current item. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListeningSession"];
+                    "application/json": components["schemas"]["CommandsAnswer"];
                 };
             };
             /** @description The request does not parse, or was refused. */

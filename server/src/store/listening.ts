@@ -650,8 +650,8 @@ export function saveAutoplay(
 }
 
 /**
- * Keeps where this device is in `queue`'s current item, when that item is still `itemId`, without
- * moving the revision. False when it is not, or the device is not this user's.
+ * Keeps where this device is in the entry `itemId` of `queue`, its current one or one of your queue,
+ * without moving the revision. False when neither holds it, or the device is not this user's.
  */
 export function savePosition(
   db: Db,
@@ -665,7 +665,7 @@ export function savePosition(
     db
       .prepare(
         `UPDATE queue_items SET position_ms = ?, position_at = ?
-         WHERE device_id = ? AND queue = ? AND segment = 'current' AND item_id = ?
+         WHERE device_id = ? AND queue = ? AND segment IN ('current', 'user') AND item_id = ?
            AND EXISTS (SELECT 1 FROM listening_sessions
              WHERE device_id = queue_items.device_id AND user_id = ?)`,
       )

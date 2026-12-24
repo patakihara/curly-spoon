@@ -10,14 +10,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import {
-  type ListeningSession,
-  type PlaybackPlan,
-  type Queue,
-  type QueueView,
-} from '@auralis/schema';
+import { type CommandsAnswer, type PlaybackPlan, type SessionView } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { told } from './adapters/http/commands.js';
 import { type FetchLike } from './adapters/http/fetch.js';
 import { recordingSchema } from './adapters/http/recording.js';
 import { type YtSong } from './adapters/ytmusic/client.js';
@@ -410,9 +406,9 @@ describe('[M3.ytmusic/a] a song in a queue', () => {
   const add = (app: FastifyInstance, kara: object, id: string) =>
     app.inject({
       method: 'POST',
-      url: '/api/queues/music/items',
+      url: '/api/sessions/this/commands',
       headers: kara as Record<string, string>,
-      payload: { ref: { source: 'ytmusic', id }, how: 'next' },
+      payload: told({ type: 'add', refs: [{ ref: { source: 'ytmusic', id } }], how: 'next' }),
     });
 
   it('[M3.ytmusic/a] its row is labelled from the table, with no upstream call', async () => {
@@ -421,18 +417,40 @@ describe('[M3.ytmusic/a] a song in a queue', () => {
     const queued = await add(app, kara, OTHER);
     expect(queued.statusCode).toBe(200);
     const queue = (
-      await app.inject({ method: 'GET', url: '/api/queues/music', headers: kara })
-    ).json<Queue>();
+      await app.inject({ method: 'GET', url: '/api/sessions/this', headers: kara })
+    ).json<SessionView>().queues.music;
     const rows = JSON.stringify(queue);
     expect(rows).toContain(`The song ${OTHER}`);
     expect(rows).toContain('An Artist, Another');
     expect(upstreamCalls).toEqual([]);
   });
 
+  it('[M1.queue/b] what plays next lists a streamed song with a track that plays with no play opened for it', async () => {
+    const { app, kara, play } = await server();
+    await play();
+    await add(app, kara, OTHER);
+    const { upcoming } = (
+      await app.inject({ method: 'GET', url: '/api/sessions/this', headers: kara })
+    ).json<SessionView>();
+    expect(upcoming[0]).toMatchObject({ ref: { id: OTHER }, autoplay: false, startAt: 0 });
+    const [track] = upcoming[0]!.tracks!;
+
+    const bytes = await app.inject({
+      method: 'GET',
+      url: track!.url,
+      headers: { ...kara, range: 'bytes=0-99' },
+    });
+
+    expect(bytes.statusCode).toBe(206);
+    expect(bytes.headers['content-type']).toBe(track!.mime);
+  });
+
   it('[M3.ytmusic/a] one search and radio never named cannot be queued', async () => {
     const { app, kara, play } = await server({ tracks: [song(ID)] });
     await play();
-    expect((await add(app, kara, OTHER)).statusCode).toBe(404);
+    expect((await add(app, kara, OTHER)).json<CommandsAnswer>().results).toEqual([
+      { id: expect.any(String) as string, outcome: 'dropped', reason: 'not_found' },
+    ]);
   });
 
   it('[M3.ytmusic/a] plays next: its first two chunks are fetched ahead, once', async () => {
@@ -473,9 +491,9 @@ describe('[M3.ytmusic/a] a preload the queue moved past', () => {
   const add = (app: FastifyInstance, kara: object, id: string) =>
     app.inject({
       method: 'POST',
-      url: '/api/queues/music/items',
+      url: '/api/sessions/this/commands',
       headers: kara as Record<string, string>,
-      payload: { ref: { source: 'ytmusic', id }, how: 'next' },
+      payload: told({ type: 'add', refs: [{ ref: { source: 'ytmusic', id } }], how: 'next' }),
     });
 
   it('[M3.ytmusic/a] stops its upstream read when the queue changes, with nothing logged', async () => {
@@ -886,10 +904,10 @@ describe('[M3.ytmusic/e] radio belongs to the person listening', () => {
   const pickOf = async (app: FastifyInstance, who: object) => {
     const view = await app.inject({
       method: 'GET',
-      url: '/api/queues/music',
+      url: '/api/sessions/this',
       headers: who as Record<string, string>,
     });
-    return view.json<QueueView>().autoplay?.ref.id;
+    return view.json<SessionView>().queues.music.autoplay?.ref.id;
   };
   const playAs = (app: FastifyInstance, who: object) =>
     app.inject({
@@ -910,12 +928,12 @@ describe('[M3.ytmusic/e] radio belongs to the person listening', () => {
 
     const stepped = await app.inject({
       method: 'POST',
-      url: '/api/sessions/this/step',
+      url: '/api/sessions/this/commands',
       headers: kara,
-      payload: { direction: 'next' },
+      payload: told({ type: 'next' }),
     });
     expect(stepped.statusCode).toBe(200);
-    expect(stepped.json<ListeningSession>().currents.music?.ref.id).toBe(PICK);
+    expect(stepped.json<CommandsAnswer>().session.queues.music.current?.ref.id).toBe(PICK);
     await vi.waitFor(async () => expect(await pickOf(app, kara)).toBe(LATER));
     expect(await pickOf(app, ada)).toBe(PICK);
   });

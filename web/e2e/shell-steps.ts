@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { CommandsAnswer, SessionView } from '@auralis/schema';
 import { expect, type Page } from '@playwright/test';
 import { type Recorded } from './recorded';
 
@@ -144,3 +146,21 @@ export const goWithin = (page: Page, path: string) =>
 /** What the system's media controls say plays. */
 export const titlePlaying = (page: Page) =>
   page.evaluate(() => navigator.mediaSession.metadata?.title ?? null);
+
+/** This device's session, as the server answers it. */
+export async function sessionOf(page: Page, origin: string): Promise<SessionView> {
+  const answer = await page.request.get(`${origin}/api/sessions/this`);
+  expect(answer.status()).toBe(200);
+  return (await answer.json()) as SessionView;
+}
+
+/** Tells this device's session `told`, made now. */
+export async function tellSession(page: Page, origin: string, told: object) {
+  const answer = await page.request.post(`${origin}/api/sessions/this/commands`, {
+    headers: { origin },
+    data: { commands: [{ id: randomUUID(), at: Date.now(), ...told }] },
+  });
+  expect(answer.status(), await answer.text()).toBe(200);
+  const { results } = (await answer.json()) as CommandsAnswer;
+  expect(results.map(({ outcome }) => outcome)).toEqual(['applied']);
+}

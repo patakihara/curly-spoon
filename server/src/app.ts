@@ -35,6 +35,7 @@ import type { Music } from './music/index.js';
 import { type PlaybackOptions, playRoutes, type UpstreamAccess } from './routes/play.js';
 import { Lyrics } from './lyrics/service.js';
 import { IndexLookup } from './queues/lookup.js';
+import { Positions } from './queues/positions.js';
 import { Sessions } from './queues/sessions.js';
 import { keepRoutes, songKeeper } from './routes/keep.js';
 import { AutoKeep } from './music/autoKeep.js';
@@ -234,8 +235,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const upstreams = options.upstreams ?? null;
   const plays = new OpenPlays({ now: options.now ?? Date.now });
   const markReach = new Reach(db, upstreams);
+  const positions = new Positions({
+    db,
+    reach: markReach,
+    open: plays,
+    now: options.now ?? Date.now,
+    log: app.log,
+  });
   const sessions = new Sessions({
     db,
+    positions,
+    streamed: (id) => options.music?.mimeAhead(id) ?? null,
     lookup: new IndexLookup(db, app.log),
     clients: (caller) =>
       upstreams === null
@@ -248,7 +258,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     log: app.log,
     // Decision (M2.lists): an episode marked played has its play session closed first, so the
     // session's last sync never lands after the mark and undoes it.
-    closePlay: (caller, ref, before) => plays.closeHeld(caller.id, mediaRefKey(ref), before),
+    closePlay: async (caller, ref, before) => {
+      await positions.settled(caller, ref);
+      await plays.closeHeld(caller.id, mediaRefKey(ref), before);
+    },
     // What a Next plays now is fetched ahead, in place of whatever the change left behind.
     onChange: (caller, next) => {
       if (next?.source === 'ytmusic') options.music?.preload(caller.deviceId, next.id);

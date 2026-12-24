@@ -1,0 +1,59 @@
+/**
+ * What plays after a session's current item, as Next reaches it: the queued entries, across both
+ * queues, then autoplay's picks for the queue that runs out. Read from the session alone.
+ */
+import { type QueueType, UPCOMING_QUEUED } from '@auralis/schema';
+import type { SessionItem, SessionValue } from '../store/listening.js';
+import { pendingPicks } from './autoplay.js';
+import { type EngineDeps, step } from './engine.js';
+
+/** An entry that plays later, with the session as it is once a Next has reached it. */
+export interface Reached {
+  queue: QueueType;
+  item: SessionItem;
+  autoplay: boolean;
+  /** The device's position kept in it, when it waits part played. */
+  position: { ms: number; takenAt: number } | null;
+  /** It starts at its own start, whatever the upstream holds: a replay, or more of the same item. */
+  anew: boolean;
+}
+
+const sameItem = (a: SessionItem, b: SessionItem) =>
+  a.ref.source === b.ref.source && a.ref.id === b.ref.id;
+
+/**
+ * At most `UPCOMING_QUEUED` queued entries, then the picks. The picks play after the last entry
+ * queued, so they follow only a line that is whole. A queue that repeats lists its coming round,
+ * which ends where it would begin again, and has no picks.
+ */
+export function upcoming(session: SessionValue, deps: EngineDeps): Reached[] {
+  const reached: Reached[] = [];
+  const seen = new Set<string>();
+  const queuedOnly: EngineDeps = { ...deps, autoplay: () => null };
+  let s = session;
+  while (reached.length < UPCOMING_QUEUED) {
+    const before = s.queues[s.active].current;
+    s = step(s, 'next', queuedOnly);
+    const { current: item, position } = s.queues[s.active];
+    if (item === null) {
+      return [...reached, ...picksAfter(session, s.active, reached)];
+    }
+    if (seen.has(item.itemId)) return reached;
+    seen.add(item.itemId);
+    const anew = item.replayOf !== undefined || (before !== null && sameItem(before, item));
+    reached.push({ queue: s.active, item, autoplay: false, position, anew });
+  }
+  const after = step(s, 'next', queuedOnly);
+  return after.queues[after.active].current === null
+    ? [...reached, ...picksAfter(session, after.active, reached)]
+    : reached;
+}
+
+function picksAfter(session: SessionValue, queue: QueueType, ahead: readonly Reached[]): Reached[] {
+  let last = ahead.at(-1)?.item ?? session.queues[session.active].current;
+  return pendingPicks(queue, session).map((item) => {
+    const anew = last !== null && sameItem(last, item);
+    last = item;
+    return { queue, item, autoplay: true, position: null, anew };
+  });
+}

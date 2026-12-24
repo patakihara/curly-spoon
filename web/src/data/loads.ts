@@ -9,12 +9,11 @@ import {
   ListDetail,
   type ListSummary,
   ListSummaryList,
-  ListeningSessionList,
   parseMediaRefKey,
-  type QueueType,
-  QueueView,
+  type QueueView,
   RequestList,
   SearchResults,
+  SessionView,
   Settings,
   SuggestionList,
 } from '@auralis/schema';
@@ -179,25 +178,20 @@ export async function loadPodcasts(
   return { library: library.value, lists: lists.value };
 }
 
-const loadQueue = (api: ApiClient, type: QueueType) =>
-  answer(api.GET('/api/queues/{type}', { params: { path: { type } } }), (d) => QueueView.parse(d));
-
 /**
  * This device's queue the controls drive and, when the session moves over to the other queue after
- * the current item, that one too; null with no session yet.
+ * the current item, that one too.
  */
 export async function loadQueues(
   api: ApiClient,
-): Promise<{ active: QueueView; then: QueueView | null } | null> {
-  const { sessions } = await answer(api.GET('/api/sessions'), (d) => ListeningSessionList.parse(d));
-  const mine = sessions.find((s) => s.thisDevice);
-  if (mine === undefined) return null;
-  const switching = mine.switchAfterCurrent;
-  const [active, then] = await Promise.all([
-    loadQueue(api, mine.active),
-    switching === null ? null : loadQueue(api, switching),
-  ]);
-  return { active, then };
+): Promise<{ active: QueueView; then: QueueView | null }> {
+  const { active, switchAfterCurrent, queues } = await answer(api.GET('/api/sessions/this'), (d) =>
+    SessionView.parse(d),
+  );
+  return {
+    active: queues[active],
+    then: switchAfterCurrent === null ? null : queues[switchAfterCurrent],
+  };
 }
 
 /** Suggestions for what is typed so far: recent searches alone while nothing is. */

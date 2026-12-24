@@ -4,6 +4,7 @@ import {
   advances,
   fontsLoaded,
   pageOf,
+  sessionOf,
   signIn as signInAt,
   songsIn,
   titleIn as titleAt,
@@ -95,7 +96,7 @@ test.describe('[M2.search/d] search on recorded upstreams', () => {
     await advances(page);
     // On the music queue, as the server says.
     const musicQueue = async () =>
-      JSON.stringify(await (await page.request.get(`${recorded.origin}/api/queues/music`)).json());
+      JSON.stringify((await sessionOf(page, recorded.origin)).queues.music);
     await expect.poll(musicQueue).toContain(song);
 
     // Its row opens the album; back, the results are as they were.
