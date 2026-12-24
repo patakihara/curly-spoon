@@ -504,6 +504,9 @@
               "spotify"
             ]
           },
+          "fromFile": {
+            "type": "boolean"
+          },
           "state": {
             "$ref": "#/components/schemas/ListImportState"
           },
@@ -541,6 +544,7 @@
         },
         "required": [
           "source",
+          "fromFile",
           "state",
           "done",
           "total",

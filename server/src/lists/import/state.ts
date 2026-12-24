@@ -305,6 +305,7 @@ export function shownImport(i: StoredImport): ListImport {
   );
   return {
     source: 'spotify',
+    fromFile: i.fromFile,
     state: i.state,
     done: i.done,
     total: i.total,

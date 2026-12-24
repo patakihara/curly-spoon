@@ -142,6 +142,8 @@ export type ListUnmatched = z.infer<typeof ListUnmatched>;
 export const ListImport = z
   .object({
     source: z.literal('spotify'),
+    /** Whether it came from Spotify's data export, which has nothing newer to import once done. */
+    fromFile: z.boolean(),
     state: ListImportState,
     done: Count,
     total: Count,

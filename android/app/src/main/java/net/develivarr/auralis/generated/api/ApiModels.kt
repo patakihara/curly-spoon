@@ -549,6 +549,7 @@ enum class ListDetailImportedFrom {
 @Serializable
 data class ListImport(
     val source: ListImportSource,
+    val fromFile: Boolean,
     val state: ListImportState,
     val done: Long,
     val total: Long,

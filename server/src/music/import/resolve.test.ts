@@ -205,6 +205,25 @@ describe('[M3.spotify/a] the match rules, on recorded rows', () => {
     expect(failedRule(track, { ...row, title: `${row.title} Medley` })).toBe('title');
   });
 
+  it('[M3.spotifyfile] a dash and a bracket name a take the same way, whatever the words', async () => {
+    const { track, rows } = await rowsFor(0);
+    const row = rows[0]!;
+    const named = (note: string) => ({ ...track, title: `${row.title} - ${note}` });
+    for (const note of ['Ao Vivo', 'First Rooftop Performance', 'the chorus']) {
+      const listed = { ...row, title: `${row.title} (${note})` };
+      expect(failedRule(named(note), listed)).toBe(null);
+      expect(failedRule(named(note), row)).toBe('title');
+      expect(failedRule(named('Another Note'), listed)).toBe('title');
+    }
+  });
+
+  it('[M3.spotifyfile] an artist Spotify credits under two names is either of them', async () => {
+    const { track, rows } = await rowsFor(0);
+    const row = { ...rows[0]!, artists: ['Stage Name'], album: 'Another Album' };
+    expect(failedRule({ ...track, artists: ['Own Name / Stage Name'] }, row)).toBe(null);
+    expect(failedRule({ ...track, artists: ['Own Name/Stage Name'] }, row)).toBe('artist');
+  });
+
   it('[M3.spotify/a] a row by no artist of the track is not it, unless it is on its album within 2 s', async () => {
     const { track, rows } = await rowsFor(0);
     const row: YtSong = { ...rows[0]!, artists: ['Someone Else'] };

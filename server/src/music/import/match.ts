@@ -89,6 +89,13 @@ export function titleKeys(title: string): string[] {
   return [titleKey(title), ...others.map(titleKey)];
 }
 
+/** The whole title for comparing, a dash's note written as a bracket: "Song - Ao Vivo", "Song (Ao Vivo)". */
+const wholeTitle = (title: string) => searchFold(title).replace(/\s+-\s+(.+)$/, ' ($1)');
+
+/** Every name the track's artists go by: "Yusuf / Cat Stevens" is one artist under two. */
+const artistKeys = (artists: readonly string[]) =>
+  new Set(artists.flatMap((name) => [name, ...name.split(' / ')]).map(artistKey));
+
 /** How far the two lengths are apart, in milliseconds; null when either is unknown. */
 const lengthGap = (track: TrackToMatch, row: MatchRow): number | null =>
   row.duration === null || track.durationMs === null
@@ -121,9 +128,12 @@ function looseLength(track: TrackToMatch, row: MatchRow, gap: number): boolean {
 
 /** The first rule the row fails, or null when it is the track. */
 export function failedRule(track: TrackToMatch, row: MatchRow): MatchRule | null {
-  if (!titleKeys(track.title).includes(titleKey(row.title))) return 'title';
+  const title =
+    titleKeys(track.title).includes(titleKey(row.title)) ||
+    wholeTitle(track.title) === wholeTitle(row.title);
+  if (!title) return 'title';
   const gap = lengthGap(track, row);
-  const ours = new Set(track.artists.map(artistKey));
+  const ours = artistKeys(track.artists);
   const artist =
     row.artists.some((name) => ours.has(artistKey(name))) ||
     (sameAlbum(track, row) && gap !== null && gap <= SAME_ALBUM_LENGTH_MS);

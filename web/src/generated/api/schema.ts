@@ -1060,6 +1060,7 @@ export interface components {
         ListImport: {
             /** @enum {string} */
             source: "spotify";
+            fromFile: boolean;
             state: components["schemas"]["ListImportState"];
             done: number;
             total: number;
