@@ -17,6 +17,7 @@ import {
   SuggestionList,
 } from '@auralis/schema';
 import { type ApiClient } from '../api/client';
+import { noteItem, noteSearch } from '../player/known';
 import { SignedOut } from './store';
 
 /**
@@ -136,9 +137,11 @@ export const loadItem = (
   if (ref === undefined || parseMediaRefKey(ref) === null) {
     return Promise.reject(new Error(`no item ${ref}`));
   }
-  return answer(api.GET('/api/items/{ref}', { params: { path: { ref }, query: ask } }), (d) =>
-    ItemDetail.parse(d),
-  );
+  return answer(api.GET('/api/items/{ref}', { params: { path: { ref }, query: ask } }), (d) => {
+    const item = ItemDetail.parse(d);
+    noteItem(item);
+    return item;
+  });
 };
 
 /** The list `id` names, as it sits in the page's address; else none. */
@@ -189,4 +192,8 @@ export const loadSuggest = (api: ApiClient, q: string): Promise<SuggestionList> 
 
 /** The results of searching for `q`, of every kind. */
 export const loadSearch = (api: ApiClient, q: string): Promise<SearchResults> =>
-  answer(api.GET('/api/search', { params: { query: { q } } }), (d) => SearchResults.parse(d));
+  answer(api.GET('/api/search', { params: { query: { q } } }), (d) => {
+    const found = SearchResults.parse(d);
+    noteSearch(found);
+    return found;
+  });

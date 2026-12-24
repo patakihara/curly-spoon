@@ -2,6 +2,7 @@ import { type SessionView } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
 import { queueOf, sessionOf, song } from './fakes';
 import {
+  addedNext,
   cleared,
   currentOf,
   droppedBefore,
@@ -9,6 +10,7 @@ import {
   movedBack,
   movedTo,
   removed,
+  renamed,
   repeated,
   restOf,
   shuffled,
@@ -53,7 +55,7 @@ describe('[M1.queue/e] the session the player holds', () => {
   });
 
   it('goes round while the queue repeats: what it left plays again at the end', () => {
-    const round = playing({ repeat: 'queue', upcoming: [b, c, d, a] });
+    const round = repeated(playing(), 'queue', a);
     const s = movedTo(round, 1, 5);
     expect(currentOf(s)?.itemId).toBe(c.itemId);
     expect(next(s)).toEqual(ids([d, a, b, c]));
@@ -135,5 +137,84 @@ describe('[M1.queue/e] the session the player holds', () => {
     expect(droppedBefore(s, b.itemId, c.itemId)).toBe(d.itemId);
     expect(droppedBefore(s, b.itemId, d.itemId)).toBeNull();
     expect(droppedBefore(s, b.itemId, a.itemId)).toBeUndefined();
+  });
+
+  /** Each entry's title and round, as `upcoming` or the queue holds them. */
+  const rounds = (items: { title: string; again?: number | undefined }[]) =>
+    items.map(({ title, again = 0 }) => `${title}${again === 0 ? '' : again}`);
+  const inQueue = (s: SessionView) => rounds(restOf(s.queues.music));
+  const twice = (s: SessionView) => movedTo(movedTo(s, 0, 5), 0, 6);
+
+  it('counts each round an entry comes back, in the queue and in what plays next', () => {
+    const s = twice(repeated(playing(), 'queue', a));
+    expect(rounds(s.upcoming)).toEqual(['d', 'a1', 'b1', 'c1']);
+    expect(inQueue(s)).toEqual(['d', 'a1', 'b1']);
+    const later = twice(s);
+    expect(currentOf(later)).toMatchObject({ title: 'a', again: 1 });
+    expect(rounds(later.upcoming)).toEqual(['b1', 'c1', 'd1', 'a2']);
+    expect(later.queues.music.played.map((p) => p.title)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('plays a lone song round after round, each a play of it', () => {
+    const lone = sessionOf({ music: queueOf('music', a, []) });
+    const s = twice(repeated(lone, 'queue', a));
+    expect(currentOf(s)).toMatchObject({ itemId: a.itemId, again: 2 });
+    expect(rounds(s.upcoming)).toEqual(['a3']);
+    expect(inQueue(s)).toEqual([]);
+    expect(s.queues.music.played).toHaveLength(2);
+  });
+
+  it('lets what waits only by repeat go once it is off, what plays staying on its own account', () => {
+    const s = twice(twice(repeated(playing(), 'queue', a)));
+    const off = repeated(movedTo(s, 0, 9), 'off', null);
+    expect(inQueue(off)).toEqual([]);
+    expect(off.upcoming).toEqual([]);
+    expect(currentOf(off)).toMatchObject({ title: 'b' });
+    expect(currentOf(off)).not.toHaveProperty('again');
+    expect(inQueue(repeated(twice(repeated(playing(), 'queue', a)), 'off', null))).toEqual(['d']);
+  });
+
+  it('goes back in a round without putting the song played once more back twice', () => {
+    const s = movedBack(
+      movedTo(repeated(playing(), 'queue', a), 0, 5),
+      { ...a, itemId: pick.itemId },
+      { ...b, again: 1 },
+    );
+    expect(rounds(s.upcoming)).toEqual(['b', 'c', 'd', 'a1']);
+    expect(inQueue(s)).toEqual(['b', 'c', 'd', 'a1']);
+    expect(inQueue(movedTo(s, 0, 6))).toEqual(['c', 'd', 'a1']);
+  });
+
+  it('puts an entry right after what plays, moving over to its queue when that is the other', () => {
+    const x = { ...song('x'), tracks: null };
+    const s = addedNext(playing(), x);
+    expect(queued(s)).toEqual(ids([x, b, c, d]));
+    expect(next(s)).toEqual(ids([x, b, c, d, pick]));
+    const spoken = { ...x, queue: 'spoken' as const };
+    const over = addedNext(
+      sessionOf({
+        music: queueOf('music', a, [b, c]),
+        spoken: queueOf('spoken', d),
+        upcoming: [b, c, d, pick],
+      }),
+      spoken,
+    );
+    expect(over.switchAfterCurrent).toBe('spoken');
+    expect(over.queues.spoken.current).toBeNull();
+    expect(ids(over.queues.spoken.user)).toEqual(ids([x, d]));
+    expect(next(over)).toEqual(ids([x, d, pick]));
+  });
+
+  it('takes the ids the server gave its entries', () => {
+    const s = renamed(
+      playing(),
+      new Map([
+        [b.itemId, 'new-b'],
+        [a.itemId, 'new-a'],
+      ]),
+    );
+    expect(currentOf(s)?.itemId).toBe('new-a');
+    expect(queued(s)[0]).toBe('new-b');
+    expect(next(s)[0]).toBe('new-b');
   });
 });

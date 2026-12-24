@@ -9,7 +9,8 @@
  * that point. It says when the file playing begins to be heard, and when that file fails for good:
  * the element's `error` event, so a stall the browser recovers from says nothing, and nor does the
  * file preloaded next. A player can load its first file ahead, to follow another player without a
- * break, and go on in a fuller plan of what it plays. Its plan's playback session, when it has one, is
+ * break, and go on in a fuller plan of what it plays. It counts the time its audio really played, which
+ * stands still while a file loads. Its plan's playback session, when it has one, is
  * closed when the player is destroyed.
  */
 import { type ApiClient, createApiClient, reached } from './api/client';
@@ -24,6 +25,9 @@ export const HLS_MIME: components['schemas']['HlsMime'] = 'application/vnd.apple
 
 /** How long before a file ends the next one loads: 20 s, or half a file shorter than 40 s. */
 export const PRELOAD_LEAD_S = 20;
+
+/** How long the server has to close a play before the player goes on without it. */
+const CLOSE_WITHIN_MS = 10_000;
 
 /** The part of an audio element the engine drives. */
 export interface MediaLike {
@@ -92,6 +96,8 @@ export interface Player {
   seek(position: number): Promise<void>;
   /** Seconds from the item's start. */
   readonly position: number;
+  /** Seconds of listening so far: how long its audio went on, not the time it waited to load. */
+  readonly listened: number;
   /** Plays at `rate` times normal speed, its pitch kept, on this file and every one after. */
   setRate(rate: number): void;
   /**
@@ -149,6 +155,9 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
   /** The one closing of the plan's session. */
   let closing: Promise<void> | null = null;
   const unlisten: (() => void)[] = [];
+  /** The listening counted, and where in the file playing it was counted to; seeks move only that. */
+  let listened = 0;
+  let countedTo = 0;
   const now = () => slots[current]!;
   const spare = () => slots[1 - current]!;
 
@@ -156,6 +165,24 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
     let index = 0;
     for (let i = 0; i < tracks.length; i++) if (tracks[i]!.offset <= position) index = i;
     return index;
+  };
+
+  const countListened = () => {
+    const at = now().track === null ? 0 : now().audio.currentTime;
+    listened += Math.max(0, at - countedTo) / rate;
+    countedTo = at;
+  };
+  /** Puts `slot` at `time` in its file, which is no listening. */
+  const place = (slot: Slot, time: number) => {
+    if (slot === now()) countListened();
+    slot.audio.currentTime = time;
+    if (slot === now()) countedTo = time;
+  };
+  /** Makes `slot` the one playing. */
+  const turnTo = (slot: Slot) => {
+    countListened();
+    current = slots.indexOf(slot);
+    countedTo = slot.audio.currentTime;
   };
 
   /** A new source can reset an element's rate, so it is set again after every load. */
@@ -177,6 +204,8 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
   /** Puts track `index` into `slot`, loading it, `time` seconds in. */
   const put = async (slot: Slot, index: number, time: number) => {
     if (destroyed) return;
+    // The new file's time starts over.
+    if (slot === now()) countListened();
     const track: Track = tracks[index]!;
     slot.hls?.destroy();
     slot.hls = null;
@@ -194,6 +223,7 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
       slot.audio.load();
     }
     applyRate(slot.audio);
+    if (slot === now()) countedTo = time;
     slot.audio.currentTime = time;
   };
 
@@ -212,7 +242,9 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
     if (cut !== null && slot.track !== null) {
       const track = tracks[slot.track]!;
       const within = cut - track.offset;
-      if (within >= 0 && within < slot.audio.currentTime) slot.audio.currentTime = within;
+      if (within >= 0 && within < slot.audio.currentTime) {
+        place(slot, within);
+      }
     }
     options.onStop?.();
   };
@@ -247,20 +279,22 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
     });
     on('timeupdate', () => {
       if (!mine()) return;
+      countListened();
       if (atCut() && !slot.audio.paused) halt();
       options.onPosition?.(position());
       preloadNext();
     });
     on('ended', () => {
       if (!mine() || slot.track === null) return;
+      countListened();
       const next = slot.track + 1;
       const end = tracks[slot.track]!.offset + tracks[slot.track]!.duration;
       if (cut !== null && cut <= end) {
         // The stop is where this file ends: the next waits, loaded, at its start.
         if (next < tracks.length) {
           const ready = spare().track === next;
-          current = 1 - current;
-          if (ready) now().audio.currentTime = 0;
+          turnTo(spare());
+          if (ready) place(now(), 0);
           else void put(now(), next, 0);
         } else startAt = end;
         options.onPosition?.(Math.min(cut, end));
@@ -273,7 +307,7 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
         return;
       }
       const ready = spare().track === next;
-      current = 1 - current;
+      turnTo(spare());
       // Straight from the event: a preloaded file starts in the same task the last one ended in.
       // A file that cannot play says so through its `error` event.
       const play = () => (destroyed ? undefined : now().audio.play());
@@ -341,13 +375,13 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
         return;
       }
       if (now().track === index) {
-        now().audio.currentTime = time;
+        place(now(), time);
       } else {
         const wasPlaying = !now().audio.paused;
         now().audio.pause();
         const target = spare().track === index ? spare() : now();
-        current = slots.indexOf(target);
-        if (target.track === index) target.audio.currentTime = time;
+        turnTo(target);
+        if (target.track === index) place(target, time);
         else await put(target, index, time);
         if (destroyed) return;
         if (wasPlaying) await target.audio.play();
@@ -357,7 +391,12 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
     get position() {
       return position();
     },
+    get listened() {
+      countListened();
+      return listened;
+    },
     setRate(to) {
+      countListened();
       rate = to;
       slots.forEach((slot) => applyRate(slot.audio));
     },
@@ -374,6 +413,7 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
         const answered = await api.POST('/api/play/{playId}/close', {
           params: { path: { playId } },
           ...(report === undefined ? {} : { body: report }),
+          signal: AbortSignal.timeout(CLOSE_WITHIN_MS),
         });
         if (!reached(answered)) throw new Error('the server could not be reached');
       })();

@@ -2,9 +2,9 @@
  * The web's player store: what is loaded, where it is, whether it plays, its speed and its sleep
  * timer, kept outside React and read through `useSyncExternalStore`. Playing an item plans it
  * (`POST /api/play`) and hands the plan to the engine (`playback.ts`). While it plays it reports
- * every 10 s, and on pause, seek and close, numbered from 0 on each play, with the time listened
- * since the last report the server took, on a monotonic clock. A cut the server answers (`endAt`)
- * goes to the engine; a cut at or before where it is stops it at once and steps on.
+ * every 10 s, and on playing again, pause, seek and close, numbered from 0 on each play, with the time
+ * the audio went on since the last report the server took, on a monotonic clock. A cut the server
+ * answers (`endAt`) goes to the engine; a cut at or before where it is stops it at once and steps on.
  *
  * It holds this device's session as the server last answered it, and plays on from it by itself: at
  * an item's end, at a Next or a jump, the entry of `upcoming` starts at once from its own tracks,
@@ -20,11 +20,18 @@
  * told once: to the play while there is one, else by the `position` that goes before the command
  * leaving an entry.
  *
- * What asks the server runs one at a time, in order. Closing a play is best-effort: a failed close is
- * logged and never keeps the player from what comes next. A play the server no longer holds (404)
- * is planned again: playing on, without a break; after a pause, from where the server says to start,
- * since another device may have gone on. After a reload, `restore` plans what this device's session
- * plays, paused where it stopped; as the page is hidden, a last report goes out that the browser keeps
+ * Playing, pausing, seeking and the sleep timer act on the audio at once and wait for no request;
+ * what asks the server runs one at a time, in order. A server that fails, or that something else
+ * answers for, counts as out of reach, and is tried again after waits that grow. Nothing leaves the log
+ * until the server has settled it: when it refuses a batch, or keeps breaking on one while it answers
+ * everything else, the commands go one by one, and only the one at fault is given up. The log and the
+ * session belong to one person, whom the server names; the sign-in passing to another lets go of both.
+ *
+ * Closing a play is best-effort: a failed close is logged and never keeps the player from what comes
+ * next. A play the server no longer holds (404) is planned again without a break, or, after a pause,
+ * from where the server says to start when that is somewhere else, since another device may have gone
+ * on. After a reload, `restore` plans what this device's session plays, paused where it stopped, once
+ * the server can be reached; as the page is hidden, a last report goes out that the browser keeps
  * sending while it unloads. A request refused for want of a sign-in (401) stops everything and says
  * so. Music is named by the playing track's own title, and its place is within that track. Putting an
  * item next first says where it is, so the server cuts the play after the part playing, not one it
@@ -37,8 +44,9 @@
  */
 import {
   COMMANDS_MAX,
+  type Command,
+  type CommandsAnswer,
   ErrorResponse,
-  ListeningSessionList,
   type MediaRef,
   PlaybackPlan,
   ProgressAnswer,
@@ -49,7 +57,7 @@ import {
   UPCOMING_QUEUED,
   type UpcomingEntry,
 } from '@auralis/schema';
-import { type ApiClient, createApiClient, reached } from '../api/client';
+import { type ApiClient, createApiClient } from '../api/client';
 import {
   createPlayer,
   type Player,
@@ -57,21 +65,26 @@ import {
   PRELOAD_LEAD_S,
   type ProgressReport,
 } from '../playback';
-import { ANSWER_WITHIN_MS, made, newId, sendCommands, type Told } from './commands';
+import { answers, ANSWER_WITHIN_MS, made, newId, sendCommands, type Told } from './commands';
+import { type Known, knownItem } from './known';
 import {
+  addedNext,
   cleared,
   currentOf,
   itemOf,
   moved,
   movedBack,
   movedTo,
+  once,
   removed,
+  renamed,
   repeated,
   restOf,
   shuffled,
 } from './line';
-import { type CommandLog, createCommandLog } from './log';
+import { type CommandLog, createCommandLog, pageLog } from './log';
 import { browserMediaControls, type MediaControls, type Transport } from './media-session';
+import { browserPeople, type People } from './people';
 import { isReady, lengthOf, type Part, partAt, partsOf, planOf, type Ready } from './parts';
 
 /** The speed steps, from 1 and round to 1 again. */
@@ -116,8 +129,12 @@ export interface PlayerStoreOptions {
   controls?: MediaControls;
   /** Calls `send` as the page is hidden, for good or into the back cache: `pagehide`. */
   onPageHide?: (send: () => void) => void;
-  /** What the server has yet to be told; the browser's own storage by default. */
-  log?: CommandLog;
+  /** What the server has yet to be told of a person; kept in the browser's own storage by default. */
+  log?: (person: string) => CommandLog;
+  /** What the browser's other tabs say of who is signed in, and are told. */
+  people?: People;
+  /** What the pages have read of an item, for its row in the queue. */
+  known?: (ref: MediaRef) => Known | null;
   /** Calls `back` as the browser finds a network again: `online`. */
   onOnline?: (back: () => void) => void;
   /** The server refused a request for want of a sign-in; the player has stopped. */
@@ -277,8 +294,21 @@ const REPEATS: readonly RepeatMode[] = ['off', 'queue', 'one'];
 /** How long an entry may take to be heard out of the server's reach before it counts as not loaded. */
 const HEARD_WITHIN_MS = 5_000;
 
-/** How many times the server may fail on the same commands before they are given up. */
-const MOST_FAILURES = 3;
+/** The longest wait between two tries at a server that takes nothing; each is twice the last. */
+export const MOST_WAIT_MS = 60_000;
+
+/**
+ * How long, and how often, the server must fail on one command, answering everything else, before the
+ * command is set aside for what waits behind it.
+ */
+export const FAILING_FOR_MS = 10 * MINUTE_MS;
+const FAILING_TRIES = 5;
+
+/** How long the server has to plan an item, which may ask an upstream. */
+const PLAN_WITHIN_MS = 30_000;
+
+/** How far, in seconds, a play may start from where this player left it and still be the same place. */
+const SAME_PLACE_S = 2;
 
 /** More listening than this is told by a `position`: a play just opened counts none before it. */
 const UNTOLD_MS = 2_000;
@@ -290,7 +320,14 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   const makePlayer = options.createPlayer ?? createPlayer;
   const onPageHide = options.onPageHide ?? browserPageHide;
   const onOnline = options.onOnline ?? browserOnline;
-  const log = options.log ?? createCommandLog();
+  const openLog = options.log ?? ((who: string) => createCommandLog(who));
+  const people = options.people ?? browserPeople();
+  const known = options.known ?? knownItem;
+
+  /** Whose session this is, by the server's own word; null until it has answered with one. */
+  let person: string | null = null;
+  /** What `person` did that the server has yet to answer for. */
+  let log = pageLog();
 
   let ref: MediaRef | null = null;
   let plan: PlaybackPlan | null = null;
@@ -308,6 +345,10 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   let listenedMs = 0;
   /** When playing last started or was last counted; null while paused. */
   let since: number | null = null;
+  /** How much the engine had played by then, in milliseconds. */
+  let heardBy = 0;
+  /** Whether what is being asked for plays once it is there; a tap meanwhile says otherwise. */
+  let wanted = false;
   /** The server's cut, and the stop the engine holds: the nearest of it, the list's and the sleep's. */
   let endAt: number | null = null;
   let stop: number | null = null;
@@ -346,10 +387,22 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   let atEnd = false;
   /** Paused since the last report taken while playing. */
   let rested = false;
+  /** The last report on this play was lost, so the server does not know where it is. */
+  let untold = false;
+  /** Where the server last heard this play is, in seconds. */
+  let toldAt = 0;
   /** The server could not be reached when last asked. */
   let offline = false;
   let retryTimer: unknown = null;
-  let failures = 0;
+  /** The tries that failed in a row, and whether the server answered but took no command. */
+  let tries = 0;
+  let turnedAway = false;
+  /** How many commands to send one at a time, to find the one at fault. */
+  let singly = 0;
+  /** The command first in line while the server fails on it, since when, and how often it has. */
+  let fault: { id: string; since: number; times: number } | null = null;
+  /** What this device's session plays is still to be loaded, once the server is reached. */
+  let restoreDue = false;
   /** Where the last report found it, to tell audio that has run dry. */
   let lastAt: number | null = null;
   /** The entries' order before this player shuffled them. */
@@ -388,14 +441,25 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     return next;
   };
 
+  /** What moves within the audio, one after another, waiting for no request. */
+  let moves: Promise<void> = Promise.resolve();
+  const onAudio = (move: () => Promise<void>): Promise<void> =>
+    (moves = moves.then(move).catch(() => undefined));
+
   const rate = () => (plan?.meta.variant === 'music' ? 1 : speed);
 
+  /** What the engine has played, in milliseconds. */
+  const played = () => (engine?.listened ?? 0) * 1000;
+
+  /** Counts the listening since it last did: the time passed, as far as the audio went on in it. */
   const count = () => {
     if (since === null) return;
     const now = clock.now();
+    const heard = played();
     // Decision (M1.shell): a clock that went back counts nothing, never negative listening.
-    listenedMs += Math.max(0, now - since);
+    listenedMs += Math.max(0, Math.min(now - since, heard - heardBy));
     since = now;
+    heardBy = heard;
   };
 
   const stopReports = () => {
@@ -423,6 +487,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   const setPlaying = (now: boolean) => {
     count();
     since = now ? clock.now() : null;
+    heardBy = played();
     playing = now;
     if (now) armReports();
     else stopReports();
@@ -534,86 +599,255 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     controls.position(at - heard.offset, heard.duration, rate());
   };
 
-  /** The server cannot be reached: it is asked again every so often, and as the network comes back. */
+  /**
+   * The server cannot be reached, or takes nothing: it is asked again after a wait that grows with each
+   * try, and as the network comes back.
+   */
   const lost = () => {
     offline = true;
     if (unsaid.length > 0) sayCrossed();
-    if (retryTimer !== null || (engine === null && log.empty())) return;
-    retryTimer = clock.setTimeout(() => {
-      retryTimer = null;
-      void sync();
-    }, REPORT_EVERY_MS);
+    if (retryTimer !== null || (engine === null && log.empty() && !restoreDue)) return;
+    retryTimer = clock.setTimeout(
+      () => {
+        retryTimer = null;
+        void sync();
+      },
+      Math.min(REPORT_EVERY_MS * 2 ** tries, MOST_WAIT_MS),
+    );
+    tries += 1;
+  };
+
+  const stopWaiting = () => {
+    if (retryTimer !== null) clock.clearTimeout(retryTimer);
+    retryTimer = null;
+    tries = 0;
   };
 
   /** The server answered. */
   const found = () => {
+    if (!turnedAway) stopWaiting();
     if (!offline) return;
     offline = false;
     notLoaded = null;
-    if (retryTimer !== null) clock.clearTimeout(retryTimer);
-    retryTimer = null;
     if (refused?.unreachable === true) {
       refused = null;
       emit();
     }
   };
 
-  /** Sends `commands`, noting whether the server was reached; a refusal of the person stops all. */
-  const send = async (commands: Parameters<typeof sendCommands>[1]) => {
-    const sent = await sendCommands(api, commands);
-    if (sent.status === null) lost();
-    else found();
-    if (sent.status === 401) await signOut();
+  /** Everything held here goes: what was heard and not told waits in its person's own log. */
+  const leave = () => {
+    const last = engine;
+    if (last !== null) {
+      count();
+      if (unsaid.length > 0) sayCrossed();
+      sayPosition(last.position, true);
+    }
+    engine = null;
+    stopReports();
+    last?.pause();
+    unload();
+    person = null;
+    log = pageLog();
+    return last;
+  };
+
+  /** Loads what plays for whoever is signed in now, another person than before. */
+  const startOver = () => {
+    leave()?.drop();
+    void run(restoreOnce);
+  };
+
+  /**
+   * The server says whose session this is. Decision (M1.queue): a person's id comes with their session,
+   * so a page that has not reached the server yet holds no one's session, and has nothing to log.
+   */
+  const meet = (who: string) => {
+    if (who === person) return;
+    if (person !== null) startOver();
+    const early = log.first(Infinity);
+    person = who;
+    log = openLog(who);
+    if (early.length > 0) log.add(...early);
+    people.tell(who);
+  };
+
+  /** Reads the session, and whose it is; `status` is null when the server had no answer. */
+  const read = async (): Promise<{ status: number | null; view: SessionView | null }> => {
+    const answered = await api
+      .GET('/api/sessions/this', { signal: AbortSignal.timeout(ANSWER_WITHIN_MS) })
+      .catch(() => null);
+    if (!answers(answered)) {
+      lost();
+      return { status: null, view: null };
+    }
+    found();
+    const view = SessionView.safeParse(answered.data);
+    if (view.success) meet(view.data.person);
+    return { status: answered.response.status, view: view.success ? view.data : null };
+  };
+
+  /** Whether the person signed in is still the one whose session this is, asked now. */
+  const stillTheirs = async () => {
+    const was = person;
+    const { view } = await read();
+    return view !== null && (was === null || view.person === was);
+  };
+
+  /** Sends `commands` as this person's, noting how the server is; a lost sign-in stops all. */
+  const send = async (commands: Command[]) => {
+    const sent = await sendCommands(api, person, commands);
+    turnedAway = ['failing', 'conflict', 'busy'].includes(sent.verdict);
+    if (sent.verdict === 'taken' || sent.verdict === 'refused') found();
+    else if (sent.verdict === 'signedOut') await signOut();
+    else if (sent.verdict === 'conflict') await read();
     return sent;
   };
 
-  /** Sends what the log holds, in order, and takes the session answered once nothing is left. */
+  /** Whether the server answers what is asked of it other than these commands. */
+  const answersOthers = async () => {
+    const answered = await api
+      .GET('/api/sessions', { signal: AbortSignal.timeout(ANSWER_WITHIN_MS) })
+      .catch(() => null);
+    return answered?.response.ok === true;
+  };
+
+  /** Gives up `command`, which the server will not take, for what waits behind it. */
+  const setAside = ({ id, type }: Command) => {
+    console.warn('the server would not take what was played', type);
+    log.drop([id]);
+    singly = 0;
+    fault = null;
+    turnedAway = false;
+  };
+
+  /** The entries an answer names go by the ids it gives them, here and in what is still to be sent. */
+  const nameEntries = (sent: Command[], { results }: CommandsAnswer) => {
+    const ids = new Map<string, string>();
+    for (const command of sent) {
+      if (command.type !== 'add') continue;
+      const entries = results.find(({ id }) => id === command.id)?.entries ?? [];
+      if (entries.length !== command.refs.length) continue;
+      command.refs.forEach(({ itemId }, n) => {
+        const given = entries[n]!.itemId;
+        if (itemId !== undefined && itemId !== given) ids.set(itemId, given);
+      });
+    }
+    if (ids.size === 0) return;
+    log.rename(ids);
+    if (session !== null) session = renamed(session, ids);
+    if (ready !== null) ready.itemId = ids.get(ready.itemId) ?? ready.itemId;
+    emit();
+  };
+
+  /**
+   * Moves what is paused to where the person has been in it since, on another device, when that is
+   * newer than where this one said it was; what plays is never moved.
+   */
+  const goWhereElse = (sent: Command[], { session: view, results }: CommandsAnswer) => {
+    const there = view.queues[view.active];
+    const said = sent.findLast((c) => c.type === 'position' && c.itemId === there.current?.itemId);
+    const beaten = results.some(({ id, reason }) => id === said?.id && reason === 'superseded');
+    if (!beaten || playing || !aligned || plan === null || there.position === null) return;
+    const from = plan.meta.variant === 'music' ? parts[part]!.start : 0;
+    const to = from + there.position.ms / 1000;
+    if (Math.abs(to - toldAt) <= SAME_PLACE_S) return;
+    void onAudio(async () => {
+      if (engine === null || playing) return;
+      await engine.seek(to);
+      ({ position } = engine);
+      emit();
+    });
+  };
+
+  /**
+   * Whether the server's failing on `batch` is one command's doing, which is then sent alone, or given
+   * up once it alone has failed for long enough. False when it is to be tried again later as it is.
+   */
+  const findFault = async (batch: Command[]) => {
+    const [first] = batch as [Command];
+    if (fault?.id !== first.id) fault = { id: first.id, since: clock.now(), times: 0 };
+    fault.times += 1;
+    const alone = batch.length === 1;
+    const long = fault.times >= FAILING_TRIES && clock.now() - fault.since >= FAILING_FOR_MS;
+    if (alone ? !long : fault.times < 2) return false;
+    if (!(await answersOthers())) {
+      // The server is unwell, and no command is to blame.
+      fault = null;
+      return false;
+    }
+    if (alone) setAside(first);
+    else singly = batch.length;
+    return true;
+  };
+
+  /**
+   * Sends what the log holds, in order, and takes the session answered once nothing is left. Nothing
+   * leaves the log until the server has settled it: a batch it refuses is sent one command at a time,
+   * so that only the one at fault is set aside.
+   */
   const flush = async (): Promise<'sent' | 'offline' | 'signedOut'> => {
+    await telling;
+    if (person === null) {
+      const { status, view } = await read();
+      if (status === 401) {
+        await signOut();
+        return 'signedOut';
+      }
+      if (view === null) return status === null ? 'offline' : 'sent';
+    }
+    const whose = person;
     for (;;) {
-      const batch = log.first(COMMANDS_MAX);
+      const batch = log.first(singly > 0 ? 1 : COMMANDS_MAX);
       if (batch.length === 0) return 'sent';
       const before = changes;
-      const { status, session: answered } = await send(batch);
-      if (status === 401) return 'signedOut';
-      if (status === null) return 'offline';
-      if (status >= 500 && (failures += 1) < MOST_FAILURES) {
+      const { verdict, answer } = await send(batch);
+      if (verdict === 'signedOut') return 'signedOut';
+      // Another person signed in meanwhile: what was sent stays in the log of whose it is.
+      if (person !== whose) return 'offline';
+      if (answer !== null) {
+        log.drop(batch.map(({ id }) => id));
+        nameEntries(batch, answer);
+        singly = Math.max(0, singly - 1);
+        fault = null;
+        if (changes === before && log.empty()) {
+          take(answer.session);
+          goWhereElse(batch, answer);
+        }
+      } else if (verdict === 'refused') {
+        if (batch.length === 1) setAside(batch[0]!);
+        else singly = batch.length;
+      } else if (verdict !== 'failing' || !(await findFault(batch))) {
         lost();
         return 'offline';
       }
-      // Decision (M1.queue): commands the server refuses, or keeps failing on, are given up and
-      // logged, since what waits behind them is every later play.
-      if (status >= 400) console.warn('the server would not take what was played', status);
-      failures = 0;
-      log.drop(batch.map(({ id }) => id));
-      if (answered !== null && changes === before && log.empty()) take(answered);
     }
   };
 
-  /** Asks the server for a step it alone can make, once it has everything before it. */
-  const ask = async (told: Told) => {
+  /**
+   * Asks the server for a step it alone can make, once it has everything before it. `status` is null
+   * when it could not be asked.
+   */
+  const ask = async (
+    told: Told,
+  ): Promise<{ status: number | null; session: SessionView | null }> => {
     const flushed = await flush();
-    if (flushed === 'sent') return send([made(told)]);
-    return { status: flushed === 'offline' ? null : 401, session: null };
+    if (flushed !== 'sent') return { status: flushed === 'offline' ? null : 401, session: null };
+    const { verdict, answer } = await send([made(told)]);
+    if (answer !== null) return { status: 200, session: answer.session };
+    if (verdict === 'signedOut') return { status: 401, session: null };
+    if (verdict === 'refused') return { status: 400, session: null };
+    lost();
+    return { status: null, session: null };
   };
 
   /** Reads the session again, unless it changes here meanwhile. */
   const look = async () => {
-    if (!log.empty()) return;
+    if (person !== null && !log.empty()) return;
     const before = changes;
-    const answered = await api
-      .GET('/api/sessions/this', { signal: AbortSignal.timeout(ANSWER_WITHIN_MS) })
-      .catch(() => null);
-    if (!reached(answered)) {
-      lost();
-      return;
-    }
-    found();
-    if (answered.response.status === 401) {
-      await signOut();
-      return;
-    }
-    const view = SessionView.safeParse(answered.data);
-    if (view.success && changes === before && log.empty()) take(view.data);
+    const { status, view } = await read();
+    if (status === 401) await signOut();
+    else if (view !== null && changes === before && log.empty()) take(view);
   };
 
   /** Whether the server can be reached, asked now. */
@@ -624,16 +858,19 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
 
   /**
    * Tells the server what it has not heard, in order, then gives what plays a play of its own where
-   * it has none, and reads the session again.
+   * it has none, and reads the session again; once a wait for the server is over, if one is on.
    */
   const sync = () =>
     run(async () => {
+      if (retryTimer !== null) return;
       count();
       if (engine !== null && playId === null && listenedMs > UNTOLD_MS) {
         sayPosition(engine.position, !playing);
       }
       if ((await flush()) !== 'sent') return;
+      if (restoreDue) await restoreOnce();
       await adopt();
+      if (untold && playId !== null) await report();
       await look();
     });
 
@@ -690,7 +927,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
 
   /** Goes back in the session to the entry played before, under an id of this player's own. */
   const backTo = (before: UpcomingEntry): UpcomingEntry => {
-    const entry = { ...before, itemId: newId() };
+    const entry = { ...once(before), itemId: newId() };
     const left = entryNow()!;
     behind = behind.slice(0, -1);
     // The server's Back gives the entry an id of its own; `started` names it.
@@ -748,19 +985,12 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
 
   /** A request was refused for want of a sign-in: everything stops, and the app is told. */
   const signOut = async () => {
-    const last = engine;
-    engine = null;
-    stopReports();
-    if (last !== null) {
-      last.pause();
-      void last.destroy().catch(logClose);
-    }
-    unload();
+    void leave()?.destroy().catch(logClose);
     options.onSignedOut?.();
   };
 
   /** Reports where it is; `keepalive` keeps it going out while the page unloads. */
-  const report = async (keepalive = false) => {
+  const tell = async (keepalive = false) => {
     if (engine === null || plan === null) return;
     count();
     if (playId === null) {
@@ -786,7 +1016,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       })
       .catch(() => null);
     if (playId !== to) return;
-    if (!reached(answered)) {
+    untold = !answers(answered);
+    if (!answers(answered)) {
       lost();
       return;
     }
@@ -799,14 +1030,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       return;
     }
     if (answered.response.status === 404) {
-      // Decision (M1.queue): what plays is never interrupted, so a play lost while playing, as when
-      // the server restarts, is planned again under what is heard. One lost during a pause starts
-      // where the server says, since the person may have gone on elsewhere.
-      if (rested) void run(() => replan(to));
-      else {
-        playId = null;
-        void sync();
-      }
+      void run(() => replan(to));
       return;
     }
     const answer = ProgressAnswer.safeParse(answered.data);
@@ -814,11 +1038,30 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     if (answer.data.taken) {
       listenedMs = Math.max(0, listenedMs - sentMs);
       unsaid.splice(0, crossed);
+      toldAt = body.position;
       if (!body.paused) rested = false;
     }
     seq = Math.max(seq, answer.data.lastSeq + 1);
     endAt = answer.data.endAt ?? null;
     applyStop();
+  };
+
+  /**
+   * Reports one at a time, so none counts what another on its way does; one waiting its turn says where
+   * it is by then, and stands for any asked for meanwhile.
+   */
+  let telling: Promise<void> = Promise.resolve();
+  let nextReport: Promise<void> | null = null;
+  const report = (): Promise<void> => {
+    if (nextReport !== null) return nextReport;
+    nextReport = telling
+      .then(() => {
+        nextReport = null;
+        return tell();
+      })
+      .catch(() => undefined);
+    telling = nextReport;
+    return nextReport;
   };
 
   const setSleep = (to: Sleep, step: number) => {
@@ -835,10 +1078,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     if (sleep.kind !== 'timer') return;
     const left = sleep.endsAt - clock.now();
     if (left <= 0) {
-      void run(async () => {
-        setSleep({ kind: 'off' }, 0);
-        await halt();
-      });
+      setSleep({ kind: 'off' }, 0);
+      void halt();
       return;
     }
     sleepTimer = clock.setTimeout(
@@ -851,17 +1092,18 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     );
   };
 
-  /** Pauses and reports it. */
+  /** Pauses at once, then reports it. */
   const halt = async () => {
-    if (engine === null || !playing) {
+    wanted = false;
+    if (!playing) {
       emit();
       return;
     }
-    engine.pause();
+    engine?.pause();
     setPlaying(false);
     emit();
     await report();
-    rested = true;
+    rested = !playing;
   };
 
   /** Ends the play: its last report goes with the close, or as a position when that fails. */
@@ -872,6 +1114,10 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     since = null;
     stopReports();
     dropReady();
+    engine = null;
+    last.pause();
+    // A report on its way counts some of the same listening.
+    await telling;
     const at = last.position;
     const final: ProgressReport = {
       seq: seq++,
@@ -880,7 +1126,6 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       paused: true,
     };
     if (playId === null) sayPosition(at, true);
-    engine = null;
     // Decision (M1.shell): closing is best-effort. A failed close is logged and never keeps the
     // player from what comes next.
     await last.destroy(playId === null ? undefined : final).catch((error: unknown) => {
@@ -986,6 +1231,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     stop = null;
     atEnd = false;
     rested = false;
+    toldAt = position;
+    untold = false;
     lastAt = null;
     unsaid = [];
     // The end of a chapter belongs to the item it was set on.
@@ -1006,15 +1253,23 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     if (autoplay && engine === mine) await mine.play().catch(() => undefined);
   };
 
+  /** Asks the server to plan `to`; null when it could not be reached. */
+  const askPlan = (to: MediaRef) =>
+    api
+      .POST('/api/play', { body: { ref: to }, signal: AbortSignal.timeout(PLAN_WITHIN_MS) })
+      .catch(() => null);
+
   /**
-   * Plans `to` and loads its plan, playing it when `autoplay`: false when it could not be planned,
-   * leaving the player as it was. A refusal for want of a sign-in stops everything.
+   * Plans `to` and loads its plan, playing it when `autoplay`, unless a pause or a play meanwhile says
+   * otherwise: false when it could not be planned, leaving the player as it was. A refusal for want
+   * of a sign-in stops everything.
    */
   const start = async (to: MediaRef, autoplay: boolean): Promise<boolean> => {
+    wanted = autoplay;
     const flushed = await flush();
     if (flushed !== 'sent') return flushed === 'signedOut';
-    const answered = await api.POST('/api/play', { body: { ref: to } }).catch(() => null);
-    if (!reached(answered)) {
+    const answered = await askPlan(to);
+    if (!answers(answered)) {
       lost();
       return false;
     }
@@ -1032,7 +1287,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       return false;
     }
     aligned = false;
-    await begin(to, { plan: parsed.data, parts: partsOf(parsed.data, to, null) }, autoplay);
+    await begin(to, { plan: parsed.data, parts: partsOf(parsed.data, to, null) }, wanted);
     void sync();
     return true;
   };
@@ -1043,13 +1298,29 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     return said.success ? said.data.error : null;
   };
 
-  /** Gives what plays from an entry's own tracks a play on the server, and goes on in its plan. */
+  /** Goes on in `its` plan, which plays what `mine` does, without a break. */
+  const goOnIn = async (mine: Player, its: PlaybackPlan) => {
+    ({ playId } = its.progressTarget);
+    seq = 0;
+    toldAt = its.startAt;
+    plan = mine.adopt(its)
+      ? its
+      : { ...plan!, chapters: its.chapters, progressTarget: its.progressTarget };
+    position = mine.position;
+    align();
+    named = undefined;
+    tellControls(position);
+    follow();
+    await report();
+  };
+
+  /** Gives what plays a play on the server where it has none, and goes on in its plan. */
   const adopt = async () => {
     const mine = engine;
     const to = ref;
     if (mine === null || to === null || playId !== null || unplanned === mine) return;
-    const answered = await api.POST('/api/play', { body: { ref: to } }).catch(() => null);
-    if (!reached(answered)) {
+    const answered = await askPlan(to);
+    if (!answers(answered)) {
       lost();
       return;
     }
@@ -1059,22 +1330,12 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     }
     if (engine !== mine || plan === null) return;
     const parsed = PlaybackPlan.safeParse(answered.data);
-    if (!parsed.success) {
-      unplanned = mine;
-      if (to.source === 'ytmusic' && fresh === mine) await skipSong(to, whyOf(answered.error));
+    if (parsed.success) {
+      await goOnIn(mine, parsed.data);
       return;
     }
-    ({ playId } = parsed.data.progressTarget);
-    seq = 0;
-    plan = mine.adopt(parsed.data)
-      ? parsed.data
-      : { ...plan, chapters: parsed.data.chapters, progressTarget: { playId } };
-    position = mine.position;
-    align();
-    named = undefined;
-    tellControls(position);
-    follow();
-    await report();
+    unplanned = mine;
+    if (to.source === 'ytmusic' && fresh === mine) await skipSong(to, whyOf(answered.error));
   };
 
   /** Plans `to` and loads it, or holds nothing when it cannot be planned. */
@@ -1189,7 +1450,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     position = at;
     if (sleep.kind === 'chapter' && at >= sleep.at - AT_STOP_S) {
       setSleep({ kind: 'off' }, 0);
-      void run(halt);
+      void halt();
       return;
     }
     if (stop !== null && at >= stop - AT_STOP_S) finished();
@@ -1215,13 +1476,13 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
    * the server's reach, it stays where it was, paused.
    */
   const walkOn = async () => {
-    const playOn = playing;
     const had = loadedNow();
     const ended = atEnd;
     const left = entryNow();
     await closeCurrent();
     const stay = () => {
       if (had === null) return unload();
+      const playOn = playing;
       loadAgain({ ...had, plan: { ...had.plan, progressTarget: { playId: '' } } }, false);
       atEnd = ended;
       if (heading === 'back' && canGoBack()) moveBack(playOn);
@@ -1241,7 +1502,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
         break;
       }
       hold(answered);
-      if (await start(now.ref, playOn)) {
+      if (await start(now.ref, playing)) {
         if (heading === 'back') behind = behind.slice(0, -1);
         else if (left !== null) behind = [...behind, left].slice(-UPCOMING_QUEUED);
         return;
@@ -1290,35 +1551,74 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     // tracks and never heard counts as one that could not be planned.
     if (to.source === 'ytmusic' || (own && plan.meta.variant === 'music')) await skipSong(to, null);
     else if (own) {
-      const playOn = playing;
       await closeCurrent();
-      await load(to, playOn);
+      await load(to, playing);
     }
   };
 
-  /** The server no longer holds `was`: plan the same item again, from where it says. */
+  /**
+   * The server no longer holds `was`: what plays is planned again under what is heard. Decision
+   * (M1.queue): a play lost during a pause goes on from where the server says when the person has been
+   * somewhere else in it since, as on another device; else nothing breaks off.
+   */
   const replan = async (was: string) => {
-    if (ref === null || playId !== was) return;
-    const playOn = playing;
-    const gone = engine;
-    engine = null;
+    const mine = engine;
+    const to = ref;
+    if (mine === null || to === null || playId !== was) return;
+    // Another person's sign-in knows none of this one's plays either.
+    if (!(await stillTheirs()) || engine !== mine || playId !== was) return;
+    if (!rested) {
+      playId = null;
+      void sync();
+      return;
+    }
+    if ((await flush()) !== 'sent') return;
+    const answered = await askPlan(to);
+    if (!answers(answered)) {
+      lost();
+      return;
+    }
+    if (engine !== mine || playId !== was) return;
+    rested = false;
+    playId = null;
+    const parsed = PlaybackPlan.safeParse(answered.data);
+    if (!parsed.success) {
+      unplanned = mine;
+      return;
+    }
+    if (Math.abs(parsed.data.startAt - toldAt) <= SAME_PLACE_S) {
+      await goOnIn(mine, parsed.data);
+      return;
+    }
+    count();
     stopReports();
-    void gone?.destroy().catch(logClose);
-    await load(ref, playOn);
+    dropReady();
+    mine.drop();
+    aligned = false;
+    await begin(to, { plan: parsed.data, parts: partsOf(parsed.data, to, null) }, playing);
+    void sync();
   };
 
-  const seekTo = async (to: number) => {
-    if (engine === null || plan === null) return;
-    const mine = engine;
-    atEnd = false;
-    await mine.seek(Math.min(Math.max(to, 0), lengthOf(plan)));
-    if (engine !== mine || plan === null) return;
-    ({ position } = mine);
-    cross();
-    if (sleep.kind === 'chapter')
-      setSleep({ kind: 'chapter', at: chapterEnd(plan, position) }, sleepStep);
-    emit();
-    await report();
+  /** Moves to where `at` says, at once, then reports it. */
+  const seekTo = async (at: () => number) => {
+    let moved = false;
+    await onAudio(async () => {
+      if (engine === null || plan === null) return;
+      const mine = engine;
+      const wasPlaying = playing;
+      atEnd = false;
+      await mine.seek(Math.min(Math.max(at(), 0), lengthOf(plan)));
+      if (engine !== mine || plan === null) return;
+      // A seek into another file plays it once it is there.
+      if (wasPlaying && !playing) mine.pause();
+      ({ position } = mine);
+      cross();
+      if (sleep.kind === 'chapter')
+        setSleep({ kind: 'chapter', at: chapterEnd(plan, position) }, sleepStep);
+      emit();
+      moved = true;
+    });
+    if (moved) await report();
   };
 
   /**
@@ -1341,7 +1641,6 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     }
     const had = loadedNow();
     const left = entryNow();
-    const playOn = playing;
     await closeCurrent();
     const picked = await pick();
     if (picked === 'signedOut') return;
@@ -1352,7 +1651,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     }
     logPlay(to ?? failed);
     if (offline && had !== null) {
-      loadAgain({ ...had, plan: { ...had.plan, progressTarget: { playId: '' } } }, playOn);
+      loadAgain({ ...had, plan: { ...had.plan, progressTarget: { playId: '' } } }, playing);
       sayUnreachable();
       return;
     }
@@ -1362,7 +1661,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     // Decision (M2.lists): after a list's play moved the queue, the player goes idle instead, so
     // the queue stays as the list made it.
     if (had === null || queueMoved) unload();
-    else await load(had.ref, playOn);
+    else await load(had.ref, playing);
   };
 
   /**
@@ -1381,7 +1680,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
         body: start === undefined ? {} : { start },
       })
       .catch(() => null);
-    if (!reached(answered)) {
+    if (!answers(answered)) {
       lost();
       return { to: null, moved: false };
     }
@@ -1405,20 +1704,31 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     return { to: currentOf(answered)?.ref ?? null, moved: true };
   };
 
-  /** Plans what this device's session plays, paused where it stopped, unless something is loaded. */
+  /**
+   * Plans what this device's session plays, paused where it stopped, unless something is loaded; once
+   * the server is reached, when it cannot be yet.
+   */
   const restoreOnce = async () => {
+    restoreDue = false;
     if (plan !== null) return;
-    // What an earlier page could not tell the server goes first: it says what the session plays.
-    if ((await flush()) !== 'sent') return;
     // Decision (M1.shell): a refusal here restores nothing and sends no one anywhere. Only the
     // sign-in page meets it, as the server signs everyone else in first; a page's own requests
     // send a member whose sign-in lapsed to sign in.
-    const answered = await api.GET('/api/sessions').catch(() => null);
-    const list = ListeningSessionList.safeParse(answered?.data);
-    const mine = list.success ? list.data.sessions.find((s) => s.thisDevice) : undefined;
-    const now = mine === undefined ? null : mine.currents[mine.active];
-    if (now === null || plan !== null) return;
-    await load(now.ref, false);
+    const { status, view } = await read();
+    // What an earlier page could not tell the server goes first: it says what the session plays.
+    if (status === null || (view !== null && (await flush()) === 'offline')) {
+      restoreDue = true;
+      lost();
+      return;
+    }
+    if (view === null || plan !== null || person !== view.person) return;
+    if (session === null) take(view);
+    const now = currentOf(session!);
+    if (now !== null) await load(now.ref, false);
+    else {
+      session = null;
+      emit();
+    }
   };
 
   /** Changes the session here and now, and tells the server; `change` answers null for no change. */
@@ -1456,34 +1766,52 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
           emit();
         }
       })),
-    queueNext: (to) =>
-      run(async () => {
-        refused = null;
-        if (plan === null) {
-          await load(to, true);
-          return;
-        }
-        // Decision (M1.shell): the server puts it next after the part it last heard of, and cuts
-        // the play there, so it hears where the play is first.
-        await report();
-        log.add(made({ type: 'add', refs: [{ ref: to }], how: 'next' }));
+    queueNext(to) {
+      refused = null;
+      if (plan === null) {
+        return run(async () => {
+          // What a reload left may have been loaded meanwhile.
+          if (plan === null) await load(to, true);
+          else void store.queueNext(to);
+        });
+      }
+      // Decision (M1.shell): the server puts it next after the part it last heard of, and cuts the play
+      // there, so it hears where the play is first: what the log holds waits for a report on its way.
+      void report();
+      const itemId = newId();
+      log.add(made({ type: 'add', refs: [{ ref: to, itemId }], how: 'next' }));
+      const row = known(to);
+      if (row !== null && session !== null) {
+        // The server's answer says how it plays.
+        hold(addedNext(session, { ...row, itemId, autoplay: false, startAt: 0, tracks: null }));
+        if (aligned) endAt = null;
+      }
+      follow();
+      return run(async () => {
         if ((await flush()) !== 'sent') return;
         // Where the play must now stop comes back on the next report: this one.
         await report();
         void run(look);
-      }),
-    resume: () =>
-      run(async () => {
-        if (engine === null || playing) return;
-        if (refused?.unreachable === true) refused = null;
-        setPlaying(true);
-        emit();
-        if (atEnd) finished();
-        else await engine.play();
-      }),
-    pause: () => run(halt),
-    seek: (to) => run(() => seekTo(to)),
-    skip: (seconds) => run(() => seekTo((engine?.position ?? position) + seconds)),
+      });
+    },
+    async resume() {
+      wanted = true;
+      if (plan === null || playing) return;
+      if (refused?.unreachable === true) refused = null;
+      setPlaying(true);
+      emit();
+      if (atEnd) {
+        finished();
+        await chain;
+        return;
+      }
+      await engine?.play().catch(() => undefined);
+      // The server may have let the play go during the pause, and another device gone on in it.
+      if (rested) await report();
+    },
+    pause: halt,
+    seek: (to) => seekTo(() => to),
+    skip: (seconds) => seekTo(() => (engine?.position ?? position) + seconds),
     step(direction) {
       if (direction === 'next' && canMove()) {
         newRun('next');
@@ -1574,14 +1902,19 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   // out of reach, or with no play to report to, it waits in the log for the next page.
   onPageHide(() => {
     if (engine === null || plan === null) return;
-    if (playId !== null && !offline) void report(true);
+    if (playId !== null && !offline) void tell(true);
     else {
       count();
       sayPosition(engine.position, !playing);
     }
   });
   onOnline(() => {
-    if (offline) void sync();
+    if (!offline && retryTimer === null) return;
+    stopWaiting();
+    void sync();
+  });
+  people.onTold((who) => {
+    if (person !== null && who !== person) startOver();
   });
   return store;
 }

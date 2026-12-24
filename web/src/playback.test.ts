@@ -613,3 +613,41 @@ describe('the web player', () => {
     });
   });
 });
+
+describe('[M1.queue/e] the listening a player counts', () => {
+  it('is how long its audio went on, across files, none of it while a file loads', async () => {
+    const { player, audios } = rig(book);
+    await player.play();
+    expect(player.listened).toBe(0);
+    audios[0]!.loaded(21);
+    audios[0]!.at(4);
+    // It has run dry: time passes, its audio does not.
+    expect(player.listened).toBe(4);
+    expect(player.listened).toBe(4);
+    audios[0]!.at(20);
+    audios[0]!.finish();
+    audios[1]!.at(3);
+    expect(player.listened).toBe(24);
+  });
+
+  it('leaves out what a seek passed over, within a file and into another', async () => {
+    const { player, audios } = rig(book);
+    await player.play();
+    audios[0]!.at(2);
+    await player.seek(15);
+    audios[0]!.at(16);
+    await player.seek(100);
+    audios.find((a) => a.src.endsWith('/2'))!.at(20);
+    await player.seek(83);
+    expect(player.listened).toBe(6);
+  });
+
+  it('is time as it passed for the listener, whatever the rate', async () => {
+    const { player, audios } = rig(book);
+    await player.play();
+    audios[0]!.at(2);
+    player.setRate(2);
+    audios[0]!.at(12);
+    expect(player.listened).toBe(7);
+  });
+});

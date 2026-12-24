@@ -117,6 +117,13 @@ export class FakeEngine implements Player {
     this.closedWith = report;
     if (this.closeFails) throw new TypeError('Failed to fetch');
   }
+  /** Its audio waits to load: none of the time that passes is heard. */
+  stuck = false;
+  private went = 0;
+  get listened() {
+    if (!this.stuck) this.went += 3600;
+    return this.went;
+  }
   /** Plays on to `position`, as timeupdate would say. */
   at(position: number) {
     this.position = position;

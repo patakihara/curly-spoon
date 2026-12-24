@@ -8,6 +8,7 @@ import {
   playedTo,
   sessionOf,
   signIn,
+  signInAs,
   titlePlaying,
 } from './shell-steps';
 
@@ -46,6 +47,14 @@ const row = (page: Page, title: string) =>
     .locator('[role="button"][draggable]')
     .filter({ has: page.getByText(title, { exact: true }) })
     .first();
+
+/** Takes the entry `title` names out of the queue, in the queue page's edit mode. */
+const takeOut = async (page: Page, title: string) => {
+  await button(page, 'Edit queue').click();
+  await row(page, title).getByRole('button', { name: 'Remove from queue' }).click();
+  await expect(row(page, title)).toHaveCount(0);
+  await button(page, 'Done editing queue').click();
+};
 
 /** Plays the first of the recorded search's songs and puts the next four after it, in order. */
 async function playFive(page: Page, viewport: { width: number; height: number }) {
@@ -242,5 +251,103 @@ test.describe('[M1.queue/e] the shell with the server out of reach', () => {
     expect(await titlePlaying(page)).toBe(songs[1]);
     expect(await playedTo(page)).toBeGreaterThan(at);
     await advances(page);
+  });
+
+  test('tells the server all that was done while it answered 500, once it recovers', async ({
+    page,
+  }) => {
+    const songs = await playFive(page, DESKTOP);
+    await button(page, 'Queue').click();
+    let refusals = 0;
+    await page.route('**/api/**', (route) => {
+      refusals += 1;
+      return route.fulfill({ status: 500, json: { error: 'internal' } });
+    });
+    await takeOut(page, songs[2]!);
+    await takeOut(page, songs[3]!);
+    // Several tries at it, over more than 10 s.
+    await expect.poll(() => refusals, { timeout: 45_000 }).toBeGreaterThan(6);
+    expect(await titlePlaying(page)).not.toBe('');
+    await page.unroute('**/api/**');
+    await expect
+      .poll(async () => (await nextIn(page)).filter((title) => songs.includes(title)), {
+        timeout: 60_000,
+      })
+      .not.toContain(songs[3]);
+    expect(await nextIn(page)).not.toContain(songs[2]);
+  });
+
+  test('pauses and plays at once while the server hangs', async ({ page }) => {
+    const songs = await playFive(page, DESKTOP);
+    await button(page, 'Queue').click();
+    await page.route('**/api/**', () => new Promise<void>(() => undefined));
+    await takeOut(page, songs[4]!);
+    const paused = () =>
+      page.evaluate(() => [...document.querySelectorAll('audio')].every((a) => a.paused));
+    for (const [name, then] of [
+      ['Pause', true],
+      ['Play', false],
+      ['Pause', true],
+    ] as const) {
+      await button(page, name).click();
+      await expect.poll(paused, { timeout: 500, intervals: [20] }).toBe(then);
+    }
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('shows a song put next out of reach at once', async ({ page, context }) => {
+    const songs = await playFive(page, DESKTOP);
+    await goWithin(page, '/search?q=never');
+    const again = page
+      .getByText(songs[0]!, { exact: true })
+      .first()
+      .locator('xpath=ancestor::div[3]');
+    await expect(again.getByRole('button', { name: 'Play next' })).toBeVisible();
+    await context.setOffline(true);
+    await again.getByRole('button', { name: 'Play next' }).click();
+    await button(page, 'Queue').click();
+    await expect(row(page, songs[0]!)).toBeVisible();
+    await context.setOffline(false);
+    await expect.poll(async () => (await nextIn(page))[0], { timeout: 30_000 }).toBe(songs[0]);
+  });
+});
+
+test.describe('[M1.queue/e] the shell as another person signs in', () => {
+  // The sign-ins above are all that server takes in ten minutes.
+  test.beforeAll(async () => {
+    test.setTimeout(120_000);
+    recorded.stop();
+    recorded = await serveRecorded({ nothingPlayed: true, music: 'answers' });
+  });
+
+  test('keeps one person’s doings from the next to sign in, and tells them at their return', async ({
+    page,
+  }) => {
+    const songs = await playFive(page, DESKTOP);
+    const { person } = await sessionOf(page, recorded.origin);
+    await button(page, 'Queue').click();
+    const commands = '**/api/sessions/this/commands';
+    await page.route(commands, (route) => route.fulfill({ status: 503, body: 'down' }));
+    await takeOut(page, songs[2]!);
+
+    await signInAs(page, recorded.origin, 'mags');
+    await page.unroute(commands);
+    const sent: { person?: string }[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/sessions/this/commands')) sent.push(request.postDataJSON());
+    });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    const other = await sessionOf(page, recorded.origin);
+    expect(other.person).not.toBe(person);
+    expect(other.queues.music.current).toBeNull();
+    expect(sent.filter((body) => body.person !== other.person)).toEqual([]);
+    await expect(page.getByText(songs[0]!, { exact: true })).toHaveCount(0);
+
+    await signInAs(page, recorded.origin, null);
+    await page.reload();
+    await expect
+      .poll(() => sent.filter((body) => body.person === person).length, { timeout: 30_000 })
+      .toBeGreaterThan(0);
   });
 });

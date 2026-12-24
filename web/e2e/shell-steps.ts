@@ -71,6 +71,15 @@ export async function signIn(
   await fontsLoaded(page);
 }
 
+/** Signs in at `origin` as another person, by `name`, or as the recorded one when null. */
+export async function signInAs(page: Page, origin: string, name: string | null) {
+  const login = await page.request.get(`${origin}/api/auth/login`, { maxRedirects: 0 });
+  const authorize = new URL(login.headers().location!);
+  if (name !== null) authorize.searchParams.set('login_hint', name);
+  const back = await page.request.get(authorize.toString());
+  expect(back.ok()).toBe(true);
+}
+
 /** The title the server gives `ref` in `medium`'s list. */
 export async function titleIn(
   page: Page,

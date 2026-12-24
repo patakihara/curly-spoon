@@ -120,9 +120,11 @@ function rig(
   } = {},
 ) {
   const sent: Sent[] = [];
+  /** The reads of this device's session, beside them. */
+  const reads: string[] = [];
   /** Each request's `keepalive`, by the order sent. */
   const keptAlive: boolean[] = [];
-  /** This device's session as `GET /api/sessions` answers: its active queue's current, or none. */
+  /** This device's session as it is answered at first: its active queue's current, or none. */
   const saved: { current: MediaRef | null } = { current: null };
   /** What the page does when it is hidden. */
   const hidden: (() => void)[] = [];
@@ -149,31 +151,20 @@ function rig(
       const path = new URL(request.url).pathname;
       const text = await request.text();
       const body = text === '' ? null : (JSON.parse(text) as Record<string, unknown>);
-      // The session is read again after every change: no test counts those reads.
-      if (path === '/api/sessions/this') return Response.json(sessionOf('music', walked));
+      const refused = options.refuses?.includes(path) === true;
+      // The session is read again after every change: what was asked of it is kept apart.
+      if (path === '/api/sessions/this' && !refused) {
+        reads.push(path);
+        const { current } = saved;
+        return Response.json(
+          current === null
+            ? sessionOf('music', walked)
+            : sessionOf('spoken', { ref: current, title: 'What a reload left' }),
+        );
+      }
       sent.push({ path, body });
       keptAlive.push(request.keepalive);
-      if (options.refuses?.includes(path)) {
-        return Response.json({ error: 'signed_out' }, { status: 401 });
-      }
-      if (path === '/api/sessions') {
-        const current =
-          saved.current === null ? null : { itemId: crypto.randomUUID(), ref: saved.current };
-        return Response.json({
-          sessions: [
-            {
-              deviceId: 'd',
-              deviceName: 'This browser',
-              thisDevice: true,
-              active: 'spoken',
-              switchAfterCurrent: null,
-              currents: { music: null, spoken: current },
-              rev: 1,
-              updatedAt: 0,
-            },
-          ],
-        });
-      }
+      if (refused) return Response.json({ error: 'signed_out' }, { status: 401 });
       if (path === '/api/play') {
         const ref = body!.ref as MediaRef;
         if (options.unplannable?.includes(ref.id)) {
@@ -228,7 +219,7 @@ function rig(
     api,
     ...(options.browserClock === true ? {} : { clock }),
     controls: media,
-    log: createCommandLog(null),
+    log: (person) => createCommandLog(person, null),
     onPageHide: (send) => void hidden.push(send),
     onSignedOut: () => void signedOut++,
     createPlayer: (plan, opts) => {
@@ -244,6 +235,7 @@ function rig(
   return {
     store,
     sent,
+    reads,
     engines,
     engine,
     clock,
@@ -297,7 +289,7 @@ describe('[M1.shell] the web player store', () => {
     ]);
   });
 
-  it('[M1.shell] reports on pause, then not again while paused, and never counts paused time as listening', async () => {
+  it('[M1.shell] reports on pause and on playing again, not between, and never counts paused time as listening', async () => {
     const { store, clock, reports } = rig();
     await store.play(book);
     await clock.advance(4_000);
@@ -307,7 +299,8 @@ describe('[M1.shell] the web player store', () => {
     await clock.advance(10_000);
     expect(reports()).toEqual([
       { playId: 'play-0', seq: 0, position: 0, listened: 4, paused: true },
-      { playId: 'play-0', seq: 1, position: 0, listened: 10, paused: false },
+      { playId: 'play-0', seq: 1, position: 0, listened: 0, paused: false },
+      { playId: 'play-0', seq: 2, position: 0, listened: 10, paused: false },
     ]);
   });
 
@@ -594,7 +587,11 @@ describe('[M1.shell] the web player store', () => {
     expect(sent.map((s) => s.path)).toEqual(['/api/play']);
     await store.queueNext(book);
     expect(commandsIn(sent)).toEqual([
-      expect.objectContaining({ type: 'add', refs: [{ ref: book }], how: 'next' }),
+      expect.objectContaining({
+        type: 'add',
+        refs: [{ ref: book, itemId: expect.any(String) }],
+        how: 'next',
+      }),
     ]);
   });
 
@@ -941,7 +938,7 @@ describe('[M1.shell] the web player store', () => {
     await kept.store.restore();
     expect(kept.store.getState()).toMatchObject({ restored: true, ref: book });
 
-    const refused = rig({ refuses: ['/api/sessions'] });
+    const refused = rig({ refuses: ['/api/sessions/this'] });
     await refused.store.restore();
     expect(refused.store.getState().restored).toBe(true);
   });
@@ -951,7 +948,7 @@ describe('[M1.shell] the web player store', () => {
     saved.current = book;
     startAts.push(131);
     await store.restore();
-    expect(paths()).toEqual(['/api/sessions', '/api/play']);
+    expect(paths()).toEqual(['/api/play']);
     expect(store.getState()).toMatchObject({ ref: book, position: 131, playing: false });
     expect(engine().calls).not.toContain('play');
     await store.resume();
@@ -961,7 +958,8 @@ describe('[M1.shell] the web player store', () => {
   it('[M1.shell] restores nothing when the session plays nothing, or something already plays', async () => {
     const idle = rig();
     await idle.store.restore();
-    expect(idle.paths()).toEqual(['/api/sessions']);
+    expect(idle.paths()).toEqual([]);
+    expect(idle.reads).toHaveLength(1);
     expect(idle.store.getState().plan).toBeNull();
 
     const busy = rig();
@@ -969,11 +967,11 @@ describe('[M1.shell] the web player store', () => {
     await busy.store.play(book);
     await busy.store.restore();
     expect(busy.store.getState().ref).toEqual(book);
-    expect(busy.paths()).not.toContain('/api/sessions');
+    expect(busy.paths().filter((p) => p === '/api/play')).toHaveLength(1);
   });
 
   it('[M1.shell] restores nothing, and sends no one to sign in, where no one is signed in yet', async () => {
-    const { store, signedOut } = rig({ refuses: ['/api/sessions'] });
+    const { store, signedOut } = rig({ refuses: ['/api/sessions/this'] });
     await store.restore();
     expect(signedOut()).toBe(0);
     expect(store.getState().plan).toBeNull();
@@ -984,7 +982,7 @@ describe('[M1.shell] the web player store', () => {
     saved.current = book;
     await Promise.all([store.restore(), store.restore()]);
     await store.restore();
-    expect(paths().filter((p) => p === '/api/sessions')).toHaveLength(1);
+    expect(paths().filter((p) => p === '/api/play')).toHaveLength(1);
   });
 
   it('[M1.shell] sends a last report as the page is hidden, one the browser keeps sending as it unloads', async () => {
