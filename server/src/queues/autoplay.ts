@@ -1,13 +1,16 @@
 /**
  * Autoplay: what a queue plays once it runs out, worked out ahead so a step never waits on an
  * upstream. `prepareAutoplay` works out each queue's picks, in order and at most `UPCOMING_PICKS`,
- * from the item they would follow (its current item, else its newest play) and keeps them on the
- * session, with music's radio run and when it ran; the engine's `autoplay` is `storedAutoplay`,
- * which only reads them, the first at a time. It runs after every change to a session, when a play
- * starts, and after a progress report once the last run is over `AUTOPLAY_STALE_MS` old, so a pick is
- * never more than about two minutes stale. A pick keeps its id from run to run.
+ * from the item they would follow (its last queued entry, else its current item, else its newest
+ * play) and keeps them on the session, with music's radio run and when it ran; the engine's
+ * `autoplay` is `storedAutoplay`, which only reads them, the first at a time. So what plays after a
+ * long queue is known while it plays. A change to a session, a play's start and a progress report
+ * work them out again only for a queue that is due (`autoplayDue`): what they follow changed, or the
+ * last run is over `AUTOPLAY_STALE_MS` old. A tap that changes neither asks no upstream, and a pick is
+ * never more than about two minutes stale while something plays. A pick keeps its id from run to run,
+ * and none is a song or episode the queue already holds.
  *
- * The play a queue follows is its current item, else its newest play of your own: one played in
+ * The newest play a queue follows is of your own: one played in
  * a digest's queue never moves your place, nor does an entry a jump passed over (`ownPlays`).
  *
  * Spoken: the next chapter of the book, then the first unfinished book after it in its series;
@@ -39,6 +42,7 @@ import { albumTracks, indexedRow, type StoredRow } from '../libraryIndex/store.j
 import type { Db } from '../store/connection.js';
 import type { AutoplayPicks, QueueEntry, SessionPlay, SessionValue } from '../store/listening.js';
 import type { Expansion } from './engine.js';
+import { queued } from './engine.js';
 import { episodesAfter, laterInSeries } from './next.js';
 
 export interface AutoplayDeps {
@@ -109,29 +113,49 @@ const newestPlay = (s: SessionValue, queue: QueueType): SessionPlay | undefined 
   );
 
 /**
- * The entry autoplay on `queue` follows: its current item, else its newest play. Null when the
- * queue still has entries after it, so it cannot run out yet, or when it has never played.
+ * The entry autoplay on `queue` follows: the last one queued, else its current item, else its newest
+ * play. Null when it has never held or played any.
  */
-function followed(s: SessionValue, queue: QueueType): QueueEntry | null {
+export function followed(s: SessionValue, queue: QueueType): QueueEntry | null {
   const q = s.queues[queue];
-  if (q.user.length > 0 || (q.context?.items.length ?? 0) > 0) return null;
-  const item = q.current ?? newestPlay(s, queue);
-  return item === undefined || item === null ? null : entryOf(item);
+  const item = queued(q).at(-1) ?? q.current ?? newestPlay(s, queue);
+  return item === undefined ? null : entryOf(item);
+}
+
+/** The queues whose picks no longer follow in `after` what they followed in `before`. */
+export const followedMoved = (before: SessionValue, after: SessionValue): QueueType[] =>
+  QUEUES.filter((queue) => {
+    const [was, is] = [followed(before, queue), followed(after, queue)];
+    return was === null || is === null ? was !== is : !sameEntry(was, is);
+  });
+
+/**
+ * The queues whose picks are to be worked out now: both once the last run is stale, else each that
+ * keeps none for the entry it follows, as when the last try failed.
+ */
+export function autoplayDue(s: SessionValue, now: number): readonly QueueType[] {
+  if (autoplayStale(s, now)) return QUEUES;
+  return QUEUES.filter((queue) => {
+    const after = autoplaysNothing(queue, s) ? null : followed(s, queue);
+    const kept = s.autoplay[queue];
+    return after !== null && (kept === null || !sameEntry(kept.after, after));
+  });
 }
 
 /**
- * Works out each queue's autoplay picks and keeps them on the session, with music's radio run and
- * when it ran.
+ * Works out the autoplay picks of `queues` and keeps them on the session, with music's radio run
+ * and, when it worked out every queue's, when it ran.
  */
 export async function prepareAutoplay(
   session: SessionValue,
   deps: AutoplayDeps,
+  queues: readonly QueueType[] = QUEUES,
 ): Promise<SessionValue> {
   const s = structuredClone(session);
   // Always worked out afresh, even for the same item: another device may have finished an
   // episode or book since. Both queues read their upstreams at once, so a hang costs one timeout.
   await Promise.all(
-    QUEUES.map(async (queue) => {
+    queues.map(async (queue) => {
       const after = autoplaysNothing(queue, s) ? null : followed(s, queue);
       if (after === null) {
         s.autoplay[queue] = null;
@@ -147,7 +171,7 @@ export async function prepareAutoplay(
       }
     }),
   );
-  s.autoplayAt = deps.now();
+  if (QUEUES.every((queue) => queues.includes(queue))) s.autoplayAt = deps.now();
   return s;
 }
 
@@ -206,6 +230,12 @@ export function pendingPicks(queue: QueueType, session: SessionValue): readonly 
   return kept !== null && after !== null && sameEntry(kept.after, after) ? kept.picks : [];
 }
 
+/** The items `queue` holds: its current one and those queued. */
+const held = (s: SessionValue, queue: QueueType): string[] =>
+  [s.queues[queue].current, ...queued(s.queues[queue])].flatMap((item) =>
+    item === null ? [] : [key(item.ref)],
+  );
+
 /** What the user has finished on Audiobookshelf: books by id, episodes by show and episode id. */
 async function finishedSet(deps: AutoplayDeps): Promise<Set<string>> {
   const me = await deps.abs.getMe();
@@ -243,8 +273,12 @@ async function nextEpisodes(
   episode: StoredRow,
   deps: AutoplayDeps,
 ): Promise<QueueEntry[]> {
-  // Played here counts as done, even before Audiobookshelf says it is finished; passed over does not.
-  const played = new Set(s.history.filter((h) => !h.skipped).map((h) => key(h.ref)));
+  // Played or queued here counts as done, even before Audiobookshelf says it is finished; passed
+  // over does not.
+  const played = new Set([
+    ...s.history.filter((h) => !h.skipped).map((h) => key(h.ref)),
+    ...held(s, 'spoken'),
+  ]);
   const finished = finishedOnce(deps);
   const next = await episodesAfter(
     deps.db,
@@ -269,14 +303,23 @@ async function nextBook(book: StoredRow, deps: AutoplayDeps): Promise<QueueEntry
   return next === null ? [] : chapters(next);
 }
 
-/** The tracks after `after` on the album the music queue plays from; none at its end. */
+/**
+ * The tracks after `after` on the album the music queue plays from, but for those it holds already or
+ * has been through since it began, as a shuffled album has; none at its end.
+ */
 function albumRest(s: SessionValue, after: QueueEntry, deps: AutoplayDeps): QueueEntry[] {
   const from = s.queues.music.context?.from;
   if (from?.kind !== 'album' || from.ref.source !== 'jellyfin') return [];
   const tracks = albumTracks(deps.db, from.ref.id);
   const at = tracks.findIndex((t) => t.id === after.ref.id);
   const rest = at === -1 ? [] : tracks.slice(at + 1);
-  return rest.map((t) => ({ ref: { source: 'jellyfin', id: t.id } }));
+  const been = new Set([
+    ...held(s, 'music'),
+    ...s.history.filter((h) => h.queue === 'music' && h.seq >= s.musicFrom).map((h) => key(h.ref)),
+  ]);
+  return rest
+    .map((t): QueueEntry => ({ ref: { source: 'jellyfin', id: t.id } }))
+    .filter(({ ref }) => !been.has(key(ref)));
 }
 
 async function musicPicks(
@@ -294,7 +337,7 @@ async function musicPicks(
   }
   // Decision (M1.queue): a song a jump passed over is not offered again: jumping to autoplay's
   // third pick would otherwise be followed by its first two.
-  const heard = new Set([key(after.ref), ...s.history.map((h) => key(h.ref))]);
+  const heard = new Set([key(after.ref), ...s.history.map((h) => key(h.ref)), ...held(s, 'music')]);
   const streaming = deps.ytmusic?.available() === true;
   const playable = (t: MediaRef) => t.source !== 'ytmusic' || streaming;
   const entries = (refs: readonly MediaRef[]) =>

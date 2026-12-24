@@ -23,8 +23,10 @@ import {
   AUTOPLAY_STALE_MS,
   type AutoplayDeps,
   type AutoplayRadio,
+  autoplayDue,
   autoplayKept,
   autoplayStale,
+  followedMoved,
   indexedMix,
   isOwnPlay,
   ownPlays,
@@ -56,6 +58,12 @@ function changed(r: Recording, edit: (body: Record<string, unknown>) => void): R
   edit(body);
   return { ...r, response: { ...r.response, body: { json: body } } };
 }
+
+/** The recorded Instant Mix, answered for another track. */
+const changedId = (r: Recording, id: string): Recording => ({
+  ...r,
+  request: { ...r.request, path: `/Items/${id}/InstantMix` },
+});
 
 const show1 = itemSummarySchema.parse(json(recording('audiobookshelf', 'index-show-1')));
 const show2 = itemSummarySchema.parse(json(recording('audiobookshelf', 'index-show-2')));
@@ -469,13 +477,47 @@ describe('[M1.sessions/e] autoplay on the music queue', () => {
     expect(calls.filter((c) => c.endsWith('/InstantMix'))).toHaveLength(1);
   });
 
-  it('works nothing out while the queue still has items after the current one', async () => {
-    const { deps, calls } = resolver();
-    const s = playing('music', { ref: tracks.at(-1)! }, [], fromAlbum);
-    s.queues.music.user = [item({ ref: tracks[0]! })];
+  it('[M1.queue/b] follows the last entry queued while others are still to play, and picks none of them', async () => {
+    const { deps } = resolver();
+    const s = playing('music', { ref: tracks[3]! }, [], fromAlbum);
+    s.queues.music.user = [mix[2]!, mix[0]!].map((ref) => item({ ref }));
 
-    expect((await prepareAutoplay(s, deps)).autoplay.music).toBeNull();
-    expect(calls).toEqual([]);
+    const prepared = await prepareAutoplay(s, deps);
+
+    expect(prepared.autoplay.music?.after).toEqual({ ref: mix[0] });
+    expect(prepared.autoplay.music?.picks.map((p) => p.ref)).toEqual([mix[1], ...mix.slice(3, 12)]);
+  });
+
+  it('goes on from a shuffled album to radio, not back over the songs shuffled ahead of its last', async () => {
+    const s = playing('music', { ref: tracks[12]! }, [{ ref: tracks[13]! }], fromAlbum);
+    s.queues.music.user = [item({ ref: tracks[11]! })];
+    s.queues.music.context = { ...fromAlbum!, items: [] };
+    const { deps } = resolver([ME], [changedId(INSTANT_MIX, tracks[11]!.id)]);
+
+    const prepared = await prepareAutoplay(s, deps);
+
+    const own = new Set(tracks.slice(11).map((t) => t.id));
+    const picked = prepared.autoplay.music!.picks;
+    expect(picked).toHaveLength(10);
+    expect(picked.some((p) => own.has(p.ref.id))).toBe(false);
+  });
+
+  it('is due only for a queue that follows another entry, or once its last run is stale', async () => {
+    const s = playing('music', { ref: mix[0]! }, [], fromAlbum);
+    expect(autoplayDue(s, NOW)).toEqual(['music', 'spoken']);
+
+    const kept = await prepareAutoplay(s, resolver().deps);
+    expect(autoplayDue(kept, NOW)).toEqual([]);
+    const front = structuredClone(kept);
+    front.queues.music.user = [item({ ref: tracks[0]! })];
+    expect(autoplayDue(front, NOW)).toEqual(['music']);
+    expect(followedMoved(kept, front)).toEqual(['music']);
+
+    const anew = await prepareAutoplay(front, resolver().deps, ['music']);
+    expect(anew.autoplayAt).toBe(NOW);
+    anew.queues.music.user.unshift(item({ ref: tracks[1]! }));
+    expect(autoplayDue(anew, NOW)).toEqual([]);
+    expect(autoplayDue(anew, NOW + AUTOPLAY_STALE_MS + 1)).toEqual(['music', 'spoken']);
   });
 });
 

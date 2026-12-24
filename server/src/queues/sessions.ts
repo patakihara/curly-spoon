@@ -2,7 +2,8 @@
  * Listening sessions as the routes run them: each request works on the caller's own device's
  * session only, read, changed by the queue engine and saved at once, with nothing awaited in
  * between. Every change, and every play started, then works autoplay's picks out again in the
- * background, as the person; so does a progress report once the last run is over two minutes old.
+ * background, as the person, for each queue whose picks are due (`autoplayDue`) or follow another
+ * entry than before; so does a progress report once the last run is over two minutes old.
  * A failure there is logged and leaves the picks as they were. Only a play, or a Next, that needs
  * a pick still being worked out waits for it, and never longer than `AUTOPLAY_WAIT_MS`.
  *
@@ -73,8 +74,10 @@ import type { Upstreams } from '../upstream/links.js';
 import {
   type AutoplayDeps,
   type AutoplayRadio,
+  autoplayDue,
   autoplayKept,
   autoplayStale,
+  followedMoved,
   indexedMix,
   pendingPicks,
   prepareAutoplay,
@@ -334,7 +337,7 @@ export class Sessions {
     // is no longer current, and its late reports change nothing.
     if (controlled(saved) !== controlled(s)) this.plays.delete(this.device(caller));
     this.options.onChange?.(caller, currentOf(step(valueOf(saved), 'next', this.deps))?.ref);
-    this.refreshAutoplay(caller);
+    void this.refreshAutoplay(caller, followedMoved(s, saved));
     return saved;
   }
 
@@ -519,7 +522,7 @@ export class Sessions {
         this.markPlayed(caller, leftDigest(value, advanced));
       }
     }
-    const running = this.refreshAutoplay(caller);
+    const running = this.refreshAutoplay(caller, followedMoved(s, saved));
     // An item the session could not take (one the index does not hold) has nothing after it.
     const now = currentOf(saved);
     if (now === null || !covered.has(key(now.ref))) return { next: undefined, position: null };
@@ -1034,16 +1037,18 @@ export class Sessions {
   }
 
   /**
-   * Works autoplay's picks out again for this device, in the background, as the person, and keeps
-   * them unless the session changed meanwhile. Then it works them out once more on the newer
+   * Works autoplay's picks out again for this device, in the background, as the person, for each
+   * queue due for it or named in `moved`: those that follow another entry since a change, whose
+   * picks the engine carried over but which are now fewer. Keeps them unless the session changed
+   * meanwhile. Then it works them out once more on the newer
    * session; a second miss is logged and leaves the picks to the next run. Answers when the run
    * is over, never failing (a failure is logged).
    */
-  refreshAutoplay(caller: Caller): Promise<void> {
+  refreshAutoplay(caller: Caller, moved: readonly QueueType[] = []): Promise<void> {
     const device = this.device(caller);
     const runs = this.preparing.get(device) ?? new Set<Promise<void>>();
     this.preparing.set(device, runs);
-    const run: Promise<void> = this.prepare(caller)
+    const run: Promise<void> = this.prepare(caller, moved)
       .catch((err: unknown) => this.options.log.warn({ err }, 'autoplay could not be worked out'))
       .finally(() => {
         runs.delete(run);
@@ -1070,29 +1075,35 @@ export class Sessions {
     }
   }
 
-  private async prepare(caller: Caller): Promise<void> {
+  private async prepare(caller: Caller, moved: readonly QueueType[]): Promise<void> {
     const { db, lookup, log } = this.options;
     for (let tries = 0; tries < 2; tries += 1) {
       const s = this.open(caller);
+      const due = new Set([...autoplayDue(s, this.options.now()), ...moved]);
+      if (due.size === 0) return;
       const clients = this.options.clients(caller);
       await lookup.load(lookup.autoplayBooks(s), this.chapterSource(caller));
       const household = this.options.householdJellyfin ?? null;
       const unlinked = (service: string) => () =>
         Promise.reject(new Error(`no ${service} account is linked`));
-      const done = await prepareAutoplay(valueOf(s), {
-        db,
-        expand: (ref) => lookup.expand(ref),
-        abs: clients.abs ?? { getMe: unlinked('Audiobookshelf') },
-        jellyfin:
-          clients.jellyfin ??
-          (household === null
-            ? { getInstantMix: unlinked('Jellyfin') }
-            : indexedMix(household, db)),
-        log,
-        now: this.options.now,
-        newId: randomUUID,
-        ...(this.options.ytmusic === undefined ? {} : { ytmusic: this.options.ytmusic }),
-      });
+      const done = await prepareAutoplay(
+        valueOf(s),
+        {
+          db,
+          expand: (ref) => lookup.expand(ref),
+          abs: clients.abs ?? { getMe: unlinked('Audiobookshelf') },
+          jellyfin:
+            clients.jellyfin ??
+            (household === null
+              ? { getInstantMix: unlinked('Jellyfin') }
+              : indexedMix(household, db)),
+          log,
+          now: this.options.now,
+          newId: randomUUID,
+          ...(this.options.ytmusic === undefined ? {} : { ytmusic: this.options.ytmusic }),
+        },
+        [...due],
+      );
       // A session that moved on meanwhile is read again and its picks worked out once more.
       if (saveAutoplay(db, caller.id, caller.deviceId, s.rev, done)) return;
     }

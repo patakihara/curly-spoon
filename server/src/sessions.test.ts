@@ -81,6 +81,13 @@ const episode = ref('abs', played.episodeId);
 const nextEpisode = ref('abs', 'fef398e0-ce0f-48ad-86fe-9b45c96c1911');
 /** The first track of the recorded Instant Mix for the album's last track that is not that track. */
 const mixPick = tracks[11]!;
+/** The recorded mix’s first track from outside the album: autoplay’s pick while the album is queued. */
+const mixed = ref(
+  'jellyfin',
+  indexQueryResultSchema
+    .parse(json(jf('jf-instant-mix')))
+    .Items.find((t) => !tracks.some((own) => own.id === t.Id))!.Id,
+);
 /** The recorded book's chapters, from its recorded answer. */
 const chapters = (
   json(abs('multi-detail')) as {
@@ -427,10 +434,13 @@ describe('[M2.settings] the queue style, one per person in PUT /api/settings', (
     expect(laptop.context?.items).toEqual([]);
     expect(laptop.user.map((e) => e.ref)).toEqual(tracks.slice(1));
     expect(laptop.rev).toBe(before.laptop.rev + 1);
-    // Worked out again at the new revision: the folded album leaves the queue nothing to run out.
+    // Worked out again at the new revision, after the folded album's last song.
     for (const who of ['kara-phone', 'kara-laptop']) {
       expect(s.stored(who).autoplayAt, who).toBe(NOW);
-      expect(s.stored(who).autoplay.music, who).toBeNull();
+      expect(s.stored(who).autoplay.music, who).toMatchObject({
+        after: { ref: tracks.at(-1)! },
+        picks: expect.arrayContaining([expect.objectContaining({ ref: mixed })]) as unknown,
+      });
     }
 
     const stale = await s.call('kara-phone', 'PUT', '/api/queues/music', {
@@ -597,7 +607,7 @@ describe('POST /api/play keeps the session', () => {
   it('makes the item current, and names the queue’s next item past what the plan plays', async () => {
     const s = await server();
     const planned = await s.play('kara-phone', album);
-    expect(planned.next).toBeUndefined();
+    expect(planned.next).toEqual(mixed);
     const q = await s.queue('kara-phone', 'music');
     expect(q.current?.ref).toEqual(tracks[0]);
     expect(refs(q.user)).toEqual(tracks.slice(1));
@@ -1232,8 +1242,10 @@ describe('[M1.shell] GET /api/queues/{type} answers the queue page', () => {
     expect(view.user.slice(1)).toEqual(
       albumTracks.slice(1).map((t) => expect.objectContaining({ ...trackLabel(t) })),
     );
-    expect(view.autoplay).toBeNull();
     expect(view.played).toEqual([]);
+    await vi.waitFor(async () =>
+      expect((await s.queue('kara-phone', 'music')).autoplay?.ref).toEqual(mixed),
+    );
   });
 
   it('labels a book’s chapter entries with the chapter, under the book’s title', async () => {
