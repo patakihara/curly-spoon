@@ -423,7 +423,7 @@ export class Music {
 
   /** What a job tick does. While streaming is unavailable each one checks again, due or not. */
   tick(): Promise<UpdateOutcome> {
-    return this.once(() => (this.state.available ? this.update.tick() : this.update.run()));
+    return this.once(() => (this.state.reason === null ? this.update.tick() : this.update.run()));
   }
 
   /** The same run, now, as admin asks. One already going is joined. */
@@ -440,7 +440,7 @@ export class Music {
     direct: DirectState | null;
   } {
     return {
-      state: this.state.available ? 'ok' : 'unavailable',
+      state: this.state.reason === null ? 'ok' : 'unavailable',
       reason: this.state.reason,
       current: this.versions.now().version,
       versions: this.versions.rows(),

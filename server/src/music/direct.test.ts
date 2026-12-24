@@ -315,6 +315,19 @@ describe('[M3.ytmusic/a] the direct resolve ahead of yt-dlp, on recordings', () 
   }, 10_000);
 });
 
+describe('[M3.ytmusic/a] a direct URL the stream host refuses', () => {
+  it('[M3.ytmusic/a] is replaced by the extractor, not by a second direct call', async () => {
+    const visitor = new Visitor();
+    visitor.keep(VISITOR);
+    const run = resolving({ player: [ok] }, visitor);
+    const refused = await run.extractor.resolve(ID);
+    expect(refused.tier).toBe('direct');
+    expect((await run.extractor.resolve(ID, { replacing: refused.url })).tier).toBe('plain');
+    expect(run.asked).toHaveLength(1);
+    expect(run.spawned).toHaveLength(1);
+  });
+});
+
 describe('[M3.ytmusic] a resolve ahead of the tap: the direct call alone', () => {
   const held = () => {
     const visitor = new Visitor();
