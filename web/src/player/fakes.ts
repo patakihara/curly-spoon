@@ -208,6 +208,7 @@ export const sessionOf = ({
   switchAfterCurrent: null,
   shuffle: false,
   repeat: 'off',
+  currents: { music: null, spoken: null },
   upcoming: [],
   ...over,
   queues: { music, spoken },

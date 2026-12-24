@@ -304,6 +304,12 @@ data class CreateListBody(
 )
 
 @Serializable
+data class CurrentEntries(
+    val music: UpcomingEntry?,
+    val spoken: UpcomingEntry?,
+)
+
+@Serializable
 data class Device(
     val id: String,
     val kind: ClientKind,
@@ -1476,6 +1482,7 @@ data class SessionView(
     val shuffle: Boolean,
     val repeat: RepeatMode,
     val queues: QueueViews,
+    val currents: CurrentEntries,
     val upcoming: List<UpcomingEntry>,
 )
 

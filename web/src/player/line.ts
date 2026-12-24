@@ -1,7 +1,8 @@
 /**
  * The session a player holds, changed as its own commands will change it: what plays next is taken
  * in order, and a list is edited simply. The server's answer to those commands then stands in its
- * place, so nothing here knows a queue style, autoplay or a digest. Pure: each answers a new session.
+ * place, so nothing here knows a queue style, autoplay or a digest, and `currents`, which the player
+ * does not read, stays as the last answer gave it. Pure: each answers a new session.
  */
 import {
   mediaRefKey,

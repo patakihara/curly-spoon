@@ -60,6 +60,14 @@ const kept = (s: Server, who = PHONE) => {
   return { active, queues, history, shuffle, repeat };
 };
 
+/** The book finished, by the recorded progress read but for its end. */
+const finishedBook = (() => {
+  const read = structuredClone(abs('progress-read'));
+  const progress = json(read) as { currentTime: number; duration: number; isFinished: boolean };
+  Object.assign(progress, { currentTime: progress.duration, isFinished: true });
+  return read;
+})();
+
 const sessionsOpened = (s: Server) => s.sent.filter((call) => /\/play(\/|$)/.test(call));
 
 describe('[M1.queue/d] whose commands they are', () => {
@@ -216,6 +224,81 @@ describe('[M1.queue/b] what plays next, ready to play', () => {
     const { queues } = await s.tell(PHONE, { type: 'jump', itemId: pick.itemId });
 
     expect(queues.music.current).toMatchObject({ itemId: pick.itemId, ref: mixed });
+  });
+});
+
+describe('[M1.queue/f] what is current, ready to play', () => {
+  it('[M1.queue/f] is given for both queues, with its tracks, opening nothing upstream', async () => {
+    const s = await server();
+    await s.tell(PHONE, { type: 'add', refs: [{ ref: bookRef }], how: 'now' });
+    await s.tell(PHONE, { type: 'add', refs: songs(tracks[0]!), how: 'now' });
+
+    const { currents, queues } = await s.session(PHONE);
+
+    const song = albumTracks[0]!;
+    expect(currents.music).toEqual({
+      ...queues.music.current,
+      queue: 'music',
+      art: `/api/media/jellyfin:${album.id}/art`,
+      autoplay: false,
+      startAt: 0,
+      tracks: [
+        {
+          url: media(tracks[0]!),
+          mime: 'audio/flac',
+          duration: song.RunTimeTicks! / 10_000_000,
+          offset: 0,
+        },
+      ],
+    });
+    expect(currents.spoken).toMatchObject({
+      itemId: queues.spoken.current!.itemId,
+      chapter: 0,
+      endAt: chapters[0]!.end,
+      tracks: [{ url: media(bookRef, 0) }],
+    });
+    expect(sessionsOpened(s)).toEqual([]);
+  });
+
+  it('[M1.queue/f] is nothing in a queue on nothing, and names nothing it cannot play', async () => {
+    const s = await server();
+    s.db
+      .prepare(`UPDATE index_items SET files = ? WHERE source = 'abs' AND upstream_id = ?`)
+      .run(JSON.stringify([{ mime: 'audio/x-ms-wma', duration: 60 }]), episode.id);
+    await s.tell(PHONE, { type: 'add', refs: songs(episode), how: 'now' });
+
+    const { currents } = await s.session(PHONE);
+
+    expect(currents).toMatchObject({ music: null, spoken: { ref: episode, tracks: null } });
+  });
+
+  it('[M1.queue/f] starts where the person is in it, here or on another device, whichever is newer', async () => {
+    const s = await server();
+    await s.tell(PHONE, { type: 'add', refs: [{ ref: bookRef }], how: 'now' });
+    expect((await s.session(PHONE)).currents.spoken?.startAt).toBe(progressRead.currentTime);
+    const { itemId } = (await s.session(PHONE)).queues.spoken.current!;
+
+    const after = await s.tell(PHONE, {
+      type: 'position',
+      itemId,
+      ms: 5_000,
+      listened: 0,
+      paused: true,
+    });
+
+    expect(after.currents.spoken?.startAt).toBe(5);
+  });
+
+  it('[M1.queue/f] starts a chapter come back to, and an item finished before, from the start', async () => {
+    const s = await server({ recordings: [finishedBook] });
+    const [, second] = chapters;
+    await s.tell(PHONE, { type: 'add', refs: [{ ref: bookRef }], how: 'now' });
+    expect((await s.session(PHONE)).currents.spoken?.startAt).toBe(0);
+    await s.tell(PHONE, { type: 'next' }, { type: 'next' });
+
+    const back = await s.tell(PHONE, { type: 'back' });
+
+    expect(back.currents.spoken).toMatchObject({ chapter: 1, startAt: second!.start });
   });
 });
 

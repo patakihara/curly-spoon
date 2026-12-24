@@ -64,6 +64,7 @@ const session = ({
   switchAfterCurrent: null,
   shuffle: false,
   repeat: 'off',
+  currents: { music: null, spoken: null },
   upcoming: [],
   ...over,
   queues: { music: view('music', music), spoken: view('spoken', spoken) },

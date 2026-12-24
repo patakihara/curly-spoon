@@ -263,13 +263,22 @@ export const UpcomingEntry = z
   .openapi('UpcomingEntry');
 export type UpcomingEntry = z.infer<typeof UpcomingEntry>;
 
+/**
+ * What is current in each queue, or null, as `upcoming` lists what follows: with the tracks to play it,
+ * and in `startAt` where the person is in it. `autoplay` is false, as what plays is no pick.
+ */
+export const CurrentEntries = z
+  .object({ music: UpcomingEntry.nullable(), spoken: UpcomingEntry.nullable() })
+  .openapi('CurrentEntries');
+export type CurrentEntries = z.infer<typeof CurrentEntries>;
+
 /** Both of a device's queues. */
 export const QueueViews = z.object({ music: QueueView, spoken: QueueView }).openapi('QueueViews');
 export type QueueViews = z.infer<typeof QueueViews>;
 
 /**
  * This device's session: whose it is (`person`, their id), its queues, the one the controls drive and the one to land on after the
- * current item, music's shuffle and repeat, and what plays next, in order: queued entries, at most
+ * current item, music's shuffle and repeat, what is current ready to play, and what plays next, in order: queued entries, at most
  * `UPCOMING_QUEUED`, then autoplay's picks. The picks follow the last entry queued, so they are listed
  * only when every entry ahead of them is. While music's whole queue repeats it lists the coming round,
  * the current item last, and no picks. A change's answer never waits for picks being worked out: they
@@ -284,6 +293,7 @@ export const SessionView = z
     shuffle: z.boolean(),
     repeat: RepeatMode,
     queues: QueueViews,
+    currents: CurrentEntries,
     upcoming: z.array(UpcomingEntry).max(UPCOMING_QUEUED + UPCOMING_PICKS),
   })
   .openapi('SessionView');

@@ -65,6 +65,7 @@ export {
   COMMANDS_MAX,
   CommandsAnswer,
   CommandsBody,
+  CurrentEntries,
   JumpCommand,
   MoveCommand,
   NextCommand,

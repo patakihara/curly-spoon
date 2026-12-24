@@ -278,6 +278,7 @@ describe('[M1.queue/e] what the queue page does', () => {
     shuffle: false,
     repeat: 'off',
     queues: { music: queue('music', ['b', 'c', 'd'], 'a'), spoken: queue('spoken', ['y'], 'x') },
+    currents: { music: null, spoken: null },
     upcoming: [],
   };
   // The page draws a, x, y, b, c, d: what plays, the spoken queue it moves over to, then the rest.

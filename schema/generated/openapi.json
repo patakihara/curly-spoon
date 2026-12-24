@@ -259,6 +259,118 @@
           "duration"
         ]
       },
+      "PlaybackTrack": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "number",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string"
+          },
+          "sub": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "mime",
+          "duration",
+          "offset"
+        ]
+      },
+      "UpcomingEntry": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "title": {
+            "type": "string"
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueType"
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autoplay": {
+            "type": "boolean"
+          },
+          "startAt": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endAt": {
+            "type": "number",
+            "minimum": 0
+          },
+          "tracks": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlaybackTrack"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "itemId",
+          "ref",
+          "title",
+          "sub",
+          "duration",
+          "queue",
+          "art",
+          "autoplay",
+          "startAt",
+          "tracks"
+        ]
+      },
       "BrowseReason": {
         "type": "object",
         "properties": {
@@ -1137,37 +1249,6 @@
           "variant"
         ]
       },
-      "PlaybackTrack": {
-        "type": "object",
-        "properties": {
-          "url": {
-            "type": "string"
-          },
-          "mime": {
-            "type": "string"
-          },
-          "duration": {
-            "type": "number",
-            "minimum": 0
-          },
-          "offset": {
-            "type": "number",
-            "minimum": 0
-          },
-          "title": {
-            "type": "string"
-          },
-          "sub": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "mime",
-          "duration",
-          "offset"
-        ]
-      },
       "PlaybackChapter": {
         "type": "object",
         "properties": {
@@ -1822,85 +1903,33 @@
           "spoken"
         ]
       },
-      "UpcomingEntry": {
+      "CurrentEntries": {
         "type": "object",
         "properties": {
-          "itemId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ref": {
-            "$ref": "#/components/schemas/MediaRef"
-          },
-          "chapter": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "again": {
-            "type": "integer",
-            "exclusiveMinimum": 0
-          },
-          "title": {
-            "type": "string"
-          },
-          "sub": {
-            "type": [
-              "string",
-              "null"
+          "music": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingEntry"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
-          "duration": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "minimum": 0
-          },
-          "youtube": {
-            "type": "boolean"
-          },
-          "queue": {
-            "$ref": "#/components/schemas/QueueType"
-          },
-          "art": {
-            "type": [
-              "string",
-              "null"
+          "spoken": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingEntry"
+              },
+              {
+                "type": "null"
+              }
             ]
-          },
-          "autoplay": {
-            "type": "boolean"
-          },
-          "startAt": {
-            "type": "number",
-            "minimum": 0
-          },
-          "endAt": {
-            "type": "number",
-            "minimum": 0
-          },
-          "tracks": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/PlaybackTrack"
-            },
-            "minItems": 1
           }
         },
         "required": [
-          "itemId",
-          "ref",
-          "title",
-          "sub",
-          "duration",
-          "queue",
-          "art",
-          "autoplay",
-          "startAt",
-          "tracks"
+          "music",
+          "spoken"
         ]
       },
       "SessionView": {
@@ -1935,6 +1964,9 @@
           "queues": {
             "$ref": "#/components/schemas/QueueViews"
           },
+          "currents": {
+            "$ref": "#/components/schemas/CurrentEntries"
+          },
           "upcoming": {
             "type": "array",
             "items": {
@@ -1951,6 +1983,7 @@
           "shuffle",
           "repeat",
           "queues",
+          "currents",
           "upcoming"
         ]
       },

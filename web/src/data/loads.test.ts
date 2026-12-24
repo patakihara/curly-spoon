@@ -54,6 +54,7 @@ const session = (over: object) => ({
   shuffle: false,
   repeat: 'off',
   queues: { music: queue('music'), spoken: queue('spoken') },
+  currents: { music: null, spoken: null },
   upcoming: [],
   ...over,
 });

@@ -1054,6 +1054,31 @@ export interface components {
             duration: number | null;
             youtube?: boolean;
         };
+        PlaybackTrack: {
+            url: string;
+            mime: string;
+            duration: number;
+            offset: number;
+            title?: string;
+            sub?: string;
+        };
+        UpcomingEntry: {
+            /** Format: uuid */
+            itemId: string;
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            again?: number;
+            title: string;
+            sub: string | null;
+            duration: number | null;
+            youtube?: boolean;
+            queue: components["schemas"]["QueueType"];
+            art: string | null;
+            autoplay: boolean;
+            startAt: number;
+            endAt?: number;
+            tracks: components["schemas"]["PlaybackTrack"][] | null;
+        };
         BrowseReason: {
             title: string;
             heard: boolean;
@@ -1250,14 +1275,6 @@ export interface components {
             variant: components["schemas"]["PlaybackVariant"];
             youtube?: boolean;
         };
-        PlaybackTrack: {
-            url: string;
-            mime: string;
-            duration: number;
-            offset: number;
-            title?: string;
-            sub?: string;
-        };
         PlaybackChapter: {
             title: string;
             start: number;
@@ -1391,22 +1408,9 @@ export interface components {
             music: components["schemas"]["QueueView"];
             spoken: components["schemas"]["QueueView"];
         };
-        UpcomingEntry: {
-            /** Format: uuid */
-            itemId: string;
-            ref: components["schemas"]["MediaRef"];
-            chapter?: number;
-            again?: number;
-            title: string;
-            sub: string | null;
-            duration: number | null;
-            youtube?: boolean;
-            queue: components["schemas"]["QueueType"];
-            art: string | null;
-            autoplay: boolean;
-            startAt: number;
-            endAt?: number;
-            tracks: components["schemas"]["PlaybackTrack"][] | null;
+        CurrentEntries: {
+            music: components["schemas"]["UpcomingEntry"] | null;
+            spoken: components["schemas"]["UpcomingEntry"] | null;
         };
         SessionView: {
             person: string;
@@ -1416,6 +1420,7 @@ export interface components {
             shuffle: boolean;
             repeat: components["schemas"]["RepeatMode"];
             queues: components["schemas"]["QueueViews"];
+            currents: components["schemas"]["CurrentEntries"];
             upcoming: components["schemas"]["UpcomingEntry"][];
         };
         /** @enum {string} */

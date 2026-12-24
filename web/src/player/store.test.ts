@@ -97,6 +97,7 @@ const sessionOf = (
     shuffle: false,
     repeat: 'off',
     queues: { music: queue('music'), spoken: queue('spoken') },
+    currents: { music: null, spoken: null },
     upcoming: [],
   };
 };

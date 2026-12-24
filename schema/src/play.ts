@@ -196,8 +196,8 @@ export const MOST_PLAYS_TOLD = 200;
 
 /**
  * A song played, told once it is over: when it began (ms), the seconds spent playing it, and where in
- * it, in seconds, it was left. `planned` is true when it was planned here as it played, as its upstream
- * then counted it too.
+ * it, in seconds, it was left. `planned` is true when it was planned here, or told by commands, as it
+ * played: its upstream and the listening session then counted it too.
  */
 export const SongPlay = z
   .object({
