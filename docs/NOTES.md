@@ -1081,7 +1081,9 @@ Done (drawn from contract nodes through draw.js):
   (all core works out; `regions` too). A prop's name need not match its field's, but keep them the same unless they mean different things.
   (3) a song has no config: done, `data` (from the server) in its place.
   An entity has only the parts it needs of config, data, state, statePolicy, computed. A contract means it is drawn; a config means the app's author writes it. (4) the empty message: done, each list may pick its text, `empty?: { text: TextId }` in the list's config;
-  the words stay in app/texts; left out, it is the design's "Nothing here yet". (5) `queued`.
+  the words stay in app/texts; left out, it is the design's "Nothing here yet". (5) `queued`: done. An event is always what changed plus the
+  intent that changed it, `{ changed: 'player.queue', by: { type: 'enqueue', next: true, from: 'item-12' } }`; the intent carries `from`, the item
+  tapped, so the animation knows where to start. Nobody defines events one by one.
 - **Names in reactions** (agreed): `reactions: [{ on, set }]` in place of `on: [{ when, set }]`, since a config's `when` is a condition (true or false now),
   not something that happens. A config's `action` is an intent, or a list of them.
 - **Handshake** (Sofia's idea and name, being discussed; the data side's contract): the API says what an entity needs from the backend (a song: `title`, maybe `subtitle`, `image`), the
