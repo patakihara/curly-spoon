@@ -8,9 +8,11 @@
  * the rate it is given, its pitch kept, and stops where it is told to, never starting a file past
  * that point. It says when the file playing begins to be heard, and when that file fails for good:
  * the element's `error` event, so a stall the browser recovers from says nothing, and nor does the
- * file preloaded next. The plan's playback session is closed when the player is.
+ * file preloaded next. A player can load its first file ahead, to follow another player without a
+ * break, and go on in a fuller plan of what it plays. Its plan's playback session, when it has one, is
+ * closed when the player is destroyed.
  */
-import { type ApiClient, createApiClient } from './api/client';
+import { type ApiClient, createApiClient, reached } from './api/client';
 import { type components } from './generated/api/schema';
 
 export type PlaybackPlan = components['schemas']['PlaybackPlan'];
@@ -21,7 +23,7 @@ type Track = PlaybackPlan['tracks'][number];
 export const HLS_MIME: components['schemas']['HlsMime'] = 'application/vnd.apple.mpegurl';
 
 /** How long before a file ends the next one loads: 20 s, or half a file shorter than 40 s. */
-const PRELOAD_LEAD_S = 20;
+export const PRELOAD_LEAD_S = 20;
 
 /** The part of an audio element the engine drives. */
 export interface MediaLike {
@@ -75,6 +77,14 @@ export interface PlayerOptions {
 }
 
 export interface Player {
+  /** Loads the file it starts in, ready to play the moment it is asked. */
+  preload(): void;
+  /**
+   * Goes on in `plan`, which plays the same item from the same files: what is heard plays on, and
+   * the plan's files follow it, its playback session closed with the player. False, with nothing
+   * changed, when the file playing is not in it.
+   */
+  adopt(plan: PlaybackPlan): boolean;
   /** Plays from where it is: the plan's `startAt` at first. */
   play(): Promise<void>;
   pause(): void;
@@ -89,9 +99,11 @@ export interface Player {
    * past it already, it pauses at once. Each stop says so through `onStop`. Null plays on.
    */
   stopAt(position: number | null): void;
+  /** Stops, lets go of both elements and takes them out of the document. */
+  drop(): void;
   /**
-   * Stops, lets go of both elements and takes them out of the document, and closes the plan's
-   * open playback session, with `report` as its last report when given.
+   * Drops the player and closes its plan's open playback session, when it has one, with `report` as
+   * its last report when given.
    */
   destroy(report?: ProgressReport): Promise<void>;
 }
@@ -118,7 +130,8 @@ interface Slot {
 export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): Player {
   const createAudio = options.createAudio ?? audioInDocument;
   const loadHls = options.loadHls ?? loadHlsJs;
-  const { tracks } = plan;
+  let { tracks } = plan;
+  let { playId } = plan.progressTarget;
   const slots: [Slot, Slot] = [
     { audio: createAudio(), track: null, hls: null },
     { audio: createAudio(), track: null, hls: null },
@@ -129,8 +142,12 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
   let rate = 1;
   /** Where to stop, from the item's start; null plays on. */
   let cut: number | null = null;
-  /** Set by `destroy`, whose one run it holds: nothing loads or plays after it. */
-  let destroyed: Promise<void> | null = null;
+  /** The file that failed to load ahead: it is tried again only once it is to play. */
+  let missed: number | null = null;
+  /** Dropped: nothing loads or plays after it. */
+  let destroyed = false;
+  /** The one closing of the plan's session. */
+  let closing: Promise<void> | null = null;
   const unlisten: (() => void)[] = [];
   const now = () => slots[current]!;
   const spare = () => slots[1 - current]!;
@@ -205,7 +222,7 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
   const preloadNext = () => {
     const slot = now();
     if (slot.track === null || slot.track + 1 >= tracks.length) return;
-    if (spare().track === slot.track + 1) return;
+    if (spare().track === slot.track + 1 || missed === slot.track + 1) return;
     const known = slot.audio.duration;
     const length = Number.isFinite(known) ? known : tracks[slot.track]!.duration;
     const lead = Math.min(PRELOAD_LEAD_S, length / 2);
@@ -223,6 +240,10 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
     });
     on('error', () => {
       if (mine()) options.onFailed?.();
+      else if (slot.track !== null) {
+        missed = slot.track;
+        release(slot);
+      }
     });
     on('timeupdate', () => {
       if (!mine()) return;
@@ -254,21 +275,54 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
       const ready = spare().track === next;
       current = 1 - current;
       // Straight from the event: a preloaded file starts in the same task the last one ended in.
-      if (ready) void now().audio.play();
-      else void put(now(), next, 0).then(() => (destroyed ? undefined : now().audio.play()));
+      // A file that cannot play says so through its `error` event.
+      const play = () => (destroyed ? undefined : now().audio.play());
+      const playing = ready ? play() : put(now(), next, 0).then(play);
+      void playing?.catch(() => undefined);
       options.onPosition?.(tracks[next]!.offset);
     });
   };
   slots.forEach(listen);
 
+  let loading: Promise<void> | null = null;
+  /** Loads the file it starts in, once; the element holds it from then on. */
+  const load = () => {
+    started = true;
+    return (loading ??= put(now(), trackAt(startAt), startAt - tracks[trackAt(startAt)]!.offset));
+  };
+
+  const drop = () => {
+    if (destroyed) return;
+    destroyed = true;
+    unlisten.splice(0).forEach((stop) => stop());
+    slots.forEach(release);
+    slots.forEach((slot) => slot.audio.remove?.());
+  };
+
   return {
+    preload() {
+      if (!destroyed) void load();
+    },
+    adopt(next) {
+      const at = (index: number | null) => {
+        const held = index === null ? undefined : tracks[index];
+        return held === undefined ? -1 : next.tracks.findIndex((t) => t.url === held.url);
+      };
+      const playing = at(now().track ?? trackAt(startAt));
+      if (destroyed || playing === -1) return false;
+      const waiting = at(spare().track);
+      if (spare().track !== null && waiting === -1) release(spare());
+      ({ tracks } = next);
+      ({ playId } = next.progressTarget);
+      missed = null;
+      if (now().track !== null) now().track = playing;
+      if (waiting !== -1) spare().track = waiting;
+      return true;
+    },
     async play() {
       if (destroyed) return;
-      if (!started) {
-        started = true;
-        await put(now(), trackAt(startAt), startAt - tracks[trackAt(startAt)]!.offset);
-        if (destroyed) return;
-      }
+      await load();
+      if (destroyed) return;
       if (atCut()) {
         halt();
         return;
@@ -311,19 +365,19 @@ export function createPlayer(plan: PlaybackPlan, options: PlayerOptions = {}): P
       cut = to;
       if (started && !destroyed && atCut()) halt();
     },
+    drop,
     destroy(report) {
-      destroyed ??= (async () => {
-        unlisten.splice(0).forEach((stop) => stop());
-        slots.forEach(release);
-        slots.forEach((slot) => slot.audio.remove?.());
-        const { playId } = plan.progressTarget;
+      drop();
+      closing ??= (async () => {
+        if (playId === '') return;
         const api = options.api ?? createApiClient();
-        await api.POST('/api/play/{playId}/close', {
+        const answered = await api.POST('/api/play/{playId}/close', {
           params: { path: { playId } },
           ...(report === undefined ? {} : { body: report }),
         });
+        if (!reached(answered)) throw new Error('the server could not be reached');
       })();
-      return destroyed;
+      return closing;
     },
   };
 }
