@@ -1035,9 +1035,10 @@ Done (drawn from contract nodes through draw.js):
 ## Agreed with Sofia on 2026-12-24, not built yet
 - **Contract = the bridge between the API and a component: only what crosses it.** Sofia likes the link to the state; the whole shape is still being discussed:
   - `props` (app → component): what the component must take. A prop that comes from the state is typed by it
-    (`expanded: BackLayerState['expanded']`); the rest is worked out by core (`regions`).
+    (`expanded: BackLayerState['expanded']`; this only gives the type, it does not say where the value
+    comes from). `regions` is layout: where each slot sits, which core works out from config, state and sizes.
   - `slots`: what goes inside, each typed by the contract its content must meet (`header: HeaderContract`). Every slot is mandatory for the
-    component, also one the config doesn't list (songs, More); `| null` means it can be empty.
+    component, also one the config doesn't list (songs) or lists deeper (More, on a filter); `| null` means it can be empty.
   - `intents` (component → app): what happened.
   - A component satisfies a contract when it takes the props, has the slots and sends the intents. The hire says how they map.
   - Config and state stay the app's own types, outside the contract. Settings only core reads (`collapse`) never cross.
