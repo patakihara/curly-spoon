@@ -200,7 +200,7 @@ class Component extends DCLogic {
       const tree = B.buildTokenTree(JSON.parse(await read('tokens.json')), raw, specs, K.hires), owners = {};
       const walk = o => { if (o.is !== 'hire') owners[o.name] = o; (o.children || []).forEach(walk); (o.hires || []).forEach(walk); };
       tree.components.forEach(walk);
-      this.setState({ specs, raw, notes, hired, contracts: CT.CONTRACTS, owners });
+      this.setState({ specs, raw, notes, hired, contracts: CT.SCHEMAS, owners });
     } catch (e) { this.setState({ error: e.message }); }
   }
   forced(id, st, o = {}) {

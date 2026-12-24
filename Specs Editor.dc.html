@@ -138,7 +138,7 @@ class Component extends DCLogic {
         onEasing: e => { const x = e.target.value; this.edit(s => { const r = get(s); if (x) r.easing = { token: x }; else delete r.easing; }); } };
     };
     const kindStep = list => list.find(x => x.do === 'kind') || list[0];   // 17.0: the rule's hand-built kind (temporary) — the editor edits that step
-    const rules = sp.choreography.rules.map((r, i) => ruleRow(r.on.event + (r.on.kind ? ' · ' + r.on.kind : '') + (r.on.layer ? ' · ' + r.on.layer : '') + (r.on.position ? ' · ' + r.on.position : '') + (r.on.motion ? ' · ' + r.on.motion : '') + (r.on.signedIn !== undefined ? ' · signedIn ' + r.on.signedIn : ''), s => kindStep(s.choreography.rules[i].steps)));
+    const rules = sp.choreography.rules.map((r, i) => ruleRow(Object.entries(r.on).map(([k, v]) => k === 'changed' ? v : k === 'to' ? 'to ' + JSON.stringify(v) : k === 'grew' ? (v ? 'grew' : 'shrank') : v).join(' · '), s => kindStep(s.choreography.rules[i].steps)));
     rules.push(ruleRow('reduced motion (replaces all)', s => kindStep(s.choreography.reduced)));
     const R = this.DL.resolveExtends(sp);
     const components = Object.keys(sp.components).map(id => {
