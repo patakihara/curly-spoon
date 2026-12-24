@@ -373,7 +373,7 @@ export function createMotions({ fallbackEasing }) {
     return { total, hidden, done: Promise.all(A.map(x => x.finished.catch(() => {}))) };
   }
 
-  // ── dropIntoPeek (event queued): the item's image → a small square on its corner nearest the peek → slides, falls into the
+  // ── dropIntoPeek (a player.queue change): the item's image → a small square on its corner nearest the peek → slides, falls into the
   // peek's destination for the position (now: its image · next: beside it, then tucked behind · last: after its last control).
   // els: { base, src, peek } — peek holds [data-peek="art" | "title" | "subtitle" | "controls"] (NowPlaying). position from the event.
   function dropIntoPeek(d, position, { base, src, peek }) {

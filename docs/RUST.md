@@ -23,7 +23,7 @@ Rules of thumb
 | 1–8 nav               | core/navigation.js            | `nav::{config,policy,state,reduce,query}` | pure reducer: `fn reduce(&State, Intent, &Config) -> (State, Vec<Event>)` |
 | 9 overlay             | core/navigation.js            | `nav::overlay`                          | |
 | 10 session            | core/navigation.js            | `nav::session`                          | |
-| 11 route              | core/navigation.js (url, navigateUrl) | `route`                         | web shell mirrors `urlChanged` to `history.pushState`; Android maps intents/deep links |
+| 11 route              | core/navigation.js (url, navigateUrl) | `route`                         | web shell mirrors the `url` command to `history.pushState`; Android maps intents/deep links |
 | 12 persist            | core/navigation.js (snapshot, restore) | `persist` (serde)              | Android: save on `onStop`; web: `localStorage` |
 | 13 player             | core/player.js           | `player`                                | shells execute `PlayerCommand`s; report facts back |
 | 14 layout             | core/layout.js     | `layout`                          | shells pass measured rects in; sizes come through a Look (composition + design) |
