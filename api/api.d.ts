@@ -1587,7 +1587,7 @@ export interface ChoreoPattern {
 // ── 17.0 MOTION AS STEPS: choreography says which piece does what, when. Platforms implement the four blocks (tween, travel, swap,
 // reveal) once and play any rule. Measures resolve on the platform, after the commit, at rest. Directions are logical (RTL mirrors).
 export type PieceRef = string;
-//   '<contract>.<child>' (api/contracts.js) · '<component>.<slot|part>' (ComponentDef props of type slot / parts) · '<component>' (its visible instance) ·
+//   '<contract>.<slot>' (api/contracts.js) · '<component>.<slot|part>' (ComponentDef props of type slot / parts) · '<component>' (its visible instance) ·
 //   'source' / 'target' / 'origin' (the event's pieces: the tapped item / its counterpart on the new page / the control the user
 //   activated; '.image' etc. = their parts) · '<step id>' (a step's copy) · suffix '[]' = each child (lists), '[last]' / '[first]'
 //   = one of them · '@before' / '@after' = the piece as it was before / is after the change (a swap of one piece's content)

@@ -124,6 +124,21 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   visuals `spanKeepsStart` / `lightField`; iconButton loses variant `edge` (the back header's menu button was half off
   the screen; it now sits on the 16 px margin); hire railMenu merged into menuButton.
 
+### Moving over to 18.0.0
+- Contract tree nodes: `children` → `given.slots`; `values.x` → `given.props.x` or, for the thing drawn, `entity.computed.x` / `entity.data` / `entity.state`;
+  `config` → `entity.config` (an item's data: `entity.data`).
+- `CONTRACTS` / `resolvedContracts` → `SCHEMAS` / `resolvedSchemas`.
+- State policies: `resetOn` and the per-field switches (toggle on tap, hide on scroll) → `reactions: [{ on, set }]`, where `on` is a lifecycle
+  event or any intent. A policy's reactions answer any intent, after the intent's own change.
+- `dispatch` returns state changes `{ changed, id, from, to, by, details? }` and platform commands `{ command: 'url' | 'loadAgain' | 'focus' | 'exit' }`.
+  Named events are gone: match the changed field (pushed / popped → `deck.stack` or `layer.stack` and the direction of from → to; expandedChanged →
+  `backLayer.expanded` / `pageSheet.expanded`; paramChanged → `page.params`; layerOpened / layerClosed → `layer.open`; overlayOpened / overlayClosed →
+  `app.overlays`; sessionChanged → `app.session`; queued → `player.queue`; launched → `app.launch`).
+- Choreography rules: `on: { event }` → `on: { changed }`, plus the change's details; `app.overlays` rules say `grew`.
+- `transitionFor` takes a state change, also for the changes a platform plays itself (launch, gate, page push and pop).
+- Data: declare `dataTypes` and `dataHandshakes`; every dataSource names a handshake.
+- Intents carry `sentBy`: pass the node or thing they started from.
+
 ## 17.0.0 — motion as steps (major, in progress)
 - API (§N): choreography says which piece does what, when. Four blocks every platform implements once: `TweenStep` (props of a piece: opacity, translate, scale, size, radius, colour, shadow, clip, scroll, visibility; keyframes, stagger, loop, hold), `TravelStep` (a copy flies to another piece / measure; path straight | arc; end vanish | join; from whole | visible with `cutBy`), `SwapStep` (fade through around the commit; match slot+content; enter stagger; axis), `RevealStep` (circle · rect → rect · follow an edge). `UseStep` + `Choreography.sequences` (named step lists with params). Pieces: `PieceRef` ('<role>.<slot|part>' · '<component>.<part>' · source / target · a step id; '[]' lists). Measures (`RectOf`, `EdgeOf`, `DistanceOf`, `CentreOn`, `PressPoint`, `ScrollInto`), `ByEvent` (an event field picks), clocks (`TimeClock` with `Anchor` on other steps · `ProgressClock` on bar / scroll / contentOffset — input-driven, applied directly), `MotionCondition` (+ `EventIs`). `ChoreoRule { on, steps, reduced? }`, `Choreography { rules, reduced, sequences? }` (was transition / reducedMotion). `ComponentDef.motion: Record<string, Step[]>`, `ComponentDef.parts`. `QueuedPattern` joins ChoreoPattern; a pattern matches only when every field it gives agrees (core ignored queued `position` before). Layout `stepsFor`, `componentSteps`. Also: `rotate` prop and component visuals as props (`PropTracks` keys); `FromValue` ('current' · 'previous'); `Wander` (roaming value, level meter); `Loop.period` (per item); `PieceShown` condition; `StepTrigger` on tween / reveal (component motion: change · press · release · loop); pieces `origin`, '<component>' (its visible instance), '@before' / '@after'. Removed: `MotionTemplate`, `TransitionTemplate`.
 - Renamed `PageSheet` → `PageSheetConfig` (a Config type; the role id `pageSheet` is unchanged). Type-only, JSON unchanged.

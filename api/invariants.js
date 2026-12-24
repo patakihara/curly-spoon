@@ -515,7 +515,7 @@ export const INVARIANTS = [
     assert(pos(X(p, { type: 'enqueue', tracks: T.slice(0, 1), next: true })) === 'next', 'enqueue next not next');
     assert(pos(X(p, { type: 'enqueue', tracks: T.slice(0, 2) })) === 'last', 'enqueue not last');
     assert(X(p, { type: 'enqueue', tracks: [] }).events.length === 0, 'empty enqueue emitted');
-    assert(X(p, { type: 'pause' }).events.length === 0, 'transport emitted queued');
+    assert(X(p, { type: 'pause' }).events.length === 0, 'transport changed the queue');
     assert(X(p, { type: 'playQueue', tracks: T, sentBy: 'b' }).events[0].by.sentBy === 'b', 'sentBy not carried');
   }],
   ['player: next at the end stops unless repeat all wraps; repeat one replays', f => {
