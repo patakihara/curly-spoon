@@ -90,7 +90,7 @@ export function titleKeys(title: string): string[] {
 }
 
 /** The whole title for comparing, a dash's note written as a bracket: "Song - Ao Vivo", "Song (Ao Vivo)". */
-const wholeTitle = (title: string) => searchFold(title).replace(/\s+-\s+(.+)$/, ' ($1)');
+export const wholeTitle = (title: string) => searchFold(title).replace(/\s+-\s+(.+)$/, ' ($1)');
 
 /** Every name the track's artists go by: "Yusuf / Cat Stevens" is one artist under two. */
 const artistKeys = (artists: readonly string[]) =>

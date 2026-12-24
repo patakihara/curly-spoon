@@ -69,6 +69,21 @@ export class TrackRefused extends Error {
 /** No song from outside the library can play now, held ones aside. */
 export class StreamingUnavailable extends Error {}
 
+/** Wide enough for a phone's full player, and light enough for a page of covers. */
+const PICTURE_WIDTH = 720;
+
+/**
+ * A YouTube Music picture's address, asking for it `width` wide. A song's row names its cover at 120
+ * pixels; the same address answers any size up to the picture's own. Any other address is unchanged.
+ */
+export function atWidth(url: string, width: number): string {
+  return url.replace(
+    /^(https:\/\/[a-z0-9]+\.(?:googleusercontent|ggpht)\.com\/.*=)w(\d+)-h(\d+)(?=-|$)/,
+    (_, before: string, w: string, h: string) =>
+      `${before}w${width}-h${Math.round((width * Number(h)) / Number(w))}`,
+  );
+}
+
 export interface MusicLog extends JobLog {
   warn: (details: Record<string, unknown>, message: string) => void;
 }
@@ -303,15 +318,21 @@ export class Music {
   }
 
   /** A song's art, from the address its row holds, through the public-only fetch. */
-  async openArt(id: string): Promise<UpstreamFile<ImageHeaders>> {
+  async openArt(id: string, width?: number): Promise<UpstreamFile<ImageHeaders>> {
     const url = streamedTrack(this.deps.db, id)?.artUrl ?? null;
     if (url === null) throw new TrackRefused();
-    return this.openImage(url);
+    return this.openImage(url, width);
   }
 
-  /** A picture at an address YouTube Music gave, through the public-only fetch. */
-  openImage(url: string): Promise<UpstreamFile<ImageHeaders>> {
-    return openStream(this.deps.streamFetch, url, {}, undefined, imageHeadersSchema);
+  /** A picture at an address YouTube Music gave, `width` pixels wide, through the public-only fetch. */
+  openImage(url: string, width = PICTURE_WIDTH): Promise<UpstreamFile<ImageHeaders>> {
+    return openStream(
+      this.deps.streamFetch,
+      atWidth(url, width),
+      {},
+      undefined,
+      imageHeadersSchema,
+    );
   }
 
   /** The songs a search finds. While streaming is unavailable none is listed, and nothing is asked. */
