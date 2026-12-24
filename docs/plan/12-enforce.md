@@ -23,7 +23,7 @@ part: How it's built
 ::: card
 #### The plan: edited in place
 
-- Lives in `docs/plan/`, published here with the design's commit stamp and merge check.
+- Lives in `docs/plan/`, published here with the design's commit stamp.
 - Holds only current decisions, each rewritten where it stands: no dated notes.
 - Every item has an id and a concrete **done when**, and a size limit keeps it readable.
 :::
