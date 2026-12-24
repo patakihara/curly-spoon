@@ -12,7 +12,8 @@
  * - A list holds at most `LIST_ENTRIES_MAX` entries: 400 `list_full` past that.
  * - An entry named twice is kept once, where first named; adding one already on a list keeps it
  *   where it is.
- *
+ * - A music list's entries are not set while its import runs (409 `importing`), which would drop the
+ *   songs found since they were read, and those it does not show now are kept, last.
  * - A music list takes songs: a streamed song search or an import named, or a Jellyfin track the
  *   person may open; a song goes on no other list (400 `wrong_kind`).
  * - A file of Spotify's data export makes lists and never changes one: a finished import of a file
@@ -55,6 +56,7 @@ import {
   type Reader,
   readerFor,
   shown,
+  songs,
   wrongKind,
 } from '../lists/reader.js';
 import { NOT_A_SPOTIFY_PLAYLIST, spotifyPlaylistId } from '../adapters/spotify/link.js';
@@ -89,6 +91,16 @@ export const SPOTIFY_FILE_MAX_BYTES = 8 * 1024 * 1024;
 function summary(list: ListDetail): ListSummary {
   const { shows: _shows, items: _items, import: _import, ...rest } = list;
   return rest;
+}
+
+/**
+ * The songs on a music list that it does not show now, as the index lacks them or the person may not
+ * open them: a client never saw them, so setting the entries whole keeps them, last.
+ */
+function unseen(r: Reader, list: store.StoredList): MediaRef[] {
+  if (list.kind !== 'music') return [];
+  const seen = new Set(songs(r, list.items).map((song) => mediaRefKey(song.ref)));
+  return list.items.filter((ref) => !seen.has(mediaRefKey(ref)));
 }
 
 export function listRoutes(
@@ -206,7 +218,10 @@ export function listRoutes(
   serve(app, setListItems, async (request, _reply, body, { params }) => {
     const r = await reader(request, body.refs);
     const list = entriesOf(r, params.id);
-    const refs = checked(r, list.kind, body.refs);
+    const imported = importOf(db, list.id);
+    if (imported !== null && running(imported)) throw new Refusal(409, 'importing');
+    const refs = [...checked(r, list.kind, body.refs), ...unseen(r, list)];
+    if (refs.length > LIST_ENTRIES_MAX) throw listFull();
     return shown(
       r,
       written(() => store.setListItems(db, r.userId, list.id, refs, r.now)),

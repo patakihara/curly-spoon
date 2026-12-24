@@ -24,7 +24,7 @@ import { resolveEntries } from './music/import/resolve.js';
 import { keptTrack } from './requests/songs/kept.js';
 import { artOf } from './routes/art.js';
 import { openDatabase, type Db } from './store/connection.js';
-import { setListItems } from './store/lists.js';
+import { getList, setListItems } from './store/lists.js';
 import { createRequest, saveRequest } from './store/requests.js';
 import { streamedTrack } from './store/streamedTracks.js';
 
@@ -192,6 +192,20 @@ describe('[M3.spotify/b] an imported playlist plays in its original order', () =
     expect(await s.call('POST', `/lists/${list.id}/items`, { ref: track })).toEqual(
       refused(404, 'not_found'),
     );
+  });
+
+  it('[M3.spotifyfile] keeps the songs it does not show when its entries are set', async () => {
+    const s = await server();
+    const track = indexJellyfinTrack(db);
+    const [a, b, c] = songs as [MediaRef, MediaRef, MediaRef];
+    const list = await musicList(s, [a, b, c]);
+    setListItems(db, s.users.kara!, list.id, [a, track, b, c]);
+
+    const { status } = await s.call('PUT', `/lists/${list.id}/items`, { refs: [c, a] });
+
+    expect(status).toBe(200);
+    expect((await s.detail(list.id)).items.map((i) => i.ref)).toEqual([c, a]);
+    expect(getList(db, s.users.kara!, list.id)!.items).toEqual([c, a, track]);
   });
 
   it('[M3.spotify/b] takes only songs search or an import named, and a song only on a music list', async () => {
