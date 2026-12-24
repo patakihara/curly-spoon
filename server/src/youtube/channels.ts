@@ -7,6 +7,8 @@
  * YouTube turns away a server that asks too much. So a turn of the job does one thing at most, and a
  * refusal rests everything here, for `FIRST_REST_MS` and twice as long after each refusal that follows,
  * up to `LONGEST_REST_MS`. While resting nothing is asked, whoever asks; `resting` says until when.
+ * One audio address refused is no such refusal, since the same video often answers a moment later: it
+ * takes a second in a row, with no audio between them.
  * Audio that comes brings the next rest back to the shortest: a page can answer while audio is refused.
  */
 import type { YoutubeClient } from '../adapters/youtube/client.js';
@@ -93,12 +95,17 @@ const reasonOf = (error: unknown): string =>
 /** Whether a failure is YouTube turning the server away, not one video's own. */
 const isRefusal = (error: unknown): boolean =>
   error instanceof YoutubeBlocked ||
-  (error instanceof ExtractorFailure && error.reason === 'blocked') ||
-  (error instanceof StreamFailure && error.reason === 'refused');
+  (error instanceof ExtractorFailure && error.reason === 'blocked');
+
+const isAddressRefused = (error: unknown): boolean =>
+  error instanceof StreamFailure && error.reason === 'refused';
 
 export class Channels {
   /** The last rest, over or not; null once audio has come since. */
   private rest: { until: number; length: number } | null = null;
+
+  /** Whether the last audio asked for was refused at its address. */
+  private addressRefused = false;
 
   /** When each show was last read into the index from here. */
   private readonly reindexed = new Map<string, number>();
@@ -195,6 +202,7 @@ export class Channels {
     if (music.holdsEpisode(videoId)) return music.openEpisode(videoId, range, signal);
     const answer = await this.ask(() => music.openEpisode(videoId, range, signal));
     this.rest = null;
+    this.addressRefused = false;
     return answer;
   }
 
@@ -247,7 +255,9 @@ export class Channels {
     try {
       return await work();
     } catch (error) {
-      if (!isRefusal(error)) throw error;
+      const again = this.addressRefused;
+      if (isAddressRefused(error)) this.addressRefused = true;
+      if (!isRefusal(error) && !(again && isAddressRefused(error))) throw error;
       const length = Math.min(
         this.rest === null ? FIRST_REST_MS : this.rest.length * 2,
         LONGEST_REST_MS,

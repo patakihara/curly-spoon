@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { YoutubeBlocked } from '../adapters/youtube/client.js';
 import type { YtUpload, YtVideo } from '../adapters/youtube/schemas.js';
 import { ExtractorFailure } from '../music/extractor.js';
+import { StreamFailure } from '../music/streamCache.js';
 import type { StreamAnswer } from '../music/streamCache.js';
 import { addClaim } from '../store/claims.js';
 import { type Db, openDatabase } from '../store/connection.js';
@@ -31,7 +32,7 @@ let tube: {
   uploads: YtUpload[];
   live: Set<string>;
   blocked: boolean;
-  audio: (id: string) => ExtractorFailure | null;
+  audio: (id: string) => ExtractorFailure | StreamFailure | null;
   asked: string[];
 };
 let reindexed: string[];
@@ -212,6 +213,20 @@ describe('[M3.ytshows] while YouTube turns the server away', () => {
     tube.audio = () => new ExtractorFailure('blocked');
     await expect(channels.audio(video(3))).rejects.toBeInstanceOf(YoutubeResting);
     expect(listed()).toEqual([video(3)]);
+  });
+
+  it('goes on after one refused address, and rests at the second in a row', async () => {
+    await channels.open(CHANNEL);
+    const refused = () => new StreamFailure('refused');
+    for (let n = 0; n < 3; n += 1) {
+      tube.audio = refused;
+      await expect(channels.audio(video(3))).rejects.toBeInstanceOf(StreamFailure);
+      tube.audio = () => null;
+      await channels.audio(video(3));
+    }
+    tube.audio = refused;
+    await expect(channels.audio(video(3))).rejects.toBeInstanceOf(StreamFailure);
+    await expect(channels.audio(video(3))).rejects.toBeInstanceOf(YoutubeResting);
   });
 
   it('serves only its own videos', async () => {
