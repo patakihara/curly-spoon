@@ -1122,10 +1122,7 @@ Done (drawn from contract nodes through draw.js):
 - **Keep going until nothing is left** (Sofia, 2026-12-24 23:52): after the code and the page, the shell conversion list above, so that every component is
   drawn from its contract. The page marks which components follow theirs and which don't yet.
 - **Rules** (api/invariants.js): add no more. The API's types should say these things themselves.
-- **API page** (artifact): not to be built until Sofia says so. It explains the files and one object at a time, with drawn diagrams, not
-  Markdown. It describes the agreed contract shape, so the contract change is built first, and the page is written from the code after it.
-  - Opens with the file hierarchy, then how core connects to app, design and web.
-  - Then one object at a time (first the back layer), split into config, state and contract.
-  - Says that `design/motions/` is temporary: the plan is four building blocks (tween, travel, swap, reveal).
+- **API page** (artifact BZE7Ng5nGaMXJWhFrXYZVL): built from the code by `node docs/api-page/build.mjs <out.html>`; the words are in docs/api-page/words.mjs
+  (also which components draw from their contract: keep `drawn` current), the look in page.css. Rebuild and update it after every change to api/ or app/app.json.
 - **Open:** renaming app/app.json (Sofia: "app_config.json"; suggested: app-config.json) · contracts as interfaces that say what a kind
   needs, instead of lists of allowed kinds (parked).
