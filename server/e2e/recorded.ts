@@ -13,7 +13,8 @@
  * stand-in that also does the two things a browser meets and a recording cannot hold: it serves
  * the authorize step, sending the browser back to the app with a fresh code and the same state,
  * and it re-signs the recorded ID token with the test key for that sign-in's nonce and the time of
- * the exchange. Every other claim is the recording's, so the identity is the recorded one.
+ * the exchange. Every other claim is the recording's, so the identity is the recorded one, unless the
+ * authorize step names another.
  *
  * Requests run on stand-in mediums (`standInMedia.ts`), since a real medium's download is never
  * recorded, and the job turns every second so a test sees them move. Search lists books from a
@@ -338,9 +339,14 @@ function byOrigin(upstreams: Record<string, FetchLike>): FetchLike {
 interface Pending {
   nonce: string;
   challenge: string;
+  /** Who signs in, by `login_hint`, when it is not the recorded person. */
+  as: string | null;
 }
 
-/** The recorded sign-on, with a live authorize step and ID tokens minted per exchange. */
+/**
+ * The recorded sign-on, with a live authorize step and ID tokens minted per exchange. An authorize
+ * with a `login_hint` signs in another person by that name, in the recorded one's groups.
+ */
 function standInSignOn(options: { origin: string; clientId: string; redirectUri: string }) {
   const recorded = recordingsOf('oidc');
   const discovery = structuredClone(call(recorded, 'discovery'));
@@ -353,8 +359,11 @@ function standInSignOn(options: { origin: string; clientId: string; redirectUri:
   const tokenJson = jsonOf<{ id_token: string }>(token);
   const [idHeader, idPayload] = tokenJson.id_token.split('.') as [string, string];
   const claims = decodePart(idPayload) as { iat: number; exp: number };
+  const userinfo = jsonOf<object>(call(recorded, 'userinfo'));
   const replay = replayFetch(recorded.map((r) => (r.call === 'discovery' ? discovery : r)));
   const pending = new Map<string, Pending>();
+  /** Who each access token given to another person names. */
+  const others = new Map<string, { sub: string; preferred_username: string; name: string }>();
 
   function authorize(url: string): string {
     const params = new URL(url).searchParams;
@@ -371,7 +380,11 @@ function standInSignOn(options: { origin: string; clientId: string; redirectUri:
     need('code_challenge_method', 'S256');
     const state = need('state');
     const code = randomBytes(24).toString('base64url');
-    pending.set(code, { nonce: need('nonce'), challenge: need('code_challenge') });
+    pending.set(code, {
+      nonce: need('nonce'),
+      challenge: need('code_challenge'),
+      as: params.get('login_hint'),
+    });
     const back = new URL(redirectUri);
     back.searchParams.set('code', code);
     back.searchParams.set('state', state);
@@ -380,6 +393,9 @@ function standInSignOn(options: { origin: string; clientId: string; redirectUri:
 
   const fetch: FetchLike = async (url, init) => {
     if ((init?.method ?? 'GET') !== 'POST' || new URL(url).pathname !== tokenPath) {
+      const bearer = new Headers(init?.headers).get('authorization') ?? '';
+      const other = others.get(bearer.replace(/^Bearer /, ''));
+      if (other !== undefined) return Response.json({ ...userinfo, ...other });
       return replay(url, init);
     }
     const form = new URLSearchParams(String(init?.body ?? ''));
@@ -389,15 +405,20 @@ function standInSignOn(options: { origin: string; clientId: string; redirectUri:
     if (!started || s256(form.get('code_verifier') ?? '') !== started.challenge) {
       return Response.json({ error: 'invalid_grant' }, { status: 400 });
     }
+    const { as } = started;
+    const other = as === null ? null : { sub: `sub-of-${as}`, preferred_username: as, name: as };
+    const access = other === null ? {} : { access_token: randomBytes(24).toString('base64url') };
+    if (other !== null) others.set(access.access_token!, other);
     const now = Math.floor(Date.now() / 1000);
     const idToken = signWithTestKey(decodePart(idHeader), {
       ...claims,
+      ...other,
       nonce: started.nonce,
       iat: now,
       auth_time: now,
       exp: now + (claims.exp - claims.iat),
     });
-    return new Response(JSON.stringify({ ...tokenJson, id_token: idToken }), {
+    return new Response(JSON.stringify({ ...tokenJson, ...access, id_token: idToken }), {
       status: token.response.status,
       headers: token.response.headers,
     });

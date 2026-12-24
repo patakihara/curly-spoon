@@ -307,6 +307,28 @@ describe('the recorded-upstreams server', () => {
     }
   });
 
+  it('signs in another person when the sign-in names one', async () => {
+    const server = await boot();
+    const signedInAs = async (hint: string | null) => {
+      const login = await server.app.inject({ url: '/api/auth/login' });
+      const authorize = new URL(String(login.headers.location));
+      if (hint !== null) authorize.searchParams.set('login_hint', hint);
+      const callback = await server.app.inject({
+        url: path(server.signOn.authorize(authorize.toString())),
+        cookies: Object.fromEntries(login.cookies.map(({ name, value }) => [name, value])),
+      });
+      expect(callback.statusCode, callback.body).toBe(302);
+      const cookies = Object.fromEntries(callback.cookies.map(({ name, value }) => [name, value]));
+      const session = await server.app.inject({ url: '/api/sessions/this', cookies });
+      return (session.json() as { person: string }).person;
+    };
+    const recorded = await signedInAs(null);
+    const other = await signedInAs('mags');
+    expect(other).not.toBe(recorded);
+    expect(await signedInAs('mags')).toBe(other);
+    expect(await signedInAs(null)).toBe(recorded);
+  });
+
   it('refuses a callback whose state is not the sign-in it started', async () => {
     const server = await boot();
     const login = await server.app.inject({
