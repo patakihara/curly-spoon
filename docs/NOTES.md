@@ -1072,6 +1072,10 @@ Done (drawn from contract nodes through draw.js):
   and the slot, so they are not props. Proposed: both get a state policy too, and a reaction can take its value from the intent.
 - **Paths in `From` / `Slot`** (agreed): they walk the app's tree. A path starts at the thing itself (`config.title`) or at anything above it
   (`page.back.state.expanded`: my page, its back layer), never at the top of the app, since one contract serves every page.
+  Proposed: a schema names its `parent` (or a union of them), and a path may go up only through those, using only what every one has. Tried in
+  TypeScript: a missing parent, a misspelled field and a field only some parents have are all errors. A path through a written name
+  (`params[bind]`) is checked with the config, as today (invariants: "binds undeclared param").
+  A filter's choices are `data` when the server gives them; the control's config only points at the page's param (`bind`).
 - **Being settled one at a time:** (1) props from another entity: done, by paths. (2) worked-out props: done, `layout` becomes `computed`
   (all core works out; `regions` too). A prop's name need not match its field's, but keep them the same unless they mean different things.
   (3) a song has no config: done, `data` (from the server) in its place.
