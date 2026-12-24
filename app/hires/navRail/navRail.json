@@ -6,7 +6,7 @@
       "slot": "destinations",
       "fill": [
         {
-          "child": "destinations"
+          "from": "destinations"
         }
       ]
     },
@@ -14,7 +14,7 @@
       "slot": "top",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "name": "menu"
@@ -30,7 +30,7 @@
       "slot": "bottom",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "rest": true

@@ -7,7 +7,7 @@
   "clauses": [
     {
       "prop": "label",
-      "value": "disclosureLabel"
+      "from": "disclosureLabel"
     },
     {
       "prop": "icon",

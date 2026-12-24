@@ -102,7 +102,7 @@ export interface LocaleConfig { default: LocaleId; supported: SupportedLocale[] 
 // ═════════════════════════════════════════════════════════════
 export type ParamName = string;
 export type ParamType = 'choice' | 'choices' | 'text' | 'flag' | 'number' | 'date';
-export type ParamMotion = string;        // names a paramChanged choreography rule: 'slide', 'swap', 'default'
+export type ParamMotion = string;        // picks a page.params choreography rule by its motion: 'slide', 'swap', 'default'
 export type NumberRange = [number, number];
 export type DateRange = [string, string];
 export type ParamValue = string | string[] | boolean | number | NumberRange | DateRange | null;
@@ -116,7 +116,7 @@ export interface ParamSpec {
   placeholder?: PropValue;               // a hint while it is empty ("Search anything")
   apply?: ParamApply;                    // default 'immediate'
   options?: Source<ParamOption[]>;       // choice / choices, in order
-  axis?: boolean;                        // ordered siblings → paramChanged carries a direction
+  axis?: boolean;                        // ordered siblings → its change carries a direction
   motion?: ParamMotion;                  // default 'default'
   range?: boolean;                       // number / date: [from, to]
   min?: number;
@@ -1060,7 +1060,7 @@ export interface ContentStateSchema {
 }
 export interface ContentStateContract extends ContractOf<ContentStateSchema> {}
 
-// content
+// content: items: the ones to draw, the loading stand-ins among them · stateRetry: an empty list offers none · bannerState: offlineStale
 export interface ContentSchema {
   needs: {
     params: PageParams
@@ -1076,6 +1076,8 @@ export interface ContentSchema {
       items: ItemData[]
       itemAction?: Actions
       emptyText: string | null
+      stateRetry: boolean
+      bannerState: ContentViewState
     }
   }
   contract: {
@@ -1088,8 +1090,8 @@ export interface ContentSchema {
     }
     slots: {
       items: Slot<ItemContract[], 'computed.items', { itemAction: 'computed.itemAction' }>
-      state: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.view.state'; retry: 'computed.view.retry'; text: 'computed.emptyText' }>
-      banner: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.view.state'; retry: 'computed.view.retry'; text: 'computed.emptyText' }>
+      state: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.view.state'; retry: 'computed.stateRetry'; text: 'computed.emptyText' }>
+      banner: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.bannerState'; retry: 'computed.view.retry'; text: 'computed.emptyText' }>
     }
     intents: never
   }
@@ -1575,7 +1577,7 @@ export type ComponentRegistry = Record<ComponentName, ComponentDef>;
 export interface ChoreoPattern {
   changed: StateField;
   id?: string;                           // one layer's, one deck's
-  to?: unknown;                          // the value it changed to (true: opened, expanded)
+  to?: unknown;                          // the value it changed to (true: opened, expanded); an object matches by the fields it names
   grew?: boolean;                        // a stack or a list: something was added (true) or taken away (false)
   page?: PageConfig['kind'];
   motion?: ParamMotion;
@@ -1658,7 +1660,7 @@ export interface PlatformManifest { platform: string; implements: ComponentName[
 // Rules: every component composition hires is registered and implemented by every platform (variants count where their parent is);
 // composition rules (api/composition-rules.js) check hires, clauses, placements and tokens against the contracts and design;
 // texts exist in every locale and parse; data components declare placeholders; every piece a step names is declared; anchors name steps;
-// every ModelEvent type has a choreography rule; every param motion names a paramChanged rule.
+// every state change a shell animates has a choreography rule; every param motion has a page.params rule.
 
 export interface Layout {
   env(state: AppState, config: AppConfig, q: Queries): LayoutEnv;

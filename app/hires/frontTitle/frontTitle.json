@@ -7,7 +7,7 @@
   "clauses": [
     {
       "prop": "text",
-      "value": "title"
+      "from": "title"
     }
   ]
 }

@@ -9,7 +9,7 @@
       "slot": "start",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "name": "up"
@@ -39,7 +39,7 @@
       "slot": "end",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "kind": "find"
@@ -58,7 +58,7 @@
       "slot": "fab",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "name": "playNow"
@@ -77,7 +77,7 @@
       "slot": "expanded",
       "fill": [
         {
-          "child": "detail"
+          "from": "detail"
         }
       ]
     },

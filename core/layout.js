@@ -67,10 +67,10 @@ function regionHeights(page, look, measured) {
   };
 }
 // the regions this back layer fills: from its config (an open More fills the panel)
-const has = (page, region) => { const B = page.config.back; return region === 'header' || (region === 'actions' ? (B.actions || []).length > 0 : region === 'controls' ? (B.controls || []).length > 0 : (B.panel || []).length > 0 || (page.back.more || []).length > 0); };
+const has = (page, region) => { const B = page.config.back; return region === 'header' || (region === 'actions' ? (B.actions || []).length > 0 : region === 'controls' ? (B.controls || []).length > 0 : (B.panel || []).length > 0 || (page.back.openMore || []).length > 0); };
 // a hidden back-layer header lifts everything below it by its height
 const headerLift = (page, H) => page.back.headerHidden ? H.header : 0;
-const moreOpen = page => (page.back.more || []).length > 0;
+const moreOpen = page => (page.back.openMore || []).length > 0;
 // with geometry, a revealed panel is held to the room above the front layer's header (its top, capped); taller content scrolls
 export function regions(page, look, measured, g) {
   const ex = page.back.expanded, more = moreOpen(page), H = regionHeights(page, look, measured), lift = headerLift(page, H), out = [];
@@ -147,16 +147,24 @@ export function resolveMotion(specs, tpl, extra = {}) {
   }
   return out;
 }
-// 17.0: every field a pattern gives must match the event (signedIn: the session after the change; motion: default 'default')
-const matches = (on, ev) => Object.keys(on).every(k => k === 'event' ? on.event === ev.type : k === 'signedIn' ? !!(ev.session && ev.session.signedIn === on.signedIn) : k === 'motion' ? on.motion === (ev.motion || 'default') : on[k] === ev[k]);
-const ruleFor = (event, specs) => specs.choreography.rules.find(r => matches(r.on, event));
+// every field a pattern gives must match the state change (to: an object matches by the fields the pattern names · grew: a
+// stack or a list got longer · motion: default 'default'); a platform command matches none
+const sizeOf = v => Array.isArray(v) ? v.length : +v;
+const like = (want, got) => want && typeof want === 'object' ? !!got && Object.entries(want).every(([k, v]) => like(v, got[k])) : want === got;
+const matches = (on, ev) => Object.entries(on).every(([k, v]) => k === 'changed' || k === 'id' ? v === ev[k]
+  : k === 'to' ? like(v, ev.to)
+  : k === 'grew' ? v === sizeOf(ev.to) > sizeOf(ev.from)
+  : v === (k === 'motion' ? (ev.details || {}).motion || 'default' : (ev.details || {})[k]));
+const ruleFor = (event, specs) => event.command ? null : specs.choreography.rules.find(r => matches(r.on, event));
+// a field of the event, for a step's ByEvent: one of its details, else its own
+const fieldOf = (event, name) => event.details && name in event.details ? event.details[name] : event[name];
 // 17.0 steps: tokens, ByEvent and sequences resolved; measures stay for the platform
 function resolveStepValue(specs, v, event, params) {
   if (typeof v === 'string' && v[0] === '$' && params && v.slice(1) in params) return resolveStepValue(specs, params[v.slice(1)], event, null);
   if (Array.isArray(v)) return v.map(x => resolveStepValue(specs, x, event, params));
   if (!v || typeof v !== 'object') return v;
   if ('token' in v && Object.keys(v).length === 1) return specs.tokens[v.token];
-  if ('by' in v && 'cases' in v) { const k = event ? String(event[v.by]) : undefined; return k in v.cases ? resolveStepValue(specs, v.cases[k], event, params) : null; }
+  if ('by' in v && 'cases' in v) { const k = event ? String(fieldOf(event, v.by)) : undefined; return k in v.cases ? resolveStepValue(specs, v.cases[k], event, params) : null; }
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolveStepValue(specs, x, event, params)]));
 }
 function resolveSteps(specs, steps, event, params) {
@@ -167,6 +175,7 @@ function resolveSteps(specs, steps, event, params) {
   });
 }
 export function stepsFor(event, specs, prefs) {
+  if (event.command) return [];
   if (prefs && prefs.reducedMotion) { const r = ruleFor(event, specs); return resolveSteps(specs, (r && r.reduced) || specs.choreography.reduced, event); }
   const r = ruleFor(event, specs); return r ? resolveSteps(specs, r.steps, event) : [];
 }
@@ -177,10 +186,11 @@ export function componentSteps(specs, componentId, key, prefs) {
 // TEMPORARY (17.0): the hand-built kinds, played through a rule's first KindStep
 const kindOf = steps => (steps || []).find(s => s.do === 'kind');
 export function transitionFor(event, specs, prefs, measure = {}) {
+  if (event.command) return { kind: 'instant' };
   const r = prefs && prefs.reducedMotion ? null : ruleFor(event, specs);
   const k = prefs && prefs.reducedMotion ? kindOf((ruleFor(event, specs) || {}).reduced || specs.choreography.reduced) : r && kindOf(r.steps);
   if (!k) return { kind: 'instant' };
-  const extra = { ...('direction' in event ? { direction: event.direction || 0 } : {}), ...measure };
+  const extra = { ...(event.details && 'direction' in event.details ? { direction: event.details.direction || 0 } : {}), ...measure };
   return resolveMotion(specs, k, extra);
 }
 export function motionFor(specs, componentId, key, prefs) {

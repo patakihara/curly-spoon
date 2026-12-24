@@ -8,7 +8,7 @@
   "clauses": [
     {
       "prop": "icon",
-      "value": "state",
+      "from": "state",
       "cases": [
         {
           "equals": "pause",

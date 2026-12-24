@@ -11,7 +11,7 @@
 //   link(model, layerId): ItemData | undefined   // an item in a layer's base page that opens deck content
 // }
 
-import { resolvedContracts } from './contracts.js';
+import { resolvedSchemas } from './contracts.js';
 
 const S = m => m.getState();
 const top = (m, deck) => { const st = S(m).decks[deck].stack; return st[st.length - 1]; };
@@ -26,7 +26,12 @@ const backRowsOf = B => [...(B.controls || []), ...(B.panel || [])];   // a back
 const rowsDeep = (rows, k = 0) => k > 8 ? [] : (rows || []).flatMap(r => [r, ...r.controls.filter(x => x.more).flatMap(x => rowsDeep(x.more.paramControls, k + 1))]);
 
 const BASE_SWITCH = ['deckSwitch', 'layerOpen', 'layerClose'];
-const resets = (policy, ev) => !!policy && (policy.resetOn.includes(ev) || (policy.resetOn.includes('baseSwitch') && BASE_SWITCH.includes(ev)));
+// a policy that goes back to its default on that lifecycle event
+const resets = (policy, ev) => !!policy && policy.reactions.some(r => r.set === 'default' && (r.on.type === ev || (r.on.type === 'baseSwitch' && BASE_SWITCH.includes(ev))));
+const reaction = (policy, type) => !!policy && policy.reactions.find(r => r.on.type === type);
+// the state changes in what a dispatch reports: of a field (and whose); a stack that lost pages
+const change = (ev, field, id) => ev.find(e => e.changed === field && (id === undefined || e.id === id));
+const popped = (ev, field, id) => ev.find(e => e.changed === field && e.id === id && e.to < e.from);
 const compactMax = f => f.config.breakpoints.compactMax;
 const dev = {
   touch: f => f.devices.find(d => d.touch),
@@ -173,30 +178,30 @@ export const INVARIANTS = [
     openItem(m, f, 'backdrop', start);
     const ev = m.dispatch({ type: 'reselectDeck', deck: start });
     assert(depth(m, start) === 1, 'not popped to base');
-    assert(ev.some(e => e.type === 'popped' && e.target.deck === start), 'reselect emits no popped event (no motion)');
+    assert(popped(ev, 'deck.stack', start), 'reselect reports no popped page (no motion)');
   }],
-  ['changing a param emits paramChanged with its motion name (axis params carry the direction); no-op changes emit nothing', f => {
+  ['changing a param reports page.params with its motion name (axis params carry the direction); no-op changes report nothing', f => {
     const X = need(paramDeck(f, P => P.type === 'choice' && P.axis && optVals(P).length > 1), 'no axis param');
-    const m = f.mk(dev.any(f)), o = optVals(X.P), set = v => m.dispatch({ type: 'setParams', values: { [X.k]: v } }).find(e => e.type === 'paramChanged');
+    const m = f.mk(dev.any(f)), o = optVals(X.P), set = v => change(m.dispatch({ type: 'setParams', values: { [X.k]: v } }), 'page.params');
     m.dispatch({ type: 'switchDeck', deck: X.D.id });
     set(o[0]);
-    const e1 = set(o[1]); assert(e1 && e1.name === X.k && e1.motion === (X.P.motion || 'default') && e1.direction === 1, 'forward ' + JSON.stringify(e1));
-    const e2 = set(o[0]); assert(e2 && e2.direction === -1, 'backward');
-    assert(!set(o[0]), 'same value emitted paramChanged');
+    const e1 = set(o[1]); assert(e1 && e1.details.name === X.k && e1.details.motion === (X.P.motion || 'default') && e1.details.direction === 1, 'forward ' + JSON.stringify(e1));
+    const e2 = set(o[0]); assert(e2 && e2.details.direction === -1, 'backward');
+    assert(!set(o[0]), 'same value reported a change');
     const T = paramDeck(f, P => P.type === 'text');
-    if (T) { const t = f.mk(dev.any(f)); t.dispatch({ type: 'switchDeck', deck: T.D.id }); const e = t.dispatch({ type: 'setParams', values: { [T.k]: 'zz' } }).find(e => e.type === 'paramChanged'); assert(e && e.direction === 0 && e.motion === (T.P.motion || 'default'), 'non-axis param carries a direction'); }
+    if (T) { const t = f.mk(dev.any(f)); t.dispatch({ type: 'switchDeck', deck: T.D.id }); const e = change(t.dispatch({ type: 'setParams', values: { [T.k]: 'zz' } }), 'page.params'); assert(e && e.details.direction === 0 && e.details.motion === (T.P.motion || 'default'), 'non-axis param carries a direction'); }
   }],
 
-  ['param motions are design names: every param\'s motion has a paramChanged rule; a direction-taking motion follows the direction', f => {
+  ['param motions are design names: every param\'s motion has a page.params rule; a direction-taking motion follows the direction', f => {
     const sp = need(f.specs, 'no specs'), P = need(f.layout, 'no layout'), m = f.mk(dev.any(f));
-    const names = new Set(sp.choreography.rules.filter(x => x.on.event === 'paramChanged').map(x => x.on.motion || '*'));
+    const names = new Set(sp.choreography.rules.filter(x => x.on.changed === 'page.params').map(x => x.on.motion || '*'));
     let n = 0;
-    pagesOf(f, m).forEach(p => Object.entries(p.params || {}).forEach(([k, S]) => { n++; const mo = S.motion || 'default'; assert(names.has(mo) || names.has('*'), p.id + '.' + k + ': motion ' + mo + ' has no paramChanged rule'); if (S.motion) assert(names.has(S.motion), p.id + '.' + k + ': motion ' + S.motion + ' is not declared by the choreography'); }));
+    pagesOf(f, m).forEach(p => Object.entries(p.params || {}).forEach(([k, S]) => { n++; const mo = S.motion || 'default'; assert(names.has(mo) || names.has('*'), p.id + '.' + k + ': motion ' + mo + ' has no page.params rule'); if (S.motion) assert(names.has(S.motion), p.id + '.' + k + ': motion ' + S.motion + ' is not declared by the choreography'); }));
     need(n, 'no params');
     const X = paramDeck(f, S => S.axis && S.motion);
     if (X) {
-      const fwd = P.transitionFor({ type: 'paramChanged', name: X.k, motion: X.P.motion, direction: 1 }, sp, { reducedMotion: false }, {});
-      const back = P.transitionFor({ type: 'paramChanged', name: X.k, motion: X.P.motion, direction: -1 }, sp, { reducedMotion: false }, {});
+      const moved = direction => P.transitionFor({ changed: 'page.params', details: { name: X.k, motion: X.P.motion, direction } }, sp, { reducedMotion: false }, {});
+      const fwd = moved(1), back = moved(-1);
       if ('direction' in fwd) assert(fwd.direction === 1 && back.direction === -1, X.k + ': motion ignores direction');
     }
   }],
@@ -227,7 +232,7 @@ export const INVARIANTS = [
       assert(depth(m, D.id) === 1, D.id + ' left base');
       assert((pg.back.expanded === P.back.expanded.default) === resets(P.back.expanded, 'reselect'), D.id + ' expanded vs policy');
       assert(((scroll || 0) === 0) === resets(P.front.scroll, 'reselect'), D.id + ' scroll vs policy');
-      if (resets(P.back.expanded, 'reselect')) assert(ev.some(e => e.type === 'expandedChanged'), D.id + ' no expandedChanged');
+      if (resets(P.back.expanded, 'reselect')) assert(change(ev, 'backLayer.expanded'), D.id + ' no backLayer.expanded change');
     });
   }],
   ['a layer whose open policy resets on deckSwitch closes when switching decks', f => {
@@ -237,7 +242,7 @@ export const INVARIANTS = [
       const m = f.mk(dev.any(f)), o = need(otherDeck(f, S(m).activeDeck), 'only one deck');
       m.dispatch({ type: 'openLayer', layer: L.id });
       const ev = m.dispatch({ type: 'switchDeck', deck: o.id });
-      assert(!S(m).layers[L.id].open && ev.some(e => e.type === 'layerClosed' && e.layer === L.id), L.id + ' stayed open');
+      assert(!S(m).layers[L.id].open && change(ev, 'layer.open', L.id), L.id + ' stayed open');
     });
   }],
   ['popping a layer page reports that page\'s kind', f => {
@@ -246,8 +251,8 @@ export const INVARIANTS = [
     m.dispatch({ type: 'openLayer', layer: L.id });
     m.dispatch({ type: 'openLayerPage', layer: L.id, page: pid });
     const ev = m.dispatch({ type: 'up', target: { layer: L.id } });
-    const e = ev.find(x => x.type === 'popped');
-    assert(e && e.kind === L.pages.set[pid].kind, 'popped kind ' + (e && e.kind) + ' ≠ ' + L.pages.set[pid].kind);
+    const e = popped(ev, 'layer.stack', L.id);
+    assert(e && e.details.page === L.pages.set[pid].kind, 'popped kind ' + (e && e.details.page) + ' ≠ ' + L.pages.set[pid].kind);
   }],
   ['pointer: reselect drops the history records of the pages it removed', f => {
     const m = f.mk(need(dev.pointer(f), 'no pointer device')), start = f.config.startDeck;
@@ -316,7 +321,7 @@ export const INVARIANTS = [
     const order = ['popLayer', 'closeLayer', 'collapse', 'resetParam', 'pop', 'startDeck', 'exit'], seq = [];
     for (let i = 0; i < 12; i++) {
       seq.push(m.query.backAction(S(m), m.config));
-      if (m.dispatch({ type: 'back' }).some(e => e.type === 'exit')) break;
+      if (m.dispatch({ type: 'back' }).some(e => e.command === 'exit')) break;
     }
     let k = 0;
     seq.forEach(a => { const j = order.indexOf(a); assert(j >= 0, 'unexpected action ' + a); assert(j >= k, 'order violated: ' + seq.join(' → ')); k = j; });
@@ -391,10 +396,10 @@ export const INVARIANTS = [
     m.dispatch({ type: 'openOverlay', overlay: sn });
     assert(m.query.backAction(S(m), m.config) !== 'closeOverlay', 'snackbar captured back');
   }],
-  ['an overlay opened with openedAt carries it as its value; without one it is null; closing drops it', f => {
+  ['an overlay opened with openedAt carries it as its prop; without one it is null; closing drops it', f => {
     const dlg = need(f.sampleDialog, 'no sample dialog'), sn = need(f.sampleSnackbar, 'no sample snackbar');
     const Kt = need(f.contracts, 'no contract tree'), K = need(f.composition, 'no composition'), rect = { top: 40, left: 20, w: 24, h: 24 };
-    const m = f.mk(dev.any(f)), at = id => { const n = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).overlays.find(x => x.key === 'overlay:' + id); return n ? n.values.openedAt : undefined; };
+    const m = f.mk(dev.any(f)), at = id => { const n = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).overlays.find(x => x.key === 'overlay:' + id); return n ? n.given.props.openedAt : undefined; };
     m.dispatch({ type: 'openOverlay', overlay: sn });
     assert(at(sn.id) === null, 'an overlay opened without openedAt reads ' + JSON.stringify(at(sn.id)));
     m.dispatch({ type: 'openOverlay', overlay: dlg, openedAt: rect });
@@ -503,15 +508,15 @@ export const INVARIANTS = [
   }],
 
   // ── player (§13)
-  ['player: every playQueue / enqueue that takes effect yields exactly one queued event with its position', f => {
+  ['player: every playQueue / enqueue that takes effect yields exactly one queue change with its position, by the intent that did it', f => {
     const X = need(f.interaction && f.interaction.playerAction, 'no playerAction'), mk = need(f.createPlayer, 'no player'), T = f.tracks(3);
-    const p = mk(), pos = r => r.events.length === 1 && r.events[0].type === 'queued' ? r.events[0].position : 'x' + r.events.length;
-    assert(pos(X(p, { type: 'playQueue', tracks: T }, 'a')) === 'now', 'playQueue not now');
+    const p = mk(), pos = r => r.events.length === 1 && r.events[0].changed === 'player.queue' ? r.events[0].details.position : 'x' + r.events.length;
+    assert(pos(X(p, { type: 'playQueue', tracks: T })) === 'now', 'playQueue not now');
     assert(pos(X(p, { type: 'enqueue', tracks: T.slice(0, 1), next: true })) === 'next', 'enqueue next not next');
     assert(pos(X(p, { type: 'enqueue', tracks: T.slice(0, 2) })) === 'last', 'enqueue not last');
     assert(X(p, { type: 'enqueue', tracks: [] }).events.length === 0, 'empty enqueue emitted');
     assert(X(p, { type: 'pause' }).events.length === 0, 'transport emitted queued');
-    assert(X(p, { type: 'playQueue', tracks: T }, 'b').events[0].from === 'b', 'from not passed');
+    assert(X(p, { type: 'playQueue', tracks: T, sentBy: 'b' }).events[0].by.sentBy === 'b', 'sentBy not carried');
   }],
   ['player: next at the end stops unless repeat all wraps; repeat one replays', f => {
     const mk = need(f.createPlayer, 'no player'), T = f.tracks(3);
@@ -544,10 +549,10 @@ export const INVARIANTS = [
   }],
 
   // ── design + layout (§14–15)
-  ['every model event type has a choreography rule', f => {
+  ['every state change the model reports has a choreography rule', f => {
     const sp = need(f.specs, 'no specs');
-    const types = ['launched', 'pushed', 'popped', 'deckSwitched', 'expandedChanged', 'headerVisibilityChanged', 'moreChanged', 'paramChanged', 'layerOpened', 'layerClosed', 'overlayOpened', 'overlayClosed', 'sessionChanged', 'urlChanged', 'retryRequested', 'focusRestore', 'exit', 'queued'];
-    types.forEach(t => assert(sp.choreography.rules.some(r => r.on.event === t), 'no rule for ' + t));
+    const fields = ['app.launch', 'deck.stack', 'layer.stack', 'app.activeDeck', 'backLayer.expanded', 'pageSheet.expanded', 'backLayer.headerHidden', 'backLayer.openMore', 'page.params', 'layer.open', 'app.overlays', 'app.session', 'player.queue'];
+    fields.forEach(t => assert(sp.choreography.rules.some(r => r.on.changed === t), 'no rule for ' + t));
   }],
   ['every free component composition hires is implemented by every platform (variants via their parent)', f => {
     const reg = need(f.specs && f.specs.components, 'no specs'), plats = need(f.platforms && f.platforms.length && f.platforms, 'no platform manifests');
@@ -600,9 +605,9 @@ export const INVARIANTS = [
   ['reduced motion replaces every transition with the reduced template', f => {
     const sp = need(f.specs, 'no specs'), P = need(f.layout, 'no layout');
     const want = (sp.choreography.reduced.find(x => x.do === 'kind') || {}).kind;
-    ['pushed', 'deckSwitched', 'layerOpened'].forEach(t => {
-      const d = P.transitionFor({ type: t, kind: 'backdrop' }, sp, { reducedMotion: true }, {});
-      assert(d.kind === want && (d.scaleIn === undefined || d.scaleIn === 1), t + ' not reduced: ' + d.kind);
+    [{ changed: 'deck.stack', from: 1, to: 2, details: { page: 'backdrop' } }, { changed: 'app.activeDeck' }, { changed: 'layer.open', to: true }].forEach(e => {
+      const d = P.transitionFor(e, sp, { reducedMotion: true }, {});
+      assert(d.kind === want && (d.scaleIn === undefined || d.scaleIn === 1), e.changed + ' not reduced: ' + d.kind);
     });
   }],
   ['front layer visuals come from the component spec state', f => {
@@ -637,6 +642,28 @@ export const INVARIANTS = [
     assert(a === b, 'specs major ' + a + ' ≠ config major ' + b);
   }],
 
+  // ── data (§16)
+  ['every dataSource names a data handshake, its gives names data types, and the items it returns have a given type\'s non-optional fields', f => {
+    const cfg = f.config, names = [];
+    (function walk(o) { if (!o || typeof o !== 'object') return; if (typeof o.dataSource === 'string') names.push(o.dataSource); Object.values(o).forEach(walk); })(cfg);
+    need(names.length, 'no data sources');
+    const typesOf = ref => [].concat(cfg.dataHandshakes[ref].gives);
+    names.forEach(ref => { assert(cfg.dataHandshakes[ref], ref + ' names no handshake'); typesOf(ref).forEach(t => assert(cfg.dataTypes[t], ref + ' gives an unknown data type ' + t)); });
+    const required = t => Object.entries(cfg.dataTypes[t]).filter(([, F]) => !(F && F.optional)).map(([k]) => k);
+    // every source a page asks while the app is walked: each deck under each choice, the pages its items open, each layer page
+    const asked = new Map(), data = { get: (ref, params) => { const d = f.data.get(ref, params); d.items.forEach(i => asked.set(i, ref)); return d; } };
+    const m = f.createModel(cfg, dev.any(f), data), Kt = need(f.contracts, 'no contract tree'), K = need(f.composition, 'no composition');
+    const draw = () => Kt.contractTree(m, f.specs, K, { look: LOOK(m), data });
+    const choices = () => { const u = m.query.underPage(S(m)); draw(); Object.entries(u.config.params || {}).filter(([, P]) => P.type === 'choice').forEach(([k]) => m.query.paramOptions(S(m), m.config, m.query.underPage(S(m)), k).forEach(o => { m.dispatch({ type: 'setParams', values: { [k]: o.value } }); draw(); })); };
+    cfg.decks.forEach(D => {
+      m.dispatch({ type: 'switchDeck', deck: D.id }); choices();
+      const seen = new Set();
+      [...asked.keys()].filter(i => i.opens && i.opens.template && !seen.has(i.opens.template) && seen.add(i.opens.template)).forEach(i => { m.dispatch({ type: 'open', item: i, origin: { deck: D.id } }); if (m.query.currentPage(S(m)).config.kind === 'backdrop') choices(); else draw(); m.dispatch({ type: 'reselectDeck', deck: D.id }); });
+    });
+    cfg.layers.forEach(L => Object.keys(L.pages.set).forEach(p => { m.dispatch({ type: 'openLayer', layer: L.id }); if (p !== L.pages.base) m.dispatch({ type: 'openLayerPage', layer: L.id, page: p }); draw(); m.dispatch({ type: 'closeLayer', layer: L.id }); }));
+    asked.forEach((ref, i) => assert(typesOf(ref).some(t => required(t).every(k => i[k] !== undefined)), ref + ': item ' + (i.id ?? i.value) + ' matches none of ' + typesOf(ref).join(', ')));
+  }],
+
   // ── content states (§17)
   ['content states: loading/empty/error/offline map to the right view', f => {
     const m = f.mk(dev.any(f)), page = m.query.underPage(S(m)), cfg = m.config, items = [{ id: 'x', title: 'x', opens: null }];
@@ -659,26 +686,28 @@ export const INVARIANTS = [
   }],
   ['content nodes: a loading page holds view.placeholders placeholder items that open nothing, and no other page any', f => {
     const Kt = need(f.contracts, 'no contract tree'), K = need(f.composition, 'no composition'), m = f.mk(dev.any(f));
-    const tree = data => Kt.contractTree(m, f.specs, K, { look: LOOK(m), data }).deck.children.front.children.content;
-    const loading = tree({ get: () => ({ status: 'loading', items: [] }) }), its = loading.children.items;
-    assert(loading.values.view.placeholders > 0 && its.length === loading.values.view.placeholders, 'loading: ' + its.length + ' items for ' + loading.values.view.placeholders + ' placeholders');
-    assert(new Set(its.map(n => n.key)).size === its.length && its.map(n => n.key).join() === tree({ get: () => ({ status: 'loading', items: [] }) }).children.items.map(n => n.key).join(), 'placeholder keys are not unique and stable');
+    const tree = data => Kt.contractTree(m, f.specs, K, { look: LOOK(m), data }).deck.given.slots.front.given.slots.content;
+    const loading = tree({ get: () => ({ status: 'loading', items: [] }) }), its = loading.given.slots.items, standIns = loading.given.props.placeholders;
+    assert(standIns > 0 && its.length === standIns, 'loading: ' + its.length + ' items for ' + standIns + ' placeholders');
+    assert(new Set(its.map(n => n.key)).size === its.length && its.map(n => n.key).join() === tree({ get: () => ({ status: 'loading', items: [] }) }).given.slots.items.map(n => n.key).join(), 'placeholder keys are not unique and stable');
     its.forEach(n => {
-      assert(n.values.placeholder === true, n.key + ' is not marked a placeholder');
+      const p = n.given.props;
+      assert(p.placeholder === true, n.key + ' is not marked a placeholder');
       assert(!['listRow', 'queueRow', 'gridCard', 'contentBlock', 'carousel'].includes(n.component) || n.props.placeholder === true, n.key + ': ' + n.component + ' is not told it is a placeholder');
-      assert(n.values.title === '' && n.values.subtitle === null && n.values.image === null && !n.values.navigable, n.key + ' shows content');
+      assert(p.title === '' && p.subtitle === null && p.image === null && !p.navigable, n.key + ' shows content');
       Object.values(n.events).forEach(e => assert(e(null) === null, n.key + ' opens something'));
     });
-    const ready = tree(f.data).children.items;
-    assert(ready.length && ready.every(n => n.values.placeholder === false), 'a ready page has placeholders, or an item without the flag');
+    const ready = tree(f.data).given.slots.items;
+    assert(ready.length && ready.every(n => n.given.props.placeholder === false), 'a ready page has placeholders, or an item without the flag');
     const off = tree({ offline: true, get: () => ({ status: 'error', items: [], error: { message: 'x', retryable: false } }) });
-    assert(!off.children.items.length && off.values.view.state === 'offline' && off.children.state && off.children.state.values.state === 'offline' && !off.children.state.values.retry, 'offline with nothing saved: no items, an offline state node');
-    [{ status: 'ready', items: [] }, { status: 'error', items: [] }].forEach(d => assert(!tree({ get: () => d }).children.items.length, d.status + ' without items has item nodes'));
+    const st = off.given.slots.state;
+    assert(!off.given.slots.items.length && off.given.props.view.state === 'offline' && st && st.given.props.state === 'offline' && !st.given.props.retry, 'offline with nothing saved: no items, an offline state node');
+    [{ status: 'ready', items: [] }, { status: 'error', items: [] }].forEach(d => assert(!tree({ get: () => d }).given.slots.items.length, d.status + ' without items has item nodes'));
   }],
-  ['retry emits retryRequested for the current content', f => {
+  ['retry asks to load the current content again', f => {
     const m = f.mk(dev.any(f));
     const ev = m.dispatch({ type: 'retry' });
-    assert(ev.some(e => e.type === 'retryRequested' && e.dataSource), 'no retryRequested');
+    assert(ev.some(e => e.command === 'loadAgain' && e.dataSource), 'no loadAgain');
   }],
 
   // ── focus (§18)
@@ -689,7 +718,7 @@ export const INVARIANTS = [
     const order = m.query.focusOrder(S(m), m.config);
     assert(order.length === 1 && order[0].kind === 'overlay', 'overlay does not trap focus');
     const ev = m.dispatch({ type: 'back' });
-    const r = ev.find(e => e.type === 'focusRestore');
+    const r = ev.find(e => e.command === 'focus');
     assert(r && r.element === 'btn-delete', 'focus not restored to opener element');
   }],
   ['covering layers trap focus; beside layers join the order', f => {
@@ -709,7 +738,7 @@ export const INVARIANTS = [
     const L = need(f.config.layers[0], 'no layers'), m = f.mk(dev.any(f));
     m.dispatch({ type: 'openLayer', layer: L.id, returnFocus: 'opener' });
     const ev = m.dispatch({ type: 'closeLayer', layer: L.id });
-    const r = ev.find(e => e.type === 'focusRestore');
+    const r = ev.find(e => e.command === 'focus');
     assert(r && r.element === 'opener' && r.surface.kind !== 'layer', 'focus not restored');
   }],
 
@@ -718,7 +747,7 @@ export const INVARIANTS = [
     const m = f.mk(dev.any(f)), page0 = m.query.underPage(S(m));
     const conds = c => !c ? [] : 'not' in c ? conds(c.not) : 'all' in c ? c.all.flatMap(conds) : 'any' in c ? c.any.flatMap(conds) : [c];
     const atoms = v => v && typeof v === 'object' ? ('if' in v ? [...conds(v.if), ...atoms(v.then), ...atoms(v.else)] : 'text' in v ? Object.values(v.args || {}).flatMap(atoms) : [v]) : [];
-    const inPolicy = (policy, path) => path.split('.').some((_, k, a) => { const n = rp(policy, a.slice(0, k + 1).join('.')); return n && typeof n === 'object' && 'resetOn' in n; });
+    const inPolicy = (policy, path) => path.split('.').some((_, k, a) => { const n = rp(policy, a.slice(0, k + 1).join('.')); return n && typeof n === 'object' && 'reactions' in n; });
     // 18.0: every item of every page (header items, back actions, body), its when and its values
     const itemsOf = p => p.kind === 'backdrop' ? [...p.back.header.items, ...(p.back.actions || []), ...p.front.header.items] : [...p.header.items, ...(p.body || [])];
     // param controls: rows and controls (their when, their own options' source params) and the params' words
@@ -745,7 +774,7 @@ export const INVARIANTS = [
   ['toggleExpanded flips its field; up without a target pops the focused stack', f => {
     const m = f.mk(dev.any(f)), start = f.config.startDeck;
     const ex0 = m.query.underPage(S(m)).back.expanded;
-    assert(m.dispatch({ type: 'toggleExpanded' }).some(e => e.type === 'expandedChanged') && m.query.underPage(S(m)).back.expanded === !ex0, 'toggleExpanded');
+    assert(change(m.dispatch({ type: 'toggleExpanded' }), 'backLayer.expanded') && m.query.underPage(S(m)).back.expanded === !ex0, 'toggleExpanded');
     m.dispatch({ type: 'toggleExpanded' });
     openItem(m, f, 'backdrop', start);
     const d = depth(m, start);
@@ -766,8 +795,8 @@ export const INVARIANTS = [
     const m = f.mk(dev.any(f));
     if (!f.config.launch) { assert(S(m).launch === 'ready', 'no launch config but not ready'); skip('no launch config'); }
     assert(S(m).launch === 'starting', 'did not start on the splash');
-    assert(m.dispatch({ type: 'launched' }).filter(e => e.type === 'launched').length === 1 && S(m).launch === 'ready', 'launched');
-    assert(!m.dispatch({ type: 'launched' }).some(e => e.type === 'launched'), 'launched twice');
+    assert(m.dispatch({ type: 'launched' }).filter(e => e.changed === 'app.launch').length === 1 && S(m).launch === 'ready', 'launched');
+    assert(!change(m.dispatch({ type: 'launched' }), 'app.launch'), 'launched twice');
   }],
   ['every text id used exists in the default locale; every locale has every id; every message parses', f => {
     const T = need(f.config.texts, 'no texts'), Lc = need(f.config.locales, 'no locales'), def = T[Lc.default] || {};
@@ -803,7 +832,7 @@ export const INVARIANTS = [
     need(f.config.routes && (f.config.routes.params || 'none') !== 'none', 'params not in URL');
     const X = need(paramDeck(f, P => P.url && P.history !== 'pushFirst'), 'no replacing url param');
     const m = f.mk(dev.any(f)); m.dispatch({ type: 'switchDeck', deck: X.D.id });
-    const e = need(m.dispatch({ type: 'setParams', values: { [X.k]: otherValue(X.P, m.query.underPage(S(m)).params[X.k]) } }).find(e => e.type === 'urlChanged'), 'no urlChanged');
+    const e = need(m.dispatch({ type: 'setParams', values: { [X.k]: otherValue(X.P, m.query.underPage(S(m)).params[X.k]) } }).find(e => e.command === 'url'), 'no url command');
     assert(e.replace, X.k + ' pushed');
   }],
   ['back returns a pushFirst param to its default before popping (touch: derived step; pointer: recorded); leaving the default pushes once', f => {
@@ -812,10 +841,10 @@ export const INVARIANTS = [
       const m = f.mk(d); m.dispatch({ type: 'switchDeck', deck: X.D.id });
       const def = m.query.underPage(S(m)).params[X.k], v1 = otherValue(X.P, def);
       const now = X.P.apply === 'onApply' ? { apply: true } : {};   // an 'onApply' param: set and apply (a submitted search)
-      const e1 = m.dispatch({ type: 'setParams', values: { [X.k]: v1 }, ...now }).find(e => e.type === 'urlChanged');
+      const e1 = m.dispatch({ type: 'setParams', values: { [X.k]: v1 }, ...now }).find(e => e.command === 'url');
       if (f.config.routes && (f.config.routes.params || 'none') !== 'none' && X.P.url) assert(e1 && e1.replace === false, 'leaving the default does not push');
       const v2 = X.P.type === 'text' ? v1 + 'z' : v1;
-      if (v2 !== v1) { const e2 = m.dispatch({ type: 'setParams', values: { [X.k]: v2 }, ...now }).find(e => e.type === 'urlChanged'); assert(!e2 || e2.replace, 'a later change pushed again'); }
+      if (v2 !== v1) { const e2 = m.dispatch({ type: 'setParams', values: { [X.k]: v2 }, ...now }).find(e => e.command === 'url'); assert(!e2 || e2.replace, 'a later change pushed again'); }
       if (d.touch) assert(m.query.backAction(S(m), m.config) === 'resetParam', 'touch back does not reset the param');
       m.dispatch({ type: 'back' });
       assert(JSON.stringify(m.query.underPage(S(m)).params[X.k]) === JSON.stringify(def) && S(m).activeDeck === X.D.id, 'param not reset first @' + d.width + (d.touch ? 't' : 'p'));
@@ -833,12 +862,13 @@ export const INVARIANTS = [
     const D = need(f.config.decks.find(d => rowsDeep(backRowsOf(d.page.back)).some(r => r.controls.some(x => x.more))), 'no More');
     const name = rowsDeep(backRowsOf(D.page.back)).flatMap(r => r.controls).find(x => x.more).bind;
     f.devices.forEach(d => {
-      const m = f.mk(d), u = () => m.query.underPage(S(m)), open = () => u().back.more || [];
+      const m = f.mk(d), u = () => m.query.underPage(S(m)), open = () => u().back.openMore || [];
       m.dispatch({ type: 'switchDeck', deck: D.id });
       if (u().back.expanded) m.dispatch({ type: 'setExpanded', expanded: false });
       const e = m.dispatch({ type: 'openMore', name });
       assert(u().back.expanded && open().join() === name, 'not open and revealed');
-      assert(e.some(x => x.type === 'moreChanged' && x.opened && x.name === name) && e.some(x => x.type === 'expandedChanged' && x.expanded), 'events missing');
+      const more = change(e, 'backLayer.openMore'), shown = change(e, 'backLayer.expanded');
+      assert(more && more.details.name === name && more.to.length > more.from.length && shown && shown.to === true, 'changes missing');
       assert(m.query.backAction(S(m), m.config) === 'closeMore', 'back does not close the More first @' + d.width);
       const L = need(f.layout, 'no layout'), R = L.regions(u(), LOOK(m), { panel: 120 });   // the More is the whole back layer: the panel alone, at the top
       assert(R.every(r => r.region === 'panel' ? r.top === 0 && r.opacity === 1 && r.interactive : r.opacity === 0 && !r.interactive), 'other regions still shown: ' + JSON.stringify(R));
@@ -870,20 +900,22 @@ export const INVARIANTS = [
     assert(!pg().back.scroll, 'a concealed panel scrolled');
   }],
   ['hideOnScroll back header: hides scrolling down, shows scrolling up / at the top / on expand; front headers never hide', f => {
-    const D = need(f.config.decks.find(d => d.page.back.hideHeaderOnScroll), 'no hideOnScroll back header');
+    const D = need(f.config.decks.find(d => reaction(d.page.statePolicy.back.headerHidden, 'scrollDown')), 'no hideOnScroll back header');
     const m = f.mk(dev.any(f)); m.dispatch({ type: 'switchDeck', deck: D.id });
     if (m.query.underPage(S(m)).back.expanded) m.dispatch({ type: 'setExpanded', expanded: false });
     const hid = () => !!m.query.underPage(S(m)).back.headerHidden;
-    assert(m.dispatch({ type: 'scroll', top: 200 }).some(e => e.type === 'headerVisibilityChanged' && e.hidden) && hid(), 'not hidden on scroll down');
+    const down = change(m.dispatch({ type: 'scroll', top: 200 }), 'backLayer.headerHidden');
+    assert(down && down.to === true && hid(), 'not hidden on scroll down');
     m.dispatch({ type: 'scroll', top: 150 }); assert(!hid(), 'not shown on scroll up');
     m.dispatch({ type: 'scroll', top: 300 }); m.dispatch({ type: 'scroll', top: 0 }); assert(!hid(), 'not shown at top');
     m.dispatch({ type: 'scroll', top: 300 }); assert(hid(), 'not hidden again');
-    assert(m.dispatch({ type: 'setExpanded', expanded: true }).some(e => e.type === 'headerVisibilityChanged' && !e.hidden) && !hid(), 'expand does not show the header');
+    const shown = change(m.dispatch({ type: 'setExpanded', expanded: true }), 'backLayer.headerHidden');
+    assert(shown && shown.to === false && !hid(), 'expand does not show the header');
     f.config.decks.forEach(d => { const x = f.mk(dev.any(f)); x.dispatch({ type: 'switchDeck', deck: d.id }); assert(!('headerHidden' in x.query.underPage(S(x)).front), d.id + ' front header has hide state'); });
   }],
   ['a hidden back header lifts the regions and the front layer by its height', f => {
     const P = need(f.layout, 'no layout'), sp = need(f.specs, 'no specs');
-    const D = need(f.config.decks.find(d => d.page.back.hideHeaderOnScroll), 'no hideOnScroll back header');
+    const D = need(f.config.decks.find(d => reaction(d.page.statePolicy.back.headerHidden, 'scrollDown')), 'no hideOnScroll back header');
     const m = f.mk(dev.any(f)); m.dispatch({ type: 'switchDeck', deck: D.id });
     if (m.query.underPage(S(m)).back.expanded) m.dispatch({ type: 'setExpanded', expanded: false });
     const g = P.geometry(S(m), m.config, m.query, LOOK(m)), H = P.barView(m.query.underPage(S(m)), LOOK(m)).height;
@@ -916,16 +948,16 @@ export const INVARIANTS = [
   }],
   ['expandSurface descriptors carry the surface growth and the fade-through parts', f => {
     const P = need(f.layout, 'no layout'), sp = need(f.specs, 'no specs');
-    const d = P.transitionFor({ type: 'pushed', kind: 'appBar' }, sp, { reducedMotion: false }, {});
+    const d = P.transitionFor({ changed: 'deck.stack', from: 1, to: 2, details: { page: 'appBar' } }, sp, { reducedMotion: false }, {});
     need(d.kind === 'expandSurface', 'app bar push is not expandSurface');
     assert(d.surface === 'frontLayer' && (d.to === 'content' || d.to === 'screen') && d.ms > 0 && d.fadeMs > 0 && d.split > 0 && d.split < 1 && d.scaleIn > 0 && d.scaleIn <= 1, 'bad descriptor ' + JSON.stringify(d));
   }],
-  ['sessionChanged rules can tell sign-in from sign-out (signedIn)', f => {
+  ['session rules can tell sign-in from sign-out (signedIn)', f => {
     const P = need(f.layout, 'no layout'), sp = need(f.specs, 'no specs');
-    const pick = on => sp.choreography.rules.find(r => r.on.event === 'sessionChanged' && (r.on.signedIn === undefined || r.on.signedIn === on));
+    const pick = on => sp.choreography.rules.find(r => r.on.changed === 'app.session' && (r.on.to === undefined || r.on.to.signedIn === on));
     [true, false].forEach(on => {
-      const want = pick(on); need(want, 'no sessionChanged rule for signedIn ' + on);
-      const got = P.transitionFor({ type: 'sessionChanged', session: { signedIn: on, onboarded: true, permissions: {} } }, sp, { reducedMotion: false }, {});
+      const want = pick(on); need(want, 'no app.session rule for signedIn ' + on);
+      const got = P.transitionFor({ changed: 'app.session', to: { signedIn: on, onboarded: true, permissions: {} } }, sp, { reducedMotion: false }, {});
       const wk = (want.steps.find(x => x.do === 'kind') || {}).kind; assert(got.kind === wk, 'signedIn ' + on + ' → ' + got.kind + ' (want ' + wk + ')');
     });
   }],
@@ -969,9 +1001,9 @@ export const INVARIANTS = [
       assert(P.geometry(S(m), m.config, m.query, LOOK(m)).navigation === f.compose.placementFor(K, { contract: 'navigation', page: null, within: [], env: { layout: cls } }), 'wrong navigation @' + d.width);
     });
     const m = f.mk(dev.any(f)), o = need(otherDeck(f, S(m).activeDeck), 'only one deck').id;
-    const N = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).navigation, ds = N.children.destinations;
+    const N = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).navigation, ds = N.given.slots.destinations;
     assert(ds.length === f.config.decks.length, 'destinations');
-    const ev = id => { const n = ds.find(x => x.values.deck === id); return n.events.press ? n.events.press() : null; };
+    const ev = id => { const n = ds.find(x => x.given.props.deck === id); return n.events.press ? n.events.press() : null; };
     assert(ev(o).type === 'switchDeck', 'select other deck');
     assert(ev(S(m).activeDeck).type === 'reselectDeck', 'select active deck');
   }],
@@ -1022,7 +1054,7 @@ export const INVARIANTS = [
     const add = { pc: [{ type: 'choice', options: O, url: true }, 'a'], pm: [{ type: 'choices', options: O, url: true }, []], pt: [{ type: 'text', url: true }, ''], pf: [{ type: 'flag', url: true }, false],
       pn: [{ type: 'number', min: 0, max: 10, url: true }, 0], pr: [{ type: 'number', range: true, url: true }, null], pd: [{ type: 'date', url: true }, null], pdr: [{ type: 'date', range: true, url: true }, null] };
     D.page.params = { ...(D.page.params || {}) }; D.page.statePolicy.params = { ...(D.page.statePolicy.params || {}) };
-    Object.entries(add).forEach(([k, [P, def]]) => { D.page.params[k] = P; D.page.statePolicy.params[k] = { default: def, resetOn: [], scope: null }; });
+    Object.entries(add).forEach(([k, [P, def]]) => { D.page.params[k] = P; D.page.statePolicy.params[k] = { default: def, reactions: [], scope: null }; });
     cfg.routes.params = 'top';
     const mk = () => f.createModel(cfg, dev.any(f), f.data), vals = { pc: 'b c', pm: ['b c', 'a'], pt: 'x/y z;w&q', pf: true, pn: 7, pr: [2, 5], pd: '2026-10-03', pdr: ['2026-01-01', '2026-02-01'] };
     const m = mk(); m.dispatch({ type: 'setParams', values: vals });
@@ -1038,17 +1070,19 @@ export const INVARIANTS = [
     assert(g4.pc === 'b c' && JSON.stringify([...g4.pm].sort()) === JSON.stringify(['a', 'b c']) && g4.pt === 'hello world', 'case-insensitive values: ' + JSON.stringify(g4));
     assert(url.includes('pc=b-c') && url.includes('pt=x%2Fy+z%3Bw%26q'), 'slugs / text encoding: ' + url);
   }],
-  ['policy reactions: on { paramChange } sets a field; resetOn { paramChange: name } resets another param; a param never reacts to its own change', f => {
+  ['policy reactions: a lifecycle event sets a field or resets another param; a param never reacts to its own change', f => {
     const cfg = JSON.parse(JSON.stringify(f.config)), D = cfg.decks.find(d => d.id === cfg.startDeck), P = D.page;
+    const on = (type, name, set) => ({ on: { type, ...(name ? { name } : {}) }, set });
     P.params = { ...(P.params || {}), qa: { type: 'text' }, qb: { type: 'text' } };
-    P.statePolicy.params = { ...(P.statePolicy.params || {}), qa: { default: '', resetOn: ['paramChange'], scope: null }, qb: { default: '', resetOn: [{ paramChange: 'qa' }], scope: null } };
-    P.statePolicy.back.expanded = { ...P.statePolicy.back.expanded, default: false, on: [{ event: { paramChange: 'qa' }, set: true }] };
+    P.statePolicy.params = { ...(P.statePolicy.params || {}), qa: { default: '', reactions: [on('paramChange', null, 'default')], scope: null }, qb: { default: '', reactions: [on('paramChange', 'qa', 'default')], scope: null } };
+    P.statePolicy.back.expanded = { ...P.statePolicy.back.expanded, default: false, reactions: [on('paramChange', 'qa', true)] };
     const m = f.createModel(cfg, dev.any(f), f.data), u = () => m.query.underPage(S(m));
     m.dispatch({ type: 'setParams', values: { qb: 'kept' } });
     const ev = m.dispatch({ type: 'setParams', values: { qa: 'x' } });
     assert(u().params.qa === 'x', 'a param reset on its own change');
-    assert(u().params.qb === '', 'resetOn { paramChange } did not reset the other param');
-    assert(u().back.expanded === true && ev.some(e => e.type === 'expandedChanged' && e.expanded), 'on { paramChange } did not set expanded (with its event)');
+    assert(u().params.qb === '', 'a reaction to paramChange did not reset the other param');
+    const e = change(ev, 'backLayer.expanded');
+    assert(u().back.expanded === true && e && e.to === true, 'a reaction to paramChange did not set expanded (with its change)');
   }],
 
   // ── content presentation (§1)
@@ -1086,14 +1120,14 @@ export const INVARIANTS = [
     Object.entries(cc.params || {}).forEach(([k, v]) => { if (v && v.bind === '$opener.id') assert(m.query.contentParams(p)[k] === it.id, 'content param ' + k + ' does not bind the opener'); });
   }],
   ['picking the current value again fires paramReselect reactions (e.g. the active tab expands the back layer)', f => {
-    const D = need(f.config.decks.find(d => (d.page.statePolicy.back.expanded.on || []).some(o => o.event && o.event.paramReselect)), 'no paramReselect reaction');
-    const k = D.page.statePolicy.back.expanded.on.find(o => o.event && o.event.paramReselect).event.paramReselect;
+    const D = need(f.config.decks.find(d => reaction(d.page.statePolicy.back.expanded, 'paramReselect')), 'no paramReselect reaction');
+    const k = reaction(D.page.statePolicy.back.expanded, 'paramReselect').on.name;
     const m = f.mk(dev.any(f)); m.dispatch({ type: 'switchDeck', deck: D.id });
     if (m.query.underPage(S(m)).back.expanded) m.dispatch({ type: 'setExpanded', expanded: false });
     const cur = m.query.contentParams(m.query.underPage(S(m)))[k] ?? m.query.underPage(S(m)).params[k];
     const ev = m.dispatch({ type: 'setParams', values: { [k]: cur } });
-    assert(m.query.underPage(S(m)).back.expanded && ev.some(e => e.type === 'expandedChanged'), 'reselect did not expand');
-    assert(!ev.some(e => e.type === 'paramChanged'), 'reselect emitted paramChanged');
+    assert(m.query.underPage(S(m)).back.expanded && change(ev, 'backLayer.expanded'), 'reselect did not expand');
+    assert(!change(ev, 'page.params'), 'reselect reported a param change');
   }],
 
   // ── interactive components (§20)
@@ -1188,15 +1222,15 @@ export const INVARIANTS = [
   ['toggle reactions flip a boolean field; reselecting the active tab twice expands then conceals', f => {
     const cfg = JSON.parse(JSON.stringify(f.config)), D = cfg.decks.find(d => d.id === cfg.startDeck), P = D.page;
     P.params = { ...(P.params || {}), tg: { type: 'choice', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } };
-    P.statePolicy.params = { ...(P.statePolicy.params || {}), tg: { default: 'a', resetOn: [], scope: null } };
-    P.statePolicy.back.expanded = { ...P.statePolicy.back.expanded, on: [{ event: { paramReselect: 'tg' }, set: 'toggle' }] };
+    P.statePolicy.params = { ...(P.statePolicy.params || {}), tg: { default: 'a', reactions: [], scope: null } };
+    P.statePolicy.back.expanded = { ...P.statePolicy.back.expanded, reactions: [{ on: { type: 'paramReselect', name: 'tg' }, set: 'toggle' }] };
     const m = f.createModel(cfg, dev.any(f), f.data), ex = () => m.query.underPage(S(m)).back.expanded, e0 = ex();
     m.dispatch({ type: 'setParams', values: { tg: 'a' } }); assert(ex() === !e0, 'first reselect did not toggle');
     m.dispatch({ type: 'setParams', values: { tg: 'a' } }); assert(ex() === e0, 'second reselect did not toggle back');
   }],
   ['scrollTop fires when the content returns to 0: fields resetting on it reset; derived scrolled follows the crossing', f => {
     const cfg = JSON.parse(JSON.stringify(f.config)), D = cfg.decks.find(d => d.id === cfg.startDeck), P = D.page;
-    P.params = { ...(P.params || {}), st: { type: 'flag', data: false } }; P.statePolicy.params = { ...(P.statePolicy.params || {}), st: { default: false, resetOn: ['scrollTop'], scope: null } };
+    P.params = { ...(P.params || {}), st: { type: 'flag', data: false } }; P.statePolicy.params = { ...(P.statePolicy.params || {}), st: { default: false, reactions: [{ on: { type: 'scrollTop' }, set: 'default' }], scope: null } };
     const m = f.createModel(cfg, dev.any(f), f.data), u = () => m.query.underPage(S(m)), sc = () => m.query.derived(S(m), m.config, 'scrolled', u());
     if (u().back.expanded) m.dispatch({ type: 'setExpanded', expanded: false });
     m.dispatch({ type: 'setParams', values: { st: true } }); assert(sc() === false, 'scrolled at 0');
@@ -1227,9 +1261,9 @@ export const INVARIANTS = [
       for (const sv of [...new Set(G.map(g => g.when && g.when.path === 'params.sort' ? g.when.equals : null).filter(Boolean))]) {
         m.dispatch({ type: 'setParams', values: { sort: sv } });
         const u = m.query.underPage(S(m)), spec = (m.query.presentation(u).groups || []).find(g => !g.when || m.query.condition(S(m), m.config, g.when, u));
-        const N = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).deck.children.front.children.content;
-        const want = !!(spec && spec.index) && N.values.groups.length > 1;
-        assert(N.values.index === want, D.id + ': index ' + N.values.index + ', expected ' + want + ' (sort ' + sv + ')');
+        const N = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).deck.given.slots.front.given.slots.content.given.props;
+        const want = !!(spec && spec.index) && N.groups.length > 1;
+        assert(N.index === want, D.id + ': index ' + N.index + ', expected ' + want + ' (sort ' + sv + ')');
         want ? on++ : off++;
       }
     }
@@ -1258,7 +1292,7 @@ export const INVARIANTS = [
     m.dispatch({ type: 'openLayer', layer: L.id }); if (key !== L.pages.base) m.dispatch({ type: 'openLayerPage', layer: L.id, page: key });
     const sh = () => m.query.currentPage(S(m)).sheet;
     assert(sh() && !sh().expanded, 'sheet starts collapsed');
-    assert(m.dispatch({ type: 'toggleExpanded' }).some(e => e.type === 'expandedChanged' && e.sheet), 'no sheet expandedChanged');
+    assert(change(m.dispatch({ type: 'toggleExpanded' }), 'pageSheet.expanded'), 'no sheet change');
     assert(sh().expanded && m.query.backAction(S(m), m.config) === 'collapseSheet', 'back should collapse the sheet');
     m.dispatch({ type: 'back' }); assert(!sh().expanded && S(m).layers[L.id].open, 'back collapsed the layer instead of the sheet');
   }],
@@ -1309,9 +1343,9 @@ export const INVARIANTS = [
   }],
 
   // ── 17.0: motion as steps
-  ['motion steps: every piece a step names is declared (contract child / value, component part, source / target, a step of the rule); every anchor names a step of the rule; every use names a sequence and gives its params', f => {
-    const sp = need(f.specs, 'no specs'), roles = resolvedContracts(need(f.contractDefs, 'no contracts')), reg = sp.components;   // 18.0: pieces name contracts (their children / values) or components (their parts)
-    const roleOk = (r, x) => { const R = roles[r]; return !!R && (!x || x in (R.children || {}) || x in (R.values || {})); };
+  ['motion steps: every piece a step names is declared (contract slot / prop, component part, source / target, a step of the rule); every anchor names a step of the rule; every use names a sequence and gives its params', f => {
+    const sp = need(f.specs, 'no specs'), roles = resolvedSchemas(need(f.contractDefs, 'no schemas')), reg = sp.components;   // 18.0: pieces name contracts (their slots / props) or components (their parts)
+    const roleOk = (r, x) => { const R = roles[r]; return !!R && (!x || x in R.contract.slots || x in R.contract.props); };
     const pieceOk = (p, ids) => { const b = String(p).replace(/@(before|after)$/, '').replace(/\[(\]|first\]|last\]|\d+\])$/, ''), [h, x] = b.split('.'); if (h === 'source' || h === 'target' || h === 'origin') return true; if (ids.has(h) && !x) return true;
       if (roles[h]) return roleOk(h, x); const C = reg[h]; return !!C && (!x || x in (C.parts || {})); };
     const checkList = (steps, where) => {
@@ -1339,9 +1373,9 @@ export const INVARIANTS = [
   }],
   ['a choreography pattern matches only events whose fields all agree (queued position picks its rule)', f => {
     const sp = need(f.specs, 'no specs'), P = need(f.layout, 'no layout');
-    const qs = sp.choreography.rules.filter(r => r.on.event === 'queued' && r.on.position); need(qs.length, 'no queued rules by position');
-    qs.forEach(r => { const got = P.stepsFor({ type: 'queued', position: r.on.position, count: 1, from: null }, sp, { reducedMotion: false }); assert(JSON.stringify(got) === JSON.stringify(P.stepsFor({ type: 'queued', position: r.on.position, count: 1, from: null }, sp, {})) && got.length, 'queued ' + r.on.position + ' resolves no steps');
-      const first = sp.choreography.rules.find(x => Object.keys(x.on).every(k => k === 'event' ? x.on.event === 'queued' : x.on[k] === ({ position: r.on.position })[k])); assert(first === r, 'queued ' + r.on.position + ' resolves another rule'); });
+    const qs = sp.choreography.rules.filter(r => r.on.changed === 'player.queue' && r.on.position); need(qs.length, 'no queue rules by position');
+    qs.forEach(r => { const e = { changed: 'player.queue', id: null, from: 0, to: 1, details: { position: r.on.position } }, got = P.stepsFor(e, sp, { reducedMotion: false }); assert(JSON.stringify(got) === JSON.stringify(P.stepsFor(e, sp, {})) && got.length, 'queued ' + r.on.position + ' resolves no steps');
+      const first = sp.choreography.rules.find(x => Object.entries(x.on).every(([k, v]) => v === (k === 'changed' ? e.changed : e.details[k]))); assert(first === r, 'queued ' + r.on.position + ' resolves another rule'); });
   }],
 ];
 

@@ -7,11 +7,11 @@
   "clauses": [
     {
       "prop": "text",
-      "value": "label"
+      "from": "label"
     },
     {
       "prop": "icon",
-      "value": "deck",
+      "from": "deck",
       "cases": [
         {
           "equals": "browse",

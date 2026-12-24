@@ -6,7 +6,7 @@
       "slot": "start",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "name": "menu"
@@ -33,7 +33,7 @@
       "slot": "end",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "rest": true
@@ -46,7 +46,7 @@
       "slot": "expanded",
       "fill": [
         {
-          "child": "detail"
+          "from": "detail"
         }
       ]
     },

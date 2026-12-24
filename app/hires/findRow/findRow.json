@@ -7,7 +7,7 @@
   "clauses": [
     {
       "prop": "morphed",
-      "value": "open"
+      "from": "open"
     },
     {
       "slot": "from",

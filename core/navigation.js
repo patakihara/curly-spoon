@@ -34,20 +34,21 @@ const major = v => parseInt(String(v || '0').split('.')[0], 10);
 export function compatible(v) { return major(v) === major(CONTRACT_VERSION); }
 
 const BASE_SWITCH_CHILDREN = ['deckSwitch', 'layerOpen', 'layerClose'];
-// lifecycle events: strings, or { paramChange: name }; 'paramChange' matches any param change
-const evMatches = (entry, ev) => {
-  if (typeof entry === 'string') return typeof ev === 'string' ? entry === ev || (entry === 'baseSwitch' && BASE_SWITCH_CHILDREN.includes(ev)) : !!ev && ev[entry] !== undefined;   // 'paramChange' / 'paramReselect': any param
-  if (!entry || typeof ev !== 'object' || !ev) return false;
-  const k = Object.keys(entry)[0]; return ev[k] !== undefined && ev[k] === entry[k];
-};
-const matches = (list, ev) => (list || []).some(e => evMatches(e, ev));
+// what a reaction waits for, a lifecycle event or an intent: its type, and every other field it names ('paramChange' without
+// a name: any param's)
+const heard = (on, ev) => Object.entries(on).every(([k, v]) => k === 'type' ? v === ev.type || (v === 'baseSwitch' && BASE_SWITCH_CHILDREN.includes(ev.type)) : v === ev[k]);
+// does a policy react to it
+const reacts = (policy, ev) => !!policy && (policy.reactions || []).some(r => heard(r.on, ev));
+// a back layer going from revealed to concealed, however it came about, is an event of its page
+const concealing = (before, after) => before.back && before.back.expanded && !after.back.expanded ? applyEvent(after, { type: 'conceal' }) : after;
+const SCROLL_THRESHOLD = 4;   // px of movement that counts as scrolling one way
 const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
 const readPath = (o, path) => path.split('.').reduce((x, k) => x == null ? x : x[k], o);
 
 // ── page state from policy ─────────────────────────────────
 export function newPageState(cfg) {
   // a field policy → its initial value; a group of policies (front.find) → a group of values
-  const P = cfg.statePolicy, init = p => 'resetOn' in p ? (p.scope ? {} : clone(p.default)) : Object.fromEntries(Object.entries(p).map(([k, x]) => [k, init(x)])), params = {};
+  const P = cfg.statePolicy, init = p => 'reactions' in p ? (p.scope ? {} : clone(p.default)) : Object.fromEntries(Object.entries(p).map(([k, x]) => [k, init(x)])), params = {};
   for (const k in P.params || {}) params[k] = init(P.params[k]);
   if (cfg.kind === 'appBar') return { config: cfg, params, scroll: init(P.scroll), ...(cfg.sheet && P.sheet ? { sheet: { expanded: !!P.sheet.expanded.default } } : {}), ...(P.find ? { find: init(P.find) } : {}) };
   const st = { config: cfg, params, back: {}, front: {} };
@@ -71,14 +72,16 @@ export function setField(ps, path, val) {
   const p = policyOf(ps, path);
   return setIn(ps, path, p.scope ? { ...readPath(ps, path), [readPath(ps, p.scope)]: val } : val);
 }
-// resets, then reactions (policy.on); skip: paths that just changed (a param never reacts to its own change)
+// a lifecycle event or an intent: the page's fields that react to it change, resets ('default': every scope) before the
+// rest; skip: paths that just changed (a param never reacts to its own change)
 function applyEvent(ps, ev, skip) {
-  const P = ps.config.statePolicy, fields = [];
-  const walk = (node, prefix) => { for (const k in node) { const p = node[k], path = prefix ? prefix + '.' + k : k; if (p && 'resetOn' in p) fields.push([path, p]); else if (p && typeof p === 'object') walk(p, path); } };
-  walk(P, '');
-  for (const [path, p] of fields) if (!(skip && skip.has(path)) && matches(p.resetOn, ev)) ps = setIn(ps, path, p.scope ? {} : clone(p.default));
-  for (const [path, p] of fields) if (!(skip && skip.has(path))) for (const o of p.on || []) if (evMatches(o.event, ev)) ps = setField(ps, path, o.set === 'toggle' ? !getField(ps, path) : clone(o.set === 'default' ? p.default : o.set));
-  return ps;
+  const fields = [], before = ps;
+  const walk = (node, prefix) => { for (const k in node) { const p = node[k], path = prefix ? prefix + '.' + k : k; if (p && 'reactions' in p) fields.push([path, p]); else if (p && typeof p === 'object') walk(p, path); } };
+  walk(ps.config.statePolicy, '');
+  const due = fields.filter(([path]) => !(skip && skip.has(path))).flatMap(([path, p]) => p.reactions.filter(r => heard(r.on, ev)).map(r => [path, p, r.set]));
+  for (const [path, p, set] of due) if (set === 'default') ps = setIn(ps, path, p.scope ? {} : clone(p.default));
+  for (const [path, , set] of due) if (set !== 'default') ps = setField(ps, path, set === 'toggle' ? !getField(ps, path) : set && typeof set === 'object' && 'use' in set ? ev[set.use] : clone(set));
+  return concealing(before, ps);
 }
 
 // ── helpers on state ───────────────────────────────────────
@@ -201,7 +204,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     backAction(s, c) {
       if (s.overlays.some(o => o.spec.blocking)) return 'closeOverlay';
       if (c.layers.some(L => L.presentation.kind === 'drawer' && s.layers[L.id].open)) return 'closeDrawer';   // drawers are transient: back closes them first (also on pointer)
-      if (!(s.layers[s.focus] && s.layers[s.focus].open) && topOf(s.decks[s.activeDeck].stack).page.config.kind === 'backdrop' && (query.underPage(s).back.more || []).length) return 'closeMore';   // so is an open More
+      if (!(s.layers[s.focus] && s.layers[s.focus].open) && topOf(s.decks[s.activeDeck].stack).page.config.kind === 'backdrop' && (query.underPage(s).back.openMore || []).length) return 'closeMore';   // so is an open More
       if (!s.device.touch) return lastValidRecord(s) >= 0 ? 'undoRecord' : 'exit';
       const f = s.focus;
       if (s.layers[f] && s.layers[f].open) { const lt = topOf(s.layers[f].stack).page; return lt.sheet && lt.sheet.expanded ? 'collapseSheet' : s.layers[f].stack.length > 1 ? 'popLayer' : 'closeLayer'; }
@@ -266,12 +269,26 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     return topOf(st).page.config.kind === 'appBar' ? { kind: 'appBarPage', deck: s.activeDeck } : { kind: 'frontLayer', deck: s.activeDeck };
   }
   const sameSurface = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  // ── what a dispatch reports: the state changes the reducer makes, each with the intent that did it, and platform commands
+  let cause = null;   // the intent being dispatched
+  const changed = (ev, field, id, from, to, details) => ev.push({ changed: field, id, from, to, by: cause, ...(details ? { details } : {}) });
+  const stackChanged = (ev, kind, id, from, to, page, openedFrom) => changed(ev, kind + '.stack', id, from, to, { page, openedFrom });
+  const layerToggled = (ev, id, open) => changed(ev, 'layer.open', id, !open, open);
+  const deckSwitched = (ev, from, to) => changed(ev, 'app.activeDeck', null, from, to);
+  const revealed = (ev, page, expanded) => changed(ev, 'backLayer.expanded', page.config.id, !expanded, expanded);
+  const sheetRevealed = (ev, page, expanded) => changed(ev, 'pageSheet.expanded', page.config.id, !expanded, expanded);
+  const headerHid = (ev, page, hidden) => changed(ev, 'backLayer.headerHidden', page.config.id, !hidden, hidden);
+  // the fields of a page a reaction may move that something on screen follows
+  function pageChanged(ev, before, after) {
+    if (before.back && before.back.expanded !== after.back.expanded) revealed(ev, after, after.back.expanded);
+    if (before.sheet && before.sheet.expanded !== after.sheet.expanded) sheetRevealed(ev, after, after.sheet.expanded);
+  }
   function restoreFocus(s, opened, ev) {
     let k = s.focusReturns.length - 1;
     while (k >= 0 && !sameSurface(s.focusReturns[k].opened, opened)) k--;
     if (k < 0) return s;
     const r = s.focusReturns[k];
-    ev.push({ type: 'focusRestore', surface: r.surface, element: r.element });
+    ev.push({ command: 'focus', surface: r.surface, element: r.element });
     return { ...s, focusReturns: s.focusReturns.filter((_, j) => j !== k) };
   }
   // '$player' paths: the player state plus its current track
@@ -289,7 +306,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     if (!page) return undefined;
     if (path.startsWith('pending.')) return shownValue(page, path.slice(8));   // a param's pending value, else its applied one
     const p = readPath(page.config.statePolicy, path);
-    return p && typeof p === 'object' && 'resetOn' in p ? getField(page, path) : readPath(page, path);
+    return p && typeof p === 'object' && 'reactions' in p ? getField(page, path) : readPath(page, path);
   }
   // a PropValue → a plain value (bind, derived, text, if); scope: repeat elements
   function resolveValue(v, page, scope, s = state, c = config) {
@@ -511,13 +528,13 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   const dropLast = (s, pred) => { const h = s.history.slice(); for (let k = h.length - 1; k >= 0; k--) if (pred(h[k])) { h.splice(k, 1); break; } return { ...s, history: h }; };
   const popDeck = (s, id) => patchDeck(s, id, d => {
     const stack = d.stack.slice(0, -1), i = underIndex(stack);
-    stack[i] = { ...stack[i], page: applyEvent(stack[i].page, 'return') };
+    stack[i] = { ...stack[i], page: applyEvent(stack[i].page, { type: 'return' }) };
     return { ...d, stack };
   });
   const enterDeck = (s, id) => {
     const D = deckCfg(id);
-    if (D.statePolicy && D.statePolicy.stack && matches(D.statePolicy.stack.resetOn, 'deckSwitch')) return patchDeck(s, id, () => deckState(D));
-    return patchUnder(s, p => applyEvent(p, 'deckSwitch'), id);
+    if (reacts(D.statePolicy && D.statePolicy.stack, { type: 'deckSwitch' })) return patchDeck(s, id, () => deckState(D));
+    return patchUnder(s, p => applyEvent(p, { type: 'deckSwitch' }), id);
   };
   // a page template opened by an item: id = parent id + '/' + item id; { from: 'item' } titles read the item's field
   const childConfig = (parentCfg, item) => {
@@ -559,31 +576,28 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   // set params on a page: only declared, changed values; then policy reactions (resets, on), history, events
   function changeParams(s, loc, vals, ev, fromBack) {
     const P = loc.page, D = P.config.params || {};
-    const changed = Object.keys(vals || {}).filter(k => D[k] && JSON.stringify(paramValue(P, k)) !== JSON.stringify(vals[k]));
-    if (!changed.length) {   // picked again (e.g. the active tab): only policy reactions on paramReselect
+    const moved = Object.keys(vals || {}).filter(k => D[k] && JSON.stringify(paramValue(P, k)) !== JSON.stringify(vals[k]));
+    if (!moved.length) {   // picked again (e.g. the active tab): only policy reactions on paramReselect
       const same = Object.keys(vals || {}).filter(k => D[k]); if (!same.length || fromBack) return s;
-      let np = P; same.forEach(k => { np = applyEvent(np, { paramReselect: k }); });
+      let np = P; same.forEach(k => { np = applyEvent(np, { type: 'paramReselect', name: k }); });
       if (np === P) return s;
       s = loc.patch(() => np);
-      if (P.back && np.back && P.back.expanded !== np.back.expanded) ev.push({ type: 'expandedChanged', expanded: np.back.expanded });
-      if (P.sheet && np.sheet && P.sheet.expanded !== np.sheet.expanded) ev.push({ type: 'expandedChanged', expanded: np.sheet.expanded, sheet: true });
+      pageChanged(ev, P, np);
       return s;
     }
-    let np = P; changed.forEach(k => { np = setField(np, 'params.' + k, clone(vals[k])); });
-    const skip = new Set(changed.map(k => 'params.' + k));
-    changed.forEach(k => { np = applyEvent(np, { paramChange: k }, skip); });
+    let np = P; moved.forEach(k => { np = setField(np, 'params.' + k, clone(vals[k])); });
+    const skip = new Set(moved.map(k => 'params.' + k));
+    moved.forEach(k => { np = applyEvent(np, { type: 'paramChange', name: k }, skip); });
     s = loc.patch(() => np);
-    changed.forEach(k => {
+    moved.forEach(k => {
       const S = D[k], was = paramValue(P, k), def = paramDefault(P, k);
       if (!fromBack && S.history === 'pushFirst' && JSON.stringify(was) === JSON.stringify(def)) { pushNext = true; if (P.config.kind === 'backdrop') s = record(s, { kind: 'param', deck: s.activeDeck, param: k, page: P.config.id }); }
       let direction = 0;
       if (S.type === 'choice' && S.axis) { const o = optionValues(P, k) || []; direction = Math.sign(o.indexOf(vals[k]) - o.indexOf(was)); }
-      ev.push({ type: 'paramChanged', name: k, motion: S.motion || 'default', direction });
+      changed(ev, 'page.params', P.config.id, was, vals[k], { name: k, motion: S.motion || 'default', direction });
     });
-    if (P.back && np.back) {
-      if (P.back.expanded !== np.back.expanded) ev.push({ type: 'expandedChanged', expanded: np.back.expanded });
-      if (!!P.back.headerHidden !== !!np.back.headerHidden) ev.push({ type: 'headerVisibilityChanged', hidden: !!np.back.headerHidden });
-    }
+    if (P.back && np.back && P.back.expanded !== np.back.expanded) revealed(ev, np, np.back.expanded);
+    if (P.back && np.back && !!P.back.headerHidden !== !!np.back.headerHidden) headerHid(ev, np, !!np.back.headerHidden);
     return s;
   }
 
@@ -603,55 +617,59 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         const prev = s.activeDeck;
         s = patchDeck(s, deck, d => ({ ...d, stack: [...d.stack, { page: pageFor(cfg, item), openedFrom: L ? null : item.id }] }));
         s = { ...s, activeDeck: deck, focus: deck };
-        if (L && isOver(s, L)) { s = patchLayer(s, L.id, l => ({ ...l, open: false })); ev.push({ type: 'layerClosed', layer: L.id }); }
+        if (L && isOver(s, L)) { s = patchLayer(s, L.id, l => ({ ...l, open: false })); layerToggled(ev, L.id, false); }
         s = record(s, { kind: 'push', deck, prevDeck: prev });
-        if (prev !== deck) ev.push({ type: 'deckSwitched', from: prev, to: deck });
-        ev.push({ type: 'pushed', target: { deck }, openedFrom: L ? null : item.id, kind: cfg.kind });
+        if (prev !== deck) deckSwitched(ev, prev, deck);
+        const depth = s.decks[deck].stack.length;
+        stackChanged(ev, 'deck', deck, depth - 1, depth, cfg.kind, L ? null : item.id);
         break;
       }
       case 'openLayerPage': {
         const L = layerCfg(intent.layer);
         s = patchLayer(s, L.id, l => ({ ...l, stack: [...l.stack, { page: newPageState(L.pages.set[intent.page]), openedFrom: null }] }));
         if (query.historyMode(s, config, L) === 'record') s = record(s, { kind: 'layerPush', layer: L.id });
-        ev.push({ type: 'pushed', target: { layer: L.id }, openedFrom: null, kind: L.pages.set[intent.page].kind });
+        const depth = s.layers[L.id].stack.length;
+        stackChanged(ev, 'layer', L.id, depth - 1, depth, L.pages.set[intent.page].kind, null);
         break;
       }
       case 'back': {
         const a = query.backAction(s, config);
-        if (a === 'exit') { ev.push({ type: 'exit' }); break; }
-        if (a === 'closeOverlay') { const k = s.overlays.map(o => o.spec.blocking).lastIndexOf(true); const id = s.overlays[k].spec.id; s = { ...s, overlays: s.overlays.filter((_, j) => j !== k) }; ev.push({ type: 'overlayClosed', id }); s = restoreFocus(s, { kind: 'overlay', id }, ev); break; }
+        if (a === 'exit') { ev.push({ command: 'exit' }); break; }
+        if (a === 'closeOverlay') { const k = s.overlays.map(o => o.spec.blocking).lastIndexOf(true); const id = s.overlays[k].spec.id; s = { ...s, overlays: s.overlays.filter((_, j) => j !== k) }; changed(ev, 'app.overlays', id, s.overlays.length + 1, s.overlays.length); s = restoreFocus(s, { kind: 'overlay', id }, ev); break; }
         if (a === 'undoRecord') {
           const k = lastValidRecord(s), r = s.history[k];
           s = { ...s, history: s.history.slice(0, k) };
           if (r.kind === 'push') {
             const entry = topOf(s.decks[r.deck].stack);
             s = popDeck(s, r.deck);
-            if (r.prevDeck !== r.deck) { s = { ...s, activeDeck: r.prevDeck, focus: r.prevDeck }; ev.push({ type: 'deckSwitched', from: r.deck, to: r.prevDeck }); }
-            ev.push({ type: 'popped', target: { deck: r.deck }, openedFrom: entry.openedFrom, kind: entry.page.config.kind });
+            if (r.prevDeck !== r.deck) { s = { ...s, activeDeck: r.prevDeck, focus: r.prevDeck }; deckSwitched(ev, r.deck, r.prevDeck); }
+            const depth = s.decks[r.deck].stack.length;
+            stackChanged(ev, 'deck', r.deck, depth + 1, depth, entry.page.config.kind, entry.openedFrom);
           } else if (r.kind === 'deckSwitch') {
             s = { ...enterDeck(s, r.from), activeDeck: r.from, focus: r.from };
-            ev.push({ type: 'deckSwitched', from: r.to, to: r.from });
+            deckSwitched(ev, r.to, r.from);
           } else if (r.kind === 'layerOpen') {
-            s = closeLayerWithFocus(s, r.layer, true, ev); ev.push({ type: 'layerClosed', layer: r.layer });
+            s = closeLayerWithFocus(s, r.layer, true, ev); layerToggled(ev, r.layer, false);
           } else if (r.kind === 'param') {
             const u = query.underPage(s);
             s = changeParams(s, { page: u, patch: fn => patchUnder(s, fn, r.deck) }, { [r.param]: clone(paramDefault(u, r.param)) }, ev, true);
           } else if (r.kind === 'layerPush') {
             const kind = topOf(s.layers[r.layer].stack).page.config.kind;
             s = patchLayer(s, r.layer, l => ({ ...l, stack: l.stack.slice(0, -1) }));
-            ev.push({ type: 'popped', target: { layer: r.layer }, openedFrom: null, kind });
+            const depth = s.layers[r.layer].stack.length;
+            stackChanged(ev, 'layer', r.layer, depth + 1, depth, kind, null);
           }
           break;
         }
-        if (a === 'popLayer') { const kind = topOf(s.layers[s.focus].stack).page.config.kind; s = patchLayer(s, s.focus, l => ({ ...l, stack: l.stack.slice(0, -1) })); ev.push({ type: 'popped', target: { layer: s.focus }, openedFrom: null, kind }); break; }
-        if (a === 'closeDrawer') { const L = config.layers.find(L => L.presentation.kind === 'drawer' && s.layers[L.id].open); s = closeLayerWithFocus(s, L.id, false, ev); ev.push({ type: 'layerClosed', layer: L.id }); break; }
-        if (a === 'closeLayer') { const id = s.focus; s = closeLayerWithFocus(s, id, false, ev); ev.push({ type: 'layerClosed', layer: id }); break; }
+        if (a === 'popLayer') { const kind = topOf(s.layers[s.focus].stack).page.config.kind; s = patchLayer(s, s.focus, l => ({ ...l, stack: l.stack.slice(0, -1) })); const depth = s.layers[s.focus].stack.length; stackChanged(ev, 'layer', s.focus, depth + 1, depth, kind, null); break; }
+        if (a === 'closeDrawer') { const L = config.layers.find(L => L.presentation.kind === 'drawer' && s.layers[L.id].open); s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); break; }
+        if (a === 'closeLayer') { const id = s.focus; s = closeLayerWithFocus(s, id, false, ev); layerToggled(ev, id, false); break; }
         if (a === 'resetParam') { const u = query.underPage(s), k = pushedParam(u); s = changeParams(s, { page: u, patch: fn => patchUnder(s, fn) }, { [k]: clone(paramDefault(u, k)) }, ev, true); s = dropLast(s, r => r.kind === 'param' && r.param === k); break; }
-        if (a === 'collapseSheet') { s = patchTop(s, p => ({ ...p, sheet: { expanded: false } })); ev.push({ type: 'expandedChanged', expanded: false, sheet: true }); break; }
+        if (a === 'collapseSheet') { s = patchTop(s, p => ({ ...p, sheet: { expanded: false } })); sheetRevealed(ev, query.currentPage(s), false); break; }
         if (a === 'closeMore') return reduce(s, { type: 'closeMore' });
-        if (a === 'collapse') { s = patchUnder(s, p => ({ ...p, back: { ...p.back, expanded: false } })); ev.push({ type: 'expandedChanged', expanded: false }); break; }
-        if (a === 'pop') { const entry = topOf(s.decks[s.activeDeck].stack); s = popDeck(s, s.activeDeck); ev.push({ type: 'popped', target: { deck: s.activeDeck }, openedFrom: entry.openedFrom, kind: entry.page.config.kind }); break; }
-        if (a === 'startDeck') { const from = s.activeDeck; s = { ...enterDeck(s, config.startDeck), activeDeck: config.startDeck, focus: config.startDeck }; ev.push({ type: 'deckSwitched', from, to: config.startDeck }); break; }
+        if (a === 'collapse') { s = patchUnder(s, p => concealing(p, { ...p, back: { ...p.back, expanded: false } })); revealed(ev, query.underPage(s), false); break; }
+        if (a === 'pop') { const entry = topOf(s.decks[s.activeDeck].stack); s = popDeck(s, s.activeDeck); const depth = s.decks[s.activeDeck].stack.length; stackChanged(ev, 'deck', s.activeDeck, depth + 1, depth, entry.page.config.kind, entry.openedFrom); break; }
+        if (a === 'startDeck') { const from = s.activeDeck; s = { ...enterDeck(s, config.startDeck), activeDeck: config.startDeck, focus: config.startDeck }; deckSwitched(ev, from, config.startDeck); break; }
         break;
       }
       case 'up': {              // in-app back arrow: pop that stack, drop its matching record
@@ -661,14 +679,16 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           const kind = topOf(s.layers[t.layer].stack).page.config.kind;
           s = patchLayer(s, t.layer, l => ({ ...l, stack: l.stack.slice(0, -1) }));
           s = dropLast(s, r => r.kind === 'layerPush' && r.layer === t.layer);
-          ev.push({ type: 'popped', target: { layer: t.layer }, openedFrom: null, kind });
+          const depth = s.layers[t.layer].stack.length;
+          stackChanged(ev, 'layer', t.layer, depth + 1, depth, kind, null);
         } else {
           const d = t.deck, tp = topOf(s.decks[d].stack).page;
-          if (tp.config.kind === 'backdrop' && (tp.back.more || []).length) return reduce(s, { type: 'closeMore', page: tp.config.id });   // an open More closes before the page
+          if (tp.config.kind === 'backdrop' && (tp.back.openMore || []).length) return reduce(s, { type: 'closeMore', page: tp.config.id });   // an open More closes before the page
           if (s.decks[d].stack.length < 2) break;
           const entry = topOf(s.decks[d].stack);
           s = dropLast(popDeck(s, d), r => r.kind === 'push' && r.deck === d);
-          ev.push({ type: 'popped', target: { deck: d }, openedFrom: entry.openedFrom, kind: entry.page.config.kind });
+          const depth = s.decks[d].stack.length;
+          stackChanged(ev, 'deck', d, depth + 1, depth, entry.page.config.kind, entry.openedFrom);
         }
         break;
       }
@@ -676,25 +696,25 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         const from = s.activeDeck, to = intent.deck;
         if (from === to) break;
         s = { ...enterDeck(s, to), activeDeck: to, focus: to };
-        config.layers.forEach(L => { const p = L.statePolicy && L.statePolicy.open; if (p && s.layers[L.id].open && matches(p.resetOn, 'deckSwitch')) { s = closeLayerWithFocus(s, L.id, false, ev); ev.push({ type: 'layerClosed', layer: L.id }); } });
+        config.layers.forEach(L => { const p = L.statePolicy && L.statePolicy.open; if (s.layers[L.id].open && reacts(p, { type: 'deckSwitch' })) { s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); } });
         s = { ...s, focus: to };
         s = record(s, { kind: 'deckSwitch', from, to });
-        ev.push({ type: 'deckSwitched', from, to });
+        deckSwitched(ev, from, to);
         break;
       }
       case 'reselectDeck': {
         const id = intent.deck;
         const st = s.decks[id].stack;
         if (st.length < 2) {
-          const before = st[0].page, after = applyEvent(before, 'reselect');
+          const before = st[0].page, after = applyEvent(before, { type: 'reselect' });
           s = patchDeck(s, id, d => ({ ...d, stack: [{ ...d.stack[0], page: after }] }));
-          if (before.config.kind === 'backdrop' && before.back.expanded !== after.back.expanded) ev.push({ type: 'expandedChanged', expanded: after.back.expanded });
+          pageChanged(ev, before, after);
           break;
         }
         const leaving = topOf(st);
-        s = patchDeck(s, id, d => ({ ...d, stack: [{ ...d.stack[0], page: applyEvent(d.stack[0].page, 'return') }] }));
+        s = patchDeck(s, id, d => ({ ...d, stack: [{ ...d.stack[0], page: applyEvent(d.stack[0].page, { type: 'return' }) }] }));
         s = { ...s, history: s.history.filter(r => !(r.kind === 'push' && r.deck === id)) };
-        ev.push({ type: 'popped', target: { deck: id }, openedFrom: st[1].openedFrom, kind: leaving.page.config.kind, depth: st.length - 1 });
+        stackChanged(ev, 'deck', id, st.length, 1, leaving.page.config.kind, st[1].openedFrom);
         break;
       }
       case 'setParams': case 'toggleParam': case 'resetParams': {
@@ -725,29 +745,37 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       }
       case 'setExpanded': {
         const cp = query.currentPage(s);
-        if (cp.sheet) { if (cp.sheet.expanded !== intent.expanded) { s = patchTop(s, p => ({ ...p, sheet: { expanded: intent.expanded } })); ev.push({ type: 'expandedChanged', expanded: intent.expanded, sheet: true }); } break; }
-        if (intent.expanded && query.underPage(s).back.headerHidden) { s = patchUnder(s, p => ({ ...p, back: { ...p.back, headerHidden: false } })); ev.push({ type: 'headerVisibilityChanged', hidden: false }); }
-        s = patchUnder(s, p => ({ ...p, back: { ...p.back, expanded: intent.expanded } }));
-        ev.push({ type: 'expandedChanged', expanded: intent.expanded });
+        if (cp.sheet) { if (cp.sheet.expanded !== intent.expanded) { s = patchTop(s, p => ({ ...p, sheet: { expanded: intent.expanded } })); sheetRevealed(ev, cp, intent.expanded); } break; }
+        const u = query.underPage(s);
+        if (intent.expanded && u.back.headerHidden) { s = patchUnder(s, p => ({ ...p, back: { ...p.back, headerHidden: false } })); headerHid(ev, u, false); }
+        s = patchUnder(s, p => concealing(p, { ...p, back: { ...p.back, expanded: intent.expanded } }));
+        changed(ev, 'backLayer.expanded', u.config.id, u.back.expanded, intent.expanded);
         break;
       }
-      case 'openMore': case 'closeMore': {   // a control's More (BackLayerState.more): opening reveals the back layer
+      case 'openMore': case 'closeMore': {   // a control's More (BackLayerState.openMore): opening reveals the back layer
         const loc = intent.page ? findPage(s, intent.page) : { page: query.underPage(s), patch: fn => patchUnder(s, fn) };
         const P = loc.page; if (!P || P.config.kind !== 'backdrop') break;
-        const open = P.back.more || [];
+        const open = P.back.openMore || [];
         if (intent.type === 'closeMore') {
           if (!open.length) break;
-          s = loc.patch(p => ({ ...p, back: { ...p.back, more: open.slice(0, -1) } }));
-          ev.push({ type: 'moreChanged', name: open[open.length - 1], opened: false });
+          const left = open.slice(0, -1);
+          s = loc.patch(p => ({ ...p, back: { ...p.back, openMore: left } }));
+          changed(ev, 'backLayer.openMore', P.config.id, open, left, { name: open[open.length - 1] });
           break;
         }
         if (!moreControls(backRows(P.config.back)).some(x => x.bind === intent.name) || open[open.length - 1] === intent.name) break;
-        if (!P.back.expanded) ev.push({ type: 'expandedChanged', expanded: true });
-        s = loc.patch(p => ({ ...p, back: { ...p.back, expanded: true, more: [...open.filter(k => k !== intent.name), intent.name] } }));
-        ev.push({ type: 'moreChanged', name: intent.name, opened: true });
+        if (!P.back.expanded) revealed(ev, P, true);
+        const now = [...open.filter(k => k !== intent.name), intent.name];
+        s = loc.patch(p => ({ ...p, back: { ...p.back, expanded: true, openMore: now } }));
+        changed(ev, 'backLayer.openMore', P.config.id, open, now, { name: intent.name });
         break;
       }
-      case 'toggleExpanded': { const cp = query.currentPage(s); return reduce(s, { type: 'setExpanded', expanded: cp.sheet ? !cp.sheet.expanded : !query.underPage(s).back.expanded }); }
+      case 'toggleExpanded': {   // a sheet flips; a back layer does what its policy's reaction says (nothing without one)
+        const cp = query.currentPage(s);
+        if (cp.sheet) return reduce(s, { type: 'setExpanded', expanded: !cp.sheet.expanded });
+        const u = query.underPage(s), want = applyEvent(u, intent).back.expanded;
+        return want === u.back.expanded ? { state: s, events: ev } : reduce(s, { type: 'setExpanded', expanded: want });
+      }
       case 'openFind': case 'closeFind': {   // 18.0: the local search's open / closed state (FindState) on the page part that scrolls
         const cur = query.currentPage(s), app = cur.config.kind === 'appBar', base = app ? 'find' : 'front.find';
         const pol = app ? cur.config.statePolicy.find : cur.config.statePolicy.front.find; if (!pol) break;
@@ -757,37 +785,43 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         break;
       }
       case 'scroll': {
-        if (intent.surface === 'panel') {   // the back layer's panel: only while revealed
-          const u = query.underPage(s); if (!u.back.expanded) break;
-          s = patchUnder(s, p => ({ ...p, back: { ...p.back, scroll: Math.max(0, +intent.top || 0) } }));
+        const top = +intent.top || 0;
+        if (intent.surface === 'panel') {   // the back layer's panel: only while revealed, and only as its policy says
+          if (query.underPage(s).back.expanded) s = patchUnder(s, p => applyEvent(p, { ...intent, top: Math.max(0, top) }));
           break;
         }
+        // the content moved: its page hears which way (while the back layer is concealed) and that it came back to the top
+        const moved = (p, prev) => {
+          const d = top - prev;
+          if (!(p.back && p.back.expanded)) {
+            if (top > 0 && d > SCROLL_THRESHOLD) p = applyEvent(p, { type: 'scrollDown' });
+            if (top > 0 && d < -SCROLL_THRESHOLD) p = applyEvent(p, { type: 'scrollUp' });
+          }
+          return prev > 0 && top <= 0 ? applyEvent(p, { type: 'scrollTop' }) : p;
+        };
         const cur = query.currentPage(s);
-        const atTop = (prev, p) => prev > 0 && intent.top <= 0 ? applyEvent(p, 'scrollTop') : p;
-        if (cur.config.kind === 'appBar') { const prev = getField(cur, 'scroll') || 0; s = patchTop(s, p => atTop(prev, setField(p, 'scroll', intent.top))); break; }
-        const u0 = query.underPage(s), prevTop = getField(u0, 'front.scroll') || 0, wasHidden = !!u0.back.headerHidden;
-        s = patchUnder(s, p => atTop(prevTop, setField(p, 'front.scroll', intent.top)));
-        if (u0.config.back.hideHeaderOnScroll && !u0.back.expanded) {
-          const d = intent.top - prevTop, hide = intent.top <= 0 ? false : d > 4 ? true : d < -4 ? false : wasHidden;
-          if (hide !== wasHidden) { s = patchUnder(s, p => ({ ...p, back: { ...p.back, headerHidden: hide } })); ev.push({ type: 'headerVisibilityChanged', hidden: hide }); }
-        }
+        if (cur.config.kind === 'appBar') { const prev = getField(cur, 'scroll') || 0; s = patchTop(s, p => moved(setField(p, 'scroll', intent.top), prev)); break; }
+        const u0 = query.underPage(s), prevTop = getField(u0, 'front.scroll') || 0;
+        s = patchUnder(s, p => moved(setField(p, 'front.scroll', intent.top), prevTop));
+        const u1 = query.underPage(s);
+        if (!!u0.back.headerHidden !== !!u1.back.headerHidden) headerHid(ev, u1, !!u1.back.headerHidden);
         break;
       }
       case 'openLayer': {
         const L = layerCfg(intent.layer);
         if (s.layers[L.id].open) break;
-        const reset = L.statePolicy.stack && matches(L.statePolicy.stack.resetOn, 'layerOpen');
+        const reset = reacts(L.statePolicy.stack, { type: 'layerOpen' });
         const from = currentSurface(s);
         s = patchLayer(s, L.id, l => ({ open: true, stack: reset ? layerState(L).stack : l.stack }));
         s = { ...s, focus: L.id, focusReturns: [...s.focusReturns, { opened: { kind: 'layer', layer: L.id }, surface: from, element: intent.returnFocus || null }] };
         if (query.historyMode(s, config, L) === 'record') s = record(s, { kind: 'layerOpen', layer: L.id });
-        ev.push({ type: 'layerOpened', layer: L.id });
+        layerToggled(ev, L.id, true);
         break;
       }
       case 'closeLayer': {
         if (!s.layers[intent.layer].open) break;
         s = closeLayerWithFocus(s, intent.layer, false, ev);
-        ev.push({ type: 'layerClosed', layer: intent.layer });
+        layerToggled(ev, intent.layer, false);
         break;
       }
       case 'focus': if (s.focus !== intent.target) s = { ...s, focus: intent.target }; break;
@@ -795,7 +829,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       case 'retry': {
         const cur = query.currentPage(s), cc = cur.config.kind === 'backdrop' ? cur.config.front.content : cur.config.content;
         const ref = intent.dataSource || (cc && cc.dataSource);
-        if (ref) ev.push({ type: 'retryRequested', dataSource: ref, params: query.contentParams(cur) });
+        if (ref) ev.push({ command: 'loadAgain', dataSource: ref, params: query.contentParams(cur) });
         break;
       }
       case 'setPrefs': s = { ...s, prefs: { ...s.prefs, ...intent.prefs } }; break;
@@ -804,7 +838,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         const from = currentSurface(s);
         s = { ...s, overlays: [...s.overlays, { spec: intent.overlay, openedFrom: null, openedAt: intent.openedAt || null }] };
         if (intent.overlay.blocking) s = { ...s, focusReturns: [...s.focusReturns, { opened: { kind: 'overlay', id: intent.overlay.id }, surface: from, element: intent.returnFocus || null }] };
-        ev.push({ type: 'overlayOpened', id: intent.overlay.id });
+        changed(ev, 'app.overlays', intent.overlay.id, s.overlays.length - 1, s.overlays.length);
         break;
       }
       case 'closeOverlay': {
@@ -813,11 +847,11 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (idx < 0) break;
         const id = list[idx].spec.id;
         s = { ...s, overlays: list.filter((_, k) => k !== idx) };
-        ev.push({ type: 'overlayClosed', id, result: intent.result });
+        changed(ev, 'app.overlays', id, list.length, s.overlays.length);
         s = restoreFocus(s, { kind: 'overlay', id }, ev);
         break;
       }
-      case 'launched': if (s.launch === 'starting') { s = { ...s, launch: 'ready' }; ev.push({ type: 'launched' }); } break;
+      case 'launched': if (s.launch === 'starting') { s = { ...s, launch: 'ready' }; changed(ev, 'app.launch', null, 'starting', 'ready'); } break;
       case 'session': {
         const e = intent.event, ses = { ...s.session, permissions: { ...s.session.permissions } };
         if (e.type === 'signedIn') ses.signedIn = true;
@@ -828,8 +862,9 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           s = { ...s, decks: Object.fromEntries(config.decks.map(d => [d.id, deckState(d)])), layers: Object.fromEntries(config.layers.map(L => [L.id, layerState(L)])),
                 overlays: [], focusReturns: [], history: [], activeDeck: config.startDeck, focus: config.startDeck };
         }
+        const was = s.session;
         s = { ...s, session: ses };
-        ev.push({ type: 'sessionChanged', session: ses });
+        changed(ev, 'app.session', null, was, ses);
         break;
       }
       case 'navigateUrl': {
@@ -881,19 +916,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         break;
       }
     }
-    return { state: closeConcealedMores(s), events: ev };
+    return { state: s, events: ev };
   }
-  // concealing a back layer closes its open Mores and resets its panel's scroll (however it was concealed: back, the disclosure,
-  // a policy reset)
-  function closeConcealedMores(s) {
-    const stale = e => e.page.config.kind === 'backdrop' && !e.page.back.expanded && ((e.page.back.more || []).length || e.page.back.scroll);
-    const fix = st => st.some(stale) ? st.map(e => stale(e) ? { ...e, page: { ...e.page, back: { ...e.page.back, more: [], scroll: 0 } } } : e) : st;
-    let out = s;
-    Object.keys(s.decks).forEach(id => { const st = fix(s.decks[id].stack); if (st !== s.decks[id].stack) out = patchDeck(out, id, d => ({ ...d, stack: st })); });
-    Object.keys(s.layers).forEach(id => { const st = fix(s.layers[id].stack); if (st !== s.layers[id].stack) out = patchLayer(out, id, l => ({ ...l, stack: st })); });
-    return out;
-  }
-
   return {
     config,
     data,
@@ -901,12 +925,12 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     getState: () => state,
     dispatch(intent) {
       const before = config.routes ? query.url(state, config) : null;
-      pushNext = false;
+      pushNext = false; cause = intent;
       const r = reduce(state, intent); state = r.state;
       const paramIntent = intent.type === 'setParams' || intent.type === 'toggleParam' || intent.type === 'resetParams';
       if (config.routes && intent.type !== 'scroll') {
         const after = query.url(state, config);
-        if (after !== before) r.events.push({ type: 'urlChanged', url: after, replace: intent.type === 'navigateUrl' || intent.type === 'restore' || (paramIntent && !pushNext) });
+        if (after !== before) r.events.push({ command: 'url', url: after, replace: intent.type === 'navigateUrl' || intent.type === 'restore' || (paramIntent && !pushNext) });
       }
       return r.events;
     },

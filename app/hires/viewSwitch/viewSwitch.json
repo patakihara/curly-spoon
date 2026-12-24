@@ -7,7 +7,7 @@
   "clauses": [
     {
       "prop": "icon",
-      "value": "next",
+      "from": "next",
       "cases": [
         {
           "equals": "grid",

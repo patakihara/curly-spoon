@@ -7,7 +7,7 @@
   "clauses": [
     {
       "prop": "label",
-      "value": "placeholder"
+      "from": "placeholder"
     },
     {
       "prop": "icon",

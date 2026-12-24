@@ -6,7 +6,7 @@
       "slot": "destinations",
       "fill": [
         {
-          "child": "destinations"
+          "from": "destinations"
         }
       ]
     }

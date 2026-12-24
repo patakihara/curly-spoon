@@ -22,7 +22,7 @@
       "slot": "end",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "rest": true

@@ -1,12 +1,12 @@
 // Backdrop Nav — COMPOSITION RULES (18.0)
-// Check composition (app/composition.json) against the contracts (api/contracts.js), the config (app/app.json) and
+// Check composition (app/composition.json) against the schemas (api/contracts.js), the config (app/app.json) and
 // design's free components, tokens and texts.
 //
 // runCompositionRules(f) → [{ name, ok, skipped?, error? }]
-// f = { contracts, unions, config, composition, components: { <id>: raw design json }, tokens: design tokens.json, designTexts: { <locale>: design/texts/<locale>.json } }
+// f = { schemas, unions, config, composition, components: { <id>: raw design json }, tokens: design tokens.json, designTexts: { <locale>: design/texts/<locale>.json } }
 
 import { placementFor, hireOf as findHire, freeComponent } from '../core/compose.js';
-import { resolvedContracts } from './contracts.js';
+import { resolvedSchemas } from './contracts.js';
 
 const assert = (c, msg) => { if (!c) throw new Error(msg); };
 class Skip extends Error {}
@@ -92,7 +92,7 @@ export const COMPOSITION_RULES = [
   ['every hire wraps a registered free component and meets a declared contract', f => {
     f.composition.hires.forEach(h => {
       assert(f.components[h.hires], h.name + ': free component ' + h.hires + ' is not registered in design');
-      assert(f.contracts[h.contract], h.name + ': contract ' + h.contract + ' is not declared');
+      assert(f.schemas[h.contract], h.name + ': contract ' + h.contract + ' is not declared');
     });
   }],
   ['hire names are unique', f => {
@@ -117,28 +117,28 @@ export const COMPOSITION_RULES = [
     });
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));
   }],
-  ['every clause names a value, intent or child its contract offers', f => {
+  ['every clause names a prop, intent or slot its contract offers', f => {
     f.composition.hires.forEach(h => {
-      const C = f.contracts[h.contract]; if (!C) return;
+      const C = (f.schemas[h.contract] || {}).contract; if (!C) return;
       h.clauses.forEach(cl => {
-        if ('value' in cl) assert(cl.value in C.values, h.name + ': contract ' + h.contract + ' has no value ' + cl.value);
+        if ('from' in cl) assert(cl.from in C.props, h.name + ': contract ' + h.contract + ' has no prop ' + cl.from);
         if ('send' in cl) assert(C.intents.includes(cl.send), h.name + ': contract ' + h.contract + ' does not send ' + cl.send);
         if ('apply' in cl) assert(cl.send === 'setParams', h.name + ': apply on ' + cl.send + ' (only setParams applies)');
         if ('fill' in cl) cl.fill.forEach(s => {
-          if ('child' in s) assert((C.children || {})[s.child], h.name + ': contract ' + h.contract + ' has no child ' + s.child);
+          if ('from' in s) assert(C.slots[s.from], h.name + ': contract ' + h.contract + ' has no slot ' + s.from);
           if ('hire' in s) { const o = hireOf(f, s.hire); assert(o, h.name + ': unknown hire ' + s.hire); assert(o.contract === h.contract, h.name + ': ' + s.hire + ' meets ' + o.contract + ', not ' + h.contract); }
         });
       });
     });
   }],
-  ['every child of a contract reaches a slot (written or implied by name): required ones in every placed hire, optional ones in at least one', f => {
+  ['every slot of a contract reaches a slot of its component (written or implied by name): required ones in every placed hire, optional ones in at least one', f => {
     const nested = new Set(f.composition.hires.flatMap(h => h.clauses.filter(cl => 'fill' in cl).flatMap(cl => cl.fill.filter(s => 'hire' in s).map(s => s.hire))));
-    const draws = (h, k) => { const c = freeComponent(f.components, h.hires); return !!c && (h.clauses.some(cl => 'fill' in cl && cl.fill.some(s => s.child === k)) || c.slots.includes(k)); };
+    const draws = (h, k) => { const c = freeComponent(f.components, h.hires); return !!c && (h.clauses.some(cl => 'fill' in cl && cl.fill.some(s => s.from === k)) || c.slots.includes(k)); };
     const errs = [];
-    Object.entries(f.contracts).forEach(([id, C]) => Object.entries(C.children || {}).forEach(([k, ch]) => {
+    Object.entries(f.schemas).forEach(([id, C]) => Object.entries(C.contract.slots).forEach(([k, sl]) => {
       const hs = f.composition.hires.filter(h => h.contract === id && !nested.has(h.name));
-      if (ch.optional) { if (hs.length && !hs.some(h => draws(h, k))) errs.push(id + ': no hire draws optional child ' + k); }
-      else hs.forEach(h => { if (!draws(h, k)) errs.push(h.name + ': child ' + k + ' (' + h.hires + ' has no slot ' + k + ')'); });
+      if (sl.optional) { if (hs.length && !hs.some(h => draws(h, k))) errs.push(id + ': no hire draws optional slot ' + k); }
+      else hs.forEach(h => { if (!draws(h, k)) errs.push(h.name + ': slot ' + k + ' (' + h.hires + ' has no slot ' + k + ')'); });
     }));
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));
   }],
@@ -178,11 +178,11 @@ export const COMPOSITION_RULES = [
     (f.composition.pages || []).forEach(pg => check(pg.placements, pg.page));
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));
   }],
-  ['every prop of a hired free component is fed (by a clause or a contract value of the same name), unless design marks it optional', f => {
+  ['every prop of a hired free component is fed (by a clause or a contract prop of the same name), unless design marks it optional', f => {
     const errs = [];
     f.composition.hires.forEach(h => {
-      const c = freeComponent(f.components, h.hires), C = f.contracts[h.contract]; if (!c || !C) return;
-      Object.keys(c.props).forEach(prop => { if (!c.optional.includes(prop) && !h.clauses.some(cl => cl.prop === prop) && !(prop in C.values)) errs.push(h.name + '.' + prop); });
+      const c = freeComponent(f.components, h.hires), C = f.schemas[h.contract]; if (!c || !C) return;
+      Object.keys(c.props).forEach(prop => { if (!c.optional.includes(prop) && !h.clauses.some(cl => cl.prop === prop) && !(prop in C.contract.props)) errs.push(h.name + '.' + prop); });
     });
     assert(!errs.length, errs.length + ' unfed: ' + errs.join(' · '));
   }],
@@ -196,7 +196,7 @@ export const COMPOSITION_RULES = [
 ];
 
 export function runCompositionRules(f) {
-  f = { ...f, contracts: resolvedContracts(f.contracts) };   // a contract that extends another offers the other's values, intents and children too
+  f = { ...f, schemas: resolvedSchemas(f.schemas) };   // a schema that extends another offers the other's props, intents and slots too
   return COMPOSITION_RULES.map(([name, fn]) => {
     try { fn(f); return { name, ok: true }; }
     catch (e) { return e instanceof Skip ? { name, ok: true, skipped: true, error: e.message } : { name, ok: false, error: e.message }; }

@@ -2,8 +2,8 @@
   "rules": [
     {
       "on": {
-        "event": "pushed",
-        "kind": "backdrop"
+        "changed": "deck.stack",
+        "page": "backdrop"
       },
       "steps": [
         {
@@ -53,8 +53,8 @@
     },
     {
       "on": {
-        "event": "popped",
-        "kind": "backdrop"
+        "changed": "layer.stack",
+        "page": "backdrop"
       },
       "steps": [
         {
@@ -104,8 +104,8 @@
     },
     {
       "on": {
-        "event": "pushed",
-        "kind": "appBar"
+        "changed": "deck.stack",
+        "page": "appBar"
       },
       "steps": [
         {
@@ -149,8 +149,8 @@
     },
     {
       "on": {
-        "event": "popped",
-        "kind": "appBar"
+        "changed": "layer.stack",
+        "page": "appBar"
       },
       "steps": [
         {
@@ -194,7 +194,7 @@
     },
     {
       "on": {
-        "event": "deckSwitched"
+        "changed": "app.activeDeck"
       },
       "steps": [
         {
@@ -221,7 +221,7 @@
     },
     {
       "on": {
-        "event": "expandedChanged"
+        "changed": "backLayer.expanded"
       },
       "steps": [
         {
@@ -239,7 +239,7 @@
     },
     {
       "on": {
-        "event": "moreChanged"
+        "changed": "pageSheet.expanded"
       },
       "steps": [
         {
@@ -257,7 +257,25 @@
     },
     {
       "on": {
-        "event": "paramChanged",
+        "changed": "backLayer.openMore"
+      },
+      "steps": [
+        {
+          "do": "kind",
+          "kind": "move",
+          "property": "frontLayer.top",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      ]
+    },
+    {
+      "on": {
+        "changed": "page.params",
         "motion": "slide"
       },
       "steps": [
@@ -291,7 +309,7 @@
     },
     {
       "on": {
-        "event": "paramChanged",
+        "changed": "page.params",
         "motion": "swap"
       },
       "steps": [
@@ -319,7 +337,7 @@
     },
     {
       "on": {
-        "event": "paramChanged"
+        "changed": "page.params"
       },
       "steps": [
         {
@@ -330,7 +348,7 @@
     },
     {
       "on": {
-        "event": "headerVisibilityChanged"
+        "changed": "backLayer.headerHidden"
       },
       "steps": [
         {
@@ -348,8 +366,8 @@
     },
     {
       "on": {
-        "event": "layerOpened",
-        "layer": "Dedede"
+        "changed": "layer.open",
+        "id": "Dedede"
       },
       "steps": [
         {
@@ -366,26 +384,8 @@
     },
     {
       "on": {
-        "event": "layerClosed",
-        "layer": "Dedede"
-      },
-      "steps": [
-        {
-          "do": "kind",
-          "kind": "circularReveal",
-          "ms": {
-            "token": "motion.duration.long"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
-          }
-        }
-      ]
-    },
-    {
-      "on": {
-        "event": "layerOpened",
-        "layer": "nowPlaying"
+        "changed": "layer.open",
+        "id": "nowPlaying"
       },
       "steps": [
         {
@@ -402,25 +402,7 @@
     },
     {
       "on": {
-        "event": "layerClosed",
-        "layer": "nowPlaying"
-      },
-      "steps": [
-        {
-          "do": "kind",
-          "kind": "containerMorph",
-          "ms": {
-            "token": "motion.duration.extraLong"
-          },
-          "easing": {
-            "token": "motion.easing.emphasized"
-          }
-        }
-      ]
-    },
-    {
-      "on": {
-        "event": "layerOpened"
+        "changed": "layer.open"
       },
       "steps": [
         {
@@ -438,25 +420,8 @@
     },
     {
       "on": {
-        "event": "layerClosed"
-      },
-      "steps": [
-        {
-          "do": "kind",
-          "kind": "move",
-          "property": "sheet.position",
-          "ms": {
-            "token": "motion.duration.medium"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
-          }
-        }
-      ]
-    },
-    {
-      "on": {
-        "event": "overlayOpened"
+        "changed": "app.overlays",
+        "grew": true
       },
       "steps": [
         {
@@ -473,7 +438,8 @@
     },
     {
       "on": {
-        "event": "overlayClosed"
+        "changed": "app.overlays",
+        "grew": false
       },
       "steps": [
         {
@@ -490,8 +456,10 @@
     },
     {
       "on": {
-        "event": "sessionChanged",
-        "signedIn": true
+        "changed": "app.session",
+        "to": {
+          "signedIn": true
+        }
       },
       "steps": [
         {
@@ -527,8 +495,10 @@
     },
     {
       "on": {
-        "event": "sessionChanged",
-        "signedIn": false
+        "changed": "app.session",
+        "to": {
+          "signedIn": false
+        }
       },
       "steps": [
         {
@@ -554,51 +524,7 @@
     },
     {
       "on": {
-        "event": "urlChanged"
-      },
-      "steps": [
-        {
-          "do": "kind",
-          "kind": "instant"
-        }
-      ]
-    },
-    {
-      "on": {
-        "event": "exit"
-      },
-      "steps": [
-        {
-          "do": "kind",
-          "kind": "instant"
-        }
-      ]
-    },
-    {
-      "on": {
-        "event": "retryRequested"
-      },
-      "steps": [
-        {
-          "do": "kind",
-          "kind": "instant"
-        }
-      ]
-    },
-    {
-      "on": {
-        "event": "focusRestore"
-      },
-      "steps": [
-        {
-          "do": "kind",
-          "kind": "instant"
-        }
-      ]
-    },
-    {
-      "on": {
-        "event": "queued",
+        "changed": "player.queue",
         "position": "now"
       },
       "steps": [
@@ -653,7 +579,7 @@
     },
     {
       "on": {
-        "event": "queued",
+        "changed": "player.queue",
         "position": "next"
       },
       "steps": [
@@ -708,7 +634,7 @@
     },
     {
       "on": {
-        "event": "queued",
+        "changed": "player.queue",
         "position": "last"
       },
       "steps": [
@@ -763,7 +689,7 @@
     },
     {
       "on": {
-        "event": "launched"
+        "changed": "app.launch"
       },
       "steps": [
         {

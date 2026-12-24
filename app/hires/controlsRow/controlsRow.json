@@ -9,7 +9,7 @@
       "slot": "content",
       "fill": [
         {
-          "child": "controls"
+          "from": "controls"
         }
       ]
     }

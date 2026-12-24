@@ -67,79 +67,296 @@
    }
   }
  ],
- "wire": {
-  "endpoints": [
-   {
-    "ref": "content:*",
-    "method": "GET",
-    "path": "/v1/pages/{id}/items",
-    "params": {
-     "f": "string",
-     "sort": "string",
-     "tab": "string",
-     "kind": "string",
-     "genre": "string",
-     "year": "string",
-     "q": "string",
-     "find": "string",
-     "years": "string"
-    }
+ "dataTypes": {
+  "person": {
+   "id": "text",
+   "title": "text",
+   "subtitle": "text",
+   "image": "image",
+   "domain": "text",
+   "year": "number",
+   "shape": "text",
+   "opens": "link",
+   "tracks": "tracks",
+   "collectionCount": "number",
+   "trackCount": "number"
+  },
+  "collection": {
+   "id": "text",
+   "title": "text",
+   "subtitle": "text",
+   "image": "image",
+   "domain": "text",
+   "year": "number",
+   "shape": "text",
+   "opens": "link",
+   "tracks": "tracks"
+  },
+  "track": {
+   "id": "text",
+   "title": "text",
+   "subtitle": "text",
+   "image": "image",
+   "domain": "text",
+   "year": "number",
+   "shape": "text",
+   "opens": {
+    "kind": "link",
+    "optional": true
    },
-   {
-    "ref": "shelf",
-    "method": "GET",
-    "path": "/v1/shelves/{id}",
-    "params": {
-     "sort": "string",
-     "find": "string"
-    }
-   },
-   {
-    "ref": "collection",
-    "method": "GET",
-    "path": "/v1/collections/{id}/tracks",
-    "params": {
-     "find": "string"
-    }
-   },
-   {
-    "ref": "person",
-    "method": "GET",
-    "path": "/v1/people/{id}/items",
-    "params": {
-     "section": "string",
-     "find": "string"
-    }
-   },
-   {
-    "ref": "options:*",
-    "method": "GET",
-    "path": "/v1/options/{id}",
-    "params": {
-     "tab": "string",
-     "id": "string",
-     "sort": "string",
-     "year": "string",
-     "years": "string"
-    }
-   },
-   {
-    "ref": "suggest",
-    "method": "GET",
-    "path": "/v1/suggest",
-    "params": {
-     "prefix": "string"
-    }
-   },
-   {
-    "ref": "nowPlaying",
-    "method": "GET",
-    "path": "/v1/now-playing/{tab}",
-    "params": {
-     "index": "number"
-    }
+   "track": "track",
+   "tracks": {
+    "kind": "tracks",
+    "optional": true
    }
-  ]
+  },
+  "shelf": {
+   "id": "text",
+   "title": "text",
+   "subtitle": "text",
+   "domain": "text",
+   "entries": "items",
+   "opens": "link"
+  },
+  "queueEntry": {
+   "id": "text",
+   "title": "text",
+   "subtitle": "text",
+   "image": "image",
+   "index": "number",
+   "current": "flag",
+   "opens": {
+    "kind": "link",
+    "optional": true
+   }
+  },
+  "line": {
+   "id": "text",
+   "title": "text",
+   "opens": {
+    "kind": "link",
+    "optional": true
+   }
+  },
+  "page": {
+   "id": "text",
+   "title": "text",
+   "image": "image",
+   "opens": {
+    "kind": "link",
+    "optional": true
+   }
+  },
+  "option": {
+   "value": "text",
+   "label": "text"
+  }
+ },
+ "dataHandshakes": {
+  "content:browse": {
+   "path": "/v1/pages/browse/items",
+   "asks": {
+    "f": "string",
+    "sort": "string"
+   },
+   "gives": "shelf"
+  },
+  "content:library": {
+   "path": "/v1/pages/library/items",
+   "asks": {
+    "tab": "string",
+    "kind": "string",
+    "genre": "string",
+    "year": "string",
+    "find": "string",
+    "sort": "string",
+    "years": "string"
+   },
+   "gives": [
+    "person",
+    "collection",
+    "track"
+   ]
+  },
+  "content:search": {
+   "path": "/v1/pages/search/items",
+   "asks": {
+    "q": "string"
+   },
+   "gives": [
+    "person",
+    "collection",
+    "track"
+   ]
+  },
+  "shelf": {
+   "path": "/v1/shelves/{id}",
+   "asks": {
+    "sort": "string",
+    "find": "string"
+   },
+   "gives": [
+    "person",
+    "collection",
+    "track"
+   ]
+  },
+  "collection": {
+   "path": "/v1/collections/{id}/tracks",
+   "asks": {
+    "find": "string"
+   },
+   "gives": "track"
+  },
+  "person": {
+   "path": "/v1/people/{id}/items",
+   "asks": {
+    "section": "string",
+    "find": "string"
+   },
+   "gives": [
+    "person",
+    "collection",
+    "track"
+   ]
+  },
+  "options:library.kind": {
+   "path": "/v1/options/library.kind",
+   "asks": {
+    "tab": "string"
+   },
+   "gives": "option"
+  },
+  "options:library.genre": {
+   "path": "/v1/options/library.genre",
+   "asks": {
+    "tab": "string"
+   },
+   "gives": "option"
+  },
+  "options:library.year": {
+   "path": "/v1/options/library.year",
+   "asks": {
+    "tab": "string"
+   },
+   "gives": "option"
+  },
+  "options:shelf.genre": {
+   "path": "/v1/options/shelf.genre",
+   "asks": {
+    "id": "string"
+   },
+   "gives": "option"
+  },
+  "options:person.section": {
+   "path": "/v1/options/person.section",
+   "asks": {
+    "id": "string"
+   },
+   "gives": "option"
+  },
+  "options:person.when": {
+   "path": "/v1/options/person.when",
+   "asks": {
+    "id": "string"
+   },
+   "gives": "option"
+  },
+  "suggest": {
+   "path": "/v1/suggest",
+   "asks": {
+    "prefix": "string"
+   },
+   "gives": "option"
+  },
+  "nowPlaying": {
+   "path": "/v1/now-playing/{tab}",
+   "asks": {
+    "index": "number"
+   },
+   "gives": [
+    "queueEntry",
+    "line",
+    "collection"
+   ]
+  },
+  "layer:nowPlaying:recent": {
+   "path": "/v1/pages/nowPlaying/recent/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": [
+    "person",
+    "collection"
+   ]
+  },
+  "layer:nowPlaying:saved": {
+   "path": "/v1/pages/nowPlaying/saved/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": [
+    "person",
+    "collection"
+   ]
+  },
+  "layer:Dedede:home": {
+   "path": "/v1/pages/Dedede/home/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": "page"
+  },
+  "layer:Dedede:Fliboo": {
+   "path": "/v1/pages/Dedede/Fliboo/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": "page"
+  },
+  "layer:Dedede:Granto": {
+   "path": "/v1/pages/Dedede/Granto/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": "page"
+  },
+  "layer:Dedede:Pesquil": {
+   "path": "/v1/pages/Dedede/Pesquil/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": "page"
+  },
+  "layer:Dedede:Wumbel": {
+   "path": "/v1/pages/Dedede/Wumbel/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": "page"
+  },
+  "layer:Dedede:Zorrit": {
+   "path": "/v1/pages/Dedede/Zorrit/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": "page"
+  },
+  "layer:Dedede:Quimbo": {
+   "path": "/v1/pages/Dedede/Quimbo/items",
+   "asks": {
+    "find": "string"
+   },
+   "gives": "page"
+  },
+  "detail:gate/signIn": {
+   "path": "/v1/pages/gate/signIn/items",
+   "gives": "track"
+  },
+  "detail:gate/onboarding": {
+   "path": "/v1/pages/gate/onboarding/items",
+   "gives": "track"
+  }
  },
  "locales": {
   "default": "en",
@@ -173,7 +390,7 @@
    "statePolicy": {
     "stack": {
      "default": null,
-     "resetOn": []
+     "reactions": []
     }
    },
    "page": {
@@ -329,29 +546,88 @@
      "params": {
       "f": {
        "default": "all",
-       "resetOn": [],
+       "reactions": [],
        "scope": null
       },
       "sort": {
        "default": "popular",
-       "resetOn": [],
+       "reactions": [],
        "scope": null
       }
      },
      "back": {
       "expanded": {
        "default": false,
-       "resetOn": [
-        "deckSwitch",
-        "reselect"
+       "reactions": [
+        {
+         "on": {
+          "type": "deckSwitch"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "reselect"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "toggleExpanded"
+         },
+         "set": "toggle"
+        }
        ],
        "scope": null
       },
       "headerHidden": {
        "default": false,
-       "resetOn": [
-        "return",
-        "paramChange"
+       "reactions": [
+        {
+         "on": {
+          "type": "return"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "paramChange"
+         },
+         "set": "default"
+        }
+       ],
+       "scope": null
+      },
+      "openMore": {
+       "default": [],
+       "reactions": [
+        {
+         "on": {
+          "type": "conceal"
+         },
+         "set": "default"
+        }
+       ],
+       "scope": null
+      },
+      "scroll": {
+       "default": 0,
+       "reactions": [
+        {
+         "on": {
+          "type": "conceal"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "scroll",
+          "surface": "panel"
+         },
+         "set": {
+          "use": "top"
+         }
+        }
        ],
        "scope": null
       }
@@ -359,9 +635,19 @@
      "front": {
       "scroll": {
        "default": 0,
-       "resetOn": [
-        "paramChange",
-        "reselect"
+       "reactions": [
+        {
+         "on": {
+          "type": "paramChange"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "reselect"
+         },
+         "set": "default"
+        }
        ],
        "scope": null
       }
@@ -375,7 +661,7 @@
    "statePolicy": {
     "stack": {
      "default": null,
-     "resetOn": []
+     "reactions": []
     }
    },
    "page": {
@@ -772,41 +1058,45 @@
      "params": {
       "tab": {
        "default": "music",
-       "resetOn": [],
+       "reactions": [],
        "scope": null
       },
       "kind": {
        "default": "collections",
-       "resetOn": [],
+       "reactions": [],
        "scope": "params.tab"
       },
       "genre": {
        "default": [],
-       "resetOn": [],
+       "reactions": [],
        "scope": "params.tab"
       },
       "year": {
        "default": "any",
-       "resetOn": [],
+       "reactions": [],
        "scope": "params.tab"
       },
       "find": {
        "default": "",
-       "resetOn": [
+       "reactions": [
         {
-         "paramChange": "tab"
+         "on": {
+          "type": "paramChange",
+          "name": "tab"
+         },
+         "set": "default"
         }
        ],
        "scope": null
       },
       "sort": {
        "default": "name",
-       "resetOn": [],
+       "reactions": [],
        "scope": "params.tab"
       },
       "view": {
        "default": "grid",
-       "resetOn": [],
+       "reactions": [],
        "scope": "params.tab"
       },
       "years": {
@@ -814,38 +1104,97 @@
         2000,
         2026
        ],
-       "resetOn": [],
+       "reactions": [],
        "scope": "params.tab"
       }
      },
      "back": {
       "expanded": {
        "default": false,
-       "resetOn": [
-        "deckSwitch",
-        "reselect"
-       ],
-       "scope": null,
-       "on": [
+       "reactions": [
         {
-         "event": {
-          "paramChange": "tab"
+         "on": {
+          "type": "deckSwitch"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "reselect"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "paramChange",
+          "name": "tab"
          },
          "set": true
         },
         {
-         "event": {
-          "paramReselect": "tab"
+         "on": {
+          "type": "paramReselect",
+          "name": "tab"
+         },
+         "set": "toggle"
+        },
+        {
+         "on": {
+          "type": "toggleExpanded"
          },
          "set": "toggle"
         }
-       ]
+       ],
+       "scope": null
       },
       "headerHidden": {
        "default": false,
-       "resetOn": [
-        "return",
-        "paramChange"
+       "reactions": [
+        {
+         "on": {
+          "type": "return"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "paramChange"
+         },
+         "set": "default"
+        }
+       ],
+       "scope": null
+      },
+      "openMore": {
+       "default": [],
+       "reactions": [
+        {
+         "on": {
+          "type": "conceal"
+         },
+         "set": "default"
+        }
+       ],
+       "scope": null
+      },
+      "scroll": {
+       "default": 0,
+       "reactions": [
+        {
+         "on": {
+          "type": "conceal"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "scroll",
+          "surface": "panel"
+         },
+         "set": {
+          "use": "top"
+         }
+        }
        ],
        "scope": null
       }
@@ -853,29 +1202,57 @@
      "front": {
       "scroll": {
        "default": 0,
-       "resetOn": [
-        "paramChange",
-        "reselect"
+       "reactions": [
+        {
+         "on": {
+          "type": "paramChange"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "reselect"
+         },
+         "set": "default"
+        }
        ],
        "scope": null
       },
       "find": {
        "opened": {
         "default": false,
-        "resetOn": [
-         "scrollTop",
+        "reactions": [
          {
-          "paramChange": "tab"
+          "on": {
+           "type": "scrollTop"
+          },
+          "set": "default"
+         },
+         {
+          "on": {
+           "type": "paramChange",
+           "name": "tab"
+          },
+          "set": "default"
          }
         ],
         "scope": null
        },
        "closed": {
         "default": false,
-        "resetOn": [
-         "scrollTop",
+        "reactions": [
          {
-          "paramChange": "tab"
+          "on": {
+           "type": "scrollTop"
+          },
+          "set": "default"
+         },
+         {
+          "on": {
+           "type": "paramChange",
+           "name": "tab"
+          },
+          "set": "default"
          }
         ],
         "scope": null
@@ -891,8 +1268,13 @@
    "statePolicy": {
     "stack": {
      "default": null,
-     "resetOn": [
-      "deckSwitch"
+     "reactions": [
+      {
+       "on": {
+        "type": "deckSwitch"
+       },
+       "set": "default"
+      }
      ]
     }
    },
@@ -1095,37 +1477,95 @@
      "params": {
       "q": {
        "default": "",
-       "resetOn": [],
+       "reactions": [],
        "scope": null
       },
       "view": {
        "default": "list",
-       "resetOn": [],
+       "reactions": [],
        "scope": null
       }
      },
      "back": {
       "expanded": {
        "default": true,
-       "resetOn": [
-        "deckSwitch",
-        "reselect"
-       ],
-       "scope": null,
-       "on": [
+       "reactions": [
         {
-         "event": {
-          "paramChange": "q"
+         "on": {
+          "type": "deckSwitch"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "reselect"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "paramChange",
+          "name": "q"
          },
          "set": false
+        },
+        {
+         "on": {
+          "type": "toggleExpanded"
+         },
+         "set": "toggle"
         }
-       ]
+       ],
+       "scope": null
       },
       "headerHidden": {
        "default": false,
-       "resetOn": [
-        "return",
-        "paramChange"
+       "reactions": [
+        {
+         "on": {
+          "type": "return"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "paramChange"
+         },
+         "set": "default"
+        }
+       ],
+       "scope": null
+      },
+      "openMore": {
+       "default": [],
+       "reactions": [
+        {
+         "on": {
+          "type": "conceal"
+         },
+         "set": "default"
+        }
+       ],
+       "scope": null
+      },
+      "scroll": {
+       "default": 0,
+       "reactions": [
+        {
+         "on": {
+          "type": "conceal"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "scroll",
+          "surface": "panel"
+         },
+         "set": {
+          "use": "top"
+         }
+        }
        ],
        "scope": null
       }
@@ -1133,9 +1573,19 @@
      "front": {
       "scroll": {
        "default": 0,
-       "resetOn": [
-        "paramChange",
-        "reselect"
+       "reactions": [
+        {
+         "on": {
+          "type": "paramChange"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "reselect"
+         },
+         "set": "default"
+        }
        ],
        "scope": null
       }
@@ -1155,13 +1605,18 @@
    "statePolicy": {
     "stack": {
      "default": null,
-     "resetOn": [
-      "layerOpen"
+     "reactions": [
+      {
+       "on": {
+        "type": "layerOpen"
+       },
+       "set": "default"
+      }
      ]
     },
     "open": {
      "default": false,
-     "resetOn": []
+     "reactions": []
     }
    },
    "presentation": {
@@ -1653,34 +2108,35 @@
        "params": {
         "tab": {
          "default": "queue",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "sheet": {
         "expanded": {
          "default": false,
-         "resetOn": [],
-         "scope": null,
-         "on": [
+         "reactions": [
           {
-           "event": {
-            "paramChange": "tab"
+           "on": {
+            "type": "paramChange",
+            "name": "tab"
            },
            "set": true
           },
           {
-           "event": {
-            "paramReselect": "tab"
+           "on": {
+            "type": "paramReselect",
+            "name": "tab"
            },
            "set": "toggle"
           }
-         ]
+         ],
+         "scope": null
         }
        }
       }
@@ -1733,28 +2189,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -1809,28 +2275,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -1847,11 +2323,11 @@
    "statePolicy": {
     "stack": {
      "default": null,
-     "resetOn": []
+     "reactions": []
     },
     "open": {
      "default": false,
-     "resetOn": []
+     "reactions": []
     }
    },
    "presentation": {
@@ -1913,28 +2389,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -1989,28 +2475,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -2065,28 +2561,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -2141,28 +2647,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -2217,28 +2733,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -2293,28 +2819,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -2369,28 +2905,38 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        },
        "params": {
         "find": {
          "default": "",
-         "resetOn": [],
+         "reactions": [],
          "scope": null
         }
        },
        "find": {
         "opened": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         },
         "closed": {
          "default": false,
-         "resetOn": [
-          "scrollTop"
+         "reactions": [
+          {
+           "on": {
+            "type": "scrollTop"
+           },
+           "set": "default"
+          }
          ],
          "scope": null
         }
@@ -2407,14 +2953,24 @@
    "statePolicy": {
     "stack": {
      "default": null,
-     "resetOn": [
-      "layerOpen"
+     "reactions": [
+      {
+       "on": {
+        "type": "layerOpen"
+       },
+       "set": "default"
+      }
      ]
     },
     "open": {
      "default": false,
-     "resetOn": [
-      "deckSwitch"
+     "reactions": [
+      {
+       "on": {
+        "type": "deckSwitch"
+       },
+       "set": "default"
+      }
      ]
     }
    },
@@ -2504,7 +3060,7 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        }
       }
@@ -2519,13 +3075,18 @@
    "statePolicy": {
     "stack": {
      "default": null,
-     "resetOn": [
-      "layerOpen"
+     "reactions": [
+      {
+       "on": {
+        "type": "layerOpen"
+       },
+       "set": "default"
+      }
      ]
     },
     "open": {
      "default": false,
-     "resetOn": []
+     "reactions": []
     }
    },
    "presentation": {
@@ -2601,7 +3162,7 @@
       "statePolicy": {
        "scroll": {
         "default": 0,
-        "resetOn": [],
+        "reactions": [],
         "scope": null
        }
       }
@@ -2734,34 +3295,93 @@
     "params": {
      "sort": {
       "default": "popular",
-      "resetOn": [],
+      "reactions": [],
       "scope": null
      },
      "find": {
       "default": "",
-      "resetOn": [],
+      "reactions": [],
       "scope": null
      },
      "genre": {
       "default": [],
-      "resetOn": [],
+      "reactions": [],
       "scope": null
      }
     },
     "back": {
      "expanded": {
       "default": false,
-      "resetOn": [
-       "deckSwitch",
-       "reselect"
+      "reactions": [
+       {
+        "on": {
+         "type": "deckSwitch"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "reselect"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "toggleExpanded"
+        },
+        "set": "toggle"
+       }
       ],
       "scope": null
      },
      "headerHidden": {
       "default": false,
-      "resetOn": [
-       "return",
-       "paramChange"
+      "reactions": [
+       {
+        "on": {
+         "type": "return"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "paramChange"
+        },
+        "set": "default"
+       }
+      ],
+      "scope": null
+     },
+     "openMore": {
+      "default": [],
+      "reactions": [
+       {
+        "on": {
+         "type": "conceal"
+        },
+        "set": "default"
+       }
+      ],
+      "scope": null
+     },
+     "scroll": {
+      "default": 0,
+      "reactions": [
+       {
+        "on": {
+         "type": "conceal"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "scroll",
+         "surface": "panel"
+        },
+        "set": {
+         "use": "top"
+        }
+       }
       ],
       "scope": null
      }
@@ -2769,24 +3389,44 @@
     "front": {
      "scroll": {
       "default": 0,
-      "resetOn": [
-       "paramChange",
-       "reselect"
+      "reactions": [
+       {
+        "on": {
+         "type": "paramChange"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "reselect"
+        },
+        "set": "default"
+       }
       ],
       "scope": null
      },
      "find": {
       "opened": {
        "default": false,
-       "resetOn": [
-        "scrollTop"
+       "reactions": [
+        {
+         "on": {
+          "type": "scrollTop"
+         },
+         "set": "default"
+        }
        ],
        "scope": null
       },
       "closed": {
        "default": false,
-       "resetOn": [
-        "scrollTop"
+       "reactions": [
+        {
+         "on": {
+          "type": "scrollTop"
+         },
+         "set": "default"
+        }
        ],
        "scope": null
       }
@@ -3052,51 +3692,113 @@
     "params": {
      "section": {
       "default": "collections",
-      "resetOn": [],
+      "reactions": [],
       "scope": null
      },
      "find": {
       "default": "",
-      "resetOn": [
+      "reactions": [
        {
-        "paramChange": "section"
+        "on": {
+         "type": "paramChange",
+         "name": "section"
+        },
+        "set": "default"
        }
       ],
       "scope": null
      },
      "sort": {
       "default": "year",
-      "resetOn": [],
+      "reactions": [],
       "scope": null
      },
      "when": {
       "default": "any",
-      "resetOn": [],
+      "reactions": [],
       "scope": null
      }
     },
     "back": {
      "expanded": {
       "default": false,
-      "resetOn": [
-       "deckSwitch",
-       "reselect"
-      ],
-      "scope": null,
-      "on": [
+      "reactions": [
        {
-        "event": {
-         "paramReselect": "section"
+        "on": {
+         "type": "deckSwitch"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "reselect"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "paramReselect",
+         "name": "section"
+        },
+        "set": "toggle"
+       },
+       {
+        "on": {
+         "type": "toggleExpanded"
         },
         "set": "toggle"
        }
-      ]
+      ],
+      "scope": null
      },
      "headerHidden": {
       "default": false,
-      "resetOn": [
-       "return",
-       "paramChange"
+      "reactions": [
+       {
+        "on": {
+         "type": "return"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "paramChange"
+        },
+        "set": "default"
+       }
+      ],
+      "scope": null
+     },
+     "openMore": {
+      "default": [],
+      "reactions": [
+       {
+        "on": {
+         "type": "conceal"
+        },
+        "set": "default"
+       }
+      ],
+      "scope": null
+     },
+     "scroll": {
+      "default": 0,
+      "reactions": [
+       {
+        "on": {
+         "type": "conceal"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "scroll",
+         "surface": "panel"
+        },
+        "set": {
+         "use": "top"
+        }
+       }
       ],
       "scope": null
      }
@@ -3104,29 +3806,57 @@
     "front": {
      "scroll": {
       "default": 0,
-      "resetOn": [
-       "paramChange",
-       "reselect"
+      "reactions": [
+       {
+        "on": {
+         "type": "paramChange"
+        },
+        "set": "default"
+       },
+       {
+        "on": {
+         "type": "reselect"
+        },
+        "set": "default"
+       }
       ],
       "scope": "params.section"
      },
      "find": {
       "opened": {
        "default": false,
-       "resetOn": [
-        "scrollTop",
+       "reactions": [
         {
-         "paramChange": "section"
+         "on": {
+          "type": "scrollTop"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "paramChange",
+          "name": "section"
+         },
+         "set": "default"
         }
        ],
        "scope": null
       },
       "closed": {
        "default": false,
-       "resetOn": [
-        "scrollTop",
+       "reactions": [
         {
-         "paramChange": "section"
+         "on": {
+          "type": "scrollTop"
+         },
+         "set": "default"
+        },
+        {
+         "on": {
+          "type": "paramChange",
+          "name": "section"
+         },
+         "set": "default"
         }
        ],
        "scope": null
@@ -3337,27 +4067,37 @@
     "params": {
      "find": {
       "default": "",
-      "resetOn": [],
+      "reactions": [],
       "scope": null
      }
     },
     "scroll": {
      "default": 0,
-     "resetOn": [],
+     "reactions": [],
      "scope": null
     },
     "find": {
      "opened": {
       "default": false,
-      "resetOn": [
-       "scrollTop"
+      "reactions": [
+       {
+        "on": {
+         "type": "scrollTop"
+        },
+        "set": "default"
+       }
       ],
       "scope": null
      },
      "closed": {
       "default": false,
-      "resetOn": [
-       "scrollTop"
+      "reactions": [
+       {
+        "on": {
+         "type": "scrollTop"
+        },
+        "set": "default"
+       }
       ],
       "scope": null
      }
@@ -3521,7 +4261,7 @@
    "statePolicy": {
     "scroll": {
      "default": 0,
-     "resetOn": [],
+     "reactions": [],
      "scope": null
     }
    }
@@ -3654,7 +4394,7 @@
      "statePolicy": {
       "scroll": {
        "default": 0,
-       "resetOn": [],
+       "reactions": [],
        "scope": null
       }
      }
@@ -3714,7 +4454,7 @@
      "statePolicy": {
       "scroll": {
        "default": 0,
-       "resetOn": [],
+       "reactions": [],
        "scope": null
       }
      }

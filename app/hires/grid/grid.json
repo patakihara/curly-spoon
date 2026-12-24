@@ -6,7 +6,7 @@
       "slot": "items",
       "fill": [
         {
-          "child": "items"
+          "from": "items"
         }
       ]
     },
@@ -14,7 +14,7 @@
       "slot": "state",
       "fill": [
         {
-          "child": "state"
+          "from": "state"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "slot": "banner",
       "fill": [
         {
-          "child": "banner"
+          "from": "banner"
         }
       ]
     }

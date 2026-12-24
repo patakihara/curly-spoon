@@ -18,7 +18,7 @@
       "slot": "title",
       "fill": [
         {
-          "child": "detail"
+          "from": "detail"
         }
       ]
     },
@@ -26,7 +26,7 @@
       "slot": "end",
       "fill": [
         {
-          "child": "items",
+          "from": "items",
           "pick": [
             {
               "rest": true

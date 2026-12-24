@@ -4,13 +4,13 @@
   "clauses": [
     {
       "prop": "text",
-      "value": "label"
+      "from": "label"
     },
     {
       "slot": "content",
       "fill": [
         {
-          "child": "controls"
+          "from": "controls"
         }
       ]
     }

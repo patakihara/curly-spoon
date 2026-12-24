@@ -56,11 +56,11 @@ export function resolveInteraction(action, input, env, facts) {
   return { state, enabled, flags: { ...flags }, status, activatable: enabled && !status.includes('busy') };
 }
 
-// run a player action (14.3): the player's commands, plus a QueuedEvent when a playQueue / enqueue took effect
-export function playerAction(player, intent, from = null) {
+// run a player action (14.3): the player's commands, plus the queue's state change when a playQueue / enqueue took effect
+export function playerAction(player, intent) {
   if (!player || !intent) return { commands: [], events: [] };
   const before = player.getState().queue.length, commands = player.dispatch(intent), after = player.getState().queue.length;
   const queuing = intent.type === 'playQueue' || intent.type === 'enqueue', n = Array.isArray(intent.tracks) ? intent.tracks.length : 0;
   const took = queuing && n > 0 && (intent.type === 'playQueue' || after > before);
-  return { commands, events: took ? [{ type: 'queued', position: intent.type === 'playQueue' ? 'now' : intent.next ? 'next' : 'last', count: n, from: from ?? null }] : [] };
+  return { commands, events: took ? [{ changed: 'player.queue', id: null, from: before, to: after, by: intent, details: { position: intent.type === 'playQueue' ? 'now' : intent.next ? 'next' : 'last' } }] : [] };
 }

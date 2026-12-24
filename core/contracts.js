@@ -1,21 +1,30 @@
 // Backdrop Nav — CONTRACT TREE (18.0)
-// Pure: state + config + composition + design (+ shell measurements) → the drawn config objects of this moment, as nodes.
-// A node is one contract instance (api/contracts.js): its config, its values, its children, and what composition hired
-// to draw it — the free component, its props (clauses resolved), its slots (filled with child nodes) and its events
-// (each an intent, or the config's own action). The platform walks the tree and draws node.component with node.props.
+// Pure: state + config + composition + design (+ shell measurements) → the drawn objects of this moment, as nodes.
+// A node is one drawn object and its schema (api/contracts.js): what its holder gave it (needs), the thing itself (entity),
+// what it offers the component (given), and what composition hired to draw it — the free component, its props (clauses
+// resolved), its slots (filled with child nodes) and its events (each an intent, or the config's own action).
+// The platform walks the tree and draws node.component with node.props.
+//
+// given.props are read off the schema's paths, and each held node's needs off its slot's gives paths: nothing is filled
+// in beside the schema.
 //
 //   contractTree(model, specs, composition, opts) → Node (the app)
 //   opts = { look (compose.js lookAt), measured: { <pageId>: { panel } }, peek: number, data: DataSource, page?, within?, origin?, key? }
 //   with opts.page: { page: Node } — that page alone
-//   Node = { key, contract, at, page, config, values, hire, component, variants, props, slots, events, children, shown? }
+//   Node = { key, contract, at, page, needs, entity, given: { props, slots }, hire, component, variants, props, slots, events, shown? }
 //   shown: false on an item whose when does not hold (lists keep it, so a platform can fade it in and out)
-//   events: { <event>: payload → Intent | { action: Actions } | null }
+//   events: { <event>: payload → Intent | { action: Actions } | null } — every intent carries sentBy, the node's key
 
 import { placementFor, hireOf, freeComponent } from './compose.js';
 import * as Layout from './layout.js';
 import { moreControls, backRows } from './navigation.js';
+import { resolvedSchemas } from '../api/contracts.js';
 
-const ITEM_CONTRACT = { button: 'button', logo: 'logo', text: 'text', switch: 'switch', find: 'find', detail: 'detail', seek: 'seek' };
+const SCHEMAS = resolvedSchemas();
+// a schema path ('needs.title', 'config.header', 'computed.view.state') in one node's needs and entity
+const read = (src, path) => path.split('.').reduce((x, k) => x == null ? x : x[k], src);
+// an action as a node sends it: its intents say which node
+const sentFrom = (a, key) => Array.isArray(a) ? a.map(x => sentFrom(x, key)) : a && a.nav ? { ...a, nav: { ...a.nav, sentBy: key } } : a && a.player ? { ...a, player: { ...a.player, sentBy: key } } : a;
 
 export function contractTree(model, specs, composition, opts = {}) {
   const s = model.getState(), c = model.config, q = model.query, look = opts.look, data = opts.data || model.data;
@@ -26,11 +35,19 @@ export function contractTree(model, specs, composition, opts = {}) {
   const pageIdOf = page => page ? Layout.pageId(page) : null;
   const player = q.playerView() || null;
 
-  // ── a node: placement → hire → free component; props and events from the hire's clauses (implied where names match)
-  function node(contract, key, ctx, config, values, children, extra = {}) {
+  // ── a node: needs (of what its holder gives, those its schema asks for) and entity → given; placement → hire → free
+  // component; props and events from the hire's clauses (implied where names match). fill(give) → its slots' nodes, where
+  // give(slot) is what that slot gives the nodes in it
+  function node(contract, key, ctx, gifts, entity, fill = () => ({}), extra = {}) {
+    const X = SCHEMAS[contract], needs = {};
+    for (const k of Object.keys(X.needs)) { const name = k.replace('?', ''); if (gifts[name] !== undefined) needs[name] = gifts[name]; }
+    const src = { needs, ...entity };
+    const props = Object.fromEntries(Object.entries(X.contract.props).map(([k, p]) => [k, read(src, p)]));
+    const give = slot => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, read(src, p)]));
+    const slots = Object.fromEntries(Object.entries(fill(give)).filter(([, v]) => v));
     const at = { contract, page: pageIdOf(ctx.page), within: ctx.within, env, ...extra.at };
     const hn = placementFor(composition, at), h = hn ? hireOf(composition, hn) : null;
-    const n = { key, contract, at, page: ctx.page || null, config, values, children, hire: h ? h.name : hn === null ? null : undefined, component: h ? h.hires : null, variants: {}, props: {}, slots: {}, events: {} };
+    const n = { key, contract, at, page: ctx.page || null, needs, entity, given: { props, slots }, hire: h ? h.name : hn === null ? null : undefined, component: h ? h.hires : null, variants: {}, props: {}, slots: {}, events: {} };
     if (h) dress(n, h, ctx, extra);
     return n;
   }
@@ -38,30 +55,33 @@ export function contractTree(model, specs, composition, opts = {}) {
     const fc = freeComponent(specs.components, h.hires) || { props: {}, slots: [], events: [] };
     n.variants = { ...(fc.picks || {}), ...(h.picks || {}) };   // the settings in force: its component's picks and the hire's
     n.hireVisuals = h.visuals || null;                           // the hire's own visuals (over its component's)
-    const tok = name => specs.tokens[name];
+    const tok = name => specs.tokens[name], given = n.given.props;
     for (const prop of Object.keys(fc.props)) {
       const cl = h.clauses.find(x => x.prop === prop);
-      n.props[prop] = !cl ? n.values[prop]
-        : 'cases' in cl ? tok(((cl.cases.find(k => k.equals === String(n.values[cl.value])) || {}).token))
-        : 'value' in cl ? n.values[cl.value]
+      n.props[prop] = !cl ? given[prop]
+        : 'cases' in cl ? tok(((cl.cases.find(k => k.equals === String(given[cl.from])) || {}).token))
+        : 'from' in cl ? given[cl.from] ?? (cl.orText ? text(cl.orText) : given[cl.from])
         : 'token' in cl ? tok(cl.token)
         : 'text' in cl ? text(cl.text) : undefined;
     }
     for (const ev of fc.events) {
       const cl = h.clauses.find(x => x.event === ev); if (!cl) continue;
-      n.events[ev] = payload => intentFor(n, cl.send, ev, payload, ctx, extra, cl);
+      n.events[ev] = payload => {
+        const r = intentFor(n, cl.send, payload, ctx, extra, cl);
+        return !r ? r : 'action' in r ? { action: sentFrom(r.action, n.key) } : { ...r, sentBy: n.key };
+      };
     }
-    // slots: written fills (children, picked items, other hires on this same node), else the child of the same name
-    const picked = new Set();
+    // slots: written fills (a schema slot, items picked from it, other hires on this same node), else the slot of the same name
+    const picked = new Set(), held = name => [].concat(n.given.slots[name] || []);
     const fills = h.clauses.filter(x => 'slot' in x);
-    const pickFrom = (list, sel) => sel.rest ? null : list.filter(m => (!sel.kind || (m.config && m.config.kind) === sel.kind) && (!sel.name || (m.config && m.config.name) === sel.name));
-    for (const cl of fills) for (const src of cl.fill) if ('child' in src && src.pick) { const L = [].concat(n.children[src.child] || []); src.pick.forEach(sel => (pickFrom(L, sel) || []).forEach(m => picked.add(m))); }
+    const pickFrom = (list, sel) => sel.rest ? null : list.filter(m => (!sel.kind || m.at.kind === sel.kind) && (!sel.name || m.at.name === sel.name));
+    for (const cl of fills) for (const src of cl.fill) if ('from' in src && src.pick) { const L = held(src.from); src.pick.forEach(sel => (pickFrom(L, sel) || []).forEach(m => picked.add(m))); }
     for (const slot of fc.slots) {
       const cl = fills.find(x => x.slot === slot);
-      if (!cl) { if (slot in n.children) n.slots[slot] = [].concat(n.children[slot] || []); continue; }
+      if (!cl) { if (slot in n.given.slots) n.slots[slot] = held(slot); continue; }
       n.slots[slot] = cl.fill.flatMap(src => {
         if ('hire' in src) { const o = hireOf(composition, src.hire); if (!o) return []; const m = { ...n, key: n.key + '#' + src.hire, hire: o.name, component: o.hires, variants: {}, props: {}, slots: {}, events: {} }; dress(m, o, ctx, extra); return [m]; }
-        const L = [].concat(n.children[src.child] || []);
+        const L = held(src.from);
         if (!src.pick) return L;
         return src.pick.flatMap(sel => sel.rest ? L.filter(m => !picked.has(m)) : pickFrom(L, sel));
       });
@@ -69,188 +89,241 @@ export function contractTree(model, specs, composition, opts = {}) {
   }
 
   // ── intents: what a node's event sends ('action': the config's own action, or an item's open / itemAction)
-  function intentFor(n, send, ev, payload, ctx, extra, cl = {}) {
-    const page = ctx.page, pid = page ? page.config.id : undefined;
+  function intentFor(n, send, payload, ctx, extra, cl) {
+    const page = ctx.page, pid = page ? page.config.id : undefined, { config, data: item, computed } = n.entity, given = n.given.props;
     switch (send) {
       case 'action': {
-        if (n.contract === 'item') { const it = n.config.item; return it.opens ? { type: 'open', item: it, origin: ctx.origin } : extra.itemAction ? { action: q.resolved(extra.itemAction, page, { item: it }) } : null; }
-        return n.config.action ? { action: q.resolved(n.config.action, page, extra.scope) } : null;
+        if (n.contract === 'item') return item.opens ? { type: 'open', item, origin: ctx.origin } : n.needs.itemAction && !computed.placeholder ? { action: q.resolved(n.needs.itemAction, page, { item }) } : null;
+        return config.action ? { action: q.resolved(config.action, page) } : null;
       }
       case 'setParams': {
-        if (n.contract === 'switch') return n.values.next == null ? null : { type: 'setParams', values: { [n.config.param]: n.values.next }, page: pid };
-        if (n.contract === 'find') return { type: 'setParams', values: { [n.config.param]: payload }, page: pid };
-        const b = n.contract === 'paramControl' ? n.config.bind : null; if (!b) return null;
+        if (n.contract === 'switch') return computed.next == null ? null : { type: 'setParams', values: { [config.param]: computed.next }, page: pid };
+        if (n.contract === 'find') return { type: 'setParams', values: { [config.param]: payload }, page: pid };
+        const b = n.contract === 'paramControl' ? config.bind : null; if (!b) return null;
         return { type: 'setParams', values: { [b]: payload }, page: pid, ...(cl.apply ? { apply: true } : {}) };
       }
-      case 'toggleParam': return n.contract === 'paramControl' ? { type: 'toggleParam', name: n.config.bind, option: String(payload), page: pid } : null;
-      case 'applyParams': return n.contract === 'paramControl' ? { type: 'applyParams', names: [n.config.bind], page: pid } : null;
-      case 'discardParams': return n.contract === 'paramControl' ? { type: 'discardParams', names: [n.config.bind], page: pid } : null;
-      case 'openMore': return n.contract === 'paramControl' && n.config.more ? { type: 'openMore', name: n.config.bind, page: pid } : null;
+      case 'toggleParam': return n.contract === 'paramControl' ? { type: 'toggleParam', name: config.bind, option: String(payload), page: pid } : null;
+      case 'applyParams': return n.contract === 'paramControl' ? { type: 'applyParams', names: [config.bind], page: pid } : null;
+      case 'discardParams': return n.contract === 'paramControl' ? { type: 'discardParams', names: [config.bind], page: pid } : null;
+      case 'openMore': return n.contract === 'paramControl' && config.more ? { type: 'openMore', name: config.bind, page: pid } : null;
       case 'closeMore': return n.contract === 'paramControlMore' ? { type: 'closeMore', page: pid } : null;
       case 'seek': return { type: 'seek', positionMs: +payload || 0 };
-      case 'toggleExpanded': return n.contract === 'backLayer' && n.config.toggleOnTap === false ? null : { type: 'toggleExpanded' };
+      case 'toggleExpanded': return { type: 'toggleExpanded' };
       case 'scroll': {   // a header's detail scrolls the surface below it: the back layer's panel while revealed, else the content; a back layer's own scroll is its panel's
-        const panel = n.contract === 'backLayer' || n.contract === 'header' && page && page.config.kind === 'backdrop' && page.back.expanded && ((page.config.back.panel || []).length || (page.back.more || []).length);
+        const panel = n.contract === 'backLayer' || n.contract === 'header' && page && page.config.kind === 'backdrop' && page.back.expanded && ((page.config.back.panel || []).length || (page.back.openMore || []).length);
         return { type: 'scroll', top: Math.max(0, +payload || 0), ...(panel ? { surface: 'panel' } : {}) };
       }
       case 'retry': return { type: 'retry' };
       case 'openFind': return { type: 'openFind' };
       case 'closeFind': return { type: 'closeFind' };
-      case 'openLayer': return { type: 'openLayer', layer: extra.layer };
-      case 'closeLayer': return { type: 'closeLayer', layer: extra.layer };
-      case 'closeOverlay': return { type: 'closeOverlay', id: n.config && n.config.id, result: payload };   // this overlay, not whichever is on top
-      case 'switchDeck': return { type: n.values.selected ? 'reselectDeck' : 'switchDeck', deck: n.values.deck };
-      case 'reselectDeck': return { type: 'reselectDeck', deck: n.values.deck };
+      case 'openLayer': return { type: 'openLayer', layer: config.id };
+      case 'closeLayer': return { type: 'closeLayer', layer: config.id };
+      case 'closeOverlay': return { type: 'closeOverlay', id: config.id, result: payload };   // this overlay, not whichever is on top
+      case 'switchDeck': return { type: given.selected ? 'reselectDeck' : 'switchDeck', deck: given.deck };
+      case 'reselectDeck': return { type: 'reselectDeck', deck: given.deck };
     }
     return null;
   }
 
+  // ── what the things on a page are given of it: what each param is, its value (pending where one waits), which are pending
+  const paramsOf = page => ({
+    specs: page.config.params || {},
+    values: Object.fromEntries(Object.keys(page.config.statePolicy.params || {}).map(k => [k, q.value(s, c, { bind: 'pending.' + k }, page)])),
+    pending: Object.keys(page.pending || {}),
+  });
+  // is the local search open (FindState): content scrolled and not closed, or opened, or its text not empty
+  const findOpen = (page, items) => {
+    const it = items.find(x => x.kind === 'find'); if (!it) return false;
+    const app = page.config.kind === 'appBar', F = (app ? page.find : page.front.find) || { opened: false, closed: false };
+    const scrolled = +(app ? page.scroll : page.front.scroll) > 0;
+    return (scrolled && !F.closed) || F.opened || String(paramOf(page, it.param) ?? '') !== '';
+  };
+
   // ── items: header items, body items, actions, navigation items, overlay items
   const paramOf = (page, name) => page ? q.value(s, c, { bind: 'params.' + name }, page) : undefined;
-  function itemNode(it, key, ctx) {
+  function itemNode(it, key, ctx, gifts) {
     const page = ctx.page, k = key + ':' + it.name, at = { kind: it.kind, name: it.name };
+    const make = computed => node(it.kind, k, ctx, gifts, { config: it, computed }, undefined, { at });
     switch (it.kind) {
-      case 'button': return node('button', k, ctx, it, { label: String(val(it.label, page) ?? ''), checked: it.checked == null ? null : !!val(it.checked, page), state: it.state == null ? null : val(it.state, page) }, {}, { at });
-      case 'logo': return node('logo', k, ctx, it, { label: String(val(it.label, page) ?? ''), playing: !!(player && player.status === 'playing') }, {}, { at });
-      case 'text': return node('text', k, ctx, it, { text: String(val(it.text, page) ?? '') }, {}, { at });
+      case 'button': return make({ label: String(val(it.label, page) ?? ''), checked: it.checked == null ? null : !!val(it.checked, page), state: it.state == null ? null : val(it.state, page) });
+      case 'logo': return make({ label: String(val(it.label, page) ?? ''), playing: !!(player && player.status === 'playing') });
+      case 'text': return make({ text: String(val(it.text, page) ?? '') });
       case 'switch': {
         const options = q.paramOptions(s, c, page, it.param) || [], v = paramOf(page, it.param), ix = options.findIndex(o => o.value === v);
-        return node('switch', k, ctx, it, { label: String(val(it.label, page) ?? ''), value: v ?? null, next: options.length ? options[(ix + 1) % options.length].value : null, options }, {}, { at });
+        return make({ label: String(val(it.label, page) ?? ''), value: v ?? null, next: options.length ? options[(ix + 1) % options.length].value : null, options });
       }
-      case 'find': {
-        const F = (page.config.kind === 'appBar' ? page.find : page.front && page.front.find) || { opened: false, closed: false }, v = String(paramOf(page, it.param) ?? '');
-        const scrolled = (page.config.kind === 'appBar' ? +page.scroll : +(page.front && page.front.scroll)) > 0;
-        return node('find', k, ctx, it, { open: (scrolled && !F.closed) || F.opened || v !== '', value: v, placeholder: String(val(it.placeholder, page) ?? ''), closeLabel: text('find.close') }, {}, { at });
-      }
-      case 'detail': return detailNode(it.detail, k, ctx, it, at);
+      case 'find': return make({ value: String(paramOf(page, it.param) ?? ''), placeholder: String(val(it.placeholder, page) ?? ''), closeLabel: text('find.close') });
+      case 'detail': return detailNode(it.detail, k, ctx, gifts, it, at);
       case 'seek': {
         const cur = player && player.current;
-        return node('seek', k, ctx, it, { label: String(val(it.label, page) ?? ''), positionMs: player ? +player.positionMs || 0 : 0, durationMs: cur ? cur.durationMs ?? null : null }, {}, { at });
+        return make({ label: String(val(it.label, page) ?? ''), positionMs: player ? +player.positionMs || 0 : 0, durationMs: cur ? cur.durationMs ?? null : null });
       }
     }
     return null;
   }
-  function detailNode(d, key, ctx, config = d, at = {}) {
+  function detailNode(d, key, ctx, gifts, config = d, at = {}) {
     const page = ctx.page, v = x => x == null ? null : val(x, page) ?? null;
-    return node('detail', key, ctx, config, { title: String(v(d.title) ?? ''), subtitle: v(d.subtitle), image: v(d.image), meta: v(d.meta) }, {}, { at });
+    return node('detail', key, ctx, gifts, { config, computed: { title: String(v(d.title) ?? ''), subtitle: v(d.subtitle), image: v(d.image), meta: v(d.meta) } }, undefined, { at });
   }
   // every item, each with shown (its when holds): a platform keeps hidden ones drawn so they can fade in and out
-  const items = (list, key, ctx) => (list || []).map(it => { const n = itemNode(it, key, ctx); if (n) n.shown = holds(it, ctx.page); return n; }).filter(Boolean);
+  const items = (list, key, ctx, gifts) => (list || []).map(it => { const n = itemNode(it, key, ctx, gifts); if (n) n.shown = holds(it, ctx.page); return n; }).filter(Boolean);
   const inside = (ctx, contract) => ({ ...ctx, within: [contract, ...ctx.within] });
 
   // a Source: a list, or a data source with params (values resolved on the page)
   const sourceItems = (src, page) => Array.isArray(src) ? src : src && src.dataSource ? (data.get(src.dataSource, Object.fromEntries(Object.entries(src.params || {}).map(([n, v]) => [n, val(v, page)]))).items || []) : [];
 
   // ── headers: the back layer's, an app-bar page's, the peek's
-  function headerNode(H, key, ctx, progress, title) {
+  function headerNode(H, key, ctx, gifts) {
     const w = inside(ctx, 'header');
-    const children = { items: items(H.items, key + '.items', w), ...(H.detail ? { detail: detailNode(H.detail, key + '.detail', w) } : {}) };
-    return node('header', key, ctx, H, { title, progress }, children);
+    return node('header', key, ctx, gifts, { config: H }, give => ({
+      items: items(H.items, key + '.items', w, give('items')),
+      detail: H.detail ? detailNode(H.detail, key + '.detail', w, give('detail')) : null,
+    }));
   }
 
   // ── param controls: one control for one page param; rows of them (only those whose when holds)
   const textOf = (l, fallback) => typeof l === 'object' && l ? text(l) : l == null ? fallback : String(l);
-  function paramControlNode(cfg, key, ctx) {
+  const labelOf = (page, name) => { const spec = (page.config.params || {})[name] || {}; return spec.label != null ? String(val(spec.label, page) ?? '') : null; };
+  function paramControlNode(cfg, key, ctx, gifts) {
     const page = ctx.page, name = cfg.bind, spec = (page.config.params || {})[name] || {};
     const value = val({ bind: 'pending.' + name }, page) ?? null, many = spec.type === 'choices';
-    const raw = cfg.options ? sourceItems(cfg.options, page).map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
+    const fetched = cfg.options ? sourceItems(cfg.options, page) : null;
+    const raw = fetched ? fetched.map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
     const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : value === o.value }));
-    const values = { value, options, pending: !!(page.pending && name in page.pending), label: spec.label != null ? String(val(spec.label, page) ?? '') : null, placeholder: spec.placeholder != null ? String(val(spec.placeholder, page) ?? '') : null, min: spec.min ?? null, max: spec.max ?? null, more: !!cfg.more };
-    return node('paramControl', key, ctx, cfg, values, {}, { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
+    const computed = { value, options, pending: !!(page.pending && name in page.pending), label: labelOf(page, name), placeholder: spec.placeholder != null ? String(val(spec.placeholder, page) ?? '') : null, min: spec.min ?? null, max: spec.max ?? null, more: !!cfg.more };
+    const source = cfg.options || spec.options;
+    const entity = { config: cfg, ...(source && source.dataSource ? { data: fetched || sourceItems(source, page) } : {}), computed };
+    return node('paramControl', key, ctx, gifts, entity, undefined, { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
   }
-  // the open More (the newest in BackLayerState.more): its rows, or one row with a control for the same param (all its options)
-  function moreNode(B, page, key, ctx) {
-    const name = (page.back.more || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
-    const spec = (page.config.params || {})[name] || {}, rows = x.more.paramControls || [{ controls: [{ bind: name }] }];
-    return node('paramControlMore', key, ctx, x.more, { title: spec.label != null ? String(val(spec.label, page) ?? '') : null }, { paramControls: paramControlRows(rows, key + '.paramControls', inside(ctx, 'paramControlMore')) });
+  // the open More (the newest in BackLayerState.openMore): its rows, or one row with a control for the same param (all its options)
+  function moreNode(B, page, key, ctx, gifts) {
+    const name = (gifts.openMore || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
+    const rows = x.more.paramControls || [{ controls: [{ bind: name }] }];
+    return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, name), rows } },
+      give => ({ paramControls: paramControlRows(rows, key + '.paramControls', inside(ctx, 'paramControlMore'), give('paramControls')) }));
   }
   // group: the back layer's group the rows sit in ('controls' · 'panel'; a More's rows have none) — placements match it as the row's name
-  function paramControlRows(rows, key, ctx, group) {
+  function paramControlRows(rows, key, ctx, gifts, group) {
     const page = ctx.page, rw = inside(ctx, 'paramControlRow');
     return (rows || []).map((r, j) => [r, j]).filter(([r]) => holds(r, page)).map(([r, j]) => {
-      const controls = r.controls.map((x, i) => [x, i]).filter(([x]) => holds(x, page)).map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw));
-      return node('paramControlRow', key + ':' + j, ctx, r, { label: controls.length ? controls[0].values.label : null }, { controls }, group ? { at: { name: group } } : {});
+      const controls = r.controls.map((x, i) => [x, i]).filter(([x]) => holds(x, page));
+      return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed: { label: controls.length ? labelOf(page, controls[0][0].bind) : null } },
+        give => ({ controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls'))) }),
+        group ? { at: { name: group } } : {});
     });
   }
 
   // ── content: the page's data under its params, by presentation
-  function contentNode(C, key, ctx, origin) {
+  function contentNode(C, key, ctx, gifts, origin) {
     const page = ctx.page, w = inside(ctx, 'content');
     const d = data.get(C.dataSource, q.contentParams(page)), view = q.contentView(page, d, c, !!data.offline), P = q.presentation(page);
     const shown = view.showItems ? q.visibleItems(page, d) : [];
-    const itemNodeOf = (it, k, wctx) => {
-      const values = { title: String(it.title ?? ''), subtitle: it.subtitle ?? null, image: it.image ?? null, shape: it.shape || 'square', current: !!it.current, navigable: !!it.opens, placeholder: false };
-      const kids = it.entries ? { entries: it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'))) } : {};
-      return node('item', k, wctx, { ...P, item: it }, values, kids, { at: { presentation: P.key }, itemAction: P.itemAction });
+    // while loading: stand-ins for the items to come, with nothing to show and nothing to open
+    const standIns = Array.from({ length: view.placeholders }, (_, j) => ({ id: 'placeholder:' + j, title: '', opens: null }));
+    const itemNodeOf = (it, k, wctx, given, placeholder = false) => {
+      const computed = { subtitle: it.subtitle ?? null, image: it.image ?? null, shape: it.shape || 'square', current: !!it.current, navigable: !!it.opens, placeholder };
+      return node('item', k, wctx, given, { data: it, computed },
+        give => ({ entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null }),
+        { at: { presentation: P.key } });
     };
     const itemCtx = { ...w, origin };
-    // while loading: stand-ins for the items to come, with nothing to show and nothing to open
-    const placeholderNode = j => node('item', key + '.items:placeholder:' + j, itemCtx, { ...P, item: { id: 'placeholder:' + j, title: '', opens: null } }, { title: '', subtitle: null, image: null, shape: 'square', current: false, navigable: false, placeholder: true }, {}, { at: { presentation: P.key } });
-    const children = { items: [...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx)), ...Array.from({ length: view.placeholders }, (_, j) => placeholderNode(j))] };
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
-    if (st) children.state = node('contentState', key + '.state', w, C, { state: st, retry: st !== 'empty' && !!view.retry }, {}, { at: { state: st } });
-    if (view.banner) children.banner = node('contentState', key + '.banner', w, C, { state: 'offlineStale', retry: !!view.retry }, {}, { at: { state: 'offlineStale' } });
     const groups = q.groups(s, c, page, shown), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
-    return node('content', key, ctx, C, { view, presentation: P.key, groups, index: !!(G && G.index) && groups.length > 1, placeholders: view.placeholders || 0 }, children, { at: { presentation: P.key } });
+    const computed = {
+      view, presentation: P.key, groups, index: !!(G && G.index) && groups.length > 1, items: [...shown, ...standIns], itemAction: P.itemAction,
+      emptyText: C.empty ? String(val(C.empty, page) ?? '') : null,
+      stateRetry: st !== 'empty' && !!view.retry, bannerState: 'offlineStale',
+    };
+    return node('content', key, ctx, gifts, { config: C, data: d, computed }, give => ({
+      items: [
+        ...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx, give('items'))),
+        ...standIns.map((it, j) => itemNodeOf(it, key + '.items:placeholder:' + j, itemCtx, give('items'), true)),
+      ],
+      state: st ? node('contentState', key + '.state', w, give('state'), { computed: {} }, undefined, { at: { state: st } }) : null,
+      banner: view.banner ? node('contentState', key + '.banner', w, give('banner'), { computed: {} }, undefined, { at: { state: 'offlineStale' } }) : null,
+    }), { at: { presentation: P.key } });
   }
 
   // ── pages
   function pageNode(page, key, ctx, origin) {
-    const cfg = page.config, title = q.derived(s, c, 'pageTitle', page);
+    const cfg = page.config, title = q.derived(s, c, 'pageTitle', page), params = paramsOf(page);
     if (cfg.kind === 'backdrop') {
-      const w = { ...inside(ctx, 'backdropPage'), page }, bw = inside(w, 'backLayer'), fw = inside(w, 'frontLayer'), B = cfg.back, k = key + '.back';
+      const w = { ...inside(ctx, 'backdropPage'), page }, bw = inside(w, 'backLayer'), fw = inside(w, 'frontLayer');
       const bar = Layout.barView(page, look), measured = (opts.measured || {})[cfg.id] || {};
-      const back = node('backLayer', k, w, B, { expanded: !!page.back.expanded, headerHidden: !!page.back.headerHidden, regions: Layout.regions(page, look, measured, g) }, {
-        header: headerNode(B.header, k + '.header', bw, bar.progress, title),
-        actions: items(B.actions, k + '.actions', bw),
-        controls: paramControlRows(B.controls, k + '.controls', bw, 'controls'),
-        panel: paramControlRows(B.panel, k + '.panel', bw, 'panel'),
-        ...(() => { const m = moreNode(B, page, k + '.more', bw); return m ? { more: m } : {}; })(),
-      });
-      const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0), F = cfg.front, fk = key + '.front';
-      const fh = node('frontHeader', fk + '.header', fw, F.header, { title: String(val(F.header.title, page) ?? ''), expanded: !!page.back.expanded, disclosureLabel: text(page.back.expanded ? 'backLayer.conceal' : 'backLayer.reveal') }, { items: items(F.header.items, fk + '.header.items', inside(fw, 'frontHeader')) });
-      const front = node('frontLayer', fk, w, F, { position: page.back.expanded ? F.collapse : 'expanded', top: fl.top, contentOffset: Layout.contentOffset(page, look) }, { header: fh, content: contentNode(F.content, fk + '.content', fw, origin) });
-      return node('backdropPage', key, ctx, cfg, {}, { back, front }, {});
+      const backNode = (B, k, gifts) => node('backLayer', k, w, gifts,
+        { config: B, state: page.back, statePolicy: cfg.statePolicy.back, computed: { regions: Layout.regions(page, look, measured, g), headerProgress: bar.progress } },
+        give => ({
+          header: headerNode(B.header, k + '.header', bw, give('header')),
+          actions: items(B.actions, k + '.actions', bw, give('actions')),
+          controls: paramControlRows(B.controls, k + '.controls', bw, give('controls'), 'controls'),
+          panel: paramControlRows(B.panel, k + '.panel', bw, give('panel'), 'panel'),
+          more: moreNode(B, page, k + '.more', bw, give('more')),
+        }));
+      const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts,
+        { config: H, computed: { title: String(val(H.title, page) ?? ''), disclosureLabel: text(gifts.expanded ? 'backLayer.conceal' : 'backLayer.reveal') } },
+        give => ({ items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
+      const frontNode = (F, k, gifts) => {
+        const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);
+        return node('frontLayer', k, w, gifts,
+          { config: F, state: page.front, statePolicy: cfg.statePolicy.front, computed: { position: gifts.expanded ? F.collapse : 'expanded', top: fl.top, contentOffset: Layout.contentOffset(page, look), findOpen: findOpen(page, F.header.items) } },
+          give => ({
+            header: frontHeaderNode(F.header, k + '.header', give('header')),
+            content: contentNode(F.content, k + '.content', fw, give('content'), origin),
+          }));
+      };
+      return node('backdropPage', key, ctx, {}, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed: { title, params } },
+        give => ({ back: backNode(cfg.back, key + '.back', give('back')), front: frontNode(cfg.front, key + '.front', give('front')) }));
     }
     const pc = Layout.pageContract(cfg), w = { ...inside(ctx, pc), page };
     const bar = Layout.barView(page, look, ctx.within);
-    const children = {
-      header: headerNode(cfg.header, key + '.header', w, bar.progress, title),
-      ...(cfg.content ? { content: contentNode(cfg.content, key + '.content', w, origin) } : {}),
-      body: items(cfg.body, key + '.body', w),
+    const computed = { title, params, headerProgress: bar.progress, contentOffset: Layout.contentOffset(page, look, ctx.within), findOpen: findOpen(page, cfg.header.items) };
+    const sheetNode = (S, k, gifts) => {
+      const sw = inside(w, 'pageSheet'), state = page.sheet || { expanded: false };
+      return node('pageSheet', k, w, gifts, { config: S, state, statePolicy: cfg.statePolicy.sheet }, give => ({
+        paramControl: S.paramControl ? paramControlNode(S.paramControl, k + '.paramControl', sw, give('paramControl')) : null,
+        content: contentNode(S.content, k + '.content', sw, give('content'), origin),
+      }));
     };
-    if (cfg.sheet) {
-      const sw = inside(w, 'pageSheet'), S = cfg.sheet;
-      children.sheet = node('pageSheet', key + '.sheet', w, S, { expanded: !!(page.sheet && page.sheet.expanded) }, { ...(S.paramControl ? { paramControl: paramControlNode(S.paramControl, key + '.sheet.paramControl', sw) } : {}), content: contentNode(S.content, key + '.sheet.content', sw, origin) });
-    }
-    return node(pc, key, ctx, cfg, { contentOffset: Layout.contentOffset(page, look, ctx.within) }, children);
+    return node(pc, key, ctx, {}, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed }, give => ({
+      header: headerNode(cfg.header, key + '.header', w, give('header')),
+      content: cfg.content ? contentNode(cfg.content, key + '.content', w, give('content'), origin) : null,
+      body: items(cfg.body, key + '.body', w, give('body')),
+      sheet: cfg.sheet ? sheetNode(cfg.sheet, key + '.sheet', give('sheet')) : null,
+    }));
   }
   const top = stack => stack[stack.length - 1].page;
 
   // ── layers, navigation, overlays, launch
   function layerNode(L) {
-    const kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.presentation.kind], LS = s.layers[L.id], open = !!LS.open, wide = g.wide;
+    const kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.presentation.kind], LS = s.layers[L.id], wide = g.wide;
     const ctx = { within: [kind], page: null }, key = 'layer:' + L.id, origin = { layer: L.id };
-    const children = { page: pageNode(top(LS.stack), key + '.page', ctx, origin) };
-    let values = { open };
+    const entity = { config: L, state: LS, statePolicy: L.statePolicy };
+    let peek = null;
     if (kind === 'sheetLayer') {
-      const form = wide ? 'sideSheet' : 'bottomSheet', P = L.presentation[wide ? 'wide' : 'compact'].peek;
       const under = q.underPage(s), fl = wide && under && under.config.kind === 'backdrop' ? Layout.frontLayer(under, g, look, { measured: (opts.measured || {})[under.config.id] || {} }, opts.peek || 0).top : 0;   // the peek floats only in the wide form
-      values = { open, form, side: wide ? q.sideMode(s, c, L.id) : null, peek: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look) };
-      children.peek = headerNode(P.header, key + '.peek', { within: [kind], page: top(LS.stack) }, 0, null);
+      entity.computed = { form: wide ? 'sideSheet' : 'bottomSheet', side: wide ? q.sideMode(s, c, L.id) : null, peek: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look), peekTitle: null, peekProgress: 0, params: paramsOf(top(LS.stack)) };
+      peek = L.presentation[wide ? 'wide' : 'compact'].peek.header;
     }
-    if (kind === 'drawerLayer') values = { open, form: wide ? (L.presentation.wide || 'modal') : 'modal' };
-    return node(kind, key, { within: [], page: null }, L, values, children, { at: { name: L.id }, layer: L.id });
+    if (kind === 'drawerLayer') entity.computed = { form: wide ? (L.presentation.wide || 'modal') : 'modal' };
+    return node(kind, key, { within: [], page: null }, {}, entity, give => ({
+      page: pageNode(top(LS.stack), key + '.page', ctx, origin),
+      peek: peek ? headerNode(peek, key + '.peek', { within: [kind], page: top(LS.stack) }, give('peek')) : null,
+    }), { at: { name: L.id } });
   }
   function navigationNode() {
     const ctx = { within: ['navigation'], page: null }, rail = c.layers.find(L => L.presentation.kind === 'drawer' && L.presentation.wide === 'rail');
-    const destinations = c.decks.map(d => node('destination', 'nav.destinations:' + d.id, ctx, d, { deck: d.id, label: text(d.name), selected: d.id === s.activeDeck }, {}, { at: { name: d.id } }));
-    return node('navigation', 'nav', { within: [], page: null }, c.navigation, { selected: s.activeDeck, expanded: !!(rail && s.layers[rail.id].open && g.wide) }, { destinations, items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }) });
+    const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { label: text(d.name), selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id } });
+    return node('navigation', 'nav', { within: [], page: null }, { activeDeck: s.activeDeck, decks: c.decks }, { config: c.navigation, computed: { expanded: !!(rail && s.layers[rail.id].open && g.wide) } }, give => ({
+      destinations: c.decks.map(d => destinationNode(d, give('destinations'))),
+      items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }, give('items')),
+    }));
   }
-  function overlayNode(o, j, openedAt) {
-    const ctx = { within: ['overlay'], page: model.query.currentPage(s) }, T = o.texts || {}, t = k => T[k] == null ? null : String(val(T[k], ctx.page) ?? '');
-    return node('overlay', 'overlay:' + (o.id || j), { within: [], page: null }, o, { title: t('title'), body: t('body'), confirm: t('confirm'), cancel: t('cancel'), text: t('text'), action: t('action'), openedAt }, { items: items(o.items, 'overlay:' + (o.id || j) + '.items', ctx) }, { at: { overlay: o.kind, name: o.id } });
+  function overlayNode(entry, j) {
+    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s) }, T = o.texts || {}, t = k => T[k] == null ? null : String(val(T[k], ctx.page) ?? '');
+    const key = 'overlay:' + (o.id || j), computed = { title: t('title'), body: t('body'), confirm: t('confirm'), cancel: t('cancel'), text: t('text'), action: t('action') };
+    return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry, computed }, give => ({ items: items(o.items, key + '.items', ctx, give('items')) }), { at: { overlay: o.kind, name: o.id } });
   }
+  const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch, computed: { label: text('splash.loading') } });
 
   // one page only (opts.page: a page state, opts.within: where it sits, opts.origin: what its items open from)
   if (opts.page) return { page: pageNode(opts.page, opts.key || 'page:' + opts.page.config.id, { within: opts.within || [], page: null }, opts.origin || { deck: s.activeDeck }) };
@@ -260,16 +333,16 @@ export function contractTree(model, specs, composition, opts = {}) {
     navigation: navigationNode(),
     deck: pageNode(deckPage, 'deck:' + s.activeDeck, { within: [], page: null }, { deck: s.activeDeck }),
     layers: c.layers.map(layerNode),
-    overlays: (s.overlays || []).map((o, j) => overlayNode(o.spec || o, j, o.openedAt || null)),
-    splash: s.launch === 'starting' && c.launch ? node('splash', 'splash', { within: [], page: null }, c.launch, { label: text('splash.loading') }, {}) : null,
+    overlays: (s.overlays || []).map(overlayNode),
+    splash: s.launch === 'starting' && c.launch ? splashNode() : null,
   };
 }
 
-// every node of a tree, depth first (children, then slots' own hire nodes)
+// every node of a tree, depth first (given slots, then slots' own hire nodes)
 export function walk(n, f, seen = new Set()) {
   if (!n || typeof n !== 'object' || seen.has(n)) return; seen.add(n);
   if (n.contract) f(n);
-  const kids = n.contract ? Object.values(n.children || {}) : [n.navigation, n.deck, ...(n.layers || []), ...(n.overlays || []), n.splash];
+  const kids = n.contract ? Object.values(n.given.slots) : [n.navigation, n.deck, ...(n.layers || []), ...(n.overlays || []), n.splash];
   kids.flat().forEach(k => walk(k, f, seen));
   if (n.contract) Object.values(n.slots || {}).flat().forEach(k => walk(k, f, seen));
 }

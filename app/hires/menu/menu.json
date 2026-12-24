@@ -6,13 +6,13 @@
       "slot": "items",
       "fill": [
         {
-          "child": "items"
+          "from": "items"
         }
       ]
     },
     {
       "prop": "openedAt",
-      "value": "openedAt"
+      "from": "openedAt"
     },
     {
       "event": "close",
