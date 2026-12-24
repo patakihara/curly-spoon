@@ -22,6 +22,7 @@ import { loadConfig } from './config.js';
 import { type Canary, type CanaryResult } from './music/canary.js';
 import { type SpawnLike } from './music/extractor.js';
 import { Music, type MusicDeps } from './music/index.js';
+import { REST_MS } from './music/state.js';
 import { assembleServer } from './server.js';
 import { openDatabase, type Db } from './store/connection.js';
 import { createDevice } from './store/devices.js';
@@ -633,6 +634,19 @@ describe('[M3.ytmusic/a] streaming unavailable', () => {
     child.runs.mockClear();
     expect((await play()).statusCode).toBe(503);
     expect(child.runs).not.toHaveBeenCalled();
+  });
+
+  it('[M3.ytmusic/a] ten seconds after plays flip it songs are tried again, and one more failure rests again', async () => {
+    const clock = clockAt(NOW);
+    const { play, child, music } = await server({ say: failing(botWall), now: clock.now });
+    for (const id of [ID, OTHER, THIRD]) await play(id);
+    expect(music!.state.available).toBe(false);
+    clock.at.now += REST_MS;
+    child.runs.mockClear();
+    await play();
+    expect(child.runs).toHaveBeenCalled();
+    expect(music!.state.available).toBe(false);
+    expect(music!.job().state).toBe('unavailable');
   });
 
   it('[M3.ytmusic/a] two failures, or three spread over more than five minutes, do not', async () => {

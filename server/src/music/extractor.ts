@@ -317,16 +317,23 @@ export class Extractor {
 
   /**
    * A stream for `id`: the one in hand while it holds, else a run shared by everyone asking. A run
-   * ahead of the tap that is going is joined; if it fails, the extractor answers, once.
+   * ahead of the tap that is going is joined; if it fails, the extractor answers, once. When a URL of
+   * the direct call's is refused before its time, the extractor answers, as a second direct one is
+   * likely refused too.
    */
   async resolve(id: string, options: ResolveOptions = {}): Promise<ResolvedAudio> {
+    const last = this.urls.get(id);
+    const directRefused =
+      last?.tier === 'direct' && last.url === options.replacing && this.opts.now() < last.expiresAt;
     const held = this.held(id, options);
     if (held !== undefined) return held;
     const running = this.running.get(id);
     if (running !== undefined && !running.ahead) return running.run;
     const run =
       running === undefined
-        ? this.extract(id)
+        ? directRefused
+          ? this.extracted(id)
+          : this.extract(id)
         : running.run.catch((error: unknown) => {
             if (error instanceof ExtractorFailure && error.reason === 'live') throw error;
             return this.extracted(id);
