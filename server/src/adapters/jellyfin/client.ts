@@ -177,6 +177,15 @@ export class JellyfinClient {
     });
   }
 
+  /** How many albums and songs there are in one library, or under anything else. */
+  async musicTotals(parentId: string): Promise<{ albums: number; songs: number }> {
+    const count = async (type: string) => {
+      const query = { ParentId: parentId, Recursive: 'true', IncludeItemTypes: type, Limit: '1' };
+      return (await this.get('Items', indexQueryResultSchema, query)).TotalRecordCount;
+    };
+    return { albums: await count('MusicAlbum'), songs: await count('Audio') };
+  }
+
   /**
    * One album by id, or undefined when Jellyfin no longer has it: `GET /Items?Ids=` answers an
    * empty list for an unknown id (recorded), and needs no user, unlike `GET /Items/{id}`.

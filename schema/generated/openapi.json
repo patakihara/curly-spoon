@@ -568,6 +568,9 @@
           },
           "signOn": {
             "type": "boolean"
+          },
+          "libraryDiffers": {
+            "type": "boolean"
           }
         },
         "required": [

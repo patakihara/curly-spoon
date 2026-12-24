@@ -288,13 +288,14 @@ export function recordRun(
     finishedAt: number;
     complete: boolean;
     error: string | null;
+    differs?: string | null;
     counts: IndexCounts;
   },
 ): void {
   db.prepare(
     `INSERT INTO index_runs (source, started_at, finished_at, complete, error, fetched, inserted,
-       updated, unchanged, removed, feeds_failed)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       updated, unchanged, removed, feeds_failed, differs)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     run.source,
     run.startedAt,
@@ -307,7 +308,27 @@ export function recordRun(
     run.counts.unchanged,
     run.counts.removed,
     run.counts.feedsFailed,
+    run.differs ?? null,
   );
+}
+
+/** How many of a kind the index holds from one source. */
+export function countIndexed(db: Db, source: IndexSource, kind: IndexRow['kind']): number {
+  const { n } = db
+    .prepare('SELECT count(*) AS n FROM index_items WHERE source = ? AND kind = ?')
+    .get(source, kind) as { n: number };
+  return n;
+}
+
+/** Whether the last complete run of any source found the index to differ from it. */
+export function indexDiffers(db: Db): boolean {
+  const rows = db
+    .prepare(
+      `SELECT differs, max(started_at) FROM index_runs
+       WHERE complete = 1 AND error IS NULL GROUP BY source`,
+    )
+    .all() as { differs: string | null }[];
+  return rows.some(({ differs }) => differs !== null);
 }
 
 function fromRaw(raw: RawRow, ids: Record<string, string>): StoredRow {

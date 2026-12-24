@@ -45,6 +45,11 @@ export function startIndexJob(
       run: async () => {
         const feeds = (url: string) => readFeed(deps.fetch, url);
         const result = await runIndex({ db: deps.db, abs, jellyfin, feeds });
+        for (const [source, { differs }] of Object.entries(result)) {
+          if (differs !== null) {
+            deps.log.error({ source, held: differs }, 'the library index differs from its source');
+          }
+        }
         const failed = Object.entries(result).filter(([, r]) => r.error !== null);
         if (failed.length > 0) {
           throw new Error(failed.map(([source, r]) => `${source}: ${r.error}`).join('; '));

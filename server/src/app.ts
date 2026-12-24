@@ -20,6 +20,7 @@ import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { bookmarkRoutes } from './routes/bookmarks.js';
 import { deviceRoutes } from './routes/devices.js';
+import { indexDiffers } from './libraryIndex/store.js';
 import { browseRoutes } from './routes/browse.js';
 import { feedRoutes } from './routes/feed.js';
 import { itemRoutes } from './routes/items.js';
@@ -217,7 +218,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const commit = options.commit ?? null;
   const signOn = (options.signOn ?? null) !== null;
-  serve(app, health, () => ({ status: 'ok' as const, commit, signOn }));
+  serve(app, health, () => ({
+    status: 'ok' as const,
+    commit,
+    signOn,
+    ...(indexDiffers(db) ? { libraryDiffers: true as const } : {}),
+  }));
   setupRoutes(app, { db, cookieSecure, setupCodeFile: options.setupCodeFile ?? null });
   signOnRoutes(app, {
     db,

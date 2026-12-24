@@ -1321,6 +1321,12 @@ export const migrations: readonly Migration[] = [
     // Albums were read without the songs in a disc's own folder, so each is read again.
     up: (db) => db.exec(`DELETE FROM index_sync WHERE source = 'jellyfin';`),
   },
+  {
+    id: 45,
+    name: 'index_differs',
+    // How the index differed from its upstream's own totals after a complete run; null when it did not.
+    up: (db) => db.exec('ALTER TABLE index_runs ADD COLUMN differs TEXT;'),
+  },
 ];
 
 /**
