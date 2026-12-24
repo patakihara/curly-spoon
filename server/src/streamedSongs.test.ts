@@ -21,7 +21,7 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { type Canary, type CanaryResult } from './music/canary.js';
 import { type SpawnLike } from './music/extractor.js';
-import { Music, type MusicDeps } from './music/index.js';
+import { atWidth, Music, type MusicDeps } from './music/index.js';
 import { REST_MS } from './music/state.js';
 import { assembleServer } from './server.js';
 import { openDatabase, type Db } from './store/connection.js';
@@ -389,6 +389,19 @@ describe("[M3.ytmusic/a] a song's art", () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toBe('image/jpeg');
+  });
+
+  it.each([
+    ['https://yt3.googleusercontent.com/ab-C_d=w120-h120-l90-rj', 'ab-C_d=w720-h720-l90-rj'],
+    ['https://lh3.googleusercontent.com/ab=w120-h120-s-l90-rj', 'ab=w720-h720-s-l90-rj'],
+    ['https://yt3.googleusercontent.com/ab=w540-h225-p-l90-rj', 'ab=w720-h300-p-l90-rj'],
+  ])('[M3.ytmusic/a] %s is asked for 720 wide', (url, end) => {
+    expect(atWidth(url, 720).endsWith(`/${end}`)).toBe(true);
+  });
+
+  it('[M3.ytmusic/a] an address that names no size is asked as it is', () => {
+    const url = 'https://i.ytimg.com/vi/x/hq720.jpg?sqp=-w120-h120&rs=y';
+    expect(atWidth(url, 720)).toBe(url);
   });
 
   it('[M3.ytmusic/a] a song with none says so in its plan, and answers 404', async () => {

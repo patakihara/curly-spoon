@@ -283,13 +283,13 @@ export function itemRoutes(
   });
 
   serveStream(app, mediaArt, async (request, { params, query }) => {
+    const width = query.size === undefined ? undefined : ART_WIDTH[query.size];
     if (params.ref.startsWith('ytmusic:')) {
       const id = params.ref.slice('ytmusic:'.length);
       if (!options.music) throw new Refusal(404, 'not_found');
-      return artAnswer(await options.music.openArt(id).catch(artRefusal));
+      return artAnswer(await options.music.openArt(id, width).catch(artRefusal));
     }
     const item = await openable(request, params.ref, true);
-    const width = query.size === undefined ? undefined : ART_WIDTH[query.size];
     const opened =
       item.kind === 'album'
         ? item.jellyfin.openImage(item.image, width)
