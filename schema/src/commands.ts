@@ -44,6 +44,10 @@ export type AddedRef = z.infer<typeof AddedRef>;
  * Items put into their queue as one block, in the order given; all of one queue, else the command is
  * dropped. Played now, `start` names by its index the item that becomes current: those before it
  * count as passed over, as `jump` passes them.
+ *
+ * While music is shuffled, several songs, or an album, played now or added at the end go in shuffled:
+ * `start` plays first, else one picked by chance, and none is passed over. Put next they keep their
+ * order. An offline player sends its own choice: `start`, then `shuffle` with its `order`.
  */
 export const AddCommand = z
   .object({

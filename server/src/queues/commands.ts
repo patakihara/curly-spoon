@@ -89,7 +89,7 @@ export function applyCommand(
 /** Puts the items an `add` names in their queue as one block, leaving out any the index lacks. */
 function addAll(
   session: SessionValue,
-  { refs, how, start = 0 }: Extract<Command, { type: 'add' }>,
+  { refs, how, start }: Extract<Command, { type: 'add' }>,
   deps: CommandDeps,
 ): Applied {
   const found = refs.flatMap(({ ref, itemId }, at) => {
@@ -109,10 +109,12 @@ function addAll(
   if (resumed !== null) return { session: resumed, outcome: 'applied' };
 
   // The one to start on, or the next one there is after it.
-  const from = found.find(({ at }) => at >= start) ?? found.at(-1)!;
+  const from = found.find(({ at }) => at >= (start ?? 0)) ?? found.at(-1)!;
   const before = found.slice(0, found.indexOf(from));
   const added = addEntries(session, blockOf(found.map((f) => f.expansion)), how, deps, {
-    start: before.reduce((sum, { expansion }) => sum + expansion.entries.length, 0),
+    ...(start === undefined
+      ? {}
+      : { start: before.reduce((sum, { expansion }) => sum + expansion.entries.length, 0) }),
     ids: found.flatMap(({ itemId, expansion: { entries } }) =>
       entries.map(() => (entries.length === 1 ? itemId : undefined)),
     ),

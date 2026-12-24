@@ -30,7 +30,9 @@
  *
  * Shuffle reorders what follows music's current item, your queue and playing-from each within
  * itself and a walk left in front, and notes each entry's `place`. Off puts those entries back in
- * their order, in the slots they hold, so an entry added or moved meanwhile stays where it was put.
+ * their order, in the slots they hold, so an entry added or moved meanwhile stays where it was put. While it is on,
+ * an item of several entries played now or added at the end goes in shuffled, with places of its own;
+ * put next, it keeps its order.
  * While music's whole queue repeats, each entry that ends, or is passed over, joins the end again,
  * marked `again` and under the same id, and autoplay never runs; turned on late, it also puts back
  * what played since music's last Play now (`musicFrom`). Turning it off takes the `again` entries
@@ -138,7 +140,10 @@ export function add(
 
 /** How entries added at once differ from one item's. */
 export interface Block {
-  /** Played now, the entry that becomes current, by its index; those before it are passed over. */
+  /**
+   * Played now, the entry that becomes current, by its index; those before it are passed over, or
+   * shuffled in with the rest while music is shuffled. Not given, the first, or shuffled any of them.
+   */
   start?: number;
   /** The id of each entry, by its index, for those that come with one. */
   ids?: readonly (string | undefined)[];
@@ -154,7 +159,7 @@ export function addEntries(
   expansion: Expansion,
   how: How | 'default',
   deps: EngineDeps,
-  { start: startAt = 0, ids = [] }: Block = {},
+  { start: startAt, ids = [] }: Block = {},
 ): SessionValue | null {
   if (expansion.entries.length === 0) return null;
   const s = structuredClone(session);
@@ -174,8 +179,12 @@ export function addEntries(
   });
   const action = how === 'default' ? defaultAction(session, expansion.kind) : how;
 
-  if (action === 'end') queue.user.push(...items);
-  else if (action === 'next') {
+  const mixed = type === 'music' && s.shuffle && items.length > 1;
+
+  if (action === 'end') {
+    if (mixed) mixIn(queue.user, items, 'end', deps);
+    else queue.user.push(...items);
+  } else if (action === 'next') {
     const lowest = lowestWalk(s);
     if (lowest !== null) {
       // Put next during a walk, it is a new item: it plays right after the current one, ahead
@@ -203,19 +212,26 @@ export function addEntries(
     // The item Back first left, recorded as the walk ends, is what this play follows.
     const recorded = endWalk(s, deps, type);
     if (type === 'music') s.musicFrom = nextSeq(s);
-    const at = Math.min(startAt, items.length - 1);
-    const rest = items.slice(at + 1);
+    const first = startAt ?? (mixed ? Math.floor(deps.random() * items.length) : 0);
+    const at = Math.min(first, items.length - 1);
+    const rest = mixed ? items.filter((_, n) => n !== at) : items.slice(at + 1);
+    const putFirst = (list: SessionItem[]) => {
+      if (mixed) mixIn(list, rest, 'front', deps);
+      else list.unshift(...rest);
+    };
     const into = s.queues[type];
     start(into, items[at]!, recorded ?? after);
     if (type === 'music' && s.queueStyle === 'spotify' && expansion.from !== null) {
       // Nothing is discarded: the new album is what music plays from, and the unplayed rest of
       // the one before follows it, ahead of autoplay. Your queue keeps its place ahead of both.
-      into.context = { from: expansion.from, items: [...rest, ...(into.context?.items ?? [])] };
+      into.context = { from: expansion.from, items: into.context?.items ?? [] };
+      putFirst(into.context.items);
     } else {
-      into.user.unshift(...rest);
+      putFirst(into.user);
       if (expansion.from !== null) into.context = { from: expansion.from, items: [] };
     }
-    for (const passed of items.slice(0, at)) record(s, type, passed, deps, { skipped: true });
+    for (const passed of mixed ? [] : items.slice(0, at))
+      record(s, type, passed, deps, { skipped: true });
     s.active = type;
     if (s.switchAfterCurrent === type) s.switchAfterCurrent = null;
   }
@@ -582,17 +598,40 @@ function outOfPlace(
   const slots = list.flatMap((item, at) => (item.walk === undefined ? [at] : []));
   const entries = slots.map((at) => list[at]!);
   entries.forEach((item, place) => (item.place = place));
-  if (order === undefined) {
-    for (let at = entries.length - 1; at > 0; at -= 1) {
-      const other = Math.floor(deps.random() * (at + 1));
-      [entries[at], entries[other]] = [entries[other]!, entries[at]!];
-    }
-  } else {
+  if (order === undefined) byChance(entries, deps);
+  else {
     const asked = new Map(order.map((itemId, at) => [itemId, at]));
     const place = (item: SessionItem) => asked.get(item.itemId) ?? order.length;
     entries.sort((a, b) => place(a) - place(b));
   }
   slots.forEach((at, n) => (list[at] = entries[n]!));
+}
+
+/** Puts `entries` in an order chance picks. */
+function byChance(entries: SessionItem[], deps: EngineDeps): void {
+  for (let at = entries.length - 1; at > 0; at -= 1) {
+    const other = Math.floor(deps.random() * (at + 1));
+    [entries[at], entries[other]] = [entries[other]!, entries[at]!];
+  }
+}
+
+/**
+ * Puts a block of entries, shuffled, at the front or the end of a shuffled list. Their places keep the
+ * order they came in, ahead of or after every place the list has, so shuffle off restores it.
+ */
+function mixIn(
+  list: SessionItem[],
+  block: readonly SessionItem[],
+  where: 'front' | 'end',
+  deps: EngineDeps,
+): void {
+  const first = where === 'front' ? 0 : 1 + Math.max(-1, ...list.map((item) => item.place ?? -1));
+  if (where === 'front') {
+    for (const item of list) if (item.place !== undefined) item.place += block.length;
+  }
+  const entries = block.map((item, n) => ({ ...item, place: first + n }));
+  byChance(entries, deps);
+  list.splice(where === 'front' ? 0 : list.length, 0, ...entries);
 }
 
 /** Music's repeat, as the top of this file says. */

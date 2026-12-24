@@ -499,6 +499,49 @@ describe('[M1.queue/a] shuffle', () => {
     expect(d.line()).toEqual(shuffled);
   });
 
+  it('[M1.queue/a] shuffles in an album played now, the song it starts on first, and off restores its order', () => {
+    const d = device();
+    d.add(['x', 'y']);
+    d.tell({ type: 'shuffle', on: true });
+
+    d.tell({
+      type: 'add',
+      refs: ['a', 'b', 'c', 'd'].map((id) => ({ ref: song(id) })),
+      how: 'now',
+      start: 2,
+    });
+
+    expect(d.playing()).toBe('c');
+    expect(d.line()).toEqual(['b', 'd', 'a', 'y']);
+    expect(d.history()).toEqual(['x']);
+
+    d.tell({ type: 'shuffle', on: false });
+    expect(d.line()).toEqual(['a', 'b', 'd', 'y']);
+  });
+
+  it('[M1.queue/a] starts an album played now on a song chance picks, in either queue style', () => {
+    for (const queueStyle of ['youtube', 'spotify'] as const) {
+      const d = device(empty({ shuffle: true, queueStyle }), { random: () => 0.5 });
+      d.add(['album']);
+      expect(d.playing()).toBe('t3');
+      expect(d.line().sort()).toEqual(['t1', 't2', 't4', 't5']);
+      d.tell({ type: 'shuffle', on: false });
+      expect(d.line()).toEqual(['t1', 't2', 't4', 't5']);
+    }
+  });
+
+  it('[M1.queue/a] shuffles in songs added at the end, among themselves, and keeps the order of those put next', () => {
+    const d = device();
+    d.add(['x', 'y', 'z']);
+    d.tell({ type: 'shuffle', on: true });
+    d.add(['a', 'b', 'c'], 'end');
+    d.add(['p', 'q'], 'next');
+    expect(d.line()).toEqual(['p', 'q', 'z', 'y', 'b', 'c', 'a']);
+
+    d.tell({ type: 'shuffle', on: false });
+    expect(d.line()).toEqual(['p', 'q', 'y', 'z', 'a', 'b', 'c']);
+  });
+
   it('leaves a walk in front, and an entry moved while shuffled where it was put', () => {
     const d = device();
     d.add(['a', 'b', 'c', 'd', 'e']);
