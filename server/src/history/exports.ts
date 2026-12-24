@@ -23,6 +23,7 @@ const spotifyPlay = z.object({
   spotify_track_uri: z.string().nullable(),
   master_metadata_track_name: z.string().nullable(),
   master_metadata_album_artist_name: z.string().nullable(),
+  master_metadata_album_album_name: z.string().nullish(),
   skipped: z.boolean().nullable(),
   incognito_mode: z.boolean().nullable(),
 });
@@ -54,6 +55,7 @@ export function readSpotify(text: string): ReadExport {
         trackId: id,
         title,
         artist,
+        album: row.master_metadata_album_album_name || null,
         at: Date.parse(row.ts),
         playedMs: row.ms_played,
         skipped: row.skipped === true,

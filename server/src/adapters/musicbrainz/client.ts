@@ -42,6 +42,8 @@ export const MUSICBRAINZ_BUSY_WAIT_MS = 2_000;
 export const MUSICBRAINZ_TRIES = 3;
 /** How many rows a search asks for. */
 export const MUSICBRAINZ_SEARCH_LIMIT = 25;
+/** How many of an artist's albums are asked for. */
+export const MUSICBRAINZ_ALBUMS_LIMIT = 100;
 /** What a lookup includes: the tracks with their recordings, every artist credit, the group. */
 export const RELEASE_INCLUDES = 'recordings+artist-credits+release-groups+media';
 
@@ -202,6 +204,14 @@ export class MusicBrainzClient {
     return this.get('ws/2/release-group', releaseGroupSearchSchema, {
       query: releaseGroupQuery(words),
       limit: String(MUSICBRAINZ_SEARCH_LIMIT),
+    });
+  }
+
+  /** The albums credited to an artist of this name, whoever of that name. */
+  albumsBy(artist: string): Promise<ReleaseGroupSearch> {
+    return this.get('ws/2/release-group', releaseGroupSearchSchema, {
+      query: `artist:${phrase(artist)} AND primarytype:album AND status:official`,
+      limit: String(MUSICBRAINZ_ALBUMS_LIMIT),
     });
   }
 

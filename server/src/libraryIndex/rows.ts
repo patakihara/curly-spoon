@@ -274,6 +274,19 @@ export function albumRow(album: IndexItem, libraryId: string): IndexRow {
   return jellyfinRow(album, 'album', null, libraryId);
 }
 
+/**
+ * An album with its tracks. One Jellyfin names no artist of takes those named on every track, so that a
+ * folder without the tag still says whose it is.
+ */
+export function albumTree(album: IndexRow, tracks: IndexItem[]): IndexTree {
+  const children = trackRows(album.id, album.libraryId ?? '', tracks);
+  const [first, ...others] = children.map(({ creators }) => creators);
+  if (album.creators.length > 0 || first === undefined) return { top: album, children };
+  const shared = first.filter(({ id }) => others.every((on) => on.some((c) => c.id === id)));
+  const creators = shared.map((creator): Creator => ({ ...creator, role: 'album-artist' }));
+  return { top: { ...album, creators }, children };
+}
+
 /** An album's tracks, in its music library. */
 export function trackRows(albumId: string, libraryId: string, tracks: IndexItem[]): IndexRow[] {
   return tracks.map((t) => jellyfinRow(t, 'track', albumId, libraryId));

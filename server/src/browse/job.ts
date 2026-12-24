@@ -9,6 +9,7 @@ import type { JobLog } from '../jobs/schedule.js';
 import {
   askedAt,
   type BrowseMedium,
+  type Candidate,
   replaceSeeds,
   type Seed,
   seedsOf,
@@ -20,8 +21,15 @@ import { userPlays } from '../store/listening.js';
 import { listUsers, type User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import { absAccess } from '../upstream/reach.js';
-import { heaviestElsewhere, IMPORTED_SINCE_MS, type Listened, seedsFrom } from './seeds.js';
+import {
+  albumArtists,
+  heaviestElsewhere,
+  IMPORTED_SINCE_MS,
+  type Listened,
+  seedsFrom,
+} from './seeds.js';
 import type { BrowseSources } from './sources.js';
+import { topToFind } from './top.js';
 
 export const ASK_AGAIN_MS = 7 * 24 * 60 * 60_000;
 export const MOST_ASKS = 60;
@@ -35,6 +43,8 @@ export interface BrowseJobDeps {
   sources: BrowseSources;
   /** What a song is here, by its name and artist; null when nothing is it. Absent where songs do not stream. */
   songNamed?: (title: string, artist: string) => Promise<MediaRef | null>;
+  /** An artist's albums to request; absent where albums cannot be. */
+  albumsBy?: (artist: string) => Promise<Candidate[]>;
   /** This person's own clients. */
   clients: (user: User) => Upstreams;
   now: () => number;
@@ -59,27 +69,35 @@ async function playedTracks(jellyfin: JellyfinClient): Promise<PlayedTrack[]> {
   }
 }
 
+/** Looks a song played elsewhere up, once for all; nothing more is asked after a failure. */
+function songFinder({ db, songNamed, now, sleep, log, stopped }: BrowseJobDeps) {
+  let asking = songNamed !== undefined;
+  return async (song: { song: string; title: string; artist: string }) => {
+    const known = importedSong(db, song.song, now());
+    if (known !== undefined || !asking || stopped?.() === true) return known ?? null;
+    try {
+      const ref = await songNamed!(song.title, song.artist);
+      rememberSong(db, song.song, ref, now());
+      await sleep(SONG_GAP_MS);
+      return ref;
+    } catch (err) {
+      asking = false;
+      log.error({ err: reason(err) }, 'browse: songs played elsewhere not looked for');
+      return null;
+    }
+  };
+}
+
 /** The songs a person played most elsewhere, each looked for once, with a gap between. */
 async function playedElsewhere(
   deps: BrowseJobDeps,
   plays: ReturnType<typeof importedPlays>,
 ): Promise<Listened['imported']> {
-  const { db, songNamed, now, sleep, log } = deps;
+  const find = songFinder(deps);
   const found: { ref: MediaRef; weight: number }[] = [];
-  let asking = songNamed !== undefined;
-  for (const { song, title, artist, weight } of heaviestElsewhere(plays, now())) {
-    let ref = importedSong(db, song, now());
-    if (ref === undefined && asking && deps.stopped?.() !== true) {
-      try {
-        ref = await songNamed!(title, artist);
-        rememberSong(db, song, ref, now());
-        await sleep(SONG_GAP_MS);
-      } catch (err) {
-        asking = false;
-        log.error({ err: reason(err) }, 'browse: songs played elsewhere not looked for');
-      }
-    }
-    if (ref) found.push({ ref, weight });
+  for (const song of heaviestElsewhere(plays, deps.now())) {
+    const ref = await find(song);
+    if (ref !== null) found.push({ ref, weight: song.weight });
   }
   return found;
 }
@@ -146,6 +164,25 @@ export async function runBrowse(deps: BrowseJobDeps): Promise<void> {
     await readListening(deps, user);
   }
 
+  const { albumsBy } = deps;
+  if (albumsBy !== undefined) {
+    let failures = 0;
+    for (const artist of new Set(users.flatMap(({ id }) => albumArtists(db, id)))) {
+      const at = askedAt(db, 'albums', artist);
+      if (at !== null && now() - at < ASK_AGAIN_MS) continue;
+      try {
+        const found = await albumsBy(artist);
+        if (stopped()) return;
+        writeCandidates(db, 'albums', artist, found, now());
+        failures = 0;
+      } catch (err) {
+        log.error({ medium: 'albums', err: reason(err) }, 'browse: albums not looked for');
+        // MusicBrainz is often busy for a moment; the next run asks for what is left.
+        if (++failures >= FAILURES_IN_A_ROW) break;
+      }
+    }
+  }
+
   let asks = 0;
   for (const medium of MEDIA) {
     const source = sources[medium];
@@ -170,4 +207,8 @@ export async function runBrowse(deps: BrowseJobDeps): Promise<void> {
       if (stopped()) return;
     }
   }
+
+  // Last, as there may be many: they are only looked for once.
+  const find = songFinder(deps);
+  for (const { id } of users) for (const song of topToFind(db, id, now())) await find(song);
 }

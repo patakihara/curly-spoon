@@ -18,6 +18,8 @@
  */
 import { randomInt } from 'node:crypto';
 import {
+  type ArtistPicture,
+  getArtists,
   type LibraryEntry,
   type LibraryEntryKind,
   type LibraryMedium,
@@ -50,7 +52,7 @@ import { upstreamFor } from '../upstream/links.js';
 import { absAccess, type AbsAccess, withHeld } from '../upstream/reach.js';
 import { accessCache } from './accessCache.js';
 import { signedIn } from './auth.js';
-import { type UpstreamAccess } from './play.js';
+import { refusalFor, type UpstreamAccess } from './play.js';
 
 /** Who a list names under each title: a book's authors, a show's host, an album's artists. */
 const SUB_ROLE: Record<LibraryEntryKind, Creator['role']> = {
@@ -78,6 +80,9 @@ export function entry(
     ...(channelOfFeed(row.ids['feed_url'] ?? '') === null ? {} : { youtube: true as const }),
   };
 }
+
+/** How long a list of the artists with a picture is kept. */
+const PICTURED_MS = 10 * 60_000;
 
 /** How many played tracks one read of Jellyfin asks for. */
 const PLAYED_PAGE_SIZE = 200;
@@ -225,6 +230,26 @@ export function libraryRoutes(
     const seed =
       query.sort === 'random' ? (query.seed ?? randomInt(0, LIBRARY_SEED_MAX + 1)) : null;
     return { items: sortEntries(items, query.sort, seed), requested, sort: query.sort, seed };
+  });
+
+  /** The artists with a picture as each person's Jellyfin lists them, asked for once in a while. */
+  const pictured = new Map<string, { at: number; artists: ArtistPicture[] }>();
+  serve(app, getArtists, async (request) => {
+    const user = signedIn(request);
+    const jellyfin =
+      upstreams === null
+        ? null
+        : (upstreamFor({ db, ...upstreams }, user).jellyfin ?? upstreams.household?.jellyfin);
+    if (!jellyfin) return { artists: [] };
+    const held = pictured.get(user.id);
+    if (held !== undefined && now() - held.at < PICTURED_MS) return { artists: held.artists };
+    const listed = await jellyfin.artistsPictured().catch(refusalFor);
+    const artists = listed.map(({ id, name }) => ({
+      name,
+      art: artUrl({ source: 'jellyfin', id }),
+    }));
+    pictured.set(user.id, { at: now(), artists });
+    return { artists };
   });
 
   serve(app, listMusicTracks, async (request) => {

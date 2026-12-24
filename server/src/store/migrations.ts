@@ -1327,6 +1327,18 @@ export const migrations: readonly Migration[] = [
     // How the index differed from its upstream's own totals after a complete run; null when it did not.
     up: (db) => db.exec('ALTER TABLE index_runs ADD COLUMN differs TEXT;'),
   },
+  {
+    id: 46,
+    name: 'album_names',
+    // The album an export says a play was from. And the albums Jellyfin names no artist of are read
+    // again, as they now take the one all their tracks share.
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE imported_plays ADD COLUMN album TEXT;
+        DELETE FROM index_sync WHERE source = 'jellyfin' AND upstream_id IN
+          (SELECT upstream_id FROM index_items WHERE kind = 'album' AND creators = '[]');
+      `),
+  },
 ];
 
 /**

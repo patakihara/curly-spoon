@@ -22,7 +22,7 @@ import {
   BookmarksQuery,
   CreateBookmarkBody,
 } from './bookmarks.js';
-import { Browse } from './browse.js';
+import { Browse, Top, TopQuery } from './browse.js';
 import { Feed } from './feed.js';
 import { JobList, JobParams } from './jobs.js';
 import { HealthResponse } from './health.js';
@@ -39,6 +39,7 @@ import {
 } from './lists.js';
 import { Lyrics } from './lyrics.js';
 import {
+  ArtistPictures,
   ArtQuery,
   ImageBytes,
   ItemDetail,
@@ -595,8 +596,30 @@ export const getFeedShelves = {
   operationId: 'getFeedShelves',
   summary: 'What the signed-in person might like that the library lacks',
   responseDescription:
-    'Shelves of songs, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.',
+    'Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.',
   response: Browse,
+  access: 'member',
+} as const satisfies Route;
+
+export const getFeedTop = {
+  method: 'GET',
+  path: '/api/feed/top',
+  operationId: 'getFeedTop',
+  summary: 'What the signed-in person played most',
+  responseDescription:
+    'Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them.',
+  query: TopQuery,
+  response: Top,
+  access: 'member',
+} as const satisfies Route;
+
+export const getArtists = {
+  method: 'GET',
+  path: '/api/library/artists',
+  operationId: 'getArtists',
+  summary: 'The library\u2019s artists that have a picture',
+  responseDescription: 'Each artist of the music library that has a picture, by name.',
+  response: ArtistPictures,
   access: 'member',
 } as const satisfies Route;
 
@@ -919,6 +942,8 @@ export const routes: readonly Route[] = [
   listMusicTracks,
   getFeed,
   getFeedShelves,
+  getFeedTop,
+  getArtists,
   getItem,
   followShow,
   unfollowShow,

@@ -621,6 +621,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the signed-in person played most */
+        get: operations["getFeedTop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/artists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The library’s artists that have a picture */
+        get: operations["getArtists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/{ref}": {
         parameters: {
             query?: never;
@@ -993,6 +1027,8 @@ export interface components {
             heard: boolean;
         };
         /** @enum {string} */
+        AlbumType: "album" | "ep" | "single" | "broadcast" | "other";
+        /** @enum {string} */
         RequestStatus: "requested" | "searching" | "needsChoice" | "queued" | "downloading" | "importing" | "inLibrary" | "failed";
         /** @enum {string} */
         RequestMedium: "book" | "album" | "song" | "podcast";
@@ -1020,8 +1056,6 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             title: string;
         };
-        /** @enum {string} */
-        AlbumType: "album" | "ep" | "single" | "broadcast" | "other";
         /** @enum {string} */
         LyricsSource: "jellyfin" | "lrclib";
         /** @enum {string} */
@@ -1427,7 +1461,7 @@ export interface components {
             shelves: components["schemas"]["FeedShelf"][];
         };
         /** @enum {string} */
-        BrowseShelfId: "quick-picks" | "because" | "books" | "podcasts" | "lucky";
+        BrowseShelfId: "quick-picks" | "because" | "albums" | "books" | "podcasts" | "lucky";
         BrowseSong: {
             ref: components["schemas"]["MediaRef"];
             title: string;
@@ -1436,6 +1470,19 @@ export interface components {
             duration: number;
             art: string | null;
             availability: components["schemas"]["Availability"];
+            because: components["schemas"]["BrowseReason"];
+        };
+        BrowseAlbum: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            artist: string | null;
+            year: number | null;
+            type: components["schemas"]["AlbumType"] | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            kept: number;
             because: components["schemas"]["BrowseReason"];
         };
         BrowseBook: {
@@ -1466,11 +1513,47 @@ export interface components {
             id: components["schemas"]["BrowseShelfId"];
             because: components["schemas"]["BrowseReason"] | null;
             songs: components["schemas"]["BrowseSong"][];
+            albums: components["schemas"]["BrowseAlbum"][];
             books: components["schemas"]["BrowseBook"][];
             shows: components["schemas"]["BrowseShow"][];
         };
+        /** @enum {string} */
+        HomeRowId: "pinned" | "quickPlay" | "recent" | "continue" | "quick-picks" | "because" | "topSongs" | "albums" | "topAlbums" | "upNext" | "added" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
         Browse: {
             shelves: components["schemas"]["BrowseShelf"][];
+            rows: components["schemas"]["HomeRowId"][];
+        };
+        TopSong: {
+            ref: components["schemas"]["MediaRef"] | null;
+            title: string;
+            artists: string[];
+            album: string | null;
+            duration: number | null;
+            art: string | null;
+            plays: number;
+        };
+        TopAlbum: {
+            ref: components["schemas"]["MediaRef"] | null;
+            title: string;
+            artist: string;
+            art: string | null;
+            plays: number;
+        };
+        Top: {
+            songs: components["schemas"]["TopSong"][];
+            albums: components["schemas"]["TopAlbum"][];
+        };
+        /**
+         * @default halfYear
+         * @enum {string}
+         */
+        TopPeriod: "halfYear" | "all";
+        ArtistPicture: {
+            name: string;
+            art: string;
+        };
+        ArtistPictures: {
+            artists: components["schemas"]["ArtistPicture"][];
         };
         /** @enum {string} */
         ItemKind: "book" | "show" | "episode" | "album";
@@ -3729,13 +3812,100 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Shelves of songs, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run. */
+            /** @description Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Browse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFeedTop: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["TopPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Top"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getArtists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Each artist of the music library that has a picture, by name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistPictures"];
                 };
             };
             /** @description No session. */
