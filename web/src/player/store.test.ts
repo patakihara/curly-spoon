@@ -6,120 +6,16 @@ import {
 } from '@auralis/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '../api/client';
-import { type Player, type PlayerOptions, type ProgressReport } from '../playback';
+import { FakeClock, FakeEngine, settle } from './fakes';
+import { createCommandLog } from './log';
 import { type MediaControls } from './media-session';
 import {
-  type Clock,
   createPlayerStore,
   MOST_SKIPPED,
   type PlayerStore,
   SLEEP_STEPS,
   SPEED_STEPS,
 } from './store';
-
-/** A clock the test moves by hand: its time and the timers due by it. */
-class FakeClock implements Clock {
-  time = 1_000_000;
-  private timers = new Map<number, { at: number; fn: () => void }>();
-  private next = 0;
-  now() {
-    return this.time;
-  }
-  setTimeout(fn: () => void, ms: number) {
-    this.timers.set(++this.next, { at: this.time + ms, fn });
-    return this.next;
-  }
-  clearTimeout(handle: unknown) {
-    this.timers.delete(handle as number);
-  }
-  /** Moves on `ms`, running each timer as its time comes. */
-  async advance(ms: number) {
-    const end = this.time + ms;
-    for (;;) {
-      const due = [...this.timers.entries()]
-        .filter(([, t]) => t.at <= end)
-        .sort(([, a], [, b]) => a.at - b.at)[0];
-      if (due === undefined) break;
-      this.timers.delete(due[0]);
-      this.time = due[1].at;
-      due[1].fn();
-      await settle();
-    }
-    this.time = end;
-    await settle();
-  }
-}
-
-/**
- * Lets every pending promise and fetch answer run: 20 turns of the event loop, each a
- * `setImmediate`, never a real timer, so a fired fake timer costs no wall-clock time and a loaded
- * machine only slows the work, not the waiting.
- */
-const settle = async () => {
-  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
-};
-
-/** An engine stand-in: what the store asked of it, and its callbacks to fire. */
-class FakeEngine implements Player {
-  calls: string[] = [];
-  position: number;
-  paused = true;
-  rate = 1;
-  cut: number | null = null;
-  closedWith: ProgressReport | undefined | null = null;
-  /** Closing the play fails, as when the network is gone. */
-  closeFails = false;
-  constructor(
-    readonly plan: PlaybackPlan,
-    readonly options: PlayerOptions,
-  ) {
-    this.position = plan.startAt;
-  }
-  async play() {
-    this.calls.push('play');
-    if (this.cut !== null && this.position >= this.cut) {
-      this.options.onStop?.();
-      return;
-    }
-    this.paused = false;
-  }
-  pause() {
-    this.calls.push('pause');
-    this.paused = true;
-  }
-  async seek(position: number) {
-    this.calls.push(`seek ${position}`);
-    this.position = position;
-  }
-  setRate(rate: number) {
-    this.rate = rate;
-  }
-  stopAt(position: number | null) {
-    this.calls.push(`stopAt ${position}`);
-    this.cut = position;
-    if (position !== null && this.position >= position) {
-      this.paused = true;
-      this.options.onStop?.();
-    }
-  }
-  async destroy(report?: ProgressReport) {
-    this.closedWith = report;
-    if (this.closeFails) throw new TypeError('Failed to fetch');
-  }
-  /** Plays on to `position`, as timeupdate would say. */
-  at(position: number) {
-    this.position = position;
-    this.options.onPosition?.(position);
-  }
-  /** Its audio fails for good, as the element's `error` event says. */
-  fail() {
-    this.options.onFailed?.();
-  }
-  /** Its audio begins to be heard, as the element's `playing` event says. */
-  heard() {
-    this.options.onPlaying?.();
-  }
-}
 
 const meta = (variant: 'spoken' | 'music' = 'spoken') => ({
   title: 'The Salt Road',
@@ -252,6 +148,8 @@ function rig(
       const path = new URL(request.url).pathname;
       const text = await request.text();
       const body = text === '' ? null : (JSON.parse(text) as Record<string, unknown>);
+      // The session is read again after every change: no test counts those reads.
+      if (path === '/api/sessions/this') return Response.json(sessionOf('music', walked));
       sent.push({ path, body });
       keptAlive.push(request.keepalive);
       if (options.refuses?.includes(path)) {
@@ -292,7 +190,6 @@ function rig(
         if (answer === 404) return Response.json({ error: 'not_found' }, { status: 404 });
         return Response.json(answer);
       }
-      if (path === '/api/sessions/this') return Response.json(sessionOf('music', walked));
       if (path === '/api/sessions/this/commands') {
         const [command] = body!.commands as Command[];
         const results = [{ id: command!.id, outcome: 'applied' }];
@@ -330,6 +227,7 @@ function rig(
     api,
     ...(options.browserClock === true ? {} : { clock }),
     controls: media,
+    log: createCommandLog(null),
     onPageHide: (send) => void hidden.push(send),
     onSignedOut: () => void signedOut++,
     createPlayer: (plan, opts) => {
@@ -464,8 +362,8 @@ describe('[M1.shell] the web player store', () => {
     ]);
   });
 
-  it('[M1.shell] plans again from the server’s start when its play is gone, and reports there', async () => {
-    let gone = true;
+  it('[M1.shell] plans again from the server’s start when its play is gone after a pause, and reports there', async () => {
+    let gone = false;
     const { store, engines, clock, reports, startAts } = rig({
       answers: (body) => {
         if (gone) {
@@ -476,7 +374,10 @@ describe('[M1.shell] the web player store', () => {
       },
     });
     await store.play(book);
+    await store.pause();
+    gone = true;
     startAts.push(250);
+    await store.resume();
     await clock.advance(10_000);
     expect(engines).toHaveLength(2);
     expect(engines[1]!.position).toBe(250);

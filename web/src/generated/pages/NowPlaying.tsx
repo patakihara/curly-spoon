@@ -154,7 +154,7 @@ export default function NowPlaying({ data = placeholder, state = 'full' }: NowPl
   const playing = usePlaying();
   if (playing === null) return null;
   return (
-    <NowPlayingPage variant={playing.variant as Exclude<ComponentProps<typeof NowPlayingPage>['variant'], undefined>} image={playing.image} title={playing.title} artist={playing.artist} context={playing.context} playing={playing.playing} progress={playing.progress} duration={playing.duration} favourite={playing.favourite} sleep={playing.sleep} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} platform={platform}>
+    <NowPlayingPage variant={playing.variant as Exclude<ComponentProps<typeof NowPlayingPage>['variant'], undefined>} image={playing.image} title={playing.title} artist={playing.artist} context={playing.context} playing={playing.playing} progress={playing.progress} duration={playing.duration} favourite={playing.favourite} sleep={playing.sleep} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} onShuffle={playing.onShuffle} onRepeat={playing.onRepeat} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} platform={platform}>
       <AboutCard title={playing.about.title} heading={playing.about.heading} meta={playing.about.meta} image={playing.about.image} round={true} body={playing.about.body} platform={platform} />
     </NowPlayingPage>
   );

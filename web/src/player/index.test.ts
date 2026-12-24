@@ -1,7 +1,7 @@
-import { type MediaRef, type PlaybackPlan } from '@auralis/schema';
+import { type MediaRef, type PlaybackPlan, type SessionView } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
 import { placeholder } from '../generated/nav/playing';
-import { listPlayOf, playingOf, playOf } from './index';
+import { listPlayOf, playingOf, playOf, queuedOf } from './index';
 import { type PlayerState, type PlayerStore } from './store';
 
 /** A store stand-in: its state, and each call made on it. */
@@ -22,6 +22,12 @@ function fakeStore(state: PlayerState) {
     seek: async (to) => void calls.push(`seek ${to}`),
     skip: async (s) => void calls.push(`skip ${s}`),
     step: async (d) => void calls.push(`step ${d}`),
+    jump: async (id) => void calls.push(`jump ${id}`),
+    remove: async (ids) => void calls.push(`remove ${ids.join(' ')}`),
+    move: async (id, before) => void calls.push(`move ${id} before ${before}`),
+    clear: async () => void calls.push('clear'),
+    toggleShuffle: async () => void calls.push('shuffle'),
+    cycleRepeat: async () => void calls.push('repeat'),
     cycleSpeed: () => void calls.push('speed'),
     cycleSleep: () => void calls.push('sleep'),
     forgetRefused: () => void calls.push('forget'),
@@ -47,6 +53,7 @@ const loaded = (variant: 'spoken' | 'music', art: string | null = null): PlayerS
   sleep: '15 min',
   restored: true,
   refused: null,
+  session: null,
 });
 
 const IDLE: PlayerState = {
@@ -59,6 +66,7 @@ const IDLE: PlayerState = {
   sleep: 'Off',
   restored: true,
   refused: null,
+  session: null,
 };
 
 const handlers = (p: object) =>
@@ -106,7 +114,7 @@ describe('[M1.shell] what the player shows', () => {
     expect(playingOf(loaded('music'), store, false)!.image).toBe('');
   });
 
-  it('[M1.shell] gives a book or episode play, seek, skip, speed and sleep, and music previous and next instead', () => {
+  it('[M1.shell] gives a book or episode play, seek, skip, speed and sleep, and music previous, next, shuffle and repeat instead', () => {
     const { store } = fakeStore(loaded('spoken'));
     expect(handlers(playingOf(loaded('spoken'), store, false)!)).toEqual([
       'onSeek',
@@ -119,7 +127,9 @@ describe('[M1.shell] what the player shows', () => {
     expect(handlers(playingOf(loaded('music'), store, false)!)).toEqual([
       'onNext',
       'onPrev',
+      'onRepeat',
       'onSeek',
+      'onShuffle',
       'onSleep',
       'onTogglePlay',
     ]);
@@ -137,6 +147,8 @@ describe('[M1.shell] what the player shows', () => {
     const music = playingOf(loaded('music'), store, false)!;
     music.onPrev!();
     music.onNext!();
+    music.onShuffle!();
+    music.onRepeat!();
     expect(calls).toEqual([
       'pause',
       'skip -15',
@@ -146,6 +158,8 @@ describe('[M1.shell] what the player shows', () => {
       'sleep',
       'step back',
       'step next',
+      'shuffle',
+      'repeat',
     ]);
   });
 
@@ -234,5 +248,75 @@ describe("[M2.lists] a list page's Play", () => {
     const { store } = fakeStore(IDLE);
     expect(listPlayOf(store, 'list-1')('', 'spoken', 'source')).toBeUndefined();
     expect(listPlayOf(store, 'list-1')('nothing', 'spoken', 'now')).toBeUndefined();
+  });
+});
+
+describe('[M1.queue/e] what the queue page does', () => {
+  const entry = (itemId: string) => ({
+    itemId,
+    ref: { source: 'jellyfin' as const, id: itemId },
+    title: itemId,
+    sub: null,
+    duration: 60,
+  });
+  const queue = (type: 'music' | 'spoken', user: string[], current: string | null) => ({
+    type,
+    current: current === null ? null : entry(current),
+    position: null,
+    user: user.map(entry),
+    context: null,
+    digest: null,
+    rev: 1,
+    autoplay: null,
+    played: [],
+  });
+  const session: SessionView = {
+    rev: 1,
+    active: 'music',
+    switchAfterCurrent: 'spoken',
+    shuffle: false,
+    repeat: 'off',
+    queues: { music: queue('music', ['b', 'c', 'd'], 'a'), spoken: queue('spoken', ['y'], 'x') },
+    upcoming: [],
+  };
+  // The page draws a, x, y, b, c, d: what plays, the spoken queue it moves over to, then the rest.
+  const state = { ...IDLE, session };
+
+  it('plays the entry tapped, and what played before by what it was', () => {
+    const { store, calls } = fakeStore(state);
+    const { onPlay } = queuedOf(store, false);
+    onPlay!({ id: 'c', title: 'c' });
+    onPlay!({ id: 'played-3', ref: 'abs:old', title: 'old' });
+    expect(calls).toEqual(['jump c', 'play abs:old']);
+  });
+
+  it('clears the queue, and removes one row or those selected', () => {
+    const { store, calls } = fakeStore(state);
+    const queued = queuedOf(store, false);
+    queued.onClear!();
+    queued.onRemove!({ id: 'b', title: 'b' });
+    queued.onRemoveSelected!(['c', 'd']);
+    expect(calls).toEqual(['clear', 'remove b', 'remove c d']);
+  });
+
+  it('puts a row dragged where the row it is dropped on stands', () => {
+    const { store, calls } = fakeStore(state);
+    const { onReorder } = queuedOf(store, false);
+    onReorder!(5, 3);
+    onReorder!(3, 4);
+    onReorder!(3, 5);
+    expect(calls).toEqual(['move d before b', 'move b before d', 'move b before null']);
+  });
+
+  it('leaves a row dragged into the other queue where it was', () => {
+    const { store, calls } = fakeStore(state);
+    const { onReorder } = queuedOf(store, false);
+    onReorder!(3, 2);
+    onReorder!(2, 4);
+    expect(calls).toEqual([]);
+  });
+
+  it('has every control disabled on the canvas', () => {
+    expect(handlers(queuedOf(fakeStore(state).store, true))).toEqual([]);
   });
 });

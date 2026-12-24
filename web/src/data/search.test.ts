@@ -702,6 +702,13 @@ describe('[M3.ytmusic] songs from outside the library', () => {
     ]);
   });
 
+  it('[M1.queue/e] says in the one banner that the server is out of reach', () => {
+    const refused = { ref, error: null, unreachable: true as const };
+    expect(searchHeard(searchData(answer(), empty), { music: false, refused }).errors).toEqual([
+      { message: 'The server can’t be reached, and nothing more is loaded to play.' },
+    ]);
+  });
+
   it('[M3.ytmusic] says in the one banner that a run of songs stopped the player', () => {
     const refused = { ref, error: null, skipped: { title: 'A' }, stoppedAfter: 5 };
     expect(searchHeard(searchData(answer(), empty), { music: false, refused }).errors).toEqual([

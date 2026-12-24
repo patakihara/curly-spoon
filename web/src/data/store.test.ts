@@ -106,8 +106,7 @@ describe('a page’s answer', () => {
     expect(answerFrom(undefined, false)).toBeUndefined();
   });
 
-  it('is kept by the page and what it asked for, and by what plays for a page that follows it', () => {
+  it('is kept by the page and what it asked for', () => {
     expect(pageKey('search', { suggest: 'ri' })).toBe('search{"suggest":"ri"}');
-    expect(pageKey('queue', {}, 'p1')).toBe('queue{}p1');
   });
 });

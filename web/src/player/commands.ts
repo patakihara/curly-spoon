@@ -1,6 +1,6 @@
 /** The player's commands to its device's session, each with an id of its own and when it was made. */
 import { type Command, CommandsAnswer, type SessionView } from '@auralis/schema';
-import { type ApiClient } from '../api/client';
+import { type ApiClient, reached } from '../api/client';
 
 /** What a command does, short of its id and time. */
 export type Told = Command extends infer C
@@ -8,6 +8,9 @@ export type Told = Command extends infer C
     ? Omit<C, 'id' | 'at'>
     : never
   : never;
+
+/** How long the server has to answer before it counts as out of reach. */
+export const ANSWER_WITHIN_MS = 10_000;
 
 /** A random UUID. `crypto.randomUUID` is missing on a page served over plain HTTP, as at home. */
 export function newId(): string {
@@ -18,18 +21,28 @@ export function newId(): string {
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
 }
 
-/** Sends `told` as it happens. `session` is null when it failed; `status` is null with no answer. */
-export async function tellSession(
+/** `told` as a command, made now unless `at` says when. */
+export const made = (told: Told, at = Date.now()): Command =>
+  ({ id: newId(), at, ...told }) as Command;
+
+/**
+ * Sends `commands` in order, each under its own id and time. `status` is null when the server could
+ * not be reached; `session` is null when it did not answer with one.
+ */
+export async function sendCommands(
   api: ApiClient,
-  told: Told,
+  commands: Command[],
 ): Promise<{ status: number | null; session: SessionView | null }> {
-  const command = { id: newId(), at: Date.now(), ...told } as Command;
   const answered = await api
-    .POST('/api/sessions/this/commands', { body: { commands: [command] } })
+    .POST('/api/sessions/this/commands', {
+      body: { commands },
+      signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
+    })
     .catch(() => null);
-  const answer = CommandsAnswer.safeParse(answered?.data);
+  if (!reached(answered)) return { status: null, session: null };
+  const answer = CommandsAnswer.safeParse(answered.data);
   return {
-    status: answered?.response.status ?? null,
+    status: answered.response.status,
     session: answer.success ? answer.data.session : null,
   };
 }

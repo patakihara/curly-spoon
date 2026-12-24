@@ -7,7 +7,8 @@
  * drawn over or full screen, and the side panel too, so a tab switch never redraws the player.
  * What is loaded, `shell.playing` on the canvas, is the web player's (`web/src/player`):
  * `usePlaying()` in a page, the `playing` the shell hands each layout's parts, the mini-player
- * drawn only once something is loaded. A `<Play>` plays through `usePlay()`, and a `<Query />` is
+ * drawn only once something is loaded; what the queue page's controls do is its `useQueued()`. A
+ * `<Play>` plays through `usePlay()`, and a `<Query />` is
  * the search draft's `useQuery()` (`web/src/query`); a `<Choose ref>` hands a menu's chosen verb to
  * `useChoose()` (`web/src/choose`), the page's own verbs, which give none while nothing acts; an
  * `<Act ref verb>` hands a request's verb to `useAct()` (`web/src/act`) the same way, and a
@@ -195,6 +196,8 @@ function spell(prop: string, action: ShellAction, paths: Map<string, string>) {
         ...(prop === 'onSpeed' ? { speed: 'playing.speed' } : {}),
         [prop]: `playing.${prop}`,
       };
+    case 'queue':
+      return { [prop]: `queued.${prop}` };
   }
 }
 
@@ -642,6 +645,8 @@ export function generateWebPage(
   };
   /** The elements whose transport the player does. */
   const transport = new Set<PageTree>();
+  /** Whether what the player does to the queues is wired into the page. */
+  let usesQueued = false;
   /** Whether any of the shell's navigation is wired into the page. */
   let goes = false;
   /**
@@ -660,7 +665,8 @@ export function generateWebPage(
         if (action.kind === 'player') {
           uses.playing = true;
           transport.add(tree);
-        } else uses.go = true;
+        } else if (action.kind === 'queue') usesQueued = true;
+        else uses.go = true;
       }
     }
     goes ||= uses.go;
@@ -718,6 +724,7 @@ export function generateWebPage(
   const fromPlayer = [
     ...(usesPlay ? ['usePlay'] : []),
     ...(usesPlaying ? ['usePlaying'] : []),
+    ...(usesQueued ? ['useQueued'] : []),
     ...(inPage(playsBound) ? ['type PlayQueue'] : []),
     ...(sheet ? [] : ['type Playing']),
   ];
@@ -919,6 +926,7 @@ export function generateWebPage(
     ...(usesRetry ? ['  const retry = useRetry();'] : []),
     ...(usesImport ? ['  const importFrom = useImport();'] : []),
     ...(usesFollow ? ['  const follow = useFollow();'] : []),
+    ...(usesQueued ? ['  const queued = useQueued();'] : []),
     ...(usesPlaying
       ? ['  const playing = usePlaying();', '  if (playing === null) return null;']
       : []),

@@ -6,31 +6,26 @@
  * on some element of that page, at some layout. Binding an action deletes its line.
  */
 export const UNBOUND: Readonly<Record<string, string>> = {
-  // Playing: tracks and rows, a playlist, the queue and the desktop bar's volume.
+  // Playing: tracks and rows, a playlist and the desktop bar's volume.
   'album/ResultRow.onClick': 'M1.play',
   'artist/ResultRow.onClick': 'M1.play',
   'book/ResultRow.onClick': 'M1.play',
   'browse/ResultRow.onClick': 'M1.play',
   'favourites/ResultRow.onClick': 'M1.play',
   'playlist/ResultRow.onClick': 'M1.play',
-  'queue/QueuePage.onPlay': 'M1.play',
   'shell/MiniPlayer.onVolume': 'M1.play',
-  // The queue: play next or last, shuffle, repeat, switching, clearing and editing it.
+  // The queue: play next or last, and switching.
   'album/MediaHeader.onPlayLast': 'M1.sessions',
   'book/MediaHeader.onPlayNext': 'M1.sessions',
-  'nowPlaying/NowPlayingPage.onRepeat': 'M1.sessions',
-  'nowPlaying/NowPlayingPage.onShuffle': 'M1.sessions',
   'playlist/MediaHeader.onPlayLast': 'M1.sessions',
-  'queue/QueuePage.onClear': 'M1.sessions',
   'queue/QueuePage.onQueueChange': 'M1.sessions',
-  'queue/QueuePage.onRemove': 'M1.sessions',
-  'queue/QueuePage.onRemoveSelected': 'M1.sessions',
-  'shell/MiniPlayer.onRepeat': 'M1.sessions',
-  'shell/MiniPlayer.onShuffle': 'M1.sessions',
-  // Android's transport: play and pause, previous and next, skip, seek, speed and sleep.
+  // Android's transport: play and pause, previous and next, skip, seek, shuffle, repeat, speed and
+  // sleep; and what its queue page does.
   'nowPlaying/NowPlayingPage.onNext': 'M5.player',
   'nowPlaying/NowPlayingPage.onPrev': 'M5.player',
+  'nowPlaying/NowPlayingPage.onRepeat': 'M5.player',
   'nowPlaying/NowPlayingPage.onSeek': 'M5.player',
+  'nowPlaying/NowPlayingPage.onShuffle': 'M5.player',
   'nowPlaying/NowPlayingPage.onSkipBack': 'M5.player',
   'nowPlaying/NowPlayingPage.onSkipForward': 'M5.player',
   'nowPlaying/NowPlayingPage.onSleep': 'M5.player',
@@ -38,7 +33,13 @@ export const UNBOUND: Readonly<Record<string, string>> = {
   'nowPlaying/NowPlayingPage.onTogglePlay': 'M5.player',
   'shell/MiniPlayer.onNext': 'M5.player',
   'shell/MiniPlayer.onPrev': 'M5.player',
+  'queue/QueuePage.onClear': 'M5.player',
+  'queue/QueuePage.onPlay': 'M5.player',
+  'queue/QueuePage.onRemove': 'M5.player',
+  'queue/QueuePage.onRemoveSelected': 'M5.player',
+  'shell/MiniPlayer.onRepeat': 'M5.player',
   'shell/MiniPlayer.onSeek': 'M5.player',
+  'shell/MiniPlayer.onShuffle': 'M5.player',
   'shell/MiniPlayer.onSkipBack': 'M5.player',
   'shell/MiniPlayer.onSkipForward': 'M5.player',
   'shell/MiniPlayer.onSleep': 'M5.player',

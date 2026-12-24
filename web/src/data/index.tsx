@@ -55,11 +55,11 @@ import {
   playerStore,
   useListPlay,
   usePlayerHeard,
-  usePlayId,
+  usePlayerSession,
 } from '../player';
 import { type Draft, useTabDraft } from '../query';
 import { RetryContext } from '../retry';
-import { type RequestList, type RequestVerb } from '@auralis/schema';
+import { type RequestList, type RequestVerb, type SessionView } from '@auralis/schema';
 import { type Toggle, ToggleContext, type ToggleSetting } from '../toggle';
 import { useAccessOf } from './access';
 import { useDeps } from './deps';
@@ -115,7 +115,7 @@ import {
   loadLibrary,
   loadList,
   loadPodcasts,
-  loadQueues,
+  loadSession,
   loadRequests,
   loadSettings,
   settledAddress,
@@ -176,8 +176,8 @@ interface Screen<T, L = T> {
   frame?: PageFrame<T>;
   /** What it draws while it loads, or when its request fails, at its address. */
   empty(params: Params): T;
-  /** Whether its data changes with what the player plays. */
-  followsPlayer?: boolean;
+  /** What it draws of the session the player holds; it loads its own only while there is none. */
+  fromSession?(session: SessionView): T;
   /** For a list's page, the list its Play plays, by its address. */
   playsList?(params: Params): string;
   /**
@@ -443,11 +443,8 @@ const screens: Screen<never>[] = [
     name: 'queue',
     Page: Queue,
     empty: fixed(emptyQueue('music')),
-    followsPlayer: true,
-    load: async (api) => {
-      const { active, then } = await loadQueues(api);
-      return queueData(active, then);
-    },
+    load: async (api) => queueData(await loadSession(api)),
+    fromSession: queueData,
   } satisfies Screen<QueueData>,
   {
     name: 'lyrics',
@@ -570,9 +567,9 @@ function useScreenData<T, L>(screen: Screen<T, L>): Drawn<T> | undefined {
   const draft = useTabDraft(screen.live !== undefined);
   const live = screen.live?.(params, draft);
   const asks = live === undefined ? params : live.asks;
-  const playId = usePlayId();
-  const playing = screen.followsPlayer ? playId : '';
-  const key = asks === null ? null : pageKey(screen.name, asks, playing);
+  const session = usePlayerSession(screen.fromSession !== undefined);
+  const held = session !== null;
+  const key = asks === null ? null : pageKey(screen.name, asks);
   const kept = useSyncExternalStore(
     pages.subscribe,
     () => (key === null ? undefined : pages.peek(key)),
@@ -586,18 +583,17 @@ function useScreenData<T, L>(screen: Screen<T, L>): Drawn<T> | undefined {
   const last = useRef<{ screen: string; drawn: Drawn<T> } | null>(null);
   useEffect(() => {
     const load = screen.load;
-    if (who === 'member' && load !== undefined && key !== null && asks !== null) {
+    if (who === 'member' && load !== undefined && key !== null && asks !== null && !held) {
       void pages.load(key, () => load(api, asks));
     } else if (who === 'signedOut') access.signIn();
     // `asks` is in `key`.
-  }, [who, key, screen, api, pages, access]);
+  }, [who, key, held, screen, api, pages, access]);
   const settled =
     live === undefined && kept !== undefined && screen.settle !== undefined
       ? screen.settle(params, kept as L)
       : null;
   const address = open && who === 'member' ? (settled?.address ?? null) : null;
-  const settledKey =
-    address === null ? null : pageKey(screen.name, { ...params, ...address }, playing);
+  const settledKey = address === null ? null : pageKey(screen.name, { ...params, ...address });
   const settledSearch = address === null ? null : searchWith(search, address);
   useEffect(() => {
     if (settledKey === null || settledSearch === null || key === null) return;
@@ -606,6 +602,9 @@ function useScreenData<T, L>(screen: Screen<T, L>): Drawn<T> | undefined {
     setSearch(settledSearch, { replace: true });
   }, [settledKey, settledSearch, key, pages, setSearch]);
   if (who === 'canvas') return undefined;
+  if (session !== null && screen.fromSession !== undefined) {
+    return { data: screen.fromSession(session), answered: true };
+  }
   if (live === undefined) {
     const state =
       kept !== undefined

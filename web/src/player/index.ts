@@ -1,8 +1,11 @@
-import { parseMediaRefKey } from '@auralis/schema';
+import { parseMediaRefKey, type SessionView } from '@auralis/schema';
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useDeps } from '../data/deps';
 import { useAccessOf } from '../data/access';
+import { queueData } from '../data/queue';
 import { placeholder, type Loaded } from '../generated/nav/playing';
+import { type QueuePageProps } from '../generated/ui/layouts/QueuePage';
+import { droppedBefore } from './line';
 import { SKIP_SECONDS } from './media-session';
 import {
   createPlayerStore,
@@ -17,7 +20,8 @@ import {
  * in the canvas's shape, with its transport; `usePlay()` hands the handler that starts an item.
  * Both read one player store (`store.ts`). A handler left out draws its control disabled, as a
  * Sonora control with no action does: a book or an episode skips and changes speed, music steps
- * to the previous or next track. While nothing is loaded there is nothing to show, so the shell
+ * to the previous or next track, shuffles and repeats. `useQueued()` is what the queue page does to
+ * this device's queues, whether or not anything plays. While nothing is loaded there is nothing to show, so the shell
  * draws no player; only on a server nobody can sign in to, whose pages keep their canvas
  * placeholders, does it show the canvas's picture, with no transport. Music is named by the song
  * playing, and its seek bar spans that song; a book or an episode is named, and spans, whole.
@@ -55,6 +59,9 @@ export interface Playing extends Loaded {
   onSkipForward?: () => void;
   /** Seeks to `value`, 0-1 of what is loaded. */
   onSeek?: (value: number) => void;
+  onShuffle?: () => void;
+  /** Repeats the queue, then one song, then neither. */
+  onRepeat?: () => void;
   onSpeed?: () => void;
   onSleep?: () => void;
 }
@@ -74,6 +81,8 @@ type Transport = Required<
     | 'onSkipBack'
     | 'onSkipForward'
     | 'onSeek'
+    | 'onShuffle'
+    | 'onRepeat'
     | 'onSpeed'
     | 'onSleep'
   >
@@ -97,6 +106,8 @@ const transportOf = (store: PlayerStore): Transport => {
         const heard = heardAt(plan, position);
         void store.seek(heard.offset + value * heard.duration);
       },
+      onShuffle: () => void store.toggleShuffle(),
+      onRepeat: () => void store.cycleRepeat(),
       onSpeed: () => store.cycleSpeed(),
       onSleep: () => store.cycleSleep(),
     };
@@ -134,7 +145,44 @@ export function playingOf(state: PlayerState, store: PlayerStore, canvas: boolea
     onSleep: t.onSleep,
     ...(spoken
       ? { onSkipBack: t.onSkipBack, onSkipForward: t.onSkipForward, onSpeed: t.onSpeed }
-      : { onPrev: t.onPrev, onNext: t.onNext }),
+      : { onPrev: t.onPrev, onNext: t.onNext, onShuffle: t.onShuffle, onRepeat: t.onRepeat }),
+  };
+}
+
+/** A row of the queue page: what played before says what it was, everything else is an entry. */
+type Row = Parameters<NonNullable<QueuePageProps['onPlay']>>[0] & { ref?: string };
+
+/** What the queue page does to this device's queues, by its props' names. */
+export interface Queued {
+  /** Plays the entry of a row, or again what played before. */
+  onPlay?: (row: Row) => void;
+  onClear?: () => void;
+  onRemove?: (row: Row) => void;
+  onRemoveSelected?: (keys: (string | number)[]) => void;
+  /** Moves the row at `from` to where the row at `to` stands. */
+  onReorder?: (from: number, to: number) => void;
+}
+
+/** The queue page's handlers on `store`: none on the canvas, where every control is disabled. */
+export function queuedOf(store: PlayerStore, canvas: boolean): Queued {
+  if (canvas) return {};
+  return {
+    onPlay: ({ id, ref }) => {
+      const played = ref === undefined ? null : parseMediaRefKey(ref);
+      void (played === null ? store.jump(String(id)) : store.play(played));
+    },
+    onClear: () => void store.clear(),
+    onRemove: ({ id }) => void store.remove([String(id)]),
+    onRemoveSelected: (keys) => void store.remove(keys.map(String)),
+    onReorder: (from, to) => {
+      const { session } = store.getState();
+      if (session === null) return;
+      const { items } = queueData(session);
+      const [row, onto] = [items[from]?.id, items[to]?.id];
+      if (row === undefined || onto === undefined) return;
+      const before = droppedBefore(session, row, onto);
+      if (before !== undefined) void store.move(row, before);
+    },
   };
 }
 
@@ -195,11 +243,21 @@ export function usePlaying(): Playing | null {
   return useMemo(() => playingOf(state, store, canvas), [state, store, canvas]);
 }
 
-const playIdOf = () => playerStore().getState().plan?.progressTarget.playId ?? '';
+/** What the queue page does to this device's queues. */
+export function useQueued(): Queued {
+  const store = playerStore();
+  const { access } = useDeps();
+  const canvas = useAccessOf(access) === 'canvas';
+  return useMemo(() => queuedOf(store, canvas), [store, canvas]);
+}
 
-/** The id of the play loaded, '' while none is: it changes with each item played. */
-export function usePlayId(): string {
-  return useSyncExternalStore(playerStore().subscribe, playIdOf, playIdOf);
+const sessionHeld = () => playerStore().getState().session;
+const noSession = () => null;
+
+/** This device's session as the player holds it, for a page that is `wanted` to follow it. */
+export function usePlayerSession(wanted: boolean): SessionView | null {
+  const held = wanted ? sessionHeld : noSession;
+  return useSyncExternalStore(playerStore().subscribe, held, noSession);
 }
 
 /** What a page drawing songs must know of the player. */

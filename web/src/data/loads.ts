@@ -10,7 +10,6 @@ import {
   type ListSummary,
   ListSummaryList,
   parseMediaRefKey,
-  type QueueView,
   RequestList,
   SearchResults,
   SessionView,
@@ -178,21 +177,9 @@ export async function loadPodcasts(
   return { library: library.value, lists: lists.value };
 }
 
-/**
- * This device's queue the controls drive and, when the session moves over to the other queue after
- * the current item, that one too.
- */
-export async function loadQueues(
-  api: ApiClient,
-): Promise<{ active: QueueView; then: QueueView | null }> {
-  const { active, switchAfterCurrent, queues } = await answer(api.GET('/api/sessions/this'), (d) =>
-    SessionView.parse(d),
-  );
-  return {
-    active: queues[active],
-    then: switchAfterCurrent === null ? null : queues[switchAfterCurrent],
-  };
-}
+/** This device's session: its queues, and what plays next. */
+export const loadSession = (api: ApiClient): Promise<SessionView> =>
+  answer(api.GET('/api/sessions/this'), (d) => SessionView.parse(d));
 
 /** Suggestions for what is typed so far: recent searches alone while nothing is. */
 export const loadSuggest = (api: ApiClient, q: string): Promise<SuggestionList> =>

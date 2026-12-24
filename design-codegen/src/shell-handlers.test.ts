@@ -196,6 +196,8 @@ describe("[M1.shell] the transport, wired to the web's player", () => {
     'onSkipBack',
     'onSkipForward',
     'onSeek',
+    'onShuffle',
+    'onRepeat',
     'onSpeed',
     'onSleep',
   ];
@@ -227,10 +229,21 @@ describe("[M1.shell] the transport, wired to the web's player", () => {
     }
   });
 
-  it('leaves shuffle, repeat, volume and favourite to the items that bind them', () => {
-    for (const prop of ['onShuffle', 'onRepeat', 'onVolume']) {
-      expect(at('album', 1)[`MiniPlayer.${prop}`]).toBeUndefined();
+  it('[M1.queue/e] plays, clears, removes and reorders the queue from its page, and leaves its switch', () => {
+    const queue = playerTree(playerTab(page('queue')), [
+      { kind: 'element', component: 'QueuePage', line: 1, props: {}, children: [] },
+    ]);
+    const web = wiring(shellHandlers(nav, page('queue'), { player: queue }));
+    const phone = wiring(shellHandlers(nav, page('queue'), { player: queue }, 'android'));
+    for (const prop of ['onPlay', 'onClear', 'onRemove', 'onRemoveSelected', 'onReorder']) {
+      expect(web[`QueuePage.${prop}`], prop).toEqual({ kind: 'queue' });
+      expect(phone[`QueuePage.${prop}`], prop).toBeUndefined();
     }
+    expect(web['QueuePage.onQueueChange']).toBeUndefined();
+  });
+
+  it('leaves volume and favourite to the items that bind them', () => {
+    expect(at('album', 1)['MiniPlayer.onVolume']).toBeUndefined();
     const wired = wiring(shellHandlers(nav, page('nowPlaying'), { player: nowPlaying }));
     expect(wired['NowPlayingPage.onFavourite']).toBeUndefined();
   });

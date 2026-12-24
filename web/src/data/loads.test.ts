@@ -9,7 +9,7 @@ import {
   loadList,
   loadLists,
   loadPodcasts,
-  loadQueues,
+  loadSession,
   loadSearch,
   loadSuggest,
   settledAddress,
@@ -84,15 +84,10 @@ describe('[M1.shell] what the pages read from the API', () => {
     expect(asked).toEqual(['/api/items/abs:b1']);
   });
 
-  it('reads the queue the controls drive, and the other one when the session moves over to it', async () => {
-    const one = api({ '/api/sessions/this': [200, session({})] });
-    expect(await loadQueues(one.client)).toEqual({ active: queue('spoken'), then: null });
-    expect(one.asked).toEqual(['/api/sessions/this']);
-    const both = api({ '/api/sessions/this': [200, session({ switchAfterCurrent: 'music' })] });
-    expect(await loadQueues(both.client)).toEqual({
-      active: queue('spoken'),
-      then: queue('music'),
-    });
+  it("reads this device's session, its two queues and what plays next", async () => {
+    const { client, asked } = api({ '/api/sessions/this': [200, session({})] });
+    expect(await loadSession(client)).toEqual(session({}));
+    expect(asked).toEqual(['/api/sessions/this']);
   });
 });
 
