@@ -1054,6 +1054,8 @@ Done (drawn from contract nodes through draw.js):
   3. `children` repeated the config's tree → slots, typed by contracts.
   4. A component must also take properties, and core-only settings don't belong on the bridge → props · slots · intents.
   5. Config, state and contract were no longer tied together anywhere → a schema per object.
+- **Entity** = config + state (with its state policy) + layout: the thing itself. Schema = entity + contract. The type is named after
+  its object: `BackLayerEntity`. Two gaps under discussion: entity fields only core reads (not marked as such), and intents (only in the contract).
 - **An intent's definition says what it changes** (Sofia's idea): `changes: 'backLayer.expanded' | 'pageSheet.expanded'` on
   `ToggleExpandedIntent`. It names fields, lists only what the intent asks for (knock-on effects stay in core), and is not in the
   message that is sent; `type` stays, since several intents change the same field. The schemas do not list which intents change a field.
