@@ -24,6 +24,9 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 - Contracts (api/contracts.js, single source; api/gen-contracts.js writes section M2): what each drawn config object
   offers — config, values (State, queries, Layout), intents, children. The contract tree (core/contracts.js) holds this
   moment's nodes with the hire composition picked: free component, props, slots, events.
+- Schemas replace the contracts' values and children (needs · entity · contract); hire clauses read `from`. State policies
+  are `reactions` (to lifecycle events and intents). `dataTypes` + `dataHandshakes` describe the data. Intents carry
+  `sentBy`. dispatch returns state changes and platform commands; choreography rules match the changed field.
 - Composition (app/composition.json, section Q): hires (one free component for one contract, clauses, variant picks,
   tokens aliasing design tokens) and placements (by contract, within, kind / name, param, presentation, state, overlay,
   env; page exceptions first). Clauses: PropFrom, PropFixed, PropText, PropByValue, EventTo, SlotFrom.

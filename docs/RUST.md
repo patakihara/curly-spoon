@@ -29,7 +29,7 @@ Rules of thumb
 | 14 layout             | core/layout.js     | `layout`                          | shells pass measured rects in; sizes come through a Look (composition + design) |
 | contracts, composition | api/contracts.js (data) · core/compose.js · core/contracts.js | `compose` (placements, hires, look) · `contracts` (the contract tree) | contracts and composition.json are data (serde); the tree is a pure function of state + config + composition + design + data (`offline`; a loading page's placeholder items) |
 | 15 specs              | design/ (load.js assembles, resolves extends; motions/ = motion kinds) · generated/ (build.js) · platforms/*.json (manifests) | `specs` (serde + JSON Schema validation) | validated at startup / in CI; build.rs can emit the Kotlin/CSS tokens |
-| 16 wire               | app/fake-backend.js (fake data; config in app/app.json via serde) | `data` (reqwest, cache, offline)      | shares data types with the backend if it's Rust |
+| 16 data handshakes    | app/fake-backend.js (fake data; dataTypes and dataHandshakes in app/app.json via serde) | `data` (reqwest, cache, offline)      | shares data types with the backend if it's Rust |
 | rules                 | api/invariants.js · api/composition-rules.js | `tests/` + data-driven `rules.yaml` runner | same rules for every implementation |
 
 ## Bindings
@@ -69,7 +69,7 @@ Rules of thumb
 
 ## 14.2 / 14.3 additions to port
 - Role appBar slot `bottom` (contract only).
-- `playerAction(player, intent, from)` → { commands, events: [QueuedEvent] } — in the interaction module (`nav::interaction`).
+- `playerAction(player, intent)` → { commands, events: [StateChange] } — in the interaction module (`nav::interaction`).
 
 ## 15.0 to port
 - `BarView.distance`; `Layout::content_offset(page, specs) = max(0, scroll − distance)`. Scroll stays one f64 per page; its meaning is collapse-first (platforms split it into bar collapse + native content offset).
@@ -82,9 +82,9 @@ Rules of thumb
 
 ## 18.0 to port
 - Config items are tagged enums by `kind` (button · logo · text · switch · find · detail · seek); BackLayerConfig has fixed regions. No roles, refs or slot paths.
-- `CONTRACTS` (api/contracts.js) and the composition are data (serde): app/composition.json (CompositionManifest: hire names, placements) and app/hires/<name>/<name>.json (HireDef; the name comes from the folder) load into Composition. A hire's `picks` and `visuals` resolve like a child's (`compose::visuals_at`: its own visuals over its component's, per visual and state). `compose::placement_for`, `hire_of`, `look_at` (size / visuals per place); `contracts::contract_tree(model, specs, composition, ctx) -> ContractTree`, whose node events return an Intent, an action or nothing.
+- `SCHEMAS` (api/contracts.js) and the composition are data (serde): app/composition.json (CompositionManifest: hire names, placements) and app/hires/<name>/<name>.json (HireDef; the name comes from the folder) load into Composition. A hire's `picks` and `visuals` resolve like a child's (`compose::visuals_at`: its own visuals over its component's, per visual and state). `compose::placement_for`, `hire_of`, `look_at` (size / visuals per place); `contracts::contract_tree(model, specs, composition, ctx) -> ContractTree`, whose node events return an Intent, an action or nothing.
 - `create_model(config, sizes)`: Layout.sizes(look) gives rail and side-sheet widths. FrontLayerState / AppBarPageState gain `find`; intents OpenFind / CloseFind.
 - Page state: `PageStateBase` (config · opener · template · params) is one struct each page state embeds (`#[serde(flatten)]`). State and policy types carry their config's full name: BackLayerState / FrontLayerState / PageSheetState, BackLayerStatePolicy / FrontLayerStatePolicy / PageSheetStatePolicy. A player page (18.0) is an app-bar page with a required inner sheet: PlayerPageConfig / PlayerPageState / PlayerPageStatePolicy embed the app-bar page's (`#[serde(flatten)]`) plus `sheet`; PageConfig tells them apart by `sheet` (kind stays "appBar"), so deserialise it untagged-by-field. Contract `extends`: a playerPage node counts as an appBarPage for placements.
 - BackLayerContract intents: ToggleExpanded | Scroll (its panel, always the panel surface).
 - Param controls: `BackLayerConfig.controls` and `.panel: Vec<ParamControlRowConfig>`; `BackLayerRegionView.scrolls`; `BackLayerState.scroll`, `ScrollIntent.surface: Option<ScrollSurface>`; `ParamSpec.apply` ('onApply' → `PageStateBase.pending`, a map param → value); intents ApplyParams / DiscardParams; `SetParamsIntent.apply`. Reading a path `pending.<name>` falls back to the applied value.
-- More: `ParamControlConfig.more: Option<Box<ParamControlMoreConfig>>` (recursive through its rows: box it); `BackLayerState.more: Vec<ParamName>` (newest last); intents OpenMore { name } / CloseMore; event MoreChanged { name, opened }; `BackAction::CloseMore`.
+- More: `ParamControlConfig.more: Option<Box<ParamControlMoreConfig>>` (recursive through its rows: box it); `BackLayerState.open_more: Vec<ParamName>` (newest last); intents OpenMore { name } / CloseMore; a StateChange of `backLayer.openMore`; `BackAction::CloseMore`.

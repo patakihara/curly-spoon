@@ -7,7 +7,7 @@ Contract version: 18.0.0 · rules: 90 invariants (api/invariants.js) + 13 compos
 >
 > **Map of the project**
 > - `api/api.d.ts` — contract **v18.0.0**: config (F–H), intents and events, state, queries, Layout, contracts and the contract tree, design specs, composition
-> - `api/contracts.js` — the contracts as data (config, values, intents, children); `api/gen-contracts.js` writes their TS block into api.d.ts
+> - `api/contracts.js` — the the contract schemas as data (needs, entity, props, slots, intents); `api/gen-contracts.js` writes their TS block into api.d.ts
 > - `api/composition-rules.js` — rules for app/composition.json against the contracts and design
 > - `CHANGELOG.md` — versions + compatibility policy
 > - `api/invariants.js` — 90 rules (property-based; skip when a config lacks a subject)
@@ -41,13 +41,13 @@ AppConfig {
   layers: LayerConfig[]     // parallel layers: nowPlaying (sheet), Dedede (settings, circular reveal), menu (drawer), account
 }
 
-DeckConfig  { id, name, icon, page: BackdropPageConfig, policy: { stack: StatePolicy<StackEntry[]> } }
-// e.g. Serere: stack { default: [base page], resetOn: ['deckSwitch'] }   ✅ (implemented as rootSwitch)
+DeckConfig  { id, name, icon, page: BackdropPageConfig, statePolicy: { stack: StatePolicy<StackEntry[]> } }
+// e.g. Serere: stack { default: [base page], reactions: [{ on: { type: 'deckSwitch' }, set: 'default' }] }   ✅ (implemented as rootSwitch)
 // events are delivered to the deck/layer being entered
-LayerConfig { id, name, page: PageConfig,              policy: { stack: StatePolicy<StackEntry[]>, open: StatePolicy<bool> }, history: 'record' | 'ignore' }
+LayerConfig { id, name, page: PageConfig,              statePolicy: { stack: StatePolicy<StackEntry[]>, open: StatePolicy<bool> }, history: 'record' | 'ignore' }
 // nowPlaying: history 'ignore' (system back pops its screens; browser never navigates it)
 // Dedede (Settings): history 'record' (both system back and browser back pop its screens; opening it is recorded)
-// e.g. nowPlaying: stack { default: [base page], resetOn: ['layerOpen'] }
+// e.g. nowPlaying: stack { default: [base page], reactions: [{ on: { type: 'layerOpen' }, set: 'default' }] }
 ```
 
 ### Routing ⏳
@@ -69,8 +69,8 @@ Only Bororo's root filter options are fixed; everything else in the mockup comes
 ### Pages ✅
 ```
 PageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfig
-BackdropPageConfig { id, kind: 'backdrop', title, params: Params, back: BackLayerConfig, front: FrontLayerConfig, policy }
-AppBarPageConfig   { id, kind: 'appBar',   title, header: AppBarRef, params?: Params, content?: ContentConfig, body?: Slot[], policy }
+BackdropPageConfig { id, kind: 'backdrop', title, params: Params, back: BackLayerConfig, front: FrontLayerConfig, statePolicy }
+AppBarPageConfig   { id, kind: 'appBar',   title, header: AppBarRef, params?: Params, content?: ContentConfig, body?: Slot[], statePolicy }
 PlayerPageConfig   extends AppBarPageConfig { sheet: PageSheetConfig, statePolicy: PlayerPageStatePolicy }   (18.0: an app-bar page with an inner sheet; kind 'appBar')
 ```
 
@@ -80,19 +80,19 @@ A page holds typed **params**; controls anywhere on the page bind to them. The e
 ParamSpec { type: 'choice'|'choices'|'text'|'flag'|'number'|'date', options?: Source<{ value, label }[]>, axis?, range?, min?, max?, step?,
             url?, history?: 'replace'|'pushFirst', data? }
 // label?, placeholder?, apply?: 'immediate' | 'onApply' (18.0)
-// default + reactions live in statePolicy.params.<name>: { default, resetOn, scope?, on? }
+// default + reactions live in statePolicy.params.<name>: { default, reactions, scope? }
 // state: page.params.<name> (applied), page.pending.<name> · paths: 'params.<name>', 'pending.<name>' · data: contentParams(page) = params with data ≠ false
 ```
 - **Param controls** (18.0): a control binds a page param (`{ bind: 'genre', options?, when? }`); rows hold one or more (`{ controls, when? }`); the back layer has two lists of rows, `controls` (concealed and revealed) and `panel` (revealed only; it scrolls when taller than the room above the front layer's header). Its `paramControl` contract gives value, options (each with `selected`), pending, label / placeholder (the param's) and min / max, and sends setParams / toggleParam / applyParams / discardParams; composition places a component by the param's spec (and `options: true` when the control brings its own choices: search suggestions). `apply: 'onApply'` keeps changes in the page's `pending` until applyParams.
-- **More**: a control may offer More (`{ bind: 'genre', more: {} }`; `more.paramControls` shows other rows instead of the default: a control for the same param with all its options). `openMore { name }` opens it (and reveals the back layer), `closeMore` closes the newest; back and up close it first; concealing closes them all. State `back.more` (params, newest last); event `moreChanged { name, opened }`. The open More is the whole back layer: Layout shows the panel alone, at the top, holding it (contract `paramControlMore`: title, its rows); every other region fades out. How many options show before "More" is design's choice. At most one control per page param has a More.
+- **More**: a control may offer More (`{ bind: 'genre', more: {} }`; `more.paramControls` shows other rows instead of the default: a control for the same param with all its options). `openMore { name }` opens it (and reveals the back layer), `closeMore` closes the newest; back and up close it first; concealing closes them all. State `back.openMore` (params, newest last); it reports a change of `backLayer.openMore` naming the param. The open More is the whole back layer: Layout shows the panel alone, at the top, holding it (contract `paramControlMore`: title, its rows); every other region fades out. How many options show before "More" is design's choice. At most one control per page param has a More.
 - **Repeats**: `{ repeat: Source<unknown[]> | { options: 'f' }, as: 's', ref }` — one ref per element, `$s` usable in its props / action.
-- **Intents**: `setParams { values, page?, apply? }` · `toggleParam { name, option }` · `resetParams { names? }` · `applyParams { names? }` · `discardParams { names? }`. Event `paramChanged { name, axis, direction }` (applied changes only).
-- **Reactions** (policy): `resetOn: ['paramChange' | { paramChange: name }]`, `on: [{ event, set }]` (e.g. expand while typing). A param never reacts to its own change.
+- **Intents**: `setParams { values, page?, apply? }` · `toggleParam { name, option }` · `resetParams { names? }` · `applyParams { names? }` · `discardParams { names? }`. An applied change reports `page.params` with the param's name, motion and direction.
+- **Reactions** (policy): `reactions: [{ on: { type: 'paramChange', name? }, set }]` (e.g. reset the scroll, or expand while typing). A param never reacts to its own change.
 - **URL** (`routes.params`): `;name=value` per url param off its default; codec per type, invalid values ignored. `pushFirst`: leaving the default pushes; back returns it to the default.
 
 ### Back layer ✅ (18.0: fixed regions)
 ```
-BackLayerConfig { header: HeaderConfig, actions?: ButtonConfig[], controls?: ParamControlRowConfig[], panel?: ParamControlRowConfig[], toggleOnTap?, hideHeaderOnScroll? }
+BackLayerConfig { header: HeaderConfig, actions?: ButtonConfig[], controls?: ParamControlRowConfig[], panel?: ParamControlRowConfig[] }
 // regions are fixed: header · actions · controls · panel (or the open More). Heights are design (through composition); the panel is measured,
 // held to the room above the front layer's header, and scrolls when taller (BackLayerRegionView.scrolls), collapse-first:
 // back.scroll first collapses the header (as the content's scroll does), then moves the panel (Layout.panelOffset).
@@ -111,9 +111,10 @@ ContentConfig { dataSource, params?, view?: ParamName, presentations: Presentati
 
 ### Policy ✅ (metastate config — mirrors state shape)
 ```
-StatePolicy<T> { default: T, resetOn: LifecycleEvent[], scope?: StatePath | null, on?: { event, set }[] }   // scope e.g. 'params.tab'
-BackdropPageStatePolicy { params: { [name]: StatePolicy }, back: { expanded, headerHidden? }, front: { scroll } }
-LifecycleEvent = enter · return · reselect · paramChange | { paramChange: name } · baseSwitch ⊃ { deckSwitch, layerOpen, layerClose }
+StatePolicy<T> { default: T, reactions: Reaction<T>[], scope?: StatePath | null }   // scope e.g. 'params.tab'
+Reaction<T>    { on: LifecycleEvent | IntentMatch, set: T | 'default' | 'toggle' | { use: field of the intent } }
+BackdropPageStatePolicy { params: { [name]: StatePolicy }, back: { expanded, headerHidden, openMore, scroll }, front: { scroll, find? } }
+LifecycleEvent = { type: enter · return · reselect · conceal · scrollDown · scrollUp · scrollTop · paramChange (name?) · paramReselect (name?) · baseSwitch ⊃ { deckSwitch, layerOpen, layerClose } }
 ```
 
 ---
@@ -217,14 +218,14 @@ State is never set by the component — `resolveInteraction(action, input, env)`
 - shells report raw `InteractionInput` and draw `resolveVisuals(specs, component, state)` (state layer, focus ring, disabled opacity).
 
 ## Reselect
-Tapping the active deck's nav item: deeper than base → pop to base (`return` fires, `popped` with `depth`); at base → lifecycle event `reselect` fires on the base page. What it does is policy: the sample resets `front.scroll` (smooth scroll to top) and `back.expanded`.
+Tapping the active deck's nav item: deeper than base → pop to base (`return` fires, `deck.stack` changes from the old depth to 1); at base → lifecycle event `reselect` fires on the base page. What it does is policy: the sample resets `front.scroll` (smooth scroll to top) and `back.expanded`.
 
 ## Tabs
-A choice param with `axis: true` (tabs) emits `paramChanged { axis: true, direction }` (sign of the option index change). Specs map `paramChanged · axis` to `sharedAxis`; other param changes are instant.
+A choice param with `axis: true` (tabs) reports `page.params` with the param's motion and `direction` (sign of the option index change). Specs pick the motion by that; a param with no motion changes instantly.
 
 ## What fills a contract (18.0)
-Config never names a component. Each drawn config object meets a **contract** (api/contracts.js: its config, the values the engine gives it, the intents it can send, its children). **Composition** (app/composition.json lists the hires and holds the placements; each hire is its own file, app/hires/<name>/<name>.json, with a note and a generated type beside it) hires one component (free, or a child) per contract. A hire is shaped like a child: `picks` fixes options of its component's settings and `visuals` sets its own look over its component's. Its clauses feed the component's props from contract values, design tokens or design texts, send its events as intents or the item's action, and fill its slots from children. Placements pick the hire by contract, nearest ancestor (`within`), kind / name, param, presentation, state, overlay kind and layout class; page exceptions, keyed by template, come first.
-- The contract tree (core/contracts.js `contractTree`) holds this moment's nodes: `{ key, contract, at, values, children, hire, component, props, slots, events, shown? }`. Its keys identify instances, so hover, press and focus never travel between pages.
+Config never names a component. Each drawn config object meets a **contract** (api/contracts.js: what it needs, the entity the engine builds from that, the props and slots it offers, the intents it can send). **Composition** (app/composition.json lists the hires and holds the placements; each hire is its own file, app/hires/<name>/<name>.json, with a note and a generated type beside it) hires one component (free, or a child) per contract. A hire is shaped like a child: `picks` fixes options of its component's settings and `visuals` sets its own look over its component's. Its clauses feed the component's props from contract values, design tokens or design texts, send its events as intents or the item's action, and fill its slots from children. Placements pick the hire by contract, nearest ancestor (`within`), kind / name, param, presentation, state, overlay kind and layout class; page exceptions, keyed by template, come first.
+- The contract tree (core/contracts.js `contractTree`) holds this moment's nodes: `{ key, contract, at, needs, entity, given, hire, component, props, slots, events, shown? }`. Its keys identify instances, so hover, press and focus never travel between pages.
 - Platforms draw nodes. Each publishes `{ platform, implements: [...] }`; the rules check that every component composition hires is implemented on every platform (a variant counts where its parent does).
 
 ## Component inheritance
@@ -246,7 +247,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 
 ## 4.0 — back layer, header hiding, URL input
 - (superseded: 13.0 moved the caret to the front header, 14.0 to its start side; 10.0 replaced matrix URLs with query strings.)
-- The back layer header always ends in the **disclosure** caret (role `disclosure`); it turns with `back.expanded`. Tapping the back layer anywhere that isn't a control toggles it (`toggleOnTap`).
+- The back layer header always ends in the **disclosure** caret (role `disclosure`); it turns with `back.expanded`. Tapping the back layer anywhere that isn't a control sends toggleExpanded, which toggles it where the page's state policy reacts to it.
 - **Panels** are slots: `{ kind: 'panel', content: [ { component: 'panelRow', props: {…}, when: { path: 'back.input.active', includes: 'Tag X' } } ] }`.
 - **App-bar children**: the front layer grows over the content, then fades through (`expandSurface`).
 - **URL** carries basic-action input: `/bororo;f=Tag%20X/Bororo%20A1;q=x`. Input changes replace the URL; a search starting pushes, and back clears it first.
@@ -257,12 +258,12 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 
 ## 6.0 — motion is design
 - The API only fixes the shape: `{ kind, …params }`. **Motion kinds** are declared in `design/motions/<id>.json` (params + defaults + reduced form); platforms list the kinds they implement (`platforms/web.json`).
-- **Event motion**: `choreography.json` maps model events to a motion + params (`transitionFor`).
+- **Event motion**: `choreography.json` maps state changes (`ChoreoPattern`) to a motion + params (`transitionFor`).
 - **Component motion**: a component's `motion` says how a visual animates when it changes (`stateLayer: fade`, `rotation: rotate`) or what an input triggers (`press: ripple`) — `motionFor`.
 - Adding a motion or a parameter (e.g. `scaleIn`) is a design change, not an API release.
 
 ## 7.0 — launch, texts, placeholders ✅
-- **Launch**: with `AppConfig.launch` the app starts in `launch: 'starting'` on the splash component; the shell sends `launched` once state is restored and first data is in (not before `minMs`). The `launched` event's choreography (design motion `enterApp`) takes the splash to the app: the logo moves onto the app's logo, then back → front → navigation + peek come in. Sign-in / onboarding gates use `sessionChanged` the same way; leaving the app for a gate is a fade through. Since 7.1 a choreography rule can match `sessionChanged` by `signedIn` (the session after the change).
+- **Launch**: with `AppConfig.launch` the app starts in `launch: 'starting'` on the splash component; the shell sends `launched` once state is restored and first data is in (not before `minMs`). The `app.launch` change's choreography (design motion `enterApp`) takes the splash to the app: the logo moves onto the app's logo, then back → front → navigation + peek come in. Sign-in / onboarding gates use `sessionChanged` the same way; leaving the app for a gate is a fade through. Since 7.1 a choreography rule can match `sessionChanged` by `signedIn` (the session after the change).
 - **Texts**: every app-owned string is a `TextRef` (`{ text, args? }`, ICU subset). `Queries.text` resolves in `prefs.locale`, then the default locale, then the id. `Queries.dir` gives the locale's direction; it is also the `dir` env condition. Shells mirror logical motion directions in RTL.
 - **Placeholders**: while content loads, `ContentView.placeholders` says how many items to draw in the item component's `placeholder` form (design). Data components (item, filterChips, tabBar) must declare one.
 - **Content index** (18.0): a content node's value `index` is true while the group spec in force asks for an index and more than one group has items shown.
@@ -271,7 +272,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 
 ## 8.0 — params ✅
 - The back layer no longer defines filters / tabs / search. Pages hold typed **params**; any slot binds a control to one (role `input`). Header, basic action and panels are just regions of a strict `RegionSet`.
-- One `Bar` shape for every header. Repeats, policy reactions (`on`), draft vs submit binds and generic derived values (`count`, `summary`) make search predictions on top of filters expressible without engine changes.
+- One `Bar` shape for every header. Repeats, policy reactions, draft vs submit binds and generic derived values (`count`, `summary`) make search predictions on top of filters expressible without engine changes.
 - Types: choice · choices · text · flag · number · date (number / date as ranges). URL codec per type; tab URLs now carry the option value (`;tab=B`).
 
 ## 9.0 — presentation ✅
