@@ -1065,6 +1065,11 @@ Done (drawn from contract nodes through draw.js):
   `LifecycleEvent` list (names and `{ paramChange: name }` objects) goes, and `resetOn` becomes `set: 'default'`.
   The contract still lists the intents a component may send; the policy says what reacts to them.
   Proposed: the back layer's events are just "this state field changed", so nobody defines them. To check with the animations.
+- **The contract says where each prop and slot comes from** (Sofia's idea; shape shown, being discussed): `expanded: From<'state.expanded'>`,
+  `header: Slot<HeaderContract, 'config.header'>`, `more: Slot<ParamControlMoreContract | null, 'state.more' | 'config.controls' | 'config.panel'>`.
+  Tried in TypeScript: the types come through and a misspelled path is an error. The entity's fields stay bare (no props / slots inside it).
+  `state.more` says which filter's More is open (it is not the slot's content; name `openMore` proposed). `scroll` and `more` feed the layout
+  and the slot, so they are not props. Proposed: both get a state policy too, and a reaction can take its value from the intent.
 - **An intent's definition says what it changes** (Sofia's idea): `changes: 'backLayer.expanded' | 'pageSheet.expanded'` on
   `ToggleExpandedIntent`. It names fields, lists only what the intent asks for (knock-on effects stay in core), and is not in the
   message that is sent; `type` stays, since several intents change the same field. The schemas do not list which intents change a field.
