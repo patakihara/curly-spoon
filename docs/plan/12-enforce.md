@@ -8,14 +8,14 @@ part: How it's built
 ### Build through the design
 
 - **Generated code can't be edited by hand.** The web UI package, Android's component props, the routes and the page layouts are generated from `design/`. CI fails on any difference from a regeneration, and a repo hook refuses edits there.
-- **No component without a design.** CI fails if app code uses a component that doesn't exist in Sonora with its `.d.ts`, card and previews. Lint rejects styled elements, raw colours and one-off components outside the UI package, joined from M5 by the string, format, icon and raw-literal checks.
+- **No component without a design.** CI fails if app code uses a component that doesn't exist in Sonora with its `.d.ts`, card and previews. Lint rejects styled elements, raw colours and one-off components outside the UI package, and from M5 raw strings, formats, icons and literals.
 - **No screen without a page, and looks match:** see "From design to both apps".
 
 ### Keep the artifacts current
 
 - **Every artifact says what it was built from.** Its footer shows the repo commit, and `design/published.json` records the commit and artifact version of each publish.
 - **Unpublished design changes block the merge**, and a repo hook stops a session finishing with one.
-- **Your side is read first.** Before touching `design/`, the session compares the live artifact with the recorded version, and your edits or comments since come first. Every session starts by listing open comments.
+- **Your side is read first.** Before touching `design/`, the session reads your edits and comments since the recorded version.
 
 ### Keep the plan clean and the progress true
 
@@ -24,7 +24,7 @@ part: How it's built
 #### The plan: edited in place
 
 - Lives in `docs/plan/`, published here with the design's commit stamp and merge check.
-- Holds only current decisions, each rewritten where it stands, and nowhere else: no dated notes; git history says why it changed.
+- Holds only current decisions, each rewritten where it stands: no dated notes.
 - Every item has an id and a concrete **done when**, and a size limit keeps it readable.
 :::
 
@@ -37,17 +37,16 @@ part: How it's built
 :::
 :::
 
-- **"What this plan hasn't verified" stays current.** Each line names the existing item whose work checks it. The session-start summary flags a line whose item is done, and the orchestrator drops or cuts it to what's open. A gap a subagent reports but can't check is added, naming the item that will.
-- **A new session knows where things stand**: a session-start hook prints the milestone, done items, work in flight, next step, failing checks and your open comments.
-- **You see it too**: the published plan badges each item done or in progress, computed at publish.
-- **Every commit names its plan item** (a `Plan:` line); CI rejects app changes without one. Work not in the plan is added to it first, in the same commit.
+- **"What this plan hasn't verified" stays current.** Each line names the existing item whose work checks it. The session-start summary flags a line whose item is done. A gap a subagent reports is added.
+- **Everyone sees where things stand**: a session-start hook prints it, with failing checks and your open comments, and the published plan badges each item.
+- **Every commit names its plan item** (a `Plan:` line); CI rejects app changes without one.
 - **Checked with you at every milestone.** The demo ends reading the plan together, and the milestone gets your sign-off tag.
 
 ### No scars
 
-- **Replacing something deletes the old thing in the same change, everywhere it lives:** code, config, containers, timers, settings, secrets, data folders, docs, map entries, memory notes, scripts on either host. No legacy folders, compatibility shims, commented-out code, "formerly" notes or backups. Git history is the only record.
-- **The old Auralis goes completely.** Its code leaves `main` (kept at the `legacy` tag), and its leftovers on mediaserver and the laptop go once nothing uses them: the old container setup and data folder, the update timer, the old autorun machinery, old docs and map entries.
-- **Checked before a milestone counts as done:** a sweep for references to removed things, unused files and settings, and orphaned containers or timers, on top of the dead-code lint.
+- **Replacing something deletes the old thing in the same change, everywhere it lives:** code, config, containers, secrets, data, docs, notes, scripts on either host. No legacy folders, shims, commented-out code or backups; git history is the record.
+- **The old Auralis goes completely.** Its code stays only at the `legacy` tag, and its leftovers on both hosts go once nothing uses them.
+- **Checked before a milestone counts as done:** a sweep for leftovers of removed things, on top of the dead-code lint.
 
 ### Your ideas, without derailing
 
