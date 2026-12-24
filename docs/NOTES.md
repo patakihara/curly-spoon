@@ -1059,7 +1059,8 @@ Done (drawn from contract nodes through draw.js):
   (1) behavior only core reads (`toggleOnTap`, `hideHeaderOnScroll`, state policy; also `scroll`, which only feeds the layout), not marked as such;
   (2) intents, only in the contract; (3) events (`expandedChanged`), which start the animations, in neither. Next: a closer look at the animations.
   Agreed: (1) all behavior goes into the state policy, also `toggleOnTap` and `hideHeaderOnScroll`.
-  Proposed, not agreed: one rule shape per field, `{ when: <intent or lifecycle event>, set }` (then `resetOn` is `set: 'default'`), and
+  The name is "reaction", never "rule" (rules are the checks in api/invariants.js).
+  Proposed, not agreed: one reaction shape per field, `{ when: <intent or lifecycle event>, set }` (then `resetOn` is `set: 'default'`), and
   the back layer's events are just "this state field changed", so nobody defines them.
 - **An intent's definition says what it changes** (Sofia's idea): `changes: 'backLayer.expanded' | 'pageSheet.expanded'` on
   `ToggleExpandedIntent`. It names fields, lists only what the intent asks for (knock-on effects stay in core), and is not in the
