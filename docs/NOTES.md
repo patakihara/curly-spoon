@@ -1085,6 +1085,9 @@ Done (drawn from contract nodes through draw.js):
   backend has its own shape, and the app connects them, like a hire connects a component to a contract (`title` from `trackName`). Today
   `ItemData` types those fields as `unknown`, core expects the backend to use its names, and options come back as items too. No server exists
   yet: the mockup makes up its data and nothing reads `wire`.
+  `data` stays in the entity; the handshake sits on what has the `dataSource` (a list, a filter), with what it asks and what it gets:
+  backend ⇄ handshake ⇄ entity ⇄ contract ⇄ component. Proposed on Sofia's idea: the app's config defines the kinds of item (`song`, `concert`) as
+  named fields of types the API knows (text, image, date, link), the way it names its filters; the API knows no kind by name.
 - **Does the schema hold for the rest?** (read against all 28 contracts in api/contracts.js, core/contracts.js and design/choreography.json):
   - `From` must reach outside its own entity: another entity's state (frontHeader.expanded is the back layer's), the page's params
     (paramControl, find, switch), the player (seek, logo), loaded data (item, content), app state (destination, navigation), texts (find.closeLabel).
