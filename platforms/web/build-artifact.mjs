@@ -4,13 +4,15 @@
 //   node build-artifact.mjs <source folder> <output folder>
 //
 // Needs the esbuild binary (env ESBUILD, default "esbuild" on PATH) and a Python with fonttools and brotli (env PYTHON,
-// default "python3") to cut the icon font down to the icons in use.
+// default "python3") to cut the icon font down to the icons in use, and a folder (env REACT_UMD) holding the two React
+// files support.js names (react.production.min.js, react-dom.production.min.js); their hashes are checked against it.
 //
 // What goes in:  the components (*.dc.html) and the data files as inlined text; the ES modules as one bundle, each module
 // reachable by its path (so every page shares one instance); support.js, interactive.js; the icon font and images as data:
-// URIs. The pages' own file loading is rewritten to read from that. Only React and ReactDOM stay external (support.js
-// loads them from unpkg). Every rewrite must match the number of times it says, so a changed source fails the build.
+// URIs; React and ReactDOM. The pages' own file loading is rewritten to read from that, and the page loads nothing from
+// outside. Every rewrite must match the number of times it says, so a changed source fails the build.
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -341,6 +343,14 @@ const safeJs = js => js.replace(/<(?=\/script|!--)/gi, '\\x3C');
 
 const support = rewrite('support.js', read('support.js'), SUPPORT_RULES);
 const interactive = read('interactive.js');
+// support.js skips its own download when React is already on the page
+if (!process.env.REACT_UMD) throw new Error('set REACT_UMD to the folder holding the React files');
+const react = [['REACT_URL', 'REACT_SRI'], ['REACT_DOM_URL', 'REACT_DOM_SRI']].map(([url, sri]) => {
+  const value = name => new RegExp(`var ${name} = "([^"]+)"`).exec(support)[1];
+  const file = path.join(process.env.REACT_UMD, path.basename(value(url))), text = fs.readFileSync(file, 'utf8');
+  if ('sha384-' + crypto.createHash('sha384').update(text).digest('base64') !== value(sri)) throw new Error(`${file} is not the file support.js names`);
+  return text;
+});
 
 // ── nothing may be left that asks for a file ─────────────────────────────────
 // Checked over everything that runs. The data files are not: they are only ever text (the shell's source among them).
@@ -349,7 +359,7 @@ const ALLOWED = [ // matches that ask for nothing
   { where: 'bundle', pattern: "from '../", reason: 'design/build.js writes this import into the .d.ts text it generates' }
 ];
 const FORBIDDEN = [/\bfetch\(/g, /createObjectURL/g, /<iframe|createElement\(["']iframe/gi, /(?:\bfrom\s*|\bimport\s*\(?\s*)["']\.\.?\//g,
-  /\b(?:src|href)=["'](?!https:\/\/unpkg\.com|data:|#|\{\{)[^"']*["']/g, /new URL\([^)]*location/g];
+  /\b(?:src|href)=["'](?!data:|#|\{\{)[^"']*["']/g, /new URL\([^)]*location/g];
 const running = { bundle, 'support.js': support, 'interactive.js': interactive, ...dcs };
 const leftovers = [];
 for (const [where, text] of Object.entries(running)) for (const pattern of FORBIDDEN) for (const m of text.matchAll(pattern))
@@ -387,6 +397,7 @@ ${rootLogic}
 <script>${safeJs(bundle)}</script>
 <script>(${safeJs(navigate.toString())})(${safeJson(pageCss)}, ${safeJson(TITLE)});</script>
 <script>${safeJs(interactive)}</script>
+${react.map(js => `<script>${safeJs(js)}</script>`).join('\n')}
 <script>${safeJs(support)}</script>
 </body>
 </html>
