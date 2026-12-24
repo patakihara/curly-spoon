@@ -795,7 +795,15 @@ fields, not nodes · 6 verify ✓ (screens above).
     ScrollerLayout draw banner, state and items from the content node through draw.js; FrontLayer gets that one child. Each
     item DC draws its own placeholder form (carousel declares `placeholder` too), so Browse shows placeholders while
     loading. Offline with saved items that the filters all hide shows the banner and the empty state; an empty state never
-    has a retry. Still in the shell: the alphabetical index (the node carries no `index` flag).
+    has a retry.
+64. The front layer is drawn from its node (conversion step 4, second half; 2026-12-24). FrontLayer draws the frame,
+    header, FAB, content, alphabetical index, scroll thumb and scrim; its header is Header, fed the frontHeader node.
+    Design: frontLayer parts `index` (alphaIndex) and `scrim` (washScrim, a new scrim variant); frontHeader visuals
+    `spanKeepsStart` (an open find field keeps the disclosure) and `lightField`; frontTitle picks size sm. API, additive:
+    `ContentValues.index` (the active group spec asks for an index and more than one group has items shown), with a
+    rule. The back header's menu button is in flow, its glyph on the 16 px margin, with the logo and title after it:
+    it was half off the screen edge. iconButton loses variant `edge` and visuals offsetStart / offsetTop, and hire
+    railMenu, now identical to menuButton, is gone.
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
 - [x] 1. Rename ComponentId → ComponentName (api.d.ts, docs).
@@ -858,8 +866,8 @@ Done (drawn from contract nodes through draw.js):
       MorePanel, Checklist, CheckRow) and a preload row (IconButton … ContentBlock).
 
 ### Wrapper DCs fed shell-built props (they carry shell layout inside them)
-- [ ] FrontLayer: 34 shell-built props (frontVals): the header and its FAB, the frame, the scroll handler, the
-      alphabetical index, and the content node.
+- [x] FrontLayer: drawn from its node (decision 64); the shell passes only refs, motion state, the bottom inset,
+      the scroll handler and the thumb's flash.
 - [ ] AppBarPage: 30 shell-built props (ov, ab, ah*, ovRows, ovX).
 - [ ] NowPlayingSheet: 16 props (nn, np, pl, sheet and bar visuals). Its peek's tap comes from the sheetLayer node now
       (decision 57); the rest is still the shell's.
@@ -877,13 +885,13 @@ Done (drawn from contract nodes through draw.js):
       Button and the controls from their nodes).
 
 ### Visuals the shell resolves for other components
-- [ ] sv bundle: frontLayer, backLayer, bottomSheet, sideSheet, drawer, signInPage, splash, navBar, navRail,
-      appBar pageFill, scrim (tone wash); handed to wrapper DCs.
-- [ ] Bars: frontHeader, appBar page form, appBar layer form (the back header's come from its node now).
-- [ ] Titles: the shell picks each title's size per surface (front sm, app bar lg; the back title's comes from its node).
+- [ ] sv bundle: backLayer, bottomSheet, sideSheet, drawer, signInPage, splash, navBar, navRail,
+      appBar pageFill; handed to wrapper DCs.
+- [ ] Bars: appBar page form, appBar layer form (the back and front headers' come from their nodes).
+- [ ] Titles: the shell picks the app bar title's size, lg (the back and front titles' come from their nodes).
 - [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
       layout and item DCs get them from their nodes (decision 63).
-- [ ] alphaIndex.
+- [x] alphaIndex: FrontLayer draws it from its part visuals.
 - [ ] Now playing: artwork lg, trackInfo lg, seekBar, row spread, nowPlaying, tabBar on bottomSheet,
       emptyState sm, queueRow. (peekCard: PeekCard resolves its own now, decision 57.)
 - [ ] drawerItem (drawer size and rail size), symbol, logo, splash per state, signInPage.
@@ -898,16 +906,18 @@ Done (drawn from contract nodes through draw.js):
 - [ ] Screen offsets beside the rail; the expanded rail pushes the content aside.
 - [x] Back header detail: height, fade, shrink and the title's fade: Header, from progress and its visuals.
 - [x] Controls row height: BackLayer, the controls region's height over its rows.
-- [ ] Find field width: barSpan for the front and app-bar headers (Header does its own from its measured width).
-- [ ] Header items: offsets, slot max widths, hiding the others when find spans: front and app-bar headers (hItems);
-      the back header's are Header's.
-- [ ] FAB: its top under the header and its end inset centred under the bar's last end item (fabFor, fabEnd).
+- [ ] Find field width: barSpan for the app-bar header (Header does the back and front ones from its width).
+- [ ] Header items: slot max widths, hiding the others when find spans: app-bar headers (hItems); the back and
+      front headers' are Header's. No item is placed by an offset any more (decision 64).
+- [ ] FAB: app-bar page and layer pages (fabFor, fabEnd); the front layer's is FrontLayer's.
 - [x] Grid: column count from gridLayout visuals and content width (GridLayout measures itself); carousel entry size
       (Carousel, its own visuals); block row padding (ScrollerLayout).
-- [ ] Alphabetical index top and the scroll-to-group (the anchors are the layout DCs' [data-group]).
+- [x] Alphabetical index: whether it shows is the content node's `index`; its top and the scroll to a group are
+      FrontLayer's (the anchors are the layout DCs' [data-group]).
 - [x] Loading placeholders: the items are the content node's; widths from listRow's placeholder visuals (decision 62).
 - [x] Placeholder forms: each item DC draws its own, from its node and its own design lineWidths.
-- [ ] Scroll thumb: position, height and flash timing from frontLayer visuals (showThumb).
+- [ ] Scroll thumb: the app-bar page's; position, height and flash timing are scroll.js `showThumb`, which
+      FrontLayer's also uses.
 - [ ] Tracked title: the title whose [data-title] row is within 48 px of the top (track).
 - [ ] App-bar page: sheet heights, info height, shrinking artwork, FAB top, the clip inset, content height.
 - [ ] Now playing: bottom sheet vs side sheet placement, radius, shadow, peek and sheet opacity, artwork width,
@@ -945,7 +955,7 @@ Done (drawn from contract nodes through draw.js):
 - [ ] Shell actions: copyLink, and the toast it opens (id, text, 3000 ms) built in the shell.
 - [ ] back(): reads history to choose the motion; up(): checks an open More itself.
 - [ ] openLayer: Dedede special-cased by id for the reveal origin.
-- [ ] Front header disclosure, scrim tap: instances made by the shell (ix without a node).
+- [x] Front header disclosure, scrim tap: the disclosure node's interaction, used by FrontLayer.
 - [ ] Instances with no contract node: peek, card, sheet handle, rail Dedede button, gate action, dialog actions,
       snackbar action, More close, search clear, sheet tabs, player toggle / next, param options.
 
@@ -967,8 +977,8 @@ Done (drawn from contract nodes through draw.js):
 - [ ] fadeThrough, paramChange (direction from option order), axisSwitch (mirrored in RTL).
 - [x] Collapse-first scrolling: wheel and touch handling: platforms/web/scroll.js (content, app-bar page, the panel,
       the header's detail).
-- [ ] The content's and the app-bar page's native scroll handlers (onFrontScroll, onOvScroll): scroll dispatch, header
-      visibility, the tracked title, the thumb.
+- [ ] The content's and the app-bar page's native scroll handlers (frontScrolled, onOvScroll): scroll dispatch,
+      header visibility, the tracked title.
 - [ ] queuedMotion: finds the peek through data-peek; placeholder pulse through data-ph.
 - [x] backOverride / BACK_KEYS: removed (never set).
 

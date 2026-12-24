@@ -190,6 +190,19 @@ object ScrimTokens {
     val Fill = {"variant":"tone","cases":{"dark":{"token":"color.scrim"},"wash":{"token":"color.scrimWash"}}}
 }
 
+object WashScrimTokens {
+    val Radius = DesignTokens.RadiusFull
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = 1f
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Scale = 1f
+    val ScalePressed = 1f
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val Fill = {"variant":"tone","cases":{"dark":{"token":"color.scrim"},"wash":{"token":"color.scrimWash"}}}
+}
+
 object FrontLayerTokens {
     val Radius = DesignTokens.RadiusFull
     val FocusRingKeyboardFocus = {"role":"focusRing"}
@@ -534,9 +547,7 @@ object IconButtonTokens {
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
-    val OffsetStart = {"variant":"edge","cases":{"none":0,"start":-24}}
     val SlotMaxWidth = 48f
-    val OffsetTop = {"variant":"edge","cases":{"none":0,"start":4}}
 }
 
 object NavItemTokens {
@@ -604,9 +615,7 @@ object LogoTokens {
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
-    val OffsetStart = {"variant":"edge","cases":{"none":0,"start":-24}}
     val SlotMaxWidth = 48f
-    val OffsetTop = {"variant":"edge","cases":{"none":0,"start":4}}
     val Unit = DesignTokens.SizeLogoUnit
     val Bars = "2 5 13 7 3 11 2"
     val BarRadius = DesignTokens.RadiusLogoBar
@@ -822,9 +831,7 @@ object CaretTokens {
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
-    val OffsetStart = {"variant":"edge","cases":{"none":0,"start":-24}}
     val SlotMaxWidth = 48f
-    val OffsetTop = {"variant":"edge","cases":{"none":0,"start":4}}
     val Rotation = {"if":{"path":"back.expanded","equals":true},"then":180,"else":0}
 }
 
@@ -891,9 +898,7 @@ object ViewSwitchTokens {
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
-    val OffsetStart = {"variant":"edge","cases":{"none":0,"start":-24}}
     val SlotMaxWidth = 48f
-    val OffsetTop = {"variant":"edge","cases":{"none":0,"start":4}}
 }
 
 object ChoiceChipsTokens {
@@ -1365,6 +1370,8 @@ object FrontHeaderTokens {
     val Align = "flex-start"
     val TitleMs = 150f
     val SpanInset = 38f
+    val SpanKeepsStart = true
+    val LightField = true
 }
 
 object DrawerTokens {

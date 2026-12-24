@@ -7,30 +7,81 @@
 </head>
 <body>
 <x-dc>
-<sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}"><div ref="{{ surfRef }}" style="position:absolute;inset:0;background:{{ sv.front.fill }};pointer-events:none"></div></sc-if>
-<div ref="{{ frontRef }}" style="position:absolute;z-index:0;left:0;right:0;bottom:0;top:{{ frontTop }}px;box-sizing:border-box;background:{{ sv.front.fill }};border-radius:{{ frontTL }}px {{ frontTR }}px 0 0;transition:{{ frontTr }};display:flex;flex-direction:column;overflow:hidden">
-  <div ref="{{ fcRef }}" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative;transform-origin:50% 0;opacity:{{ ftF.op }};transform:translateX({{ ftF.tx }}px) scale({{ ftF.sc }});transition:{{ ftF.tr }}">
-  <sc-if value="{{ fab.show }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset-inline-end:{{ fab.end }}px;top:{{ fab.top }}px;z-index:4"><dc-import name="Fab" ix="{{ fab.ix }}" icon="{{ fab.icon }}" visuals="{{ fab.vis }}" hint-size="40px,40px"></dc-import></div></sc-if>
-  <sc-if value="{{ headerStatic }}" hint-placeholder-val="{{ true }}">
-  <dc-import name="Bar" height="{{ fhH }}" row="{{ fhRow }}" start="{{ fhLeft }}" end="{{ fhRight }}" title="{{ fhTitle }}" title-vis="{{ titleVisFront }}" title-op="{{ fhTitleOp }}" title-max-w="{{ fhTitleW }}" surface-ix="{{ subIx }}" divider="{{ fhBorder }}" ease="{{ ease }}" motion="{{ fhMo }}" visuals="{{ barVisFront }}" hint-size="100%,48px"></dc-import>
-  </sc-if>
-  <div ref="{{ scrollRef }}" data-scroller="1" onScroll="{{ onFrontScroll }}" style="flex:1;overflow:auto;position:relative"><div style="min-height:100%;box-sizing:border-box;padding-bottom:{{ screenBottom }}px">
-    <sc-if value="{{ content.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ content.props }}" hint-size="100%,400px"></dc-import></sc-if>
-    <sc-if value="{{ content.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ content.props }}" hint-size="100%,400px"></dc-import></sc-if>
-    <sc-if value="{{ content.is.ScrollerLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="ScrollerLayout" dc-props="{{ content.props }}" hint-size="100%,400px"></dc-import></sc-if>
+<sc-if value="{{ overlay }}" hint-placeholder-val="{{ false }}"><div ref="{{ refs.surface }}" style="position:absolute;inset:0;background:{{ v.fill }};pointer-events:none"></div></sc-if>
+<div ref="{{ refs.front }}" style="position:absolute;z-index:0;left:0;right:0;bottom:0;top:{{ top }}px;box-sizing:border-box;background:{{ v.fill }};border-radius:{{ v.cornerTL }}px {{ v.cornerTR }}px 0 0;transition:{{ frameTr }};display:flex;flex-direction:column;overflow:hidden">
+  <div ref="{{ refs.content }}" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative;transform-origin:50% 0;opacity:{{ fade.op }};transform:translateX({{ fade.tx }}px) scale({{ fade.sc }});transition:{{ fade.tr }}">
+  <sc-for list="{{ fab }}" as="f" hint-placeholder-count="0"><div style="position:absolute;inset-inline-end:{{ f.end }}px;top:{{ f.top }}px;z-index:4"><dc-import name="Fab" ix="{{ f.props }}" icon="{{ f.props.icon }}" visuals="{{ f.props.visuals }}" hint-size="40px,40px"></dc-import></div></sc-for>
+  <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="flex:none;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,48px"></dc-import></div></sc-for>
+  <div ref="{{ refs.scroller }}" data-scroller="1" onScroll="{{ onScroll }}" style="flex:1;overflow:auto;position:relative"><div style="min-height:100%;box-sizing:border-box;padding-bottom:{{ bottom }}px">
+    <sc-for list="{{ content }}" as="c" hint-placeholder-count="1">
+    <sc-if value="{{ c.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
+    <sc-if value="{{ c.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
+    <sc-if value="{{ c.is.ScrollerLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="ScrollerLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
+    </sc-for>
   </div></div>
 
   </div>
-  <sc-if value="{{ alpha.show }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset-inline-end:0;top:{{ alpha.top }}px;bottom:{{ alphaVis.insetBottom }}px;width:{{ alphaVis.slotWidth }}px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><dc-import name="AlphaIndex" keys="{{ alpha.keys }}" visuals="{{ alphaVis }}" style="height:100%" hint-size="20px,100%"></dc-import></div></sc-if>
-  <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;right:{{ sv.front.scrollThumbInset }}px;top:0;width:{{ sv.front.scrollThumbWidth }}px;height:0;border-radius:{{ sv.front.scrollThumbRadius }}px;background:{{ sv.front.scrollThumb }};opacity:0;pointer-events:none"></div>
-  <div style="position:absolute;inset:0;pointer-events:none"><dc-import name="Scrim" visuals="{{ sv.scrim }}" shown="{{ sv.frontScrimOn }}" on-click="{{ onScrim }}" ms="{{ mx.expand.ms }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div>
+  <sc-for list="{{ index }}" as="ai" hint-placeholder-count="0"><div data-piece="index" style="position:absolute;inset-inline-end:0;top:{{ ai.top }}px;bottom:{{ ai.visuals.insetBottom }}px;width:{{ ai.visuals.slotWidth }}px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ ai.visuals.gap }}px"><dc-import name="AlphaIndex" keys="{{ ai.keys }}" visuals="{{ ai.visuals }}" style="height:100%" hint-size="20px,100%"></dc-import></div></sc-for>
+  <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;right:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
+  <div style="position:absolute;inset:0;pointer-events:none"><dc-import name="Scrim" visuals="{{ scrimVis }}" shown="{{ scrim }}" on-click="{{ onScrim }}" ms="{{ scrimMs }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;showOverlay&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;surfRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;sv&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;frontRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;frontTop&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;screenBottom&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;frontTL&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;frontTR&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;frontTr&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fcRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;ftF&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fab&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;headerStatic&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhH&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhRow&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhLeft&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhRight&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhTitle&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;titleVisFront&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhTitleOp&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhTitleW&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;subIx&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhBorder&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;ease&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fhMo&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;barVisFront&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;content&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;scrollRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;onFrontScroll&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;alpha&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;alphaVis&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;thumbRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;onScrim&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;mx&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;}}">
-// Web implementation of design component frontLayer: its surface (fill, top corners), the expand surface an app-bar page
-// grows from, the front header (Bar), the scrolling content (its content node's drawn layout: ListLayout, GridLayout or ScrollerLayout), alpha index, scroll thumb and scrim. The shell
-// places it and feeds it values and refs.
-class Component extends DCLogic {}
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;position&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;top&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+// Web implementation of design component frontLayer, drawn from its node (platforms/web/draw.js): its frame at the node's top
+// (fill, top corners, visuals of its position), its header slot (design frontHeader, drawn by Header), the FAB of the
+// header's fab slot, the scrolling content (its content slot's layout: ListLayout, GridLayout or ScrollerLayout), the
+// alphabetical index, the scroll thumb and the scrim (parts index · scrim; the scrim shows while partly collapsed).
+// The header: the box holding it is headerHeight, plus the FAB's headerExtra while it holds one; a tap anywhere on it, and
+// on the scrim, is the built-in disclosure's press. The FAB (the first shown one; several share the place): top at
+// headerHeight, its end centred under the header's last shown end item (fabEndPad + half the size difference; a closed
+// find field: its button inside the field's padding). The alphabetical index shows while the content node says so (index):
+// one key per group, offsetTop below the header; a key scrolls its group to the top of the content.
+// Props from the node: position, top, slots { header, content }, visuals, partVisuals, transition. From the platform (the
+// shell): refs { surface, front, content, scroller } (the motion player moves these), overlay (draw the surface an app-bar
+// page grows from), fade (the content's motion state), held (the motion player is moving the frame: no transition of its
+// own), bottom (px of the screen covered below the content), steady ({ ms, ease } of header item changes), reduced (jumps
+// without smooth scrolling), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals). No values of its own.
+class Component extends DCLogic {
+  thumbRef = React.createRef();
+  // the header node as Header takes it, and the FAB its fab slot holds
+  headerView(n) {
+    const p = this.props, v = p.visuals || {}, sl = n.props.slots || {}, h = +v.headerHeight || 0;
+    const disclosure = (sl.start || []).find(x => x.contract === 'frontHeader');
+    const fab = (sl.fab || []).find(x => x.shown), extra = fab ? +fab.props.visuals.headerExtra || 0 : 0;
+    const surfaceIx = disclosure ? disclosure.props.ixFor({ key: 'surface', event: 'press', component: 'listItem', label: disclosure.props.label }) : null;
+    return {
+      header: [{ height: h + extra, props: { ...n.props, extra, divider: v.divider || 'transparent', surfaceIx, transition: { ...p.transition, ...p.steady } } }],
+      fab: fab ? [{ props: fab.props, top: h, end: this.fabEnd(sl.end || [], +fab.props.visuals.size || 0) }] : [],
+      press: disclosure ? disclosure.props.on.press : null
+    };
+  }
+  fabEnd(end, size) {
+    const pad = +(this.props.visuals || {}).fabEndPad || 0, last = end.filter(x => x.shown).pop();
+    if (!last) return pad;
+    if (last.contract === 'find') {
+      const from = (last.props.slots.from || [])[0], to = (last.props.slots.to || [])[0] || last;
+      return pad + (+to.props.visuals.padX || 0) + ((from ? +from.props.visuals.size || 0 : size) - size) / 2;
+    }
+    return pad + ((+last.props.visuals.size || size) - size) / 2;
+  }
+  // the index's jump: the key's group (the layout's [data-group]) to the top of the content
+  go(key) {
+    const sc = (this.props.refs || {}).scroller, p = sc && sc.current, el = p && p.querySelector('[data-group="' + CSS.escape(key) + '"]');
+    if (el) p.scrollTo({ top: el.offsetTop - p.offsetTop, behavior: this.props.reduced ? 'auto' : 'smooth' });
+  }
+  renderVals() {
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {}, t = p.transition || {};
+    const node = (sl.header || [])[0], H = node ? this.headerView(node) : { header: [], fab: [], press: null };
+    const AV = parts.index || {}, C = ((sl.content || [])[0] || {}).props || {};
+    return {
+      refs: p.refs || {}, overlay: !!p.overlay, v, top: p.top || 0, frameTr: p.held ? 'none' : t.surface || 'none', fade: p.fade || { op: 1, sc: 1, tx: 0, tr: 'none' },
+      header: H.header, fab: H.fab, content: sl.content || [], bottom: p.bottom || 0,
+      index: C.index ? [{ keys: (C.groups || []).map(g => ({ key: g.key, go: () => this.go(g.key) })), visuals: AV, top: (+v.headerHeight || 0) + (+AV.offsetTop || 0) }] : [],
+      thumbRef: this.thumbRef, onScroll: e => { const el = e.currentTarget; if (p.scrolled && p.scrolled(el)) p.thumb(el, this.thumbRef.current, v); },
+      scrim: p.position === 'partial', scrimVis: parts.scrim || {}, scrimMs: t.ms || 0, onScrim: () => { if (H.press) H.press(); }
+    };
+  }
+}
 </script>
 </body>
 </html>

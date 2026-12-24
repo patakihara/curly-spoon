@@ -1219,6 +1219,22 @@ export const INVARIANTS = [
     }
     need(n, 'no grouped presentation');
   }],
+  ['content index: true exactly while the group spec in force asks for one and the items shown fall into more than one group', f => {
+    const Kt = need(f.contracts && f.contracts.contractTree && f.contracts, 'no contract tree'), K = need(f.composition, 'no composition'), m = f.mk(dev.any(f)); let on = 0, off = 0;
+    for (const D of f.config.decks) {
+      const G = Object.values(D.page.front.content.presentations).flatMap(P => P.groups || []); if (!G.some(g => g.index)) continue;
+      m.dispatch({ type: 'switchDeck', deck: D.id });
+      for (const sv of [...new Set(G.map(g => g.when && g.when.path === 'params.sort' ? g.when.equals : null).filter(Boolean))]) {
+        m.dispatch({ type: 'setParams', values: { sort: sv } });
+        const u = m.query.underPage(S(m)), spec = (m.query.presentation(u).groups || []).find(g => !g.when || m.query.condition(S(m), m.config, g.when, u));
+        const N = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).deck.children.front.children.content;
+        const want = !!(spec && spec.index) && N.values.groups.length > 1;
+        assert(N.values.index === want, D.id + ': index ' + N.values.index + ', expected ' + want + ' (sort ' + sv + ')');
+        want ? on++ : off++;
+      }
+    }
+    need(on && off, 'no config shows an index under one sort and none under another');
+  }],
   ['player in config: $player paths and PlayerIs conditions read the player; queue relation is empty / absent / contains', f => {
     const Pl = need(f.createPlayer, 'no player'), tracks = need(f.tracks && f.tracks(3), 'no tracks');
     const pl = Pl(), m = f.createModel(f.config, dev.any(f), f.data, pl), u = () => m.query.underPage(S(m));

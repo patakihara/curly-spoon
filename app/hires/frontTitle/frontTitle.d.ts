@@ -2,5 +2,5 @@
 import type { TitleProps as ComponentProps } from '../../../design/components/title/title';
 
 /** Draws the `frontHeader` contract with `title`. Not placed directly: another hire fills a slot with it.
- *  Contract `frontHeader`; component `title`. */
+ *  Contract `frontHeader`; component `title` (picks size sm). */
 export type FrontTitleProps = ComponentProps;

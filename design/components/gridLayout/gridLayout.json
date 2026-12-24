@@ -59,6 +59,7 @@
   },
   "props": {
     "groups": "list",
+    "index": "boolean",
     "items": "slot",
     "state": "slot",
     "banner": "slot"

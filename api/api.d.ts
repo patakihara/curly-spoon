@@ -703,7 +703,7 @@ export interface ItemContract extends Contract<PresentationConfig, ItemValues, A
 export interface ContentStateValues { state: ContentViewState; retry: boolean }
 export interface ContentStateContract extends Contract<ContentConfig, ContentStateValues, RetryIntent> {}
 // content
-export interface ContentValues { view: ContentView; presentation: PresentationKey; groups: ItemGroup[]; placeholders: number }
+export interface ContentValues { view: ContentView; presentation: PresentationKey; groups: ItemGroup[]; index: boolean; placeholders: number }
 export interface ContentChildren { items: ItemContract[]; state?: ContentStateContract; banner?: ContentStateContract }
 export interface ContentContract extends Contract<ContentConfig, ContentValues, NoIntents> { children: ContentChildren }
 // backLayer: toggle only while toggleOnTap · scroll: its panel scrolled (always the panel surface) · more: the newest open More (BackLayerState.more)

@@ -1,6 +1,9 @@
 {
   "hires": "title",
   "contract": "frontHeader",
+  "picks": {
+    "size": "sm"
+  },
   "clauses": [
     {
       "prop": "text",

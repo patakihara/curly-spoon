@@ -174,6 +174,16 @@
   --scrim-cursor: pointer;
   --scrim-cursor-disabled: default;
   --scrim-fill: [object Object];
+  --washScrim-radius: var(--radius-full);
+  --washScrim-focusRing-keyboardFocus: [object Object];
+  --washScrim-contentOpacity: 1;
+  --washScrim-contentOpacity-disabled: 1;
+  --washScrim-contentOpacity-busy: var(--state-busy-opacity);
+  --washScrim-scale: 1;
+  --washScrim-scale-pressed: 1;
+  --washScrim-cursor: pointer;
+  --washScrim-cursor-disabled: default;
+  --washScrim-fill: [object Object];
   --frontLayer-radius: var(--radius-full);
   --frontLayer-focusRing-keyboardFocus: [object Object];
   --frontLayer-contentOpacity: 1;
@@ -469,9 +479,7 @@
   --iconButton-size: [object Object];
   --iconButton-iconSize: [object Object];
   --iconButton-markSize: [object Object];
-  --iconButton-offsetStart: [object Object];
   --iconButton-slotMaxWidth: 48;
-  --iconButton-offsetTop: [object Object];
   --navItem-stateLayer-hover: var(--state-hover-opacity-default);
   --navItem-stateLayer-pressed: var(--state-pressed-opacity-default);
   --navItem-stateLayer-keyboardFocus: var(--state-focus-opacity);
@@ -530,9 +538,7 @@
   --logo-size: [object Object];
   --logo-iconSize: [object Object];
   --logo-markSize: [object Object];
-  --logo-offsetStart: [object Object];
   --logo-slotMaxWidth: 48;
-  --logo-offsetTop: [object Object];
   --logo-unit: var(--size-logo-unit);
   --logo-bars: 2 5 13 7 3 11 2;
   --logo-barRadius: var(--radius-logoBar);
@@ -715,9 +721,7 @@
   --caret-size: [object Object];
   --caret-iconSize: [object Object];
   --caret-markSize: [object Object];
-  --caret-offsetStart: [object Object];
   --caret-slotMaxWidth: 48;
-  --caret-offsetTop: [object Object];
   --caret-rotation: [object Object];
   --panelRow-fontFamily: var(--font-subtitle-family);
   --panelRow-fontSize: var(--font-subtitle-size);
@@ -766,9 +770,7 @@
   --viewSwitch-size: [object Object];
   --viewSwitch-iconSize: [object Object];
   --viewSwitch-markSize: [object Object];
-  --viewSwitch-offsetStart: [object Object];
   --viewSwitch-slotMaxWidth: 48;
-  --viewSwitch-offsetTop: [object Object];
   --choiceChips-height: 48;
   --choiceChips-gap: 8;
   --choiceChips-inset: 16;
@@ -1162,6 +1164,8 @@
   --frontHeader-align: flex-start;
   --frontHeader-titleMs: 150;
   --frontHeader-spanInset: 38;
+  --frontHeader-spanKeepsStart: true;
+  --frontHeader-lightField: true;
   --drawer-radius: 0 16px 16px 0;
   --drawer-focusRing-keyboardFocus: [object Object];
   --drawer-contentOpacity: 1;

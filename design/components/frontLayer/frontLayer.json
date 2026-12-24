@@ -86,6 +86,7 @@
   },
   "props": {
     "position": "string",
+    "top": "number",
     "header": "slot",
     "content": "slot"
   },
@@ -94,5 +95,9 @@
       "name": "scroll",
       "payload": "number"
     }
-  ]
+  ],
+  "parts": {
+    "index": "alphaIndex",
+    "scrim": "washScrim"
+  }
 }

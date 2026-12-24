@@ -190,8 +190,8 @@ export function contractTree(model, specs, composition, opts = {}) {
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
     if (st) children.state = node('contentState', key + '.state', w, C, { state: st, retry: st !== 'empty' && !!view.retry }, {}, { at: { state: st } });
     if (view.banner) children.banner = node('contentState', key + '.banner', w, C, { state: 'offlineStale', retry: !!view.retry }, {}, { at: { state: 'offlineStale' } });
-    const groups = q.groups(s, c, page, shown);
-    return node('content', key, ctx, C, { view, presentation: P.key, groups, placeholders: view.placeholders || 0 }, children, { at: { presentation: P.key } });
+    const groups = q.groups(s, c, page, shown), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
+    return node('content', key, ctx, C, { view, presentation: P.key, groups, index: !!(G && G.index) && groups.length > 1, placeholders: view.placeholders || 0 }, children, { at: { presentation: P.key } });
   }
 
   // ── pages

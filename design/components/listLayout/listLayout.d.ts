@@ -4,6 +4,7 @@ export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
 /** Arranges items in one column, one per row (ContentConfig presentation layout). */
 export interface ListLayoutProps {
   groups: unknown;
+  index: boolean;
   items: Slot;
   state: Slot;
   banner: Slot;

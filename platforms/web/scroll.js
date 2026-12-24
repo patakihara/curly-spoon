@@ -51,3 +51,14 @@ export function forward(el, target) {
   if (!el || el._cfFwd) return; el._cfFwd = true;
   listen(el, target);
 }
+
+// a scroll thumb t along the surface el, placed and timed by visuals V (design frontLayer's scrollThumb*): clipTop is the
+// part of el hidden under a bar (app-bar page sheet). flash(timing) is the motion player's show-and-fade.
+export function showThumb(el, t, V, clipTop, flash) {
+  const { scrollTop, scrollHeight } = el, clientHeight = el.clientHeight - clipTop, offsetTop = el.offsetTop + clipTop;
+  if (scrollHeight <= clientHeight + 1) { t.style.opacity = '0'; return; }
+  const inset = +V.scrollThumbInset || 0, th = Math.max(+V.scrollThumbMin || 0, clientHeight * clientHeight / scrollHeight);
+  t.style.top = (offsetTop + inset + (clientHeight - th - 2 * inset) * scrollTop / (scrollHeight - clientHeight)) + 'px';
+  t.style.height = th + 'px';
+  flash({ inMs: +V.scrollThumbInMs || 0, holdMs: +V.scrollThumbHoldMs || 0, outMs: +V.scrollThumbOutMs || 0 });
+}

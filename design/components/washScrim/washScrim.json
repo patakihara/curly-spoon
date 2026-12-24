@@ -1,0 +1,7 @@
+{
+  "extends": "scrim",
+  "variant": true,
+  "picks": {
+    "tone": "wash"
+  }
+}

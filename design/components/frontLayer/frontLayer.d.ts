@@ -6,6 +6,7 @@ export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
  *  Extends surface. */
 export interface FrontLayerProps extends SurfaceProps {
   position: string;
+  top: number;
   header: Slot;
   content: Slot;
 }

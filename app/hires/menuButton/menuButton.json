@@ -1,9 +1,6 @@
 {
   "hires": "iconButton",
   "contract": "button",
-  "picks": {
-    "edge": "start"
-  },
   "clauses": [
     {
       "prop": "icon",

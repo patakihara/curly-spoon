@@ -28,6 +28,12 @@
     },
     "spanInset": {
       "default": 38
+    },
+    "spanKeepsStart": {
+      "default": true
+    },
+    "lightField": {
+      "default": true
     }
   }
 }

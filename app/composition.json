@@ -58,7 +58,6 @@
   "settingsRailItem",
   "accountDrawerItem",
   "accountRailItem",
-  "railMenu",
   "railMenuClose",
   "signOut",
   "bodyText",
@@ -297,7 +296,7 @@
     "env": "layout",
     "equals": "wide"
    },
-   "hire": "railMenu"
+   "hire": "menuButton"
   },
   {
    "contract": "button",

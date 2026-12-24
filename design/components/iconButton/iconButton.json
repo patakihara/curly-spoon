@@ -79,26 +79,8 @@
         }
       }
     },
-    "offsetStart": {
-      "default": {
-        "variant": "edge",
-        "cases": {
-          "none": 0,
-          "start": -24
-        }
-      }
-    },
     "slotMaxWidth": {
       "default": 48
-    },
-    "offsetTop": {
-      "default": {
-        "variant": "edge",
-        "cases": {
-          "none": 0,
-          "start": 4
-        }
-      }
     }
   },
   "props": {
@@ -115,13 +97,6 @@
         "xl"
       ],
       "default": "lg"
-    },
-    "edge": {
-      "options": [
-        "none",
-        "start"
-      ],
-      "default": "none"
     }
   },
   "statuses": [
