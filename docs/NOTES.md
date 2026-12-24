@@ -1033,7 +1033,7 @@ Done (drawn from contract nodes through draw.js):
 - Layer pages' local searches don't draw the ✕ yet if their header isn't drawn by Bar (Now playing / Settings pages) — check.
 
 ## Agreed with Sofia on 2026-12-24, not built yet
-- **Contract = the bridge between core and a component: only what crosses it** (core gives props and slots, the component sends intents; the API describes it). Sofia likes the link to the state; the whole shape is still being discussed:
+- **Contract = only what crosses between core and a component.** It picks bits the API already defines in config, state and layout, plus the intents; core delivers them, the component draws them. Sofia likes the link to the state; the whole shape is still being discussed:
   - `props` (app → component): what the component must take. A prop that comes from the state is typed by it
     (`expanded: BackLayerState['expanded']`; this only gives the type, it does not say where the value
     comes from). `regions` is layout: where each slot sits, which core works out from config, state and sizes.
