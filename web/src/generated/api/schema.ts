@@ -1576,6 +1576,7 @@ export interface components {
             songs: components["schemas"]["SearchSong"][];
             playlists: components["schemas"]["SearchPlaylist"][];
             streaming: components["schemas"]["StreamingState"];
+            youtubeResting?: boolean;
             hasRequests: boolean;
         };
         /** @enum {string} */

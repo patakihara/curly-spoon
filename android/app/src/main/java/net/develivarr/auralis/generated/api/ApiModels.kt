@@ -1194,6 +1194,7 @@ data class SearchResults(
     val songs: List<SearchSong>,
     val playlists: List<SearchPlaylist>,
     val streaming: StreamingState,
+    val youtubeResting: Boolean? = null,
     val hasRequests: Boolean,
 )
 

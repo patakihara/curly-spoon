@@ -76,6 +76,8 @@ export interface ShowCatalogue {
   art(itunesId: string, gone: AbortSignal): Promise<ShowArt | null>;
   /** A YouTube channel's picture; null when there is none to give. */
   channelArt(channelId: string, gone: AbortSignal): Promise<ShowArt | null>;
+  /** Whether YouTube turned the server away lately, so that it is asked for no channels. */
+  youtubeResting(): boolean;
   /**
    * A request's ids as the server can vouch for them: the iTunes id only when Auralis's own iTunes
    * answer listed it with this feed, so a client cannot pin one show's id on another's feed.
@@ -92,7 +94,7 @@ export interface ShowCatalogueDeps {
   /** Where the cover of a show Browse holds is, by its iTunes id: no search has to have found it. */
   keptArt?: (itunesId: string) => string | null;
   /** YouTube's channels, while they can be followed. */
-  channels?: Pick<Channels, 'search' | 'feedUrl' | 'picture'> | null;
+  channels?: Pick<Channels, 'search' | 'feedUrl' | 'picture' | 'resting'> | null;
   log: JobLog;
   now?: () => number;
   limitMs?: number;
@@ -294,6 +296,8 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
       const address = covers.get(itunesId) ?? deps.keptArt?.(itunesId) ?? null;
       return picture(address, isItunesArtHost, gone);
     },
+
+    youtubeResting: () => (deps.channels?.resting() ?? null) !== null,
 
     async channelArt(channelId, gone) {
       const address = pictures.get(channelId) ?? deps.channels?.picture(channelId) ?? null;

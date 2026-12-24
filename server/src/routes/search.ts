@@ -98,6 +98,9 @@ export function searchRoutes(
           log: { warn: (details, message) => app.log.warn(details, message) },
         });
 
+  /** Read after the channels are, as finding them may be what YouTube refused. */
+  const resting = () => (shows?.youtubeResting() === true ? { youtubeResting: true } : {});
+
   /** The rows for this search; none for a search of other kinds, or when anything goes wrong. */
   const books = async (
     request: FastifyRequest,
@@ -209,6 +212,7 @@ export function searchRoutes(
         books: [],
         albums: [],
         podcasts: await podcasts(request, query.q, query.kinds, user, gone),
+        ...resting(),
         songs: [],
         playlists: [],
         streaming:
@@ -240,6 +244,7 @@ export function searchRoutes(
       books: found,
       albums: foundAlbums,
       podcasts: foundShows,
+      ...resting(),
       songs: streamed,
       playlists: [],
       streaming:

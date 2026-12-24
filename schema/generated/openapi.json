@@ -3220,6 +3220,9 @@
           "streaming": {
             "$ref": "#/components/schemas/StreamingState"
           },
+          "youtubeResting": {
+            "type": "boolean"
+          },
           "hasRequests": {
             "type": "boolean"
           }

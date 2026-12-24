@@ -224,6 +224,8 @@ export const SearchResults = z
     songs: z.array(SearchSong),
     playlists: z.array(SearchPlaylist),
     streaming: StreamingState,
+    /** Whether YouTube turned the server away lately, so no channel is found or followed for now. */
+    youtubeResting: z.boolean().optional(),
     /** Whether the person has any request, which Search offers whatever it shows. */
     hasRequests: z.boolean(),
   })
