@@ -25,7 +25,7 @@
  *   M2 Contracts (what each drawn    Q  Composition (hires, clauses,
  *      config object offers)            placements: app/composition.json)
  * Domains map 1:1 to Rust modules (docs/RUST.md): nav · overlay · session · route · persist · player (optional) · layout ·
- * specs · wire · interaction.
+ * specs · data · interaction.
  */
 
 // ═════════════════════════════════════════════════════════════
@@ -39,7 +39,7 @@ export type LayerId = string;
 export type PageId = string;
 export type PageTemplateId = string;
 export type ItemId = string;
-export type SourceRef = string;
+export type SourceRef = string;         // the name of a data handshake (AppConfig.dataHandshakes)
 export type ComponentName = string;
 export type MotionId = string;
 export type GateId = string;
@@ -174,20 +174,20 @@ export interface PlayerState {
   shuffle: boolean;
   order: number[];
 }
-export interface PlayQueue { type: 'playQueue'; tracks: Track[]; start?: number }
-export interface Enqueue { type: 'enqueue'; tracks: Track[]; next?: boolean }
-export interface Transport { type: 'play' | 'pause' | 'toggle' | 'next' | 'previous' }
-export interface PlayerToggle { type: 'toggleShuffle' | 'cycleRepeat' }   // cycleRepeat: off → all → one → off
-export interface PlayIndex { type: 'playIndex'; index: number }          // jump to a queue entry
-export interface MoveInQueue { type: 'move'; from: number; to: number }  // reorder (queue indices; the current track keeps playing)
-export interface Seek { type: 'seek'; positionMs: number }
-export interface SetRepeat { type: 'setRepeat'; repeat: RepeatMode }
-export interface SetShuffle { type: 'setShuffle'; shuffle: boolean }
+export interface PlayQueue extends AsksToChange<'player.queue' | 'player.index'> { type: 'playQueue'; tracks: Track[]; start?: number }
+export interface Enqueue extends AsksToChange<'player.queue'> { type: 'enqueue'; tracks: Track[]; next?: boolean }
+export interface Transport extends AsksToChange<'player.status' | 'player.index'> { type: 'play' | 'pause' | 'toggle' | 'next' | 'previous' }
+export interface PlayerToggle extends AsksToChange<'player.shuffle' | 'player.repeat'> { type: 'toggleShuffle' | 'cycleRepeat' }   // cycleRepeat: off → all → one → off
+export interface PlayIndex extends AsksToChange<'player.index'> { type: 'playIndex'; index: number }          // jump to a queue entry
+export interface MoveInQueue extends AsksToChange<'player.queue'> { type: 'move'; from: number; to: number }  // reorder (queue indices; the current track keeps playing)
+export interface Seek extends AsksToChange<'player.positionMs'> { type: 'seek'; positionMs: number }
+export interface SetRepeat extends AsksToChange<'player.repeat'> { type: 'setRepeat'; repeat: RepeatMode }
+export interface SetShuffle extends AsksToChange<'player.shuffle'> { type: 'setShuffle'; shuffle: boolean }
 export interface PositionFact { kind: 'position'; ms: number }
 export interface ErrorFact { kind: 'error'; message: string }
 export interface SimpleFact { kind: 'ended' | 'buffering' | 'ready' }
 export type PlayerFact = PositionFact | ErrorFact | SimpleFact;
-export interface Reported { type: 'reported'; fact: PlayerFact }
+export interface Reported extends AsksToChange<'player.status' | 'player.positionMs' | 'player.index'> { type: 'reported'; fact: PlayerFact }
 export type PlayerIntent = PlayQueue | Enqueue | Transport | PlayerToggle | PlayIndex | MoveInQueue | Seek | SetRepeat | SetShuffle | Reported;
 export interface LoadCommand { type: 'load'; track: Track; autoplay: boolean; positionMs: number }
 export interface SeekCommand { type: 'seek'; positionMs: number }
@@ -204,14 +204,14 @@ export declare const PLAYER_INTENT_TYPES: readonly PlayerIntent['type'][];
 export type OverlayKind = 'dialog' | 'menu' | 'actionSheet' | 'snackbar';
 export type OverlayHistory = 'transient' | 'ignore';
 export interface OverlayTexts { title?: PropValue; body?: PropValue; confirm?: PropValue; cancel?: PropValue; text?: PropValue; action?: PropValue }   // a dialog's · a snackbar's text and action
-// recursive: refers to ButtonItem (§F) — a menu's items
-export interface OverlaySpec { id: string; kind: OverlayKind; texts: OverlayTexts; items?: ButtonItem[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
+// recursive: refers to ButtonConfig (§F) — a menu's items
+export interface OverlaySpec { id: string; kind: OverlayKind; texts: OverlayTexts; items?: ButtonConfig[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
 // ── D6. Items — content. The engine reads only id and opens; other fields are for components ('$item.<field>').
 // What an item opens: a page template (AppConfig.pages) or a page of a layer's fixed set. Where: decided by origin, never by item type.
 export interface PageLink { template: PageTemplateId }
 export interface LayerPageSpec { kind: 'layerPage'; page: PageId }
 export type ItemLink = PageLink | LayerPageSpec;
-export interface ItemData { id: ItemId; opens: ItemLink | null; entries?: ItemData[]; [field: string]: unknown }   // opens null = not navigable · entries: a shelf's · OPEN: the other fields are the backend's
+export interface ItemData { id: ItemId; title: string; subtitle?: string | null; image?: string | null; shape?: ItemShape; current?: boolean; opens: ItemLink | null; entries?: ItemData[]; [field: string]: unknown }   // opens null = not navigable · entries: a shelf's · OPEN: the other fields are the backend's
 export interface DeckTarget { deck: DeckId }
 export interface LayerTarget { layer: LayerId }
 export type Origin = DeckTarget | LayerTarget;
@@ -220,39 +220,52 @@ export type LinkTarget = 'activeDeck' | DeckTarget;
 // ═════════════════════════════════════════════════════════════
 // E. INTENTS & ACTIONS — the only way to change state
 // ═════════════════════════════════════════════════════════════
-export interface OpenIntent { type: 'open'; item: ItemData; origin: Origin }
-export interface OpenLayerPageIntent { type: 'openLayerPage'; layer: LayerId; page: PageId }
-export interface BackIntent { type: 'back' }
-export interface UpIntent { type: 'up'; target?: Origin }
-export interface SwitchDeckIntent { type: 'switchDeck'; deck: DeckId }
-export interface ReselectDeckIntent { type: 'reselectDeck'; deck: DeckId }
-export interface SetParamsIntent { type: 'setParams'; values: Record<ParamName, ParamValue>; page?: PageId; apply?: true }   // an 'onApply' param's value goes to pending, unless apply (picking a suggestion)
-export interface ToggleParamIntent { type: 'toggleParam'; name: ParamName; option: string; page?: PageId }
-export interface ResetParamsIntent { type: 'resetParams'; names?: ParamName[]; page?: PageId }
-export interface ApplyParamsIntent { type: 'applyParams'; names?: ParamName[]; page?: PageId }       // pending → params (default: every pending one); the content refetches
-export interface DiscardParamsIntent { type: 'discardParams'; names?: ParamName[]; page?: PageId }   // drop pending values (default: all)
-export interface SetExpandedIntent { type: 'setExpanded'; expanded: boolean }   // the focused app-bar page's sheet if it has one, else the back layer under the focus
-export interface ToggleExpandedIntent { type: 'toggleExpanded' }
+/** One field of the state, by the thing it is on: 'backLayer.expanded', 'deck.stack', 'app.activeDeck'. */
+type FieldsOf<Name extends string, State> = `${Name}.${keyof State & string}`;
+export type StateField =
+  | FieldsOf<'app', AppState> | FieldsOf<'deck', DeckState> | FieldsOf<'layer', LayerState>
+  | FieldsOf<'page', PageStateBase<unknown>> | FieldsOf<'backLayer', BackLayerState> | FieldsOf<'frontLayer', FrontLayerState>
+  | FieldsOf<'appBarPage', Pick<AppBarPageState, 'scroll' | 'find'>> | FieldsOf<'pageSheet', PageSheetState>
+  | FieldsOf<'player', PlayerState>;
+/** What every intent has. Changes: the state fields it asks core to change (never: none). It is part of the definition, not of
+ *  the message that is sent. What else follows from it is in the state policies. */
+export interface AsksToChange<Changes extends StateField> {
+  sentBy?: NodeKey;                      // the drawn thing it came from; absent when no component sent it (a shortcut, a URL)
+}
+
+export interface OpenIntent extends AsksToChange<'deck.stack'> { type: 'open'; item: ItemData; origin: Origin }
+export interface OpenLayerPageIntent extends AsksToChange<'layer.stack'> { type: 'openLayerPage'; layer: LayerId; page: PageId }
+export interface BackIntent extends AsksToChange<StateField> { type: 'back' }
+export interface UpIntent extends AsksToChange<'deck.stack' | 'layer.stack' | 'backLayer.openMore'> { type: 'up'; target?: Origin }
+export interface SwitchDeckIntent extends AsksToChange<'app.activeDeck'> { type: 'switchDeck'; deck: DeckId }
+export interface ReselectDeckIntent extends AsksToChange<'deck.stack'> { type: 'reselectDeck'; deck: DeckId }
+export interface SetParamsIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'setParams'; values: Record<ParamName, ParamValue>; page?: PageId; apply?: true }   // an 'onApply' param's value goes to pending, unless apply (picking a suggestion)
+export interface ToggleParamIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'toggleParam'; name: ParamName; option: string; page?: PageId }
+export interface ResetParamsIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'resetParams'; names?: ParamName[]; page?: PageId }
+export interface ApplyParamsIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'applyParams'; names?: ParamName[]; page?: PageId }       // pending → params (default: every pending one); the content refetches
+export interface DiscardParamsIntent extends AsksToChange<'page.pending'> { type: 'discardParams'; names?: ParamName[]; page?: PageId }   // drop pending values (default: all)
+export interface SetExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'setExpanded'; expanded: boolean }   // the focused app-bar page's sheet if it has one, else the back layer under the focus
+export interface ToggleExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'toggleExpanded' }
 export type ScrollSurface =
   | 'content'                            // the front layer's content, or an app-bar page
   | 'panel';                             // the back layer's panel (BackLayerState.scroll)
-export interface ScrollIntent { type: 'scroll'; top: number; surface?: ScrollSurface }   // top: the collapse-first offset; surface default 'content'
-export interface OpenLayerIntent { type: 'openLayer'; layer: LayerId; returnFocus?: string }
-export interface CloseLayerIntent { type: 'closeLayer'; layer: LayerId }
-export interface FocusIntent { type: 'focus'; target: DeckId | LayerId }
-export interface SetDeviceIntent { type: 'setDevice'; device: Device }
-export interface SetPrefsIntent { type: 'setPrefs'; prefs: Partial<Prefs> }
-export interface OpenOverlayIntent { type: 'openOverlay'; overlay: OverlaySpec; returnFocus?: string; openedAt?: Rect }   // openedAt: the tapped control's rectangle, in the app frame
-export interface CloseOverlayIntent { type: 'closeOverlay'; id?: string; result?: unknown }
-export interface RetryIntent { type: 'retry'; dataSource?: SourceRef }
-export interface SessionIntent { type: 'session'; event: SessionEvent }
-export interface NavigateUrlIntent { type: 'navigateUrl'; url: string }
-export interface RestoreIntent { type: 'restore'; snapshot: Snapshot }
-export interface LaunchedIntent { type: 'launched' }
-export interface OpenFindIntent { type: 'openFind' }                     // the current page's find: opened = true, closed = false
-export interface CloseFindIntent { type: 'closeFind' }                   // its text = '', opened = false, closed = true
-export interface OpenMoreIntent { type: 'openMore'; name: ParamName; page?: PageId }   // opens the More of the control bound to name (BackLayerState.more); reveals the back layer
-export interface CloseMoreIntent { type: 'closeMore'; page?: PageId }   // closes the newest open More
+export interface ScrollIntent extends AsksToChange<'frontLayer.scroll' | 'appBarPage.scroll' | 'backLayer.scroll'> { type: 'scroll'; top: number; surface?: ScrollSurface }   // top: the collapse-first offset; surface default 'content'
+export interface OpenLayerIntent extends AsksToChange<'layer.open'> { type: 'openLayer'; layer: LayerId; returnFocus?: string }
+export interface CloseLayerIntent extends AsksToChange<'layer.open'> { type: 'closeLayer'; layer: LayerId }
+export interface FocusIntent extends AsksToChange<'app.focus'> { type: 'focus'; target: DeckId | LayerId }
+export interface SetDeviceIntent extends AsksToChange<'app.device'> { type: 'setDevice'; device: Device }
+export interface SetPrefsIntent extends AsksToChange<'app.prefs'> { type: 'setPrefs'; prefs: Partial<Prefs> }
+export interface OpenOverlayIntent extends AsksToChange<'app.overlays'> { type: 'openOverlay'; overlay: OverlaySpec; returnFocus?: string; openedAt?: Rect }   // openedAt: the tapped control's rectangle, in the app frame
+export interface CloseOverlayIntent extends AsksToChange<'app.overlays'> { type: 'closeOverlay'; id?: string; result?: unknown }
+export interface RetryIntent extends AsksToChange<never> { type: 'retry'; dataSource?: SourceRef }
+export interface SessionIntent extends AsksToChange<'app.session'> { type: 'session'; event: SessionEvent }
+export interface NavigateUrlIntent extends AsksToChange<StateField> { type: 'navigateUrl'; url: string }
+export interface RestoreIntent extends AsksToChange<StateField> { type: 'restore'; snapshot: Snapshot }
+export interface LaunchedIntent extends AsksToChange<'app.launch'> { type: 'launched' }
+export interface OpenFindIntent extends AsksToChange<'frontLayer.find' | 'appBarPage.find'> { type: 'openFind' }                     // the current page's find: opened = true, closed = false
+export interface CloseFindIntent extends AsksToChange<'frontLayer.find' | 'appBarPage.find' | 'page.params'> { type: 'closeFind' }                   // its text = '', opened = false, closed = true
+export interface OpenMoreIntent extends AsksToChange<'backLayer.openMore'> { type: 'openMore'; name: ParamName; page?: PageId }   // opens the More of the control bound to name (BackLayerState.openMore); also expands the back layer
+export interface CloseMoreIntent extends AsksToChange<'backLayer.openMore'> { type: 'closeMore'; page?: PageId }   // closes the newest open More
 export type Intent =
   | OpenIntent | OpenLayerPageIntent | BackIntent | UpIntent | SwitchDeckIntent | ReselectDeckIntent
   | SetParamsIntent | ToggleParamIntent | ResetParamsIntent | ApplyParamsIntent | DiscardParamsIntent | SetExpandedIntent | ToggleExpandedIntent | ScrollIntent
@@ -276,28 +289,28 @@ export type ItemName = string;           // names an item within its list; compo
 export type ItemKind = 'button' | 'logo' | 'text' | 'switch' | 'find' | 'detail' | 'seek';
 
 // ── Items: what a header, body or row holds. Which side or row an item sits in is composition's choice.
-export interface ButtonItem {
+export interface ButtonConfig {
   kind: 'button'; name: ItemName; label: PropValue; action: Actions; when?: Condition;
   checked?: PropValue;                   // a toggle's on / off (shuffle, repeat)
   state?: PropValue;                     // a name for what the button shows now ('pause' | 'playNow', 'repeat' | 'repeatOne'); composition picks tokens by it
 }
-export interface LogoItem { kind: 'logo'; name: ItemName; label: PropValue; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
-export interface TextItem { kind: 'text'; name: ItemName; text: PropValue; when?: Condition }
-export interface SwitchItem { kind: 'switch'; name: ItemName; param: ParamName; label: PropValue; when?: Condition }   // steps a choice param to its next option
-export interface FindItem { kind: 'find'; name: ItemName; param: ParamName; placeholder: PropValue; when?: Condition }   // a local search over the content; open / closed is engine state (FindState)
+export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
+export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue; when?: Condition }
+export interface SwitchConfig { kind: 'switch'; name: ItemName; param: ParamName; label: PropValue; when?: Condition }   // steps a choice param to its next option
+export interface FindConfig { kind: 'find'; name: ItemName; param: ParamName; placeholder: PropValue; when?: Condition }   // a local search over the content; open / closed is engine state (FindState)
 export interface DetailConfig { title: PropValue; subtitle?: PropValue; image?: PropValue; meta?: PropValue }   // one item shown large: the opened item, the current track, the account
-export interface DetailItem { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
-export interface SeekItem { kind: 'seek'; name: ItemName; label: PropValue; when?: Condition }   // the player's position
-export type HeaderItem = ButtonItem | LogoItem | TextItem | SwitchItem | FindItem;
-export type BodyItem = ButtonItem | TextItem | DetailItem | SeekItem;
+export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
+export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue; when?: Condition }   // the player's position
+export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig;
+export type BodyItemConfig = ButtonConfig | TextConfig | DetailItemConfig | SeekConfig;
 // Items whose `when` does not hold are still drawn, hidden (contract nodes carry shown: false), so they can fade in and out.
 
 // ── Headers: the back layer's, an app-bar page's and the peek's. Their title is the page's title (none on the peek).
-export interface HeaderConfig { items: HeaderItem[]; detail?: DetailConfig }
+export interface HeaderConfig { items: HeaderItemConfig[]; detail?: DetailConfig }
 
 // ── Param controls: one control for one page param (a tab bar, a chip row, a dropdown, a search field, a range, a suggestion
 //   list). What draws it is composition's choice, by the param's spec. Its words (label, placeholder) are the param's.
-//   A control with `more` offers "More": opening it turns the back layer's panel into the More's controls (BackLayerState.more).
+//   A control with `more` offers "More": opening it turns the back layer's panel into the More's controls (BackLayerState.openMore).
 //   How many options a control shows before "More" is design's choice; their order is config's.
 // recursive: refers to ParamControlMoreConfig (defined below)
 export interface ParamControlConfig {
@@ -326,31 +339,47 @@ export interface ContentConfig {
   params?: ContentParam[];               // extra dataSource params ({ name: 'id', value: { bind: '$opener.id' } })
   view?: ParamName;                      // the param that picks the presentation
   presentations: PresentationConfig[];
+  empty?: TextRef;                       // what it says when it has nothing to show; default: design's words
 }
 
 // ═════════════════════════════════════════════════════════════
 // G. PAGES, DECKS, LAYERS
 // ═════════════════════════════════════════════════════════════
-export interface ParamChangeOf { paramChange: ParamName }
-export interface ParamReselectOf { paramReselect: ParamName }
-export type LifecycleEvent =
-  | 'enter' | 'return' | 'reselect' | 'scrollTop'
-  | 'paramChange' | ParamChangeOf | 'paramReselect' | ParamReselectOf
-  | 'baseSwitch' | 'deckSwitch' | 'layerOpen' | 'layerClose';
-//   baseSwitch ⊃ { deckSwitch, layerOpen, layerClose } · reselect: the active deck's nav item at base · scrollTop: the content scrolled back to 0
-export interface PolicyReaction<T> { event: LifecycleEvent; set: T | 'default' | 'toggle' }   // toggle: booleans only
+/** Something that happens to a page, a deck or a layer. Written like an intent: a type, and details that narrow it. */
+export interface LifecycleEvent {
+  type:
+    | 'enter' | 'return'
+    | 'reselect'                         // the active deck's nav item, at its base page
+    | 'scrollTop'                        // the content scrolled back to 0
+    | 'scrollDown' | 'scrollUp'          // the content scrolled that way
+    | 'conceal'                          // the back layer was concealed, however that came about
+    | 'paramChange' | 'paramReselect'    // name: only this param's
+    | 'baseSwitch'                       // any of the next three
+    | 'deckSwitch' | 'layerOpen' | 'layerClose';
+  name?: ParamName;
+}
+/** An intent a reaction can wait for: its type, and any of its fields to narrow it ({ type: 'scroll', surface: 'panel' }). */
+export type IntentMatch = { [T in Intent['type']]: { type: T } & Partial<Omit<Extract<Intent, { type: T }>, 'type' | 'sentBy'>> }[Intent['type']];
+export interface FromIntent { use: string }              // the value of that field of the intent
+/** When `on` happens, the field becomes `set`: a value, its default, the opposite (booleans), or a field of the intent. */
+export interface Reaction<T> { on: LifecycleEvent | IntentMatch; set: T | 'default' | 'toggle' | FromIntent }
+/** How one state field behaves. Written in app/app.json. scope: one value per value of that path ('params.tab'). */
 export interface StatePolicy<T> {
   default: T;
-  resetOn: LifecycleEvent[];
+  reactions: Reaction<T>[];
   scope?: StatePath | null;
-  on?: PolicyReaction<T>[];
 }
 export type ParamStatePolicies = Record<ParamName, StatePolicy<ParamValue>>;   // OPEN: still a Record
 // ── Find (local search): the engine owns whether it is open, on the page part that scrolls (front layer, app-bar page).
 //   open = (content scrolled and not closed) or opened or its text is not empty
 export interface FindState { opened: boolean; closed: boolean }          // opened: the find button was pressed · closed: ✕ was pressed
-export interface FindStatePolicy { opened: StatePolicy<boolean>; closed: StatePolicy<boolean> }   // mirrors FindState (e.g. both reset on scrollTop)
-export interface BackLayerStatePolicy { expanded: StatePolicy<boolean>; headerHidden?: StatePolicy<boolean> }
+export interface FindStatePolicy { opened: StatePolicy<boolean>; closed: StatePolicy<boolean> }   // mirrors FindState (e.g. both go back to their default on scrollTop)
+export interface BackLayerStatePolicy {   // mirrors BackLayerState
+  expanded: StatePolicy<boolean>;        // tapping it toggles it only when a reaction to toggleExpanded says so
+  headerHidden: StatePolicy<boolean>;    // hides on scroll only when reactions to scrollDown / scrollUp say so
+  openMore: StatePolicy<ParamName[]>;
+  scroll: StatePolicy<number>;
+}
 export interface FrontLayerStatePolicy { scroll: StatePolicy<number>; find?: FindStatePolicy }   // find: required when the front header holds a find item
 export interface BackdropPageStatePolicy { params: ParamStatePolicies; back: BackLayerStatePolicy; front: FrontLayerStatePolicy }
 export interface PageSheetStatePolicy { expanded: StatePolicy<boolean> }
@@ -361,13 +390,11 @@ export interface PlayerPageStatePolicy extends AppBarPageStatePolicy { sheet: Pa
 //   header, actions and controls show concealed and revealed; panel shows only revealed, and scrolls when it doesn't fit.
 export interface BackLayerConfig {
   header: HeaderConfig;
-  actions?: ButtonItem[];
+  actions?: ButtonConfig[];
   controls?: ParamControlRowConfig[];    // param-control rows shown concealed and revealed, top to bottom
   panel?: ParamControlRowConfig[];       // param-control rows shown only revealed, top to bottom; they scroll when taller than the room
-  toggleOnTap?: boolean;                 // default true
-  hideHeaderOnScroll?: boolean;          // scrolling down hides the header region (BackLayerState.headerHidden)
 }
-export interface FrontHeaderConfig { title: PropValue; items: HeaderItem[] }   // the disclosure is built in: every front header has one
+export interface FrontHeaderConfig { title: PropValue; items: HeaderItemConfig[] }   // the disclosure is built in: every front header has one
 export type FrontCollapse = 'partial' | 'full';
 export interface FrontLayerConfig { header: FrontHeaderConfig; collapse: FrontCollapse; content: ContentConfig }
 export interface BackdropPageConfig {
@@ -388,7 +415,7 @@ export interface AppBarPageConfig {
   header: HeaderConfig;
   params?: Params;
   content?: ContentConfig;               // scrolling content — or a fixed body; at most one (neither: the page is its header)
-  body?: BodyItem[];
+  body?: BodyItemConfig[];
   statePolicy: AppBarPageStatePolicy;
 }
 export interface PlayerPageConfig extends AppBarPageConfig {   // kind 'appBar' too: the engine treats it as an app-bar page; its sheet tells it apart
@@ -429,7 +456,7 @@ export interface LayerConfig {
 // ═════════════════════════════════════════════════════════════
 // H. APP CONFIG (fixed per app version; plain JSON, no functions)
 // ═════════════════════════════════════════════════════════════
-export interface NavigationConfig { items: ButtonItem[] }               // buttons beside the decks (the rail's menu toggle, Settings, Account)
+export interface NavigationConfig { items: ButtonConfig[] }               // buttons beside the decks (the rail's menu toggle, Settings, Account)
 export interface Shortcut { keys: string; intent: Intent; when?: 'pointer' | 'always' }
 export interface LaunchConfig { minMs?: number }                        // the splash: composition
 export interface Gate { id: GateId; when: SessionPredicate; page: PageConfig }
@@ -446,9 +473,20 @@ export interface RouteTable {
 //   /<deck>/<page>…?<name>=<value>&… · /<layer>/<page>… · /<gate>. Segments: slugs of item ids (lowercase; runs of anything
 //   but letters, digits and '.' → '-'). Values: choice(s) → option slugs · text lowercased, '+' for spaces · flag 1|0 ·
 //   range 'from..to'. Only values off the state policy default. Invariant: navigateUrl(url(state)) reproduces the destination.
-// ── Wire (§16): the data section is the wire format
-export interface WireEndpoint { ref: SourceRef; method: 'GET'; path: string; params?: Record<string, 'string' | 'number'> }
-export interface Wire { endpoints: WireEndpoint[] }
+// ── Data (§16): what the app gets from its backend, both sides written in app/app.json
+//   A data type names a kind of thing and its fields; the API knows none of them by name. A data handshake connects one source
+//   of the backend to one data type. A dataSource anywhere in the config is the name of a handshake.
+export type DataTypeName = string;       // 'song', 'person', 'option'
+export type DataFieldName = string;      // 'title', 'image'
+export type DataFieldKind = 'text' | 'number' | 'flag' | 'image' | 'link' | 'track' | 'tracks' | 'items';   // link: what it opens (ItemLink) · items: a shelf's entries
+export interface DataFieldConfig { kind: DataFieldKind; optional?: true }
+export type DataTypeConfig = Record<DataFieldName, DataFieldKind | DataFieldConfig>;
+export interface DataHandshakeConfig {
+  path: string;                                    // where the backend has it: '/v1/pages/{id}/items'
+  asks?: Record<string, 'string' | 'number'>;      // what it takes
+  gives: DataTypeName | DataTypeName[];            // a list of these comes back
+  fields?: Record<DataFieldName, string>;          // our name → the backend's, where they differ
+}
 export interface AppConfig {
   contractVersion: SemVer;
   decks: DeckConfig[];
@@ -462,7 +500,8 @@ export interface AppConfig {
   launch?: LaunchConfig;
   locales: LocaleConfig;
   texts: Record<LocaleId, Record<TextId, string>>;   // OPEN: still Records
-  wire?: Wire;
+  dataTypes: Record<DataTypeName, DataTypeConfig>;
+  dataHandshakes: Record<SourceRef, DataHandshakeConfig>;
   navigation: NavigationConfig;
   pages?: Record<PageTemplateId, PageConfig>;   // OPEN: still a Record · the opened page's id = parent id + '/' + item id
 }
@@ -473,9 +512,9 @@ export interface AppConfig {
 export type Scoped<T> = T | Record<string, T>;   // a field with a state policy scope is stored per scope key
 export interface BackLayerState {
   expanded: boolean;
-  headerHidden?: boolean;
-  more?: ParamName[];                    // whose More is open, newest last (the panel shows the newest); concealing closes them all
-  scroll?: number;                       // the panel's collapse-first scroll (0 … the header's distance collapses it, then the panel scrolls); concealing resets it
+  headerHidden: boolean;
+  openMore: ParamName[];                 // whose More is open, newest last (the panel shows the newest)
+  scroll: number;                       // the panel's collapse-first scroll (0 … the header's distance collapses it, then the panel scrolls)
 }
 export interface FrontLayerState { scroll: Scoped<number>; find?: FindState }   // collapse-first scroll offset (15.0): see PageScroll below
 export interface PageSheetState { expanded: boolean }
@@ -532,26 +571,31 @@ export interface AppState {
 // ═════════════════════════════════════════════════════════════
 // J. EVENTS (emitted by the model; motion / data react)
 // ═════════════════════════════════════════════════════════════
-export interface PushedEvent { type: 'pushed'; target: Origin; openedFrom: ItemId | null; kind: PageConfig['kind'] }
-export interface PoppedEvent { type: 'popped'; target: Origin; openedFrom: ItemId | null; kind: PageConfig['kind']; depth?: number }
-export interface DeckSwitchedEvent { type: 'deckSwitched'; from: DeckId; to: DeckId }
-export interface ExpandedChangedEvent { type: 'expandedChanged'; expanded: boolean; sheet?: boolean }   // sheet: an app-bar page's inner sheet
-export interface HeaderVisibilityChangedEvent { type: 'headerVisibilityChanged'; hidden: boolean }
-export interface MoreChangedEvent { type: 'moreChanged'; name: ParamName; opened: boolean }   // a More opened or closed (name: its param)
-export interface ParamChangedEvent { type: 'paramChanged'; name: ParamName; motion: ParamMotion; direction: -1 | 0 | 1 }
-export interface LayerEvent { type: 'layerOpened' | 'layerClosed'; layer: LayerId }
-export interface OverlayEvent { type: 'overlayOpened' | 'overlayClosed'; id: string; result?: unknown }
-export interface SessionChangedEvent { type: 'sessionChanged'; session: SessionState }
-export interface UrlChangedEvent { type: 'urlChanged'; url: string; replace: boolean }
-export interface RetryRequestedEvent { type: 'retryRequested'; dataSource: SourceRef; params: Record<string, unknown> }
-export interface FocusRestoreEvent { type: 'focusRestore'; surface: Surface; element: string | null }
-export interface LaunchedEvent { type: 'launched' }
+/** The state changed: which field, from what to what, and the intent that did it. Nobody writes these one by one. */
+export interface StateChange {
+  changed: StateField;
+  id: string | null;                     // whose: the deck's, layer's, page's or overlay's id; null: the app's or the player's
+  from: unknown;                         // before and after · a stack's or a queue's: how many it holds
+  to: unknown;
+  by: Intent | PlayerIntent;             // by.sentBy: the drawn thing it started from
+  details?: ChangeDetails;               // what a motion wants to know and from / to don't say
+}
 export type QueuePosition = 'now' | 'next' | 'last';
-export interface QueuedEvent { type: 'queued'; position: QueuePosition; count: number; from: ItemId | null }   // 14.3: a playQueue (now) / enqueue (next | last) took effect
-export interface ExitEvent { type: 'exit' }
-export type ModelEvent =
-  | PushedEvent | PoppedEvent | DeckSwitchedEvent | ExpandedChangedEvent | HeaderVisibilityChangedEvent | MoreChangedEvent | ParamChangedEvent
-  | LayerEvent | OverlayEvent | SessionChangedEvent | UrlChangedEvent | RetryRequestedEvent | FocusRestoreEvent | LaunchedEvent | ExitEvent | QueuedEvent;
+export interface ChangeDetails {
+  name?: ParamName;                      // page.params, backLayer.openMore: which param
+  motion?: ParamMotion;                  // page.params: the param's motion
+  direction?: -1 | 0 | 1;                // page.params: along an axis param's options
+  page?: PageConfig['kind'];             // a stack: the kind of page that came or went
+  openedFrom?: ItemId | null;            // a stack: the item it was opened from
+  position?: QueuePosition;              // player.queue: where the tracks went
+}
+/** What core asks the platform to do. Not a change of state, so no motion follows from it. */
+export interface UrlCommand { command: 'url'; url: string; replace: boolean }
+export interface LoadAgainCommand { command: 'loadAgain'; dataSource: SourceRef; params: Record<string, unknown> }
+export interface FocusCommand { command: 'focus'; surface: Surface; element: string | null }
+export interface ExitCommand { command: 'exit' }
+export type PlatformCommand = UrlCommand | LoadAgainCommand | FocusCommand | ExitCommand;
+export type ModelEvent = StateChange | PlatformCommand;
 
 // ═════════════════════════════════════════════════════════════
 // K. DATA (fetched; keyed by dataSource + params) + CONTENT STATES (§17)
@@ -630,17 +674,60 @@ export interface Measurements { itemRect?: Rect; targetRect?: Rect; origin?: Poi
 // Directions in motion params are logical (+1 = toward the end side). Shells mirror them in RTL.
 
 // ═════════════════════════════════════════════════════════════
-// M2. CONTRACTS (18.0) — what each drawn config object offers whatever draws it (api/contracts.js, the single source)
-//   config: the object · values: current, computed by core from State, queries and Layout (never stored) ·
-//   intents: what it may send · children: config fields holding other drawn objects (each drawn by its own hire).
-//   Engine-only config (state policy, collapse, routes …) is never offered as a value.
+// M2. SCHEMAS (18.0) — every drawn object, whole. The single source is api/contracts.js; this block is written from it.
+//   needs      what whoever holds it must give it
+//   entity     the thing itself: config (written in app/app.json) · data (from the backend) · state (core keeps it) ·
+//              statePolicy (how its state behaves; written in app/app.json) · computed (core works it out)
+//   contract   the only part that crosses between core and a component: props and slots it is given, intents it may send
+//   A prop or a slot says where it comes from: a path into the schema's own needs or entity.
 // ═════════════════════════════════════════════════════════════
+/** A prop, and the path it comes from: From<'state.expanded'>. */
+export interface From<Path extends string> { from: Path }
+/** A hole another drawn object goes in: what goes there, the path it comes from, and what it is given:
+ *  its own need on the left, my path on the right. '| null': may be empty. */
+export interface Slot<Held, Path extends string, Gives = {}> { holds: Held; from: Path; gives: Gives }
+/** A schema's contract, remembering what the thing needs, so that the slot holding it can be checked. */
+export interface ContractOf<S> { schema?: S }
+
+// ── the check: every path exists, every prop has a type, and every slot gives what the thing in it needs
+type Fields<T> = NonNullable<T>;
+type At<T, P extends string> =
+  P extends `${infer A}.${infer Rest}` ? (A extends keyof Fields<T> ? At<Fields<T>[A], Rest> : { missing: P })
+  : P extends keyof Fields<T> ? Fields<T>[P] : { missing: P };
+/** What a path of a schema points at ('needs.title', 'state.expanded', 'config.header'). */
+export type PathValue<S, P extends string> =
+  P extends `needs.${infer R}` ? (S extends { needs: infer N } ? At<N, R> : { missing: P })
+  : S extends { entity: infer E } ? At<E, P> : { missing: P };
+type IsMissing<T> = [T] extends [never] ? false : [T] extends [{ missing: string }] ? true : false;
+type BadPath<S, P extends string> = P extends string ? (IsMissing<PathValue<S, P>> extends true ? P : never) : never;
+type SchemaOf<C> = C extends { schema?: infer H } ? NonNullable<H> : never;
+type HeldSchema<H> = H extends (infer I)[] ? SchemaOf<I> : SchemaOf<NonNullable<H>>;
+type NeedsOf<H> = H extends { needs: infer N } ? N : {};
+type Given<S, G> = { [K in keyof G]: G[K] extends string ? PathValue<S, G[K]> : never };
+type BadGift<S, H, G> = H extends unknown ? (Given<S, G> extends NeedsOf<H> ? never : 'gives the wrong things') : never;
+type BadIn<S, X> =
+  X extends Slot<infer H, infer P, infer G> ? BadPath<S, P> | BadPath<S, G[keyof G] & string> | BadGift<S, HeldSchema<H>, G>
+  : X extends From<infer P> ? BadPath<S, P>
+  : never;
+type BadEach<S, O> = { [K in keyof O]: BadIn<S, O[K]> extends never ? never : [K, BadIn<S, O[K]>] }[keyof O];
+type PropsPart<S> = S extends { contract: { props: infer X } } ? X : {};
+type SlotsPart<S> = S extends { contract: { slots: infer X } } ? X : {};
+type Problems<S> = BadEach<S, PropsPart<S>> | BadEach<S, SlotsPart<S>>;
+type AllProblems = { [K in keyof Schemas]: Problems<Schemas[K]> extends never ? never : [K, Problems<Schemas[K]>] }[keyof Schemas];
+type NoProblems<T extends never> = T;
+export type SchemasHold = NoProblems<AllProblems>;   // a wrong path is an error on this line, which names it
+/** What a component is given, as plain types: PropsOf<BackLayerSchema> = { expanded: boolean; … }. */
+export type PropsOf<S> = { [K in keyof PropsPart<S>]: PropsPart<S>[K] extends From<infer P> ? PathValue<S, P> : never };
+
+/** A page's params, as the things on it are given them. */
+export interface PageParams {
+  specs: Params;                         // what each param is (its type, label, options)
+  values: Record<ParamName, ParamValue>; // applied, or pending where one waits
+  pending: ParamName[];                  // set but not applied
+}
 export type SheetForm = 'bottomSheet' | 'sideSheet';
 export type ItemShape = 'circle' | 'square';   // people draw circular, collections square (ItemData.shape)
 export type HireName = string;
-export interface Contract<C, V, I> { config: C; values: V; intents: I }
-export interface NoValues {}
-export type NoIntents = never;
 
 export type BackLayerRegionName = 'header' | 'actions' | 'controls' | 'panel';   // controls: BackLayerConfig.controls · panel: BackLayerConfig.panel, or the open More (then alone, at the top)
 export interface ParamControlOption {   // one choice, as a param control's values give it
@@ -656,112 +743,760 @@ export interface BackLayerRegionView {   // Layout
   interactive: boolean;
   scrolls: boolean;                      // its content is taller than its height (the panel only)
 }
-export interface ContentView { state: ContentViewState; showItems: boolean; placeholders: number; banner: boolean; retry: boolean }   // replaces api.d.ts ContentView: no component ids (composition picks them)
-// <contracts:generated> — from api/contracts.js by api/gen-contracts.js; do not edit
+// <schemas:generated> — from api/contracts.js by api/gen-contracts.js; do not edit
+
 // button
-export interface ButtonValues { label: string; checked: boolean | null; state: string | null; interaction: InteractionView }
-export interface ButtonContract extends Contract<ButtonItem, ButtonValues, Actions> {}
+export interface ButtonSchema {
+  entity: {
+    config: ButtonConfig
+    computed: {
+      label: string
+      checked: boolean | null
+      state: string | null
+    }
+  }
+  contract: {
+    props: {
+      label: From<'computed.label'>
+      checked: From<'computed.checked'>
+      state: From<'computed.state'>
+    }
+    intents: Actions
+  }
+}
+export interface ButtonContract extends ContractOf<ButtonSchema> {}
+
 // logo
-export interface LogoValues { label: string; playing: boolean }
-export interface LogoContract extends Contract<LogoItem, LogoValues, Actions> {}
+export interface LogoSchema {
+  entity: {
+    config: LogoConfig
+    computed: {
+      label: string
+      playing: boolean
+    }
+  }
+  contract: {
+    props: {
+      label: From<'computed.label'>
+      playing: From<'computed.playing'>
+    }
+    intents: Actions
+  }
+}
+export interface LogoContract extends ContractOf<LogoSchema> {}
+
 // text
-export interface TextValues { text: string }
-export interface TextContract extends Contract<TextItem, TextValues, NoIntents> {}
+export interface TextSchema {
+  entity: {
+    config: TextConfig
+    computed: {
+      text: string
+    }
+  }
+  contract: {
+    props: {
+      text: From<'computed.text'>
+    }
+    intents: never
+  }
+}
+export interface TextContract extends ContractOf<TextSchema> {}
+
 // switch: steps its param to the next option
-export interface SwitchValues { label: string; value: ParamValue | null; next: ParamValue | null; options: ParamOption[] }
-export interface SwitchContract extends Contract<SwitchItem, SwitchValues, SetParamsIntent> {}
-// find: closeLabel: text find.close
-export interface FindValues { open: boolean; value: string; placeholder: string; closeLabel: string }
-export interface FindContract extends Contract<FindItem, FindValues, OpenFindIntent | CloseFindIntent | SetParamsIntent> {}
+export interface SwitchSchema {
+  needs: {
+    params: PageParams
+  }
+  entity: {
+    config: SwitchConfig
+    computed: {
+      label: string
+      value: ParamValue
+      next: ParamValue
+      options: ParamOption[]
+    }
+  }
+  contract: {
+    props: {
+      label: From<'computed.label'>
+      value: From<'computed.value'>
+      next: From<'computed.next'>
+      options: From<'computed.options'>
+    }
+    intents: SetParamsIntent
+  }
+}
+export interface SwitchContract extends ContractOf<SwitchSchema> {}
+
+// find
+export interface FindSchema {
+  needs: {
+    params: PageParams
+    findOpen?: boolean
+  }
+  entity: {
+    config: FindConfig
+    computed: {
+      value: string
+      placeholder: string
+      closeLabel: string
+    }
+  }
+  contract: {
+    props: {
+      open: From<'needs.findOpen'>
+      value: From<'computed.value'>
+      placeholder: From<'computed.placeholder'>
+      closeLabel: From<'computed.closeLabel'>
+    }
+    intents: OpenFindIntent | CloseFindIntent | SetParamsIntent
+  }
+}
+export interface FindContract extends ContractOf<FindSchema> {}
+
 // detail
-export interface DetailValues { title: string; subtitle: string | null; image: string | null; meta: string | null }
-export interface DetailContract extends Contract<DetailConfig | DetailItem, DetailValues, NoIntents> {}
+export interface DetailSchema {
+  entity: {
+    config: DetailConfig | DetailItemConfig
+    computed: {
+      title: string
+      subtitle: string | null
+      image: string | null
+      meta: string | null
+    }
+  }
+  contract: {
+    props: {
+      title: From<'computed.title'>
+      subtitle: From<'computed.subtitle'>
+      image: From<'computed.image'>
+      meta: From<'computed.meta'>
+    }
+    intents: never
+  }
+}
+export interface DetailContract extends ContractOf<DetailSchema> {}
+
 // seek
-export interface SeekValues { label: string; positionMs: number; durationMs: number | null }
-export interface SeekContract extends Contract<SeekItem, SeekValues, Seek> {}
-export type HeaderItemContract = ButtonContract | LogoContract | TextContract | SwitchContract | FindContract;
-// header: progress: collapse 0 … 1 (Layout.barView) · scroll: dragging its detail scrolls the surface below it (the panel while revealed, else the content)
-export interface HeaderValues { title: string | null; progress: number }
-export interface HeaderChildren { items: HeaderItemContract[]; detail?: DetailContract }
-export interface HeaderContract extends Contract<HeaderConfig, HeaderValues, ScrollIntent> { children: HeaderChildren }
-// paramControl: value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder: the param's, resolved · min / max: a number param's · more: it offers More (config more)
-export interface ParamControlValues { value: ParamValue | null; options: ParamControlOption[]; pending: boolean; label: string | null; placeholder: string | null; min: number | null; max: number | null; more: boolean }
-export interface ParamControlContract extends Contract<ParamControlConfig, ParamControlValues, SetParamsIntent | ToggleParamIntent | ApplyParamsIntent | DiscardParamsIntent | OpenMoreIntent> {}
+export interface SeekSchema {
+  entity: {
+    config: SeekConfig
+    computed: {
+      label: string
+      positionMs: number
+      durationMs: number | null
+    }
+  }
+  contract: {
+    props: {
+      label: From<'computed.label'>
+      positionMs: From<'computed.positionMs'>
+      durationMs: From<'computed.durationMs'>
+    }
+    intents: Seek
+  }
+}
+export interface SeekContract extends ContractOf<SeekSchema> {}
+
+// header: progress: how far it has shrunk, 0 … 1 · scroll: dragging its detail scrolls what is below it (the panel while revealed, else the content)
+export interface HeaderSchema {
+  needs: {
+    title: string | null
+    progress: number
+    params: PageParams
+    findOpen?: boolean
+  }
+  entity: {
+    config: HeaderConfig
+  }
+  contract: {
+    props: {
+      title: From<'needs.title'>
+      progress: From<'needs.progress'>
+    }
+    slots: {
+      items: Slot<HeaderItemContract[], 'config.items', { params: 'needs.params'; findOpen: 'needs.findOpen' }>
+      detail: Slot<DetailContract | null, 'config.detail'>
+    }
+    intents: ScrollIntent
+  }
+}
+export interface HeaderContract extends ContractOf<HeaderSchema> {}
+
+// paramControl: value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max: the param's · more: it offers More
+export interface ParamControlSchema {
+  needs: {
+    params: PageParams
+  }
+  entity: {
+    config: ParamControlConfig
+    data: ParamOption[]
+    computed: {
+      value: ParamValue
+      options: ParamControlOption[]
+      pending: boolean
+      label: string | null
+      placeholder: string | null
+      min: number | null
+      max: number | null
+      more: boolean
+    }
+  }
+  contract: {
+    props: {
+      value: From<'computed.value'>
+      options: From<'computed.options'>
+      pending: From<'computed.pending'>
+      label: From<'computed.label'>
+      placeholder: From<'computed.placeholder'>
+      min: From<'computed.min'>
+      max: From<'computed.max'>
+      more: From<'computed.more'>
+    }
+    intents: SetParamsIntent | ToggleParamIntent | ApplyParamsIntent | DiscardParamsIntent | OpenMoreIntent
+  }
+}
+export interface ParamControlContract extends ContractOf<ParamControlSchema> {}
+
 // paramControlRow: its controls whose when holds · label: its first control's (design decides whether the row draws it)
-export interface ParamControlRowValues { label: string | null }
-export interface ParamControlRowChildren { controls: ParamControlContract[] }
-export interface ParamControlRowContract extends Contract<ParamControlRowConfig, ParamControlRowValues, NoIntents> { children: ParamControlRowChildren }
-// paramControlMore: the open More: title: its param's label · paramControls: its rows (default: one row, a control for the same param)
-export interface ParamControlMoreValues { title: string | null }
-export interface ParamControlMoreChildren { paramControls: ParamControlRowContract[] }
-export interface ParamControlMoreContract extends Contract<ParamControlMoreConfig, ParamControlMoreValues, CloseMoreIntent> { children: ParamControlMoreChildren }
-// item: action: open it (ItemData.opens), else the presentation's itemAction · entries: a shelf's (absent on other items) (recursive: refers to itself)
-export interface ItemValues { title: string; subtitle: string | null; image: string | null; shape: ItemShape; current: boolean; navigable: boolean; placeholder: boolean }
-export interface ItemChildren { entries?: ItemContract[] }
-export interface ItemContract extends Contract<PresentationConfig, ItemValues, Actions> { children: ItemChildren }
-// contentState: empty · error · offline · offlineStale (the banner) · its words are design texts of the free component
-export interface ContentStateValues { state: ContentViewState; retry: boolean }
-export interface ContentStateContract extends Contract<ContentConfig, ContentStateValues, RetryIntent> {}
+export interface ParamControlRowSchema {
+  needs: {
+    params: PageParams
+  }
+  entity: {
+    config: ParamControlRowConfig
+    computed: {
+      label: string | null
+    }
+  }
+  contract: {
+    props: {
+      label: From<'computed.label'>
+    }
+    slots: {
+      controls: Slot<ParamControlContract[], 'config.controls', { params: 'needs.params' }>
+    }
+    intents: never
+  }
+}
+export interface ParamControlRowContract extends ContractOf<ParamControlRowSchema> {}
+
+// paramControlMore: the open More · title: its param's label · rows: its own, or one row with a control for the same param
+export interface ParamControlMoreSchema {
+  needs: {
+    params: PageParams
+    openMore: ParamName[]
+  }
+  entity: {
+    config: ParamControlMoreConfig
+    computed: {
+      title: string | null
+      rows: ParamControlRowConfig[]
+    }
+  }
+  contract: {
+    props: {
+      title: From<'computed.title'>
+    }
+    slots: {
+      paramControls: Slot<ParamControlRowContract[], 'computed.rows', { params: 'needs.params' }>
+    }
+    intents: CloseMoreIntent
+  }
+}
+export interface ParamControlMoreContract extends ContractOf<ParamControlMoreSchema> {}
+
+// item: action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's
+export interface ItemSchema {
+  needs: {
+    itemAction?: Actions
+  }
+  entity: {
+    data: ItemData
+    computed: {
+      subtitle: string | null
+      image: string | null
+      shape: ItemShape
+      current: boolean
+      navigable: boolean
+      placeholder: boolean
+    }
+  }
+  contract: {
+    props: {
+      title: From<'data.title'>
+      subtitle: From<'computed.subtitle'>
+      image: From<'computed.image'>
+      shape: From<'computed.shape'>
+      current: From<'computed.current'>
+      navigable: From<'computed.navigable'>
+      placeholder: From<'computed.placeholder'>
+    }
+    slots: {
+      entries: Slot<ItemContract[] | null, 'data.entries', { itemAction: 'needs.itemAction' }>
+    }
+    intents: Actions
+  }
+}
+export interface ItemContract extends ContractOf<ItemSchema> {}
+
+// contentState: empty · error · offline · offlineStale (the banner) · text: the list's own words; null: design's
+export interface ContentStateSchema {
+  needs: {
+    state: ContentViewState
+    retry: boolean
+    text: string | null
+  }
+  entity: {
+  }
+  contract: {
+    props: {
+      state: From<'needs.state'>
+      retry: From<'needs.retry'>
+      text: From<'needs.text'>
+    }
+    intents: RetryIntent
+  }
+}
+export interface ContentStateContract extends ContractOf<ContentStateSchema> {}
+
 // content
-export interface ContentValues { view: ContentView; presentation: PresentationKey; groups: ItemGroup[]; index: boolean; placeholders: number }
-export interface ContentChildren { items: ItemContract[]; state?: ContentStateContract; banner?: ContentStateContract }
-export interface ContentContract extends Contract<ContentConfig, ContentValues, NoIntents> { children: ContentChildren }
-// backLayer: toggle only while toggleOnTap · scroll: its panel scrolled (always the panel surface) · more: the newest open More (BackLayerState.more)
-export interface BackLayerValues { expanded: boolean; headerHidden: boolean; regions: BackLayerRegionView[] }
-export interface BackLayerChildren { header: HeaderContract; actions: ButtonContract[]; controls: ParamControlRowContract[]; panel: ParamControlRowContract[]; more?: ParamControlMoreContract }
-export interface BackLayerContract extends Contract<BackLayerConfig, BackLayerValues, ToggleExpandedIntent | ScrollIntent> { children: BackLayerChildren }
-// frontHeader: the built-in disclosure: the back layer's expanded + its label (texts backLayer.reveal / backLayer.conceal)
-export interface FrontHeaderValues { title: string; expanded: boolean; disclosureLabel: string }
-export interface FrontHeaderChildren { items: HeaderItemContract[] }
-export interface FrontHeaderContract extends Contract<FrontHeaderConfig, FrontHeaderValues, ToggleExpandedIntent> { children: FrontHeaderChildren }
-// frontLayer: top: Layout.frontLayer · contentOffset: Layout.contentOffset
-export interface FrontLayerValues { position: FrontPosition; top: number; contentOffset: number }
-export interface FrontLayerChildren { header: FrontHeaderContract; content: ContentContract }
-export interface FrontLayerContract extends Contract<FrontLayerConfig, FrontLayerValues, ScrollIntent> { children: FrontLayerChildren }
+export interface ContentSchema {
+  needs: {
+    params: PageParams
+  }
+  entity: {
+    config: ContentConfig
+    data: ContentData
+    computed: {
+      view: ContentView
+      presentation: PresentationKey
+      groups: ItemGroup[]
+      index: boolean
+      items: ItemData[]
+      itemAction?: Actions
+      emptyText: string | null
+    }
+  }
+  contract: {
+    props: {
+      view: From<'computed.view'>
+      presentation: From<'computed.presentation'>
+      groups: From<'computed.groups'>
+      index: From<'computed.index'>
+      placeholders: From<'computed.view.placeholders'>
+    }
+    slots: {
+      items: Slot<ItemContract[], 'computed.items', { itemAction: 'computed.itemAction' }>
+      state: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.view.state'; retry: 'computed.view.retry'; text: 'computed.emptyText' }>
+      banner: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.view.state'; retry: 'computed.view.retry'; text: 'computed.emptyText' }>
+    }
+    intents: never
+  }
+}
+export interface ContentContract extends ContractOf<ContentSchema> {}
+
+// backLayer: scroll: its panel scrolled · more: the newest open More
+export interface BackLayerSchema {
+  needs: {
+    title: string
+    params: PageParams
+  }
+  entity: {
+    config: BackLayerConfig
+    state: BackLayerState
+    statePolicy: BackLayerStatePolicy
+    computed: {
+      regions: BackLayerRegionView[]
+      headerProgress: number
+    }
+  }
+  contract: {
+    props: {
+      expanded: From<'state.expanded'>
+      headerHidden: From<'state.headerHidden'>
+      regions: From<'computed.regions'>
+    }
+    slots: {
+      header: Slot<HeaderContract, 'config.header', { title: 'needs.title'; progress: 'computed.headerProgress'; params: 'needs.params' }>
+      actions: Slot<ButtonContract[], 'config.actions'>
+      controls: Slot<ParamControlRowContract[], 'config.controls', { params: 'needs.params' }>
+      panel: Slot<ParamControlRowContract[], 'config.panel', { params: 'needs.params' }>
+      more: Slot<ParamControlMoreContract | null, 'state.openMore' | 'config.controls' | 'config.panel', { params: 'needs.params'; openMore: 'state.openMore' }>
+    }
+    intents: ToggleExpandedIntent | ScrollIntent
+  }
+}
+export interface BackLayerContract extends ContractOf<BackLayerSchema> {}
+
+// frontHeader: the built-in disclosure: expanded, and its label (texts backLayer.reveal / backLayer.conceal)
+export interface FrontHeaderSchema {
+  needs: {
+    expanded: boolean
+    params: PageParams
+    findOpen?: boolean
+  }
+  entity: {
+    config: FrontHeaderConfig
+    computed: {
+      title: string
+      disclosureLabel: string
+    }
+  }
+  contract: {
+    props: {
+      title: From<'computed.title'>
+      expanded: From<'needs.expanded'>
+      disclosureLabel: From<'computed.disclosureLabel'>
+    }
+    slots: {
+      items: Slot<HeaderItemContract[], 'config.items', { params: 'needs.params'; findOpen: 'needs.findOpen' }>
+    }
+    intents: ToggleExpandedIntent
+  }
+}
+export interface FrontHeaderContract extends ContractOf<FrontHeaderSchema> {}
+
+// frontLayer
+export interface FrontLayerSchema {
+  needs: {
+    expanded: boolean
+    params: PageParams
+  }
+  entity: {
+    config: FrontLayerConfig
+    state: FrontLayerState
+    statePolicy: FrontLayerStatePolicy
+    computed: {
+      position: FrontPosition
+      top: number
+      contentOffset: number
+      findOpen: boolean
+    }
+  }
+  contract: {
+    props: {
+      position: From<'computed.position'>
+      top: From<'computed.top'>
+      contentOffset: From<'computed.contentOffset'>
+    }
+    slots: {
+      header: Slot<FrontHeaderContract, 'config.header', { expanded: 'needs.expanded'; params: 'needs.params'; findOpen: 'computed.findOpen' }>
+      content: Slot<ContentContract, 'config.content', { params: 'needs.params' }>
+    }
+    intents: ScrollIntent
+  }
+}
+export interface FrontLayerContract extends ContractOf<FrontLayerSchema> {}
+
 // backdropPage
-export interface BackdropPageChildren { back: BackLayerContract; front: FrontLayerContract }
-export interface BackdropPageContract extends Contract<BackdropPageConfig, NoValues, NoIntents> { children: BackdropPageChildren }
+export interface BackdropPageSchema {
+  entity: {
+    config: BackdropPageConfig
+    state: BackdropPageState
+    statePolicy: BackdropPageStatePolicy
+    computed: {
+      title: string
+      params: PageParams
+    }
+  }
+  contract: {
+    slots: {
+      back: Slot<BackLayerContract, 'config.back', { title: 'computed.title'; params: 'computed.params' }>
+      front: Slot<FrontLayerContract, 'config.front', { expanded: 'state.back.expanded'; params: 'computed.params' }>
+    }
+    intents: never
+  }
+}
+export interface BackdropPageContract extends ContractOf<BackdropPageSchema> {}
+
 // pageSheet
-export interface PageSheetValues { expanded: boolean }
-export interface PageSheetChildren { paramControl?: ParamControlContract; content: ContentContract }
-export interface PageSheetContract extends Contract<PageSheetConfig, PageSheetValues, ToggleExpandedIntent> { children: PageSheetChildren }
-export type BodyItemContract = ButtonContract | TextContract | DetailContract | SeekContract;
+export interface PageSheetSchema {
+  needs: {
+    params: PageParams
+  }
+  entity: {
+    config: PageSheetConfig
+    state: PageSheetState
+    statePolicy: PageSheetStatePolicy
+  }
+  contract: {
+    props: {
+      expanded: From<'state.expanded'>
+    }
+    slots: {
+      paramControl: Slot<ParamControlContract | null, 'config.paramControl', { params: 'needs.params' }>
+      content: Slot<ContentContract, 'config.content', { params: 'needs.params' }>
+    }
+    intents: ToggleExpandedIntent
+  }
+}
+export interface PageSheetContract extends ContractOf<PageSheetSchema> {}
+
 // appBarPage
-export interface AppBarPageValues { contentOffset: number }
-export interface AppBarPageChildren { header: HeaderContract; content?: ContentContract; body: BodyItemContract[] }
-export interface AppBarPageContract extends Contract<AppBarPageConfig, AppBarPageValues, ScrollIntent> { children: AppBarPageChildren }
-// playerPage (extends appBarPage): an app-bar page with an inner sheet (Now playing: Up next / Lyrics / Related)
-export interface PlayerPageChildren extends AppBarPageChildren { sheet: PageSheetContract }
-export interface PlayerPageContract extends Contract<PlayerPageConfig, AppBarPageValues, ScrollIntent> { children: PlayerPageChildren }
-export type PageContract = BackdropPageContract | AppBarPageContract | PlayerPageContract;
-// sheetLayer: open: the peek was tapped · peek: Layout.peekPlacement
-export interface SheetLayerValues { open: boolean; form: SheetForm; side: SideMode | null; peek: Rect | null }
-export interface SheetLayerChildren { peek: HeaderContract; page: PageContract }
-export interface SheetLayerContract extends Contract<LayerConfig, SheetLayerValues, OpenLayerIntent | CloseLayerIntent> { children: SheetLayerChildren }
-// drawerLayer: close: the scrim was tapped
-export interface DrawerLayerValues { open: boolean; form: DrawerForm }
-export interface DrawerLayerChildren { page: PageContract }
-export interface DrawerLayerContract extends Contract<LayerConfig, DrawerLayerValues, CloseLayerIntent> { children: DrawerLayerChildren }
+export interface AppBarPageSchema {
+  entity: {
+    config: AppBarPageConfig
+    state: AppBarPageState
+    statePolicy: AppBarPageStatePolicy
+    computed: {
+      title: string
+      params: PageParams
+      headerProgress: number
+      contentOffset: number
+      findOpen: boolean
+    }
+  }
+  contract: {
+    props: {
+      contentOffset: From<'computed.contentOffset'>
+    }
+    slots: {
+      header: Slot<HeaderContract, 'config.header', { title: 'computed.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
+      content: Slot<ContentContract | null, 'config.content', { params: 'computed.params' }>
+      body: Slot<BodyItemContract[], 'config.body'>
+    }
+    intents: ScrollIntent
+  }
+}
+export interface AppBarPageContract extends ContractOf<AppBarPageSchema> {}
+
+// playerPage (appBarPage, and more): an app-bar page with an inner sheet (Now playing: Up next / Lyrics / Related)
+export interface PlayerPageSchema {
+  entity: {
+    config: PlayerPageConfig
+    state: PlayerPageState
+    statePolicy: PlayerPageStatePolicy
+    computed: {
+      title: string
+      params: PageParams
+      headerProgress: number
+      contentOffset: number
+      findOpen: boolean
+    }
+  }
+  contract: {
+    props: {
+      contentOffset: From<'computed.contentOffset'>
+    }
+    slots: {
+      header: Slot<HeaderContract, 'config.header', { title: 'computed.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
+      content: Slot<ContentContract | null, 'config.content', { params: 'computed.params' }>
+      body: Slot<BodyItemContract[], 'config.body'>
+      sheet: Slot<PageSheetContract, 'config.sheet', { params: 'computed.params' }>
+    }
+    intents: ScrollIntent
+  }
+}
+export interface PlayerPageContract extends ContractOf<PlayerPageSchema> {}
+
+// sheetLayer: openLayer: the peek was tapped · peek: where it sits (Layout.peekPlacement)
+export interface SheetLayerSchema {
+  entity: {
+    config: LayerConfig
+    state: LayerState
+    statePolicy: LayerStatePolicy
+    computed: {
+      form: SheetForm
+      side: SideMode | null
+      peek: Rect | null
+      peekTitle: null
+      peekProgress: number
+      params: PageParams
+    }
+  }
+  contract: {
+    props: {
+      open: From<'state.open'>
+      form: From<'computed.form'>
+      side: From<'computed.side'>
+      peek: From<'computed.peek'>
+    }
+    slots: {
+      peek: Slot<HeaderContract, 'config.presentation', { title: 'computed.peekTitle'; progress: 'computed.peekProgress'; params: 'computed.params' }>
+      page: Slot<PageContract, 'state.stack'>
+    }
+    intents: OpenLayerIntent | CloseLayerIntent
+  }
+}
+export interface SheetLayerContract extends ContractOf<SheetLayerSchema> {}
+
+// drawerLayer: closeLayer: the scrim was tapped
+export interface DrawerLayerSchema {
+  entity: {
+    config: LayerConfig
+    state: LayerState
+    statePolicy: LayerStatePolicy
+    computed: {
+      form: DrawerForm
+    }
+  }
+  contract: {
+    props: {
+      open: From<'state.open'>
+      form: From<'computed.form'>
+    }
+    slots: {
+      page: Slot<PageContract, 'state.stack'>
+    }
+    intents: CloseLayerIntent
+  }
+}
+export interface DrawerLayerContract extends ContractOf<DrawerLayerSchema> {}
+
 // fullscreenLayer
-export interface FullscreenLayerValues { open: boolean }
-export interface FullscreenLayerChildren { page: PageContract }
-export interface FullscreenLayerContract extends Contract<LayerConfig, FullscreenLayerValues, NoIntents> { children: FullscreenLayerChildren }
+export interface FullscreenLayerSchema {
+  entity: {
+    config: LayerConfig
+    state: LayerState
+    statePolicy: LayerStatePolicy
+  }
+  contract: {
+    props: {
+      open: From<'state.open'>
+    }
+    slots: {
+      page: Slot<PageContract, 'state.stack'>
+    }
+    intents: never
+  }
+}
+export interface FullscreenLayerContract extends ContractOf<FullscreenLayerSchema> {}
+
 // destination
-export interface DestinationValues { deck: DeckId; label: string; selected: boolean }
-export interface DestinationContract extends Contract<DeckConfig, DestinationValues, SwitchDeckIntent | ReselectDeckIntent> {}
-// navigation: selected: the active deck · expanded: a rail-form drawer is open · items: drawn where a form has room (the rail)
-export interface NavigationValues { selected: DeckId; expanded: boolean }
-export interface NavigationChildren { destinations: DestinationContract[]; items?: ButtonContract[] }
-export interface NavigationContract extends Contract<NavigationConfig, NavigationValues, NoIntents> { children: NavigationChildren }
+export interface DestinationSchema {
+  needs: {
+    activeDeck: DeckId
+  }
+  entity: {
+    config: DeckConfig
+    computed: {
+      label: string
+      selected: boolean
+    }
+  }
+  contract: {
+    props: {
+      deck: From<'config.id'>
+      label: From<'computed.label'>
+      selected: From<'computed.selected'>
+    }
+    intents: SwitchDeckIntent | ReselectDeckIntent
+  }
+}
+export interface DestinationContract extends ContractOf<DestinationSchema> {}
+
+// navigation: expanded: a rail-form drawer is open · items: drawn where a form has room (the rail)
+export interface NavigationSchema {
+  needs: {
+    activeDeck: DeckId
+    decks: DeckConfig[]
+  }
+  entity: {
+    config: NavigationConfig
+    computed: {
+      expanded: boolean
+    }
+  }
+  contract: {
+    props: {
+      selected: From<'needs.activeDeck'>
+      expanded: From<'computed.expanded'>
+    }
+    slots: {
+      destinations: Slot<DestinationContract[], 'needs.decks', { activeDeck: 'needs.activeDeck' }>
+      items: Slot<ButtonContract[] | null, 'config.items'>
+    }
+    intents: never
+  }
+}
+export interface NavigationContract extends ContractOf<NavigationSchema> {}
+
 // splash
-export interface SplashValues { label: string }
-export interface SplashContract extends Contract<LaunchConfig, SplashValues, NoIntents> {}
+export interface SplashSchema {
+  entity: {
+    config: LaunchConfig
+    computed: {
+      label: string
+    }
+  }
+  contract: {
+    props: {
+      label: From<'computed.label'>
+    }
+    intents: never
+  }
+}
+export interface SplashContract extends ContractOf<SplashSchema> {}
+
 // overlay: items: a menu's
-export interface OverlayValues { title: string | null; body: string | null; confirm: string | null; cancel: string | null; text: string | null; action: string | null; openedAt: Rect | null }
-export interface OverlayChildren { items?: ButtonContract[] }
-export interface OverlayContract extends Contract<OverlaySpec, OverlayValues, CloseOverlayIntent> { children: OverlayChildren }
-export type ContractName = 'button' | 'logo' | 'text' | 'switch' | 'find' | 'detail' | 'seek' | 'header' | 'paramControl' | 'paramControlRow' | 'paramControlMore' | 'item' | 'contentState' | 'content' | 'backLayer' | 'frontHeader' | 'frontLayer' | 'backdropPage' | 'pageSheet' | 'appBarPage' | 'playerPage' | 'sheetLayer' | 'drawerLayer' | 'fullscreenLayer' | 'destination' | 'navigation' | 'splash' | 'overlay';
-// </contracts:generated>
+export interface OverlaySchema {
+  entity: {
+    config: OverlaySpec
+    state: OverlayEntry
+    computed: {
+      title: string | null
+      body: string | null
+      confirm: string | null
+      cancel: string | null
+      text: string | null
+      action: string | null
+    }
+  }
+  contract: {
+    props: {
+      title: From<'computed.title'>
+      body: From<'computed.body'>
+      confirm: From<'computed.confirm'>
+      cancel: From<'computed.cancel'>
+      text: From<'computed.text'>
+      action: From<'computed.action'>
+      openedAt: From<'state.openedAt'>
+    }
+    slots: {
+      items: Slot<ButtonContract[] | null, 'config.items'>
+    }
+    intents: CloseOverlayIntent
+  }
+}
+export interface OverlayContract extends ContractOf<OverlaySchema> {}
+
+export type HeaderItemContract = ButtonContract | LogoContract | TextContract | SwitchContract | FindContract;
+export type BodyItemContract = ButtonContract | TextContract | DetailContract | SeekContract;
+export type PageContract = BackdropPageContract | AppBarPageContract | PlayerPageContract;
+
+export interface Schemas {
+  button: ButtonSchema
+  logo: LogoSchema
+  text: TextSchema
+  switch: SwitchSchema
+  find: FindSchema
+  detail: DetailSchema
+  seek: SeekSchema
+  header: HeaderSchema
+  paramControl: ParamControlSchema
+  paramControlRow: ParamControlRowSchema
+  paramControlMore: ParamControlMoreSchema
+  item: ItemSchema
+  contentState: ContentStateSchema
+  content: ContentSchema
+  backLayer: BackLayerSchema
+  frontHeader: FrontHeaderSchema
+  frontLayer: FrontLayerSchema
+  backdropPage: BackdropPageSchema
+  pageSheet: PageSheetSchema
+  appBarPage: AppBarPageSchema
+  playerPage: PlayerPageSchema
+  sheetLayer: SheetLayerSchema
+  drawerLayer: DrawerLayerSchema
+  fullscreenLayer: FullscreenLayerSchema
+  destination: DestinationSchema
+  navigation: NavigationSchema
+  splash: SplashSchema
+  overlay: OverlaySchema
+}
+export type ContractName = keyof Schemas;
+// </schemas:generated>
 
 // ── The contract tree (core/contracts.js): this moment's drawn config objects, each with what composition hired to draw it
 export type NodeKey = string;            // a node's place in the tree: 'deck:browse.back.header.items:menu' (instance identity)
@@ -772,9 +1507,9 @@ export interface ContractNode {
   contract: ContractName;
   at: Place;                             // §Q: what placement matched on
   page: PageState | null;
-  config: unknown;                       // the contract's config type
-  values: unknown;                       // the contract's values type
-  children: unknown;                     // the contract's children type, as nodes
+  needs: Record<string, unknown>;        // the schema's needs, as given by what holds it
+  entity: NodeEntity;                    // the thing itself, now
+  given: NodeGiven;                      // the contract's props and slots, read through their paths
   hire: HireName | null | undefined;     // null: not drawn here · undefined: no placement (a rule fails)
   component: ComponentName | null;         // the hire's free component
   variants: VariantPicks;
@@ -783,6 +1518,8 @@ export interface ContractNode {
   events: NodeEvents;                    // the free component's events → what they send
   shown?: boolean;                       // false: an item whose when does not hold (drawn hidden)
 }
+export interface NodeEntity { config?: unknown; data?: unknown; state?: unknown; statePolicy?: unknown; computed: Record<string, unknown> }
+export interface NodeGiven { props: Record<string, unknown>; slots: Record<string, ContractNode | ContractNode[] | null> }
 export interface VariantPicks { [axis: string]: string }   // OPEN: keyed by axis
 export interface NodeProps { [prop: string]: unknown }     // OPEN: keyed by prop
 export interface NodeSlots { [slot: string]: ContractNode[] }   // OPEN: keyed by slot
@@ -834,14 +1571,16 @@ export type EventSource = PartName | 'option';            // 'option': the repea
 export type EventFrom = EventSource | EventSource[];      // one source, or several (a dialog's confirm and cancel)
 export interface FreeEventSpec { name: string; payload: PropType | null; from?: EventFrom }   // 18.0: the part (or option) the event comes from; required unless the component is interactive (scroll events excepted)
 export type ComponentRegistry = Record<ComponentName, ComponentDef>;
-export interface StackPattern { event: 'pushed' | 'popped'; kind?: PageConfig['kind'] | 'layerPage' }
-export interface SurfacePattern { event: 'deckSwitched' | 'expandedChanged' | 'layerOpened' | 'layerClosed' | 'overlayOpened' | 'overlayClosed'; layer?: LayerId }
-export interface ParamPattern { event: 'paramChanged'; motion?: ParamMotion }
-export interface MorePattern { event: 'moreChanged'; opened?: boolean }
-export interface SessionPattern { event: 'sessionChanged'; signedIn?: boolean }
-export interface QueuedPattern { event: 'queued'; position?: QueuePosition }
-export interface PlainPattern { event: 'headerVisibilityChanged' | 'launched' | 'urlChanged' | 'retryRequested' | 'focusRestore' | 'exit' }
-export type ChoreoPattern = StackPattern | SurfacePattern | ParamPattern | MorePattern | SessionPattern | QueuedPattern | PlainPattern;   // every field given must match the event
+/** The state change a rule is for: the field, and any of these to narrow it. The first rule that fits is played. */
+export interface ChoreoPattern {
+  changed: StateField;
+  id?: string;                           // one layer's, one deck's
+  to?: unknown;                          // the value it changed to (true: opened, expanded)
+  grew?: boolean;                        // a stack or a list: something was added (true) or taken away (false)
+  page?: PageConfig['kind'];
+  motion?: ParamMotion;
+  position?: QueuePosition;
+}
 
 // ── 17.0 MOTION AS STEPS: choreography says which piece does what, when. Platforms implement the four blocks (tween, travel, swap,
 // reveal) once and play any rule. Measures resolve on the platform, after the commit, at rest. Directions are logical (RTL mirrors).
@@ -975,9 +1714,9 @@ export interface InteractionEnv { model: Model; player?: PlayerModel; shellActio
 export declare function actionAvailable(action: Actions, env: InteractionEnv): boolean;
 export declare function resolveInteraction(action: Actions, input: InteractionInput, env: InteractionEnv, facts?: InteractionFacts): InteractionView;
 export declare function statusOf(action: Actions, env: InteractionEnv, facts?: InteractionFacts): StatusState[];
-// 14.3: run a player action; a playQueue / enqueue that took effect also yields its QueuedEvent (choreography 'queued')
-export interface PlayerActionResult { commands: PlayerCommand[]; events: QueuedEvent[] }
-export declare function playerAction(player: PlayerModel, intent: PlayerIntent, from?: ItemId | null): PlayerActionResult;
+// 14.3: run a player action; a playQueue / enqueue that took effect also yields its state change (player.queue)
+export interface PlayerActionResult { commands: PlayerCommand[]; events: StateChange[] }
+export declare function playerAction(player: PlayerModel, intent: PlayerIntent): PlayerActionResult;
 
 // ═════════════════════════════════════════════════════════════
 // Q. COMPOSITION (app/composition.json + app/hires/<name>/<name>.json) — hires components for contracts and places them by config kind.
@@ -989,22 +1728,22 @@ export type TokenName = string;          // a design token: 'size.iconButton.md'
 export type PropName = string;
 export type EventName = string;
 export type SlotName = string;
-export type ChildName = string;          // a field of a contract's children: 'header', 'items', 'panel' …
-export type ValueName = string;          // a field of a contract's values: 'expanded', 'top' …
+export type ContractSlotName = string;   // a slot of a contract: 'header', 'items', 'panel' …
+export type ContractPropName = string;   // a prop of a contract: 'expanded', 'top' …
 
 // ── Clauses: one component name ↔ one contract name. Implied where the names match; written only where they differ.
-export interface PropFrom { prop: PropName; value: ValueName }      // prop ← a contract value
+export interface PropFrom { prop: PropName; from: ContractPropName; orText?: DesignTextId }   // prop ← a prop of the contract · orText: the design text used while it is null
 export interface PropFixed { prop: PropName; token: TokenName }     // prop ← a design token
 export type DesignTextId = string;       // a design text: words a free component needs whatever it draws ('content.empty', 'range.from')
 export interface PropText { prop: PropName; text: DesignTextId }    // prop ← a design text (design/texts/<locale>.json)
 export interface TokenCase { equals: string; token: TokenName }
-export interface PropByValue { prop: PropName; value: ValueName; cases: TokenCase[] }   // prop ← a design token picked by a value (view switch icon)
+export interface PropByValue { prop: PropName; from: ContractPropName; cases: TokenCase[] }   // prop ← a design token picked by a prop of the contract (view switch icon)
 export type PlayerIntentType = PlayerIntent['type'];
 export interface EventTo { event: EventName; send: IntentType | PlayerIntentType | 'action'; apply?: true }   // an intent the contract accepts · action: the item's config action · apply: setParams applies at once (picking a suggestion)
 export interface ItemSelector { kind?: ItemKind; name?: ItemName; rest?: true }   // rest: every item not picked by another slot
-export interface FromChild { child: ChildName; pick?: ItemSelector[] }   // a child, or the picked items of a list child, in order
+export interface FromSlot { from: ContractSlotName; pick?: ItemSelector[] }   // a slot of the contract, or the picked items of a list, in order
 export interface FromHire { hire: HireName }                             // a hire on this same contract (a header's title, the built-in disclosure)
-export type SlotSource = FromChild | FromHire;
+export type SlotSource = FromSlot | FromHire;
 export interface SlotFrom { slot: SlotName; fill: SlotSource[] }
 export type Clause = PropFrom | PropFixed | PropText | PropByValue | EventTo | SlotFrom;
 
