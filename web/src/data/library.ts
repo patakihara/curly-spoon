@@ -86,6 +86,10 @@ type BookCard = BooksData['library'][number];
 type AlbumCard = MusicData['library'][number];
 type ShowCard = PodcastsData['library'][number];
 
+/** A card's second line, which says first where a YouTube channel comes from. */
+const tagged = ({ sub, youtube }: { sub: string | null; youtube?: boolean | undefined }): string =>
+  [youtube === true ? 'YouTube' : null, sub].filter((part) => part !== null).join(' · ');
+
 /** What a card is ordered by in `list`'s sort; null when it has no order to keep, a shuffle. */
 function orderKey(list: LibraryList, card: { title: string; sub: string }): string | null {
   if (list.sort === 'random') return null;
@@ -162,7 +166,7 @@ export function podcastsData(
         ({
           title: show.title,
           ref: mediaRefKey(show.ref),
-          sub: show.sub ?? '',
+          sub: tagged(show),
           image: artAt(show.art, 'medium'),
           unplayed: false,
           ...statusOf(show.availability),

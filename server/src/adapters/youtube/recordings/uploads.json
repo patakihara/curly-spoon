@@ -1,0 +1,142 @@
+{
+  "upstream": "youtube",
+  "upstreamVersion": "InnerTube WEB, unversioned",
+  "call": "uploads",
+  "request": {
+    "method": "POST",
+    "path": "/youtubei/v1/browse",
+    "query": {
+      "prettyPrint": "false"
+    },
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "context": {
+          "client": {
+            "clientName": "WEB",
+            "clientVersion": "2.20261224.01.00",
+            "hl": "en",
+            "gl": "US"
+          }
+        },
+        "browseId": "VLUULFBa659QWEk1AI4Tg--mrJ2A"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=UTF-8"
+    },
+    "body": {
+      "json": {
+        "contents": [
+          {
+            "lockupViewModel": {
+              "contentId": "QdPBNbWylK8",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "20:04"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "The most complicated machine ever sold"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "KGX3NoVxPEM",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "23:35"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "45 tonnes, 2000rpm, no brakes."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "smdGqiV2oyk",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "16:12"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "My two worst fears, in one place."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "tE0sz0p2DiY",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "17:20"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "This hasn't been made in Britain since World War 2."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "of60wacXiTQ",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "27:11"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "Old trams waste power on purpose. Here's why (*this is mostly an excuse for a tram driving contest)"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "trimmed": "Trimmed by the recorder: only the objects and fields Auralis reads are kept, and of rows the first few."
+      }
+    }
+  }
+}

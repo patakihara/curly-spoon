@@ -109,6 +109,9 @@
  * asked. `--only spotify-misfires` records the four tracks Rock Classics' live import left
  * unmatched: their metadata, 1 s apart, and their YouTube Music searches, 2 s apart.
  *
+ * `--only youtube` records what YouTube answers about one public channel for M3.ytshows, with no key
+ * (record-youtube.ts). Nothing goes on stdin.
+ *
  * `--only itunes` records M3.podcasts' iTunes podcast searches, with no key: a show by name, a
  * broad word whose rows include some without a feed, and words nothing matches, each 3 s after the
  * last, every row cut to the fields parsed (record-podcasts.ts).
@@ -157,6 +160,8 @@ import { recordQbit } from './record-qbit.js';
 import { recordExtractor } from './record-extractor.js';
 import { recordSpotify, recordSpotifyMisfires, recordSpotifyYtMusic } from './record-spotify.js';
 import { recordYtMusic, SERVER_ECHO_ARGV } from './record-ytmusic.js';
+import { recordYoutube } from './record-youtube.js';
+import { YOUTUBE_URL } from './youtube/client.js';
 import { YTMUSIC_URL } from './ytmusic/client.js';
 import { recordHousehold } from './record-household.js';
 import { recordPlayed } from './record-played.js';
@@ -198,6 +203,7 @@ Records Audiobookshelf's and Jellyfin's calls into server/src/adapters/*/recordi
                      the track to mark if the test user has played nothing
   --only <name>      record only abs, jellyfin, index, play, episode, jfplay, progress,
                      sessions, shell, lyrics, lists, played, books, albums, shelf, qbit, ytmusic,
+                     youtube,
                      extractor, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, spotify,
                      spotify-ytmusic, spotify-misfires, coverart, keep, itunes, abs-podcasts or
                      browse; or
@@ -788,6 +794,7 @@ export async function runRecord(io: RecordIo): Promise<number> {
       'shelf',
       'qbit',
       'ytmusic',
+      'youtube',
       'extractor',
       'github',
       'musicbrainz',
@@ -806,7 +813,7 @@ export async function runRecord(io: RecordIo): Promise<number> {
     ].includes(only)
   ) {
     io.err(
-      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, abs-podcasts or browse, not ${only}`,
+      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, youtube, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, abs-podcasts or browse, not ${only}`,
     );
     return 2;
   }
@@ -842,6 +849,7 @@ export async function runRecord(io: RecordIo): Promise<number> {
   if (only === 'albums-qbit') return runAlbumsQbit(io, values, parseKeys(io.stdin), root);
   if (only === 'albums-live') return runAlbumsLive(io, values, root);
   if (only === 'coverart') return runCoverArt(io, root);
+  if (only === 'youtube') return runYoutube(io, root);
   if (only === 'itunes') return runItunes(io, root);
   if (only === 'browse') {
     const { written } = await recordBrowse({ fetch: io.fetch, out: io.out, root });
@@ -1420,6 +1428,17 @@ async function runSpotifyYtMusic(
         const [file, ...args] = SERVER_ECHO_ARGV as [string, ...string[]];
         return (await promisify(execFile)(file, args, { timeout: 120_000 })).stdout;
       }),
+  });
+  return scanWritten(io, written, []);
+}
+
+async function runYoutube(io: RecordIo, root: string): Promise<number> {
+  const { written } = await recordYoutube({
+    fetch: io.fetch,
+    out: io.out,
+    root,
+    baseUrl: YOUTUBE_URL,
+    now: Date.now,
   });
   return scanWritten(io, written, []);
 }

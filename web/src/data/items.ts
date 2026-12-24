@@ -88,7 +88,9 @@ export function showData(detail: ItemDetail, page: ShowData): ShowData {
     ref: mediaRefKey(detail.ref),
     title: detail.title,
     kind: page.kind,
-    host: detail.sub ?? '',
+    host: [detail.youtube === true ? 'YouTube' : null, detail.sub]
+      .filter((part) => part !== null)
+      .join(' · '),
     meta: [`${count} ${count === 1 ? 'episode' : 'episodes'}`, `${unplayed} unplayed`].join(' · '),
     image: artAt(detail.art, 'medium'),
     following: detail.following ?? true,

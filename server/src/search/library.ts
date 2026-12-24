@@ -25,6 +25,7 @@ import { type MediaRef, mediaRefKey, type SearchKind, type Suggestion } from '@a
 import type { Creator, IndexKind, IndexSource } from '../libraryIndex/rows.js';
 import { artUrl } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
+import { youtubeFlag } from '../youtube/flag.js';
 import { statement } from '../store/statements.js';
 import { searchTokens } from '../text/fold.js';
 import type { NameKind, SearchName } from './items.js';
@@ -272,7 +273,7 @@ function ranking(
 
 const owned = { kind: 'owned' } as const;
 
-function itemResult(kind: IndexKind, ref: MediaRef, item: Details): SourceResult {
+function itemResult(db: Db, kind: IndexKind, ref: MediaRef, item: Details): SourceResult {
   const parentRef: MediaRef | null =
     item.parent_id === null ? null : { source: ref.source, id: item.parent_id };
   const art =
@@ -299,6 +300,7 @@ function itemResult(kind: IndexKind, ref: MediaRef, item: Details): SourceResult
     year: item.year,
     publishedAt: item.published_at,
     availability: owned,
+    ...youtubeFlag(db, ref),
   };
 }
 
@@ -323,7 +325,7 @@ function resultsOf(db: Db, chosen: readonly Candidate[]): Ranked[] {
   return chosen.map((c) => ({
     result:
       c.name === null
-        ? itemResult(c.kind as IndexKind, c.ref, details.get(c.ref.source, c.ref.id) as Details)
+        ? itemResult(db, c.kind as IndexKind, c.ref, details.get(c.ref.source, c.ref.id) as Details)
         : nameResult(c.kind, c.ref, c.name),
     tier: c.tier,
     score: c.score,

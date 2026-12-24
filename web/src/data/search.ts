@@ -101,7 +101,8 @@ const KINDS: Record<
 
 /** What a result is, who it is by, and its album or show: `Song · Chappell Roan · The Rise…`. */
 export function metaOf(result: SearchResult): string {
-  return [KIND_LABELS[result.kind], result.creators.join(', '), result.parent?.title ?? '']
+  const label = result.youtube === true ? 'YouTube' : KIND_LABELS[result.kind];
+  return [label, result.creators.join(', '), result.parent?.title ?? '']
     .filter((part) => part !== '')
     .join(' · ');
 }
@@ -219,7 +220,7 @@ const SUBSCRIBE = searchFrame.placeholder.outside.podcasts.flatMap(({ follows })
   .subscribe;
 
 /**
- * One podcast from iTunes as its row, in the list of the two that says what its button does. A show
+ * One podcast from iTunes, or one YouTube channel, as its row, in the list of the two that says what its button does. A show
  * the household lacks is asked for with Subscribe; while that request is on its way the row says
  * where it stands and asks nothing more, and once it failed its button asks again. A show the
  * household holds, already or brought by the request, opens its page and follows from its button.
@@ -228,7 +229,7 @@ export function showRowOf(show: SearchShow): ShowRow {
   const row = {
     title: show.title,
     meta: [
-      'Podcast',
+      show.youtube === true ? 'YouTube' : 'Podcast',
       show.host,
       show.episodes === null
         ? null
