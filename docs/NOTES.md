@@ -1033,7 +1033,7 @@ Done (drawn from contract nodes through draw.js):
 - Layer pages' local searches don't draw the ✕ yet if their header isn't drawn by Bar (Now playing / Settings pages) — check.
 
 ## Agreed with Sofia on 2026-12-24, not built yet
-- **Contract = the bridge between the API and a component: only what crosses it.** Proposed shape, waiting for Sofia's OK:
+- **Contract = the bridge between the API and a component: only what crosses it.** Sofia likes the link to the state; the whole shape is still being discussed:
   - `props` (app → component): what the component must take. A prop that comes from the state is typed by it
     (`expanded: BackLayerState['expanded']`); the rest is worked out by core (`regions`).
   - `slots`: what goes inside, each typed by the contract its content must meet (`header: HeaderContract`). Every slot is mandatory for the
@@ -1041,11 +1041,14 @@ Done (drawn from contract nodes through draw.js):
   - `intents` (component → app): what happened.
   - A component satisfies a contract when it takes the props, has the slots and sends the intents. The hire says how they map.
   - Config and state stay the app's own types, outside the contract. Settings only core reads (`collapse`) never cross.
+- **Schema (Sofia's idea):** each object gets one type, defined after the others, that ties them together: `BackLayerSchema { config; state;
+  statePolicy; contract }`. In Rust, `BackLayerState['expanded']` becomes a named type used in both places (`struct Expanded(bool)`).
 - **How the shape got here (for the recap Sofia asked for):**
   1. Was: config · values · intents · children.
   2. `values` copied the state and nothing said how they connect → state + computed.
   3. `children` repeated the config's tree → slots, typed by contracts.
   4. A component must also take properties, and core-only settings don't belong on the bridge → props · slots · intents.
+  5. Config, state and contract were no longer tied together anywhere → a schema per object.
 - **Rules** (api/invariants.js): add no more. The API's types should say these things themselves.
 - **API page** (artifact): not to be built until Sofia says so. It explains the files and one object at a time, with drawn diagrams, not
   Markdown. It describes the agreed contract shape, so the contract change is built first, and the page is written from the code after it.
