@@ -65,9 +65,7 @@
                   "id": "489ce91b-6658-3307-9877-795b68554c98",
                   "name": "United States",
                   "sort-name": "United States",
-                  "iso-3166-1-codes": [
-                    "US"
-                  ]
+                  "iso-3166-1-codes": ["US"]
                 }
               }
             ],
@@ -121,9 +119,7 @@
                   "id": "489ce91b-6658-3307-9877-795b68554c98",
                   "name": "United States",
                   "sort-name": "United States",
-                  "iso-3166-1-codes": [
-                    "US"
-                  ]
+                  "iso-3166-1-codes": ["US"]
                 }
               }
             ],
@@ -191,9 +187,7 @@
                   "id": "89a675c2-3e37-3518-b83c-418bad59a85a",
                   "name": "Europe",
                   "sort-name": "Europe",
-                  "iso-3166-1-codes": [
-                    "XE"
-                  ]
+                  "iso-3166-1-codes": ["XE"]
                 }
               }
             ],
@@ -255,9 +249,7 @@
                   "id": "89a675c2-3e37-3518-b83c-418bad59a85a",
                   "name": "Europe",
                   "sort-name": "Europe",
-                  "iso-3166-1-codes": [
-                    "XE"
-                  ]
+                  "iso-3166-1-codes": ["XE"]
                 }
               }
             ],
@@ -321,9 +313,7 @@
                   "id": "85752fda-13c4-31a3-bee5-0e5cb1f51dad",
                   "name": "Germany",
                   "sort-name": "Germany",
-                  "iso-3166-1-codes": [
-                    "DE"
-                  ]
+                  "iso-3166-1-codes": ["DE"]
                 }
               }
             ],
@@ -387,9 +377,7 @@
                   "id": "489ce91b-6658-3307-9877-795b68554c98",
                   "name": "United States",
                   "sort-name": "United States",
-                  "iso-3166-1-codes": [
-                    "US"
-                  ]
+                  "iso-3166-1-codes": ["US"]
                 }
               }
             ],
@@ -454,9 +442,7 @@
                   "id": "85752fda-13c4-31a3-bee5-0e5cb1f51dad",
                   "name": "Germany",
                   "sort-name": "Germany",
-                  "iso-3166-1-codes": [
-                    "DE"
-                  ]
+                  "iso-3166-1-codes": ["DE"]
                 }
               }
             ],
@@ -521,9 +507,7 @@
                   "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
                   "name": "United Kingdom",
                   "sort-name": "United Kingdom",
-                  "iso-3166-1-codes": [
-                    "GB"
-                  ]
+                  "iso-3166-1-codes": ["GB"]
                 }
               }
             ],

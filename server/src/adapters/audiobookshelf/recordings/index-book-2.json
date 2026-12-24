@@ -49,13 +49,9 @@
                 "name": "Mike Duncan"
               }
             ],
-            "narrators": [
-              "Mike Duncan"
-            ],
+            "narrators": ["Mike Duncan"],
             "series": [],
-            "genres": [
-              "Books & Spoken"
-            ],
+            "genres": ["Books & Spoken"],
             "publishedYear": "2017",
             "publishedDate": null,
             "publisher": null,

@@ -49,9 +49,7 @@
                 "name": "Robert Louis Stevenson"
               }
             ],
-            "narrators": [
-              "Bob Neufeld"
-            ],
+            "narrators": ["Bob Neufeld"],
             "series": [],
             "genres": [],
             "publishedYear": "1886",

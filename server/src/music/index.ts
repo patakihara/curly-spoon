@@ -306,6 +306,11 @@ export class Music {
   async openArt(id: string): Promise<UpstreamFile<ImageHeaders>> {
     const url = streamedTrack(this.deps.db, id)?.artUrl ?? null;
     if (url === null) throw new TrackRefused();
+    return this.openImage(url);
+  }
+
+  /** A picture at an address YouTube Music gave, through the public-only fetch. */
+  openImage(url: string): Promise<UpstreamFile<ImageHeaders>> {
     return openStream(this.deps.streamFetch, url, {}, undefined, imageHeadersSchema);
   }
 
@@ -496,7 +501,7 @@ export interface MusicConfigDeps {
 export function ytMusic(
   config: AppConfig,
   deps: MusicConfigDeps,
-): { music: Music; stop: () => Promise<void> } | null {
+): { music: Music; client: YtMusicClient; stop: () => Promise<void> } | null {
   const { extractorPath, canaryId, canaryQuery } = config.ytmusic;
   if (extractorPath === null) return null;
   const { db, fetch, log, now } = deps;
@@ -550,6 +555,7 @@ export function ytMusic(
   );
   return {
     music,
+    client,
     // The job stops, then every chunk the cache still writes lands before the database closes.
     stop: async () => {
       stop();

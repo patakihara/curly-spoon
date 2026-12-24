@@ -73,7 +73,12 @@ import {
   RequestView,
 } from './requests.js';
 import {
+  ArtistAlbums,
+  ArtistAlbumsQuery,
+  SearchAlbumPage,
   SearchAlbumParams,
+  SearchAlbumQuery,
+  SearchArtistParams,
   SearchPlaylistParams,
   SearchChannelParams,
   SearchShowParams,
@@ -713,13 +718,49 @@ export const searchBookArt = {
   stream: 'image',
 } as const satisfies Route;
 
+export const getSearchAlbum = {
+  method: 'GET',
+  path: '/api/search/albums/{id}',
+  operationId: 'getSearchAlbum',
+  summary: 'An album a search found, with its songs, which play straight away',
+  responseDescription: 'The album as a row to request it from, and its songs in their order.',
+  response: SearchAlbumPage,
+  access: 'member',
+  params: SearchAlbumParams,
+  query: SearchAlbumQuery,
+} as const satisfies Route;
+
+export const getArtistAlbums = {
+  method: 'GET',
+  path: '/api/search/artists/albums',
+  operationId: 'getArtistAlbums',
+  summary: 'The albums, EPs and singles of an artist that the library lacks',
+  responseDescription: 'Albums first, then EPs and singles, each the newest first.',
+  response: ArtistAlbums,
+  access: 'member',
+  query: ArtistAlbumsQuery,
+} as const satisfies Route;
+
+export const searchArtistArt = {
+  method: 'GET',
+  path: '/api/search/artists/{id}/art',
+  operationId: 'getSearchArtistArt',
+  summary: 'The picture of an artist a search found',
+  responseDescription: 'The image, as it is held there.',
+  response: ImageBytes,
+  access: 'member',
+  params: SearchArtistParams,
+  query: ArtQuery,
+  stream: 'image',
+} as const satisfies Route;
+
 export const searchAlbumArt = {
   method: 'GET',
-  path: '/api/search/albums/{mbid}/art',
+  path: '/api/search/albums/{id}/art',
   operationId: 'getSearchAlbumArt',
   summary:
-    'The front cover of an album a search found, one the library lacks, from the Cover Art Archive',
-  responseDescription: 'The image, as the archive holds it.',
+    'The front cover of an album a search found, one the library lacks, from where it was found',
+  responseDescription: 'The image, as it is held there.',
   response: ImageBytes,
   access: 'member',
   params: SearchAlbumParams,
@@ -965,7 +1006,10 @@ export const routes: readonly Route[] = [
   getSearchSuggest,
   getSearch,
   searchBookArt,
+  getArtistAlbums,
+  getSearchAlbum,
   searchAlbumArt,
+  searchArtistArt,
   searchPlaylistArt,
   searchShowArt,
   searchChannelArt,

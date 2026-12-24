@@ -33,6 +33,7 @@ import { jellyfinPeople } from './requests/albums/replace.js';
 import type { AlbumCatalogue } from './requests/albums/catalogue.js';
 import { bookSteps } from './requests/books/index.js';
 import { Wake } from './requests/job.js';
+import { type AlbumPages, OutsideMusic } from './music/outside.js';
 import { musicBrainzOf } from './requests/musicBrainz.js';
 import { podcastSteps } from './requests/podcasts/index.js';
 import type { ShowCatalogue } from './search/podcasts.js';
@@ -101,7 +102,10 @@ export async function assembleServer(
     /** What Search lists of the shows the household lacks, in place of the configured one. */
     showCatalogue?: ShowCatalogue;
     /** Songs from outside the library, in place of the configured extractor, as a harness brings. */
-    music?: (log: MusicLog, db: Db) => { music: Music; stop: () => void | Promise<void> };
+    music?: (
+      log: MusicLog,
+      db: Db,
+    ) => { music: Music; client?: AlbumPages; stop: () => void | Promise<void> };
     /** Spotify playlist import's reader, search and pace, in place of Spotify's own, as a harness brings. */
     spotifyImport?: NonNullable<BuildAppOptions['spotifyImport']>;
   },
@@ -175,16 +179,6 @@ export async function assembleServer(
   };
   // One MusicBrainz client, so songs and albums wait in one queue for its one call a second.
   const musicBrainz = musicBrainzOf(config, fetch);
-  const albums = albumSteps(config, {
-    db,
-    fetch,
-    log: { error: (details, message) => app.log.error(details, message) },
-    now: Date.now,
-    people: () => jellyfinPeople(db, jellyfinAs),
-    musicBrainz,
-    prowlarr,
-  });
-
   // Makes no upstream call at start, so a server with no network still starts.
   const musicLog: MusicLog & Pick<ChannelsDeps['log'], 'info'> = {
     info: (details, message) => app.log.info(details, message),
@@ -193,6 +187,29 @@ export async function assembleServer(
   };
   const streamed =
     deps.music?.(musicLog, db) ?? ytMusic(config, { db, fetch, log: musicLog, now: Date.now });
+
+  // Albums and artists come from YouTube Music, as songs do; MusicBrainz says which album to request.
+  const outside =
+    streamed?.client === undefined
+      ? null
+      : new OutsideMusic({
+          client: streamed.client,
+          db,
+          now: Date.now,
+          log: musicLog,
+          musicBrainz,
+        });
+
+  const albums = albumSteps(config, {
+    db,
+    fetch,
+    log: { error: (details, message) => app.log.error(details, message) },
+    now: Date.now,
+    people: () => jellyfinPeople(db, jellyfinAs),
+    musicBrainz,
+    prowlarr,
+    ...(outside === null ? {} : { match: (id: string) => outside.match(id) }),
+  });
 
   const household = householdClients(config, fetch);
   // Channels play through the songs' extractor and cache, so they are off without it.
@@ -263,6 +280,7 @@ export async function assembleServer(
     },
     playback: { idleMs: config.playIdleMinutes * 60_000 },
     music: streamed?.music ?? null,
+    outside,
     youtube:
       youtube === null ? null : { channels: youtube.channels, mediaDir: config.books.mediaDir },
     spotifyImport: deps.spotifyImport ?? { spotify },

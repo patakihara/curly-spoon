@@ -60,6 +60,68 @@ export const radioRowSchema = z.object({
   }),
 });
 
+const art = z.object({
+  musicThumbnailRenderer: z.object({ thumbnail: z.object({ thumbnails }) }),
+});
+/** Text that may be empty, as an album's song names no artist when it has the album's. */
+const maybeRuns = z.object({ runs: z.array(runSchema).optional() });
+const looseColumn = z.object({
+  musicResponsiveListItemFlexColumnRenderer: z.object({ text: maybeRuns }),
+});
+const toPage = z.object({ browseEndpoint: z.object({ browseId: z.string() }) });
+
+/** A row of a search for albums or artists: its page, its title, then `Album • Artist • 1988`. */
+export const pageRowSchema = z.object({
+  flexColumns: z.array(looseColumn).min(2),
+  navigationEndpoint: toPage,
+  thumbnail: art.optional(),
+});
+export type PageRow = z.infer<typeof pageRowSchema>;
+
+/** A song on an album's page: its title, its artists where they differ, and its length apart. */
+export const albumSongSchema = z.object({
+  flexColumns: z.array(looseColumn).min(1),
+  fixedColumns: z.array(
+    z.object({ musicResponsiveListItemFixedColumnRenderer: z.object({ text: maybeRuns }) }),
+  ),
+  playlistItemData: z.object({ videoId }),
+});
+
+/** An album's page's head: its title, `Album • 1988`, and its artists. */
+export const headSchema = z.object({
+  title: runs,
+  subtitle: runs,
+  straplineTextOne: maybeRuns.optional(),
+  thumbnail: art.optional(),
+});
+
+/** One shelf of an artist's page, with where all of it is. */
+export const releaseShelfSchema = z.object({
+  header: z.object({
+    musicCarouselShelfBasicHeaderRenderer: z.object({
+      title: runs,
+      moreContentButton: z
+        .object({
+          buttonRenderer: z.object({
+            navigationEndpoint: z.object({
+              browseEndpoint: z.object({ browseId: z.string(), params: z.string().optional() }),
+            }),
+          }),
+        })
+        .optional(),
+    }),
+  }),
+  contents: z.array(z.unknown()),
+});
+
+/** An album on an artist's page: its title, then `Single • 2020`, or its year alone. */
+export const tileSchema = z.object({
+  title: runs,
+  subtitle: runs,
+  navigationEndpoint: toPage,
+  thumbnailRenderer: art,
+});
+
 /** Where every InnerTube answer may name the visitor id it gave this caller. */
 export const responseContextSchema = z.object({ visitorData: z.string().optional() });
 export type ResponseContext = z.infer<typeof responseContextSchema>;
@@ -86,6 +148,11 @@ export const searchAnswerSchema = z.object({
     }),
   }),
 });
+
+/** A page: what is read of it is found by its name in it, wherever it stands. */
+export const browseAnswerSchema = z
+  .object({ responseContext: responseContextSchema.optional(), contents: z.unknown() })
+  .passthrough();
 
 export const radioAnswerSchema = z.object({
   responseContext: responseContextSchema.optional(),

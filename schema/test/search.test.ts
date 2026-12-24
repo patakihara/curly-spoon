@@ -51,6 +51,7 @@ describe('a search', () => {
       albums: [],
       podcasts: [],
       songs: [],
+      artists: [],
       playlists: [],
       streaming: 'ok',
       results: [
@@ -155,6 +156,7 @@ describe('the search routes', () => {
     expect(parameters.map((p) => [p.name, p.in, p.required ?? false])).toEqual([
       ['q', 'query', true],
       ['kinds', 'query', false],
+      ['from', 'query', false],
       ['remember', 'query', false],
     ]);
     const kinds = parameters.find((p) => p.name === 'kinds')!;
@@ -204,6 +206,7 @@ describe('a song outside the library', () => {
       albums: [],
       podcasts: [],
       songs: [song],
+      artists: [],
       playlists: [],
       hasRequests: false,
     };
@@ -223,6 +226,7 @@ describe('[M3.spotify] a pasted Spotify playlist link', () => {
     albums: [],
     podcasts: [],
     songs: [],
+    artists: [],
     streaming: 'ok',
     hasRequests: false,
   };

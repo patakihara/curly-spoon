@@ -57,9 +57,7 @@
           ],
           "narrators": [],
           "series": [],
-          "genres": [
-            "Scifi"
-          ],
+          "genres": ["Scifi"],
           "publishedYear": "2019",
           "publishedDate": null,
           "publisher": null,
@@ -320,9 +318,7 @@
               ],
               "narrators": [],
               "series": [],
-              "genres": [
-                "Scifi"
-              ],
+              "genres": ["Scifi"],
               "publishedYear": "2019",
               "publishedDate": null,
               "publisher": null,

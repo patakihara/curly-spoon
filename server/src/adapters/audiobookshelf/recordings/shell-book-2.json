@@ -49,9 +49,7 @@
                 "name": "Ursula K. Le Guin"
               }
             ],
-            "narrators": [
-              "Sandvold"
-            ],
+            "narrators": ["Sandvold"],
             "series": [
               {
                 "id": "3274c05d-2489-4bc7-8a02-32212fdaa469",
@@ -59,9 +57,7 @@
                 "sequence": "3"
               }
             ],
-            "genres": [
-              "Audio Book"
-            ],
+            "genres": ["Audio Book"],
             "publishedYear": "2007",
             "publishedDate": null,
             "publisher": null,

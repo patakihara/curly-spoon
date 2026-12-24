@@ -21,7 +21,7 @@
 import type { ProwlarrRelease } from '../../adapters/prowlarr/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import type { Db } from '../../store/connection.js';
-import { releasesOf } from '../../store/requests.js';
+import { nameRequest, releasesOf, type StoredRequest } from '../../store/requests.js';
 import { plainTitle } from '../../text/fold.js';
 import type { MediumSteps, SearchOutcome } from '../steps.js';
 import { type AlbumEditions, targetEdition } from './editions.js';
@@ -53,6 +53,8 @@ export interface AlbumSearchDeps {
   editions: Pick<AlbumEditions, 'read'>;
   prowlarr: Pick<ProwlarrCache, 'kept' | 'search' | 'keptLink' | 'askLink'>;
   log?: JobLog;
+  /** The release group of an album named by its page on YouTube Music; null when none surely is. */
+  match?: (youtubeAlbumId: string) => Promise<string | null>;
 }
 
 interface Group {
@@ -127,9 +129,27 @@ function picked(ranked: readonly ScoredRow[]): SearchOutcome | null {
   };
 }
 
+/** The release group a request is for, looked up and noted on it when it names only a page. */
+async function releaseGroupOf(
+  { db, match }: AlbumSearchDeps,
+  { id, target }: StoredRequest,
+): Promise<string | undefined> {
+  const { mbid, youtubeAlbumId } = target.ids;
+  if (mbid !== undefined || youtubeAlbumId === undefined) return mbid;
+  const found = (await match?.(youtubeAlbumId)) ?? null;
+  if (found === null) return undefined;
+  const ref = {
+    medium: 'album' as const,
+    target: { ...target, ids: { youtubeAlbumId, mbid: found } },
+  };
+  return nameRequest(db, id, ref) ? found : 'joined';
+}
+
 export function albumSearch(deps: AlbumSearchDeps): MediumSteps['search'] {
   return async (request): Promise<SearchOutcome> => {
-    const groupId = request.target.ids.mbid;
+    const groupId = await releaseGroupOf(deps, request);
+    // Another request turned out to be for the same album, so its people joined that one.
+    if (groupId === 'joined') return { kind: 'waiting' };
     const found = groupId === undefined ? null : await deps.editions.read(groupId);
     if (groupId === undefined || found === null) return { kind: 'none', reason: 'noRelease' };
     const target = targetEdition(found.editions, keptRecordings(deps.db, groupId, deps.log));

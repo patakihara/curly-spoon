@@ -9,7 +9,8 @@
  * Either answer also says whether the person has any request, as the page offers them from there.
  *
  * A search, never a suggestion, also lists the books the library lacks, from the catalogue, while
- * books can be requested, and the albums it lacks, from MusicBrainz, while albums can. It waits for
+ * books can be requested, and the albums it lacks, from YouTube Music, or from MusicBrainz where that names
+ * none, while albums can. A call may ask for one source alone (`from`), and only then for artists. It waits for
  * each source only up to its catalogue's limit, and whatever goes
  * wrong there the library's results still answer. It lists the songs the library lacks the same way,
  * from YouTube Music, each playing straight away, and saying so when a keep the person is on is
@@ -28,14 +29,19 @@
  */
 import {
   getSearch,
+  getArtistAlbums,
+  getSearchAlbum,
   getSearchSuggest,
   mediaRefKey,
   searchAlbumArt,
+  searchArtistArt,
   searchBookArt,
   searchChannelArt,
   searchPlaylistArt,
   searchShowArt,
   type SearchAlbum,
+  type SearchArtist,
+  type SearchFrom,
   type SearchShow,
   type SearchSong,
   type SearchBook,
@@ -44,8 +50,9 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { spotifyPlaylistId } from '../adapters/spotify/link.js';
 import { personalView } from '../library/personal.js';
-import { songRows } from '../music/catalogue.js';
+import { pageSongs, songRows } from '../music/catalogue.js';
 import type { Music } from '../music/index.js';
+import type { OutsideMusic } from '../music/outside.js';
 import { albumRows, type AlbumCatalogue } from '../requests/albums/catalogue.js';
 import { bookRows, type BookCatalogue } from '../requests/books/catalogue.js';
 import { clientGone, Refusal, serve, serveStream } from '../route.js';
@@ -60,6 +67,7 @@ import { requestsListed } from '../store/requests.js';
 import type { User } from '../store/users.js';
 import { Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
+import { artAnswer, artRefusal } from './items.js';
 import type { UpstreamAccess } from './play.js';
 
 /** The kinds that name someone or a series, not an item. */
@@ -76,6 +84,8 @@ export function searchRoutes(
     catalogue?: BookCatalogue;
     albumCatalogue?: AlbumCatalogue;
     music?: Music | null;
+    /** Albums and artists from YouTube Music; without it albums come from MusicBrainz. */
+    outside?: OutsideMusic | null;
     /** Spotify, while a playlist can be imported: `importable` says whether it can now. */
     spotify?: { source: SpotifyPlaylistSource; importable: () => boolean } | null;
     /** The shows iTunes finds, while shows can be requested. */
@@ -87,6 +97,7 @@ export function searchRoutes(
   const { db, now, catalogue, albumCatalogue, shows } = options;
   const reach = new Reach(db, options.upstreams ?? null);
   const music = options.music ?? null;
+  const outside = options.outside ?? null;
   const spotify = options.spotify ?? null;
   const sources: readonly SearchSource[] = [librarySource(db)];
   const playlists =
@@ -130,6 +141,8 @@ export function searchRoutes(
       return [];
     }
     try {
+      const rows = await outside?.albums(q, userId, gone);
+      if (rows != null) return rows;
       const art = albumCatalogue.hasArt;
       return albumRows(db, userId, await albumCatalogue.search(q, gone), { art });
     } catch (err) {
@@ -188,8 +201,12 @@ export function searchRoutes(
   serve(app, getSearch, async (request, reply, _body, { query }) => {
     const user = signedIn(request);
     const gone = clientGone(reply);
+    const from = query.from;
+    /** Whether this call looks there: everywhere but for artists, unless it says where. */
+    const looks = (where: SearchFrom) =>
+      from === undefined ? where !== 'artists' : from.includes(where);
     const playlist = spotifyPlaylistId(query.q);
-    if (playlist !== null) {
+    if (playlist !== null && looks('library')) {
       const importable = playlists !== null && spotify?.importable() === true;
       return {
         query: query.q,
@@ -199,12 +216,13 @@ export function searchRoutes(
         albums: [],
         podcasts: [],
         songs: [],
+        artists: [],
         playlists: importable ? await playlists.row(playlist, gone) : [],
         streaming:
           music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
       };
     }
-    if (shows !== undefined && isFeedAddress(query.q)) {
+    if (shows !== undefined && isFeedAddress(query.q) && looks('podcasts')) {
       return {
         query: query.q,
         hasRequests: requestsListed(db, user.id).length > 0,
@@ -214,21 +232,26 @@ export function searchRoutes(
         podcasts: await podcasts(request, query.q, query.kinds, user, gone),
         ...resting(),
         songs: [],
+        artists: [],
         playlists: [],
         streaming:
           music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
       };
     }
     const asked = query.kinds === undefined ? { q: query.q } : { q: query.q, kinds: query.kinds };
-    const [lists, found, foundAlbums, foundShows, streamed] = await Promise.all([
-      Promise.all(sources.map((source) => source.search(asked, gone))),
-      books(request, query.q, query.kinds, user.id, gone),
-      albums(request, query.q, query.kinds, user.id, gone),
-      podcasts(request, query.q, query.kinds, user, gone),
-      songs(request, query.q, query.kinds, user, gone),
+    const nowhere = Promise.resolve([]);
+    const [lists, found, foundAlbums, foundShows, streamed, artists] = await Promise.all([
+      looks('library') ? Promise.all(sources.map((source) => source.search(asked, gone))) : nowhere,
+      looks('books') ? books(request, query.q, query.kinds, user.id, gone) : nowhere,
+      looks('albums') ? albums(request, query.q, query.kinds, user.id, gone) : nowhere,
+      looks('podcasts') ? podcasts(request, query.q, query.kinds, user, gone) : nowhere,
+      looks('songs') ? songs(request, query.q, query.kinds, user, gone) : nowhere,
+      looks('artists') && outside !== null
+        ? outside.artists(query.q, gone)
+        : Promise.resolve<SearchArtist[]>([]),
     ]);
     // A recent search is a convenience: failing to keep one never costs the results.
-    if (request.method === 'GET' && query.remember !== 'no') {
+    if (request.method === 'GET' && query.remember !== 'no' && looks('library')) {
       try {
         recordSearch(db, user.id, query.q, now());
       } catch (err) {
@@ -246,6 +269,7 @@ export function searchRoutes(
       podcasts: foundShows,
       ...resting(),
       songs: streamed,
+      artists,
       playlists: [],
       streaming:
         music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
@@ -275,9 +299,48 @@ export function searchRoutes(
     };
   });
 
+  serve(app, getSearchAlbum, async (request, _reply, _body, { params, query }) => {
+    const user = signedIn(request);
+    const page = await outside?.page(params.id, query, user.id).catch((err: unknown) => {
+      request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no album page');
+      throw new Refusal(502, 'upstream_unavailable');
+    });
+    if (page == null) throw new Refusal(404, 'not_found');
+    return { album: page.album, songs: pageSongs(db, user.id, page.songs) };
+  });
+
+  serve(app, getArtistAlbums, async (request, _reply, _body, { query }) => {
+    const user = signedIn(request);
+    try {
+      const rows = await outside?.albumsBy(query.name, user.id);
+      if (rows != null) return { albums: rows };
+    } catch (err) {
+      request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no artist page');
+    }
+    // MusicBrainz knows artists that YouTube Music does not, and answers in its own time.
+    if (albumCatalogue === undefined) return { albums: [] };
+    const hits = await albumCatalogue.albumsBy(query.name).catch(() => {
+      throw new Refusal(503, 'catalogue_busy');
+    });
+    return { albums: albumRows(db, user.id, hits, { art: albumCatalogue.hasArt }) };
+  });
+
+  /** A picture YouTube Music has, of an album or an artist it was asked about here. */
+  const pictured = async (id: string) => {
+    const url = outside?.artUrl(id) ?? null;
+    if (url === null || music === null) throw new Refusal(404, 'not_found');
+    return artAnswer(await music.openImage(url).catch(artRefusal));
+  };
+
+  serveStream(app, searchArtistArt, (request, { params }) => {
+    signedIn(request);
+    return pictured(params.id);
+  });
+
   serveStream(app, searchAlbumArt, async (request, { params, signal }) => {
     signedIn(request);
-    const art = await albumCatalogue?.art(params.mbid, signal);
+    if (params.id.startsWith('MPREb_')) return pictured(params.id);
+    const art = await albumCatalogue?.art(params.id, signal);
     if (art === undefined || art === null) throw new Refusal(404, 'not_found');
     return {
       status: 200,

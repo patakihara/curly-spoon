@@ -62,6 +62,11 @@ enum class ArtSize {
 }
 
 @Serializable
+data class ArtistAlbums(
+    val albums: List<SearchAlbum>,
+)
+
+@Serializable
 data class ArtistPicture(
     val name: String,
     val art: String,
@@ -1079,6 +1084,7 @@ data class RequestIds(
     val mbid: String? = null,
     val feedUrl: String? = null,
     val youtubeChannelId: String? = null,
+    val youtubeAlbumId: String? = null,
     val youtubeMusicId: String? = null,
     val itunesId: String? = null,
 )
@@ -1195,6 +1201,18 @@ data class SearchAlbum(
 )
 
 @Serializable
+data class SearchAlbumPage(
+    val album: SearchAlbum?,
+    val songs: List<SearchSong>,
+)
+
+@Serializable
+data class SearchArtist(
+    val name: String,
+    val art: String?,
+)
+
+@Serializable
 data class SearchBook(
     val ref: RequestRef,
     val title: String,
@@ -1206,6 +1224,22 @@ data class SearchBook(
     val progress: Double?,
     val item: MediaRef?,
 )
+
+@Serializable
+enum class SearchFrom {
+    @SerialName("library")
+    LIBRARY,
+    @SerialName("songs")
+    SONGS,
+    @SerialName("albums")
+    ALBUMS,
+    @SerialName("artists")
+    ARTISTS,
+    @SerialName("books")
+    BOOKS,
+    @SerialName("podcasts")
+    PODCASTS,
+}
 
 @Serializable
 enum class SearchKind {
@@ -1265,6 +1299,7 @@ data class SearchResults(
     val albums: List<SearchAlbum>,
     val podcasts: List<SearchShow>,
     val songs: List<SearchSong>,
+    val artists: List<SearchArtist>,
     val playlists: List<SearchPlaylist>,
     val streaming: StreamingState,
     val youtubeResting: Boolean? = null,

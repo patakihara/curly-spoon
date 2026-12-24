@@ -35,6 +35,7 @@ import { ImportJob, type SpotifyReader } from './lists/import/job.js';
 import { lyricsRoutes } from './routes/lyrics.js';
 import { OpenPlays } from './routes/openPlays.js';
 import type { Music } from './music/index.js';
+import type { OutsideMusic } from './music/outside.js';
 import { type PlaybackOptions, playRoutes, type UpstreamAccess } from './routes/play.js';
 import { Lyrics } from './lyrics/service.js';
 import { IndexLookup } from './queues/lookup.js';
@@ -105,6 +106,8 @@ export interface BuildAppOptions {
   playback?: PlaybackOptions;
   /** Songs from outside the library. Null or absent, a streamed ref is not linked. */
   music?: Music | null;
+  /** Albums and artists outside the library, while YouTube Music can be asked. */
+  outside?: OutsideMusic | null;
   /**
    * Spotify playlist import: the reader, and, in place of `music`'s, YouTube Music's song search,
    * whether streaming is on, and the clock the searches are paced by (as a harness brings). Off
@@ -296,6 +299,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     stepTimeoutMs: options.requests?.stepTimeoutMs ?? 0,
     maxLive: options.requests?.maxLive ?? MOST_LIVE_REQUESTS,
     ...(options.showCatalogue === undefined ? {} : { shows: options.showCatalogue }),
+    outside: options.outside ?? null,
   };
   playRoutes(app, {
     db,
@@ -356,6 +360,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     upstreams,
     now: options.now ?? Date.now,
     music: options.music ?? null,
+    outside: options.outside ?? null,
     // A playlist row is listed only while importing could take its tap.
     spotify:
       imports === null || playlistSummary === undefined || cover === undefined

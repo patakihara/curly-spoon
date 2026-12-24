@@ -224,11 +224,18 @@ export type ReleaseGroup = z.infer<typeof releaseGroupLookupSchema>;
 export const releaseGroupSearchSchema = z
   .object({
     count: z.number().int(),
-    'release-groups': z.array(z.object({ ...groupFields, score: z.number() })),
+    'release-groups': z.array(
+      z.object({ ...groupFields, score: z.number(), disambiguation: text.nullish() }),
+    ),
   })
   .transform(({ count, 'release-groups': groups }) => ({
     count,
-    releaseGroups: groups.map((raw) => ({ ...group(raw), score: raw.score })),
+    releaseGroups: groups.map((raw) => ({
+      ...group(raw),
+      score: raw.score,
+      /** What tells it from others of its title, such as `Blue Album`. */
+      disambiguation: raw.disambiguation ?? null,
+    })),
   }));
 export type ReleaseGroupSearch = z.infer<typeof releaseGroupSearchSchema>;
 export type ReleaseGroupHit = ReleaseGroupSearch['releaseGroups'][number];
