@@ -257,6 +257,8 @@ enum class CommandReason {
     NOT_FOUND,
     @SerialName("mixed_kinds")
     MIXED_KINDS,
+    @SerialName("superseded")
+    SUPERSEDED,
 }
 
 @Serializable
@@ -264,6 +266,7 @@ data class CommandResult(
     val id: String,
     val outcome: CommandOutcome,
     val reason: CommandReason? = null,
+    val entries: List<QueueItem>? = null,
 )
 
 @Serializable
@@ -275,6 +278,7 @@ data class CommandsAnswer(
 @Serializable
 data class CommandsBody(
     val rev: Long? = null,
+    val sentAt: Long,
     val commands: List<Command>,
 )
 
@@ -1044,6 +1048,7 @@ data class QueueItem(
     val itemId: String,
     val ref: MediaRef,
     val chapter: Long? = null,
+    val again: Long? = null,
 )
 
 @Serializable
@@ -1102,6 +1107,7 @@ data class QueueViewItem(
     val itemId: String,
     val ref: MediaRef,
     val chapter: Long? = null,
+    val again: Long? = null,
     val title: String,
     val sub: String?,
     val duration: Double?,
@@ -1542,6 +1548,7 @@ data class StartedCommand(
     val itemId: String,
     val ref: MediaRef,
     val chapter: Long? = null,
+    val again: Long? = null,
 ) : Command
 
 @Serializable
@@ -1662,6 +1669,7 @@ data class UpcomingEntry(
     val itemId: String,
     val ref: MediaRef,
     val chapter: Long? = null,
+    val again: Long? = null,
     val title: String,
     val sub: String?,
     val duration: Double?,

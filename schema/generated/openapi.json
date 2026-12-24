@@ -107,6 +107,10 @@
           "chapter": {
             "type": "integer",
             "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
           }
         },
         "required": [
@@ -127,6 +131,10 @@
           "chapter": {
             "type": "integer",
             "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
           },
           "title": {
             "type": "string"
@@ -1743,6 +1751,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
           "title": {
             "type": "string"
           },
@@ -1866,7 +1878,8 @@
         "enum": [
           "gone",
           "not_found",
-          "mixed_kinds"
+          "mixed_kinds",
+          "superseded"
         ]
       },
       "CommandResult": {
@@ -1881,6 +1894,12 @@
           },
           "reason": {
             "$ref": "#/components/schemas/CommandReason"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            }
           }
         },
         "required": [
@@ -2075,6 +2094,10 @@
           "chapter": {
             "type": "integer",
             "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
           }
         },
         "required": [
@@ -2381,6 +2404,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "sentAt": {
+            "type": "integer",
+            "minimum": 0
+          },
           "commands": {
             "type": "array",
             "items": {
@@ -2391,6 +2418,7 @@
           }
         },
         "required": [
+          "sentAt",
           "commands"
         ]
       },

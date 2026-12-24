@@ -8,6 +8,7 @@
  * Two came out, so The Digest holds Parts Three and Four; Part Two is the episode the recordings
  * play, and Parts One and Three the ones they mark finished.
  */
+import { randomUUID } from 'node:crypto';
 import {
   CommandsAnswer,
   ListeningSessionList,
@@ -645,6 +646,25 @@ describe('a digest’s queue', () => {
     expect(ms(back.position)).toBe(61_000);
     expect(refsOf(back)).toEqual([two, one]);
     expect(back.played).toEqual([]);
+  });
+
+  it('[M1.queue/c] brings the saved queue back when the player started its current itself', async () => {
+    const s = await server();
+    const digest = await s.theDigest();
+    await s.add(two, 'now');
+    await s.add(one, 'end');
+    await s.at(61_000);
+    await s.playList(digest.id);
+
+    const itemId = randomUUID();
+    await s.tell('kara', { type: 'started', itemId, ref: two });
+
+    const back = await s.queue();
+    expect(back.digest).toBeNull();
+    expect(back.current).toMatchObject({ itemId, ref: two });
+    expect(ms(back.position)).toBe(61_000);
+    expect(refsOf(back)).toEqual([two, one]);
+    expect(s.marked()).toEqual([]);
   });
 
   it('counts a book chapter finished by where the chapter ends in the book, not by its length', async () => {

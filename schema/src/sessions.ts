@@ -29,13 +29,16 @@ export type Revision = z.infer<typeof Revision>;
  * One entry in a queue. `itemId` tells two entries of the same item apart, so a reorder or a
  * removal names exactly one. `chapter` says which entry of a book this is, by the index of the
  * chapter in its plan: a book enters the spoken queue as one entry per chapter. It is never a
- * position; where playback is within the current entry is the queue's `position`.
+ * position; where playback is within the current entry is the queue's `position`. `again` is set on an
+ * entry that is there only because music's whole queue repeats, and counts how many times it has come
+ * round: turning repeat off takes those still queued out.
  */
 export const QueueItem = z
   .object({
     itemId: z.string().uuid(),
     ref: MediaRef,
     chapter: z.number().int().nonnegative().optional(),
+    again: z.number().int().positive().optional(),
   })
   .openapi('QueueItem');
 export type QueueItem = z.infer<typeof QueueItem>;

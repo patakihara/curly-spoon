@@ -20,7 +20,7 @@ describe('a command', () => {
     { type: 'next' },
     { type: 'back' },
     { type: 'jump', itemId: uuid(2) },
-    { type: 'started', itemId: uuid(2), ref: song, chapter: 3 },
+    { type: 'started', itemId: uuid(2), ref: song, chapter: 3, again: 2 },
     { type: 'position', itemId: uuid(2), ms: 12_000, listened: 9.5, paused: true },
     { type: 'remove', itemIds: [uuid(2)] },
     { type: 'move', itemId: uuid(2), before: null },
@@ -44,9 +44,12 @@ describe('a command', () => {
       at: made.at,
       type: 'next',
     }));
-    expect(CommandsBody.safeParse({ commands: commands.slice(1) }).success).toBe(true);
-    expect(CommandsBody.safeParse({ commands }).success).toBe(false);
-    expect(CommandsBody.safeParse({ commands: [] }).success).toBe(false);
+    const { at: sentAt } = made;
+    const batch = commands.slice(1);
+    expect(CommandsBody.safeParse({ sentAt, commands: batch }).success).toBe(true);
+    expect(CommandsBody.safeParse({ commands: batch }).success).toBe(false);
+    expect(CommandsBody.safeParse({ sentAt, commands }).success).toBe(false);
+    expect(CommandsBody.safeParse({ sentAt, commands: [] }).success).toBe(false);
   });
 
   it('generates a Kotlin class of its own under one sealed interface, its answer beside it', () => {

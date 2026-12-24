@@ -35,7 +35,7 @@ export async function sendCommands(
 ): Promise<{ status: number | null; session: SessionView | null }> {
   const answered = await api
     .POST('/api/sessions/this/commands', {
-      body: { commands },
+      body: { sentAt: Date.now(), commands },
       signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
     })
     .catch(() => null);

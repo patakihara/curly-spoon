@@ -1352,8 +1352,11 @@ export const migrations: readonly Migration[] = [
     up: (db) => {
       // What a session's commands need kept. Music's shuffle and repeat are the session's; music_from
       // is the seq its plays since its last Play now begin at. That was never noted, so a session here
-      // already counts from its next play. An entry is `again` when repeat put it back, and `place`
-      // is where shuffle took it from; a play is `skipped` when a jump passed over it.
+      // already counts from its next play. An entry's `again` is how often repeat put it back, `place`
+      // is where shuffle took it from, and `heard` what is counted of its play already: the seconds
+      // told by commands, when last, and the play that reports it. A play is `skipped` when a jump
+      // passed over it. What is held of a book or episode may be owed to Audiobookshelf: `untold`
+      // seconds of listening it has not counted, tried last at `tried_at`.
       db.exec(`
         ALTER TABLE listening_sessions ADD COLUMN shuffle INTEGER NOT NULL DEFAULT 0
           CHECK (shuffle IN (0, 1));
@@ -1364,17 +1367,24 @@ export const migrations: readonly Migration[] = [
         UPDATE listening_sessions SET music_from = coalesce(
           (SELECT max(seq) + 1 FROM play_history
            WHERE play_history.device_id = listening_sessions.device_id), 0);
-        ALTER TABLE queue_items ADD COLUMN again INTEGER NOT NULL DEFAULT 0 CHECK (again IN (0, 1));
+        ALTER TABLE queue_items ADD COLUMN again INTEGER CHECK (again > 0);
+        ALTER TABLE queue_items ADD COLUMN heard REAL CHECK (heard >= 0);
+        ALTER TABLE queue_items ADD COLUMN heard_told_at INTEGER;
+        ALTER TABLE queue_items ADD COLUMN heard_play TEXT;
         ALTER TABLE queue_items ADD COLUMN place INTEGER CHECK (place >= 0);
         ALTER TABLE play_history ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0
           CHECK (skipped IN (0, 1));
 
-        -- The commands a device has had applied, by the id the player gave each, so one sent twice
-        -- applies once. Kept 30 days.
-        CREATE TABLE applied_commands (
-          device_id  TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
-          id         TEXT NOT NULL,
-          applied_at INTEGER NOT NULL,
+        ALTER TABLE held_progress ADD COLUMN untold REAL NOT NULL DEFAULT 0 CHECK (untold >= 0);
+        ALTER TABLE held_progress ADD COLUMN tried_at INTEGER;
+
+        -- What became of each command a device sent, by the id the player gave it, as JSON: one sent
+        -- twice is answered the same, and applies once. Kept 30 days.
+        CREATE TABLE answered_commands (
+          device_id   TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          id          TEXT NOT NULL,
+          result      TEXT NOT NULL,
+          answered_at INTEGER NOT NULL,
           PRIMARY KEY (device_id, id)
         ) WITHOUT ROWID;
 

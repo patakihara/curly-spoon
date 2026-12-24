@@ -22,10 +22,15 @@ import {
   nextEpisode,
   NOW,
   progressRead,
+  ref,
   refs,
   server,
+  show,
   tracks,
 } from './adapters/http/sessionsServer.js';
+import { OWED_RESEND_MS, POSITION_FAILED } from './queues/positions.js';
+import { claimsOf, unfollowShow } from './store/claims.js';
+import { heldOf } from './store/heldProgress.js';
 
 type Server = Awaited<ReturnType<typeof server>>;
 
@@ -38,14 +43,20 @@ const log = (...told: [after: number, command: Told][]): Command[] =>
   told.map(([after, command]) => ({ id: randomUUID(), at: NOW + after, ...command }) as Command);
 
 const sendAll = async (s: Server, commands: Command[], who = PHONE) =>
-  s.ok<CommandsAnswer>(s.call(who, 'POST', '/api/sessions/this/commands', { commands }));
+  s.ok<CommandsAnswer>(
+    s.call(who, 'POST', '/api/sessions/this/commands', { sentAt: s.clock.now, commands }),
+  );
 
 const outcomes = ({ results }: CommandsAnswer) =>
   results.map(({ outcome, reason }) => (reason === undefined ? outcome : `${outcome}: ${reason}`));
 
-/** The queues, what played and where, as they are kept; not autoplay's picks, worked out apart. */
+/**
+ * The queues, what played and where, as they are kept; not autoplay's picks, worked out apart, nor when
+ * the server was told.
+ */
 const kept = (s: Server, who = PHONE) => {
   const { active, queues, history, shuffle, repeat } = s.stored(who);
+  for (const { current } of Object.values(queues)) if (current?.heard) current.heard.toldAt = null;
   return { active, queues, history, shuffle, repeat };
 };
 
@@ -342,8 +353,39 @@ describe('[M1.queue/d] each command applies once', () => {
     ]);
     expect(answer.session.queues.music.current?.ref).toEqual(tracks[3]);
     expect(answer.session.queues.music.user).toEqual([]);
-    expect(outcomes(again).slice(3)).toEqual(['repeated', 'repeated']);
+    expect(again.results.slice(0, 3)).toEqual(answer.results.slice(0, 3));
+    expect(outcomes(again).slice(3)).toEqual(['repeated: gone', 'repeated']);
     expect(again.session.queues.music.current?.ref).toEqual(tracks[3]);
+  });
+
+  it('[M1.queue/d] keeps a dropped command dropped, though it could apply by the time it is sent again', async () => {
+    const s = await server();
+    const [a, b] = songs(tracks[0]!, tracks[1]!);
+    await s.tell(PHONE, { type: 'add', refs: [a!], how: 'now' });
+    const commands = log([0, { type: 'jump', itemId: b!.itemId }]);
+    const once = await sendAll(s, commands);
+    await s.tell(PHONE, { type: 'add', refs: [b!], how: 'end' });
+
+    const twice = await sendAll(s, commands);
+
+    expect(outcomes(once)).toEqual(['dropped: gone']);
+    expect(twice.results).toEqual(once.results);
+    expect(twice.session.queues.music.current?.ref).toEqual(tracks[0]);
+  });
+
+  it('[M1.queue/d] names what an add put there each time it is sent, for a player that missed the first answer', async () => {
+    const s = await server();
+    const [mine] = songs(lone);
+    const commands = log([0, { type: 'add', refs: [mine!, { ref: album }], how: 'now' }]);
+    const once = await sendAll(s, commands);
+
+    const twice = await sendAll(s, commands);
+
+    const { current, user } = twice.session.queues.music;
+    const named = [current!, ...user].map(({ itemId, ref }) => ({ itemId, ref }));
+    expect(once.results[0]!.entries).toEqual(named);
+    expect(named[0]).toEqual({ itemId: mine!.itemId, ref: lone });
+    expect(twice.results).toEqual([{ ...once.results[0], outcome: 'repeated' }]);
   });
 
   it('[M1.queue/d] applies none of a batch made from an older revision, and all of it when sent again without one', async () => {
@@ -356,11 +398,190 @@ describe('[M1.queue/d] each command applies once', () => {
       [0, { type: 'next' }],
     );
 
-    const stale = await s.call(PHONE, 'POST', '/api/sessions/this/commands', { rev, commands });
+    const stale = await s.call(PHONE, 'POST', '/api/sessions/this/commands', {
+      rev,
+      sentAt: s.clock.now,
+      commands,
+    });
 
     expect(stale.statusCode).toBe(409);
     expect(kept(s)).toEqual(before);
     expect(outcomes(await sendAll(s, commands))).toEqual(['applied', 'applied']);
+  });
+});
+
+describe('[M1.queue/c] what a device listened to on its own', () => {
+  const user = (s: Server) => s.stored(PHONE).userId;
+  const claimed = (s: Server) => claimsOf(s.db, user(s)).map(({ ref }) => ref);
+  const jellyfin = (s: Server) =>
+    s.sent.filter((call) => call.startsWith('POST /Sessions/Playing'));
+  const counted = (s: Server) => jellyfin(s).filter((call) => call.endsWith('/Playing')).length;
+  const settle = () => new Promise((settled) => setTimeout(settled, 50));
+  const position = (itemId: string, ms: number, listened: number): Told => ({
+    type: 'position',
+    itemId,
+    ms,
+    listened,
+    paused: false,
+  });
+
+  it('[M1.queue/c] is theirs, as if played here: an episode follows its show, a song claims its album and counts on Jellyfin', async () => {
+    const s = await server();
+    const [spoken, first, second] = songs(episode, tracks[0]!, tracks[1]!);
+    s.clock.now = NOW + 900_000;
+    const commands = log(
+      [0, { type: 'add', refs: [spoken!], how: 'now' }],
+      [60_000, position(spoken!.itemId, 60_000, 60)],
+      [70_000, { type: 'add', refs: [first!], how: 'now' }],
+      [80_000, position(first!.itemId, 10_000, 10)],
+      [90_000, position(first!.itemId, 20_000, 10)],
+      [100_000, { type: 'started', ...second! }],
+      [110_000, position(second!.itemId, 5_000, 5)],
+    );
+
+    await sendAll(s, commands);
+    await vi.waitFor(() => expect(jellyfin(s)).toHaveLength(4));
+    await sendAll(s, commands);
+    await settle();
+
+    expect(claimed(s)).toEqual([ref('abs', show.id), album]);
+    expect(jellyfin(s)).toHaveLength(4);
+    expect(counted(s)).toBe(2);
+    const begun = s.bodies.filter(({ call }) => call === 'POST /Sessions/Playing');
+    expect(begun.map(({ body }) => (body as { ItemId: string }).ItemId)).toEqual([
+      tracks[0]!.id,
+      tracks[1]!.id,
+    ]);
+  });
+
+  it('counts for nothing when none was listened to', async () => {
+    const s = await server();
+    const [one] = songs(tracks[0]!);
+    await s.tell(PHONE, { type: 'add', refs: [one!], how: 'now' }, position(one!.itemId, 9_000, 0));
+    await settle();
+    expect(claimed(s)).toEqual([]);
+    expect(jellyfin(s)).toEqual([]);
+  });
+
+  it('leaves a show unfollowed since as it is', async () => {
+    const s = await server();
+    const [one] = songs(episode);
+    unfollowShow(s.db, user(s), ref('abs', show.id), NOW + 120_000);
+    s.clock.now = NOW + 900_000;
+    await sendAll(
+      s,
+      log(
+        [0, { type: 'add', refs: [one!], how: 'now' }],
+        [60_000, position(one!.itemId, 60_000, 60)],
+      ),
+    );
+    expect(claimed(s)).toEqual([]);
+  });
+
+  it('[M1.queue/c] counts once with a play planned here before it, and with one that carries it on', async () => {
+    const s = await server();
+    const [one] = songs(tracks[0]!);
+    await s.tell(PHONE, { type: 'add', refs: [one!], how: 'now' });
+    const plan = await s.play(PHONE, tracks[0]!);
+    await s.progress(PHONE, plan.progressTarget.playId, 0, 10);
+    s.clock.now = NOW + 60_000;
+
+    await s.tell(PHONE, position(one!.itemId, 40_000, 30));
+    await s.play(PHONE, tracks[0]!);
+    await s.tell(PHONE, position(one!.itemId, 50_000, 10));
+    await settle();
+
+    expect(counted(s)).toBe(1);
+  });
+
+  it('counts the first play here of a song it told of first, and that song played again as another', async () => {
+    const s = await server();
+    const [one] = songs(tracks[0]!);
+    await s.tell(PHONE, { type: 'add', refs: [one!], how: 'now' }, position(one!.itemId, 9_000, 9));
+    await vi.waitFor(() => expect(counted(s)).toBe(1));
+    await s.play(PHONE, tracks[0]!);
+    await settle();
+    expect(counted(s)).toBe(1);
+
+    s.clock.now = NOW + 3_600_000;
+    await s.play(PHONE, tracks[0]!);
+    await vi.waitFor(() => expect(counted(s)).toBe(2));
+  });
+
+  it('[M1.queue/c] counts each round of a song that repeats, though a play here had the first', async () => {
+    const s = await server();
+    await s.tell(
+      PHONE,
+      { type: 'add', refs: songs(tracks[0]!), how: 'now' },
+      { type: 'repeat', mode: 'queue' },
+    );
+    await s.play(PHONE, tracks[0]!);
+    const { itemId } = (await s.session(PHONE)).queues.music.current!;
+    s.clock.now = NOW + 900_000;
+
+    for (const again of [1, 2]) {
+      await s.tell(
+        PHONE,
+        { type: 'started', itemId, ref: tracks[0]!, again },
+        position(itemId, 9_000, 9),
+        position(itemId, 12_000, 3),
+      );
+    }
+    await settle();
+
+    expect(counted(s)).toBe(3);
+    expect(s.stored(PHONE).history).toHaveLength(2);
+    const { music } = (await s.session(PHONE)).queues;
+    expect(music.current).toMatchObject({ itemId, again: 2 });
+  });
+});
+
+describe('a device whose clock is wrong', () => {
+  it.each([
+    ['slow', -7_200_000],
+    ['fast', 7_200_000],
+  ])('two hours %s keeps its positions, at the time they were', async (_, off) => {
+    const s = await server();
+    const { queues } = await s.tell(PHONE, { type: 'add', refs: songs(lone), how: 'now' });
+    const { itemId } = queues.music.current!;
+    await s.tell(PHONE, { type: 'position', itemId, ms: 1_000, listened: 0, paused: false });
+    s.clock.now = NOW + 60_000;
+    const told = (ms: number, before: number) =>
+      s.ok<CommandsAnswer>(
+        s.call(PHONE, 'POST', '/api/sessions/this/commands', {
+          sentAt: s.clock.now + off,
+          commands: [
+            {
+              id: randomUUID(),
+              at: s.clock.now + off - before,
+              type: 'position',
+              itemId,
+              ms,
+              listened: 1,
+              paused: false,
+            },
+          ],
+        }),
+      );
+
+    const { results, session } = await told(20_000, 10_000);
+
+    expect(results[0]).toMatchObject({ outcome: 'applied' });
+    expect(results[0]!.reason).toBeUndefined();
+    expect(session.queues.music.position).toEqual({ ms: 20_000, takenAt: NOW + 50_000 });
+  });
+
+  it('is left alone while it is only seconds off', async () => {
+    const s = await server();
+    await s.tell(PHONE, { type: 'add', refs: songs(tracks[0]!, lone), how: 'now' });
+    s.clock.now = NOW + 60_000;
+    await s.ok(
+      s.call(PHONE, 'POST', '/api/sessions/this/commands', {
+        sentAt: NOW + 57_000,
+        commands: log([30_000, { type: 'next' }]),
+      }),
+    );
+    expect(s.stored(PHONE).history[0]!.playedAt).toBe(NOW + 30_000);
   });
 });
 
@@ -398,10 +619,14 @@ describe('where a device tells it was', () => {
     expect(s.sent.filter((call) => call === PLAYED)).toHaveLength(1);
   });
 
-  it('goes nowhere when Audiobookshelf holds a newer one, which the session answers', async () => {
+  it('goes nowhere when Audiobookshelf holds a newer one, which the session answers, and says so', async () => {
     const { s, tell } = await reading();
+    const late = at(-120_000, 20_000);
 
-    const { session } = await tell(at(-120_000, 20_000));
+    const answer = await tell(late);
+    const { session } = answer;
+    expect(outcomes(answer)).toEqual(['applied: superseded']);
+    expect(outcomes(await tell(late))).toEqual(['repeated: superseded']);
 
     expect(session.queues.spoken.position).toEqual({
       ms: Math.round(progressRead.currentTime * 1000),
@@ -416,9 +641,60 @@ describe('where a device tells it was', () => {
     const { s, tell } = await reading();
     s.clock.now = NOW + 60_000;
 
-    const { session } = await tell(at(20_000, 30_000), at(10_000, 20_000));
+    const answer = await tell(at(20_000, 30_000), at(10_000, 20_000));
+    const { session } = answer;
 
+    expect(outcomes(answer)).toEqual(['applied', 'applied: superseded']);
     expect(session.queues.spoken.position?.ms).toBe(30_000);
+  });
+
+  const owed = (s: Server) => heldOf(s.db, s.stored(PHONE).userId, bookRef);
+
+  it.each([
+    ['cannot take it', `/items/${book.id}/play`],
+    ['refuses it', '/close'],
+    ['cannot be asked', '/me/progress/'],
+  ])('is held with its listening while Audiobookshelf %s, and told once later', async (_, part) => {
+    const { s, tell } = await reading();
+    s.down.add(part);
+    s.clock.now = NOW + 60_000;
+    await tell(at(10_000, 20_000, 10));
+    await vi.waitFor(() => expect(s.logs).toContain(POSITION_FAILED));
+    expect(owed(s)).toMatchObject({ position: 20, untold: 10 });
+    s.down.clear();
+    s.bodies.length = 0;
+
+    s.clock.now = NOW + 60_000 + OWED_RESEND_MS;
+    await s.tell(PHONE, { type: 'switch', queue: 'music' });
+
+    await vi.waitFor(() => expect(closes(s)).toHaveLength(1));
+    expect(closes(s)[0]!.body).toMatchObject({ currentTime: 20, timeListened: 10 });
+    await vi.waitFor(() => expect(owed(s)).toBeUndefined());
+    s.clock.now += 2 * OWED_RESEND_MS;
+    await s.tell(PHONE, { type: 'switch', queue: 'spoken' });
+    await new Promise((settled) => setTimeout(settled, 50));
+    expect(closes(s)).toHaveLength(1);
+  });
+
+  it('goes with the next report of the item’s own play, its listening counted once', async () => {
+    const { s, tell } = await reading();
+    s.down.add('/close');
+    s.clock.now = NOW + 60_000;
+    await tell(at(10_000, 20_000, 10));
+    await vi.waitFor(() => expect(s.logs).toContain(POSITION_FAILED));
+    s.down.clear();
+
+    const { progressTarget, startAt } = await s.play(PHONE, bookRef);
+    expect(startAt).toBe(20);
+    s.clock.now += 5_000;
+    await s.progress(PHONE, progressTarget.playId, 0, 25);
+    await s.progress(PHONE, progressTarget.playId, 1, 26);
+
+    const synced = s.bodies.filter(({ call }) => call.endsWith('/sync'));
+    expect(synced.map(({ body }) => (body as { timeListened: number }).timeListened)).toEqual([
+      11, 1,
+    ]);
+    expect(owed(s)).toBeUndefined();
   });
 
   it('is reported by the play the device holds of it, opening no other', async () => {

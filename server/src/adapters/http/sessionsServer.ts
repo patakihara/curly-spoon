@@ -255,6 +255,8 @@ export async function server(setup: Setup = {}) {
   /** What each call that carried a JSON body sent, by its method and path. */
   const bodies: { call: string; body: unknown }[] = [];
   const logs: string[] = [];
+  /** Parts of upstream paths that answer 503 while they are here. */
+  const down = new Set<string>();
   const replay = replayFetch([...RECORDINGS, ...(setup.recordings ?? [])], {
     readBytes: standInsBeside(adapters),
   });
@@ -267,6 +269,7 @@ export async function server(setup: Setup = {}) {
     }
     const slow = Object.entries(setup.slow ?? {}).find(([part]) => path.includes(part));
     if (slow !== undefined) await new Promise((r) => setTimeout(r, slow[1]));
+    if ([...down].some((part) => path.includes(part))) return new Response('', { status: 503 });
     return replay(url, init);
   };
   let app = await appOn(db, fetch, setup, logs, clock);
@@ -289,6 +292,7 @@ export async function server(setup: Setup = {}) {
   const send = (who: string, commands: Told[], extra: { rev?: number } = {}) =>
     call(who, 'POST', '/api/sessions/this/commands', {
       ...extra,
+      sentAt: clock.now,
       commands: commands.map((command) => ({ id: randomUUID(), at: clock.now, ...command })),
     });
   /** The session after commands that all apply. */
@@ -337,6 +341,7 @@ export async function server(setup: Setup = {}) {
     sent,
     bodies,
     logs,
+    down,
     call,
     ok,
     session,

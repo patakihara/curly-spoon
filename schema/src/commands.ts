@@ -26,7 +26,7 @@ export type RepeatMode = z.infer<typeof RepeatMode>;
 
 /**
  * What every command has: its id, made by the player, and when it happened (milliseconds since the
- * epoch), which history keeps; a time still to come counts as now.
+ * epoch, by the player's own clock), which history keeps; a time still to come counts as now.
  */
 const Made = { id: z.string().uuid(), at: z.number().int().nonnegative() };
 
@@ -35,7 +35,8 @@ const EntryId = z.string().uuid();
 
 /**
  * One item to add. `itemId`, for an item that enters as one entry (a song, an episode), is the id
- * its entry gets, so later commands can name it before the server has answered.
+ * its entry gets, so later commands can name it before the server has answered. Any other item's, and one
+ * another entry has, is not taken: the command's result names the entries as they are.
  */
 export const AddedRef = z.object({ ref: MediaRef, itemId: EntryId.optional() }).openapi('AddedRef');
 export type AddedRef = z.infer<typeof AddedRef>;
@@ -77,6 +78,11 @@ export type JumpCommand = z.infer<typeof JumpCommand>;
 /**
  * The player moved on by itself to this entry. An id the session does not know is looked for by
  * `ref` and `chapter`, and plays now when it is not in line: what really played always counts.
+ *
+ * While music's whole queue repeats, an entry comes round under the same id. `again` is the entry's
+ * own, as `upcoming` lists it, or one more each round for a player offline, and tells the rounds apart:
+ * the current entry started with a greater `again` than it has is a new play of it, and with the same, or
+ * none, is what plays already.
  */
 export const StartedCommand = z
   .object({
@@ -85,6 +91,7 @@ export const StartedCommand = z
     itemId: EntryId,
     ref: MediaRef,
     chapter: z.number().int().nonnegative().optional(),
+    again: z.number().int().positive().optional(),
   })
   .openapi('StartedCommand');
 export type StartedCommand = z.infer<typeof StartedCommand>;
@@ -174,30 +181,46 @@ export type Command = z.infer<typeof Command>;
 
 /**
  * Commands, applied in order. `rev`, when given, must be the session's revision, else 409 and none
- * applies; a player sending what it did offline leaves it out.
+ * applies; a player sending what it did offline leaves it out. `sentAt` is the player's own clock as it
+ * sends them: every `at` is moved by how far that is from the server's.
  */
 export const CommandsBody = z
-  .object({ rev: Revision.optional(), commands: z.array(Command).min(1).max(COMMANDS_MAX) })
+  .object({
+    rev: Revision.optional(),
+    sentAt: z.number().int().nonnegative(),
+    commands: z.array(Command).min(1).max(COMMANDS_MAX),
+  })
   .openapi('CommandsBody');
 export type CommandsBody = z.infer<typeof CommandsBody>;
 
-/** What became of a command: applied, applied already by an earlier send, or dropped. */
+/**
+ * What became of a command: applied, applied already by an earlier send, or dropped, which it stays
+ * however often it is sent.
+ */
 export const CommandOutcome = z.enum(['applied', 'repeated', 'dropped']).openapi('CommandOutcome');
 export type CommandOutcome = z.infer<typeof CommandOutcome>;
 
 /**
  * Why a command was dropped: an entry it names is no longer there (`gone`), the library does not
- * hold what it adds (`not_found`), or it adds items of both queues (`mixed_kinds`).
+ * hold what it adds (`not_found`), or it adds items of both queues (`mixed_kinds`). A position applied
+ * is `superseded` when a newer one is known, told by this device or from elsewhere, which stands.
  */
-export const CommandReason = z.enum(['gone', 'not_found', 'mixed_kinds']).openapi('CommandReason');
+export const CommandReason = z
+  .enum(['gone', 'not_found', 'mixed_kinds', 'superseded'])
+  .openapi('CommandReason');
 export type CommandReason = z.infer<typeof CommandReason>;
 
-/** What became of one command. An applied one has a `reason` when only a part of it could apply. */
+/**
+ * What became of one command. An applied one has a `reason` when only a part of it could apply. An `add`
+ * names its `entries`, in the order added, with the ids they have, whatever ids it asked for; when it
+ * brought back a queue left part played, those of the item there. One sent again names them again.
+ */
 export const CommandResult = z
   .object({
     id: z.string().uuid(),
     outcome: CommandOutcome,
     reason: CommandReason.optional(),
+    entries: z.array(QueueItem).optional(),
   })
   .openapi('CommandResult');
 export type CommandResult = z.infer<typeof CommandResult>;

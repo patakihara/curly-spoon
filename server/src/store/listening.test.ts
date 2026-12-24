@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { HistoryEntry, MediaRef, QueueItem } from '@auralis/schema';
+import type { CommandResult, HistoryEntry, MediaRef, QueueItem } from '@auralis/schema';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Db } from './connection.js';
 import { createDevice, deleteDevice } from './devices.js';
 import {
-  appliedCommands,
+  answeredCommands,
   COMMANDS_KEPT_MS,
   HISTORY_KEPT,
   digestQueued,
@@ -193,18 +193,22 @@ describe('a listening session in the store', () => {
             { ...entry(song), walk: -1, replayOf: 0 },
             { ...entry(album), walk: 0, position: { ms: 4_000, takenAt: 1200 } },
             { ...entry(song), place: 0 },
-            { ...entry(song), again: true },
+            { ...entry(song), again: 2, heard: { seconds: 9.5, toldAt: 1400, playId: null } },
           ],
           context: {
             from: { kind: 'album', ref: album },
             items: [
               { ...entry(song), place: 1 },
-              { ...entry(song), place: 0, again: true },
+              { ...entry(song), place: 0, again: 1 },
             ],
           },
         },
         spoken: {
-          current: { ...entry(book, 2), after: 1 },
+          current: {
+            ...entry(book, 2),
+            after: 1,
+            heard: { seconds: 0, toldAt: null, playId: 'play-1' },
+          },
           position: { ms: 61_000, takenAt: 1500 },
           user: [entry(book, 3), entry(book, 4)],
           context: null,
@@ -565,22 +569,35 @@ describe('a listening session in the store', () => {
 });
 
 describe('the commands a device has had applied', () => {
-  it('are known by their ids, on that device alone, until they are 30 days old', () => {
+  it('are known by their ids with what became of them, on that device alone, until they are 30 days old', () => {
     const { user, phone, laptop } = twoDevices();
-    const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()];
+    const first: CommandResult = {
+      id: randomUUID(),
+      outcome: 'applied',
+      entries: [{ itemId: randomUUID(), ref: song }],
+    };
+    const second: CommandResult = { id: randomUUID(), outcome: 'dropped', reason: 'gone' };
+    const third: CommandResult = { id: randomUUID(), outcome: 'applied' };
+    const known = (device: string, ...results: CommandResult[]) => [
+      ...answeredCommands(
+        db,
+        device,
+        results.map(({ id }) => id),
+      ).values(),
+    ];
     rememberCommands(db, phone.id, [first, second], 1000);
     rememberCommands(db, phone.id, [second], 2000);
 
-    expect(appliedCommands(db, phone.id, [first, second, third])).toEqual(new Set([first, second]));
-    expect(appliedCommands(db, laptop.id, [first])).toEqual(new Set());
+    expect(known(phone.id, first, second, third)).toEqual([first, second]);
+    expect(known(laptop.id, first)).toEqual([]);
 
     rememberCommands(db, phone.id, [third], 1000 + COMMANDS_KEPT_MS);
-    expect(appliedCommands(db, phone.id, [first])).toEqual(new Set([first]));
+    expect(known(phone.id, first)).toEqual([first]);
     rememberCommands(db, phone.id, [], 1001 + COMMANDS_KEPT_MS);
-    expect(appliedCommands(db, phone.id, [first, third])).toEqual(new Set([third]));
+    expect(known(phone.id, first, third)).toEqual([third]);
 
     deleteDevice(db, user.id, phone.id);
-    expect(db.prepare('SELECT COUNT(*) AS n FROM applied_commands').get()).toEqual({ n: 0 });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM answered_commands').get()).toEqual({ n: 0 });
   });
 });
 

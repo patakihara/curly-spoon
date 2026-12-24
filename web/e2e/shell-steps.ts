@@ -156,9 +156,10 @@ export async function sessionOf(page: Page, origin: string): Promise<SessionView
 
 /** Tells this device's session `told`, made now. */
 export async function tellSession(page: Page, origin: string, told: object) {
+  const now = Date.now();
   const answer = await page.request.post(`${origin}/api/sessions/this/commands`, {
     headers: { origin },
-    data: { commands: [{ id: randomUUID(), at: Date.now(), ...told }] },
+    data: { sentAt: now, commands: [{ id: randomUUID(), at: now, ...told }] },
   });
   expect(answer.status(), await answer.text()).toBe(200);
   const { results } = (await answer.json()) as CommandsAnswer;

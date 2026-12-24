@@ -5,6 +5,7 @@
  * request, so what is watched is which keeps are asked.
  */
 import { type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { type PlaybackPlan } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { told, type Told } from './adapters/http/commands.js';
 import { type FetchLike } from './adapters/http/fetch.js';
 import { recordingSchema } from './adapters/http/recording.js';
 import { standInSteps } from './adapters/http/standIn.js';
@@ -180,11 +182,22 @@ async function server(options: { songs?: boolean; maxLive?: number } = {}) {
       },
     };
   };
+  /** What kara's player sends of its own accord, `after` seconds later. */
+  const tell = async (after: number, ...commands: Told[]) => {
+    clock += after * 1000;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/sessions/this/commands',
+      headers: people.kara!.headers,
+      payload: told(...commands),
+    });
+    expect(res.statusCode, res.body).toBe(200);
+  };
   const keepsOf = (who: 'kara' | 'otto') =>
     requestsOf(db, people[who]!.id).filter((r) => r.medium === 'song');
   /** Lets whatever a report set going finish. */
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-  return { db, people, play, keepsOf, settle, logged };
+  return { db, people, play, tell, keepsOf, settle, logged };
 }
 
 describe('[M3.keep/b] a song played through is kept by itself, once', () => {
@@ -284,6 +297,51 @@ describe('[M3.keep/b] a song played through is kept by itself, once', () => {
     await settle();
     expect(db.prepare('SELECT COUNT(*) AS n FROM requests').get()).toEqual({ n: 0 });
     expect(db.prepare('SELECT COUNT(*) AS n FROM auto_keeps').get()).toEqual({ n: 0 });
+  });
+});
+
+describe('[M1.queue/c] a song played through out of reach of the server', () => {
+  const itemId = randomUUID();
+  const start: Told = {
+    type: 'add',
+    how: 'now',
+    refs: [{ ref: { source: 'ytmusic', id: ID }, itemId }],
+  };
+  const position = (at: number, listened: number): Told => ({
+    type: 'position',
+    itemId,
+    ms: at * 1000,
+    listened,
+    paused: false,
+  });
+
+  it('[M1.queue/c] is kept as one played here is, once', async () => {
+    const { db, tell, keepsOf, settle } = await server();
+    await tell(0, start, position(100, 100));
+    await settle();
+    expect(keepsOf('kara')).toEqual([]);
+
+    await tell(90, position(190, 90));
+    await vi.waitFor(() => expect(keepsOf('kara')).toHaveLength(1));
+    await tell(5, position(195, 5));
+    await settle();
+    expect(db.prepare('SELECT COUNT(*) AS n FROM auto_keeps').get()).toEqual({ n: 1 });
+  });
+
+  it('is not kept for a skip to its end', async () => {
+    const { tell, keepsOf, settle } = await server();
+    await tell(0, start, position(5, 5), position(190, 5));
+    await settle();
+    expect(keepsOf('kara')).toEqual([]);
+  });
+
+  it('[M1.queue/c] is kept when a play planned here heard the rest', async () => {
+    const { play, tell, keepsOf, settle } = await server();
+    await tell(0, start, position(100, 100));
+    const one = await play();
+    await one.report(80, 180);
+    await vi.waitFor(() => expect(keepsOf('kara')).toHaveLength(1));
+    await settle();
   });
 });
 

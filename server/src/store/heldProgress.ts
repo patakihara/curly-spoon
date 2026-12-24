@@ -3,8 +3,11 @@
  * own does not reach the item (`upstream/reach.ts`). Nobody's Audiobookshelf or Jellyfin account
  * hears of it, so Auralis keeps it here (migration 18), one row per person and book or episode,
  * by the id its ref carries.
+ *
+ * A place told by commands is kept here too, until the person's own account has it. Until then it is
+ * owed: the row holds the listening that account has not counted (`untold`), and when it was last tried.
  */
-import { type MediaRef } from '@auralis/schema';
+import { type MediaRef, MediaSource } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
 
@@ -18,6 +21,8 @@ export interface HeldProgress {
   finished: boolean;
   /** Milliseconds since the epoch. */
   updatedAt: number;
+  /** Seconds of listening owed to the person's own account. */
+  untold: number;
 }
 
 const HeldRow = z
@@ -27,6 +32,7 @@ const HeldRow = z
     duration: z.number(),
     finished: z.number(),
     updated_at: z.number(),
+    untold: z.number(),
   })
   .transform((row): [string, HeldProgress] => [
     row.item_id,
@@ -35,12 +41,13 @@ const HeldRow = z
       duration: row.duration,
       finished: row.finished === 1,
       updatedAt: row.updated_at,
+      untold: row.untold,
     },
   ]);
 
 /**
  * Keeps where a person was in `ref` at `at`, replacing what was held unless that is newer: the most
- * recent listening wins, whichever device's play closes last.
+ * recent listening wins, whichever device's play closes last. A length of 0 is one not known.
  */
 export function keepHeld(
   db: Db,
@@ -49,7 +56,8 @@ export function keepHeld(
   place: { position: number; duration: number },
   at: number,
 ): void {
-  const finished = place.position >= place.duration - FINISHED_WITHIN_S ? 1 : 0;
+  const finished =
+    place.duration > 0 && place.position >= place.duration - FINISHED_WITHIN_S ? 1 : 0;
   db.prepare(
     `INSERT INTO held_progress (user_id, source, item_id, position, duration, finished, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -67,7 +75,7 @@ export function heldProgressOf(
 ): Map<string, HeldProgress> {
   const rows = db
     .prepare(
-      `SELECT item_id, position, duration, finished, updated_at FROM held_progress
+      `SELECT item_id, position, duration, finished, updated_at, untold FROM held_progress
        WHERE user_id = ? AND source = ?`,
     )
     .all(userId, source);
@@ -85,5 +93,41 @@ export function dropHeld(db: Db, userId: string, ref: MediaRef): void {
     userId,
     ref.source,
     ref.id,
+  );
+}
+
+/** Owes the person's own account what is held on `ref`, with `seconds` more listening, tried `now`. */
+export function oweHeld(db: Db, userId: string, ref: MediaRef, seconds: number, now: number): void {
+  db.prepare(
+    `UPDATE held_progress SET untold = max(0, untold + ?), tried_at = ?
+     WHERE user_id = ? AND source = ? AND item_id = ?`,
+  ).run(seconds, now, userId, ref.source, ref.id);
+}
+
+/** The person's own account has the place held on `ref` as of `at`: lets go of it, if nothing is owed. */
+export function heldTaken(db: Db, userId: string, ref: MediaRef, at: number): void {
+  db.prepare(
+    `DELETE FROM held_progress
+     WHERE user_id = ? AND source = ? AND item_id = ? AND updated_at <= ? AND untold < 0.001`,
+  ).run(userId, ref.source, ref.id, at);
+}
+
+/** Owes nothing more for what is held on `ref`, which stays held here. */
+export function heldHere(db: Db, userId: string, ref: MediaRef): void {
+  db.prepare(
+    `UPDATE held_progress SET untold = 0, tried_at = NULL
+     WHERE user_id = ? AND source = ? AND item_id = ?`,
+  ).run(userId, ref.source, ref.id);
+}
+
+/** What the person's own account is owed and was not tried since `before`. */
+export function owedSince(db: Db, userId: string, before: number): MediaRef[] {
+  return z.array(z.object({ source: MediaSource, id: z.string() })).parse(
+    db
+      .prepare(
+        `SELECT source, item_id AS id FROM held_progress
+           WHERE user_id = ? AND tried_at IS NOT NULL AND tried_at <= ? ORDER BY tried_at`,
+      )
+      .all(userId, before),
   );
 }

@@ -4,18 +4,26 @@
  * whoever applies a batch hands each the session the last one left, and knows which it has applied
  * before. A `position` is no change to what is queued, so it is not among them.
  */
-import type { Command, CommandReason, MediaRef } from '@auralis/schema';
-import type { SessionValue } from '../store/listening.js';
+import {
+  type Command,
+  type CommandReason,
+  type MediaRef,
+  mediaRefKey,
+  type QueueItem,
+} from '@auralis/schema';
+import type { SessionItem, SessionValue } from '../store/listening.js';
 import {
   addEntries,
   clear,
   type EngineDeps,
   type Expansion,
+  idsFor,
   jump,
   move,
   queued,
   queueFor,
   remove,
+  renamed,
   setRepeat,
   shuffle,
   started,
@@ -33,12 +41,13 @@ export interface CommandDeps extends EngineDeps {
 
 /**
  * The session after a command, and what became of it. Dropped, the session is as it was; applied
- * with a `reason`, what the reason names was left out.
+ * with a `reason`, what the reason names was left out. `entries` are those an `add` put there.
  */
 export interface Applied {
   session: SessionValue;
   outcome: 'applied' | 'dropped';
   reason?: CommandReason;
+  entries?: QueueItem[];
 }
 
 /** Applies `command` to `session`, as of when it happened; a time still to come counts as now. */
@@ -61,9 +70,17 @@ export function applyCommand(
     case 'jump':
       return applied(jump(session, command.itemId, then));
     case 'started': {
-      const { itemId, ref, chapter } = command;
-      const entry = { itemId, ref, ...(chapter === undefined ? {} : { chapter }) };
-      return applied(started(session, entry, then), 'not_found');
+      const { itemId, ref, chapter, again } = command;
+      const entry = {
+        itemId,
+        ref,
+        ...(chapter === undefined ? {} : { chapter }),
+        ...(again === undefined ? {} : { again }),
+      };
+      return applied(
+        started(session, entry, then, (s) => then.resume(s, ref)),
+        'not_found',
+      );
     }
     case 'remove': {
       const there = new Set(
@@ -86,7 +103,17 @@ export function applyCommand(
   }
 }
 
-/** Puts the items an `add` names in their queue as one block, leaving out any the index lacks. */
+/** An entry as the answer names it. */
+const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
+  itemId,
+  ref,
+  ...(chapter === undefined ? {} : { chapter }),
+});
+
+/**
+ * Puts the items an `add` names in their queue as one block, leaving out any the index lacks. One
+ * whose Play now brings back a queue put aside plays there, under the id it came with.
+ */
 function addAll(
   session: SessionValue,
   { refs, how, start }: Extract<Command, { type: 'add' }>,
@@ -106,21 +133,37 @@ function addAll(
   }
   const part = found.length < refs.length ? { reason: 'not_found' as const } : {};
   const resumed = how === 'now' && refs.length === 1 ? deps.resume(session, first.ref) : null;
-  if (resumed !== null) return { session: resumed, outcome: 'applied' };
+  if (resumed !== null) {
+    const wanted = first.expansion.entries.length === 1 ? first.itemId : undefined;
+    const back = wanted === undefined ? resumed : renamed(resumed, { itemId: wanted });
+    const { current, ...queue } = back.queues[back.active];
+    const entries = [current, ...queued({ current, ...queue })]
+      .filter((item): item is SessionItem => item !== null)
+      .filter((item) => mediaRefKey(item.ref) === mediaRefKey(first.ref))
+      .map(named);
+    return { session: back, outcome: 'applied', entries };
+  }
 
   // The one to start on, or the next one there is after it.
   const from = found.find(({ at }) => at >= (start ?? 0)) ?? found.at(-1)!;
   const before = found.slice(0, found.indexOf(from));
-  const added = addEntries(session, blockOf(found.map((f) => f.expansion)), how, deps, {
+  const block = blockOf(found.map((f) => f.expansion));
+  const ids = idsFor(
+    session,
+    found.flatMap(({ itemId, expansion: { entries } }) =>
+      entries.map(() => (entries.length === 1 ? itemId : undefined)),
+    ),
+    deps,
+  );
+  const added = addEntries(session, block, how, deps, {
     ...(start === undefined
       ? {}
       : { start: before.reduce((sum, { expansion }) => sum + expansion.entries.length, 0) }),
-    ids: found.flatMap(({ itemId, expansion: { entries } }) =>
-      entries.map(() => (entries.length === 1 ? itemId : undefined)),
-    ),
+    ids,
   });
   if (added === null) throw new Error('invariant: a block has entries');
-  return { session: added, outcome: 'applied', ...part };
+  const entries = block.entries.map((entry, n) => named({ ...entry, itemId: ids[n]! }));
+  return { session: added, outcome: 'applied', ...part, entries };
 }
 
 /**

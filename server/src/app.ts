@@ -38,6 +38,7 @@ import type { Music } from './music/index.js';
 import { type PlaybackOptions, playRoutes, type UpstreamAccess } from './routes/play.js';
 import { Lyrics } from './lyrics/service.js';
 import { IndexLookup } from './queues/lookup.js';
+import { Listens } from './queues/listens.js';
 import { Positions } from './queues/positions.js';
 import { Sessions } from './queues/sessions.js';
 import { keepRoutes, songKeeper } from './routes/keep.js';
@@ -251,16 +252,42 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const upstreams = options.upstreams ?? null;
   const plays = new OpenPlays({ now: options.now ?? Date.now });
   const markReach = new Reach(db, upstreams);
+  const wake = options.requests?.wake ?? new Wake();
+  const requestDeps = {
+    db,
+    steps: options.requests?.steps ?? new Map(),
+    log: app.log,
+    now: options.now ?? Date.now,
+    // With no steps registered, no step ever runs against this.
+    stepTimeoutMs: options.requests?.stepTimeoutMs ?? 0,
+    maxLive: options.requests?.maxLive ?? MOST_LIVE_REQUESTS,
+    ...(options.showCatalogue === undefined ? {} : { shows: options.showCatalogue }),
+  };
+  const listens = new Listens({
+    db,
+    reach: markReach,
+    autoKeep: requestDeps.steps.has('song')
+      ? new AutoKeep({
+          db,
+          keep: songKeeper({ ...requestDeps, wake }),
+          now: options.now ?? Date.now,
+          log: app.log,
+        })
+      : null,
+    log: app.log,
+  });
   const positions = new Positions({
     db,
     reach: markReach,
     open: plays,
+    listens,
     now: options.now ?? Date.now,
     log: app.log,
   });
   const sessions = new Sessions({
     db,
     positions,
+    listens,
     streamed: (id) => options.music?.mimeAhead(id) ?? null,
     lookup: new IndexLookup(db, app.log),
     clients: (caller) =>
@@ -299,31 +326,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   // Marks still being sent finish before the server's store closes.
   app.addHook('onClose', () => sessions.settled());
   sessionRoutes(app, { sessions });
-  const wake = options.requests?.wake ?? new Wake();
-  const requestDeps = {
-    db,
-    steps: options.requests?.steps ?? new Map(),
-    log: app.log,
-    now: options.now ?? Date.now,
-    // With no steps registered, no step ever runs against this.
-    stepTimeoutMs: options.requests?.stepTimeoutMs ?? 0,
-    maxLive: options.requests?.maxLive ?? MOST_LIVE_REQUESTS,
-    ...(options.showCatalogue === undefined ? {} : { shows: options.showCatalogue }),
-  };
   playRoutes(app, {
     db,
     upstreams,
     sessions,
     open: plays,
     music: options.music ?? null,
-    autoKeep: requestDeps.steps.has('song')
-      ? new AutoKeep({
-          db,
-          keep: songKeeper({ ...requestDeps, wake }),
-          now: options.now ?? Date.now,
-          log: app.log,
-        })
-      : null,
+    listens,
+    positions,
     youtube: options.youtube ?? null,
     ...(options.playback ? { playback: options.playback } : {}),
     ...(options.now ? { now: options.now } : {}),

@@ -967,12 +967,14 @@ export interface components {
             itemId: string;
             ref: components["schemas"]["MediaRef"];
             chapter?: number;
+            again?: number;
         };
         QueueViewItem: {
             /** Format: uuid */
             itemId: string;
             ref: components["schemas"]["MediaRef"];
             chapter?: number;
+            again?: number;
             title: string;
             sub: string | null;
             duration: number | null;
@@ -1329,6 +1331,7 @@ export interface components {
             itemId: string;
             ref: components["schemas"]["MediaRef"];
             chapter?: number;
+            again?: number;
             title: string;
             sub: string | null;
             duration: number | null;
@@ -1352,12 +1355,13 @@ export interface components {
         /** @enum {string} */
         CommandOutcome: "applied" | "repeated" | "dropped";
         /** @enum {string} */
-        CommandReason: "gone" | "not_found" | "mixed_kinds";
+        CommandReason: "gone" | "not_found" | "mixed_kinds" | "superseded";
         CommandResult: {
             /** Format: uuid */
             id: string;
             outcome: components["schemas"]["CommandOutcome"];
             reason?: components["schemas"]["CommandReason"];
+            entries?: components["schemas"]["QueueItem"][];
         };
         CommandsAnswer: {
             session: components["schemas"]["SessionView"];
@@ -1428,6 +1432,7 @@ export interface components {
             itemId: string;
             ref: components["schemas"]["MediaRef"];
             chapter?: number;
+            again?: number;
         };
         PositionCommand: {
             /** Format: uuid */
@@ -1517,6 +1522,7 @@ export interface components {
         Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"];
         CommandsBody: {
             rev?: number;
+            sentAt: number;
             commands: components["schemas"]["Command"][];
         };
         /** @enum {string} */

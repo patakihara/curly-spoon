@@ -6,6 +6,7 @@
  */
 
 import {
+  CommandResult,
   DEFAULT_SETTINGS,
   type HistoryEntry,
   type ListeningSession,
@@ -23,7 +24,7 @@ import {
 import { z } from 'zod';
 import type { Db } from './connection.js';
 
-/** How long a device's applied commands are remembered, so one sent again is known. */
+/** How long what became of a device's commands is remembered, so one sent again is known. */
 export const COMMANDS_KEPT_MS = 30 * 24 * 60 * 60_000;
 
 /** Plays kept per device; older ones are forgotten. */
@@ -36,9 +37,9 @@ export const HISTORY_KEPT = 500;
  * nothing. `after`, on a current item that is no replay, is the play that played immediately
  * before it, where Back returns. `position` is where the device was in an entry of your queue
  * when it was last current. `list` is the digest whose rule put the entry in its queue; anything
- * else in that queue plays as your own. `again` marks an entry music's repeat put at the queue's
- * end once it ended. `place` is where an entry music's shuffle moved stood before, among the
- * entries of its list shuffled with it.
+ * else in that queue plays as your own. `again` counts how often music's repeat put the entry at the
+ * queue's end once it ended. `place` is where an entry music's shuffle moved stood before, among the
+ * entries of its list shuffled with it. `heard` is there once its play counts as one.
  */
 export interface SessionItem extends QueueItem {
   walk?: number;
@@ -46,8 +47,18 @@ export interface SessionItem extends QueueItem {
   after?: number;
   position?: QueuePosition;
   list?: string;
-  again?: boolean;
   place?: number;
+  heard?: Heard;
+}
+
+/** What is counted already of an entry's play, so none of it is counted twice. */
+export interface Heard {
+  /** Seconds of listening its device told by commands, of this play of it. */
+  seconds: number;
+  /** When it last told any (ms, by the server's clock); null when it never did. */
+  toldAt: number | null;
+  /** The play that reports it, by its play id; null for one told by commands alone. */
+  playId: string | null;
 }
 
 /** A queue entry before it has an id: an item, and which chapter when it is a book's. */
@@ -242,8 +253,11 @@ const ItemRow = z
     replay_of: z.number().int().nonnegative().nullable(),
     after: z.number().int().nonnegative().nullable(),
     list_id: z.string().nullable(),
-    again: flag,
+    again: z.number().int().positive().nullable(),
     place: z.number().int().nonnegative().nullable(),
+    heard: z.number().nonnegative().nullable(),
+    heard_told_at: z.number().int().nullable(),
+    heard_play: z.string().nullable(),
   })
   .transform((row) => ({
     queue: row.queue,
@@ -263,6 +277,10 @@ const ItemRow = z
     list: row.list_id,
     again: row.again,
     place: row.place,
+    heard:
+      row.heard === null
+        ? null
+        : { seconds: row.heard, toldAt: row.heard_told_at, playId: row.heard_play },
   }));
 
 const HistoryRow = z
@@ -321,8 +339,14 @@ const SavedItem = QueueItem.extend({
   after: z.number().int().nonnegative().optional(),
   position: QueuePosition.optional(),
   list: z.string().optional(),
-  again: z.boolean().optional(),
   place: z.number().int().nonnegative().optional(),
+  heard: z
+    .object({
+      seconds: z.number().nonnegative(),
+      toldAt: z.number().int().nullable(),
+      playId: z.string().nullable(),
+    })
+    .optional(),
 });
 const SavedQueueJson = z.object({
   current: SavedItem.nullable(),
@@ -398,8 +422,9 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
       ...(replayOf === null ? {} : { replayOf }),
       ...(after === null ? {} : { after }),
       ...(list === null ? {} : { list }),
-      ...(row.again ? { again: true } : {}),
+      ...(row.again === null ? {} : { again: row.again }),
       ...(row.place === null ? {} : { place: row.place }),
+      ...(row.heard === null ? {} : { heard: row.heard }),
     };
     if (segment === 'current') {
       q.current = { ...item, ...marks };
@@ -673,13 +698,37 @@ export function savePosition(
   );
 }
 
+const heardColumns = (heard: Heard | undefined) => [
+  heard?.seconds ?? null,
+  heard?.toldAt ?? null,
+  heard?.playId ?? null,
+];
+
+/** Keeps what is counted of an entry's play, as `savePosition` keeps where the device is in it. */
+export function saveHeard(
+  db: Db,
+  userId: string,
+  deviceId: string,
+  queue: QueueType,
+  itemId: string,
+  heard: Heard,
+): void {
+  db.prepare(
+    `UPDATE queue_items SET heard = ?, heard_told_at = ?, heard_play = ?
+     WHERE device_id = ? AND queue = ? AND segment IN ('current', 'user') AND item_id = ?
+       AND EXISTS (SELECT 1 FROM listening_sessions
+         WHERE device_id = queue_items.device_id AND user_id = ?)`,
+  ).run(...heardColumns(heard), deviceId, queue, itemId, userId);
+}
+
 function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, SessionQueue>): void {
   db.prepare('DELETE FROM queue_items WHERE device_id = ?').run(deviceId);
   db.prepare('DELETE FROM playing_from WHERE device_id = ?').run(deviceId);
   const insert = db.prepare(
     `INSERT INTO queue_items (device_id, queue, segment, ord, item_id, source, upstream_id,
-       chapter, position_ms, position_at, walk, replay_of, after, list_id, again, place)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       chapter, position_ms, position_at, walk, replay_of, after, list_id, again, place, heard,
+       heard_told_at, heard_play)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertFrom = db.prepare(
     `INSERT INTO playing_from (device_id, queue, kind, source, upstream_id) VALUES (?, ?, ?, ?, ?)`,
@@ -706,8 +755,9 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
         segment === 'context' ? null : (item.replayOf ?? null),
         segment === 'current' ? (item.after ?? null) : null,
         segment === 'context' ? null : (item.list ?? null),
-        Number(item.again ?? false),
+        item.again ?? null,
         segment === 'current' ? null : (item.place ?? null),
+        ...heardColumns(segment === 'context' ? undefined : item.heard),
       ),
     );
   for (const type of QueueType.options) {
@@ -787,7 +837,8 @@ function kept(item: SessionItem, segment: 'current' | 'user' | 'context'): Sessi
     ...(segment === 'current' && item.after !== undefined ? { after: item.after } : {}),
     ...(segment === 'user' && item.position !== undefined ? { position: item.position } : {}),
     ...(segment !== 'context' && item.list !== undefined ? { list: item.list } : {}),
-    ...(item.again ? { again: true } : {}),
+    ...(item.again === undefined ? {} : { again: item.again }),
+    ...(segment !== 'context' && item.heard !== undefined ? { heard: item.heard } : {}),
     ...(segment !== 'current' && item.place !== undefined ? { place: item.place } : {}),
   };
 }
@@ -891,28 +942,42 @@ function writeHistory(db: Db, deviceId: string, history: readonly SessionPlay[])
   ).run(deviceId, deviceId, HISTORY_KEPT);
 }
 
-/** Those of `ids` this device has had applied, as `rememberCommands` keeps them. */
-export function appliedCommands(db: Db, deviceId: string, ids: readonly string[]): Set<string> {
-  const find = db.prepare('SELECT 1 FROM applied_commands WHERE device_id = ? AND id = ?');
-  return new Set(ids.filter((id) => find.get(deviceId, id) !== undefined));
+const AnsweredRow = z
+  .object({ result: z.string().transform(json).pipe(CommandResult) })
+  .transform((row) => row.result);
+
+/** What became of those of `ids` this device sent before, by id, as `rememberCommands` keeps it. */
+export function answeredCommands(
+  db: Db,
+  deviceId: string,
+  ids: readonly string[],
+): Map<string, CommandResult> {
+  const find = db.prepare('SELECT result FROM answered_commands WHERE device_id = ? AND id = ?');
+  return new Map(
+    ids.flatMap((id) => {
+      const row = find.get(deviceId, id);
+      return row === undefined ? [] : [[id, AnsweredRow.parse(row)] as const];
+    }),
+  );
 }
 
 /**
- * Remembers that this device's commands `ids` were applied, for `COMMANDS_KEPT_MS`, and forgets
- * those older. Call it in the transaction that saves what they changed.
+ * Remembers what became of this device's commands, for `COMMANDS_KEPT_MS`, and forgets those older.
+ * Call it in the transaction that saves what they changed.
  */
 export function rememberCommands(
   db: Db,
   deviceId: string,
-  ids: readonly string[],
+  results: readonly CommandResult[],
   now: number = Date.now(),
 ): void {
-  db.prepare('DELETE FROM applied_commands WHERE device_id = ? AND applied_at < ?').run(
+  db.prepare('DELETE FROM answered_commands WHERE device_id = ? AND answered_at < ?').run(
     deviceId,
     now - COMMANDS_KEPT_MS,
   );
   const insert = db.prepare(
-    'INSERT OR IGNORE INTO applied_commands (device_id, id, applied_at) VALUES (?, ?, ?)',
+    `INSERT OR REPLACE INTO answered_commands (device_id, id, result, answered_at)
+     VALUES (?, ?, ?, ?)`,
   );
-  for (const id of ids) insert.run(deviceId, id, now);
+  for (const result of results) insert.run(deviceId, result.id, JSON.stringify(result), now);
 }

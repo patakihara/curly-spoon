@@ -34,7 +34,8 @@
  * an item of several entries played now or added at the end goes in shuffled, with places of its own;
  * put next, it keeps its order.
  * While music's whole queue repeats, each entry that ends, or is passed over, joins the end again,
- * marked `again` and under the same id, and autoplay never runs; turned on late, it also puts back
+ * under the same id with `again` counting its rounds, and autoplay never runs. A replay that ends joins
+ * it too, unless what its first play put back is there still. Turned on late, repeat also puts back
  * what played since music's last Play now (`musicFrom`). Turning it off takes the `again` entries
  * out. Repeating one song is the player's to do and changes nothing here.
  *
@@ -147,6 +148,25 @@ export interface Block {
   start?: number;
   /** The id of each entry, by its index, for those that come with one. */
   ids?: readonly (string | undefined)[];
+  /** Played now by a player moving on by itself: music plays on, so its repeat keeps what it played. */
+  goesOn?: boolean;
+}
+
+/**
+ * The ids entries wanting `wanted`, in order, enter `session` under: each its own, unless it wants none
+ * or another entry has it.
+ */
+export function idsFor(
+  session: SessionValue,
+  wanted: readonly (string | undefined)[],
+  deps: EngineDeps,
+): string[] {
+  const held = heldIds(session);
+  return wanted.map((id) => {
+    const itemId = freeId(held, id, deps);
+    held.add(itemId);
+    return itemId;
+  });
 }
 
 /**
@@ -159,7 +179,7 @@ export function addEntries(
   expansion: Expansion,
   how: How | 'default',
   deps: EngineDeps,
-  { start: startAt, ids = [] }: Block = {},
+  { start: startAt, ids = [], goesOn = false }: Block = {},
 ): SessionValue | null {
   if (expansion.entries.length === 0) return null;
   const s = structuredClone(session);
@@ -167,16 +187,16 @@ export function addEntries(
   const queue = s.queues[type];
   // An entry for an episode the digest playing holds, added in its queue, is the digest's too.
   const digest = type === 'spoken' ? s.spokenDigest : null;
-  const held = heldIds(s);
-  const items = expansion.entries.map((e, n): SessionItem => {
-    const itemId = freeId(held, ids[n], deps);
-    held.add(itemId);
-    return {
-      ...e,
-      itemId,
-      ...(digest !== null && digestHolds(queue, e) ? { list: digest } : {}),
-    };
-  });
+  const own = idsFor(
+    s,
+    expansion.entries.map((_, n) => ids[n]),
+    deps,
+  );
+  const items = expansion.entries.map((e, n): SessionItem => ({
+    ...e,
+    itemId: own[n]!,
+    ...(digest !== null && digestHolds(queue, e) ? { list: digest } : {}),
+  }));
   const action = how === 'default' ? defaultAction(session, expansion.kind) : how;
 
   const mixed = type === 'music' && s.shuffle && items.length > 1;
@@ -211,7 +231,7 @@ export function addEntries(
     const after = type === s.active ? ended : followed(s, left);
     // The item Back first left, recorded as the walk ends, is what this play follows.
     const recorded = endWalk(s, deps, type);
-    if (type === 'music') s.musicFrom = nextSeq(s);
+    if (type === 'music' && !goesOn) s.musicFrom = nextSeq(s);
     const first = startAt ?? (mixed ? Math.floor(deps.random() * items.length) : 0);
     const at = Math.min(first, items.length - 1);
     const rest = mixed ? items.filter((_, n) => n !== at) : items.slice(at + 1);
@@ -438,43 +458,80 @@ function passOver(
 
 /**
  * The player moved on by itself to `entry`: the session jumps to it, by its id, else to the first
- * in line that is the same item, else it plays now, a book from that chapter on. It is under the
+ * in line that is the same item, of the round `again` names if there is one, else in the queue
+ * `resume` brings back for it, else it plays now, a book from that chapter on. It is under the
  * player's id from then on, so what the player says of it next finds it. Unchanged when it is what
- * plays; null when it is not in line and the index does not hold it.
+ * plays, unless its queue repeats and `again` says it came round; null when it is not in line and
+ * the index does not hold it.
  */
 export function started(
   session: SessionValue,
   entry: QueueItem,
   deps: EngineDeps,
+  resume: (session: SessionValue) => SessionValue | null = () => null,
 ): SessionValue | null {
-  const known = jump(session, entry.itemId, deps);
-  if (known !== null) return known;
+  const reached = reach(session, entry, deps);
+  if (reached !== null) return reached;
+  const back = resume(session);
+  if (back !== null) return started(back, entry, deps);
+  const expansion = deps.expand(entry.ref);
+  if (expansion === null) return null;
+  const at = expansion.entries.findIndex((e) => sameEntry(e, entry));
+  const line = queued(session.queues[queueFor(expansion.kind)]);
+  const entries =
+    at === -1
+      ? [entryOf(entry)]
+      : expansion.entries.slice(at).filter((e) => !line.some((item) => sameEntry(item, e)));
+  return addEntries(session, { ...expansion, entries }, 'now', deps, {
+    ids: [entry.itemId],
+    goesOn: true,
+  });
+}
+
+/** The session gone on to `entry` where it is in line, as `started` says; null when it is not. */
+function reach(session: SessionValue, entry: QueueItem, deps: EngineDeps): SessionValue | null {
   const current = session.queues[session.active].current;
+  const round =
+    current !== null &&
+    repeats(session, session.active) &&
+    (entry.again ?? 0) > (current.again ?? 0);
+  /** The session gone on to what plays, come round again. */
+  const comeRound = () => {
+    const next = round ? forwardTo(session, current.itemId, deps) : null;
+    return next === null ? null : renamed(next, entry);
+  };
+  if (current?.itemId === entry.itemId) return comeRound() ?? session;
+  const known = jump(session, entry.itemId, deps);
+  if (known !== null) return renamed(known, entry);
   const other = session.active === 'music' ? 'spoken' : 'music';
   const same = [
-    current,
+    round ? null : current,
     ...queued(session.queues[session.active]),
     ...(session.autoplay[session.active]?.picks ?? []),
     session.queues[other].current,
     ...queued(session.queues[other]),
   ].filter((item): item is SessionItem => item !== null && sameEntry(item, entry));
-  for (const { itemId } of same) {
+  const ofItsRound = same.filter((item) => entry.again !== undefined && item.again === entry.again);
+  for (const { itemId } of [...ofItsRound, ...same]) {
     const reached = jump(session, itemId, deps);
-    if (reached !== null) return renamed(reached, entry.itemId);
+    if (reached !== null) return renamed(reached, entry);
   }
-  const expansion = deps.expand(entry.ref);
-  if (expansion === null) return null;
-  const at = expansion.entries.findIndex((e) => sameEntry(e, entry));
-  const entries = at === -1 ? [entryOf(entry)] : expansion.entries.slice(at);
-  return addEntries(session, { ...expansion, entries }, 'now', deps, { ids: [entry.itemId] });
+  return current !== null && sameEntry(current, entry) ? comeRound() : null;
 }
 
-/** `s` with what plays under the id `itemId`, unless another entry has it. */
-function renamed(session: SessionValue, itemId: string): SessionValue {
-  if (heldIds(session).has(itemId)) return session;
+/**
+ * `session` with what plays under the id `itemId`, unless another entry has it, and at least as many
+ * rounds on as `again` says.
+ */
+export function renamed(
+  session: SessionValue,
+  { itemId, again = 0 }: Pick<QueueItem, 'itemId' | 'again'>,
+): SessionValue {
   const s = structuredClone(session);
   const { current } = s.queues[s.active];
-  if (current !== null) current.itemId = itemId;
+  if (current === null) return session;
+  if (!heldIds(session).has(itemId)) current.itemId = itemId;
+  if (again > (current.again ?? 0) && repeats(s, s.active)) current.again = again;
   return s;
 }
 
@@ -640,11 +697,10 @@ export function setRepeat(session: SessionValue, mode: RepeatMode, deps: EngineD
   const s = structuredClone(session);
   const { music } = s.queues;
   if (s.repeat === 'queue') {
-    // One Back left stays for Forward: it is where the walk leads.
-    const stays = (item: SessionItem) => item.again !== true || item.walk !== undefined;
+    const stays = (item: SessionItem) => item.again === undefined;
     music.user = music.user.filter(stays);
     if (music.context !== null) music.context.items = music.context.items.filter(stays);
-    for (const item of [music.current, ...music.user]) delete item?.again;
+    delete music.current?.again;
   }
   s.repeat = mode;
   if (mode === 'queue') {
@@ -667,7 +723,9 @@ function stepBack(session: SessionValue, deps: EngineDeps): SessionValue {
   const left = s.queues[s.active];
   if (left.current !== null) {
     const lowest = lowestWalk(s);
-    left.user.unshift({ ...parked(left), walk: lowest === null ? 0 : lowest - 1 });
+    // It waits for Forward, no longer only by repeat.
+    const { again: _again, ...waiting } = parked(left);
+    left.user.unshift({ ...waiting, walk: lowest === null ? 0 : lowest - 1 });
   }
   land(
     s,
@@ -728,8 +786,11 @@ function retire(s: SessionValue, type: QueueType, deps: EngineDeps): number | un
   clearCurrent(queue);
   if (item === null) return followed(s, null);
   if (item.replayOf === undefined) return record(s, type, item, deps, { after: item.after });
-  // Its first play put it back already; with nothing else left, it is what repeats.
-  if (repeats(s, type) && queued(queue).length === 0) joinAgain(queue, item);
+  // What its first play put back may be there still, or where Forward leads.
+  const there = queued(queue).some(
+    (i) => sameEntry(i, item) && (i.again !== undefined || i.walk !== undefined),
+  );
+  if (repeats(s, type) && !there) joinAgain(queue, item);
   return item.replayOf;
 }
 
@@ -779,9 +840,9 @@ function record(
 /** Whether `type` is music with its whole queue repeating. */
 const repeats = (s: SessionValue, type: QueueType) => type === 'music' && s.repeat === 'queue';
 
-/** Puts an entry that ended at its queue's end again. */
+/** Puts an entry that ended at its queue's end again, a round further on. */
 function joinAgain(queue: SessionQueue, item: QueueItem): void {
-  tail(queue).push({ ...entryOf(item), itemId: item.itemId, again: true });
+  tail(queue).push({ ...entryOf(item), itemId: item.itemId, again: (item.again ?? 0) + 1 });
 }
 
 /** Where a queue ends: in playing-from while it has entries left, else in your queue. */
@@ -984,8 +1045,11 @@ const entryOf = (e: QueueEntry): QueueEntry => ({
   ...(e.chapter === undefined ? {} : { chapter: e.chapter }),
 });
 
-/** What an entry is known by, and that repeat put it back. */
-const idsOf = ({ itemId, again }: SessionItem) => ({ itemId, ...(again ? { again } : {}) });
+/** What an entry is known by, and how often repeat put it back. */
+const idsOf = ({ itemId, again }: SessionItem) => ({
+  itemId,
+  ...(again === undefined ? {} : { again }),
+});
 
 /** Every entry id the session holds, in its queues and those put aside. */
 const heldIds = (s: SessionValue): Set<string> =>

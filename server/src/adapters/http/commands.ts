@@ -13,5 +13,6 @@ export type Told = Command extends infer C
 const NOW = Number.MAX_SAFE_INTEGER;
 
 export const told = (...commands: Told[]): CommandsBody => ({
+  sentAt: NOW,
   commands: commands.map((command) => ({ id: randomUUID(), at: NOW, ...command }) as Command),
 });
