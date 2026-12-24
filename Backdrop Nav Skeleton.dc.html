@@ -164,6 +164,8 @@ const FF = () => ({ top: 0, left: 0, w: G.CW, h: G.H, r: 0, op: 1 });
 const CF = () => ({ top: G.AH || 0, left: 0, w: G.CW, h: G.H - (G.AH || 0), r: 0, op: 1 });
 const underIndex = st => { for (let i = st.length - 1; i >= 0; i--) if (st[i].page.config.kind === 'backdrop') return i; return 0; };
 const SHELL_ACTIONS = ['copyLink'];   // shell actions this mockup implements (§20)
+// the changes a page motion is timed by before the model has made them (choreography reads the page kind)
+const APP_BAR_PAGE = { changed: 'deck.stack', details: { page: 'appBar' } }, BACKDROP_PAGE = { changed: 'deck.stack', details: { page: 'backdrop' } };
 const INERT = {};   // not a control: an instance without resolve renders disabled
 const STUB_LISTS = ['railTop', 'railBottom', 'simToggles', 'railNav', 'nav', 'layouts', 'stackInfo', 'historyList', 'log', 'ahLeft', 'ahRight'];
 
@@ -187,7 +189,7 @@ class Component extends DCLogic {
   splashBgRef = React.createRef(); splashLogoRef = React.createRef(); gateBgRef = React.createRef(); gateLogoRef = React.createRef(); gateTextRef = React.createRef();
   // cover (splash / sign-in page) → app, choreography enterApp. The state changes at once; the cover stays drawn
   // (state.entry) while its logo moves onto the app's logo and the layers come in: back, then front, then nav + peek.
-  // Leaving the app for a cover (sessionChanged signedIn false: its own rule) and any other kind (reduced: fade) go through coverFade.
+  // Leaving the app for a cover (app.session to signed out: its own rule) and any other kind (reduced: fade) go through coverFade.
   enterApp(ev, cover, mid) {
     const d = this.tr(ev);
     if (cover === 'app' || !d || d.kind !== 'enterApp') return this.coverFade(ev, cover, mid);
@@ -216,7 +218,7 @@ class Component extends DCLogic {
   // the front layer's shape in screen coordinates (clip-path): where an app-bar page's clip starts / ends
   // an app-bar page's sheet in screen coordinates (page form with a sheet, 14.2): below its top row, sheet corners
   sheetShape(page) {
-    const H = page && page.config.kind === 'appBar' ? this.pageNode(page).children.header : null;
+    const H = page && page.config.kind === 'appBar' ? this.pageNode(page).given.slots.header : null;
     if (!H || !(this.sl(H, 'bottom').length || this.sl(H, 'expanded').length)) return null;
     const V = this.vis(H, { surface: 'appBar' }), r = (+V.sheetRadius || 0) + 'px';
     return this.mo.clipShape(+V.topHeight || 0, r + ' ' + r, 0);
@@ -226,7 +228,7 @@ class Component extends DCLogic {
     const cs = getComputedStyle(f);
     return this.mo.clipShape(f.offsetTop, cs.borderTopLeftRadius + ' ' + cs.borderTopRightRadius, 0);
   }
-  // splash / sign-in gate ↔ app, fade through timed by choreography (launched / sessionChanged); out = 'splash' | 'gate' | 'app'
+  // splash / sign-in gate ↔ app, fade through timed by choreography (app.launch / app.session); out = 'splash' | 'gate' | 'app'
   coverFade(ev, out, mid) { this.mo.cover('cf', this.tr(ev), { out, mid, set: cf => this.setState({ cf }) }); }
   // AppConfig.launch: the shell reports 'launched' once state is restored and first data is in, after minMs
   scheduleLaunch() {
@@ -235,7 +237,7 @@ class Component extends DCLogic {
     if (!L || this.ms.launch !== 'starting') return;
     // the splash appears: state entering for one frame, then enabled (design: splash visuals + motion)
     this.setState({ splashIn: false }, () => requestAnimationFrame(() => requestAnimationFrame(() => this.setState({ splashIn: true }))));
-    this.launchT = setTimeout(() => { if (this.model === model) this.enterApp({ type: 'launched' }, 'splash', () => this.dispatch({ type: 'launched' }, 'launched')); }, L.minMs || 0);
+    this.launchT = setTimeout(() => { if (this.model === model) this.enterApp({ changed: 'app.launch' }, 'splash', () => this.dispatch({ type: 'launched' }, 'launched')); }, L.minMs || 0);
   }
   fx(role) { return this.mo.coverStyle(this.state.cf, role); }
   // start element animations right after the commit that renders their end state, before it is painted
@@ -250,9 +252,9 @@ class Component extends DCLogic {
   parts(d) { const P = this.mo.timing(d); return { outMs: P.OUT, inMs: P.IN, easingOut: P.eo, easingIn: P.ei, scaleIn: P.sc }; }
   msOf(d) { return this.mo.msOf(d); }
   easeOf(d) { return this.mo.easeOf(d); }
-  get dur() { return this.specs ? this.msOf(this.tr({ type: 'expandedChanged' })) : 0; }
-  get ease() { return this.specs ? this.easeOf(this.tr({ type: 'expandedChanged' })) : E; }
-  get T() { if (!this.specs) return 0; const d = this.tr({ type: 'pushed', kind: 'appBar' }); return d.kind === 'expandSurface' ? this.parts(d).inMs : this.msOf(d); }
+  get dur() { return this.specs ? this.msOf(this.tr({ changed: 'backLayer.expanded' })) : 0; }
+  get ease() { return this.specs ? this.easeOf(this.tr({ changed: 'backLayer.expanded' })) : E; }
+  get T() { if (!this.specs) return 0; const d = this.tr(APP_BAR_PAGE); return d.kind === 'expandSurface' ? this.parts(d).inMs : this.msOf(d); }
   get reduced() { return !!(this.model && this.ms.prefs.reducedMotion); }
 
   async componentDidMount() {
@@ -277,9 +279,9 @@ class Component extends DCLogic {
   // ── side effects of model events (shell responsibilities) ──
   handleEvents(ev) {
     ev.forEach(e => {
-      if (e.type === 'retryRequested') { this.dataSrc.forget(e.dataSource, e.params); }
-      if (e.type === 'focusRestore' && e.element) { const el = document.getElementById(e.element); if (el) el.focus(); }
-      if (e.type === 'overlayOpened') {
+      if (e.command === 'loadAgain') { this.dataSrc.forget(e.dataSource, e.params); }
+      if (e.command === 'focus' && e.element) { const el = document.getElementById(e.element); if (el) el.focus(); }
+      if (e.changed === 'app.overlays' && e.to > e.from) {
         const o = this.ms.overlays.find(x => x.spec.id === e.id);
         if (o && o.spec.timeoutMs) setTimeout(() => { if (this.ms.overlays.some(x => x.spec.id === e.id)) this.dispatch({ type: 'closeOverlay', id: e.id }, 'snackbar timeout'); }, o.spec.timeoutMs);
       }
@@ -292,11 +294,11 @@ class Component extends DCLogic {
     });
     this.forceUpdate();
   }
-  // choreography 'queued': the item's image drops into the visible peek (motion in platforms/web/motions.js)
+  // choreography 'player.queue': the item's image drops into the visible peek (motion in platforms/web/motions.js)
   queuedMotion(ev, src) {
     const shown = el => el && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
     const peek = [this.nnCardRef.current, this.nnRef.current].map(x => x && x.querySelector('[data-peek="art"]') && x.querySelector('[data-peek="art"]').closest('[data-peek-root]')).find(shown);
-    requestAnimationFrame(() => this.mo.dropIntoPeek(this.tr(ev), ev.position, { base: this.phoneRef.current, src, peek: peek || null }));
+    requestAnimationFrame(() => this.mo.dropIntoPeek(this.tr(ev), ev.details.position, { base: this.phoneRef.current, src, peek: peek || null }));
   }
   playerCmd(i) { this.execPlayer(this.player.dispatch(i)); }
   playerTick() {
@@ -367,7 +369,7 @@ class Component extends DCLogic {
   }
   log(msg) { this.setState(st => ({ log: [msg, ...st.log].slice(0, 12) })); }
   // the back layer's moves are timed by the choreography rule of the engine's latest change (decision 48; later: the motion player)
-  noteChange(ev) { const c = [...ev].reverse().find(e => ['expandedChanged', 'moreChanged', 'headerVisibilityChanged'].includes(e.type)); if (c) this.lastChange = c; }
+  noteChange(ev) { const c = [...ev].reverse().find(e => ['backLayer.expanded', 'pageSheet.expanded', 'backLayer.openMore', 'backLayer.headerHidden'].includes(e.changed)); if (c) this.lastChange = c; }
   dispatch(intent, msg) { this.scrolling = false; const ev = this.model.dispatch(intent); this.noteChange(ev); if (msg) this.log(msg); this.handleEvents(ev); this.forceUpdate(); return ev; }
 
   // ── geometry (view) ────────────────────────────────────
@@ -427,9 +429,9 @@ class Component extends DCLogic {
   // a scroll thumb (platforms/web/scroll.js) from frontLayer visuals V, flashed by the motion player
   thumb(key, el, t, V, clipTop) { this.SC.showThumb(el, t, V, clipTop, d => this.mo.flash(key, t, d)); }
   // fade through, timed by the event's choreography rule (fadeThrough descriptor, or any timed descriptor split by motion.fadeThrough.split)
-  fadeThrough(scope, mid, ev = { type: 'deckSwitched' }) { this.mo.phased('ft', this.tr(ev), { mid, set: st => this.setState({ ft: st && { scope, ...st } }) }); }
+  fadeThrough(scope, mid, ev = { changed: 'app.activeDeck' }) { this.mo.phased('ft', this.tr(ev), { mid, set: st => this.setState({ ft: st && { scope, ...st } }) }); }
 
-  // a param change, with the motion its param names (choreography: paramChanged · motion) — slide, fade through or instant
+  // a param change, with the motion its param names (choreography: page.params · motion) — slide, fade through or instant
   paramChange(ps, intent, label) {
     const go = () => this.dispatch(intent, label || 'params');
     if (!ps) return go();
@@ -437,7 +439,7 @@ class Component extends DCLogic {
     if (S.apply === 'onApply' && intent.type !== 'applyParams' && !intent.apply) return go();   // a pending change: the content stays
     let dir = 0;
     if (S.axis && intent.type === 'setParams') { const o = this.model.query.paramOptions(this.ms, this.model.config, ps, name).map(x => x.value); dir = Math.sign(o.indexOf(intent.values[name]) - o.indexOf(this.M.getField(ps, 'params.' + name))); }
-    const d = this.P.transitionFor({ type: 'paramChanged', name, motion: S.motion || 'default', direction: dir }, this.specs, this.ms.prefs, {});
+    const d = this.P.transitionFor({ changed: 'page.params', details: { name, motion: S.motion || 'default', direction: dir } }, this.specs, this.ms.prefs, {});
     if (!d || d.kind === 'instant' || (S.axis && !dir && d.kind === 'sharedAxis')) return go();
     this.axisSwitch(d, go);
   }
@@ -451,20 +453,20 @@ class Component extends DCLogic {
   // the page template an item opens (AppConfig.pages)
   tplOf(it) { return it && it.opens && it.opens.template ? (this.model.config.pages || {})[it.opens.template] || null : null; }
   // ── intents with motion ────────────────────────────────
-  openItem(item, e) {
+  openItem({ item, sentBy }, e) {
     this.scrolling = false;   // a scroll-driven render must not leave the motion transitions off
     const { ps } = this.cur(), deck = this.ms.activeDeck, T = this.T;
-    const intent = { type: 'open', item, origin: { deck } };
+    const intent = { type: 'open', item, origin: { deck }, sentBy };
     if (this.reduced) return this.dispatch(intent, 'open (reduced motion) → ' + (item.title || item.id));
     const TP = this.tplOf(item);
     if (TP && TP.kind === 'backdrop') {   // choreography expandFromItem (motions.js detailTransition)
       const src = this.mo.sharedIn(e && e.currentTarget && e.currentTarget.closest('[data-item-id]'));
-      this.detailMove({ type: 'pushed', kind: 'backdrop' }, intent, 'open [backdrop] → ' + (item.title || item.id), src,
+      this.detailMove(BACKDROP_PAGE, intent, 'open [backdrop] → ' + (item.title || item.id), src,
         () => this.mo.sharedIn(this.backRef.current, 'image', 'detail'),
         () => { const B = this.backRef.current; return ['header', 'actions', 'controls'].map(k => B && B.querySelector('[data-enter="' + k + '"]')); });
       return;
     }
-    const ev = { type: 'pushed', kind: 'appBar' }; let committed = false;
+    const ev = APP_BAR_PAGE; let committed = false;
     { const src = this.mo.sharedIn(e && e.currentTarget && e.currentTarget.closest('[data-item-id]'));
       this.mo.sharedFlight(this.tr(ev), src, this.phoneRef.current, () => committed && this.mo.sharedIn(this.ovRef.current, 'image', 'detail')); }
     this.expandTo(intent, 'open [appBar] → ' + item.title); committed = true;
@@ -473,7 +475,7 @@ class Component extends DCLogic {
   // surface beneath the front layer are clipped to one shape that animates from the front layer's rect + corners to the
   // content area with corners cornerTo (ms). Within it the front content fades out (0 → out) and the page fades in (out → out + in).
   expandTo(intent, label) {
-    const d = this.tr({ type: 'pushed', kind: 'appBar' });
+    const d = this.tr(APP_BAR_PAGE);
     if (this.reduced || d.kind !== 'expandSurface') return this.dispatch(intent, label);
     const from = this.frontShape(), to = this.mo.clipShape(0, null, d.cornerTo);
     clearTimeout(this.exT); this.cancelEx();
@@ -486,7 +488,7 @@ class Component extends DCLogic {
   // cross: the pop lands on another deck (back to the start deck, back across decks, nav switch): the page still collapses
   // into the destination's front layer, which stays put (no expand move) while the page's clip lands on it.
   collapseFrom(intent, label, cross) {
-    const d = this.tr({ type: 'popped', kind: 'appBar' });
+    const d = this.tr(APP_BAR_PAGE);
     if (this.reduced || d.kind !== 'expandSurface') return this.dispatch(intent, label);
     const F = this.parts(d), total = Math.max(d.ms, F.outMs + F.inMs), ghost = this.cur().top.page, to = this.mo.clipShape(0, null, d.cornerTo);
     clearTimeout(this.exT); this.cancelEx();
@@ -502,9 +504,9 @@ class Component extends DCLogic {
     const { top } = this.cur();
     if (this.reduced) return this.dispatch(intent, label);
     if (top.page.config.kind === 'appBar') return this.collapseFrom(intent, label);
-    // choreography expandFromItem (popped, motions.js detailTransition): the detail image flies back into the item it was opened from
+    // choreography expandFromItem (a page popped, motions.js detailTransition): the detail image flies back into the item it was opened from
     const from = top.openedFrom;
-    this.detailMove({ type: 'popped', kind: 'backdrop' }, intent, label, this.mo.sharedIn(this.backRef.current, 'image', 'detail'),
+    this.detailMove(BACKDROP_PAGE, intent, label, this.mo.sharedIn(this.backRef.current, 'image', 'detail'),
       () => from && this.scrollRef.current ? this.mo.sharedIn(this.scrollRef.current.querySelector('[data-item-id="' + CSS.escape(from) + '"]')) : null, null);
   }
   // a detail push / pop: the motion player runs it; the shell only commits (front layer's own CSS transition off meanwhile —
@@ -540,11 +542,11 @@ class Component extends DCLogic {
         return this.fadeThrough('all', () => { this.dispatch({ type: 'back' }, label + ' · ' + r.kind); this.setState({ ovRect: null, ovInset: null }); });
     }
     const ev = this.dispatch({ type: 'back' }, label);
-    if (ev.some(x => x.type === 'deckSwitched')) this.setState({ ovRect: null, ovInset: null });
+    if (ev.some(x => x.changed === 'app.activeDeck')) this.setState({ ovRect: null, ovInset: null });
   }
   up() {
     const deck = this.ms.activeDeck, tp = this.ms.decks[deck].stack.slice(-1)[0].page;
-    if (tp.config.kind === 'backdrop' && (tp.back.more || []).length) { return this.dispatch({ type: 'up', target: { deck } }, 'up · close More'); }   // core: an open More closes before the page
+    if (tp.config.kind === 'backdrop' && (tp.back.openMore || []).length) { return this.dispatch({ type: 'up', target: { deck } }, 'up · close More'); }   // core: an open More closes before the page
     this.popDeck({ type: 'up', target: { deck } }, 'up · ' + deck);
   }
   switchDeck(id) {
@@ -596,7 +598,7 @@ class Component extends DCLogic {
   nix(n, o = {}) {
     if (!n || !n.component) return INERT;
     const a = o.action !== undefined ? o.action : this.actOf(n, o.event || 'press', o.payload);
-    return this.ix(o.key || n.key, a, o.run || (e => this.runAction(a, e)), { component: o.component || n.component, variant: o.variant || n.variants, over: o.component && o.component !== n.component ? null : n.hireVisuals, facts: { checked: n.values.checked }, label: o.label ?? (n.props.label || n.props.text || n.props.title || n.values.label || n.values.title || ''), surface: o.surface, page: n.page });
+    return this.ix(o.key || n.key, a, o.run || (e => this.runAction(a, e)), { component: o.component || n.component, variant: o.variant || n.variants, over: o.component && o.component !== n.component ? null : n.hireVisuals, facts: { checked: n.given.props.checked }, label: o.label ?? (n.props.label || n.props.text || n.props.title || n.given.props.label || n.given.props.title || ''), surface: o.surface, page: n.page });
   }
   // a node drawn by its DC (platforms/web/draw.js): props, visuals, interaction, events and slots, on the given surface
   drawn(n, surface, inert) { return this.DR.drawNode(n, { specs: this.specs, implemented: this.web.implements, visuals: (x, sf, extra) => this.vis(x, { surface: sf, ...(extra || {}) }), ix: (x, sf, piece) => this.nix(x, { surface: sf, ...(inert && x.contract === 'item' ? { run: () => {} } : {}), ...(piece || {}) }),
@@ -640,7 +642,7 @@ class Component extends DCLogic {
       const v = { ...d, dur, spans: false, maxW: +RV.slotMaxWidth || 0 };
       if (n.contract === 'find' && page) {   // arrangement: the field's width when open (spanning the bar except its caret) and its slot's width
         const F = d.props.slots.from && d.props.slots.from[0], T = (d.props.slots.to && d.props.slots.to[0]) || d, fv = T.props.visuals;
-        const open = n.values.open, span = d.dc === 'Morph' && ['header', 'row'].includes(n.variants.span);
+        const open = n.given.props.open, span = d.dc === 'Morph' && ['header', 'row'].includes(n.variants.span);
         const bs = F ? +F.props.visuals.size || 0 : +this.P.resolveVisuals(this.specs, 'iconButton', 'enabled', {}).size || 0;
         const w = open ? (span ? Math.max(+fv.minWidth || 0, this.barSpan(theme, start)) : +fv.width || 0) : 0;
         v.props = { ...d.props, width: w, light: '1' };
@@ -655,10 +657,10 @@ class Component extends DCLogic {
     if (Array.isArray(a)) return a.forEach(x => this.runAction(x, e));
     if (!a) return;
     if (a.nav && a.nav.type === 'openOverlay' && e && e.currentTarget && this.phoneRef.current) a = { ...a, nav: { ...a.nav, openedAt: this.rectIn(e.currentTarget, this.phoneRef.current) } };   // the tapped control's rectangle goes on the intent
-    if (a.player) {   // core runs it (14.3): commands for the player, a queued event for the choreography
-      const card = e && e.currentTarget && e.currentTarget.closest && e.currentTarget.closest('[data-item-id]'), from = card ? card.getAttribute('data-item-id') : null;
+    if (a.player) {   // core runs it (14.3): commands for the player, the queue's state change for the choreography
+      const card = e && e.currentTarget && e.currentTarget.closest && e.currentTarget.closest('[data-item-id]');
       const src = (card && this.mo.sharedIn(card)) || this.mo.sharedIn(this.ovRef.current, 'image', 'detail') || this.mo.sharedIn(this.backRef.current, 'image', 'detail');
-      const r = this.IX.playerAction(this.player, a.player, from); this.execPlayer(r.commands);
+      const r = this.IX.playerAction(this.player, a.player); this.execPlayer(r.commands);
       r.events.forEach(ev => this.queuedMotion(ev, src));
       return this.closeMenu();
     }
@@ -670,9 +672,9 @@ class Component extends DCLogic {
     }
     const i = a.nav; if (!i) return;
     if (i.type === 'up' && !i.target && !(this.ms.layers[this.ms.focus] && this.ms.layers[this.ms.focus].open)) return this.up();
-    if (i.type === 'open' && i.origin && i.origin.deck) return this.openItem(i.item, e);
+    if (i.type === 'open' && i.origin && i.origin.deck) return this.openItem(i, e);
     if (i.type === 'scroll') return this.collapseScroll(i);
-    if (i.type === 'toggleExpanded') return this.setExpanded(!this.cur().ps.back.expanded, 'header button');
+    if (i.type === 'toggleExpanded') return this.dispatch(i, (this.cur().ps.back.expanded ? 'conceal' : 'expand') + ' · header button');
     if (i.type === 'openLayer') return this.openLayer(i.layer, e);
     if (i.type === 'switchDeck' || i.type === 'reselectDeck') return this.switchDeck(i.deck);
     if (i.type === 'back') return this.back();
@@ -684,21 +686,21 @@ class Component extends DCLogic {
   titleText(nodes, page) {
     const n = (nodes || [])[0]; if (!n) return '';
     if (n.component === 'trackedTitle') return this.state.gKey === page.config.id ? this.state.gTitle : '';
-    return n.props.text || n.values.title || '';
+    return n.props.text || n.given.props.title || '';
   }
   // the free component composition hires for a content node's items (also while it has none)
   itemComponent(CN) {
-    const n = CN.children.items[0]; if (n) return n.component;
-    const h = this.CP.placementFor(this.comp, { contract: 'item', page: CN.at.page, within: ['content', ...CN.at.within], presentation: CN.values.presentation, env: this.lenv() });
+    const n = CN.given.slots.items[0]; if (n) return n.component;
+    const h = this.CP.placementFor(this.comp, { contract: 'item', page: CN.at.page, within: ['content', ...CN.at.within], presentation: CN.given.props.presentation, env: this.lenv() });
     const H = h && this.CP.hireOf(this.comp, h); return H ? H.hires : null;
   }
   // ── view values ────────────────────────────────────────
   // the back layer: its node, drawn by the component composition hires for it (BackLayer)
-  backVals(ps) { const back = this.pageNode(ps).children.back; return back ? this.drawn(back, 'backLayer') : { props: {} }; }
+  backVals(ps) { const back = this.pageNode(ps).given.slots.back; return back ? this.drawn(back, 'backLayer') : { props: {} }; }
   // the front layer: its node, drawn by FrontLayer (its items don't press while the back layer is expanded), plus what only
   // the platform has: the refs the motion player moves, its motion state, and the content's scroll
   frontVals(ps, bottom, fade, overlay) {
-    const d = this.drawn(this.pageNode(ps).children.front, 'frontLayer', ps.back.expanded);
+    const d = this.drawn(this.pageNode(ps).given.slots.front, 'frontLayer', ps.back.expanded);
     return { props: { ...d.props, visuals: this.frontLayerView(ps).visual,   // its visuals in the state of its position (Layout)
       refs: { surface: this.surfRef, front: this.frontRef, content: this.fcRef, scroller: this.scrollRef }, overlay, fade, held: !!this.state.frontTr, bottom,
       steady: { ms: this.dur, ease: this.ease }, reduced: this.reduced,
@@ -715,23 +717,23 @@ class Component extends DCLogic {
     }
     this.track(el);
     const quiet = this.quietScroll; this.quietScroll = false;   // a restored offset shows no thumb
-    if (ev.some(x => x.type === 'headerVisibilityChanged')) { this.scrolling = false; this.noteChange(ev); this.forceUpdate(); }
+    if (ev.some(x => x.changed === 'backLayer.headerHidden')) { this.scrolling = false; this.noteChange(ev); this.forceUpdate(); }
     return !quiet;
   }
   layerVals(id) {
     const L = this.model.config.layers.find(l => l.id === id), ls = this.ms.layers[id], pg = ls.stack[ls.stack.length - 1].page;
     const top = pg.config, deep = ls.stack.length > 1, kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.presentation.kind];
-    const PN = this.pageNode(pg, [kind], { layer: id }), CN = PN.children.content, H = PN.children.header;
+    const PN = this.pageNode(pg, [kind], { layer: id }), CN = PN.given.slots.content, H = PN.given.slots.header;
     return {
       title: top.body ? '' : this.model.query.derived(this.ms, this.model.config, 'pageTitle', pg),
       isList: !!top.content, isPlayer: !!top.body, hb: top.body ? 'transparent' : '', hh: top.body && pg.sheet && pg.sheet.expanded ? 0 : 56, hop: top.body && pg.sheet && pg.sheet.expanded ? 0 : 1,
-      rows: (CN ? CN.children.items.filter(n => !n.values.placeholder) : []).map(n => { const it = n.config.item, a = this.actOf(n);
+      rows: (CN ? CN.given.slots.items.filter(n => !n.given.props.placeholder) : []).map(n => { const it = n.entity.data, a = this.actOf(n);
         return { id: it.id, label: n.props.title || it.id, sub: n.props.subtitle || '', art: this.S.imageCss(n.props.image),
           icon: !it.opens ? '' : it.opens.kind === 'layerPage' ? 'chevron_right' : 'arrow_outward',
           ix: this.nix(n, { action: a, run: e => {
             if (!a || !a.nav) return this.runAction(a, e);
             const ev = this.dispatch(a.nav, id + (it.opens.kind === 'layerPage' ? ' → ' : ' link → ') + (n.props.title || it.id));
-            if (ev.some(x => x.type === 'deckSwitched')) this.setState({ ovRect: null, ovInset: null });
+            if (ev.some(x => x.changed === 'app.activeDeck')) this.setState({ ovRect: null, ovInset: null });
           } }) }; }),
       start: this.hItems(this.sl(H, 'start'), 'layer', pg), end: this.hItems(this.sl(H, 'end'), 'layer', pg, this.sl(H, 'start'))
     };
@@ -761,18 +763,18 @@ class Component extends DCLogic {
     v.phoneH = PHONE_H;
     v.backBg = this.specs.tokens[(this.props.palette ?? 'Grey') === 'Grey' ? 'color.backLayer' : 'color.backLayerAlt'];
     v.dur = this.dur; v.ovDur = this.T; v.ease = this.ease;
-    { const dd = this.tr({ type: ms.layers.Dedede.open ? 'layerOpened' : 'layerClosed', layer: 'Dedede' }); v.ddDur = this.msOf(dd); v.ddEase = this.easeOf(dd); }
+    { const dd = this.tr({ changed: 'layer.open', id: 'Dedede', to: ms.layers.Dedede.open }); v.ddDur = this.msOf(dd); v.ddEase = this.easeOf(dd); }
     // fade through
     const ft = this.state.ft, NONE = { op: 1, sc: 1, tr: 'none' };
     const ph = ft && { op: ft.op, sc: ft.sc, tr: ft.tr };
     v.ftB = ph || NONE; v.ftF = ph && ft.scope === 'all' ? ph : NONE; v.ftO = { ...v.ftF, sc: 1 };
     v.ftF = this.state.ax ? { sc: 1, ...this.state.ax } : { tx: 0, ...v.ftF };
     if (top.page.config.kind === 'appBar') v.ftF = { ...v.ftF, op: 0, tr: 'none' };
-    { const d = this.tr(this.lastChange || { type: 'expandedChanged' });
+    { const d = this.tr(this.lastChange || { changed: 'backLayer.expanded' });
       // state-driven transitions (platforms/web/motions.js): expand / header moves, each layer's open / close, app-bar page
       const MX = ev => this.mo.cssAll(this.tr(ev));
-      v.mx = { expand: this.mo.forMove(d, this.scrolling ? 'scroll' : null), page: MX({ type: 'pushed', kind: 'appBar' }),
-        layer: Object.fromEntries(Object.keys(ms.layers).map(id => [id, MX({ type: ms.layers[id].open ? 'layerOpened' : 'layerClosed', layer: id })])) }; }
+      v.mx = { expand: this.mo.forMove(d, this.scrolling ? 'scroll' : null), page: MX(APP_BAR_PAGE),
+        layer: Object.fromEntries(Object.keys(ms.layers).map(id => [id, MX({ changed: 'layer.open', id, to: ms.layers[id].open })])) }; }
     this.mxExpand = v.mx.expand;   // the timing draw.js hands every DC (decision 48)
     v.backLayer = this.backVals(ps);
 
@@ -784,9 +786,9 @@ class Component extends DCLogic {
     if (v.showOverlay) G.AH = +barVisApp.topHeight || +barVisApp.height || 0;   // before CF(): the page's content box starts below its top row on the very first render too
     const ovr = this.state.ovRect || CF(); v.ov = { ...ovr, top: ovr.top };
     // the app-bar page's own content (its data source, its presentation's item component)
-    const APN = v.showOverlay ? this.pageNode(apage) : null, AHN = APN ? APN.children.header : null;
-    { const ns = APN && APN.children.content ? APN.children.content.children.items.filter(n => !n.values.placeholder) : [];
-      v.ovRows = ns.map(n => { const it = n.config.item; return { id: it.id, label: n.props.title || it.id, sub: n.props.subtitle || '', art: this.S.imageCss(n.props.image), ix: this.nix(n, { run: e => { const a = this.actOf(n); if (a && a.nav && a.nav.type === 'open') return this.openItem(a.nav.item, e); this.runAction(a, e); } }) }; });
+    const APN = v.showOverlay ? this.pageNode(apage) : null, AHN = APN ? APN.given.slots.header : null;
+    { const ns = APN && APN.given.slots.content ? APN.given.slots.content.given.slots.items.filter(n => !n.given.props.placeholder) : [];
+      v.ovRows = ns.map(n => { const it = n.entity.data; return { id: it.id, label: n.props.title || it.id, sub: n.props.subtitle || '', art: this.S.imageCss(n.props.image), ix: this.nix(n, { run: e => { const a = this.actOf(n); if (a && a.nav && a.nav.type === 'open') return this.openItem(a.nav, e); this.runAction(a, e); } }) }; });
       v.ovHead = APN ? { title: typeof ac.title === 'string' ? ac.title : '', sub: ns.length ? String(ns[0].props.subtitle || '').split(' · ')[0] + ' · ' + ns.length : '', art: this.S.mockArt(String(ac.id).split('/').pop()) } : { title: '', sub: '', art: '' }; }
     const ahBase = +barVisApp.height || 0, ahH = +barVisApp.topHeight || ahBase;   // page form: the top row; the sheet below it holds expanded + bottom (14.2)
     G.AH = ahH; v.ahLeft = AHN ? this.hItems(this.sl(AHN, 'start'), 'appbar', apage) : []; v.ahRight = AHN ? this.hItems(this.sl(AHN, 'end'), 'appbar', apage, this.sl(AHN, 'start')) : [];
@@ -846,21 +848,21 @@ class Component extends DCLogic {
         const nnW = wide ? G.SW : G.PW, RV = (id, variant) => this.P.resolveVisuals(this.specs, id, 'enabled', { surface: 'bottomSheet', variant });
         np.artVis = RV('artwork', { size: 'lg' }); np.infoVis = RV('trackInfo', { size: 'lg' }); np.seekVis = RV('seekBar'); np.rowVis = RV('row', { justify: 'spread' });
         np.artW = Math.max(+np.artVis.minSize || 0, Math.min(nnW - (+np.artVis.inset || 0), +np.artVis.maxSize || nnW));
-        NP.children.body.forEach(n => {
+        NP.given.slots.body.forEach(n => {
           if (n.contract === 'detail') { np.art = n.props.image ? this.S.imageCss(n.props.image) : ''; if (n.props.title) np.title = n.props.title; np.sub = n.props.subtitle || ''; }
-          if (n.contract === 'seek') { const val = +n.values.positionMs || 0; np.dur = +n.values.durationMs || 1; np.pos = val; np.posText = mm(val); np.durText = mm(n.values.durationMs); np.seekLabel = n.values.label || '';
+          if (n.contract === 'seek') { const val = +n.given.props.positionMs || 0; np.dur = +n.given.props.durationMs || 1; np.pos = val; np.posText = mm(val); np.durText = mm(n.given.props.durationMs); np.seekLabel = n.given.props.label || '';
             np.onSeek = e => { const a = this.actOf(n, 'change', +e.target.value); if (a && a.nav) this.playerCmd(a.nav); }; }
         });
-        np.ctrls = NP.children.body.filter(n => n.contract === 'button').map(n => { const big = n.component === 'fab';
+        np.ctrls = NP.given.slots.body.filter(n => n.contract === 'button').map(n => { const big = n.component === 'fab';
           return { icon: n.props.icon || '', isFab: big, vis: big ? this.vis(n, { surface: 'bottomSheet' }) : {}, ix: this.nix(n, { component: big ? 'fab' : 'iconButton' }) }; });
-        const SN = NP.children.sheet, ex = !!(npPage.sheet && npPage.sheet.expanded);
+        const SN = NP.given.slots.sheet, ex = !!(npPage.sheet && npPage.sheet.expanded);
         np.peekH = SN ? this.look().size({ contract: 'pageSheet', page: SN.at.page, within: SN.at.within }, 'peekHeight') : 0; np.sheetTop = ex ? (+this.P.resolveVisuals(this.specs, 'nowPlaying', 'enabled', {}).height || 0) + 'px' : 'calc(100% - ' + np.peekH + 'px)'; np.miniOp = ex ? 1 : 0; np.miniEv = ex ? 'auto' : 'none'; np.bodyOp = ex ? 0 : 1;
         np.handleIx = this.ix('layer:nowPlaying.sheet.handle', { nav: { type: 'toggleExpanded' } }, () => this.dispatch({ type: 'toggleExpanded' }, 'sheet · toggle'), { component: 'listItem', label: t('player.upNext') });
         if (SN) {
-          const TB = SN.children.paramControl;
+          const TB = SN.given.slots.paramControl;
           np.tabBar = TB ? this.drawn(TB, 'bottomSheet') : { props: {} };   // the inner sheet's tabs, drawn from their node (platforms/web/draw.js)
-          const RN = SN.children.content.children.items.filter(n => !n.values.placeholder), comp = this.itemComponent(SN.children.content), QV = this.P.resolveVisuals(this.specs, comp, 'enabled', {});
-          np.rows = RN.map(n => ({ id: n.config.item.id, label: n.props.title || '', sub: n.props.subtitle || '', art: n.props.image ? this.S.imageCss(n.props.image) : 'transparent', trailing: comp === 'queueRow' ? (QV.handle || '') : '', bg: n.props.current ? (QV.currentFill || 'transparent') : 'transparent',
+          const RN = SN.given.slots.content.given.slots.items.filter(n => !n.given.props.placeholder), comp = this.itemComponent(SN.given.slots.content), QV = this.P.resolveVisuals(this.specs, comp, 'enabled', {});
+          np.rows = RN.map(n => ({ id: n.entity.data.id, label: n.props.title || '', sub: n.props.subtitle || '', art: n.props.image ? this.S.imageCss(n.props.image) : 'transparent', trailing: comp === 'queueRow' ? (QV.handle || '') : '', bg: n.props.current ? (QV.currentFill || 'transparent') : 'transparent',
             ix: this.nix(n, { component: comp === 'queueRow' ? 'listRow' : comp }) }));
         }
       }
@@ -869,15 +871,15 @@ class Component extends DCLogic {
       const ML = cfg.layers.find(l => l.id === 'menu');
       v.drawerItemVis = this.P.resolveVisuals(this.specs, 'drawerItem', 'enabled', { variant: { size: 'drawer' } });
       v.dr = { items: [], title: '', props: null };
-      if (ML) { const mp = ms.layers.menu.stack[0].page, MN = this.pageNode(mp, ['drawerLayer'], { layer: 'menu' }); v.dr.title = this.titleText(this.sl(MN.children.header, 'title'), mp);
-        v.dr.items = MN.children.body.filter(n => n.contract === 'button').map(n => ({ props: this.drawn(n, this.surfaceOf(n.key)).props, fill: n.values.checked ? 1 : 0, bg: n.values.checked ? this.specs.tokens['color.navIndicator'] : 'transparent' })); }
+      if (ML) { const mp = ms.layers.menu.stack[0].page, MN = this.pageNode(mp, ['drawerLayer'], { layer: 'menu' }); v.dr.title = this.titleText(this.sl(MN.given.slots.header, 'title'), mp);
+        v.dr.items = MN.given.slots.body.filter(n => n.contract === 'button').map(n => ({ props: this.drawn(n, this.surfaceOf(n.key)).props, fill: n.given.props.checked ? 1 : 0, bg: n.given.props.checked ? this.specs.tokens['color.navIndicator'] : 'transparent' })); }
       const AL = cfg.layers.find(l => l.id === 'account'), aOpen = !!(ms.layers.account && ms.layers.account.open);
       v.acc = { ty: aOpen ? 0 : 100, ev: aOpen ? 'auto' : 'none', title: '', name: '', email: '', plan: '', art: '', signText: '', signIx: INERT, start: [], headVis: {}, planVis: {} };
-      if (AL) { const ap2 = ms.layers.account.stack[0].page, AN = this.pageNode(ap2, ['fullscreenLayer'], { layer: 'account' }), H2 = AN.children.header; v.acc.title = this.titleText(this.sl(H2, 'title'), ap2);
+      if (AL) { const ap2 = ms.layers.account.stack[0].page, AN = this.pageNode(ap2, ['fullscreenLayer'], { layer: 'account' }), H2 = AN.given.slots.header; v.acc.title = this.titleText(this.sl(H2, 'title'), ap2);
         v.acc.start = this.hItems(this.sl(H2, 'start'), 'layer', ap2);
-        AN.children.body.forEach(n => {
+        AN.given.slots.body.forEach(n => {
           if (n.contract === 'detail') Object.assign(v.acc, { name: n.props.title || '', email: n.props.subtitle || '', art: this.S.imageCss(n.props.image), headVis: this.vis(n, { surface: 'appBar' }) });
-          if (n.contract === 'text') { v.acc.plan = n.values.text || ''; v.acc.planVis = this.P.resolveVisuals(this.specs, 'panelRow', 'enabled', { surface: 'appBar' }); }
+          if (n.contract === 'text') { v.acc.plan = n.given.props.text || ''; v.acc.planVis = this.P.resolveVisuals(this.specs, 'panelRow', 'enabled', { surface: 'appBar' }); }
           if (n.contract === 'button') { v.acc.signText = n.props.text || ''; v.acc.signIx = this.nix(n); } }); }
     }
     const auto = wide && G.side === 'auto';
@@ -895,7 +897,7 @@ class Component extends DCLogic {
     const TR = this.tree(), NAVN = TR.navigation;
     const shown = ns => ns.filter(n => n.shown !== false);
     v.symVis = this.P.resolveVisuals(this.specs, 'symbol', 'enabled', {});   // the symbol a DC draws inside itself (no surface: it inherits that DC's ink)
-    const drawnAll = ns => ns.map(n => ({ ...this.drawn(n, this.surfaceOf(n.key)), selected: !!n.values.selected }));   // nodes drawn by their DCs (platforms/web/draw.js)
+    const drawnAll = ns => ns.map(n => ({ ...this.drawn(n, this.surfaceOf(n.key)), selected: !!n.given.props.selected }));   // nodes drawn by their DCs (platforms/web/draw.js)
     v.nav = v.railNav = drawnAll(this.sl(NAVN, 'destinations'));
     { const slot = k => drawnAll(shown(this.sl(NAVN, k)));
       const ML = cfg.layers.find(l => l.presentation.kind === 'drawer' && l.presentation.wide === 'rail'), ex = !!(ML && ms.layers[ML.id].open && G.NAV === 'navRail'), V = this.P.resolveVisuals(this.specs, 'navRail', 'enabled', {}), mo = this.P.motionFor(this.specs, 'navRail', 'width', ms.prefs);
@@ -939,7 +941,7 @@ class Component extends DCLogic {
     });
     v.pl = { icon: pst.status === 'playing' || pst.status === 'loading' ? 'pause' : 'play_arrow', ...plIx(''), ...plIx('2') };
     // peek controls: the layer presentation's peek header end slots (config), per form
-    const SLN = TR.layers.find(n => n.contract === 'sheetLayer'), PK = (SLN || { children: {} }).children.peek;
+    const SLN = TR.layers.find(n => n.contract === 'sheetLayer'), PK = (SLN || { given: { slots: {} } }).given.slots.peek;
     v.sheetLayer = SLN ? this.drawn(SLN, wide ? 'peekCard' : 'bottomSheet') : { props: null };   // its DCs send its open / close (the peek's tap)
     const DRN = TR.layers.find(n => n.contract === 'drawerLayer');
     if (DRN) v.dr.props = this.drawn(DRN, 'drawer').props;   // drawn from its node: open / form; its scrim sends its close
@@ -966,22 +968,21 @@ class Component extends DCLogic {
       v.gate = gid ? { show: true, ev: entry ? 'none' : 'auto', title: t('gate.' + gid + '.title'), text: t('gate.' + gid + '.text'), button: t('gate.' + gid + '.button'), ...look }
         : entry && entry.cover === 'gate' && entry.gate ? { ...entry.gate, show: true, ev: 'none' } : { show: false, ...look };
       this.gateSnap = gid ? { title: v.gate.title, text: v.gate.text, button: v.gate.button, ...look } : null; }
-    v.gate.ix = gateEv && !entry ? this.ix(this.key('gate:' + gid, null, 'action'), { nav: { type: 'session', event: gateEv } }, () => this.enterApp({ type: 'sessionChanged', session: { signedIn: true } }, 'gate', () => this.dispatch({ type: 'session', event: gateEv }, 'session · ' + gateEv.type)), { component: 'button', variant: { emphasis: 'filled', size: 'lg' }, label: v.gate.button }) : INERT;
+    v.gate.ix = gateEv && !entry ? this.ix(this.key('gate:' + gid, null, 'action'), { nav: { type: 'session', event: gateEv } }, () => this.enterApp({ changed: 'app.session', to: { signedIn: true } }, 'gate', () => this.dispatch({ type: 'session', event: gateEv }, 'session · ' + gateEv.type)), { component: 'button', variant: { emphasis: 'filled', size: 'lg' }, label: v.gate.button }) : INERT;
     // overlays
     const dlg = ms.overlays.find(o => o.spec.kind === 'dialog'), sn = ms.overlays.find(o => o.spec.kind === 'snackbar');
     const mn = ms.overlays.find(o => o.spec.kind === 'menu');
-    const MNN = mn && TR.overlays.find(n => n.config === mn.spec);
+    const MNN = mn && TR.overlays.find(n => n.entity.config === mn.spec);
     v.menu = MNN ? { show: true, ...this.drawn(MNN, 'menu') } : { show: false, props: null };   // drawn from its node: its rows, scrim and popup place (openedAt) come from the node
-    const OV = o => (TR.overlays.find(n => n.config === o.spec) || { values: {} }).values;
-    const DLN = dlg && TR.overlays.find(n => n.config === dlg.spec);
+    const DLN = dlg && TR.overlays.find(n => n.entity.config === dlg.spec);
     v.dialog = DLN ? { show: true, ...this.drawn(DLN, 'dialog') } : { show: false, props: null };   // drawn from its node: its buttons and scrim send its close
-    const SNN = sn && TR.overlays.find(n => n.config === sn.spec);
+    const SNN = sn && TR.overlays.find(n => n.entity.config === sn.spec);
     v.snack = SNN ? { show: true, ...this.drawn(SNN, 'snackbar'), ...(() => { const SV = this.P.resolveVisuals(this.specs, 'snackbar', 'enabled', {}), m = +SV.margin || 0; return { left: G.RAIL + m, w: Math.min(G.CW - 2 * m, +SV.maxWidth || G.CW), bottom: PHONE_H - G.H + (wide ? +SV.bottomWide || 0 : +SV.bottomCompact || 0) }; })() } : { show: false, props: null };   // drawn from its node; its box still placed here
     /* lint:off harness — simulate toggles, address bar */
     // simulate toggles
     const tog = (label, on, fn) => ({ label, bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', toggle: fn });
     v.simToggles = [
-      tog('Signed in', ms.session.signedIn, () => { const e = ms.session.signedIn ? 'signedOut' : 'signedIn'; this.enterApp({ type: 'sessionChanged', session: { signedIn: e !== 'signedOut' } }, e === 'signedOut' ? 'app' : 'gate', () => this.dispatch({ type: 'session', event: { type: e } }, 'session · ' + e)); }),
+      tog('Signed in', ms.session.signedIn, () => { const e = ms.session.signedIn ? 'signedOut' : 'signedIn'; this.enterApp({ changed: 'app.session', to: { signedIn: e !== 'signedOut' } }, e === 'signedOut' ? 'app' : 'gate', () => this.dispatch({ type: 'session', event: { type: e } }, 'session · ' + e)); }),
       tog('Offline', this.sim.offline, () => { this.sim.offline = !this.sim.offline; this.log('sim · offline ' + this.sim.offline); this.forceUpdate(); }),
       tog('Slow data', this.sim.slow, () => { this.sim.slow = !this.sim.slow; this.dataSrc.reload(); this.log('sim · slow ' + this.sim.slow); this.forceUpdate(); }),
       tog('Failing data', this.sim.fail, () => { this.sim.fail = !this.sim.fail; this.log('sim · fail ' + this.sim.fail); this.forceUpdate(); }),

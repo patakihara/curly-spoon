@@ -50,7 +50,7 @@ export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
   const dc = dcOf(ctx.specs, n.component, ctx.implemented), inner = (ctx.specs.components[n.component] || {}).provides ? n.component : surface;
   const props = { ...n.props, component: n.component, visuals: ctx.visuals(n, surface) };
-  if (n.contract === 'item') props.itemId = n.config.item.id;
+  if (n.contract === 'item') props.itemId = n.entity.data.id;
   if (n.props.placeholder) props.placeholderVisuals = placeholderVisuals(ctx.specs, n.component);
   // parts another component draws (design parts: part → drawer), for the DC that places that component's DC itself
   props.partVisuals = Object.fromEntries(Object.entries((ctx.specs.components[n.component] || {}).parts || {}).filter(([, c]) => c).map(([part, c]) => [part, ctx.visuals({ component: c, variants: {} }, inner)]));
