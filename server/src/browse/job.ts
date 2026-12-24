@@ -202,5 +202,5 @@ export async function runBrowse(deps: BrowseJobDeps): Promise<void> {
   if (songs === undefined) return;
   const wanted = users.flatMap(({ id }) => topToFind(db, id, now()));
   for (const song of wanted) if (!stopped()) await songs.find(song);
-  for (const song of [...heaviest, ...wanted]) if (!stopped()) await songs.improve(song);
+  await songs.improve([...heaviest, ...wanted], stopped);
 }

@@ -290,6 +290,7 @@ export interface SongFound extends HowFound {
   ref: MediaRef | null;
   /** Nothing is left to ask. */
   settled: boolean;
+  askedAt: number;
 }
 
 const foundRow = z.object({
@@ -298,6 +299,7 @@ const foundRow = z.object({
   type: z.enum(['ATV', 'OMV']).nullable(),
   exact: z.number(),
   unasked: z.enum(['musicbrainz', 'spotify']).nullable(),
+  asked_at: z.number(),
 });
 
 /** What is known of an imported song and how; null when it was never looked for, or long ago in vain. */
@@ -317,7 +319,13 @@ export function songFound(
     exact: row.exact === 1,
     unasked: row.unasked,
     settled: row.found_by !== null && row.unasked === null,
+    askedAt: row.asked_at,
   };
+}
+
+/** Notes that a song was asked about and nothing better is known, so that others come first. */
+export function askedAgain(db: Db, song: string, now: number): void {
+  db.prepare('UPDATE imported_songs SET asked_at = ? WHERE song = ?').run(now, song);
 }
 
 export function rememberSong(

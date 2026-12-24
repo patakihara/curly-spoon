@@ -24,6 +24,7 @@ import { failedRule, nameQuery, type TrackToMatch, withinLength } from '../music
 import { resolveTrack } from '../music/import/resolve.js';
 import type { Db } from '../store/connection.js';
 import {
+  askedAgain,
   type FoundBy,
   type HowFound,
   importedSong,
@@ -97,7 +98,6 @@ export class SongFinder {
   private asking = true;
   private spotifyAway = false;
   private busyInARow = 0;
-  private again = 0;
 
   constructor(private readonly deps: SongFinderDeps) {}
 
@@ -106,7 +106,6 @@ export class SongFinder {
     this.asking = true;
     this.spotifyAway = false;
     this.busyInARow = 0;
-    this.again = 0;
   }
 
   /** Whether YouTube Music may be asked. */
@@ -123,12 +122,23 @@ export class SongFinder {
     return known === undefined ? this.look(song) : known;
   }
 
-  /** Looks for a song again that was found by its title alone, or while someone was away. */
-  async improve(song: ElsewhereSong): Promise<void> {
+  /**
+   * Looks again for the songs found by their title alone, or while someone was away: at most
+   * `MOST_AGAIN`, those asked about longest ago first, so that a busy MusicBrainz holds up no other song.
+   */
+  async improve(
+    songs: readonly ElsewhereSong[],
+    stopped: () => boolean = () => false,
+  ): Promise<void> {
     const { db, now } = this.deps;
-    if (songFound(db, song.song, now())?.settled === true || this.again >= MOST_AGAIN) return;
-    this.again += 1;
-    await this.look(song);
+    const left = [...new Map(songs.map((song) => [song.song, song])).values()]
+      .flatMap((song) => {
+        const found = songFound(db, song.song, now());
+        return found === null || found.settled ? [] : [{ song, askedAt: found.askedAt }];
+      })
+      .sort((a, b) => a.askedAt - b.askedAt)
+      .slice(0, MOST_AGAIN);
+    for (const { song } of left) if (this.ready() && !stopped()) await this.look(song);
   }
 
   private async look(song: ElsewhereSong): Promise<MediaRef | null> {
@@ -137,7 +147,10 @@ export class SongFinder {
     if (!this.ready()) return before?.ref ?? null;
     try {
       const found = await this.match(song, before);
-      if (found === null) return before?.ref ?? null;
+      if (found === null) {
+        askedAgain(db, song.song, now());
+        return before?.ref ?? null;
+      }
       const { ref, ...how } = found;
       rememberSong(db, song.song, ref, now(), how);
       return ref;

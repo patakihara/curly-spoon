@@ -292,7 +292,7 @@ describe('[M4.reco] who is away', () => {
         recordingsOfIsrc: async () => [linked('rec', [`https://www.youtube.com/watch?v=${VIDEO}`])],
       },
     });
-    await later.songs.improve(song);
+    await later.songs.improve([song]);
     expect(how()).toMatchObject({ ref: { id: VIDEO }, by: 'isrc', settled: true });
     expect(later.youtube.search).not.toHaveBeenCalled();
   });
@@ -301,7 +301,7 @@ describe('[M4.reco] who is away', () => {
     played('spotify', ['sp1']);
     await finder({ search: searched, mb: { recordingsOfIsrc: busy } }).songs.find(song);
     const later = finder({ mb: { recordingsOfIsrc: async () => [linked('rec', [])] } });
-    await later.songs.improve(song);
+    await later.songs.improve([song]);
     expect(how()).toMatchObject({
       ref: { id: MUSIC },
       by: 'search',
@@ -320,12 +320,12 @@ describe('[M4.reco] who is away', () => {
         throw refused();
       },
     });
-    await songs.improve(song);
+    await songs.improve([song]);
     expect(how()).toMatchObject({ ref: { id: 'bytitle0000' }, by: null, settled: false });
     expect(songs.ready()).toBe(false);
     songs.begin();
     expect(songs.ready()).toBe(false);
-    await songs.improve(song);
+    await songs.improve([song]);
     expect(youtube.search).toHaveBeenCalledTimes(1);
     now += YOUTUBE_REST_MS;
     expect(songs.ready()).toBe(true);
@@ -339,14 +339,44 @@ describe('[M4.reco] who is away', () => {
     await finder({ search: searched, spotify: away }).songs.find(song);
     expect(how()).toMatchObject({ ref: { id: MUSIC }, exact: false, unasked: 'spotify' });
     const again = finder({ search: searched, spotify: away });
-    await again.songs.improve(song);
+    await again.songs.improve([song]);
     expect(again.youtube.search).not.toHaveBeenCalled();
-    await finder({ search: searched }).songs.improve(song);
+    await finder({ search: searched }).songs.improve([song]);
     expect(how()).toMatchObject({ ref: { id: MUSIC }, exact: true, settled: true });
   });
 });
 
 describe('[M4.reco] songs found by their title before', () => {
+  it('[M4.reco] songs MusicBrainz is busy for do not keep the others waiting', async () => {
+    const titles = Array.from({ length: MOST_AGAIN + 1 }, (_, n) => `Song ${n}`);
+    const all = titles.map((title) => ({ song: songKey(title, ARTIST), title, artist: ARTIST }));
+    const found = { by: 'search', recording: null, type: null, exact: true } as const;
+    for (const { song: key, title } of all) {
+      played('spotify', ['sp1'], { title, artist: ARTIST });
+      const ref = { source: 'ytmusic' as const, id: 'searched000' };
+      rememberSong(db, key, ref, now, { ...found, unasked: 'musicbrainz' });
+    }
+    const spotify = vi.fn(async (_id: string) => track);
+    const { songs } = finder({
+      spotify,
+      mb: {
+        recordingsOfIsrc: async () => {
+          throw new StepUnavailable('musicbrainz: busy 3 times');
+        },
+      },
+    });
+    const askedAt = () => all.map((one) => songFound(db, one.song, now)!.askedAt);
+    const before = now;
+    songs.begin();
+    now += 1;
+    await songs.improve(all);
+    expect(askedAt().filter((at) => at === before)).toHaveLength(1);
+    songs.begin();
+    now += 1;
+    await songs.improve(all);
+    expect(askedAt()).not.toContain(before);
+  });
+
   it('[M4.reco] are looked for again a few a run, each keeping its old answer till then', async () => {
     const names = Array.from({ length: MOST_AGAIN + 5 }, (_, n) => `Song ${n}`);
     const all = names.map((title) => ({ song: songKey(title, ARTIST), title, artist: ARTIST }));
@@ -359,10 +389,10 @@ describe('[M4.reco] songs found by their title before', () => {
     songs.begin();
     for (const one of all)
       expect(await songs.find(one)).toEqual({ source: 'ytmusic', id: 'bytitle0000' });
-    for (const one of all) await songs.improve(one);
+    await songs.improve(all);
     expect(settled()).toBe(MOST_AGAIN);
     songs.begin();
-    for (const one of all) await songs.improve(one);
+    await songs.improve(all);
     expect(settled()).toBe(all.length);
   });
 });
