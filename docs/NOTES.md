@@ -1080,7 +1080,8 @@ Done (drawn from contract nodes through draw.js):
 - **Being settled one at a time:** (1) props from another entity: done, by paths. (2) worked-out props: done, `layout` becomes `computed`
   (all core works out; `regions` too). A prop's name need not match its field's, but keep them the same unless they mean different things.
   (3) a song has no config: done, `data` (from the server) in its place.
-  An entity has only the parts it needs of config, data, state, statePolicy, computed. A contract means it is drawn; a config means the app's author writes it. (4) the empty message can't be set in the config (proposed: `content.empty.text`). (5) `queued`.
+  An entity has only the parts it needs of config, data, state, statePolicy, computed. A contract means it is drawn; a config means the app's author writes it. (4) the empty message: done, each list may pick its text, `empty?: { text: TextId }` in the list's config;
+  the words stay in app/texts; left out, it is the design's "Nothing here yet". (5) `queued`.
 - **Handshake** (Sofia's idea and name, being discussed; the data side's contract): the API says what an entity needs from the backend (a song: `title`, maybe `subtitle`, `image`), the
   backend has its own shape, and the app connects them, like a hire connects a component to a contract (`title` from `trackName`). Today
   `ItemData` types those fields as `unknown`, core expects the backend to use its names, and options come back as items too. No server exists
