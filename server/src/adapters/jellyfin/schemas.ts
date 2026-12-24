@@ -49,6 +49,8 @@ export const indexItemSchema = z.object({
   AlbumId: z.string().nullable().optional(),
   /** Where the file is on Jellyfin's host, whose folder can say a disc (discs.ts). */
   Path: z.string().nullable().optional(),
+  /** The file's format (`flac`), a default field on Audio (recorded); its codec is not among them. */
+  Container: z.string().nullable().optional(),
   IndexNumber: z.number().int().nullable().optional(),
   ParentIndexNumber: z.number().int().nullable().optional(),
   RunTimeTicks: z.number().nullable().optional(),

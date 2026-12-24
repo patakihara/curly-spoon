@@ -1396,6 +1396,18 @@ export const migrations: readonly Migration[] = [
       }
     },
   },
+  {
+    id: 46,
+    name: 'index_files',
+    up: (db) => {
+      db.exec(`
+        -- The files a book, an episode or a track plays, in order: [{mime, duration}], so what plays
+        -- next can be listed with its tracks. Every item is read again on the next run to fill it in.
+        ALTER TABLE index_items ADD COLUMN files TEXT NOT NULL DEFAULT '[]';
+        DELETE FROM index_sync;
+      `);
+    },
+  },
 ];
 
 /**

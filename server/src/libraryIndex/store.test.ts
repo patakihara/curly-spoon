@@ -52,11 +52,12 @@ function recordedJellyfin(call: string): unknown {
 
 /** Minutes to Midnight (Deluxe Edition) as recorded for M2.lrclib, in a library named here. */
 function recordedLyricsAlbum(
-  edit: (tracks: { Id: string; HasLyrics?: boolean }[]) => void = () => undefined,
+  edit: (tracks: { Id: string; HasLyrics?: boolean; Container?: string }[]) => void = () =>
+    undefined,
 ) {
   const album = indexQueryResultSchema.parse(recordedJellyfin('lyrics-album-3')).Items[0]!;
   const listed = structuredClone(recordedJellyfin('lyrics-album-3-tracks')) as {
-    Items: { Id: string; HasLyrics?: boolean }[];
+    Items: { Id: string; HasLyrics?: boolean; Container?: string }[];
   };
   edit(listed.Items);
   const tracks = listed.Items.map((t) => indexItemSchema.parse(t));
@@ -123,6 +124,39 @@ describe('the index store', () => {
     const byId = new Map(listIndexed(db).map((r) => [r.id, r]));
     expect([byId.get(WAKE)?.hasLyrics, byId.get(WAKE)?.version]).toEqual([true, 2]);
     expect([byId.get(IN_PIECES)?.hasLyrics, byId.get(IN_PIECES)?.version]).toEqual([false, 2]);
+  });
+
+  it('keeps each recorded item’s files, in play order, typed as its upstream says', () => {
+    const [show, book] = ['index-show-1', 'multi-detail'].map((call) =>
+      absTree(recordedShow(call)),
+    );
+    applyTree(db, show!, 1, emptyCounts());
+    applyTree(db, book!, 1, emptyCounts());
+    applyTree(db, recordedLyricsAlbum(), 1, emptyCounts());
+
+    const rows = listIndexed(db);
+    expect(rows.find((r) => r.kind === 'book')!.files).toEqual([
+      { mime: 'audio/mpeg', duration: 21.0105 },
+      { mime: 'audio/mpeg', duration: 62.048813 },
+      { mime: 'audio/mpeg', duration: 40.889689 },
+      { mime: 'audio/mpeg', duration: 43.6325 },
+    ]);
+    const episodes = rows.filter((r) => r.kind === 'episode');
+    expect(episodes.map((r) => r.files)).toEqual(
+      episodes.map((r) => [{ mime: 'audio/mpeg', duration: r.duration }]),
+    );
+    const wake = rows.find((r) => r.id === WAKE)!;
+    expect(wake.files).toEqual([{ mime: 'audio/mpeg', duration: wake.duration }]);
+    expect(rows.find((r) => r.kind === 'show')!.files).toEqual([]);
+    expect(rows.find((r) => r.kind === 'album')!.files).toEqual([]);
+  });
+
+  it('leaves a track’s type unsaid where its codec decides whether it plays', () => {
+    const tree = recordedLyricsAlbum((tracks) => {
+      tracks.find((t) => t.Id === WAKE)!.Container = 'm4a';
+    });
+    applyTree(db, tree, 1, emptyCounts());
+    expect(listIndexed(db).find((r) => r.id === WAKE)!.files[0]!.mime).toBeNull();
   });
 
   it('names the shows a pass did not see, only in the library it paged', () => {

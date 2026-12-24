@@ -8,6 +8,7 @@ import { searchText, writeSearchItem } from '../search/items.js';
 import type { Db } from '../store/connection.js';
 import { statement } from '../store/statements.js';
 import type {
+  IndexFile,
   IndexKind,
   IndexRow,
   IndexSource,
@@ -33,6 +34,7 @@ export function emptyCounts(): IndexCounts {
 
 /** A stored row, as later readers see it. */
 export interface StoredRow extends IndexRow {
+  files: IndexFile[];
   version: number;
   createdAt: number;
   updatedAt: number;
@@ -57,6 +59,7 @@ interface RawRow {
   episode_order: ShowEpisodeOrder | null;
   has_art: 0 | 1;
   has_lyrics: 0 | 1;
+  files: string;
   version: number;
   created_at: number;
   updated_at: number;
@@ -88,6 +91,7 @@ function contentHash(row: IndexRow): string {
     ...(row.episodeOrder === null ? [] : [row.episodeOrder]),
     row.hasArt,
     row.hasLyrics,
+    row.files ?? [],
   ];
   return createHash('sha256').update(JSON.stringify(content)).digest('hex');
 }
@@ -121,6 +125,7 @@ function upsertRow(db: Db, row: IndexRow, now: number, counts: IndexCounts): voi
     episode_order: row.episodeOrder,
     has_art: row.hasArt ? 1 : 0,
     has_lyrics: row.hasLyrics ? 1 : 0,
+    files: JSON.stringify(row.files ?? []),
     content_hash: hash,
     now,
   };
@@ -129,10 +134,10 @@ function upsertRow(db: Db, row: IndexRow, now: number, counts: IndexCounts): voi
       db,
       `INSERT INTO index_items (source, upstream_id, kind, parent_id, library_id, title, creators,
          series, genres, position, disc, duration, year, published_at, upstream_version,
-         episode_order, has_art, has_lyrics, content_hash, version, created_at, updated_at)
+         episode_order, has_art, has_lyrics, files, content_hash, version, created_at, updated_at)
        VALUES (@source, @upstream_id, @kind, @parent_id, @library_id, @title, @creators, @series,
          @genres, @position, @disc, @duration, @year, @published_at, @upstream_version,
-         @episode_order, @has_art, @has_lyrics, @content_hash, 1, @now, @now)`,
+         @episode_order, @has_art, @has_lyrics, @files, @content_hash, 1, @now, @now)`,
     ).run(values);
     counts.inserted += 1;
   } else {
@@ -144,6 +149,7 @@ function upsertRow(db: Db, row: IndexRow, now: number, counts: IndexCounts): voi
          position = @position, disc = @disc, duration = @duration, year = @year,
          published_at = @published_at, upstream_version = @upstream_version,
          episode_order = @episode_order, has_art = @has_art, has_lyrics = @has_lyrics,
+         files = @files,
          content_hash = @content_hash, version = version + 1, updated_at = @now
        WHERE source = @source AND upstream_id = @upstream_id`,
     ).run(values);
@@ -331,6 +337,7 @@ function fromRaw(raw: RawRow, ids: Record<string, string>): StoredRow {
     episodeOrder: raw.episode_order,
     hasArt: raw.has_art === 1,
     hasLyrics: raw.has_lyrics === 1,
+    files: JSON.parse(raw.files) as IndexFile[],
     version: raw.version,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,

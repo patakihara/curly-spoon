@@ -329,6 +329,7 @@ const bookMetadataSchema = z.object({
 const audioFileSchema = z.object({
   ino: inoSchema.optional(),
   duration: z.number().nullable().optional(),
+  mimeType: optionalString,
   exclude: z.boolean().optional(),
   metadata: z.object({ path: z.string().optional() }).optional(),
 });

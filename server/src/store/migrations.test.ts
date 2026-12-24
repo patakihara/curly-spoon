@@ -898,3 +898,26 @@ describe('the session commands migration', () => {
     db.close();
   });
 });
+
+describe('the index files migration', () => {
+  it('keeps every indexed item, with no files yet, and has each read again', () => {
+    const db = new Database(':memory:');
+    const at = migrations.findIndex((m) => m.name === 'index_files');
+    runMigrations(db, migrations.slice(0, at));
+    db.exec(`
+      INSERT INTO index_items (source, upstream_id, kind, title, creators, series, genres, version,
+          content_hash, created_at, updated_at)
+        VALUES ('abs', 'book-1', 'book', 'A book', '[]', '[]', '[]', 1, 'hash', 1, 1);
+      INSERT INTO index_sync (source, upstream_id, upstream_version, checked_at)
+        VALUES ('abs', 'book-1', '1', 1);
+    `);
+
+    runMigrations(db);
+
+    expect(db.prepare('SELECT upstream_id, files FROM index_items').all()).toEqual([
+      { upstream_id: 'book-1', files: '[]' },
+    ]);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM index_sync').get()).toEqual({ n: 0 });
+    db.close();
+  });
+});

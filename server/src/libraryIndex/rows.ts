@@ -5,6 +5,7 @@
  */
 import type { BookSummary, ItemSummary, ShowSummary } from '../adapters/audiobookshelf/schemas.js';
 import type { EpisodeOrder, Feed } from '../adapters/feed/client.js';
+import { mimeOfContainer } from '../adapters/jellyfin/formats.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
 
 export type IndexSource = 'abs' | 'jellyfin';
@@ -27,6 +28,14 @@ export interface SeriesEntry {
   id: string;
   name: string;
   sequence: string | null;
+}
+
+/** One audio file an item plays, as far as the upstream's item answer says. */
+export interface IndexFile {
+  /** Null where the answer does not say how it is typed. */
+  mime: string | null;
+  /** Seconds. */
+  duration: number | null;
 }
 
 export interface IndexRow {
@@ -62,6 +71,11 @@ export interface IndexRow {
   hasArt: boolean;
   /** Whether the upstream holds lyrics for a track: Jellyfin's `HasLyrics`. False on every other row. */
   hasLyrics: boolean;
+  /**
+   * The files a book, an episode or a track plays, in play order: the tracks `/api/media` serves for
+   * it, by their index. Absent on a show or an album, and where the answer lists none.
+   */
+  files?: IndexFile[];
 }
 
 /** Apple's default for a feed that names no order, and for a show with no feed: newest first. */
@@ -134,6 +148,11 @@ const base = {
   hasLyrics: false,
 } satisfies Partial<IndexRow>;
 
+const fileOf = (file: {
+  mimeType?: string | null | undefined;
+  duration?: number | null | undefined;
+}): IndexFile => ({ mime: file.mimeType ?? null, duration: file.duration ?? null });
+
 function bookTree(item: BookSummary): IndexTree {
   const meta = item.media.metadata;
   const played = item.media.audioFiles.filter((f) => f.exclude !== true);
@@ -153,6 +172,7 @@ function bookTree(item: BookSummary): IndexTree {
       series: meta.series.map((s) => ({ id: s.id, name: s.name, sequence: s.sequence ?? null })),
       genres: meta.genres,
       duration: played.length > 0 ? duration : null,
+      files: played.map(fileOf),
       year: whole(meta.publishedYear),
       upstreamVersion: String(item.updatedAt),
       hasArt: present(item.media.coverPath),
@@ -199,6 +219,7 @@ function showTree(item: ShowSummary, ordering: ShowOrdering | undefined): IndexT
       position: whole(e.episode),
       disc: whole(e.season),
       duration: e.audioFile?.duration ?? null,
+      files: e.audioFile ? [fileOf(e.audioFile)] : [],
       publishedAt: ordering?.publishedAt.get(e.id) ?? e.publishedAt ?? null,
       upstreamVersion: String(e.updatedAt),
       ids: idsOf([
@@ -246,6 +267,7 @@ function jellyfinRow(
           name: a.Name ?? '',
           role: 'artist',
         }));
+  const duration = item.RunTimeTicks == null ? null : item.RunTimeTicks / TICKS_PER_SECOND;
   const premiere = item.PremiereDate ? Date.parse(item.PremiereDate) : NaN;
   return {
     ...base,
@@ -259,7 +281,8 @@ function jellyfinRow(
     genres: item.Genres ?? [],
     position: kind === 'track' ? (item.IndexNumber ?? null) : null,
     disc: kind === 'track' ? (item.ParentIndexNumber ?? null) : null,
-    duration: item.RunTimeTicks == null ? null : item.RunTimeTicks / TICKS_PER_SECOND,
+    duration,
+    ...(kind === 'track' ? { files: [{ mime: mimeOfContainer(item.Container), duration }] } : {}),
     year: item.ProductionYear ?? null,
     publishedAt: Number.isNaN(premiere) ? null : premiere,
     upstreamVersion: item.Etag ?? null,
