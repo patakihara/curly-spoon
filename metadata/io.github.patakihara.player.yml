@@ -20,7 +20,7 @@ Repo: https://github.com/patakihara/airwyrm.git
 
 # The newest release. Pages serves one deployment of each commit, so an Airwyrm release is published by
 # the commit that names it here. See `docs/FDROID_REPO.md`.
-CurrentVersion: 1.6.3-9.12
+CurrentVersion: 1.6.3-9.13
 
 # Airwyrm's app signing certificate (SHA-256). An APK signed by any other key is refused.
 AllowedAPKSigningKeys: 936d9b1733af295da3331b7687bd24f23f3559268ae101a73f2f8bd9cacf10ce
