@@ -27,6 +27,7 @@
 import {
   type FeedCard,
   type FeedShelf,
+  FOLLOWING_MAX,
   type MediaRef,
   mediaRefKey,
   UP_NEXT_MAX,
@@ -34,7 +35,7 @@ import {
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { opens, played, type Reader } from '../lists/reader.js';
 import { isOwnPlay } from '../queues/autoplay.js';
-import { episodeAfter, laterInSeries } from '../queues/next.js';
+import { episodeAfter, episodesAfter, laterInSeries } from '../queues/next.js';
 import { artUrl } from '../routes/art.js';
 import { entry } from '../routes/library.js';
 import type { UserPlay } from '../store/listening.js';
@@ -127,6 +128,20 @@ async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null> {
   if (heard.kind === 'show') return episodeAfter(r.db, r.userId, heard.row, done(r));
   const series = heard.row.series.filter((x) => r.access?.seriesHidden(x.id) !== true);
   return laterInSeries(r.db, { ...heard.row, series }, done(r));
+}
+
+/**
+ * What plays by itself after an episode or a book, as cards: the next episodes of the show in the
+ * person's order, or the next book of the series; nothing after anything else.
+ */
+export async function followingOf(r: Reader, row: StoredRow): Promise<FeedCard[]> {
+  if (row.kind === 'episode') {
+    const next = await episodesAfter(r.db, r.userId, row, done(r), FOLLOWING_MAX);
+    return next.map((e) => cardOf(r, e));
+  }
+  if (row.kind !== 'book') return [];
+  const next = await laterInSeries(r.db, row, done(r));
+  return next === null ? [] : [cardOf(r, next)];
 }
 
 function cardOf(r: Reader, row: StoredRow): FeedCard {

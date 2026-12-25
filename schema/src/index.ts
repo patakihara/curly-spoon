@@ -51,7 +51,16 @@ export {
   TopQuery,
   TopSong,
 } from './browse.js';
-export { Feed, FeedCard, FeedCardKind, FeedShelf, FeedShelfId, UP_NEXT_MAX } from './feed.js';
+export {
+  Feed,
+  FeedCard,
+  FeedCardKind,
+  FeedShelf,
+  FeedShelfId,
+  Following,
+  FOLLOWING_MAX,
+  UP_NEXT_MAX,
+} from './feed.js';
 export { CommitId, HealthResponse } from './health.js';
 export {
   AddListItemBody,
@@ -172,6 +181,7 @@ export {
   getFeedShelves,
   getFeedTop,
   getFeed,
+  getFollowing,
   getMe,
   getQueue,
   getSearch,

@@ -322,6 +322,11 @@ enum class FeedShelfId {
 }
 
 @Serializable
+data class Following(
+    val items: List<FeedCard>,
+)
+
+@Serializable
 data class HealthResponse(
     val status: HealthResponseStatus,
     val commit: String?,

@@ -23,7 +23,7 @@ import {
   CreateBookmarkBody,
 } from './bookmarks.js';
 import { Browse, Top, TopQuery } from './browse.js';
-import { Feed } from './feed.js';
+import { Feed, Following } from './feed.js';
 import { JobList, JobParams } from './jobs.js';
 import { HealthResponse } from './health.js';
 import {
@@ -646,6 +646,18 @@ export const getItem = {
   query: ItemQuery,
 } as const satisfies Route;
 
+export const getFollowing = {
+  method: 'GET',
+  path: '/api/items/{ref}/following',
+  operationId: 'getFollowing',
+  summary: 'What plays by itself after an episode or a book',
+  responseDescription:
+    "The show's next episodes the person has not finished, in the order they chose for it, or the next book of the series, worked out now; empty when nothing follows.",
+  response: Following,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
 export const sortShow = {
   method: 'PUT',
   path: '/api/items/{ref}/sort',
@@ -1028,6 +1040,7 @@ export const routes: readonly Route[] = [
   getFeedTop,
   getArtists,
   getItem,
+  getFollowing,
   sortShow,
   followShow,
   unfollowShow,

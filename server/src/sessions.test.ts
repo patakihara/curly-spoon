@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
+  Following,
   ItemDetail,
   ListeningSession,
   MediaRef,
@@ -974,12 +975,19 @@ describe('autoplay, as a play or a Next meets it', () => {
       s.call('kara-phone', 'PUT', `/api/items/abs:${id}/sort`, { sort: order });
     const picked = (next: MediaRef) =>
       vi.waitFor(() => expect(s.stored('kara-phone').autoplay.spoken?.next).toEqual({ ref: next }));
+    const following = async () =>
+      (await s.ok<Following>(s.call('kara-phone', 'GET', `/api/items/abs:${episode.id}/following`)))
+        .items;
     const own = await page('kara-phone');
     expect(own.sort).toBe('oldest');
     const before = own.episodes[own.episodes.findIndex((e) => e.ref.id === episode.id) - 1]!.ref;
 
     expect((await s.play('kara-phone', episode)).next).toEqual(nextEpisode);
+    const after = await following();
+    expect(after.map((e) => e.ref)).toContainEqual(nextEpisode);
+    expect(after[0]).toMatchObject({ ref: nextEpisode, kind: 'episode', sub: own.title });
     await s.ok(sort('newest'));
+    expect((await following()).map((e) => e.ref)).toEqual([before]);
     await picked(before);
     const turned = await page('kara-laptop');
     expect(turned.sort).toBe('newest');

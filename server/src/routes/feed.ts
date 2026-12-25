@@ -2,27 +2,41 @@
  * Browse's shelves (`GET /api/feed`): Up next and the second most recent book and show, from the
  * person's own plays on every device and their Audiobookshelf progress (feed/upNext.ts). It costs
  * one Audiobookshelf `GET /api/me`: any failure of it answers 502 `upstream_failed`, and someone
- * not linked to it gets no shelves.
+ * not linked to it gets no shelves. What follows one episode or book
+ * (`GET /api/items/{ref}/following`) is read the same way.
  */
-import { getFeed } from '@auralis/schema';
-import type { FastifyInstance } from 'fastify';
-import { composeFeed } from '../feed/upNext.js';
-import { type ListsContext, readerFor } from '../lists/reader.js';
+import { getFeed, getFollowing, parseMediaRefKey } from '@auralis/schema';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { composeFeed, followingOf } from '../feed/upNext.js';
+import { indexedRow } from '../libraryIndex/store.js';
+import { type ListsContext, opens, readerFor } from '../lists/reader.js';
 import { Refusal, serve } from '../route.js';
 import { digestQueued, userPlays } from '../store/listening.js';
 import { signedIn } from './auth.js';
 
 export function feedRoutes(app: FastifyInstance, context: ListsContext): void {
-  serve(app, getFeed, async (request) => {
-    const r = await readerFor(context, signedIn(request)).catch((error: unknown) => {
+  const reader = (request: FastifyRequest) =>
+    readerFor(context, signedIn(request)).catch((error: unknown) => {
       // Audiobookshelf not finding the person's `GET /api/me` is its failure, not a missing feed.
       if (error instanceof Refusal && error.status === 404) {
         throw new Refusal(502, 'upstream_failed');
       }
       throw error;
     });
+
+  serve(app, getFeed, async (request) => {
+    const r = await reader(request);
     return {
       shelves: await composeFeed(r, userPlays(r.db, r.userId), digestQueued(r.db, r.userId)),
     };
+  });
+
+  serve(app, getFollowing, async (request, _reply, _body, { params }) => {
+    const ref = parseMediaRefKey(params.ref);
+    const row = ref === null ? undefined : indexedRow(context.db, ref.source, ref.id);
+    if (row === undefined) throw new Refusal(404, 'not_found');
+    const r = await reader(request);
+    if (!opens(r, row)) throw new Refusal(404, 'not_found');
+    return { items: await followingOf(r, row) };
   });
 }
