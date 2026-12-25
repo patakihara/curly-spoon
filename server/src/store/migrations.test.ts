@@ -678,7 +678,10 @@ describe('[M3.ytmusic/e] the migration that lets a streamed song sit in a queue'
         VALUES ('d', 0, 'jellyfin', 'a');
       INSERT INTO saved_queues (device_id, owner, queue, saved_at) VALUES ('d', '', '{}', 1);
     `);
-    runMigrations(db);
+    runMigrations(
+      db,
+      migrations.filter((m) => m.id <= STREAM_MIGRATION),
+    );
     return db;
   }
   const count = (db: Database.Database, table: string) =>
@@ -877,6 +880,9 @@ describe('the session commands migration', () => {
       position: null,
       user: [{ itemId: 'b', ref: { source: 'jellyfin', id: 'song-4' }, walk: 0 }],
       context: null,
+      line: [],
+      going: null,
+      groups: [],
     });
     expect(phone.history).toEqual([
       { seq: 6, queue: 'music', ref: { source: 'jellyfin', id: 'song-1' }, playedAt: 10 },
@@ -941,6 +947,308 @@ describe('[M3.spotifyfile] the file imports migration', () => {
     const before = db.prepare('SELECT * FROM list_imports').get() as object;
     runMigrations(db);
     expect(db.prepare('SELECT * FROM list_imports').get()).toEqual({ ...before, entries: null });
+    db.close();
+  });
+});
+
+describe('the queue layers migration', () => {
+  const at = migrations.findIndex((m) => m.name === 'queue_layers');
+  const layers = migrations[at]!;
+  const rows = (db: Database.Database, sql: string) => db.prepare(sql).all();
+  const QUEUED = `SELECT device_id, queue, segment, ord, item_id, source, upstream_id, chapter,
+    position_ms, position_at, walk, replay_of, after, list_id, again, heard, heard_told_at,
+    heard_play, place FROM queue_items ORDER BY device_id, queue, segment, ord`;
+  /** What the migration carries over, and what it leaves alone, each as it reads before and after. */
+  const KEPT = {
+    queued: QUEUED,
+    sessions: 'SELECT * FROM listening_sessions ORDER BY device_id',
+    history: 'SELECT * FROM play_history ORDER BY device_id, seq',
+    picks: 'SELECT * FROM autoplay_picks ORDER BY device_id, queue, ord',
+    saved: 'SELECT * FROM saved_queues ORDER BY device_id, owner',
+    settings: `SELECT user_id, theme, queue_style, autoplay_music, autoplay_spoken, first_run_done,
+      show_everyone, updated_at FROM user_settings ORDER BY user_id`,
+  };
+  const keptIn = (db: Database.Database) =>
+    Object.fromEntries(Object.entries(KEPT).map(([name, sql]) => [name, rows(db, sql)]));
+
+  const [own, digest] = ['own', 'digest'].map((name) =>
+    JSON.stringify({
+      current: {
+        itemId: '00000000-0000-4000-8000-000000000001',
+        ref: { source: 'abs', id: name },
+        chapter: 2,
+      },
+      position: { ms: 61_000, takenAt: 9 },
+      user: [
+        {
+          itemId: '00000000-0000-4000-8000-000000000002',
+          ref: { source: 'abs', id: name },
+          chapter: 3,
+          position: { ms: 5, takenAt: 8 },
+        },
+      ],
+      context: { from: { kind: 'book', ref: { source: 'abs', id: name } }, items: [] },
+    }),
+  );
+
+  /**
+   * Version 50 as people leave it. kara's phone, in Spotify style: music on an album, shuffled and all
+   * repeating, a walk of Back's at the front of it, and a book half heard. Her laptop, playing a digest
+   * with her own queue and another digest's put aside. otto's phone, in the first style, and a tablet
+   * that never played.
+   */
+  function version50() {
+    const db = new Database(':memory:');
+    db.pragma('foreign_keys = ON');
+    runMigrations(
+      db,
+      migrations.filter((m) => m.id <= 50),
+    );
+    db.exec(`
+      INSERT INTO users (id, username, role, created_at, updated_at)
+        VALUES ('kara', 'kara', 'member', 1, 1), ('otto', 'otto', 'member', 1, 1);
+      INSERT INTO user_settings (user_id, theme, queue_style, autoplay_music, autoplay_spoken,
+          first_run_done, updated_at, show_everyone)
+        VALUES ('kara', 'dark', 'spotify', 1, 0, 1, 7, 0), ('otto', 'light', 'youtube', 0, 1, 0, 8, 1);
+      INSERT INTO devices (id, user_id, kind, name, created_at, last_seen_at)
+        VALUES ('phone', 'kara', 'android', 'Phone', 1, 1), ('laptop', 'kara', 'web', 'Laptop', 1, 1),
+               ('ottos', 'otto', 'android', 'Phone', 1, 1), ('tablet', 'otto', 'web', 'Tablet', 1, 1);
+      INSERT INTO lists (id, user_id, kind, name, all_shows, play_order, created_at, updated_at)
+        VALUES ('science', 'kara', 'digest', 'Science', 0, 'newest', 1, 1),
+               ('news', 'kara', 'digest', 'News', 0, 'oldest', 1, 1);
+      INSERT INTO listening_sessions (device_id, user_id, active, switch_after_current, rev,
+          updated_at, spoken_digest, shuffle, repeat, music_from, autoplay_at)
+        VALUES ('phone', 'kara', 'music', 'spoken', 12, 5, NULL, 1, 'queue', 3, 4),
+               ('laptop', 'kara', 'spoken', NULL, 3, 6, 'science', 0, 'off', 0, NULL),
+               ('ottos', 'otto', 'music', NULL, 4, 7, NULL, 0, 'one', 0, NULL),
+               ('tablet', 'otto', 'music', NULL, 0, 8, NULL, 0, 'off', 0, NULL);
+      INSERT INTO queue_items (device_id, queue, segment, ord, item_id, source, upstream_id, chapter,
+          position_ms, position_at, walk, replay_of, after, list_id, again, heard, heard_told_at,
+          heard_play, place)
+        VALUES
+          ('phone', 'music', 'current', 0, 'm0', 'jellyfin', 'a1', NULL, 9000, 5, NULL, 0, NULL, NULL,
+            NULL, 9.5, 5, 'play-1', NULL),
+          ('phone', 'music', 'user', 0, 'm1', 'jellyfin', 'a2', NULL, NULL, NULL, -1, 1, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL),
+          ('phone', 'music', 'user', 1, 'm2', 'jellyfin', 'a3', NULL, 4000, 4, 0, NULL, NULL, NULL,
+            NULL, 4, 4, NULL, NULL),
+          ('phone', 'music', 'user', 2, 'm3', 'ytmusic', 'added', NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL, 0),
+          ('phone', 'music', 'context', 0, 'm4', 'jellyfin', 'a5', NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL, 1),
+          ('phone', 'music', 'context', 1, 'm5', 'jellyfin', 'a4', NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL, 0),
+          ('phone', 'music', 'context', 2, 'm6', 'jellyfin', 'a1', NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, 2, NULL, NULL, NULL, NULL),
+          ('phone', 'spoken', 'current', 0, 's0', 'abs', 'book', 2, 61000, 3, NULL, NULL, 1, NULL,
+            NULL, 30, 3, 'play-0', NULL),
+          ('phone', 'spoken', 'user', 0, 's1', 'abs', 'book', 3, 125000, 2, NULL, NULL, NULL, NULL,
+            NULL, 12.5, 2, NULL, NULL),
+          ('phone', 'spoken', 'user', 1, 's2', 'abs', 'book', 4, NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL),
+          ('laptop', 'spoken', 'current', 0, 'd0', 'abs', 'e1', NULL, 7000, 6, NULL, NULL, NULL,
+            'science', NULL, NULL, NULL, NULL, NULL),
+          ('laptop', 'spoken', 'user', 0, 'd1', 'abs', 'e2', NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL),
+          ('laptop', 'spoken', 'user', 1, 'd2', 'abs', 'e3', NULL, NULL, NULL, NULL, NULL, NULL,
+            'science', NULL, NULL, NULL, NULL, NULL),
+          ('ottos', 'music', 'current', 0, 'o0', 'jellyfin', 'a1', NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL, NULL),
+          ('ottos', 'music', 'user', 0, 'o1', 'jellyfin', 'a2', NULL, NULL, NULL, NULL, NULL, NULL,
+            NULL, NULL, NULL, NULL, NULL, NULL);
+      INSERT INTO playing_from (device_id, queue, kind, source, upstream_id)
+        VALUES ('phone', 'music', 'album', 'jellyfin', 'a'), ('phone', 'spoken', 'book', 'abs', 'book'),
+               ('ottos', 'music', 'playlist', 'jellyfin', 'p');
+      INSERT INTO play_history (device_id, seq, queue, source, upstream_id, chapter, played_at, after,
+          list_id, skipped)
+        VALUES ('phone', 0, 'music', 'jellyfin', 'a1', NULL, 1, NULL, NULL, 0),
+               ('phone', 1, 'music', 'jellyfin', 'a2', NULL, 2, 0, NULL, 0),
+               ('phone', 2, 'music', 'jellyfin', 'a6', NULL, 2, NULL, NULL, 1),
+               ('laptop', 0, 'spoken', 'abs', 'e0', NULL, 3, NULL, 'science', 0);
+      INSERT INTO autoplay_picks (device_id, queue, ord, after_source, after_upstream_id,
+          after_chapter, item_id, source, upstream_id, chapter)
+        VALUES ('phone', 'spoken', 0, 'abs', 'book', 4,
+                '00000000-0000-4000-8000-000000000009', 'abs', 'book', 5);
+    `);
+    const save = db.prepare(
+      `INSERT INTO saved_queues (device_id, owner, queue, autoplay, saved_at)
+       VALUES ('laptop', ?, ?, NULL, ?)`,
+    );
+    save.run('', own, 1);
+    save.run('news', digest, 2);
+    return db;
+  }
+
+  it('brings every queue, walk, position, put-aside queue and setting through as it was', () => {
+    const db = version50();
+    const before = keptIn(db);
+
+    runMigrations(db);
+
+    expect(keptIn(db)).toEqual(before);
+    expect(db.pragma('foreign_key_check')).toEqual([]);
+    expect(
+      rows(db, "SELECT name FROM sqlite_master WHERE name LIKE '%\\_new' ESCAPE '\\'"),
+    ).toEqual([]);
+
+    const phone = openSession(db, 'kara', 'phone')!;
+    expect(phone).toMatchObject({
+      rev: 12,
+      switchAfterCurrent: 'spoken',
+      queueStyle: 'spotify',
+      autoplayOn: { music: true, spoken: false },
+      shuffle: true,
+      repeat: 'queue',
+      musicFrom: 3,
+    });
+    const jf = (id: string) => ({ source: 'jellyfin', id });
+    const [group] = phone.queues.music.groups;
+    expect(phone.queues.music).toEqual({
+      current: {
+        itemId: 'm0',
+        ref: jf('a1'),
+        replayOf: 0,
+        heard: { seconds: 9.5, toldAt: 5, playId: 'play-1' },
+      },
+      position: { ms: 9000, takenAt: 5 },
+      user: [
+        { itemId: 'm1', ref: jf('a2'), walk: -1, replayOf: 1 },
+        {
+          itemId: 'm2',
+          ref: jf('a3'),
+          walk: 0,
+          position: { ms: 4000, takenAt: 4 },
+          heard: { seconds: 4, toldAt: 4, playId: null },
+        },
+        { itemId: 'm3', ref: { source: 'ytmusic', id: 'added' }, place: 0 },
+      ],
+      context: {
+        group: group!.id,
+        from: { kind: 'album', ref: jf('a') },
+        items: [
+          { itemId: 'm4', ref: jf('a5'), place: 1, group: group!.id },
+          { itemId: 'm5', ref: jf('a4'), place: 0, group: group!.id },
+          { itemId: 'm6', ref: jf('a1'), again: 2, group: group!.id },
+        ],
+      },
+      line: [],
+      going: null,
+      groups: [{ id: group!.id, from: { kind: 'album', ref: jf('a') }, shuffled: true }],
+    });
+    const book = { source: 'abs', id: 'book' };
+    expect(phone.queues.spoken).toMatchObject({
+      current: { itemId: 's0', ref: book, chapter: 2, after: 1 },
+      position: { ms: 61_000, takenAt: 3 },
+      user: [
+        { itemId: 's1', chapter: 3, position: { ms: 125_000, takenAt: 2 } },
+        { itemId: 's2', chapter: 4 },
+      ],
+      context: { from: { kind: 'book', ref: book }, items: [] },
+      groups: [{ from: { kind: 'book', ref: book }, shuffled: false }],
+    });
+
+    const laptop = openSession(db, 'kara', 'laptop')!;
+    expect(laptop.spokenDigest).toBe('science');
+    expect(laptop.queues.spoken.user.map(({ itemId, list }) => [itemId, list])).toEqual([
+      ['d1', undefined],
+      ['d2', 'science'],
+    ]);
+    const nothingMore = { line: [], going: null, groups: [] };
+    expect(laptop.saved.map(({ owner, queue }) => [owner, queue])).toEqual([
+      [null, { ...(JSON.parse(own!) as object), ...nothingMore }],
+      ['news', { ...(JSON.parse(digest!) as object), ...nothingMore }],
+    ]);
+    expect(openSession(db, 'otto', 'ottos')!.queues.music.context).toMatchObject({
+      from: { kind: 'playlist', ref: jf('p') },
+      items: [],
+    });
+    expect(openSession(db, 'otto', 'tablet')!.queues.music.current).toBeNull();
+    db.close();
+  });
+
+  it('lets a person choose Auralis style, and still no style nobody knows', () => {
+    const db = version50();
+    runMigrations(db);
+    const choose = db.prepare("UPDATE user_settings SET queue_style = ? WHERE user_id = 'kara'");
+    expect(choose.run('auralis').changes).toBe(1);
+    expect(() => choose.run('apple')).toThrow(/CHECK/);
+    db.close();
+  });
+
+  it.each([
+    ['loses a queued entry', 'FROM queue_items;', "FROM queue_items WHERE item_id <> 'm4';"],
+    [
+      'swaps two queued entries',
+      'SELECT device_id, queue, segment, ord, item_id,',
+      `SELECT device_id, queue, segment, ord,
+         CASE item_id WHEN 'm4' THEN 'm5' WHEN 'm5' THEN 'm4' ELSE item_id END,`,
+    ],
+    [
+      'moves an entry to another list',
+      'SELECT device_id, queue, segment, ord, item_id,',
+      "SELECT device_id, queue, CASE item_id WHEN 'o1' THEN 'line' ELSE segment END, ord, item_id,",
+    ],
+    [
+      'forgets where an entry was left',
+      'chapter, position_ms, position_at, walk, replay_of, after, list_id, again, heard,\n            heard_told_at, heard_play, place\n          FROM',
+      'chapter, NULL, NULL, walk, replay_of, after, list_id, again, heard,\n            heard_told_at, heard_play, place\n          FROM',
+    ],
+    [
+      'loses what a queue plays from',
+      'FROM playing_from;',
+      "FROM playing_from WHERE queue = 'music';",
+    ],
+    [
+      'loses a person’s settings',
+      'FROM user_settings;',
+      "FROM user_settings WHERE user_id = 'otto';",
+    ],
+  ])('stops, leaving version 50 as it was, when its copy %s', (_what, copied, broken) => {
+    const db = version50();
+    const before = keptIn(db);
+    const schema = rows(db, 'SELECT * FROM sqlite_master ORDER BY name');
+    const froms = rows(db, 'SELECT * FROM playing_from ORDER BY device_id, queue');
+    let changed = 0;
+    const badly = (d: Database.Database) =>
+      new Proxy(d, {
+        get(target, key) {
+          const value = Reflect.get(target, key, target) as unknown;
+          if (key !== 'exec') return typeof value === 'function' ? value.bind(target) : value;
+          return (sql: string) => {
+            if (sql.includes(copied)) changed += 1;
+            return target.exec(sql.replace(copied, broken));
+          };
+        },
+      });
+    const list = [
+      ...migrations.filter((m) => m.id <= 50),
+      { ...layers, up: (d: Database.Database) => layers.up(badly(d)) },
+    ];
+
+    expect(() => runMigrations(db, list)).toThrow(/its copy is not the same/);
+
+    expect(changed).toBe(1);
+    expect(appliedIds(db).at(-1)).toBe(50);
+    expect(rows(db, 'SELECT * FROM sqlite_master ORDER BY name')).toEqual(schema);
+    expect(keptIn(db)).toEqual(before);
+    expect(rows(db, 'SELECT * FROM playing_from ORDER BY device_id, queue')).toEqual(froms);
+    // Whole still, it goes through once the copy is right.
+    runMigrations(db);
+    expect(keptIn(db)).toEqual(before);
+    db.close();
+  });
+
+  it('runs before a migration with a lower id, which still runs once it is there', () => {
+    const db = version50();
+    runMigrations(db, [...migrations.filter((m) => m.id <= 50), layers]);
+    const late: Migration = {
+      id: 51,
+      name: 'late',
+      up: (d) => d.exec('CREATE TABLE late (id INTEGER)'),
+    };
+    runMigrations(db, [...migrations.filter((m) => m.id <= 50), late, layers]);
+    expect(appliedIds(db).slice(-3)).toEqual([50, 51, 52]);
+    expect(rows(db, 'SELECT * FROM late')).toEqual([]);
     db.close();
   });
 });

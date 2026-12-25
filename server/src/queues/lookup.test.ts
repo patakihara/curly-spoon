@@ -9,7 +9,7 @@ import { recordingSchema } from '../adapters/http/recording.js';
 import { absTree } from '../libraryIndex/rows.js';
 import { applyTree, emptyCounts } from '../libraryIndex/store.js';
 import { openDatabase, type Db } from '../store/connection.js';
-import type { SessionPlay, SessionValue } from '../store/listening.js';
+import { emptyQueue, type SessionPlay, type SessionValue } from '../store/listening.js';
 import { IndexLookup } from './lookup.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
@@ -34,7 +34,7 @@ afterEach(() => db.close());
 
 /** An idle session whose spoken history is `history`, oldest first. */
 function idle(history: SessionPlay[]): SessionValue {
-  const queue = { current: null, position: null, user: [], context: null };
+  const queue = emptyQueue();
   return {
     active: 'spoken',
     switchAfterCurrent: null,

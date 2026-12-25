@@ -27,7 +27,8 @@ export interface RefColumns {
 /** Every column pair Auralis keeps a reference in. */
 export const REF_COLUMNS: readonly RefColumns[] = [
   { table: 'queue_items', source: 'source', id: 'upstream_id' },
-  { table: 'playing_from', source: 'source', id: 'upstream_id' },
+  { table: 'queue_groups', source: 'source', id: 'upstream_id' },
+  { table: 'queue_going', source: 'source', id: 'upstream_id' },
   { table: 'play_history', source: 'source', id: 'upstream_id' },
   { table: 'autoplay_picks', source: 'after_source', id: 'after_upstream_id' },
   { table: 'autoplay_picks', source: 'source', id: 'upstream_id' },

@@ -1470,7 +1470,151 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 52,
+    name: 'queue_layers',
+    up: (db) => {
+      // A queue is three lists: user, what plays right after the current item; context, what it plays
+      // from; and line, what is lined up after that. An entry in any of them keeps its position, its
+      // walk and its replay mark. group_id is the whole thing it came with (queue_groups), asked how a
+      // person put it there, and called is set on one put last from the other queue, waiting to be
+      // called over. SQLite changes a check only by rebuilding the table.
+      db.exec(`
+        CREATE TABLE queue_items_new (
+          device_id     TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue         TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          segment       TEXT NOT NULL CHECK (segment IN ('current', 'user', 'context', 'line')),
+          ord           INTEGER NOT NULL CHECK (ord >= 0),
+          item_id       TEXT NOT NULL,
+          source        TEXT NOT NULL CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id   TEXT NOT NULL,
+          chapter       INTEGER CHECK (chapter >= 0),
+          position_ms   INTEGER CHECK (position_ms >= 0),
+          position_at   INTEGER,
+          walk          INTEGER,
+          replay_of     INTEGER CHECK (replay_of >= 0),
+          after         INTEGER CHECK (after >= 0),
+          list_id       TEXT,
+          again         INTEGER CHECK (again > 0),
+          heard         REAL CHECK (heard >= 0),
+          heard_told_at INTEGER,
+          heard_play    TEXT,
+          place         INTEGER CHECK (place >= 0),
+          group_id      TEXT,
+          asked         TEXT CHECK (asked IN ('next', 'last')),
+          called        INTEGER NOT NULL DEFAULT 0 CHECK (called IN (0, 1)),
+          PRIMARY KEY (device_id, queue, segment, ord),
+          UNIQUE (device_id, item_id),
+          CHECK (segment <> 'current' OR ord = 0),
+          CHECK ((position_ms IS NULL) = (position_at IS NULL)),
+          CHECK (segment <> 'current' OR walk IS NULL),
+          CHECK (segment = 'current' OR after IS NULL)
+        );
+        INSERT INTO queue_items_new (device_id, queue, segment, ord, item_id, source, upstream_id,
+            chapter, position_ms, position_at, walk, replay_of, after, list_id, again, heard,
+            heard_told_at, heard_play, place)
+          SELECT device_id, queue, segment, ord, item_id, source, upstream_id,
+            chapter, position_ms, position_at, walk, replay_of, after, list_id, again, heard,
+            heard_told_at, heard_play, place
+          FROM queue_items;
+
+        -- The whole things a queue's entries came with: an album, a playlist, a show or a book by its
+        -- ref, or a list by its id. playing marks the one the queue plays from. Music's is shuffled as
+        -- its session was; what is in user came with nothing known.
+        CREATE TABLE queue_groups (
+          device_id   TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue       TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          group_id    TEXT NOT NULL,
+          kind        TEXT NOT NULL CHECK (kind IN ('album', 'playlist', 'show', 'book', 'list')),
+          source      TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT,
+          list_id     TEXT,
+          shuffled    INTEGER NOT NULL DEFAULT 0 CHECK (shuffled IN (0, 1)),
+          playing     INTEGER NOT NULL DEFAULT 0 CHECK (playing IN (0, 1)),
+          PRIMARY KEY (device_id, queue, group_id),
+          CHECK ((kind = 'list') = (list_id IS NOT NULL)),
+          CHECK ((kind = 'list') = (source IS NULL)),
+          CHECK ((source IS NULL) = (upstream_id IS NULL))
+        );
+        CREATE UNIQUE INDEX idx_queue_groups_playing ON queue_groups (device_id, queue)
+          WHERE playing = 1;
+        INSERT INTO queue_groups (device_id, queue, group_id, kind, source, upstream_id, shuffled,
+            playing)
+          SELECT device_id, queue, lower(hex(randomblob(16))), kind, source, upstream_id,
+            queue = 'music' AND (SELECT shuffle FROM listening_sessions
+              WHERE listening_sessions.device_id = playing_from.device_id),
+            1
+          FROM playing_from;
+        UPDATE queue_items_new SET group_id =
+            (SELECT group_id FROM queue_groups
+             WHERE queue_groups.device_id = queue_items_new.device_id
+               AND queue_groups.queue = queue_items_new.queue)
+          WHERE segment = 'context';
+
+        -- What keeps going once a queue has run out: a show, whose run goes on.
+        CREATE TABLE queue_going (
+          device_id   TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue       TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          kind        TEXT NOT NULL CHECK (kind IN ('show')),
+          source      TEXT NOT NULL CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT NOT NULL,
+          PRIMARY KEY (device_id, queue)
+        );
+
+        CREATE TABLE user_settings_new (
+          user_id         TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          theme           TEXT NOT NULL DEFAULT 'system'
+                            CHECK (theme IN ('system', 'light', 'dark')),
+          queue_style     TEXT NOT NULL CHECK (queue_style IN ('youtube', 'spotify', 'auralis')),
+          autoplay_music  INTEGER NOT NULL DEFAULT 1 CHECK (autoplay_music IN (0, 1)),
+          autoplay_spoken INTEGER NOT NULL DEFAULT 1 CHECK (autoplay_spoken IN (0, 1)),
+          first_run_done  INTEGER NOT NULL DEFAULT 0 CHECK (first_run_done IN (0, 1)),
+          show_everyone   INTEGER NOT NULL DEFAULT 0 CHECK (show_everyone IN (0, 1)),
+          updated_at      INTEGER NOT NULL
+        );
+        INSERT INTO user_settings_new (user_id, theme, queue_style, autoplay_music, autoplay_spoken,
+            first_run_done, show_everyone, updated_at)
+          SELECT user_id, theme, queue_style, autoplay_music, autoplay_spoken,
+            first_run_done, show_everyone, updated_at
+          FROM user_settings;
+      `);
+      mustEqual(db, 'queue_items', 'queue_items_new');
+      mustEqual(db, 'playing_from', 'queue_groups');
+      mustEqual(db, 'user_settings', 'user_settings_new');
+      db.exec(`
+        DROP TABLE queue_items;
+        DROP TABLE playing_from;
+        DROP TABLE user_settings;
+        ALTER TABLE queue_items_new RENAME TO queue_items;
+        ALTER TABLE user_settings_new RENAME TO user_settings;
+      `);
+    },
+  },
 ];
+
+/**
+ * Throws, which rolls the migration back, unless `copy` holds exactly the rows of `table`: as many,
+ * each the same in every column `table` has. A queue's rows name their place in it, so its order is
+ * compared too.
+ */
+function mustEqual(db: Database.Database, table: string, copy: string): void {
+  const columns = db
+    .prepare<[string], { name: string }>('SELECT name FROM pragma_table_info(?)')
+    .all(table)
+    .map(({ name }) => name)
+    .join(', ');
+  const count = (from: string) =>
+    db.prepare<[], { n: number }>(`SELECT COUNT(*) AS n FROM ${from}`).get()!.n;
+  const missing = (from: string, other: string) =>
+    count(`(SELECT ${columns} FROM ${from} EXCEPT SELECT ${columns} FROM ${other})`);
+  const [had, has] = [count(table), count(copy)];
+  const [lost, made] = [missing(table, copy), missing(copy, table)];
+  if (had !== has || lost > 0 || made > 0) {
+    throw new Error(
+      `${table}: its copy is not the same: ${had} rows, ${has} copied, ${lost} lost, ${made} new`,
+    );
+  }
+}
 
 /**
  * Lets a request fail with one more reason, after `last`. A CHECK cannot be altered, so requests is

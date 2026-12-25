@@ -19,7 +19,13 @@ import {
   setListItems,
   updateList,
 } from './lists.js';
-import { openSession, saveSession, type SessionQueue, type StoredSession } from './listening.js';
+import {
+  emptyQueue,
+  openSession,
+  saveSession,
+  type SessionQueue,
+  type StoredSession,
+} from './listening.js';
 import { upsertUser } from './users.js';
 
 const show = (id: string): MediaRef => ({ source: 'abs', id });
@@ -28,10 +34,9 @@ const episode2: MediaRef = { source: 'abs', id: 'episode-2' };
 const episode3: MediaRef = { source: 'abs', id: 'episode-3' };
 
 const queueOf = (ref: MediaRef): SessionQueue => ({
+  ...emptyQueue(),
   current: { itemId: randomUUID(), ref },
   position: { ms: 5_000, takenAt: 100 },
-  user: [],
-  context: null,
 });
 
 let db: Db;

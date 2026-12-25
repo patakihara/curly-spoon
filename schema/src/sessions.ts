@@ -16,9 +16,10 @@ export type QueueType = z.infer<typeof QueueType>;
 
 /**
  * Where Play next and Add to queue land. YouTube Music style: one list after the current item.
- * Spotify style: your queue first, then what is playing from an album or playlist.
+ * Spotify style: your queue first, then what is playing from an album or playlist. Auralis style: what
+ * plays right after, what the queue plays from, what is lined up, then what keeps going.
  */
-export const QueueStyle = z.enum(['youtube', 'spotify']).openapi('QueueStyle');
+export const QueueStyle = z.enum(['youtube', 'spotify', 'auralis']).openapi('QueueStyle');
 export type QueueStyle = z.infer<typeof QueueStyle>;
 
 /** A session's revision: it goes up by one on every change to what it queues. */

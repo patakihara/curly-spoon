@@ -17,7 +17,12 @@ import { absTree, albumRow, orderingFromFeed, trackRows } from '../libraryIndex/
 import { applyTree, emptyCounts, episodesInOrder } from '../libraryIndex/store.js';
 import { SongCatalogue } from '../music/catalogue.js';
 import { openDatabase, type Db } from '../store/connection.js';
-import type { QueueEntry, SessionPlay, SessionValue } from '../store/listening.js';
+import {
+  emptyQueue,
+  type QueueEntry,
+  type SessionPlay,
+  type SessionValue,
+} from '../store/listening.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import {
   AUTOPLAY_STALE_MS,
@@ -181,7 +186,7 @@ function playing(
   played: QueueEntry[] = [],
   from: SessionValue['queues']['music']['context'] = null,
 ): SessionValue {
-  const idle = { current: null, position: null, user: [], context: null };
+  const idle = emptyQueue();
   return {
     active: queue,
     switchAfterCurrent: null,

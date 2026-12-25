@@ -2586,7 +2586,8 @@
         "type": "string",
         "enum": [
           "youtube",
-          "spotify"
+          "spotify",
+          "auralis"
         ]
       },
       "Settings": {

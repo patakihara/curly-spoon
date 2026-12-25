@@ -52,12 +52,13 @@ import type {
   QueueType,
   RepeatMode,
 } from '@auralis/schema';
-import type {
-  QueueEntry,
-  SavedQueue,
-  SessionItem,
-  SessionQueue,
-  SessionValue,
+import {
+  emptyQueue,
+  type QueueEntry,
+  type SavedQueue,
+  type SessionItem,
+  type SessionQueue,
+  type SessionValue,
 } from '../store/listening.js';
 
 /** What the index says an item is: a song, an album, a podcast episode or a book. */
@@ -290,12 +291,12 @@ export function enterDigest(
     list: digest,
   };
   const queue: SessionQueue = {
+    ...emptyQueue(),
     current,
     position: same ? (left?.position ?? null) : null,
     user: episodes
       .filter((e) => !sameEntry(e, first))
       .map((e): SessionItem => ({ ...entryOf(e), itemId: deps.newId(), list: digest })),
-    context: null,
   };
   if (s.spokenDigest !== digest) putAside(s, deps);
   s.saved = s.saved.filter((q) => q.owner !== digest);
@@ -773,14 +774,14 @@ export function switchTo(session: SessionValue, queue: QueueType, deps: EngineDe
 }
 
 /**
- * The music queue's style. Moving to YouTube Music style, which has no playing-from list, puts
- * what is left of the album after your queue; what music plays from is kept for autoplay.
+ * The music queue's style. Moving to a style other than Spotify's, which alone has a playing-from list
+ * here, puts what is left of the album after your queue; what music plays from is kept for autoplay.
  */
 export function setQueueStyle(session: SessionValue, style: QueueStyle): SessionValue {
   const s = structuredClone(session);
   s.queueStyle = style;
   const music = s.queues.music;
-  if (style === 'youtube' && music.context !== null) {
+  if (style !== 'spotify' && music.context !== null) {
     // Shuffled each within itself, the two lists put back as one keep your queue ahead.
     const places = 1 + Math.max(-1, ...music.user.map((item) => item.place ?? -1));
     for (const item of music.context.items) if (item.place !== undefined) item.place += places;
@@ -1117,7 +1118,7 @@ function swapSpoken(
   const back = s.saved.find((q) => q.owner === owner);
   putAside(s, deps);
   s.saved = s.saved.filter((q) => q.owner !== owner);
-  const queue = back?.queue ?? { current: null, position: null, user: [], context: null };
+  const queue = back?.queue ?? emptyQueue();
   if (queue.current !== null) follow(queue.current, after);
   s.queues.spoken = distinct(s, queue, deps);
   s.spokenDigest = owner;
@@ -1145,8 +1146,7 @@ function distinct(s: SessionValue, queue: SessionQueue, deps: EngineDeps): Sessi
     current: queue.current === null ? null : own(queue.current),
     user: queue.user.map(own),
     context:
-      queue.context === null
-        ? null
-        : { from: queue.context.from, items: queue.context.items.map(own) },
+      queue.context === null ? null : { ...queue.context, items: queue.context.items.map(own) },
+    line: queue.line.map(own),
   };
 }

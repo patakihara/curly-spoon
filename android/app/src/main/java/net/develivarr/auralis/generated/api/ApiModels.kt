@@ -1078,6 +1078,8 @@ enum class QueueStyle {
     YOUTUBE,
     @SerialName("spotify")
     SPOTIFY,
+    @SerialName("auralis")
+    AURALIS,
 }
 
 @Serializable

@@ -55,12 +55,19 @@ const outcomes = ({ results }: CommandsAnswer) =>
 
 /**
  * The queues, what played and where, as they are kept; not autoplay's picks, worked out apart, nor when
- * the server was told.
+ * the server was told. An id a server made up for a group is its place among its queue's groups.
  */
 const kept = (s: Server, who = PHONE) => {
   const { active, queues, history, shuffle, repeat } = s.stored(who);
   for (const { current } of Object.values(queues)) if (current?.heard) current.heard.toldAt = null;
-  return { active, queues, history, shuffle, repeat };
+  const made = Object.values(queues).flatMap(({ groups }) =>
+    groups.map(({ id }, at): [string, string] => [id, `group ${at}`]),
+  );
+  const named = made.reduce(
+    (text, [id, name]) => text.replaceAll(id, name),
+    JSON.stringify(queues),
+  );
+  return { active, queues: JSON.parse(named) as typeof queues, history, shuffle, repeat };
 };
 
 /** The book finished, by the recorded progress read but for its end. */

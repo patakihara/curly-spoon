@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { itemSummarySchema, playSessionSchema } from '../adapters/audiobookshelf/schemas.js';
 import { recordingSchema } from '../adapters/http/recording.js';
 import { indexQueryResultSchema } from '../adapters/jellyfin/schemas.js';
-import type { QueueEntry, SessionValue } from '../store/listening.js';
+import { emptyQueue, type QueueEntry, type SessionValue } from '../store/listening.js';
 import {
   add,
   defaultAction,
@@ -104,8 +104,8 @@ const empty = (queueStyle: SessionValue['queueStyle'] = 'youtube'): SessionValue
   queueStyle,
   autoplayOn: { music: true, spoken: true },
   queues: {
-    music: { current: null, position: null, user: [], context: null },
-    spoken: { current: null, position: null, user: [], context: null },
+    music: emptyQueue(),
+    spoken: emptyQueue(),
   },
   history: [],
   shuffle: false,
@@ -373,6 +373,22 @@ describe('[M1.sessions/c] Play next and Add to queue', () => {
       from: { kind: 'album', ref: first.album },
       items: [],
     });
+  });
+
+  it('a style change to Auralis style keeps everything queued, in order, and a second album loses none of it', () => {
+    const d = deps();
+    const spotify = run(
+      empty('spotify'),
+      (s) => add(s, first.album, 'now', d),
+      (s) => add(s, trackX, 'end', d),
+    );
+
+    const s = setQueueStyle(spotify, 'auralis');
+
+    expect(s.queueStyle).toBe('auralis');
+    expect(order(s, 'music')).toEqual(order(spotify, 'music'));
+    const played = run(s, (s) => add(s, second.album, 'now', d));
+    expect(order(played, 'music')).toEqual([...second.tracks, ...order(spotify, 'music').slice(1)]);
   });
 });
 
@@ -754,13 +770,12 @@ describe('a digest’s own queue', () => {
         {
           owner: null,
           queue: {
+            ...emptyQueue(),
             current: { itemId: taken, ref: episodeE },
-            position: null,
             user: [
               { itemId: 'twice', ref: episodeF },
               { itemId: 'twice', ref: episodeG },
             ],
-            context: null,
           },
           autoplay: null,
           savedAt: 0,

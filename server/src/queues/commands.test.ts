@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Command, MediaRef, QueueItem, QueueType } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
-import type { SessionItem, SessionValue } from '../store/listening.js';
+import { emptyQueue, type SessionItem, type SessionValue } from '../store/listening.js';
 import { ownPlays, storedAutoplay } from './autoplay.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
 import { type Expansion, resumeSaved, setQueueStyle } from './engine.js';
@@ -36,13 +36,12 @@ const NOW = 1_000_000;
 const MINUTE = 60_000;
 
 function empty(change: Partial<SessionValue> = {}): SessionValue {
-  const idle = () => ({ current: null, position: null, user: [], context: null });
   return {
     active: 'music',
     switchAfterCurrent: null,
     queueStyle: 'youtube',
     autoplayOn: { music: true, spoken: true },
-    queues: { music: idle(), spoken: idle() },
+    queues: { music: emptyQueue(), spoken: emptyQueue() },
     history: [],
     shuffle: false,
     repeat: 'off',
@@ -278,10 +277,9 @@ describe('[M1.queue/a] a jump', () => {
     const d = device(empty({ active: 'spoken', spokenDigest: 'digest' }));
     const entry = (id: string) => ({ itemId: randomUUID(), ref: spoken(id), list: 'digest' });
     d.session.queues.spoken = {
+      ...emptyQueue(),
       current: entry('e1'),
-      position: null,
       user: [entry('e2'), entry('e3')],
-      context: null,
     };
 
     d.jump('e3');
@@ -470,7 +468,7 @@ describe('a queue put aside while a digest plays', () => {
   });
   /** A digest playing, with your own queue of `current` and `user` put aside. */
   const digest = (current: SessionItem, user: SessionItem[] = []) => {
-    const own = { current, position: { ms: 9000, takenAt: 5 }, user, context: null };
+    const own = { ...emptyQueue(), current, position: { ms: 9000, takenAt: 5 }, user };
     const playing = {
       ...own,
       current: { ...entry('e9'), list: 'digest' },
@@ -977,10 +975,8 @@ describe('what a player started by itself', () => {
   it('takes an id only one entry has, even one of a queue put aside', () => {
     const taken = randomUUID();
     const own = {
+      ...emptyQueue(),
       current: { itemId: taken, ref: spoken('e1') },
-      position: null,
-      user: [],
-      context: null,
     };
     const d = device(
       empty({

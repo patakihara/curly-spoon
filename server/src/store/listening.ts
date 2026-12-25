@@ -5,14 +5,15 @@
  * two tabs on one device cannot overwrite each other.
  */
 
+import { randomUUID } from 'node:crypto';
 import {
   CommandResult,
   DEFAULT_SETTINGS,
   type HistoryEntry,
   type ListeningSession,
-  type MediaRef,
+  MediaRef,
   MediaSource,
-  type PlayingFrom,
+  PlayingFrom,
   PlayingFromKind,
   QueueContext,
   QueueItem,
@@ -35,11 +36,13 @@ export const HISTORY_KEPT = 500;
  * Forward plays first, in queue order; across the two queues, the lowest goes first. `replayOf`
  * is the play (its `seq`) the entry plays again: it is already in history, so ending it records
  * nothing. `after`, on a current item that is no replay, is the play that played immediately
- * before it, where Back returns. `position` is where the device was in an entry of your queue
- * when it was last current. `list` is the digest whose rule put the entry in its queue; anything
+ * before it, where Back returns. `position` is where the device was in a queued entry when it was
+ * last current. `list` is the digest whose rule put the entry in its queue; anything
  * else in that queue plays as your own. `again` counts how often music's repeat put the entry at the
  * queue's end once it ended. `place` is where an entry music's shuffle moved stood before, among the
- * entries of its list shuffled with it. `heard` is there once its play counts as one.
+ * entries of its list shuffled with it. `heard` is there once its play counts as one. `group` is the
+ * whole thing it came with, by its id among its queue's `groups`; `asked` is how a person put it there,
+ * absent when Play did; `called` marks one put last from the other queue, waiting to be called over.
  */
 export interface SessionItem extends QueueItem {
   walk?: number;
@@ -49,6 +52,9 @@ export interface SessionItem extends QueueItem {
   list?: string;
   place?: number;
   heard?: Heard;
+  group?: string;
+  asked?: 'next' | 'last';
+  called?: true;
 }
 
 /** What is counted already of an entry's play, so none of it is counted twice. */
@@ -91,22 +97,57 @@ export interface SessionPlay extends HistoryEntry {
   list?: string;
 }
 
-/** Spotify style's playing-from, as the session keeps it: what the queue plays from, and its rest. */
+/**
+ * A whole thing entries came with: an album, a playlist, a show or a book, or a list by its id, and
+ * whether it is shuffled. A queue keeps those its entries name and the one it plays from.
+ */
+export interface QueueGroup {
+  id: string;
+  from: PlayingFrom | { kind: 'list'; list: string };
+  shuffled: boolean;
+}
+
+/** What keeps going once a queue has run out: a show, whose run goes on. */
+export interface Going {
+  kind: 'show';
+  ref: MediaRef;
+}
+
+/**
+ * What a queue plays from, as the session keeps it, and its rest. `group` is its id among the queue's
+ * `groups`; the store gives a live queue's one when it has none.
+ */
 export interface SessionContext {
+  group?: string;
   from: PlayingFrom;
   items: SessionItem[];
 }
 
 /**
- * One queue: its current item and the device's last position in it, your queue, and Spotify
- * style's playing-from, which outlives its items.
+ * One queue: its current item and the device's last position in it, then what plays after it, in this
+ * order: `user`, what plays right after; `context`, what it plays from, which outlives its items;
+ * `line`, what is lined up; and `going`, what keeps going.
  */
 export interface SessionQueue {
   current: SessionItem | null;
   position: QueuePosition | null;
   user: SessionItem[];
   context: SessionContext | null;
+  line: SessionItem[];
+  going: Going | null;
+  groups: QueueGroup[];
 }
+
+/** A queue that holds nothing. */
+export const emptyQueue = (): SessionQueue => ({
+  current: null,
+  position: null,
+  user: [],
+  context: null,
+  line: [],
+  going: null,
+  groups: [],
+});
 
 /**
  * A spoken queue put aside on entering a digest's queue, with its autoplay picks: `owner` is null
@@ -244,10 +285,14 @@ type SessionRow = z.infer<typeof SessionRow>;
 
 const chapterOf = (chapter: number | null) => (chapter === null ? {} : { chapter });
 
+const Segment = z.enum(['current', 'user', 'context', 'line']);
+type Segment = z.infer<typeof Segment>;
+const Asked = z.enum(['next', 'last']);
+
 const ItemRow = z
   .object({
     queue: QueueType,
-    segment: z.enum(['current', 'user', 'context']),
+    segment: Segment,
     item_id: z.string(),
     source: MediaSource,
     upstream_id: z.string(),
@@ -263,6 +308,9 @@ const ItemRow = z
     heard: z.number().nonnegative().nullable(),
     heard_told_at: z.number().int().nullable(),
     heard_play: z.string().nullable(),
+    group_id: z.string().nullable(),
+    asked: Asked.nullable(),
+    called: flag,
   })
   .transform((row) => ({
     queue: row.queue,
@@ -286,6 +334,9 @@ const ItemRow = z
       row.heard === null
         ? null
         : { seconds: row.heard, toldAt: row.heard_told_at, playId: row.heard_play },
+    group: row.group_id,
+    asked: row.asked,
+    called: row.called,
   }));
 
 const HistoryRow = z
@@ -352,12 +403,30 @@ const SavedItem = QueueItem.extend({
       playId: z.string().nullable(),
     })
     .optional(),
+  group: z.string().optional(),
+  asked: Asked.optional(),
+  called: z.literal(true).optional(),
 });
+const SavedGroup = z.object({
+  id: z.string(),
+  from: z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]),
+  shuffled: z.boolean(),
+});
+/** One saved before queues had `line`, `going` and `groups` has none. */
 const SavedQueueJson = z.object({
   current: SavedItem.nullable(),
   position: QueuePosition.nullable(),
   user: z.array(SavedItem),
-  context: QueueContext.extend({ items: z.array(SavedItem) }).nullable(),
+  context: QueueContext.extend({
+    group: z.string().optional(),
+    items: z.array(SavedItem),
+  }).nullable(),
+  line: z.array(SavedItem).default([]),
+  going: z
+    .object({ kind: z.literal('show'), ref: MediaRef })
+    .nullable()
+    .default(null),
+  groups: z.array(SavedGroup).default([]),
 });
 const SavedEntry = QueueItem.omit({ itemId: true });
 const SavedPicksJson = z.object({ after: SavedEntry, picks: z.array(QueueItem) });
@@ -388,18 +457,30 @@ const SESSION_SELECT = `
   FROM listening_sessions JOIN devices ON devices.id = listening_sessions.device_id
   LEFT JOIN user_settings ON user_settings.user_id = listening_sessions.user_id`;
 
-const PlayingFromRow = z
-  .object({ queue: QueueType, kind: PlayingFromKind, source: MediaSource, upstream_id: z.string() })
-  .transform((row) => ({
-    queue: row.queue,
-    from: { kind: row.kind, ref: { source: row.source, id: row.upstream_id } },
+const GroupRow = z
+  .object({ queue: QueueType, group_id: z.string(), shuffled: flag, playing: flag })
+  .and(
+    z.union([
+      z.object({ kind: PlayingFromKind, source: MediaSource, upstream_id: z.string() }),
+      z.object({ kind: z.literal('list'), list_id: z.string() }),
+    ]),
+  );
+
+const GoingRow = z
+  .object({
+    queue: QueueType,
+    kind: z.literal('show'),
+    source: MediaSource,
+    upstream_id: z.string(),
+  })
+  .transform(({ queue, kind, source, upstream_id }) => ({
+    queue,
+    going: { kind, ref: { source, id: upstream_id } } satisfies Going,
   }));
 
 /** An entry as a client sees it, without what only the session keeps. */
 const plain = (item: SessionItem | null): QueueItem | null =>
   item === null ? null : { itemId: item.itemId, ref: item.ref, ...chapterOf(item.chapter ?? null) };
-
-const emptyQueue = (): SessionQueue => ({ current: null, position: null, user: [], context: null });
 
 function readRow(db: Db, userId: string, deviceId: string): SessionRow | null {
   const raw = db
@@ -417,27 +498,47 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
         .prepare('SELECT * FROM queue_items WHERE device_id = ? ORDER BY queue, segment, ord')
         .all(deviceId),
     );
-  const froms = z
-    .array(PlayingFromRow)
-    .parse(db.prepare('SELECT * FROM playing_from WHERE device_id = ?').all(deviceId));
-  for (const { queue, from } of froms) queues[queue].context = { from, items: [] };
-  for (const { queue, segment, position, item, walk, replayOf, after, list, ...row } of rows) {
+  const groups = z
+    .array(GroupRow)
+    .parse(
+      db.prepare('SELECT * FROM queue_groups WHERE device_id = ? ORDER BY rowid').all(deviceId),
+    );
+  for (const { queue, group_id: id, shuffled, playing, ...row } of groups) {
     const q = queues[queue];
-    const marks = {
-      ...(walk === null ? {} : { walk }),
-      ...(replayOf === null ? {} : { replayOf }),
-      ...(after === null ? {} : { after }),
-      ...(list === null ? {} : { list }),
+    if (row.kind === 'list') {
+      q.groups.push({ id, from: { kind: 'list', list: row.list_id }, shuffled });
+      continue;
+    }
+    const from = { kind: row.kind, ref: { source: row.source, id: row.upstream_id } };
+    q.groups.push({ id, from, shuffled });
+    if (playing) q.context = { group: id, from, items: [] };
+  }
+  const goings = z
+    .array(GoingRow)
+    .parse(db.prepare('SELECT * FROM queue_going WHERE device_id = ?').all(deviceId));
+  for (const { queue, going } of goings) queues[queue].going = going;
+  for (const { queue, segment, position, item: entry, ...row } of rows) {
+    const q = queues[queue];
+    const item: SessionItem = {
+      ...entry,
+      ...(row.walk === null ? {} : { walk: row.walk }),
+      ...(row.replayOf === null ? {} : { replayOf: row.replayOf }),
+      ...(row.after === null ? {} : { after: row.after }),
+      ...(row.list === null ? {} : { list: row.list }),
       ...(row.again === null ? {} : { again: row.again }),
       ...(row.place === null ? {} : { place: row.place }),
       ...(row.heard === null ? {} : { heard: row.heard }),
+      ...(row.group === null ? {} : { group: row.group }),
+      ...(row.asked === null ? {} : { asked: row.asked }),
+      ...(row.called ? { called: true } : {}),
     };
     if (segment === 'current') {
-      q.current = { ...item, ...marks };
+      q.current = item;
       q.position = position;
-    } else if (segment === 'user') {
-      q.user.push({ ...item, ...marks, ...(position === null ? {} : { position }) });
-    } else q.context?.items.push({ ...item, ...marks });
+    } else {
+      const list = segment === 'context' ? q.context?.items : q[segment];
+      list?.push({ ...item, ...(position === null ? {} : { position }) });
+    }
   }
   return queues;
 }
@@ -588,8 +689,7 @@ export function digestQueued(db: Db, userId: string): MediaRef[] {
           `SELECT queue_items.* FROM queue_items
            JOIN listening_sessions ON listening_sessions.device_id = queue_items.device_id
            WHERE listening_sessions.user_id = ? AND listening_sessions.spoken_digest IS NOT NULL
-             AND queue_items.queue = 'spoken' AND queue_items.segment IN ('current', 'user')
-             AND queue_items.list_id IS NOT NULL
+             AND queue_items.queue = 'spoken' AND queue_items.list_id IS NOT NULL
            ORDER BY queue_items.device_id, queue_items.segment, queue_items.ord`,
         )
         .all(userId),
@@ -685,8 +785,8 @@ export function saveAutoplay(
 }
 
 /**
- * Keeps where this device is in the entry `itemId` of `queue`, its current one or one of your queue,
- * without moving the revision. False when neither holds it, or the device is not this user's.
+ * Keeps where this device is in the entry `itemId` of `queue`, its current one or a queued one, without
+ * moving the revision. False when the queue does not hold it, or the device is not this user's.
  */
 export function savePosition(
   db: Db,
@@ -700,7 +800,7 @@ export function savePosition(
     db
       .prepare(
         `UPDATE queue_items SET position_ms = ?, position_at = ?
-         WHERE device_id = ? AND queue = ? AND segment IN ('current', 'user') AND item_id = ?
+         WHERE device_id = ? AND queue = ? AND item_id = ?
            AND EXISTS (SELECT 1 FROM listening_sessions
              WHERE device_id = queue_items.device_id AND user_id = ?)`,
       )
@@ -725,62 +825,96 @@ export function saveHeard(
 ): void {
   db.prepare(
     `UPDATE queue_items SET heard = ?, heard_told_at = ?, heard_play = ?
-     WHERE device_id = ? AND queue = ? AND segment IN ('current', 'user') AND item_id = ?
+     WHERE device_id = ? AND queue = ? AND item_id = ?
        AND EXISTS (SELECT 1 FROM listening_sessions
          WHERE device_id = queue_items.device_id AND user_id = ?)`,
   ).run(...heardColumns(heard), deviceId, queue, itemId, userId);
 }
 
 function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, SessionQueue>): void {
-  db.prepare('DELETE FROM queue_items WHERE device_id = ?').run(deviceId);
-  db.prepare('DELETE FROM playing_from WHERE device_id = ?').run(deviceId);
+  for (const table of ['queue_items', 'queue_groups', 'queue_going']) {
+    db.prepare(`DELETE FROM ${table} WHERE device_id = ?`).run(deviceId);
+  }
   const insert = db.prepare(
     `INSERT INTO queue_items (device_id, queue, segment, ord, item_id, source, upstream_id,
        chapter, position_ms, position_at, walk, replay_of, after, list_id, again, place, heard,
-       heard_told_at, heard_play)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       heard_told_at, heard_play, group_id, asked, called)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const insertFrom = db.prepare(
-    `INSERT INTO playing_from (device_id, queue, kind, source, upstream_id) VALUES (?, ?, ?, ?, ?)`,
+  const insertGroup = db.prepare(
+    `INSERT INTO queue_groups (device_id, queue, group_id, kind, source, upstream_id, list_id,
+       shuffled, playing)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const put = (
-    queue: QueueType,
-    segment: 'current' | 'user' | 'context',
-    items: readonly SessionItem[],
-    position: (item: SessionItem) => QueuePosition | null,
-  ) =>
-    items.forEach((item, ord) =>
-      insert.run(
-        deviceId,
-        queue,
-        segment,
-        ord,
-        item.itemId,
-        item.ref.source,
-        item.ref.id,
-        item.chapter ?? null,
-        position(item)?.ms ?? null,
-        position(item)?.takenAt ?? null,
-        segment === 'user' ? (item.walk ?? null) : null,
-        segment === 'context' ? null : (item.replayOf ?? null),
-        segment === 'current' ? (item.after ?? null) : null,
-        segment === 'context' ? null : (item.list ?? null),
-        item.again ?? null,
-        segment === 'current' ? null : (item.place ?? null),
-        ...heardColumns(segment === 'context' ? undefined : item.heard),
-      ),
-    );
+  const insertGoing = db.prepare(
+    `INSERT INTO queue_going (device_id, queue, kind, source, upstream_id) VALUES (?, ?, ?, ?, ?)`,
+  );
   for (const type of QueueType.options) {
-    const q = queues[type];
-    if (q.current === null && q.position !== null) {
-      throw new PositionWithoutItem(deviceId, type);
+    const q = keptQueue(deviceId, type, queues[type]);
+    const put = (
+      segment: Segment,
+      items: readonly SessionItem[],
+      position = (item: SessionItem) => item.position,
+    ) =>
+      items.forEach((item, ord) =>
+        insert.run(
+          deviceId,
+          type,
+          segment,
+          ord,
+          item.itemId,
+          item.ref.source,
+          item.ref.id,
+          item.chapter ?? null,
+          position(item)?.ms ?? null,
+          position(item)?.takenAt ?? null,
+          item.walk ?? null,
+          item.replayOf ?? null,
+          item.after ?? null,
+          item.list ?? null,
+          item.again ?? null,
+          item.place ?? null,
+          ...heardColumns(item.heard),
+          item.group ?? null,
+          item.asked ?? null,
+          Number(item.called ?? false),
+        ),
+      );
+    put('current', q.current === null ? [] : [q.current], () => q.position ?? undefined);
+    put('user', q.user);
+    put('context', q.context?.items ?? []);
+    put('line', q.line);
+    const { context } = q;
+    const playing = context === null ? null : (context.group ?? randomUUID());
+    const others = q.groups.filter(({ id }) => id !== playing);
+    const from: QueueGroup[] =
+      context === null || playing === null
+        ? []
+        : [
+            {
+              id: playing,
+              from: context.from,
+              shuffled: q.groups.find(({ id }) => id === playing)?.shuffled ?? false,
+            },
+          ];
+    for (const { id, from: of, shuffled } of [...others, ...from]) {
+      const ref = of.kind === 'list' ? null : of.ref;
+      insertGroup.run(
+        deviceId,
+        type,
+        id,
+        of.kind,
+        ref?.source ?? null,
+        ref?.id ?? null,
+        of.kind === 'list' ? of.list : null,
+        Number(shuffled),
+        Number(id === playing),
+      );
     }
-    put(type, 'current', q.current === null ? [] : [q.current], () => q.position);
-    put(type, 'user', q.user, (item) => item.position ?? null);
-    if (q.context === null) continue;
-    const { from, items } = q.context;
-    insertFrom.run(deviceId, type, from.kind, from.ref.source, from.ref.id);
-    put(type, 'context', items, () => null);
+    if (q.going !== null) {
+      const { kind, ref } = q.going;
+      insertGoing.run(deviceId, type, kind, ref.source, ref.id);
+    }
   }
 }
 
@@ -836,34 +970,43 @@ function checkDigests(db: Db, userId: string, deviceId: string, value: SessionVa
   }
 }
 
-/** One entry as `writeQueues` keeps it in `segment`: the marks only that segment has. */
-function kept(item: SessionItem, segment: 'current' | 'user' | 'context'): SessionItem {
+/**
+ * One entry as the store keeps it: only a current one follows a play, and only a queued one has a place
+ * in a walk or a shuffle, or a position of its own, as the queue's `position` is the current one's.
+ */
+function kept(item: SessionItem, current: boolean): SessionItem {
+  const { after, walk, position, place, ...always } = item;
   return {
-    itemId: item.itemId,
-    ref: item.ref,
-    ...chapterOf(item.chapter ?? null),
-    ...(segment === 'user' && item.walk !== undefined ? { walk: item.walk } : {}),
-    ...(segment !== 'context' && item.replayOf !== undefined ? { replayOf: item.replayOf } : {}),
-    ...(segment === 'current' && item.after !== undefined ? { after: item.after } : {}),
-    ...(segment === 'user' && item.position !== undefined ? { position: item.position } : {}),
-    ...(segment !== 'context' && item.list !== undefined ? { list: item.list } : {}),
-    ...(item.again === undefined ? {} : { again: item.again }),
-    ...(segment !== 'context' && item.heard !== undefined ? { heard: item.heard } : {}),
-    ...(segment !== 'current' && item.place !== undefined ? { place: item.place } : {}),
+    ...always,
+    ...(current
+      ? { ...(after === undefined ? {} : { after }) }
+      : {
+          ...(walk === undefined ? {} : { walk }),
+          ...(position === undefined ? {} : { position }),
+          ...(place === undefined ? {} : { place }),
+        }),
   };
 }
 
-/** A saved queue as a live one is kept, refused on what `writeQueues` refuses. */
-function keptQueue(deviceId: string, q: SessionQueue): SessionQueue {
-  if (q.current === null && q.position !== null) throw new PositionWithoutItem(deviceId, 'spoken');
+/**
+ * A queue as the store keeps it, live or saved: its entries, and only the groups they name and the one
+ * it plays from. Refuses a position with no current item.
+ */
+function keptQueue(deviceId: string, type: QueueType, q: SessionQueue): SessionQueue {
+  if (q.current === null && q.position !== null) throw new PositionWithoutItem(deviceId, type);
+  const list = (items: readonly SessionItem[]) => items.map((item) => kept(item, false));
+  const named = new Set([
+    q.context?.group,
+    ...[q.current, ...q.user, ...(q.context?.items ?? []), ...q.line].map((item) => item?.group),
+  ]);
   return {
-    current: q.current === null ? null : kept(q.current, 'current'),
+    current: q.current === null ? null : kept(q.current, true),
     position: q.position,
-    user: q.user.map((item) => kept(item, 'user')),
-    context:
-      q.context === null
-        ? null
-        : { from: q.context.from, items: q.context.items.map((item) => kept(item, 'context')) },
+    user: list(q.user),
+    context: q.context === null ? null : { ...q.context, items: list(q.context.items) },
+    line: list(q.line),
+    going: q.going,
+    groups: q.groups.filter(({ id }) => named.has(id)),
   };
 }
 
@@ -879,7 +1022,7 @@ function writeSaved(db: Db, deviceId: string, saved: readonly SavedQueue[]): voi
     insert.run(
       deviceId,
       owner ?? '',
-      JSON.stringify(keptQueue(deviceId, queue)),
+      JSON.stringify(keptQueue(deviceId, 'spoken', queue)),
       autoplay === null ? null : JSON.stringify(autoplay),
       savedAt,
     );

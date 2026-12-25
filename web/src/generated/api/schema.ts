@@ -1608,7 +1608,7 @@ export interface components {
             spoken: boolean;
         };
         /** @enum {string} */
-        QueueStyle: "youtube" | "spotify";
+        QueueStyle: "youtube" | "spotify" | "auralis";
         Settings: {
             theme: components["schemas"]["Theme"];
             autoplay: components["schemas"]["AutoplaySwitches"];

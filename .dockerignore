@@ -27,6 +27,7 @@ node_modules
 # scripts/guards/image.test.mjs holds the context to exactly that, and CI's container job checks the built image.
 server/e2e
 server/src/**/*.test.ts
+server/src/**/*.recorded.snap
 server/src/adapters/*/recordings
 server/src/**/fixtures
 server/src/adapters/oidc
