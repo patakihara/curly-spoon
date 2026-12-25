@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div onClick="{{ onCancel }}" style="position:absolute;inset:0;cursor:{{ cur }};background:{{ v.scrim }};display:flex;align-items:center;justify-content:center;padding:24px">
+<div data-piece="dialog" onClick="{{ onCancel }}" style="position:absolute;inset:0;cursor:{{ cur }};background:{{ v.scrim }};display:flex;align-items:center;justify-content:center;padding:24px">
   <div onClick="{{ stop }}" role="dialog" style="width:100%;max-width:{{ v.maxWidth }}px;background:{{ v.fill }};border-radius:{{ v.radius }}px;padding:{{ v.padding }}px;display:flex;flex-direction:column;gap:{{ v.gap }}px;box-shadow:{{ v.shadow }}">
     <div style="font-size:{{ v.titleSize }}px;font-weight:{{ v.titleWeight }}"><bdi>{{ title }}</bdi></div>
     <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ false }}"><div style="font-size:{{ v.bodySize }}px;color:{{ v.bodyInk }}">{{ body }}</div></sc-if>

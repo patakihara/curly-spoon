@@ -864,6 +864,10 @@ fields, not nodes · 6 verify ✓ (screens above).
     the detail header and the item `openedFrom` names. Pieces are contract slots (`backLayer.header.title`) and parts
     (`header.row`); the `data-fixed` and `data-enter` markers are gone. `data-occluder` and `data-shared-role` stay for the
     app-bar page's hand-built motion.
+79. Dialogs, menus and snackbars fade (2026-12-25, the rules always said so; nothing played them): a tween of `opacity` on
+    `dialog`, `menu` and `snackbar`, in decelerating, out accelerating, `duration.short`, the same with reduced motion. For a
+    change to `app.overlays` the player plays a step only on what the change brings in or takes away; what it takes away
+    fades as a still copy, so the shell keeps nothing drawn.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.

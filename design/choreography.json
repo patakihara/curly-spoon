@@ -1038,13 +1038,113 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "fade",
-          "ms": {
-            "token": "motion.duration.short"
+          "do": "tween",
+          "piece": "dialog",
+          "props": {
+            "opacity": {
+              "from": 0
+            }
           },
-          "easing": {
-            "token": "motion.easing.decelerate"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.decelerate"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "menu",
+          "props": {
+            "opacity": {
+              "from": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.decelerate"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "snackbar",
+          "props": {
+            "opacity": {
+              "from": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.decelerate"
+            }
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "tween",
+          "piece": "dialog",
+          "props": {
+            "opacity": {
+              "from": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.decelerate"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "menu",
+          "props": {
+            "opacity": {
+              "from": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.decelerate"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "snackbar",
+          "props": {
+            "opacity": {
+              "from": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.decelerate"
+            }
           }
         }
       ]
@@ -1056,13 +1156,113 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "fade",
-          "ms": {
-            "token": "motion.duration.short"
+          "do": "tween",
+          "piece": "dialog",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
           },
-          "easing": {
-            "token": "motion.easing.accelerate"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.accelerate"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "menu",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.accelerate"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "snackbar",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.accelerate"
+            }
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "tween",
+          "piece": "dialog",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.accelerate"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "menu",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.accelerate"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "snackbar",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.accelerate"
+            }
           }
         }
       ]

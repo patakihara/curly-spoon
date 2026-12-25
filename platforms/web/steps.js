@@ -17,7 +17,9 @@
 // piece before that. match 'slot+content': the pieces are compared once the change is drawn: one found on both sides (same ref,
 // same content) stays, sliding if its place changed; the others fade through, the old ones as copies. enter: its pieces rise in,
 // one after another, once the change is drawn.
-// Built so far: tween (translateX · translateY · top · shadow · visibility; keys, also at { passes }; stagger), travel (arc,
+// A change to the overlays ('app.overlays') plays its tweens only on the pieces it brings in (every instance that was not there)
+// or takes away (on a still copy left where each was).
+// Built so far: tween (translateX · translateY · top · shadow · visibility · opacity, the last for overlays only; keys, also at { passes }; stagger), travel (arc,
 // joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge), swap (out, commit, in;
 // axis x; match; enter). Anything else is an error, never skipped in silence.
 
@@ -393,12 +395,17 @@ export function createSteps({ easing, rectIn, slow, components }) {
   const lookOf = el => { const c = getComputedStyle(el); return { opacity: c.opacity, transform: c.transform }; };
   const aside = (step, ctx) => step.axis ? ctx.s * (step.axis.distance || 0) * (step.axis.direction || 0) : 0;
   // a still copy of a piece where it is, in its inherited ink and type (stands in while the page changes under it)
-  function copyInPlace(play, el, ctx) {
+  function stillOf(el, ctx) {
     const r = rectIn(el, ctx.base), g = el.cloneNode(true), cs = getComputedStyle(el);
     [g, ...g.querySelectorAll('[data-piece]')].forEach(x => x.removeAttribute('data-piece'));
     g.style.removeProperty('inset-inline-start');
-    Object.assign(g.style, { position: 'absolute', left: r.left + 'px', top: r.top + 'px', width: r.w + 'px', height: r.h + 'px', maxWidth: 'none', margin: '0', zIndex: String(ABOVE - 1), pointerEvents: 'none', transition: 'none',
+    Object.assign(g.style, { position: 'absolute', left: r.left + 'px', top: r.top + 'px', right: 'auto', bottom: 'auto', width: r.w + 'px', height: r.h + 'px', maxWidth: 'none', margin: '0', zIndex: String(ABOVE - 1), pointerEvents: 'none', transition: 'none',
       color: cs.color, fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, direction: cs.direction, boxSizing: 'border-box' });
+    g.inert = true;
+    return g;
+  }
+  function copyInPlace(play, el, ctx) {
+    const g = stillOf(el, ctx);
     ctx.base.appendChild(g);
     play.nodes.push(g);
     return g;
@@ -478,6 +485,36 @@ export function createSteps({ easing, rectIn, slow, components }) {
     if (play.done) play.done();
   }
 
+  // ── a change to the overlays: tweens on what it brings in or takes away. Called before the change is drawn.
+  function overlays(steps, { base, event, done }) {
+    const ctx = { base, slow: slow() }, comes = event.to > event.from;
+    const all = step => [...base.querySelectorAll('[data-piece="' + step.piece + '"]')];
+    const before = steps.map(step => all(step).map(el => ({ el, copy: comes ? null : stillOf(el, ctx), opacity: getComputedStyle(el).opacity })));
+    const p = { roots: new Set(), anims: [], nodes: [], undo: [], field: event.changed, done, commit: null };
+    plays.add(p);
+    // as the page changes, before it is painted: a frame later would show what comes in at full strength
+    const watch = new MutationObserver(() => draw());
+    const draw = () => {
+      if (!plays.has(p)) return watch.disconnect();
+      const found = steps.map((step, i) => comes ? all(step).filter(el => !before[i].some(b => b.el === el)) : before[i].filter(b => !b.el.isConnected));
+      if (!found.some(els => els.length)) return;
+      watch.disconnect();
+      found.forEach((els, i) => els.forEach(x => {
+        const el = comes ? x : x.copy;
+        if (!comes) { el.style.opacity = x.opacity; base.appendChild(el); p.nodes.push(el); }
+        const { props, clock } = steps[i], t = props.opacity;
+        const frames = [{ offset: 0, ...(t.from === undefined ? {} : { opacity: t.from }) }, { offset: 1, ...(t.to === undefined ? {} : { opacity: t.to }) }];
+        run(p, el, frames, { duration: clock.ms * ctx.slow, delay: (clock.delay || 0) * ctx.slow, easing: clock.easing, fill: 'both' });
+      }));
+      Promise.allSettled(p.anims.map(a => a.finished)).then(() => { if (plays.has(p)) stop(p); });
+    };
+    watch.observe(base, { childList: true, subtree: true });
+    // nothing to fade (the same element keeps being drawn): the play ends
+    let waited = 0;
+    const wait = () => { if (!plays.has(p) || p.anims.length) return; if (waited++ < DRAW_WAIT) return requestAnimationFrame(wait); watch.disconnect(); stop(p); };
+    requestAnimationFrame(wait);
+  }
+
   const piecesOf = s => [s.piece, ...(s.cutBy || []), ...(s.end && s.end.join ? [s.end.join] : []), ...(s.out || []), ...(s.in || [])].filter(Boolean);
   // steps: of one event · event: that event (a page stack's: which way it goes, and the item a page was opened from) · base: the
   // app frame · origin: the control the user activated (may be null) · commit: makes the state change, for a swap that commits
@@ -486,6 +523,10 @@ export function createSteps({ easing, rectIn, slow, components }) {
   function play(steps, { base, origin, commit: change, event, done }) {
     steps = steps.filter(s => s.do !== 'kind');
     checkSteps(steps);
+    if (event && event.changed === 'app.overlays') {
+      if (steps.some(s => s.do !== 'tween' || Object.keys(s.props).join() !== 'opacity')) todo('other than a fade on the overlays');
+      return overlays(steps, { base, event, done });
+    }
     const swaps = steps.filter(s => s.do === 'swap'), moves = steps.filter(s => s.do !== 'swap'), field = event && event.changed;
     if (!swaps.length && change) change();
     if (!steps.length) return;

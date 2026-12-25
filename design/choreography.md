@@ -29,6 +29,11 @@ Opening (the stack grew) and going back (it shrank) are two rules, the same but 
   place changes.
 - Opening, the back layer's header, buttons and controls also rise into place, one after another, after a short wait.
 
+## Dialogs, menus and snackbars (`app.overlays`)
+
+One that opens fades in, slowing down; one that closes fades out, speeding up, and is gone when the fade ends. Both are short,
+and the same with reduced motion.
+
 ## Playing or queueing (`player.queue`)
 
 Every position starts with `throwIntoPeek`:

@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div style="position:absolute;inset-inline-start:{{ start }}px;bottom:{{ bottom }}px;width:{{ w }}"><div role="status" style="width:100%;min-height:{{ v.minHeight }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ v.gap }}px;padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};color:{{ v.ink }};border-radius:{{ v.radius }}px;font-size:{{ v.fontSize }}px;box-shadow:{{ v.shadow }}">
+<div data-piece="snackbar" style="position:absolute;inset-inline-start:{{ start }}px;bottom:{{ bottom }}px;width:{{ w }}"><div role="status" style="width:100%;min-height:{{ v.minHeight }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ v.gap }}px;padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};color:{{ v.ink }};border-radius:{{ v.radius }}px;font-size:{{ v.fontSize }}px;box-shadow:{{ v.shadow }}">
   <div style="flex:1">{{ text }}</div>
   <dc-import name="Button" dc-props="{{ ix }}" text="{{ action }}" symbol-visuals="{{ symbolVisuals }}" hint-size="88px,32px"></dc-import>
 </div></div>
