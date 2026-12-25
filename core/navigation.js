@@ -596,7 +596,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       if (S.type === 'choice' && S.axis) { const o = optionValues(P, k) || []; direction = Math.sign(o.indexOf(vals[k]) - o.indexOf(was)); }
       changed(ev, 'page.params', P.config.id, was, vals[k], { name: k, motion: S.motion || 'default', direction });
     });
-    if (P.back && np.back && P.back.expanded !== np.back.expanded) revealed(ev, np, np.back.expanded);
+    pageChanged(ev, P, np);
     if (P.back && np.back && !!P.back.headerHidden !== !!np.back.headerHidden) headerHid(ev, np, !!np.back.headerHidden);
     return s;
   }
