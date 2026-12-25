@@ -274,7 +274,12 @@ export async function server(setup: Setup = {}) {
   };
   let app = await appOn(db, fetch, setup, logs, clock);
 
-  const call = (who: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
+  const call = (
+    who: string,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    url: string,
+    payload?: object,
+  ) =>
     app.inject({
       method,
       url,

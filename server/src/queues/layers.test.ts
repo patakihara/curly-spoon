@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GroupFrom, SessionValue } from '../store/listening.js';
 import { addEntries, enterDigest, move, queued, setQueueStyle } from './engine.js';
-import { name, player, ref, STYLES, what } from './player.js';
+import { name, player, ref, STYLES, what } from './fixtures/player.js';
 
 type Player = ReturnType<typeof player>;
 type Style = SessionValue['queueStyle'];

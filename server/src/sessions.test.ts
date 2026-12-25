@@ -844,6 +844,44 @@ describe('autoplay, as a play or a Next meets it', () => {
     expect((await sort('newest', episode.id)).statusCode).toBe(404);
   });
 
+  it.each([
+    ['lined up', bookRef, []],
+    ['paused, with another waiting to be called over', episode, [lone]],
+  ] as const)(
+    '[M2.layers/a] works out anew what follows an episode %s, on a chosen order or a mark',
+    async (_where, first, music) => {
+      const s = await server({ recordings: [abs('episode-mark-finished')] });
+      const call = (method: 'PUT' | 'DELETE', url: string, body?: object) =>
+        s.ok(s.call('kara-laptop', method, url, body));
+      await call('PUT', '/api/settings', { queueStyle: 'auralis' });
+      await s.ok(s.put('kara-phone', first, 'now'));
+      for (const song of music) await s.ok(s.put('kara-phone', song, 'now'));
+      await s.ok(s.put('kara-phone', first === episode ? bookRef : episode, 'end'));
+      const { queues, rev } = s.stored('kara-phone');
+      expect(queues.spoken.line.at(-1)?.called).toBe(first === episode ? true : undefined);
+      const picked = (next: MediaRef | undefined) =>
+        vi.waitFor(() => {
+          const { after, picks } = s.stored('kara-phone').autoplay.spoken!;
+          expect(after.ref).toEqual(episode);
+          expect(picks[0]?.ref).toEqual(next);
+        });
+      await picked(nextEpisode);
+      const { episodes } = await s.ok<ItemDetail>(
+        s.call('kara-phone', 'GET', `/api/items/abs:${show.id}`),
+      );
+      const before = episodes[episodes.findIndex((e) => e.ref.id === episode.id) - 1]!.ref;
+
+      await call('PUT', `/api/items/abs:${show.id}/sort`, { sort: 'newest' });
+      await picked(before);
+      await call('PUT', `/api/played/abs:${before.id}`);
+      await picked(undefined);
+      await call('DELETE', `/api/played/abs:${before.id}`);
+      await picked(before);
+      // What is queued is as it was.
+      expect(s.stored('kara-phone')).toMatchObject({ queues, rev });
+    },
+  );
+
   it('answers a play with nothing next once the wait is over, and keeps the pick worked out after', async () => {
     const s = await server({ slow: { '/api/me': 300 }, autoplayWaitMs: 30 });
     const plan = await s.play('kara-phone', episode);

@@ -26,7 +26,7 @@ import {
   type EngineDeps,
   type Expansion,
 } from './engine.js';
-import { empty, name, player, playlist, ref } from './player.js';
+import { empty, name, player, playlist, ref } from './fixtures/player.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
 
@@ -1522,7 +1522,7 @@ describe('[M2.layers] where an add lands', () => {
       p.change((s) => setQueueStyle(setQueueStyle(s, 'spotify'), 'auralis'));
       expect(queued(p.queue).map(name)).toEqual(was);
       p.shuffle(false);
-      expect(p.lists().slice(0, 2)).toEqual(['', 'A6 A7 A8 A9 A10']);
+      expect(p.lists()).toEqual(['', 'A6 A7 A8 A9 A10', 'x']);
     });
   });
 });
