@@ -20,6 +20,14 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   go to design); the back layer has fixed regions (header · actions · basicAction · panel); one header config for back
   layer, app bar and peek; presentations and content params are named lists; overlays have named texts and button items;
   DeckConfig.icon, LaunchConfig.splash, contentStates and NavigationConfig refs leave config.
+- A config value a component is given comes from config (breaking): a contract's prop or slot path into config (`config.label`,
+  `config.title`, `config.texts.body`, `config.empty`) hands over the answer of the rule written there, typed as its answer.
+  `PropValue<T>` types what a rule answers with. `computed` is only what is written nowhere. A detail node's `entity.config`
+  is its `DetailConfig`.
+- Each kind of layer has its own config (breaking): `LayerConfig` is what every layer has; `SheetLayerConfig`,
+  `DrawerLayerConfig` and `FullscreenLayerConfig` extend it with `kind` and their own fields; `AppConfig.layers` is a list
+  of `AnyLayerConfig`. `LayerConfig.presentation`, `SheetPresentation`, `DrawerPresentation`, `FullscreenPresentation` and
+  `LayerPresentation` are gone.
 - Local search state is engine state: FrontLayerState.find / AppBarPageState.find, FindStatePolicy, intents openFind / closeFind.
 - Contracts (api/contracts.js, single source; api/gen-contracts.js writes section M2): what each drawn config object
   offers — config, values (State, queries, Layout), intents, children. The contract tree (core/contracts.js) holds this
@@ -95,12 +103,12 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   (resolvedContracts). Design: playerPage (variant of appBarPage, slot sheet; drawn by AppBarPage); appBarPage loses slot
   sheet. Composition: hire and placement playerPage. Layout.pageContract names a page's contract.
 - Rules: api/composition-rules.js (13, all pass) runs on the Invariants page; 19 ref / role invariants deleted, the rest
-  ported to 18.0 shapes; with the rules added since (More, openedAt, event sources): 96 pass · 3 skipped · 0 fail.
-- Overlay opened from a tapped control: `OpenOverlayIntent.openedAt?: Rect` (the control's rectangle in the app frame),
-  `OverlayEntry.openedAt: Rect | null` (null when opened without one; closing drops it with the entry), contract
-  `overlay` value `openedAt: Rect | null`. Design menu: prop `openedAt` (optional), visuals popupGap and popupMinEdge;
-  Menu places its popup from them and its own width (the shell's menuAnchor is gone). Rule added (invariants: an
-  overlay's openedAt is non-null only when it was opened with one; closing drops it): 95 pass · 3 skipped · 0 fail.
+  ported to 18.0 shapes; with the rules added since (More, the overlay's sender, event sources): 96 pass · 3 skipped · 0 fail.
+- The sender is told once, by `sentBy` (breaking): closing a layer or a blocking overlay returns focus to whatever sent
+  the open (`FocusReturn.element` and `FocusCommand.element` are a `NodeKey`), and `OpenLayerIntent.returnFocus` and
+  `OpenOverlayIntent.returnFocus` are gone. `OverlayEntry.openedFrom: NodeKey | null` is the sender (null when no component
+  sent the open); the `overlay` contract has the prop `openedFrom`. Design menu: prop `openedFrom` (optional), visuals
+  popupGap and popupMinEdge; the platform measures the sender's control and Menu places its popup from it and its own width.
 - Parts name their drawer, events name their source (breaking within 18.0.0): `ComponentDef.parts` is a `PartMap` (part →
   `PartDrawer`: the component that draws it, or null for a plain piece), no longer `string[]`; design/load.js merges the
   maps down `extends`. `FreeEventSpec.from?: EventFrom` (`EventSource | EventSource[]`; `EventSource = PartName | 'option'`).

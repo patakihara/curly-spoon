@@ -38,13 +38,14 @@ DERIVED computed, never stored
 ```
 AppConfig {
   decks:  DeckConfig[]      // nav bar / rail: browse, library, search
-  layers: LayerConfig[]     // parallel layers: nowPlaying (sheet), Dedede (settings, circular reveal), menu (drawer), account
+  layers: AnyLayerConfig[]  // parallel layers: nowPlaying (sheet), Dedede (settings, circular reveal), menu (drawer), account
 }
 
 DeckConfig  { id, name, icon, page: BackdropPageConfig, statePolicy: { stack: StatePolicy<StackEntry[]> } }
 // e.g. Serere: stack { default: [base page], reactions: [{ on: { type: 'deckSwitch' }, set: 'default' }] }   ✅ (implemented as rootSwitch)
 // events are delivered to the deck/layer being entered
-LayerConfig { id, name, page: PageConfig,              statePolicy: { stack: StatePolicy<StackEntry[]>, open: StatePolicy<bool> }, history: 'record' | 'ignore' }
+LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ignore', statePolicy: { stack: StatePolicy<StackEntry[]>, open: StatePolicy<bool> } }
+// each kind adds its own: SheetLayerConfig · DrawerLayerConfig · FullscreenLayerConfig (below); AnyLayerConfig is their union
 // nowPlaying: history 'ignore' (system back pops its screens; browser never navigates it)
 // Dedede (Settings): history 'record' (both system back and browser back pop its screens; opening it is recorded)
 // e.g. nowPlaying: stack { default: [base page], reactions: [{ on: { type: 'layerOpen' }, set: 'default' }] }
@@ -171,19 +172,19 @@ navigate(item, origin):
   deck   = target == 'activeDeck' ? activeDeck : target.deck
   push(decks[deck], newPage(item.opens, item))        // no reset
   activeDeck = deck
-  if origin is a layer presented 'over': origin.open = false
+  if origin is a layer shown 'over': origin.open = false
 ```
 
-## Layer presentation ✅
+## Layer kinds ✅
 ```
-LayerPresentation =
-  | { kind: 'sheet'
-      compact: { form: 'bottomSheet', peek: { height: 48, header: Header }, hidesNavBarWhenOpen: true }
-      wide:    { form: 'sideSheet', width: 320,
-                 peek: { form: 'floatingCard', height: 48, maxWidth: 500, align: 'contentCenter', persistsWhenOpen: true, header: Header } }
-      // wide side mode (derived): room → 'beside'; else touch → 'modal', pointer → 'auto' (edge handle, hover in/out)
-    }
-  | { kind: 'fullscreen', hidesNavBar: false }  // Dedede; compact: covers nav bar + peek (no slide); wide: rail stays visible; never covers a beside sheet; opened from logo (header on compact, rail bottom on wide)
+SheetLayerConfig extends LayerConfig
+  { kind: 'sheet'
+    compact: { form: 'bottomSheet', peek: { header: Header }, hidesNavWhenOpen: true }
+    wide:    { form: 'sideSheet', peek: { form: 'floatingCard', persistsWhenOpen: true, header: Header } } }
+    // wide side mode (derived): room → 'beside'; else touch → 'modal', pointer → 'auto' (edge handle, hover in/out)
+DrawerLayerConfig extends LayerConfig     { kind: 'drawer', scrim: bool, wide?: 'modal' | 'rail' }
+FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen', coversNav: { compact: bool, wide: bool } }
+  // Dedede; compact: covers nav bar + peek (no slide); wide: rail stays visible; never covers a beside sheet
 ```
 Devices: { w, touch } — touch → back = Android = browser (history trick); pointer → browser history.
 
@@ -224,7 +225,7 @@ Tapping the active deck's nav item: deeper than base → pop to base (`return` f
 A choice param with `axis: true` (tabs) reports `page.params` with the param's motion and `direction` (sign of the option index change). Specs pick the motion by that; a param with no motion changes instantly.
 
 ## What fills a contract (18.0)
-Config never names a component. Each drawn config object meets a **contract** (api/contracts.js: what it needs, the entity the engine builds from that, the props and slots it offers, the intents it can send). **Composition** (app/composition.json lists the hires and holds the placements; each hire is its own file, app/hires/<name>/<name>.json, with a note and a generated type beside it) hires one component (free, or a child) per contract. A hire is shaped like a child: `picks` fixes options of its component's settings and `visuals` sets its own look over its component's. Its clauses feed the component's props from the node's needs and entity, design tokens or design texts, send its events as intents or the item's action, and fill its slots from the node's slots. Placements pick the hire by contract, nearest ancestor (`within`), kind / name, param, presentation, state, overlay kind and layout class; page exceptions, keyed by template, come first.
+Config never names a component. Each drawn config object meets a **contract** (api/contracts.js: what it needs, the entity the engine builds from that, the props and slots it offers, the intents it can send; a path into config hands over the answer of the rule written there). **Composition** (app/composition.json lists the hires and holds the placements; each hire is its own file, app/hires/<name>/<name>.json, with a note and a generated type beside it) hires one component (free, or a child) per contract. A hire is shaped like a child: `picks` fixes options of its component's settings and `visuals` sets its own look over its component's. Its clauses feed the component's props from the node's needs and entity, design tokens or design texts, send its events as intents or the item's action, and fill its slots from the node's slots. Placements pick the hire by contract, nearest ancestor (`within`), kind / name, param, presentation, state, overlay kind and layout class; page exceptions, keyed by template, come first.
 - The contract tree (core/contracts.js `contractTree`) holds this moment's nodes: `{ key, contract, at, needs, entity, given, hire, component, props, slots, events, shown? }`. Its keys identify instances, so hover, press and focus never travel between pages.
 - Platforms draw nodes. Each publishes `{ platform, implements: [...] }`; the rules check that every component composition hires is implemented on every platform (a variant counts where its parent does).
 
@@ -304,7 +305,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 
 ## 14.0 / 14.1 — caret first, rail drawer ✅
 - `SlotContract.first`: the front header's start slot begins with the disclosure (caret).
-- `DrawerPresentation.wide?: 'modal' | 'rail'` — 'rail': on wide layouts the menu layer is the navigation rail expanding in place (not modal; pushes the content). Condition `LayerOpen { layer, open }`; BackAction `closeDrawer`.
+- `DrawerLayerConfig.wide?: 'modal' | 'rail'` — 'rail': on wide layouts the menu layer is the navigation rail expanding in place (not modal; pushes the content). Condition `LayerOpen { layer, open }`; BackAction `closeDrawer`.
 
 ## Web shell: one DC per design component
 The web shell (Backdrop Nav Skeleton) only arranges component instances; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion players: `platforms/web/motions.js` (one per motion kind; reads only the design's resolved descriptor). `platforms/lint-web.js` checks the shell and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").

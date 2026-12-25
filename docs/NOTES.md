@@ -762,17 +762,11 @@ fields, not nodes · 6 verify ✓ (screens above).
        that resolved frontLayer's scrim). The cursor is design's pointer (the DC wrote it by whether a tap handler existed). The
        fade timing stays the engine's latest change (ms from the platform transition, like the other scrims), not a design
        visual. Screenshots with the scrim shown and after tapping it are identical to before.
-60. Menu popup place from the overlay's `openedAt` (Sofia approved the API change and chose the name, 2026-10-10; 18.0.0
-    amended, not bumped). `OpenOverlayIntent.openedAt?: Rect`, `OverlayEntry.openedAt: Rect | null`, overlay contract
-    value `openedAt`. core/navigation.js stores it on the entry (null when absent) and drops it with the entry (overlays
-    are not in a snapshot, so restore never sees one); core/contracts.js puts it in the overlay node's values; the menu hire
-    feeds Menu's new optional prop `openedAt` from it. Design menu gets visuals popupGap (0) and popupMinEdge (8), the two
-    literals the shell's placement held. Menu.dc.html places the popup: top = openedAt.top + h + popupGap, end =
-    max(popupMinEdge, its own width - (left + w)); the `anchor` prop is gone. Rule added: openedAt is non-null only when
-    the overlay was opened with one, and closing drops it (95 pass). The measuring stays in the shell's runAction, the one
-    funnel every press passes (nix, drawn emit, press): it now puts the tap element's rectangle on the openOverlay intent
-    instead of into menuAnchor (moved, not added; the element is only there, no design or config value can stand in). The
-    Components page previews the popup with an openedAt at the frame's end edge (left 10000) so it sits 8 from the end.
+60. Menu popup place (Sofia approved the API change, 2026-10-10; 18.0.0 amended, not bumped). The overlay entry keeps what
+    opened it (decision 66) and the menu hire feeds Menu's optional prop `openedFrom` from it. Design menu gets visuals
+    popupGap (0) and popupMinEdge (8), the two literals the shell's placement held. Menu.dc.html places the popup from the
+    sender's rectangle: top = its top + h + popupGap, end = max(popupMinEdge, the menu's own width - (left + w)). The
+    Components page previews the popup with a rectangle at the frame's end edge (left 10000) so it sits 8 from the end.
 61. Parts name their drawer, events name their source (Sofia approved 2026-10-10; 18.0.0 amended, breaking, no bump).
     `ComponentDef.parts` is `PartMap` (part -> `PartDrawer` = component name or null); `FreeEventSpec.from?: EventFrom`
     (a part, a list of parts, or 'option'). Existing parts map to null, except logo in signInPage and splash (Logo.dc is
@@ -809,6 +803,13 @@ fields, not nodes · 6 verify ✓ (screens above).
     layout's DC, so loading, failing and offline look as on the front layer. A layout's surface is `<slot>Surface` in
     the component's visuals where the slot sits on another surface than its component. Track rows on a collection page
     are hire trackRow (thumbnail 40). Not drawn: a FAB and a body slot (no app-bar page on a deck has either).
+66. One config, one sender (Sofia approved, 2026-12-25; 18.0.0 amended, breaking, no bump). A contract path into config
+    hands over the answer of the rule written there, so `computed` holds only what is written nowhere. Each kind of layer has
+    its own config (no `presentation` wrapper; "presentation" means only content's ways of showing a list). `sentBy` replaces
+    `returnFocus` and `openedAt`. Still computed, with why: a destination's label and the splash's (the config holds a text
+    id or nothing, not a rule); a param control's, row's and More's labels and placeholder (the page's param spec, not the
+    object's config). An item detail node's `entity.config` is its `DetailConfig`, so one path fits both details. A rule that
+    finds nothing to say answers empty text. The web runs the focus command by DOM id, so a node key moves no focus there yet.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -883,11 +884,11 @@ Done (drawn from contract nodes through draw.js):
 - [ ] DededeLayer: 10 props; no design component exists for it.
 - [ ] AccountLayer: 6 props; no design component exists for it.
 - [x] Scrim: its own design component and DC (decision 59); EdgeHandle is gone (decision 59).
-- [ ] NavRail, SignIn, Splash: props built by the shell, not from a node. (Menu: drawn from its overlay node, decision 59; its popup place from the node's openedAt, decision 60.)
+- [ ] NavRail, SignIn, Splash: props built by the shell, not from a node. (Menu: drawn from its overlay node, decision 59; its popup place from the node's openedFrom, decision 60.)
 - [x] Dialog, Snackbar: drawn from their overlay nodes; Drawer from its drawerLayer node (decision 58).
-- [x] Menu popup anchor: Menu places itself from the overlay node's openedAt (decision 60); menuAnchor is gone.
-- [ ] Tap rectangles measured in the shell: runAction puts the tapped element's rectangle on openOverlay (openedAt); openLayer
-      measures the Dedede origin (ddOrigin). Both want a platform-side pointer helper that adds the rect to the intent.
+- [x] Menu popup anchor: Menu places itself from the overlay node's openedFrom (decisions 60, 66); menuAnchor is gone.
+- [x] Tap rectangles: the platform notes the control each intent is sent from and measures it for the menu and the Dedede
+      reveal (draw.js `senderPlaces`, decision 66); the shell only says when one is sent.
 - [x] Back-layer DCs placed by the shell: now one BackLayer instance fed its node (it draws Header, PanelRow, MorePanel,
       Button and the controls from their nodes).
 
@@ -1091,9 +1092,9 @@ Done (drawn from contract nodes through draw.js):
   the words stay in app/texts; left out, it is the design's "Nothing here yet". (5) `queued`: done. An event is always what changed plus the
   intent that changed it, `{ changed: 'player.queue', by: { type: 'enqueue', next: true, from: <node key> } }`; the intent carries `from`, the
   component instance that sent it (its node key, not the item's id: one item can be drawn twice), so the animation knows where to start. Nobody defines events one by one.
-- **`sentBy` on every intent** (agreed; the name for the `from` in (5)): `from` is taken (`MoveInQueue.from` is a queue index, `DeckSwitchedEvent.from` a deck). The same
-  idea exists under four names, which `sentBy` could probably replace (to check): `OpenIntent.origin`, `OpenLayerIntent.returnFocus`, `OpenOverlayIntent.openedAt`,
-  `QueuedEvent.from` (also `openedFrom` in the state).
+- **`sentBy` on every intent** (agreed; the name for the `from` in (5)): `from` is taken (`MoveInQueue.from` is a queue index, `DeckSwitchedEvent.from` a deck). It is
+  the one name for the sender (decision 66). `OpenIntent.origin` and `StackEntry.openedFrom` say something else: which stack
+  a page goes on and which item it was opened from.
 - **The back layer's whole schema** (shown to Sofia 2026-12-24 21:35): `needs { title, params }` · entity `config { header, actions, controls, panel }`, `state { expanded,
   headerHidden, openMore, scroll }`, `statePolicy` for all four (agreed, as is the name `openMore`), `computed { regions, headerProgress }` · contract `props` (From), `slots`
   (`Slot<contract, source, { need: 'path' }>`), `intents`. A reaction's `set` can take its value from the intent (`{ use: 'top' }`). `needs` never appears in the

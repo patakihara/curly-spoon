@@ -83,7 +83,7 @@ function drawing(id) {
   const intents = C.intents.map(t => ({ k: t === 'action' ? 'its own action' : t, cls: 'n', to: t === 'action' ? [] : changesOf(t).filter(f => own[id] && f.startsWith(own[id] + '.')).map(f => 'state.' + f.split('.')[1]) }));
   let y = 8;
   for (const [g, note, fields] of groups) {
-    L.push(`<text class="h" x="4" y="${y + 11}">${g}</text><text class="m" x="${12 + g.length * 8.4}" y="${y + 11}">${note}</text>`); y += R;
+    L.push(`<text class="h" x="4" y="${y + 11}">${g}</text><text class="m" x="${12 + g.length * 9.6}" y="${y + 11}">${note}</text>`); y += R;
     for (const f of fields) { pos[g + '.' + f] = y + 9; y += R; }
     y += GAP;
   }
@@ -142,7 +142,7 @@ ${EX[id] ? `<details><summary>${esc(EX[id][0])}</summary>${code(EX[id][1], 'js')
 </article>`;
 }
 function EXAMPLES() {
-  const lib = app.decks.find(d => d.id.toLowerCase() === 'library') || app.decks[1], P = lib.page, items = P.front.header.items, sheet = app.layers.find(l => l.presentation.kind === 'sheet');
+  const lib = app.decks.find(d => d.id.toLowerCase() === 'library') || app.decks[1], P = lib.page, items = P.front.header.items, sheet = app.layers.find(l => l.kind === 'sheet');
   const cfg = x => 'In app.json: ' + x, some = (l, k) => l.find(i => i.kind === k), J = v => json(v);
   const player = Object.values(sheet.pages.set).find(p => p.sheet), all = []; JSON.stringify(app, (k, v) => { if (v && v.kind && v.name) all.push(v); return v; });
   const out = {
@@ -215,7 +215,8 @@ const page = `<!DOCTYPE html>
 <section id="connect"><h2>How they connect</h2><p>Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components.</p><figure>${connect}</figure>
 <p>A <b>hire</b> is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another.</p></section>
 <section id="shape"><h2>The shape of a thing</h2><p>All ${n} objects have this shape. A thing only has the parts it uses.</p><figure>${shape}</figure>
-<p>Every prop and slot in a contract says where it comes from, as a path into the same schema: <code>From&lt;'state.expanded'&gt;</code>. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.</p></section>
+<p>Every prop and slot in a contract says where it comes from, as a path into the same schema: <code>From&lt;'state.expanded'&gt;</code>. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.</p>
+<p>A value in the app-config may be a rule, such as one label while playing and another while paused. A path to it, <code>From&lt;'config.label'&gt;</code>, hands the component the rule's answer. <b>computed</b> is only for what is written nowhere.</p></section>
 <section id="change"><h2>How something changes</h2><p>A component can't change anything. It sends an <b>intent</b>, and core decides.</p><figure>${loop}</figure>
 <p>What a state field does is written in its <b>state policy</b>, in the app-config: a default, and a list of <b>reactions</b>. Each one says <code>on</code> what, <code>set</code> to what.</p>
 ${code(`expanded: {
@@ -242,10 +243,7 @@ ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshak
 <p>The plan is that every animation is made of these four. Until then, <code>design/motions/</code> holds hand-built ones. That folder is temporary.</p></section>
 <section id="judge"><h2>To judge</h2><p>Places where the shape works but could be wrong.</p><ul class="judge">
 <li><b>Needs get passed on.</b> A header hands its items the page's params even when none of them uses any. It is honest about where things come from, but it adds lines.</li>
-<li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li>
-<li><b>The sender, told more than once.</b> Every intent now says <code>sentBy</code>. <code>origin</code>, <code>returnFocus</code> and <code>openedAt</code> still say something close to it.</li>
-<li><b>A lot is computed.</b> A button has nothing but computed props, since its label can depend on the state. The drawing then can't show what the label depends on.</li>
-<li><b>Layers share one config.</b> A sheet, a drawer and a fullscreen layer all use <code>LayerConfig</code>, so a drawer's type allows things only a sheet has.</li></ul></section>
+<li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li></ul></section>
 </main></div></body></html>`;
 writeFileSync(process.argv[2], page);
 console.log(process.argv[2], Math.round(page.length / 1024) + ' KB', n + ' objects');
