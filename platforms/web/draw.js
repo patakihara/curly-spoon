@@ -25,8 +25,9 @@
 const pascal = id => id[0].toUpperCase() + id.slice(1);
 
 // The controls intents were sent from, by node key (an intent's sentBy): sent(key, el) notes one as it sends, rectOf(key, frame)
-// is where it was when first asked after that (what it opens stays put, though the control may since have gone).
-// measure(el, frame) → its rectangle in the frame.
+// is where it was when first asked after that (what it opens stays put, though the control may since have gone), and
+// focus(key) puts keyboard focus back on it, if it is still there (core's focus command). measure(el, frame) → its rectangle
+// in the frame.
 export function senderPlaces(measure) {
   const from = new Map();
   return {
@@ -36,6 +37,7 @@ export function senderPlaces(measure) {
       if (!x.rect && x.el.isConnected && frame) x.rect = measure(x.el, frame);
       return x.rect;
     },
+    focus(key) { const x = from.get(key); if (x && x.el.isConnected) x.el.focus({ preventScroll: true }); },
   };
 }
 

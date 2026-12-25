@@ -269,7 +269,7 @@ class Component extends DCLogic {
   handleEvents(ev) {
     ev.forEach(e => {
       if (e.command === 'loadAgain') { this.dataSrc.forget(e.dataSource, e.params); }
-      if (e.command === 'focus' && e.element) { const el = document.getElementById(e.element); if (el) el.focus(); }
+      if (e.command === 'focus' && e.element) this.places.focus(e.element);
       if (e.changed === 'app.overlays' && e.to > e.from) {
         const o = this.ms.overlays.find(x => x.spec.id === e.id);
         if (o && o.spec.timeoutMs) setTimeout(() => { if (this.ms.overlays.some(x => x.spec.id === e.id)) this.dispatch({ type: 'closeOverlay', id: e.id }, 'snackbar timeout'); }, o.spec.timeoutMs);
