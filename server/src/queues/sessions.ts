@@ -325,8 +325,8 @@ export class Sessions {
     }
   }
 
-  /** The person chose another order for a show: each of their devices works autoplay out again. */
-  resort(user: User): void {
+  /** What follows changed for the person: each of their devices works autoplay out again. */
+  reworkAutoplay(user: User): void {
     for (const { deviceId } of listSessions(this.options.db, user.id)) {
       this.refreshAutoplay({ ...user, deviceId });
     }

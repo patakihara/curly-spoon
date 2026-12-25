@@ -7,6 +7,7 @@
 import { type MediaRef } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
+import { keepPlayed } from './played.js';
 
 /** Within this many seconds of its end, a book or episode counts as finished. */
 const FINISHED_WITHIN_S = 30;
@@ -57,6 +58,7 @@ export function keepHeld(
        duration = excluded.duration, finished = excluded.finished, updated_at = excluded.updated_at
      WHERE excluded.updated_at >= held_progress.updated_at`,
   ).run(userId, ref.source, ref.id, place.position, place.duration, finished, at);
+  if (finished === 1) keepPlayed(db, userId, ref.source, [ref.id]);
 }
 
 /** What is held for a person on one source, by item id. */

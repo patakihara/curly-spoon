@@ -173,8 +173,9 @@ export const ImageBytes = z.string().openapi({ format: 'binary' });
 
 /**
  * One episode of a show: its description, when it was published (milliseconds since the epoch),
- * its length in seconds, how far through it you are, whether you finished it, and whether it is
- * greyed out (`absent`) because you do not follow its show; playing it follows the show.
+ * its length in seconds, how far through it you are, whether you finished it, whether you have
+ * finished it at least once (`played`: true during a replay too, until it is marked unplayed), and
+ * whether it is greyed out (`absent`) because you do not follow its show; playing it follows the show.
  */
 export const ItemEpisode = z
   .object({
@@ -185,6 +186,7 @@ export const ItemEpisode = z
     duration: z.number().nonnegative().nullable(),
     progress: Fraction.nullable(),
     finished: z.boolean(),
+    played: z.boolean(),
     absent: z.boolean(),
   })
   .openapi('ItemEpisode');
@@ -241,7 +243,8 @@ export type ItemKind = z.infer<typeof ItemKind>;
 
 /**
  * What only an episode's page has: its show, its notes as the show's feed gives them, when it was
- * published (milliseconds since the epoch), and whether you finished it.
+ * published (milliseconds since the epoch), whether you finished it, and whether you have finished it
+ * at least once (`played`).
  */
 export const ItemEpisodeAbout = z
   .object({
@@ -249,6 +252,7 @@ export const ItemEpisodeAbout = z
     description: z.string().nullable(),
     publishedAt: z.number().int().nullable(),
     finished: z.boolean(),
+    played: z.boolean(),
   })
   .openapi('ItemEpisodeAbout');
 export type ItemEpisodeAbout = z.infer<typeof ItemEpisodeAbout>;

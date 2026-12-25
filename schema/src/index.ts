@@ -176,6 +176,8 @@ export {
   getItem,
   getList,
   unfollowShow,
+  markPlayed,
+  markUnplayed,
   getLyrics,
   getArtists,
   getFeedShelves,

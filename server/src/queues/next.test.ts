@@ -15,6 +15,7 @@ import {
 } from '../libraryIndex/store.js';
 import { openDatabase, type Db } from '../store/connection.js';
 import { chooseSort } from '../store/episodeSorts.js';
+import { keepPlayed } from '../store/played.js';
 import { upsertUser } from '../store/users.js';
 import { episodeAfter, laterInSeries } from './next.js';
 
@@ -54,6 +55,14 @@ describe('[M2.sorting] the episode after one in its show', () => {
     expect(order.length).toBeGreaterThan(2);
     const next = await episodeAfter(db, 'u1', order[0]!, none);
     expect(next?.id).toBe(order[1]!.id);
+  });
+
+  it('passes over one finished before, whatever it is now', async () => {
+    const kara = upsertUser(db, { username: 'kara', role: 'member' }).id;
+    const order = episodesInOrder(db, show2.id);
+    keepPlayed(db, kara, 'abs', [order[1]!.id]);
+    expect((await episodeAfter(db, kara, order[0]!, none))?.id).toBe(order[2]!.id);
+    expect((await episodeAfter(db, 'u1', order[0]!, none))?.id).toBe(order[1]!.id);
   });
 
   it('follows the order a person chose for the show, theirs alone', async () => {

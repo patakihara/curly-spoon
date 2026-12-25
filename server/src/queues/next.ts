@@ -3,11 +3,13 @@
  * series. Autoplay and Up next both ask here, each saying what counts as done for itself.
  *
  * `done` is asked about each candidate in order, and only until enough are not done, so a caller can
- * put off reading an upstream until a candidate needs it.
+ * put off reading an upstream until a candidate needs it. An episode the person ever finished is done
+ * for every caller, a replay of it under way included.
  */
 import { booksInSeries, episodesInOrder, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { chosenSort } from '../store/episodeSorts.js';
+import { playedOf } from '../store/played.js';
 
 /** Whether a candidate counts as done, so what follows skips it. */
 export type Done = (row: StoredRow) => boolean | Promise<boolean>;
@@ -28,10 +30,11 @@ export async function episodesAfter(
   if (episode.parentId === null) return [];
   const order = episodesInOrder(db, episode.parentId, chosenSort(db, userId, episode.parentId));
   const later = order.slice(order.findIndex((e) => e.id === episode.id) + 1 || order.length);
+  const before = playedOf(db, userId, 'abs');
   const next: StoredRow[] = [];
   for (const e of later) {
     if (next.length === most) break;
-    if (!(await done(e))) next.push(e);
+    if (!before.has(e.id) && !(await done(e))) next.push(e);
   }
   return next;
 }

@@ -417,6 +417,7 @@ data class ItemEpisode(
     val duration: Double?,
     val progress: Double?,
     val finished: Boolean,
+    val played: Boolean,
     val absent: Boolean,
 )
 
@@ -426,6 +427,7 @@ data class ItemEpisodeAbout(
     val description: String?,
     val publishedAt: Long?,
     val finished: Boolean,
+    val played: Boolean,
 )
 
 @Serializable

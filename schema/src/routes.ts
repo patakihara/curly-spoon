@@ -695,6 +695,30 @@ export const unfollowShow = {
   params: ItemParams,
 } as const satisfies Route;
 
+export const markPlayed = {
+  method: 'PUT',
+  path: '/api/played/{ref}',
+  operationId: 'markPlayed',
+  summary: 'Mark an episode played',
+  responseDescription:
+    'You have finished the episode, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.',
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
+export const markUnplayed = {
+  method: 'DELETE',
+  path: '/api/played/{ref}',
+  operationId: 'markUnplayed',
+  summary: 'Mark an episode unplayed',
+  responseDescription:
+    'You have never finished the episode and are at its start, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.',
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
 export const mediaArt = {
   method: 'GET',
   path: '/api/media/{ref}/art',
@@ -1044,6 +1068,8 @@ export const routes: readonly Route[] = [
   sortShow,
   followShow,
   unfollowShow,
+  markPlayed,
+  markUnplayed,
   mediaArt,
   getSearchSuggest,
   getSearch,

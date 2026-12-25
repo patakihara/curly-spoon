@@ -1064,6 +1064,7 @@ describe('[M1.shell] a book, show or album page, from the index and the personâ€
         duration: e.duration,
         progress: e.id === finished.episodeId ? 1 : null,
         finished: e.id === finished.episodeId,
+        played: e.id === finished.episodeId,
         absent: false,
       })),
     );
@@ -1268,6 +1269,7 @@ describe("[M1.shell] an episode's page, from the index, its show and the person'
         description: notes,
         publishedAt: row.publishedAt,
         finished: true,
+        played: true,
       },
       request: null,
     });
