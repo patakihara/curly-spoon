@@ -1512,7 +1512,7 @@ export interface ContractTree { navigation: ContractNode; deck: ContractNode; la
 export type PropType = 'string' | 'number' | 'boolean' | 'token' | 'slot' | 'string[]' | 'value' | 'options' | 'list';   // 'slot': a hole filled from outside
 export type TokenSet = Record<string, string | number>;
 export interface TokenRef { token: string }
-export type MotionParamType = 'duration' | 'easing' | 'number' | 'string' | 'boolean' | 'place';   // place: a PieceRef or a Measure
+export type MotionParamType = 'duration' | 'easing' | 'number' | 'string' | 'boolean';
 export interface SurfaceRole { role: string }
 // 17.0 TEMPORARY (removed when every motion is steps): hand-built motion kinds, played through KindStep
 export interface MotionParam { type: MotionParamType; default?: unknown }
