@@ -40,7 +40,8 @@ export const HISTORY_KEPT = 500;
  * queue's end once it ended. `place` is where an entry music's shuffle moved stood before, among the
  * entries of its list shuffled with it. `heard` is there once its play counts as one. `group` is the
  * whole thing it came with, by its id among its queue's `groups`; `asked` is how a person put it there,
- * absent when Play did; `called` marks one put last from the other queue, waiting to be called over.
+ * absent when Play did; `called` marks one put last from the other queue, waiting to be called over
+ * once that one runs out.
  */
 export interface SessionItem extends QueueItem {
   walk?: number;

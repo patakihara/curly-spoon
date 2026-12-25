@@ -253,6 +253,68 @@ describe('[M2.settings] the queue style, one per person in PUT /api/settings', (
   });
 });
 
+describe('[M2.layers/b] a change of queue style', () => {
+  const style = (s: Awaited<ReturnType<typeof server>>, who: string, queueStyle: string) =>
+    s.ok(s.call(who, 'PUT', '/api/settings', { queueStyle }));
+
+  it('cuts every queue of the person anew, one put aside too, and reaches nobody else’s', async () => {
+    const s = await server();
+    for (const who of ['kara-phone', 'kara-laptop', 'otto-phone']) {
+      await s.ok(s.put(who, album, 'now'));
+      await s.ok(s.put(who, lone, 'next'));
+      await s.ok(s.put(who, mixed, 'end'));
+    }
+    const was = new Map(
+      ['kara-phone', 'kara-laptop', 'otto-phone'].map((who) => [who, s.stored(who)]),
+    );
+
+    await style(s, 'kara-phone', 'auralis');
+
+    for (const who of ['kara-phone', 'kara-laptop']) {
+      const { queues, rev } = s.stored(who);
+      const { current, user, context, line } = queues.music;
+      expect(refs(user), who).toEqual([lone]);
+      expect(refs(context!.items), who).toEqual(tracks.slice(1));
+      expect(refs(line), who).toEqual([mixed]);
+      expect(current, who).toEqual(was.get(who)!.queues.music.current);
+      expect(rev, who).toBe(was.get(who)!.rev + 1);
+    }
+    expect(s.stored('otto-phone').rev).toBe(was.get('otto-phone')!.rev);
+    expect(s.stored('otto-phone').queues).toEqual(was.get('otto-phone')!.queues);
+  });
+
+  it('is no change of style when only autoplay is switched: every list stays as it was', async () => {
+    const s = await server();
+    await style(s, 'kara-phone', 'auralis');
+    await s.ok(s.put('kara-phone', lone, 'now'));
+    await s.ok(s.put('kara-phone', album, 'end'));
+    await s.ok(s.put('kara-phone', mixed, 'next'));
+    await s.ok(s.put('kara-phone', mixed, 'end'));
+    const { queues } = s.stored('kara-phone');
+    expect(queues.music.line).toHaveLength(tracks.length + 1);
+
+    await s.ok(
+      s.call('kara-phone', 'PUT', '/api/settings', { autoplay: { music: false, spoken: false } }),
+    );
+
+    expect(s.stored('kara-phone').queues).toEqual(queues);
+  });
+
+  it('keeps what was put last from the other queue waiting, through a restart as well', async () => {
+    const s = await server();
+    await s.ok(s.put('kara-phone', lone, 'now'));
+    await s.ok(s.put('kara-phone', bookRef, 'end'));
+    await style(s, 'kara-phone', 'auralis');
+    await s.restart();
+
+    const { upcoming } = await s.session('kara-phone');
+    expect(upcoming[0]).toMatchObject({ ref: bookRef, queue: 'spoken' });
+    const { active, currents } = await s.tell('kara-phone', { type: 'next' });
+    expect(active).toBe('spoken');
+    expect(currents.spoken?.ref).toEqual(bookRef);
+  });
+});
+
 describe('changing a queue through the API', () => {
   it('answers 409 to a change made from an older revision, and keeps the newer queue', async () => {
     const s = await server();

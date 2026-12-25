@@ -738,11 +738,14 @@ export class Sessions {
    * The person's queue style or autoplay switches changed in their settings: each of their devices'
    * sessions follows the style as the engine's `setQueueStyle` says, whatever revision it is at, and
    * works autoplay out again; the new revision drops picks being worked out under the old switches.
-   * Call it once the settings are stored, since a session reads them from there.
+   * Call it once the settings are stored, since a session reads them from there; `was` is the style
+   * before.
    */
-  followSettings(user: User, style: QueueStyle): void {
+  followSettings(user: User, was: QueueStyle, style: QueueStyle): void {
     for (const { deviceId } of listSessions(this.options.db, user.id)) {
-      this.change({ ...user, deviceId }, undefined, (s) => setQueueStyle(s, style));
+      this.change({ ...user, deviceId }, undefined, (s) =>
+        setQueueStyle({ ...s, queueStyle: was }, style),
+      );
     }
   }
 

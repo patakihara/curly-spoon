@@ -118,11 +118,14 @@ const newestPlay = (s: SessionValue, queue: QueueType): SessionPlay | undefined 
 
 /**
  * The entry autoplay on `queue` follows: the last one queued, else its current item, else its newest
- * play. Null when it has never held or played any.
+ * play. One waiting to be called over plays before those, so it is that only with neither. Null when the
+ * queue has never held or played any.
  */
 export function followed(s: SessionValue, queue: QueueType): QueueEntry | null {
   const q = s.queues[queue];
-  const item = queued(q).at(-1) ?? q.current ?? newestPlay(s, queue);
+  const line = queued(q);
+  const item =
+    line.findLast(({ called }) => !called) ?? q.current ?? line.at(-1) ?? newestPlay(s, queue);
   return item === undefined ? null : entryOf(item);
 }
 

@@ -13,8 +13,9 @@ import type { QueueStyle } from './sessions.js';
 export type QueueList = 'user' | 'context' | 'line';
 
 /**
- * Where in a list: before everything in it, right after the last entry put there with Play next, or
- * after everything.
+ * Where in a list: before everything in it, right after the entries put there with Play next that it
+ * begins with, or after everything. An older Play next deeper in the list, as a change of style leaves
+ * one, draws nothing behind it.
  */
 export type QueueSpot = 'first' | 'afterNext' | 'end';
 
@@ -65,7 +66,8 @@ export const placement = (style: QueueStyle, how: AddedWith, whole: boolean): Pl
 /** The index in `list` a spot is at. */
 export function indexAt(list: readonly { asked?: 'next' | 'last' }[], at: QueueSpot): number {
   if (at === 'first') return 0;
-  return at === 'end' ? list.length : list.findLastIndex(({ asked }) => asked === 'next') + 1;
+  const other = at === 'end' ? -1 : list.findIndex(({ asked }) => asked !== 'next');
+  return other === -1 ? list.length : other;
 }
 
 /**

@@ -30,7 +30,7 @@ export function settingsRoutes(
       autoplay.music !== was.autoplay.music ||
       autoplay.spoken !== was.autoplay.spoken
     ) {
-      sessions.followSettings(user, queueStyle);
+      sessions.followSettings(user, was.queueStyle, queueStyle);
     }
     return settings;
   });

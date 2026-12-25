@@ -39,6 +39,7 @@ import {
   storedAutoplay,
 } from './autoplay.js';
 import { step, type EngineDeps, type Expansion } from './engine.js';
+import { upcoming } from './upcoming.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
 
@@ -936,5 +937,42 @@ describe('autoplay keeps a list of picks', () => {
     expect(calls).toEqual([]);
     expect(autoplayKept('music', s)).toBe(true);
     expect(storedAutoplay('music', s)).toBeNull();
+  });
+});
+
+describe('[M2.layers/a] autoplay behind what was put last from the other queue', () => {
+  const after = (s: SessionValue) => (s.autoplay.spoken?.picks ?? []).map((p) => p.ref);
+  it('follows the queue’s own last entry, which plays after what is called over', async () => {
+    const [first, second, third, fourth, called] = episodesInOrder(db, show2.id).map((e) =>
+      abs(e.id),
+    );
+    const s = playing('spoken', { ref: first! });
+    s.active = 'music';
+    s.queues.music = { ...emptyQueue(), current: item({ ref: mix[0]! }) };
+    s.queues.spoken.line = [{ ...item({ ref: called! }), asked: 'last', called: true }];
+    const ready = await prepareAutoplay(s, resolver().deps);
+
+    expect(ready.autoplay.spoken?.after).toEqual({ ref: first });
+    expect(after(ready).slice(0, 3)).toEqual([second, third, fourth]);
+    expect(after(ready)).not.toContainEqual(called);
+    const e = engine(storedAutoplay);
+    const shown = upcoming(ready, e).map((entry) => entry.item.ref);
+    expect(shown.slice(0, 3)).toEqual([called, first, second]);
+    let stepped = ready;
+    for (const ref of shown.slice(0, 3)) {
+      stepped = step(stepped, 'next', e);
+      expect(stepped.queues.spoken.current?.ref).toEqual(ref);
+    }
+  });
+
+  it('follows the called one with nothing else in the queue', async () => {
+    const [first, second] = episodesInOrder(db, show2.id).map((e) => abs(e.id));
+    const s = playing('music', { ref: mix[0]! });
+    s.queues.spoken = {
+      ...emptyQueue(),
+      user: [{ ...item({ ref: first! }), asked: 'last', called: true }],
+    };
+    const ready = await prepareAutoplay(s, resolver().deps);
+    expect(after(ready)[0]).toEqual(second);
   });
 });

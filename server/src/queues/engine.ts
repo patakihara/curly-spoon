@@ -12,8 +12,14 @@
  * After its current item a queue plays three lists in turn: `user`, what plays right after; `context`,
  * what it plays from; and `line`, what is lined up. The session's queue style decides only which of
  * them an added item lands in (`placement` in the schema). A whole thing (an album, a list, a book)
- * goes in as a group its entries name; one reached in `line` becomes what the queue plays from, so
- * nothing added later lands inside it.
+ * goes in as a group its entries name; one reached becomes what the queue plays from, so nothing added
+ * later lands inside it.
+ *
+ * What is put next in the paused queue plays when the current item ends, and that queue's paused item
+ * right after it (`switchAfterCurrent`). What is put last there waits at that queue's end, `called`:
+ * once the active queue has nothing left but autoplay, it comes to the front, the paused item right
+ * behind, and the controls switch. A queue brought back before that plays it where it stands. A queue
+ * that repeats never runs out, so it calls nothing over.
  *
  * An item enters history exactly once per time it is played, with the play it followed
  * (`after`); a current item carries that play too. Back walks history in play order, where each
@@ -32,7 +38,8 @@
  * and autoplay's place take no notice of it. What a walk holds keeps its own rules: a replay passed is
  * in history already, and the item Back first left did play, so it is recorded as played. An entry
  * Next does not reach (in the paused queue, or in this one while the other is to play next) is jumped
- * to within its own queue, which becomes active, as the switch makes it.
+ * to within its own queue, which becomes active, as the switch makes it; so is one the paused queue
+ * plays only once this one has run out, which leaves this one's rest queued.
  *
  * Shuffle reorders what follows music's current item, your queue and playing-from each within
  * itself and a walk left in front, and notes each entry's `place`. Off puts those entries back in
@@ -229,8 +236,12 @@ export function addEntries(
     if (group !== null) groups.push(group);
     return part.entries.map(() => (group === null ? {} : { group: group.id }));
   });
-  const asked: Pick<SessionItem, 'asked'> =
-    action === 'now' ? {} : { asked: action === 'next' ? 'next' : 'last' };
+  const asked: Pick<SessionItem, 'asked' | 'called'> =
+    action === 'now'
+      ? {}
+      : action === 'next'
+        ? { asked: 'next' }
+        : { asked: 'last', ...(type === s.active ? {} : { called: true }) };
   const items = expansion.entries.map((e, n): SessionItem => ({
     ...e,
     itemId: own[n]!,
@@ -271,11 +282,16 @@ export function addEntries(
   const first = startAt ?? (mixed ? Math.floor(deps.random() * items.length) : 0);
   const at = Math.min(first, items.length - 1);
   const into = s.queues[type];
+  const replaced = into.context?.group;
   notePlayingFrom(into, expansion.from, groups, items, goesOn, deps);
   start(into, items[at]!, recorded ?? after);
   const to = placement(s.queueStyle, 'now', isWhole(expansion));
   const list = listIn(into, to.list);
-  if (to.replaces && !goesOn) list.length = 0;
+  if (to.replaces && !goesOn) {
+    list.length = 0;
+    // Its item that was paused, waiting behind what was put next there, goes with it.
+    into.user = into.user.filter(({ group }) => group === undefined || group !== replaced);
+  }
   if (mixed) mixIn(list, items.toSpliced(at, 1), 'front', deps);
   else list.unshift(...items.slice(at + 1));
   if (!mixed && !within) {
@@ -283,6 +299,7 @@ export function addEntries(
   }
   s.active = type;
   if (s.switchAfterCurrent === type) s.switchAfterCurrent = null;
+  uncall(into);
   return s;
 }
 
@@ -319,12 +336,12 @@ const sameFrom = (a: GroupFrom, b: GroupFrom): boolean =>
     : b.kind === a.kind && a.ref.source === b.ref.source && a.ref.id === b.ref.id;
 
 /**
- * Puts `items` next in `type`, right after what plays. In Auralis style they follow the single things
- * put next before them.
+ * Puts `items` next in `type`, right after what plays. In Auralis style they follow those put next
+ * there before them.
  */
 function putNext(s: SessionValue, type: QueueType, items: readonly SessionItem[]): void {
   const queue = s.queues[type];
-  const inOrder = s.queueStyle === 'auralis' && type === s.active;
+  const inOrder = s.queueStyle === 'auralis';
   if (lowestWalk(s) !== null) {
     // Put next during a walk, it is a new item: it plays right after the current one, ahead
     // of the rest of the walk, and is recorded when it ends.
@@ -334,8 +351,9 @@ function putNext(s: SessionValue, type: QueueType, items: readonly SessionItem[]
   } else if (type !== s.active) {
     // A block put next on the paused queue stays whole: that queue's paused current item
     // waits right after it, keeping its position.
-    const paused = queue.current === null ? [] : [parked(queue)];
-    queue.user.unshift(...items, ...paused);
+    if (queue.current !== null) queue.user.unshift(parked(queue));
+    const behind = inOrder && s.switchAfterCurrent === type;
+    queue.user.splice(behind ? indexAt(queue.user, 'afterNext') : 0, 0, ...items);
     s.switchAfterCurrent = type;
   } else {
     const { at } = placement(s.queueStyle, 'next', false);
@@ -409,12 +427,14 @@ export function resumeSaved(
   swapSpoken(s, owner, after, deps);
   s.active = 'spoken';
   if (s.switchAfterCurrent === 'spoken') s.switchAfterCurrent = null;
+  uncall(s.queues.spoken);
   return s;
 }
 
 /**
  * Next: the current item goes to history and the queue's next item plays, or the other queue's
- * when an item was put next there; a queue that runs out asks autoplay. After Back, next first
+ * when an item was put next there; a queue that runs out goes over to what was put last in the other,
+ * else asks autoplay. After Back, next first
  * walks forward again through what Back stepped over, and what was put next meanwhile, in queue
  * order, to the item Back left.
  *
@@ -452,9 +472,36 @@ function advance(
     land(s, walked.queue, walked.item, after);
     return firstLeft(walked.item);
   }
-  const target = s.switchAfterCurrent ?? s.active;
+  const calling = callsOver(s);
+  if (calling !== null) callOver(s.queues[calling]);
+  const target = s.switchAfterCurrent ?? calling ?? s.active;
   s.switchAfterCurrent = null;
   return play(s, target, deps, after, target === s.active ? ended : null);
+}
+
+/** The queue a Next goes over to, once the current item is gone, for what was put last there; else null. */
+function callsOver(s: SessionValue): QueueType | null {
+  const other = s.active === 'music' ? 'spoken' : 'music';
+  const runsOut =
+    s.switchAfterCurrent === null &&
+    lowestWalk(s) === null &&
+    queued(s.queues[s.active]).length === 0 &&
+    !repeats(s, s.active);
+  return runsOut && queued(s.queues[other]).some(({ called }) => called) ? other : null;
+}
+
+/** Brings what waits to be called over to the front of `queue`, its paused item right behind. */
+function callOver(queue: SessionQueue): void {
+  const waiting = queued(queue).filter(({ called }) => called);
+  if (queue.current !== null) queue.user.unshift(parked(queue));
+  keepOnly(queue, ({ called }) => !called);
+  // It stays where it is put, so shuffle has no place to take it back to.
+  queue.user.unshift(...waiting.map(({ called: _called, place: _place, ...item }) => item));
+}
+
+/** Nothing in `queue` waits to be called over any more: it plays, each entry where it stands. */
+function uncall(queue: SessionQueue): void {
+  for (const item of queued(queue)) delete item.called;
 }
 
 /**
@@ -480,15 +527,25 @@ export function jump(
       return jumpWithin(session, type, itemId, deps);
     }
   }
-  return null;
+  return forwardTo(session, itemId, deps, { over: true });
 }
 
-/** The session stepped on to `itemId`, passing over what comes before it; null out of Next's reach. */
-function forwardTo(session: SessionValue, itemId: string, deps: EngineDeps): SessionValue | null {
+/**
+ * The session stepped on to `itemId`, passing over what comes before it; null out of Next's reach.
+ * Unless `over`, that ends where this queue runs out with entries passed over and the other is called.
+ */
+function forwardTo(
+  session: SessionValue,
+  itemId: string,
+  deps: EngineDeps,
+  { over = false } = {},
+): SessionValue | null {
   const s = structuredClone(session);
   let ended: SessionItem | null = s.queues[s.active].current;
   let after = retire(s, s.active, deps);
-  for (let left = lineLength(session); left > 0; left -= 1) {
+  const most = lineLength(session);
+  for (let left = most; left > 0; left -= 1) {
+    if (!over && left < most && callsOver(s) !== null) return null;
     const begun = advance(s, deps, after, ended);
     const queue = s.queues[s.active];
     if (queue.current === null) return null;
@@ -513,6 +570,9 @@ function jumpWithin(
   if (type !== s.active) {
     endWalk(s, deps, null);
     s.switchAfterCurrent = null;
+    // One put last from the other queue comes over as it would have, ahead of the paused item.
+    if (queued(queue).some((item) => item.itemId === itemId && item.called)) callOver(queue);
+    uncall(queue);
   }
   const ended = retire(s, type, deps);
   let after = type === s.active ? ended : followed(s, paused);
@@ -520,10 +580,12 @@ function jumpWithin(
   const at = line.findIndex((item) => item.itemId === itemId);
   const target = line[at]!;
   const passed = line.slice(0, at);
-  const linedUp = queue.line.includes(target);
+  const from = listsOf(queue).find((list) => list.includes(target))!;
+  const [inUser, inLine] = [from === queue.user, from === queue.line];
   const left = new Set(line.slice(0, at + 1));
   keepOnly(queue, (item) => !left.has(item));
-  if (linedUp) playFromLined(queue, target);
+  if (inUser) playFromUser(s, queue, target);
+  if (inLine) playFromLined(queue, target);
   for (const item of passed) after = passOver(s, type, item, firstLeft(item), deps, after);
   endWalk(s, deps, null);
   s.active = type;
@@ -672,10 +734,13 @@ function takeOut(
 ): void {
   const queue = s.queues[type];
   const left = queued(queue).find((item) => firstLeft(item) && gone(item));
+  const putNext = queue.user[0]?.asked === 'next';
   keepOnly(queue, (item) => !gone(item));
   if (left !== undefined) note(s, type, left, deps, { after: playedOrder(s).at(-1) });
   const empty = queue.current === null && queued(queue).length === 0;
-  if (empty && s.switchAfterCurrent === type) s.switchAfterCurrent = null;
+  // With all that was put next there gone, only its paused item is left in front.
+  const noneNext = putNext && queue.user[0]?.asked !== 'next';
+  if ((empty || noneNext) && s.switchAfterCurrent === type) s.switchAfterCurrent = null;
 }
 
 /**
@@ -856,19 +921,52 @@ export function switchTo(session: SessionValue, queue: QueueType, deps: EngineDe
 }
 
 /**
- * The queue style, in both queues and those put aside. What was queued keeps its order: a list the new
- * style has none of joins the one before it. What a queue plays from is kept for autoplay.
+ * The queue style, in both queues and those put aside. What was queued keeps its order, and only the
+ * lists' borders move: a list the new style has none of joins the one before it, and Auralis style cuts
+ * the whole in its three. What a queue plays from is kept for autoplay. The style it has already
+ * changes nothing.
  */
 export function setQueueStyle(session: SessionValue, style: QueueStyle): SessionValue {
+  if (style === session.queueStyle) return session;
   const s = structuredClone(session);
   s.queueStyle = style;
-  if (style === 'auralis') return s;
   for (const queue of [...QUEUES.map((q) => s.queues[q]), ...s.saved.map((q) => q.queue)]) {
+    if (style === 'auralis') {
+      cut(queue);
+      continue;
+    }
     const line = queue.line.splice(0);
     joinOn(tail(queue), line);
     if (style === 'youtube') joinOn(queue.user, queue.context?.items.splice(0) ?? []);
   }
   return s;
+}
+
+/**
+ * Cuts all a queue holds in Auralis style's three lists, around the unbroken stretch of the whole thing
+ * its current item came with, else of the one it plays from: what is before that plays right after, what
+ * is behind it is lined up. With none of either queued, all of it plays right after. A walk stays in
+ * front.
+ */
+function cut(queue: SessionQueue): void {
+  const all: SessionItem[] = [];
+  for (const list of listsOf(queue)) joinOn(all, list.splice(0));
+  const startOf = (group: string | undefined) =>
+    group === undefined
+      ? -1
+      : all.findIndex((item) => item.walk === undefined && item.group === group);
+  const at = [queue.current?.group, queue.context?.group].map(startOf).find((n) => n !== -1);
+  queue.user = all;
+  const group = queue.groups.find(({ id }) => at !== undefined && id === all[at]!.group);
+  if (group === undefined) return;
+  queue.line = all.splice(at!);
+  queue.context = { group: group.id, from: group.from, items: stretchOf(queue.line, group.id) };
+}
+
+/** Takes the entries of `group` at the front of `list`, as far as they are unbroken, out of it. */
+function stretchOf(list: SessionItem[], group: string): SessionItem[] {
+  const other = list.findIndex((item) => item.group !== group);
+  return list.splice(0, other === -1 ? list.length : other);
 }
 
 /** Puts `items` at the end of `list`; shuffled each within itself, the two keep their order then too. */
@@ -975,8 +1073,13 @@ function keepOnly(queue: SessionQueue, keep: (item: SessionItem) => boolean): vo
 }
 
 /** Takes a queue's next entry out of it; null when none is queued. */
-function takeNext(queue: SessionQueue): SessionItem | null {
-  const next = queue.user.shift() ?? queue.context?.items.shift();
+function takeNext(s: SessionValue, queue: SessionQueue): SessionItem | null {
+  const added = queue.user.shift();
+  if (added !== undefined) {
+    playFromUser(s, queue, added);
+    return added;
+  }
+  const next = queue.context?.items.shift();
   if (next !== undefined) return next;
   const linedUp = queue.line.shift();
   if (linedUp === undefined) return null;
@@ -985,16 +1088,34 @@ function takeNext(queue: SessionQueue): SessionItem | null {
 }
 
 /**
+ * `item`, taken out of the front of `user`, is reached: in Auralis style, when it came with a whole
+ * thing put next from the other queue, the queue plays from that now, and all the queue held behind it
+ * waits lined up.
+ */
+function playFromUser(s: SessionValue, queue: SessionQueue, item: SessionItem): void {
+  if (s.queueStyle !== 'auralis' || item.group === queue.context?.group) return;
+  const group = queue.groups.find(({ id }) => id === item.group);
+  if (group === undefined) return;
+  const items = stretchOf(queue.user, group.id);
+  if (items.length === 0) return;
+  const behind: SessionItem[] = [];
+  for (const list of listsOf(queue)) joinOn(behind, list.splice(0));
+  queue.line = behind;
+  queue.context = { group: group.id, from: group.from, items };
+}
+
+/**
  * `item`, taken out of the front of what is lined up, is reached: when it came with a whole thing, the
- * queue plays from that now, and the rest of it that follows unbroken goes there.
+ * queue plays from that now, and the rest of it that follows unbroken goes there. One nobody lined up
+ * was paused for something put ahead of it: what stands between it and the rest of its own is right
+ * after it again.
  */
 function playFromLined(queue: SessionQueue, item: SessionItem): void {
   const group = queue.groups.find(({ id }) => id === item.group);
   if (group === undefined) return;
-  const other = queue.line.findIndex((i) => i.group !== group.id);
-  const items = queue.line.splice(0, other === -1 ? queue.line.length : other);
-  for (const i of items) delete i.asked;
-  queue.context = { group: group.id, from: group.from, items };
+  const rest = queue.line.findIndex((i) => i.group === group.id);
+  if (item.asked === undefined && rest !== -1) queue.user = queue.line.splice(0, rest);
+  queue.context = { group: group.id, from: group.from, items: stretchOf(queue.line, group.id) };
 }
 
 /**
@@ -1053,11 +1174,12 @@ function play(
 ): boolean {
   const queue = s.queues[type];
   s.active = type;
+  uncall(queue);
   if (queue.current !== null) {
     follow(queue.current, after);
     return true;
   }
-  const next = takeNext(queue);
+  const next = takeNext(s, queue);
   if (next !== null) {
     start(queue, next, after);
     return firstLeft(next);
@@ -1097,8 +1219,11 @@ function start(queue: SessionQueue, item: SessionItem, after: number | undefined
   delete current.walk;
   delete current.place;
   delete current.position;
-  // It waits no longer, so nothing put next lines up behind it.
+  // It waits no longer, nor does the rest of what it came with, so nothing put next lines up behind it.
   delete current.asked;
+  for (const other of queued(queue)) {
+    if (item.group !== undefined && other.group === item.group) delete other.asked;
+  }
   follow(current, after);
   queue.current = current;
   queue.position = item.position ?? null;
