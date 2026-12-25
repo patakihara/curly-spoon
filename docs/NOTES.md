@@ -832,6 +832,9 @@ fields, not nodes · 6 verify ✓ (screens above).
     starts), hired by signInPage for the gate pages; SignInPage draws its header's title, and the body's text and button,
     which are app config (the button's action is the session event, its look hire gateButton). Which cover → app motion
     runs stays choreography's. draw.js also gives a node its visuals per design state and its parts' motions.
+72. The fake player's timing is the fake backend's (simulateAudio). The warm-ups are one hidden row of bare component
+    DCs: the DC runtime loads a component's file only for a written dc-import, so it stays in the shell, with no props
+    (2026-12-25).
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -891,8 +894,7 @@ Done (drawn from contract nodes through draw.js):
 - [x] Drawer: the wrapper box: Drawer slides itself in from its node (width, max width from design; motion still the shell's).
 - [x] Snackbar: the wrapper box: Snackbar places itself (design margin, maxWidth, bottom).
 - [x] Gate and splash: SignInPage and Splash are their own boxes (z-index, fades, role=status and aria-busy).
-- [ ] Warm-up instances: a hidden row of real DCs (AppBarPage, SearchField, SuggestionRow, MorePanel, Checklist,
-      CheckRow) and a preload row (IconButton … ContentBlock).
+- [x] Warm-up instances: one hidden row of bare DCs, no props (decision 72).
 
 ### Wrapper DCs fed shell-built props (they carry shell layout inside them)
 - [x] FrontLayer: drawn from its node (decision 64); the shell passes only refs, motion state, the bottom inset,
@@ -915,7 +917,7 @@ Done (drawn from contract nodes through draw.js):
       Button and the controls from their nodes).
 
 ### Visuals the shell resolves for other components
-- [ ] sv bundle: backLayer, handed to the warm-ups.
+- [x] sv bundle: gone with the warm-ups' props.
 - [x] Bars: every layer header comes from its node (decision 68).
 - [x] Titles: every header's title is its node's (decision 68).
 - [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
@@ -989,7 +991,7 @@ Done (drawn from contract nodes through draw.js):
 - [x] Mock artwork gradients from item ids: app/fake-backend.js (imageCss, mockArt); draw.js hands DCs imageCss.
 - [x] The album page's art and subtitle: the detail node's.
 - [x] Simulated data layer (offline, slow, failing): app/fake-backend.js (simulate).
-- [ ] The fake player's 200 ms load and 1 s tick.
+- [x] The fake player's 200 ms load and 1 s tick: app/fake-backend.js.
 
 ### Motion the shell runs itself
 - [x] lastMove flags pick which choreography rule times the CSS transitions (expand, header, more, scroll): now the

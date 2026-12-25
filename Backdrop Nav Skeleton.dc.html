@@ -20,7 +20,6 @@
 
       <dc-import name="FrontLayer" dc-props="{{ front.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
 
-      <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;visibility:hidden"><dc-import name="AppBarPage" dc-props="{{ warm.page }}" hint-size="0px,0px"></dc-import><dc-import name="SearchField" value="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="SuggestionRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="MorePanel" title="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="Checklist" options="{{ warm.none }}" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import><dc-import name="CheckRow" ix="{{ warm.ix }}" text="" visuals="{{ sv.back }}" hint-size="0px,0px"></dc-import></div>
       <sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}">
       <div ref="{{ ovRef }}" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;opacity:{{ ftO.op }};transform:scale({{ ftO.sc }});transition:{{ ftO.tr }}"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:{{ ovEv }}">
         <dc-import name="AppBarPage" dc-props="{{ appPage.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
@@ -44,7 +43,7 @@
     <sc-if value="{{ splash.show }}" hint-placeholder-val="{{ false }}"><dc-import name="Splash" dc-props="{{ splash.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
   </div>
 
-  <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><dc-import name="IconButton" hint-size="1px,1px"></dc-import><dc-import name="Button" hint-size="1px,1px"></dc-import><dc-import name="Chip" hint-size="1px,1px"></dc-import><dc-import name="Tab" hint-size="1px,1px"></dc-import><dc-import name="NavItem" hint-size="1px,1px"></dc-import><dc-import name="ListItem" hint-size="1px,1px"></dc-import><dc-import name="ListRow" hint-size="1px,1px"></dc-import><dc-import name="GridCard" hint-size="1px,1px"></dc-import><dc-import name="ContentBlock" hint-size="1px,1px"></dc-import><dc-import name="DetailHeader" hint-size="1px,1px"></dc-import></div>
+  <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><dc-import name="AppBarPage" hint-size="1px,1px"></dc-import><dc-import name="SearchField" hint-size="1px,1px"></dc-import><dc-import name="SuggestionRow" hint-size="1px,1px"></dc-import><dc-import name="MorePanel" hint-size="1px,1px"></dc-import><dc-import name="Checklist" hint-size="1px,1px"></dc-import><dc-import name="CheckRow" hint-size="1px,1px"></dc-import><dc-import name="IconButton" hint-size="1px,1px"></dc-import><dc-import name="Button" hint-size="1px,1px"></dc-import><dc-import name="Chip" hint-size="1px,1px"></dc-import><dc-import name="Tab" hint-size="1px,1px"></dc-import><dc-import name="NavItem" hint-size="1px,1px"></dc-import><dc-import name="ListItem" hint-size="1px,1px"></dc-import><dc-import name="ListRow" hint-size="1px,1px"></dc-import><dc-import name="GridCard" hint-size="1px,1px"></dc-import><dc-import name="ContentBlock" hint-size="1px,1px"></dc-import><dc-import name="DetailHeader" hint-size="1px,1px"></dc-import></div>
   <div data-harness="panel" style="width:300px;display:flex;flex-direction:column;gap:20px;font-size:13px;line-height:1.5">
     <div style="display:flex;flex-direction:column;gap:6px">
       <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">Layout width</div>
@@ -257,7 +256,7 @@ class Component extends DCLogic {
     this.player = Pl.createPlayer();
     this.model = this.newModel(DEVICES.phone);
     this.sim = this.dataSrc.flags;
-    this.tick = setInterval(() => this.playerTick(), 1000);
+    this.audio = this.S.simulateAudio(this.player, () => this.forceUpdate());
     this.onKey = e => this.handleKey(e);
     window.addEventListener('keydown', this.onKey);
     this.onStorage = e => { if (e.key === this.O.PATCH_KEY) { try { this.specs = this.DL.resolveExtends(this.O.applySpecs(this.fileSpecs, e.newValue ? JSON.parse(e.newValue) : null)); this.comp = this.patchedComp(); } catch (x) {} this.forceUpdate(); } };
@@ -265,7 +264,7 @@ class Component extends DCLogic {
     this.setState({ ready: true });
     this.scheduleLaunch();
   }
-  componentWillUnmount() { clearTimeout(this.launchT); this.cancelEntry(); clearInterval(this.tick); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
+  componentWillUnmount() { clearTimeout(this.launchT); this.cancelEntry(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
 
   // ── side effects of model events (shell responsibilities) ──
   handleEvents(ev) {
@@ -278,28 +277,13 @@ class Component extends DCLogic {
       }
     });
   }
-  // ── player shell: executes commands, reports facts ─────
-  execPlayer(cmds) {
-    cmds.forEach(c => {
-      if (c.type === 'load') setTimeout(() => { this.player.dispatch({ type: 'reported', fact: { kind: 'ready' } }); if (!c.autoplay) this.player.dispatch({ type: 'pause' }); this.forceUpdate(); }, 200);
-    });
-    this.forceUpdate();
-  }
   // choreography 'player.queue': the item's image drops into the visible peek (motion in platforms/web/motions.js)
   queuedMotion(ev, src) {
     const shown = el => el && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
     const peek = [this.nnCardRef.current, this.nnRef.current].map(x => x && x.querySelector('[data-peek="art"]') && x.querySelector('[data-peek="art"]').closest('[data-peek-root]')).find(shown);
     requestAnimationFrame(() => this.mo.dropIntoPeek(this.tr(ev), ev.details.position, { base: this.phoneRef.current, src, peek: peek || null }));
   }
-  playerCmd(i) { this.execPlayer(this.player.dispatch(i)); }
-  playerTick() {
-    if (!this.player) return;
-    const s = this.player.getState(), t = this.player.current();
-    if (s.status !== 'playing' || !t) return;
-    const pos = s.positionMs + 1000;
-    if (t.durationMs && pos >= t.durationMs) this.execPlayer(this.player.dispatch({ type: 'reported', fact: { kind: 'ended' } }));
-    else { this.player.dispatch({ type: 'reported', fact: { kind: 'position', ms: pos } }); this.forceUpdate(); }
-  }
+  playerCmd(i) { this.audio.run(this.player.dispatch(i)); }
   // ── keyboard shortcuts (pointer devices) ───────────────
   handleKey(e) {
     if (!this.model || /input|textarea/i.test((e.target && e.target.tagName) || '')) return;
@@ -589,7 +573,7 @@ class Component extends DCLogic {
     if (a.player) {   // core runs it (14.3): commands for the player, the queue's state change for the choreography
       const card = e && e.currentTarget && e.currentTarget.closest && e.currentTarget.closest('[data-item-id]');
       const src = (card && this.mo.sharedIn(card)) || this.mo.sharedIn(this.ovRef.current, 'image', 'detail') || this.mo.sharedIn(this.backRef.current, 'image', 'detail');
-      const r = this.IX.playerAction(this.player, a.player); this.execPlayer(r.commands);
+      const r = this.IX.playerAction(this.player, a.player); this.audio.run(r.commands);
       r.events.forEach(ev => this.queuedMotion(ev, src));
       return this.closeMenu();
     }
@@ -664,9 +648,9 @@ class Component extends DCLogic {
   }
   renderVals() {
     if (!this.model) {
-      const v = { panelH: 'auto', dur: 0, ovDur: 0, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, warm: { none: [], page: { slots: {} }, ix: {} }, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: {} } };
+      const v = { panelH: 'auto', dur: 0, ovDur: 0, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: {} } };
       STUB_LISTS.forEach(k => { v[k] = []; });
-      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.backLayer = v.front = { props: {} }; v.sv = { back: {} }; v.navigation = { is: {} }; v.screenTr = 'none'; 
+      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.backLayer = v.front = { props: {} }; v.navigation = { is: {} }; v.screenTr = 'none'; 
       v.gate = { show: false, props: null }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.urlDraft = '';
       v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
       v.dir = 'ltr'; v.locales = []; v.appFx = { op: 1, sc: 1, tr: 'none' };
@@ -701,8 +685,6 @@ class Component extends DCLogic {
     v.front = this.frontVals(ps, PHONE_H - G.H, v.ftF, v.showOverlay);
     v.appPage = v.showOverlay ? this.appPageVals(apage, v.mx.page.surface) : { props: {} };
     v.ovScrollRef = this.ovScrollRef;
-    // warm-up instances (hidden, real props): the app-bar page's and a More's component files are loaded before their first use
-    v.warm = { none: [], page: { slots: {} }, ix: this.ix('warm/row', null, () => {}, { component: 'listRow', label: '', surface: 'appBar' }) };
 
     // layers
     const wide = G.layout === 'wide';
@@ -796,9 +778,6 @@ class Component extends DCLogic {
     };
     v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], ft: null, cf: null, entry: null }); this.cancelEntry(); this.scheduleLaunch(); };
     /* lint:on */
-    { const RS = (id, st, ctx) => this.P.resolveVisuals(this.specs, id, st || 'enabled', ctx || {});
-      v.sv = { back: RS('backLayer') };
-    }
     return v;
   }
 }

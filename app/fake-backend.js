@@ -179,6 +179,25 @@ export const data = {
   }
 };
 
+// the mockup's simulated audio: a load is ready after 200 ms and what plays moves on once a second, both reported to the player.
+// run(commands): the player's commands. changed(): something to draw again.
+export function simulateAudio(player, changed) {
+  const run = commands => {
+    commands.forEach(c => {
+      if (c.type === 'load') setTimeout(() => { player.dispatch({ type: 'reported', fact: { kind: 'ready' } }); if (!c.autoplay) player.dispatch({ type: 'pause' }); changed(); }, 200);
+    });
+    changed();
+  };
+  const tick = setInterval(() => {
+    const s = player.getState(), t = player.current();
+    if (s.status !== 'playing' || !t) return;
+    const pos = s.positionMs + 1000;
+    if (t.durationMs && pos >= t.durationMs) run(player.dispatch({ type: 'reported', fact: { kind: 'ended' } }));
+    else { player.dispatch({ type: 'reported', fact: { kind: 'position', ms: pos } }); changed(); }
+  }, 1000);
+  return { run, stop: () => clearInterval(tick) };
+}
+
 // the mockup's simulated data layer over `data`: offline · slow · failing (the harness toggles `flags`). Offline, only what
 // was loaded before is there; a query whose filters leave none of those saved items answers empty, not unsaved.
 // changed(): a slow load has finished.
