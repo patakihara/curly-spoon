@@ -19,6 +19,7 @@ import {
   type MediaRef,
   mediaRefKey,
 } from '@auralis/schema';
+import { albumNames } from '../browse/albumNames.js';
 import { albumShower, albumsLeft, albumsPlayed, type PlayedAlbum } from '../browse/top.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { played, type Reader } from '../lists/reader.js';
@@ -91,9 +92,10 @@ export async function composeHome(
     const { ref, title, artist, art } = shown(album);
     return { ref, kind: 'album', title, sub: artist === '' ? null : artist, art, progress: null };
   };
-  const everPlayed = albumsPlayed(db, userId, 0);
+  const nameOf = albumNames(db, userId);
+  const everPlayed = albumsPlayed(db, userId, 0, nameOf);
   const lately = new Map(
-    albumsPlayed(db, userId, now - MONTH_MS).map((album) => [album.key, album.weight]),
+    albumsPlayed(db, userId, now - MONTH_MS, nameOf).map((album) => [album.key, album.weight]),
   );
   const albums = [...everPlayed]
     .sort((a, b) => b.last - a.last)
