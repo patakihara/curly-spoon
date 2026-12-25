@@ -40,7 +40,8 @@ const DRAW_WAIT = 30;     // frames a swap waits for what comes in to be drawn
 const clamp = (lo, hi, x) => Math.max(lo, Math.min(hi, x));
 const mirrorShadow = v => String(v).replace(/(^|,\s*)(-?)(\d*\.?\d+)(px)?(?=\s)/g, (m, sep, sign, n, px) => sep + (sign || !+n ? '' : '-') + n + (px || ''));
 const todo = what => { throw new Error('[steps] not implemented: ' + what); };
-const shown = el => el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
+// an element without a box of its own (display: contents) is shown when something in it is
+const shown = el => { const c = getComputedStyle(el); return c.display === 'contents' ? [...el.children].some(shown) : el.getBoundingClientRect().height > 0 && c.visibility !== 'hidden'; };
 
 // the travelling image of a straight travel: a copy resting at T's box, flown from S by transform (translate + scale); its top is
 // cut where something met it (cS at the start, cT at the end, px), the cut part of the image itself (it moves and scales with it,

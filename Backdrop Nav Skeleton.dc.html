@@ -135,7 +135,6 @@
 // Draws the contract tree (core/contracts.js): each node is drawn by the free component composition hired for it.
 // This class only: dispatches intents, reads model state + queries, owns animation state.
 
-let E = 'ease';   // replaced by the design's motion.easing.standard once design/ is loaded
 /* lint:off harness — simulated devices (the preview frame, not app UI) */
 const PHONE_H = 720;
 const DEVICES = {
@@ -238,7 +237,6 @@ class Component extends DCLogic {
   // motion timing: platforms/web/motions.js
   parts(d) { const P = this.mo.timing(d); return { outMs: P.OUT, inMs: P.IN, easingOut: P.eo, easingIn: P.ei, scaleIn: P.sc }; }
   msOf(d) { return this.mo.msOf(d); }
-  easeOf(d) { return this.mo.easeOf(d); }
   get T() { if (!this.specs) return 0; const d = this.tr(APP_BAR_PAGE); return d.kind === 'expandSurface' ? this.parts(d).inMs : this.msOf(d); }
   get reduced() { return !!(this.model && this.ms.prefs.reducedMotion); }
 
@@ -248,7 +246,7 @@ class Component extends DCLogic {
     this.mo = MO.createMotions({ fallbackEasing: () => this.specs && this.specs.tokens['motion.easing.standard'] });
     this.steps = ST.createSteps({ easing: this.mo.easing, rectIn: this.mo.rectIn, slow: MO.slowFactor, components: () => this.specs.components });
     this.places = DR.senderPlaces(this.mo.rectIn);
-    this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.specs = specs; this.fileSpecs = fileSpecs; E = specs.tokens['motion.easing.standard'] || E;
+    this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.specs = specs; this.fileSpecs = fileSpecs;
     this.dataSrc = this.S.simulate(() => this.forceUpdate());
     this.player = Pl.createPlayer();
     this.model = this.newModel(DEVICES.phone);
@@ -585,7 +583,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     if (!this.model) {
-      const v = { pw: DEVICES.phone.width, screenBottom: 0, screenStart: 0, screenEnd: 0, backBg: 'transparent', phoneH: PHONE_H, appPage: { props: {} }, mx: { layer: {} } };
+      const v = { pw: DEVICES.phone.width, screenBottom: 0, screenStart: 0, screenEnd: 0, backBg: 'transparent', phoneH: PHONE_H, appPage: { props: {} },  };
       STUB_LISTS.forEach(k => { v[k] = []; });
       v.backLayer = v.front = { props: {} }; v.navigation = { is: {} }; 
       v.gate = { show: false, props: null }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.urlDraft = '';
@@ -600,11 +598,6 @@ class Component extends DCLogic {
     const v = { backRef: this.backRef,
       ovRef: this.ovRef, screenRef: this.screenRef, phoneRef: this.phoneRef };
     v.phoneH = PHONE_H;
-    {
-      // state-driven transitions (platforms/web/motions.js) of the layers still on CSS
-      const MX = ev => this.mo.cssAll(this.tr(ev));
-      v.mx = {
-        layer: Object.fromEntries(Object.keys(ms.layers).map(id => [id, MX({ changed: 'layer.open', id, to: ms.layers[id].open })])) }; }
     v.backLayer = this.backVals(ps);
     // the phone's fill behind the screen is the back layer's
     const alt = (this.props.palette ?? 'Grey') !== 'Grey';
@@ -657,18 +650,18 @@ class Component extends DCLogic {
     v.log = this.state.log;
     /* lint:on */
     // the Now playing layer: its node, drawn by SheetLayer, plus what only the platform has: the refs the motion player
-    // moves, the frame and what covers its bottom, the layer's transitions and focus
+    // moves, the frame and what covers its bottom, focus
     const SLN = TR.layers.find(n => n.contract === 'sheetLayer');
     if (SLN) { const d = this.drawn(SLN, SLN.given.props.form); v.sheetLayer = { props: { ...d.props, refs: { sheet: this.nnRef, card: this.nnCardRef }, width: this.G.PW, height: this.G.PH, bottom: this.G.PH - this.G.H,
-      motion: v.mx.layer.nowPlaying, onFocus: () => this.focus('nowPlaying') } }; }
+      onFocus: () => this.focus('nowPlaying') } }; }
     // the other layers: each node drawn by its DC, plus the same platform props for all — the sides it leaves free (the rail, a
-    // side sheet beside the content), the frame, where it was opened from, its motion (choreography layer.open) and focus
+    // side sheet beside the content), the frame, where it was opened from, its reveal (choreography layer.open) and focus
     // core lays out from the start and end sides; here is where they become left and right
     const dir = q.dir(ms, cfg), start = this.G.RAIL, end = this.G.PW - this.G.RAIL - this.G.CW;
     const insets = { start, end, ...(dir === 'rtl' ? { left: end, right: start } : { left: start, right: end }) };
     v.layers = TR.layers.filter(n => n.contract !== 'sheetLayer').map(n => { const id = n.entity.config.id, d = this.drawn(n, n.component);
       return { ...d, props: { ...d.props, insets, dir, width: this.G.PW, height: this.G.PH, origin: this.state.origins[id] || null,
-        motion: { ...v.mx.layer[id], kind: this.P.transitionFor({ changed: 'layer.open', id, to: ms.layers[id].open }, this.specs, {}, {}).kind }, onFocus: () => this.focus(id) } }; });
+        motion: this.mo.reveal(this.tr({ changed: 'layer.open', id, to: ms.layers[id].open })), onFocus: () => this.focus(id) } }; });
     // texts + direction (current locale)
     const t = id => q.text(ms, cfg, id);
     v.dir = dir;

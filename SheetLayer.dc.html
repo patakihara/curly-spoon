@@ -8,13 +8,13 @@
 <body>
 <x-dc>
 <helmet><style>[data-flip="true"]:dir(rtl),[data-flip="true"]:dir(rtl)>*{scale:-1 1}</style></helmet>
-<div style="display:contents">
-<sc-if value="{{ floating }}" hint-placeholder-val="{{ false }}"><dc-import name="PeekCard" layer="{{ layer }}" card-ref="{{ cardRef }}" row="{{ peek }}" visuals="{{ rowVis }}" transition="{{ surfaceTr }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
+<div data-piece="sheetLayer" style="display:contents">
+<sc-if value="{{ floating }}" hint-placeholder-val="{{ false }}"><dc-import name="PeekCard" layer="{{ layer }}" card-ref="{{ cardRef }}" row="{{ peek }}" visuals="{{ rowVis }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
 <sc-if value="{{ showHandle }}" hint-placeholder-val="{{ false }}"><div data-piece="handle" data-flip="true" onMouseEnter="{{ onHandle }}" onClick="{{ onHandle }}" style="position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:{{ sv.handleWidth }}px;height:{{ sv.handleHeight }}px;border-radius:{{ sv.handleRadius }};background:{{ sv.handleFill }};color:{{ sv.handleInk }};display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:{{ sv.handleShadow }}"><dc-import name="Symbol" icon="{{ sv.handleIcon }}" visuals="{{ handleIconVis }}" hint-size="18px,18px"></dc-import></div></sc-if>
-<div data-piece="scrim" onClick="{{ onScrim }}" style="position:absolute;inset:0;background:{{ sv.scrim }};opacity:{{ scrimOp }};pointer-events:{{ scrimEv }};cursor:{{ scrimCur }};transition:{{ scrimTr }}"></div>
-<div ref="{{ sheetRef }}" onMouseLeave="{{ onLeave }}" onPointerDownCapture="{{ onFocus }}" data-flip="{{ side }}" style="position:absolute;inset-inline-start:{{ box.start }}px;width:{{ box.w }}px;top:{{ box.top }}px;height:{{ box.h }}px;transform:translateX({{ box.tx }}px);background:{{ bv.fill }};border-radius:{{ box.rad }};box-shadow:{{ box.shadow }};overflow:hidden;transition:{{ surfaceTr }}">
-  <div style="position:absolute;left:0;right:0;top:0;height:{{ rowH }}px;display:flex;opacity:{{ box.peekOp }};pointer-events:{{ box.peekEv }};transition:{{ contentTr }};overflow:hidden"><dc-import name="NowPlaying" image="{{ peek.image }}" title="{{ peek.title }}" subtitle="{{ peek.subtitle }}" controls="{{ peek.controls }}" row-ix="{{ peekIx }}" visuals="{{ rowVis }}" fill="{{ bv.fill }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
-  <div style="position:absolute;inset:0;display:flex;flex-direction:column;opacity:{{ box.sheetOp }};pointer-events:{{ box.sheetEv }};transition:{{ contentTr }}">
+<div data-piece="scrim" onClick="{{ onScrim }}" style="position:absolute;inset:0;background:{{ sv.scrim }};opacity:{{ scrimOp }};pointer-events:{{ scrimEv }};cursor:{{ scrimCur }}"></div>
+<div data-piece="{{ sheetPiece }}" ref="{{ sheetRef }}" onMouseLeave="{{ onLeave }}" onPointerDownCapture="{{ onFocus }}" data-flip="{{ side }}" style="position:absolute;inset-inline-start:{{ box.start }}px;width:{{ box.w }}px;top:{{ box.top }}px;height:{{ box.h }}px;transform:translateX({{ box.tx }}px);background:{{ bv.fill }};border-radius:{{ box.rad }};box-shadow:{{ box.shadow }};overflow:hidden">
+  <div data-piece="peek" style="position:absolute;left:0;right:0;top:0;height:{{ rowH }}px;display:flex;opacity:{{ box.peekOp }};pointer-events:{{ box.peekEv }};overflow:hidden"><dc-import name="NowPlaying" image="{{ peek.image }}" title="{{ peek.title }}" subtitle="{{ peek.subtitle }}" controls="{{ peek.controls }}" row-ix="{{ peekIx }}" visuals="{{ rowVis }}" fill="{{ bv.fill }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
+  <div data-piece="page" style="position:absolute;inset:0;display:flex;flex-direction:column;opacity:{{ box.sheetOp }};pointer-events:{{ box.sheetEv }}">
     <sc-for list="{{ page }}" as="pg" hint-placeholder-count="1"><div style="flex:1;min-height:0"><dc-import name="AppBarPage" dc-props="{{ pg.props }}" style="height:100%" hint-size="100%,100%"></dc-import></div></sc-for>
   </div>
 </div>
@@ -30,8 +30,9 @@
 // tapping the peek sends open. The page slot is drawn by AppBarPage, which also gets the peek's controls for the bar above its
 // expanded sheet and, on a bottom sheet, the tap on its title that closes the layer.
 // Props from the node: open, form, side, peekRect, openLabel, closeLabel, slots { peek, page }, visuals, partVisuals, on. From
-// the platform (the shell): refs { sheet, card } (the motion player moves these), width / height (the frame, px), bottom (px of
-// the screen covered below the content), motion (the layer's open / close transitions: surface, content, ms), onFocus. The side sheet and its handle are
+// the platform (the shell): refs { sheet, card } (the motion player moves these on the app's entry), width / height (the frame, px), bottom (px of
+// the screen covered below the content), onFocus. The choreography moves its pieces (bottomSheet / sideSheet,
+// peek, page, scrim). The side sheet and its handle are
 // written for the right side: in RTL each is flipped, and what is in it flipped back (data-flip), so its slide, corners and
 // shadow are mirrored. No values of its own.
 class Component extends DCLogic {
@@ -41,7 +42,7 @@ class Component extends DCLogic {
     return { title: d.title || '', subtitle: d.subtitle || '', image: d.image ? this.props.imageCss(d.image) : '', controls: (sl.end || []).filter(x => x.shown).map(x => ({ icon: x.props.icon || '', ix: x.props })) };
   }
   renderVals() {
-    const p = this.props, parts = p.partVisuals || {}, bv = parts.bottom || {}, sv = parts.side || {}, rowVis = parts.row || {}, m = p.motion || {};
+    const p = this.props, parts = p.partVisuals || {}, bv = parts.bottom || {}, sv = parts.side || {}, rowVis = parts.row || {};
     const side = p.form === 'sideSheet', open = !!p.open, W = +p.width || 0, H = +p.height || 0, SW = +(p.visuals || {}).sideWidth || 0;
     const box = side
       ? { start: W - SW, w: SW, top: 0, h: H, tx: open ? 0 : SW + (+sv.closedGap || 0), rad: '0px', shadow: (p.side === 'beside' ? sv.shadowBeside : sv.shadowOver) || 'none', peekOp: 0, peekEv: 'none', sheetOp: 1, sheetEv: open ? 'auto' : 'none' }
@@ -49,11 +50,11 @@ class Component extends DCLogic {
     const on = p.on || {}, send = ev => e => { if (on[ev]) on[ev](undefined, e); };
     const modal = open && p.side === 'modal', auto = p.side === 'auto', peek = this.peekView(), refs = p.refs || {};
     const titleIx = p.ixFor && !side ? p.ixFor({ key: 'title', event: 'close', component: 'listItem', label: p.closeLabel || '' }) : null;
-    const page = ((p.slots || {}).page || []).map(n => ({ props: { ...n.props, motion: m, titleIx, mini: { controls: peek.controls, visuals: rowVis } } }));
-    return { layer: p, side, floating: side, cardRef: refs.card, sheetRef: refs.sheet, box, bv, sv, rowVis, rowH: +rowVis.height || 0, peek, page, surfaceTr: m.surface, contentTr: m.content, onFocus: p.onFocus,
+    const page = ((p.slots || {}).page || []).map(n => ({ props: { ...n.props, titleIx, mini: { controls: peek.controls, visuals: rowVis } } }));
+    return { layer: p, side, floating: side, cardRef: refs.card, sheetRef: refs.sheet, box, bv, sv, rowVis, rowH: +rowVis.height || 0, peek, page, sheetPiece: side ? 'sideSheet' : 'bottomSheet', onFocus: p.onFocus,
       peekIx: p.ixFor ? p.ixFor({ key: 'peek', event: 'open', component: 'peekCard', variant: {}, label: p.openLabel || '' }) : {},
       onLeave: e => { if (auto && open) send('close')(e); },
-      scrimOp: modal ? 1 : 0, scrimEv: modal ? 'auto' : 'none', scrimCur: sv.cursor || 'default', scrimTr: m.ms ? 'opacity ' + m.ms + 'ms' : 'none', onScrim: send('close'),
+      scrimOp: modal ? 1 : 0, scrimEv: modal ? 'auto' : 'none', scrimCur: sv.cursor || 'default', onScrim: send('close'),
       showHandle: auto && !open, onHandle: send('open'), handleIconVis: { ...(p.symbolVisuals || {}), color: sv.handleInk, size: +sv.handleIconSize || 18, padEnd: 0 } };
   }
 }

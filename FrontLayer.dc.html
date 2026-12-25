@@ -37,10 +37,10 @@
 // find field: its button inside the field's padding). The alphabetical index shows while the content node says so (index)
 // and the front layer isn't partly collapsed: one key per group, offsetTop below the header and clipped there while the
 // front layer moves; a key scrolls its group to the top of the content.
-// Props from the node: position, top, slots { header, content }, visuals, partVisuals, transition. From the platform (the
+// Props from the node: position, top, slots { header, content }, visuals, partVisuals. From the platform (the
 // shell): refs { surface, front, content, scroller } (the motion player moves these), overlay (draw the surface an app-bar
 // page grows from), covered (an app-bar page lies over it: the content isn't
-// shown), bottom (px of the screen covered below the content), steady ({ ms, ease } of header item changes), reduced (jumps
+// shown), bottom (px of the screen covered below the content), reduced (jumps
 // without smooth scrolling), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals). No values of its own.
 class Component extends DCLogic {
   thumbRef = React.createRef();

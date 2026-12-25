@@ -57,7 +57,14 @@ Opening (the stack grew) and going back (it shrank) are two rules, the same but 
 The drawer slides in from the start side while its scrim fades; the account page slides up from the bottom; the bar along
 the bottom slides away when something covers it. What gives way moves with them: the rail widens, the page beside it and
 beside a side sheet narrows (long, emphasized), and an app-bar page's frame follows. With reduced motion only the scrim
-fades. The Now playing sheet and the settings reveal are still hand-built motions; these rules move what gives way to them.
+fades. The settings reveal is still a hand-built motion; its rule moves only the bar along the bottom.
+
+Now playing grows from its peek into the player, emphasized and very slow: a bottom sheet rises and its corners straighten, a
+side sheet slides in and its scrim fades. The peek row fades out and the page fades in, much faster, and the other way round
+on closing. With reduced motion only those fades play, quickly.
+
+The floating peek card moves to its new place with the same slow, emphasized move, whatever moved it: a layer, or a change to
+the back layer.
 
 ## Dialogs, menus and snackbars (`app.overlays`)
 

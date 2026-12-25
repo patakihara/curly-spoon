@@ -76,10 +76,9 @@
 // part controls, justified by controlsJustify), room left for the closed sheet (its peekHeight), and the sheet (BottomSheet).
 // While the sheet is expanded the header (unseen, in its place) and body give way to the peek row (part row: NowPlaying, the body detail's art and
 // text with the layer's peek controls) and the sheet starts below it.
-// Props from the node: slots { header, content }, visuals, transition. From the platform (the shell): refs { scroller } (the
-// content's scroll surface), width (px of the screen's content), frameTr (the frame's transition when its size changes), steady
-// ({ ms, ease } of header item changes), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). From
-// the sheet layer holding it: steady, titleIx (a tap on the title), mini
+// Props from the node: slots { header, content }, visuals. From the platform (the shell): refs { scroller } (the
+// content's scroll surface), width (px of the screen's content), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). From
+// the sheet layer holding it: titleIx (a tap on the title), mini
 // { controls, visuals } (the peek's). No values of its own.
 class Component extends DCLogic {
   thumbRef = React.createRef();
@@ -120,7 +119,7 @@ class Component extends DCLogic {
     const plain = !(sl.sheet || []).length && !!(sl.body || []).length;
     return {
       onDeck: true, inLayer: false, plain, blocks: plain ? sl.body.filter(d => d.shown).map(d => ({ is: d.is, props: d.props })) : [],
-      width: p.width ? p.width + 'px' : '100%', frameTr: p.frameTr || 'none', v, header: H ? [H] : [], content: sl.content || [],
+      width: p.width ? p.width + 'px' : '100%', v, header: H ? [H] : [], content: sl.content || [],
       barTop: H ? H.top : 0, sheetH, fill: HV.fill || 'transparent', sheetFill: HV.sheetFill || 'transparent',
       scroller: (p.refs || {}).scroller || null, thumbRef: this.thumbRef,
       onScroll: e => { const el = e.currentTarget; if (p.scrolled && p.scrolled(el)) p.thumb(el, this.thumbRef.current, v, sheetH); }

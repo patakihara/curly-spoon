@@ -1101,13 +1101,96 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "containerMorph",
-          "ms": {
-            "token": "motion.duration.extraLong"
+          "do": "tween",
+          "piece": "bottomSheet",
+          "props": {
+            "top": {},
+            "radius": {}
           },
-          "easing": {
-            "token": "motion.easing.emphasized"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "sideSheet",
+          "props": {
+            "translateX": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "sheetLayer.peek",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 175,
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "sheetLayer.page",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 175,
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "sheetLayer.scrim",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": "ease"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "peekCard",
+          "props": {
+            "top": {},
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
           }
         },
         {
@@ -1174,6 +1257,54 @@
             "easing": {
               "token": "motion.easing.standard"
             }
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "tween",
+          "piece": "sheetLayer.peek",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "sheetLayer.page",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "sheetLayer.scrim",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": "ease"
           }
         }
       ]
@@ -1294,6 +1425,24 @@
             },
             "easing": {
               "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "peekCard",
+          "props": {
+            "top": {},
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
             }
           }
         }
@@ -2374,6 +2523,24 @@
             "clock": "time",
             "ms": "$ms",
             "easing": "ease"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "peekCard",
+          "props": {
+            "top": {},
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
           }
         }
       ],

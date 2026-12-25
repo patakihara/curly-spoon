@@ -7,20 +7,20 @@
 </head>
 <body>
 <x-dc>
-<div ref="{{ cardRef }}" style="position:absolute;isolation:isolate;top:{{ rect.top }}px;inset-inline-start:{{ rect.left }}px;width:{{ rect.w }}px;height:{{ rect.h }}px;display:flex;background-color:{{ cardVis.fill }};border-radius:{{ cardVis.radius }}px;box-shadow:{{ cardVis.shadow }};transition:{{ transition }};overflow:hidden"><dc-import name="NowPlaying" image="{{ row.image }}" title="{{ row.title }}" subtitle="{{ row.subtitle }}" controls="{{ row.controls }}" row-ix="{{ cardIx }}" visuals="{{ visuals }}" fill="{{ cardVis.fill }}" style="width:100%" hint-size="100%,48px"></dc-import>
+<div data-piece="peekCard" ref="{{ cardRef }}" style="position:absolute;isolation:isolate;top:{{ rect.top }}px;inset-inline-start:{{ rect.left }}px;width:{{ rect.w }}px;height:{{ rect.h }}px;display:flex;background-color:{{ cardVis.fill }};border-radius:{{ cardVis.radius }}px;box-shadow:{{ cardVis.shadow }};overflow:hidden"><dc-import name="NowPlaying" image="{{ row.image }}" title="{{ row.title }}" subtitle="{{ row.subtitle }}" controls="{{ row.controls }}" row-ix="{{ cardIx }}" visuals="{{ visuals }}" fill="{{ cardVis.fill }}" style="width:100%" hint-size="100%,48px"></dc-import>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;cardRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;layer&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;row&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component peekCard (the side sheet form's floating Now playing card): surface, corners, shadow
 // and its NowPlaying peek row. Placed by SheetLayer.
 // Props: layer (the sheetLayer node's props: tapping the card sends its open event, or close while the layer is open, as the
-// card stays up then; it floats at the node's peekRect, whose left counts from the start side), row (art, text, controls), visuals (the row's), transition, cardRef.
+// card stays up then; it floats at the node's peekRect, whose left counts from the start side), row (art, text, controls), visuals (the row's), cardRef.
 // Its own look: design peekCard (fill, radius, shadow). No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const L = this.props.layer || {}, open = !!L.open;
     const cardIx = L.ixFor ? L.ixFor({ key: 'card', event: open ? 'close' : 'open', component: 'peekCard', variant: {}, label: (open ? L.closeLabel : L.openLabel) || '' }) : null;
-    return { cardRef: this.props.cardRef, row: this.props.row || {}, visuals: this.props.visuals || {}, transition: this.props.transition, cardIx: cardIx || {}, rect: L.peekRect || { top: 0, left: 0, w: 0, h: 0 }, cardVis: cardIx && cardIx.look ? cardIx.look('enabled', []) : {} };
+    return { cardRef: this.props.cardRef, row: this.props.row || {}, visuals: this.props.visuals || {}, cardIx: cardIx || {}, rect: L.peekRect || { top: 0, left: 0, w: 0, h: 0 }, cardVis: cardIx && cardIx.look ? cardIx.look('enabled', []) : {} };
   }
 }
 </script>

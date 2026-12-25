@@ -881,6 +881,10 @@ fields, not nodes · 6 verify ✓ (screens above).
     for components a running commit moves. Header items, row height and divider keep a CSS transition, timed by the header's
     own visuals (`moveMs`, `moveEasing`): most of what changes them sends no event. They no longer slow with the slow-motion
     slider, and with reduced motion take the same time. The default reduced motion is no steps.
+82. Now playing opens and closes by the same kind of tweens, as does the floating peek card (2026-12-25); nothing drags the
+    sheet. The only CSS transition string left in the shell's hands is the settings reveal's clip. The move, containerMorph
+    and fade kinds are used by no rule now, only by component motions (morph, navRail, tabBar, splash, interactive, symbol),
+    which go when those are ported.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -923,8 +927,7 @@ the motion player).
       page's (bottom offset, fade, scale, no pointer events on a page on its way out).
 - [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
 - [ ] Clip shapes for the front layer and the app-bar sheet (frontShape, sheetShape).
-- [ ] Per-layer CSS transition strings (mx) built in the shell and handed to the layers' DCs: left for the Now playing sheet
-  and the settings reveal.
+- [ ] Per-layer CSS transition strings (mx) built in the shell and handed to the layers' DCs: left for the settings reveal only.
 - [x] Revealing the back layer, a More and an app-bar page's sheet move by choreography steps; the shell only hands the
   step player the events of a change.
 - [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
