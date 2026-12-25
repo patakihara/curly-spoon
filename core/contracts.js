@@ -176,6 +176,14 @@ export function contractTree(model, specs, composition, opts = {}) {
   // a Source: a list, or a data source with params (values resolved on the page)
   const sourceItems = (src, page) => Array.isArray(src) ? src : src && src.dataSource ? (data.get(src.dataSource, Object.fromEntries(Object.entries(src.params || {}).map(([n, v]) => [n, val(v, page)]))).items || []) : [];
 
+  // a control whose options come from data that could not be had (offline with nothing saved, or failed) is left out
+  const unavailable = (cfg, page) => {
+    const src = cfg.options || ((page.config.params || {})[cfg.bind] || {}).options;
+    if (!src || !src.dataSource) return false;
+    const d = data.get(src.dataSource, Object.fromEntries(Object.entries(src.params || {}).map(([n, v]) => [n, val(v, page)])));
+    return d.status === 'error' && !(d.items || []).length;
+  };
+
   // ── headers: the back layer's, an app-bar page's, the peek's
   function headerNode(H, key, ctx, gifts) {
     const w = inside(ctx, 'header');
@@ -210,11 +218,12 @@ export function contractTree(model, specs, composition, opts = {}) {
   function paramControlRows(rows, key, ctx, gifts, group) {
     const page = ctx.page, rw = inside(ctx, 'paramControlRow');
     return (rows || []).map((r, j) => [r, j]).filter(([r]) => holds(r, page)).map(([r, j]) => {
-      const controls = r.controls.map((x, i) => [x, i]).filter(([x]) => holds(x, page));
+      const held = r.controls.map((x, i) => [x, i]).filter(([x]) => holds(x, page)), controls = held.filter(([x]) => !unavailable(x, page));
+      if (held.length && !controls.length) return null;
       return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed: { label: controls.length ? labelOf(page, controls[0][0].bind) : null } },
         give => ({ controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls'))) }),
         group ? { at: { name: group } } : {});
-    });
+    }).filter(Boolean);
   }
 
   // ── content: the page's data under its params, by presentation
