@@ -5,8 +5,9 @@
  *
  * A run goes on to the next episode its way, heard before or not, while any that way is unplayed. It
  * passes over what was finished, or played on this device, after it began, and what is queued already.
- * Once nothing is left its way, the run before it goes on the same way, and it has ended; with no run
- * left, the first unplayed from the top of the page starts one, going the way the page is sorted.
+ * Once nothing is left its way, the run before it goes on where it was left, its episode first while
+ * unfinished, and it has ended; with no run left, the first unplayed from the top of the page starts one,
+ * going the way the page is sorted.
  *
  * Play on an episode starts a run towards newer ones, however the page is sorted: with none of those
  * unplayed it has nothing left its way, and the rules above say what follows. So the page's order only
@@ -80,10 +81,14 @@ const starting = (at: string, direction: Direction, now: number, unplayedOnly = 
 const wayOf = (sort: EpisodeOrder): Direction => (sort === 'newest' ? 'older' : 'newer');
 const idsOf = (runs: readonly Run[]) => runs.flatMap(({ id }) => id ?? []);
 
-/** What follows once `runs`, the latest first, have the first of them go on. */
+/**
+ * What follows once `runs`, the latest first, have the first of them go on. One taking over from it plays
+ * the episode it was left in first.
+ */
 function goOn(runs: readonly Run[], show: Show, now: number): Went | null {
   for (const [n, run] of runs.entries()) {
-    const next = nextIn(run, show);
+    const isLeft = n > 0 && !run.done && show.oldest.includes(run.at) && !show.held.has(run.at);
+    const next = isLeft ? run.at : nextIn(run, show);
     if (next === null) continue;
     return {
       episode: next,
@@ -124,7 +129,7 @@ export function playOn(
 }
 
 /** Whether `run` has been through `episode`: it is from where it began up to, not on, where it is. */
-function isBehind(run: Run, episode: string, show: Show): boolean {
+export function isBehind(run: Run, episode: string, show: Show): boolean {
   const order = run.direction === 'newer' ? show.oldest : show.newest;
   const [began, at, on] = [run.began, episode, run.at].map((id) => order.indexOf(id));
   return began! !== -1 && began! <= at! && at! < on!;

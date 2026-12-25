@@ -10,7 +10,7 @@
  *
  * Whose it is counts, not on which device: only what is queued and what played there is a device's own.
  */
-import type { MediaRef } from '@auralis/schema';
+import type { MediaRef, QueuePosition } from '@auralis/schema';
 import { episodesInOrder, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { sortFor } from '../store/episodeSorts.js';
@@ -19,7 +19,7 @@ import type { AutoplayPicks, QueueEntry, SessionQueue, SessionValue } from '../s
 import { type Finished, finishedTimes } from '../store/played.js';
 import { endedOn, endRuns, keepRun, openRuns, type StoredRun } from '../store/runs.js';
 import { queued } from './engine.js';
-import { ahead, playOn, resume, type Run, type Show, type Went } from './runs.js';
+import { ahead, isBehind, playOn, resume, type Run, type Show, type Went } from './runs.js';
 
 const same = (a: MediaRef, b: MediaRef) => a.source === b.source && a.id === b.id;
 
@@ -245,12 +245,22 @@ function movedTo(
     },
     stored,
   });
+  const line = queued(s.queues.spoken);
+  const was = line.find(({ itemId }) => itemId === item.itemId);
+  const isQueued = was !== undefined || line.some(({ ref }) => same(ref, item.ref));
+  if (!isQueued && item.replayOf === undefined) {
+    // Autoplay's: the runs go on as they did when it was picked, over those a jump passed.
+    const from = picks?.after.ref ?? left?.ref;
+    const steps =
+      from === undefined
+        ? undefined
+        : episodesAhead(db, userId, s, from, 1 + (picks?.picks.length ?? 0), at)?.steps;
+    const went = steps?.find((step) => step.episode === episode.id);
+    if (went !== undefined) return { went, stored };
+  }
   const there = runs.find((run) => run.at === episode.id);
   if (there !== undefined) return onto(there);
   const leaves = runs.find((run) => run.at === left?.ref.id);
-
-  const line = queued(s.queues.spoken);
-  const was = line.find(({ itemId }) => itemId === item.itemId);
   if (item.replayOf !== undefined || was?.walk !== undefined) {
     // Back to where a run ended as another went on, that one is taken up again.
     const played = s.history.find(({ seq }) => seq === item.replayOf);
@@ -262,20 +272,35 @@ function movedTo(
     }
     return leaves === undefined ? null : onto(leaves);
   }
-  if (was !== undefined || line.some(({ ref }) => same(ref, item.ref))) {
+  if (isQueued) {
     const went = playOn(runs, episode.id, show, at);
     return went.runs[0]!.id === null ? null : { went, stored };
   }
-
-  // Autoplay's: the runs go on as they did when it was picked, over those a jump passed.
-  const from = picks?.after.ref ?? left?.ref;
-  const steps =
-    from === undefined
-      ? undefined
-      : episodesAhead(db, userId, s, from, 1 + (picks?.picks.length ?? 0), at)?.steps;
-  const went = steps?.find((step) => step.episode === episode.id);
-  if (went !== undefined) return { went, stored };
   return leaves === undefined ? { went: playOn(runs, episode.id, show, at), stored } : onto(leaves);
+}
+
+/**
+ * Where a run before the latest of its show was left in `episode`, which autoplay plays as that one takes
+ * over: the run's own place, at `now` when the latest has been through the episode since, so its place
+ * there does not stand. Null for an episode no such run is on, and one played from its start.
+ */
+export function placeLeft(
+  db: Db,
+  userId: string,
+  s: SessionValue,
+  { source, id }: MediaRef,
+  now: number,
+): QueuePosition | null {
+  const row = source === 'abs' ? indexedRow(db, source, id) : undefined;
+  if (row?.kind !== 'episode' || row.parentId === null) return null;
+  const at = openRuns(db, userId, row.parentId).findIndex(({ episode }) => episode === id);
+  const of = at < 1 ? null : known(db, userId, row.parentId, s);
+  if (of === null || of.runs[at]!.done) return null;
+  const { ms, heardAt } = of.stored[at]!;
+  const isPassed = of.runs.slice(0, at).some((run) => isBehind(run, id, of.show));
+  if (isPassed) return { ms, takenAt: now };
+  // One it was only just started in says nothing of where the person was before.
+  return ms === 0 ? null : { ms, takenAt: heardAt };
 }
 
 /** Keeps the run that went on, now on `episode` at `ms`, and ends those that ended. */

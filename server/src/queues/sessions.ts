@@ -105,7 +105,7 @@ import {
   prepareAutoplay,
   storedAutoplay,
 } from './autoplay.js';
-import { type Came, followPlay, hearRun, showPlays, type Spot } from './bookmarks.js';
+import { type Came, followPlay, hearRun, placeLeft, showPlays, type Spot } from './bookmarks.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
 import {
   add,
@@ -616,12 +616,13 @@ export class Sessions {
           const stands = positions.hold(caller, one) && newest;
           return { id, outcome: 'applied', ...(stands ? {} : { reason: 'superseded' }) };
         }
-        const { session, came = 'moved', ...result } = applyCommand(value, command, deps);
-        if (followPlay(db, caller.id, value, session, came, Math.min(command.at, now))) ran = true;
+        const { session: moved, came, ...result } = applyCommand(value, command, deps);
+        const then = Math.min(command.at, now);
+        const session = came === undefined ? this.whereLeft(caller, value, moved, then) : moved;
+        if (followPlay(db, caller.id, value, session, came ?? 'moved', then)) ran = true;
         if (command.type === 'shuffle') {
           const from = shuffleKeptWith(session);
-          if (from !== null)
-            saveShuffle(db, caller.id, from, command.on, Math.min(command.at, now));
+          if (from !== null) saveShuffle(db, caller.id, from, command.on, then);
         }
         if (STEPS.has(command.type)) {
           stepped = true;
@@ -946,7 +947,9 @@ export class Sessions {
           ? added
           : goOnWith(added, { source: 'abs', id: show }, { page: true });
       };
-      const advanced = holding === undefined ? this.advancedTo(value, ref, heldBefore) : null;
+      const stepped = holding === undefined ? this.advancedTo(value, ref, heldBefore) : null;
+      const advanced =
+        stepped === null ? null : this.whereLeft(caller, value, stepped, this.options.now());
       const changed =
         holding !== undefined
           ? switchTo(value, holding, this.deps)
@@ -987,6 +990,29 @@ export class Sessions {
       followPlay(db, caller.id, s, saved, 'play', this.options.now(), spot);
     }
     return { next: after.next, position, ...(later === undefined ? {} : { later }) };
+  }
+
+  /**
+   * `after` with what autoplay plays there begun where the person's run of it was left, when that takes
+   * over again from a later one; as it is when `after` came to anything else.
+   */
+  private whereLeft(
+    { id }: Caller,
+    before: SessionValue,
+    after: SessionValue,
+    at: number,
+  ): SessionValue {
+    const { spoken } = after.queues;
+    const { current, position } = spoken;
+    const was = before.queues.spoken;
+    const isPick =
+      current !== null &&
+      position === null &&
+      current.replayOf === undefined &&
+      ![was.current, ...queued(was)].some((item) => item?.itemId === current.itemId);
+    const place = isPick ? placeLeft(this.options.db, id, before, current.ref, at) : null;
+    if (place === null) return after;
+    return { ...after, queues: { ...after.queues, spoken: { ...spoken, position: place } } };
   }
 
   /** The chapter of a book `ms` from its start is in; null for a book of none. */
@@ -1465,7 +1491,7 @@ export class Sessions {
     const jellyfin = { getPlayable: (id: string) => this.playable(caller, id) };
     const [label, next, music, spoken] = await Promise.all([
       labelled({ db, lookup, jellyfin, abs, log }, entries),
-      this.ready(caller, ahead),
+      this.ready(caller, valueOf(s), ahead),
       this.currentIn(caller, s, 'music', kept),
       this.currentIn(caller, s, 'spoken', kept),
     ]);
@@ -1537,14 +1563,21 @@ export class Sessions {
   }
 
   /** What plays next with how to play it, short of its labels. */
-  private async ready(caller: Caller, ahead: readonly Reached[]): Promise<Unlabelled[]> {
+  private async ready(
+    caller: Caller,
+    s: SessionValue,
+    ahead: readonly Reached[],
+  ): Promise<Unlabelled[]> {
     // Asked only when something ahead may be part heard.
     const resumes = ahead.some(({ item, anew }) => item.ref.source === 'abs' && !anew);
     const stands = resumes ? await this.standsOf(caller) : new Map<string, QueuePosition>();
     return Promise.all(
       ahead.map((reached) => {
-        const upstream = reached.anew ? null : (stands.get(reached.item.ref.id) ?? null);
-        return this.entryReady(caller, reached, newer(reached.position, upstream));
+        const { item, autoplay, anew } = reached;
+        const upstream = anew ? null : (stands.get(item.ref.id) ?? null);
+        const { db, now } = this.options;
+        const left = autoplay && !anew ? placeLeft(db, caller.id, s, item.ref, now()) : null;
+        return this.entryReady(caller, reached, newer(reached.position ?? left, upstream));
       }),
     );
   }

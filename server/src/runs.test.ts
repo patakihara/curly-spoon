@@ -3,7 +3,7 @@
  * played on kara's phone and laptop as their players do it. What `GET /api/items/{ref}/following` names
  * is checked at every step against what then plays.
  */
-import type { Following, MediaRef, PlaybackPlan, SessionView } from '@auralis/schema';
+import type { Feed, Following, MediaRef, PlaybackPlan, SessionView } from '@auralis/schema';
 import { describe, expect, it, vi } from 'vitest';
 import type { ItemSummary } from './adapters/audiobookshelf/schemas.js';
 import type { Recording } from './adapters/http/recording.js';
@@ -468,6 +468,66 @@ describe('[M2.layers/c] what starts, moves and ends a run', () => {
   });
 });
 
+describe('[M2.layers/c] a run that takes over again', () => {
+  const place = (k: Awaited<ReturnType<typeof kara>>) =>
+    k.stored('kara-phone').queues.spoken.position?.ms;
+
+  it('goes on where it was left: halfway through 17, then 18 and 19', async () => {
+    const k = await kara({ sort: 'newest', heard: range(1, 16) });
+    await k.press(17);
+    await k.hear(600);
+    await k.press(20);
+    await k.hear(LENGTH - 1);
+    k.clock.now += 3 * 60_000;
+    await k.hear(LENGTH - 1);
+    expect((await k.following(ep(20))).slice(0, 3)).toEqual([17, 18, 19]);
+    await vi.waitFor(async () => expect(await k.picks()).toEqual([17, 18, 19]));
+    const [first, second] = (await k.session('kara-phone')).upcoming;
+    expect([first?.ref, first?.startAt, second?.startAt]).toEqual([ep(17), 600, 0]);
+    const { shelves } = await k.ok<Feed>(k.call('kara-phone', 'GET', '/api/feed'));
+    const upNext = shelves.find(({ id }) => id === 'up-next')!.items;
+    expect(upNext.map(({ ref }) => ref)).toContainEqual(ep(17));
+
+    expect(await k.next()).toBe(17);
+    expect(place(k)).toBe(600_000);
+    expect(k.runs()).toEqual([[17, 'newer']]);
+    expect(openRuns(k.db, k.userId, X)[0]).toMatchObject({ ms: 600_000, listened: 600 });
+    expect(await k.played(3)).toEqual([18, 19, null]);
+    expect(k.all()).toEqual({ n: 2 });
+  });
+
+  it('goes on from its own place, though the one after it played that episode further', async () => {
+    const k = await kara({ sort: 'newest', heard: range(1, 15) });
+    await k.press(17);
+    await k.hear(600);
+    await k.press(16);
+    expect(await k.ends()).toBe(17);
+    expect(k.runs()[0]).toEqual([17, 'newer']);
+    await k.hear(900);
+    expect(await k.next()).toBe(18);
+    expect(k.runs()).toEqual([
+      [18, 'newer'],
+      [17, 'newer'],
+    ]);
+    expect(await k.played(3)).toEqual([19, 20, 17]);
+    expect(place(k)).toBe(600_000);
+    expect(k.runs()).toEqual([[17, 'newer']]);
+  });
+
+  it('passes over its episode once that is finished, or marked played, since', async () => {
+    const mark = abs('episode-mark-finished');
+    const path = `/api/me/progress/${X}/${ep(17).id}`;
+    const recordings = [{ ...mark, request: { ...mark.request, path } }];
+    const k = await kara({ sort: 'newest', heard: range(1, 16), recordings });
+    await k.press(17);
+    await k.hear(600);
+    await k.press(20);
+    k.clock.now += 1000;
+    await k.ok(k.call('kara-laptop', 'PUT', `/api/played/abs:${ep(17).id}`));
+    expect(await k.played(2)).toEqual([18, 19]);
+  });
+});
+
 describe('[M2.layers/c] a run is the person’s, on whichever device', () => {
   it('goes on on the laptop where the phone left it, and there again', async () => {
     const k = await kara();
@@ -700,6 +760,18 @@ describe('[M2.layers/c] the released app', () => {
     expect(k.all()).toEqual({ n: 1 });
     expect(k.all(bookRef.id)).toEqual({ n: 1 });
     expect(openRuns(k.db, k.userId, X)[0]!.listened).toBeGreaterThan(7 * 1000);
+  });
+
+  it('plays on from where an earlier run was left, as that one takes over', async () => {
+    const k = await kara({ sort: 'newest', heard: range(1, 16), recordings: [playable(17)] });
+    await k.press(17);
+    await k.hear(600);
+    await k.press(20);
+    await k.hear(LENGTH - 1);
+    await k.picks();
+    expect((await k.play('kara-phone', ep(17))).startAt).toBe(600);
+    expect(k.runs()).toEqual([[17, 'newer']]);
+    expect(k.all()).toEqual({ n: 2 });
   });
 
   it('starts a book again in a run of its own once it was finished', async () => {

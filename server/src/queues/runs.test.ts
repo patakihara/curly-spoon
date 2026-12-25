@@ -140,6 +140,23 @@ describe('[M2.layers/c] a run', () => {
     expect(steps.at(-1)!.runs).toHaveLength(1);
   });
 
+  it('taken over by the one before it, has that go on where it was left: 17 again, then 18, 19', () => {
+    const [newest, older] = [run(20), run(17, { startedAt: 50, done: false })];
+    const of = show(20, 'newest', [...ids(1, 16), '20']);
+    const steps = ahead([newest!, older!], '20', of, 5, NOW);
+    expect(steps.map(({ episode }) => episode)).toEqual(['17', '18', '19']);
+    expect(steps[0]).toEqual({ episode: '17', runs: [older], ended: [newest!.id] });
+    // Play on it then, or on the show, is that run's too.
+    expect(playOn([newest!, older!], '17', of, NOW)).toEqual(steps[0]);
+    expect(resume([newest!, older!], of, NOW)).toEqual(steps[0]);
+    // Queued already, it plays there; gone from the show, it plays nowhere.
+    const next = (now: Show) => ahead([newest!, older!], '20', now, 1, NOW)[0]?.episode;
+    expect(next({ ...of, held: new Set(['17']) })).toBe('18');
+    const without = (list: readonly string[]) => list.filter((id) => id !== '17');
+    const gone = { ...of, oldest: without(of.oldest), newest: without(of.newest) };
+    expect(next(gone)).toBe('19');
+  });
+
   it('from the top of the page goes the way it is sorted, whatever comes out meanwhile', () => {
     const newest = resume([], show(20, 'newest'), NOW)!;
     expect([newest.episode, ...after(newest, show(21, 'newest'))]).toEqual(['20', '19', '18']);
