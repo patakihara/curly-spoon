@@ -835,6 +835,9 @@ fields, not nodes · 6 verify ✓ (screens above).
 72. The fake player's timing is the fake backend's (simulateAudio). The warm-ups are one hidden row of bare component
     DCs: the DC runtime loads a component's file only for a written dc-import, so it stays in the shell, with no props
     (2026-12-25).
+73. The last plumbing is out of the shell: the phone's fill is the back layer's, the search field's placeholder ink is
+    design's (searchField placeholderInk, and placeholderInkLight on light surfaces), heights and side insets come from layout's geometry, and the tracked title,
+    which nothing showed, is gone. What the shell conversion list still holds is motion (2026-12-25).
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -863,168 +866,33 @@ Goal: the shell (Backdrop Nav Skeleton.dc.html) draws nothing and decides nothin
 component; every node is drawn by the DC of the component composition hired for it (platforms/web/draw.js), from its
 node's props, slots and events; all values come from config, design and composition.
 
-Inventory taken 2026-10-10 by reading the whole shell (template, every method, renderVals): every place where the
-shell itself draws, lays out, decides, picks a component, reads design for another component, writes a text, makes
-fake data or runs a motion. One item per line; tick it when it is gone from the shell.
+What remains. All of it is motion, or a decision a motion hangs on, and goes with the motion step (choreography run by
+the motion player).
 
-Done (drawn from contract nodes through draw.js):
-- [x] Header items: back, front and app-bar headers' buttons, logo, text, switch, find (slice 1).
-- [x] Layer headers: Now playing, Dedede, Account (slice 2).
-- [x] Navigation: nav bar, rail top / destinations / bottom; the drawer's rows (slice 3).
-- [x] Param controls: each control is drawn from its node through draw.js (options, optionProps, moreProps, ixFor,
-      motions, symbolVisuals); the shell's controlView is gone; the inner Now playing sheet's tabs too (hire sheetTabs).
-- [x] Panel rows: each drawn by PanelRow from its node (its heading, then its content slot: the row's controls); a More's
-      rows by hire moreRow (no heading). Design panelRow: gap, wrapOptions; text optional.
-
-### Template: markup the shell draws itself
-- [ ] Page CSS in the helmet: input placeholder colours (rgba white .55 / black .45), the `.ms` icon font at 24px.
-- [ ] Phone fill: backBg picks token color.backLayer or color.backLayerAlt from the mockup's palette prop.
-- [x] Back layer: four region boxes (header, controls, actions, panel): BackLayer draws them from the node's regions.
-- [x] Back layer header region: the detail box under the bar: Header draws its expanded slot.
-- [x] Controls rows: BackLayer's row boxes (design basicPadding) around controlsRow (PanelRow).
-- [x] Actions row: BackLayer draws its actions slot.
-- [x] Panel: the scroll box and the inner box: BackLayer (design panelPadding / morePadding, dividers, panelGap).
-- [x] Panel: the More bar's sticky wrapper: MorePanel (design pinned).
-- [ ] App-bar page: the overlay box (bottom offset, fade, scale, pointer events) around AppBarPage.
-- [x] Rail: the wrapper box: NavRail places itself.
-- [x] Side-sheet scrim: SheetLayer draws it from the sheetLayer node and sends close (decisions 58, 67).
-- [x] Drawer scrim: Drawer draws it (design drawer.scrim) and sends close.
-- [x] Edge handle: SheetLayer draws it as part `handle` of sideSheet from the sheetLayer node (decisions 59, 67).
-- [x] Nav bar: the wrapper box: NavBar slides itself from its node (visible) with the transition.
-- [x] Drawer: the wrapper box: Drawer slides itself in from its node (width, max width from design; motion still the shell's).
-- [x] Snackbar: the wrapper box: Snackbar places itself (design margin, maxWidth, bottom).
-- [x] Gate and splash: SignInPage and Splash are their own boxes (z-index, fades, role=status and aria-busy).
-- [x] Warm-up instances: one hidden row of bare DCs, no props (decision 72).
-
-### Wrapper DCs fed shell-built props (they carry shell layout inside them)
-- [x] FrontLayer: drawn from its node (decision 64); the shell passes only refs, motion state, the bottom inset,
-      the scroll handler and the thumb's flash.
-- [x] AppBarPage: drawn from its node (decision 65); the shell passes only refs, width, the frame's and the header
-      items' transitions, the scroll handler and the thumb's flash.
-- [x] SheetLayer: the Now playing layer is one instance fed its node; the shell adds only refs, the frame's width and height,
-      the bottom inset, motion state, the header items' timing and the focus handler (decision 67).
-- [x] PeekCard: placed by SheetLayer, fed by the layer's node (decision 67).
-- [x] Fullscreen layers (Settings, Account) and the drawer: FullscreenLayer and Drawer draw their layer nodes (decision 68);
-      the shell passes the same platform props to both: insets, frame, origin, motion,
-      header timing, focus.
-- [x] Scrim: its own design component and DC (decision 59); EdgeHandle is gone (decision 59).
-- [x] NavRail, SignIn, Splash: drawn from their nodes (decisions 69, 71).
-- [x] Dialog, Snackbar: drawn from their overlay nodes; Drawer from its drawerLayer node (decision 58).
-- [x] Menu popup anchor: Menu places itself from the overlay node's openedFrom (decisions 60, 66); menuAnchor is gone.
-- [x] Tap rectangles: the platform notes the control each intent is sent from and measures it for the menu and a layer's
-      circular reveal (draw.js `senderPlaces`, decision 66); the shell only says when one is sent.
-- [x] Back-layer DCs placed by the shell: now one BackLayer instance fed its node (it draws Header, PanelRow, MorePanel,
-      Button and the controls from their nodes).
-
-### Visuals the shell resolves for other components
-- [x] sv bundle: gone with the warm-ups' props.
-- [x] Bars: every layer header comes from its node (decision 68).
-- [x] Titles: every header's title is its node's (decision 68).
-- [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
-      layout and item DCs get them from their nodes (decision 63).
-- [x] alphaIndex: FrontLayer draws it from its part visuals.
-- [x] Now playing: the DCs get their looks from their nodes (decision 67).
-- [x] logo, splash per state, signInPage: the nodes' visuals.
-- [x] Tokens read directly: color.navIndicator (rail pill): the destination's look.
-- [ ] Motions read directly: tabBar indicator, placeholder pulse.
-- [x] The back header's detail ink: resolveValue of backLayer's content role (Header's ink now).
-
-### Layout the shell computes itself
-- [ ] Geometry kept in a global G.
-- [ ] Literal 720 for the phone height in several places (screenBottom, sheet height).
-- [ ] Frame corner radius 16 / 28 by layout.
-- [ ] Screen offsets beside the rail; the expanded rail pushes the content aside.
-- [x] Back header detail: height, fade, shrink and the title's fade: Header, from progress and its visuals.
-- [x] Controls row height: BackLayer, the controls region's height over its rows.
-- [x] Find field width: every header is Header's.
-- [x] Header items: slot max widths, hiding the others when find spans: Header. No item is placed by an offset any more
-      (decision 64).
-- [x] FAB: the front layer's is FrontLayer's; no other page draws one.
-- [x] Grid: column count from gridLayout visuals and content width (GridLayout measures itself); carousel entry size
-      (Carousel, its own visuals); block row padding (ScrollerLayout).
-- [x] Alphabetical index: whether it shows is the content node's `index`; its top and the scroll to a group are
-      FrontLayer's (the anchors are the layout DCs' [data-group]).
-- [x] Loading placeholders: the items are the content node's; widths from listRow's placeholder visuals (decision 62).
-- [x] Placeholder forms: each item DC draws its own, from its node and its own design lineWidths.
-- [x] Scroll thumb: position, height and flash timing are scroll.js `showThumb`, which FrontLayer and AppBarPage use.
-- [ ] Tracked title: the title whose [data-title] row is within 48 px of the top (track).
-- [x] App-bar page: sheet heights, info height, shrinking artwork, content height: AppBarPage and Header (decision 65).
-- [x] Now playing: placement, radius, shadow, opacities, artwork width, the inner sheet's top and peek height and the mini
-      player: SheetLayer, AppBarPage and DetailHeader (decision 67).
-- [x] Circular reveal: FullscreenLayer, from the point the layer was opened at and the frame.
-- [x] Snackbar left / width / bottom: Snackbar's. (The drawer's and fullscreen layers' slides are their DCs'; the menu's anchor is Menu's.)
-- [x] Panel height: BackLayer measures it and reports it through draw.js (measure).
-- [x] The app bar's bottom-row button width: Header measures its find field.
-
-### Decisions the shell makes itself
-- [x] Which DC draws a param control: controlView switches on the component id.
-- [x] The More chip rule (moreAfter, which options show, when the chip appears): now in FilterChips.
-- [x] Range field: clamping to min / max and swapping from / to: now in RangeField.
-- [x] Search field: Enter submits: now in SearchField.
-- [x] Which content layout and item DC to draw: the content node's hire, through draw.js (decision 63).
-- [x] Content blocks' type icon: removed with its unused drawing (no placement hires contentBlock).
-- [x] Empty / error / offline state: its text, component and icon come from the contentState node (decision 62).
-- [x] Layer rows are item nodes drawn by their layout's DC, placeholders included.
-- [ ] Item press while expanded is ignored; open goes through openItem.
-- [x] A node's surface comes from the tree (draw.js); surfaceOf is gone.
-- [ ] trackedTitle: the title comes from the shell's scroll tracking.
-- [x] Peek title and subtitle: config's fallback (decision 59); the shell's formatting is gone.
-- [x] Now playing body: detail, seek and buttons as the node gives them (decision 67).
-- [x] The inner sheet's tabs built by the shell.
-- [x] Layer rows: the trailing icon is layerRow's, from what the row opens (item opens); the header height is design's.
-- [x] Rail expanded or not (the node's); the menu drawer hidden on wide when it is the rail (Drawer, by its form).
-- [x] Side sheet: auto-collapse on pointer leave: SheetLayer. (Its modal scrim and edge handle too.)
-- [ ] Tapping the deck closes an auto side sheet.
-- [x] Tapping the back layer toggles it: BackLayer sends its tap (core: only while toggleOnTap).
-- [x] Peek card's label: the node's openLabel / closeLabel.
-- [x] Player toggle icon and what plays: the button nodes' (decision 67).
-- [x] Gate: its event and its button's look are config and composition.
-- [ ] Dialog and snackbar: their buttons, texts and variants.
-- [x] Shell actions: copyLink only writes to the clipboard; the toast is the button's own next action (app.json).
-- [ ] back(): reads history to choose the motion; up(): checks an open More itself.
-- [x] openLayer: the shell keeps where any layer was opened from; no layer is named by id for it.
-- [x] Front header disclosure, scrim tap: the disclosure node's interaction, used by FrontLayer.
-- [ ] Instances with no contract node: rail Dedede button, dialog actions, snackbar action, More close,
-      search clear, param options.
-
-### Fake data in the shell
-- [x] Mock artwork gradients from item ids: app/fake-backend.js (imageCss, mockArt); draw.js hands DCs imageCss.
-- [x] The album page's art and subtitle: the detail node's.
-- [x] Simulated data layer (offline, slow, failing): app/fake-backend.js (simulate).
-- [x] The fake player's 200 ms load and 1 s tick: app/fake-backend.js.
-
-### Motion the shell runs itself
-- [x] lastMove flags pick which choreography rule times the CSS transitions (expand, header, more, scroll): now the
-      engine's latest change event picks it (decision 48); only "a scroll is driving this render: transitions off" stays.
-- [x] Hand that timing to components through draw.js (transition): BackLayer and Header use it.
-- [ ] Per-layer CSS transition strings (mx) built in the shell.
-- [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
-- [ ] Clip shapes for the front layer and the app-bar sheet (frontShape, sheetShape).
 - [ ] openItem / expandTo / collapseFrom / popDeck / detailMove: choose the motion, find shared images through
       [data-item-id] and [data-enter], keep a ghost page, run timers.
 - [ ] fadeThrough, paramChange (direction from option order), axisSwitch (mirrored in RTL).
-- [x] Collapse-first scrolling: wheel and touch handling: platforms/web/scroll.js (content, app-bar page, the panel,
-      the header's detail).
-- [ ] The content's and the app-bar page's native scroll handlers (frontScrolled, onOvScroll): scroll dispatch,
-      header visibility, the tracked title.
-- [ ] queuedMotion: finds the peek through data-peek; placeholder pulse through data-ph.
-- [x] backOverride / BACK_KEYS: removed (never set).
+- [ ] The boxes those motions move, which the shell draws around the components: the back layer's, and the app-bar
+      page's (bottom offset, fade, scale, no pointer events on a page on its way out).
+- [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
+- [ ] Clip shapes for the front layer and the app-bar sheet (frontShape, sheetShape).
+- [ ] Per-layer CSS transition strings (mx) built in the shell and handed to the layers' DCs.
+- [ ] queuedMotion finds the peek through data-peek; syncPulse finds loading placeholders through data-ph and reads
+      their pulse from design.
+- [ ] back() reads history to choose the motion; up() checks an open More itself. Core would have to say what a back or
+      up will change before it changes it.
+- [ ] Tapping the deck closes an auto side sheet: a behaviour the shell decides. No contract node has an event for it,
+      so it needs an API change (not proposed yet).
 
 ### Stays (platform mechanics or harness, not app UI)
 - Module loading, design overrides from the Specs Editor, keyboard shortcut input, launch and snackbar timers,
-  scroll restore after render.
+  scroll restore after render, the content's and pages' native scroll handlers.
+- What only the platform knows, handed to DCs: refs, motion state, measured heights, the frame's size, and the sides
+  the rail and a side sheet cover (from layout's geometry).
+- The page's CSS: font link, body reset, hidden scrollbars, the `.ms` icon class (the harness panel uses it).
+- One hidden row of bare DCs that loads their files early.
 - The harness panel beside the phone (layout width, slow motion, language, address bar, simulate, back buttons,
-  focus / history, stacks, flow rules, log, reset).
-
-### Order (each step removes its lines above)
-1. Param controls drawn from their nodes through draw.js. Done.
-2. BackLayer.dc.html: done (decision 49).
-3. Surfaces from the tree instead of key parsing; instances without nodes get nodes (may need API: propose first).
-4. Front layer and content items.
-5. App-bar page form.
-6. Now playing, Dedede, Account, drawer, scrims, edge handle (design components first where none exist).
-7. Overlays, gate, splash.
-8. Fake data into app/fake-backend.js; motion paths into platforms/web/motions.js; warm-ups into draw.js.
+  focus / history, stacks, flow rules, log, reset) and the mockup's palette tweak (the alternative phone fill).
 
 ## Open (current)
 - 18.0: three rules skip: the two hideOnScroll back-header rules (no deck sets back.hideHeaderOnScroll) and surface

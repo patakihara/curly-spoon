@@ -34,6 +34,12 @@
     "gap": {
       "default": 10
     },
+    "placeholderInk": {
+      "default": "rgba(255,255,255,.55)"
+    },
+    "placeholderInkLight": {
+      "default": "rgba(0,0,0,.45)"
+    },
     "fontSize": {
       "default": 15
     },

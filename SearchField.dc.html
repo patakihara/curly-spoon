@@ -7,7 +7,8 @@
 </head>
 <body>
 <x-dc>
-<div style="height:{{ h }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ gap }}px;padding:0 {{ px }}px;border-radius:{{ rad }}px;background:{{ fill }};color:{{ ink }}">
+<helmet><style>input::placeholder{color:var(--placeholder-ink)}</style></helmet>
+<div style="--placeholder-ink:{{ hintInk }};height:{{ h }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ gap }}px;padding:0 {{ px }}px;border-radius:{{ rad }}px;background:{{ fill }};color:{{ ink }}">
   <div style="display:flex;opacity:{{ iop }}"><dc-import name="Symbol" icon="{{ icon }}" visuals="{{ iconVis }}" hint-size="20px,20px"></dc-import></div>
   <input value="{{ value }}" onChange="{{ onInput }}" onKeyDown="{{ onKey }}" placeholder="{{ hint }}" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px">
   <sc-if value="{{ hasValue }}" hint-placeholder-val="{{ false }}"><dc-import name="IconButton" dc-props="{{ clearIx }}" icon="{{ clearIcon }}" hint-size="32px,32px"></dc-import></sc-if>
@@ -22,7 +23,7 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, on = p.on || {};
     const clearIx = p.ixFor ? p.ixFor({ key: 'clear', event: 'change', payload: '', component: 'iconButton', variant: { size: v.clearSize }, label: p.clearLabel || '' }) : {};
     return { value: p.value || '', hasValue: !!p.value, hint: p.placeholder || '', onInput: e => on.change && on.change(e.target.value, e), onKey: e => { if (e.key === 'Enter' && on.submit) on.submit(e.target.value, e); }, clearIx, clearIcon: v.clearIcon || '',
-      h: +v.height || 48, gap: +v.gap || 0, px: +v.padX || 0, rad: +v.radius || 0, fill: v.fill || 'transparent', ink: v.ink || 'inherit', fs: +v.fontSize || 15,
+      h: +v.height || 48, gap: +v.gap || 0, px: +v.padX || 0, rad: +v.radius || 0, fill: v.fill || 'transparent', ink: v.ink || 'inherit', hintInk: v.placeholderInk || 'inherit', fs: +v.fontSize || 15,
       icon: v.icon || 'search', iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize || 20, padEnd: 0 }, iop: v.iconOpacity ?? 1 };
   }
 }

@@ -680,6 +680,8 @@ object SearchFieldTokens {
     val Ink = {"role":"content"}
     val PadX = 12f
     val Gap = 10f
+    val PlaceholderInk = Color(255, 255, 255, 140)
+    val PlaceholderInkLight = Color(0, 0, 0, 115)
     val FontSize = 15f
     val Icon = "search"
     val IconSize = 20f
@@ -1082,6 +1084,8 @@ object LocalSearchTokens {
     val Ink = {"role":"content"}
     val PadX = 4f
     val Gap = 10f
+    val PlaceholderInk = Color(255, 255, 255, 140)
+    val PlaceholderInkLight = Color(0, 0, 0, 115)
     val FontSize = 13f
     val Icon = "search"
     val IconSize = 20f

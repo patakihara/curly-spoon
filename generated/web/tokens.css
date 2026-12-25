@@ -588,6 +588,8 @@
   --searchField-ink: [object Object];
   --searchField-padX: 12;
   --searchField-gap: 10;
+  --searchField-placeholderInk: rgba(255,255,255,.55);
+  --searchField-placeholderInkLight: rgba(0,0,0,.45);
   --searchField-fontSize: 15;
   --searchField-icon: search;
   --searchField-iconSize: 20;
@@ -924,6 +926,8 @@
   --localSearch-ink: [object Object];
   --localSearch-padX: 4;
   --localSearch-gap: 10;
+  --localSearch-placeholderInk: rgba(255,255,255,.55);
+  --localSearch-placeholderInkLight: rgba(0,0,0,.45);
   --localSearch-fontSize: 13;
   --localSearch-icon: search;
   --localSearch-iconSize: 20;
