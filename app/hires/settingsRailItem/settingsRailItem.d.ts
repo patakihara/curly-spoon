@@ -2,5 +2,5 @@
 import type { DrawerItemProps as ComponentProps } from '../../../design/components/drawerItem/drawerItem';
 
 /** Draws the `button` contract with `drawerItem` (form rail). Placed: within navigation, name settings.
- *  Contract `button`; component `drawerItem` (picks form rail). */
+ *  Contract `button`; component `drawerItem` (picks form rail, size rail). */
 export type SettingsRailItemProps = ComponentProps;

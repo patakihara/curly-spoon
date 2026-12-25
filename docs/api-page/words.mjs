@@ -38,8 +38,8 @@ export const OBJECTS = {
   drawerLayer: { name: 'Drawer layer', what: 'A layer that slides in from the side: the menu.', where: ['drawer', 0, 0, 62, 160], drawn: true },
   fullscreenLayer: { name: 'Fullscreen layer', what: 'A layer that covers everything: Settings and Account.', where: ['bar', 0, 0, 90, 160], drawn: true },
   overlay: { name: 'Overlay', what: 'Something short that sits on top of everything: a dialog, a menu, a message at the bottom.', where: ['dialog', 12, 52, 66, 50], drawn: true },
-  navigation: { name: 'Navigation', what: 'The bar at the bottom on a phone, the rail at the side on a wide screen.', where: ['deck', 0, 144, 90, 16], drawn: false },
-  destination: { name: 'Destination', what: 'One of the places in it: Browse, Library, Search.', where: ['deck', 32, 145, 26, 14], drawn: false },
+  navigation: { name: 'Navigation', what: 'The bar at the bottom on a phone, the rail at the side on a wide screen.', where: ['deck', 0, 144, 90, 16], drawn: true },
+  destination: { name: 'Destination', what: 'One of the places in it: Browse, Library, Search.', where: ['deck', 32, 145, 26, 14], drawn: true },
   splash: { name: 'Splash', what: 'What you see while the app starts.', where: ['splash', 0, 0, 90, 160], drawn: false },
 };
 

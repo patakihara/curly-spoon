@@ -59,6 +59,7 @@
   "accountDrawerItem",
   "accountRailItem",
   "railMenuClose",
+  "railExpandedDestination",
   "signOut",
   "bodyText",
   "summary",
@@ -797,6 +798,11 @@
     "equals": "compact"
    },
    "hire": "barDestination"
+  },
+  {
+   "contract": "destination",
+   "state": "expanded",
+   "hire": "railExpandedDestination"
   },
   {
    "contract": "destination",

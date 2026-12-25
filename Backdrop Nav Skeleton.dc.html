@@ -12,7 +12,7 @@
 
   <div ref="{{ phoneRef }}" data-harness="frame" style="width:{{ pw }}px;height:{{ phoneH }}px;flex:none;position:relative;overflow:hidden;background:{{ backBg }}">
     <div dir="{{ dir }}" style="position:absolute;inset:0;opacity:{{ appFx.op }};transform:scale({{ appFx.sc }});transition:{{ appFx.tr }}">
-    <div ref="{{ screenRef }}" onPointerDownCapture="{{ focusDeck }}" style="position:absolute;transition:{{ rail.tr }};left:{{ screenLeft }}px;right:{{ screenRight }}px;top:0;bottom:0;overflow:hidden;background:{{ backBg }}">
+    <div ref="{{ screenRef }}" onPointerDownCapture="{{ focusDeck }}" style="position:absolute;transition:{{ screenTr }};left:{{ screenLeft }}px;right:{{ screenRight }}px;top:0;bottom:0;overflow:hidden;background:{{ backBg }}">
 
       <div ref="{{ backRef }}" style="position:absolute;left:0;right:0;top:0;bottom:0;transform-origin:50% 0;opacity:{{ ftB.op }};transform:scale({{ ftB.sc }});transition:{{ ftB.tr }}">
       <dc-import name="BackLayer" dc-props="{{ backLayer.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
@@ -29,11 +29,9 @@
     </div>
 
 
-    <sc-if value="{{ showRail }}" hint-placeholder-val="{{ false }}">
-      <div style="position:absolute;left:0;top:0;bottom:0;display:flex"><dc-import name="NavRail" root-ref="{{ railRef }}" rail="{{ rail }}" top="{{ railTop }}" nav="{{ railNav }}" bottom="{{ railBottom }}" item-vis="{{ railItemVis }}" symbol-visuals="{{ symVis }}" visuals="{{ sv.rail }}" style="height:100%" hint-size="80px,100%"></dc-import></div>
-    </sc-if>
+    <sc-if value="{{ navigation.is.NavRail }}" hint-placeholder-val="{{ false }}"><dc-import name="NavRail" dc-props="{{ navigation.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
     <dc-import name="SheetLayer" dc-props="{{ sheetLayer.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
-    <div ref="{{ navBarRef }}" style="position:absolute;left:0;right:0;bottom:0;transform:translateY({{ navShift }}px);transition:{{ mx.expand.surface }}"><dc-import name="NavBar" items="{{ nav }}" visuals="{{ sv.navBar }}" hint-size="100%,56px"></dc-import></div>
+    <sc-if value="{{ navigation.is.NavBar }}" hint-placeholder-val="{{ false }}"><dc-import name="NavBar" dc-props="{{ navigation.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
     <sc-for list="{{ layers }}" as="ly" hint-placeholder-count="0">
     <sc-if value="{{ ly.is.FullscreenLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="FullscreenLayer" dc-props="{{ ly.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
     <sc-if value="{{ ly.is.Drawer }}" hint-placeholder-val="{{ false }}"><dc-import name="Drawer" dc-props="{{ ly.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
@@ -162,7 +160,7 @@ const SHELL_ACTIONS = ['copyLink'];   // shell actions this mockup implements (�
 // the changes a page motion is timed by before the model has made them (choreography reads the page kind)
 const APP_BAR_PAGE = { changed: 'deck.stack', details: { page: 'appBar' } }, BACKDROP_PAGE = { changed: 'deck.stack', details: { page: 'backdrop' } };
 const INERT = {};   // not a control: an instance without resolve renders disabled
-const STUB_LISTS = ['railTop', 'railBottom', 'simToggles', 'railNav', 'nav', 'layouts', 'stackInfo', 'historyList', 'log', 'layers'];
+const STUB_LISTS = ['simToggles', 'layouts', 'stackInfo', 'historyList', 'log', 'layers'];
 
 async function loadModules() {
   // plain ES modules via blob URLs; relative imports inside them are loaded the same way and rewritten
@@ -373,9 +371,8 @@ class Component extends DCLogic {
     const D = DEVICES[this.state.layout], s = this.ms, c = this.model.config, q = this.model.query, g = this.pgeom();
     const S = c.layers.find(L => L.kind === 'sheet');
     G.PW = D.width; G.touch = D.touch; G.layout = q.layoutClass(s, c); G.side = g.side;
-    G.RAIL = g.railWidth; G.CW = g.contentWidth; G.H = g.contentHeight; G.NAV = g.navigation;
+    G.RAIL = g.railWidth; G.CW = g.contentWidth; G.H = g.contentHeight;
     G.SW = S ? this.look().size(this.P.SHEET_LAYER, 'sideWidth') : 0;
-    G.NH = +(this.P.resolveVisuals(this.specs, 'navBar', 'enabled').height || 0);
   }
   pgeom() { return this.P.geometry(this.ms, this.model.config, this.model.query, this.look()); }
   lenv() { return this.P.env(this.ms, this.model.config, this.model.query); }
@@ -669,9 +666,9 @@ class Component extends DCLogic {
   }
   renderVals() {
     if (!this.model) {
-      const v = { panelH: 'auto', dur: 0, ovDur: 0, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, navShift: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, warm: { none: [], page: { slots: {} }, ix: {} }, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: {} } };
+      const v = { panelH: 'auto', dur: 0, ovDur: 0, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, warm: { none: [], page: { slots: {} }, ix: {} }, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: {} } };
       STUB_LISTS.forEach(k => { v[k] = []; });
-      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.backLayer = v.front = { props: {} }; v.sv = { back: {}, signIn: {}, splash: {}, navBar: {}, rail: {} }; v.railTop = []; v.railBottom = []; v.rail = { tr: 'none', collapsed: true, ex: false, w: 0, align: 'center', padX: 0, shadow: 'none', ms: 0, ease: E, mo: {}, padY: 0, gap: 0, groupGap: 0 }; v.railItemVis = {}; 
+      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.backLayer = v.front = { props: {} }; v.sv = { back: {}, signIn: {}, splash: {} }; v.navigation = { is: {} }; v.screenTr = 'none'; 
       v.gate = { ix: INERT }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.urlDraft = '';
       v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
       v.dir = 'ltr'; v.locales = []; v.appFx = v.gateFx = v.splashFx = { op: 1, sc: 1, tr: 'none' };
@@ -681,7 +678,7 @@ class Component extends DCLogic {
     this.geometry();
     const ms = this.ms, cfg = this.model.config, q = this.model.query;
     const { stack, ui, ps, top } = this.cur();
-    const v = { backRef: this.backRef, railRef: this.railRef, navBarRef: this.navBarRef,
+    const v = { backRef: this.backRef,
       splashBgRef: this.splashBgRef, splashLogoRef: this.splashLogoRef, gateBgRef: this.gateBgRef, gateLogoRef: this.gateLogoRef, gateTextRef: this.gateTextRef, ovRef: this.ovRef, screenRef: this.screenRef, phoneRef: this.phoneRef };
     v.phoneH = PHONE_H;
     v.backBg = this.specs.tokens[(this.props.palette ?? 'Grey') === 'Grey' ? 'color.backLayer' : 'color.backLayerAlt'];
@@ -717,21 +714,12 @@ class Component extends DCLogic {
     // frame / nav
     v.pw = G.PW; v.frameRad = wide ? 16 : 28;
     v.screenLeft = G.RAIL; v.screenRight = G.PW - G.RAIL - G.CW; v.screenBottom = PHONE_H - G.H;
-    v.navShift = G.NAV !== 'navBar' || !q.navVisible(ms, cfg) ? G.NH : 0;
-    v.showRail = G.NAV === 'navRail';
-    const TR = this.tree(), NAVN = TR.navigation;
-    const shown = ns => ns.filter(n => n.shown !== false);
-    v.symVis = this.P.resolveVisuals(this.specs, 'symbol', 'enabled', {});   // the symbol a DC draws inside itself (no surface: it inherits that DC's ink)
-    const drawnAll = ns => ns.map(n => ({ ...this.drawn(n, G.NAV), selected: !!n.given.props.selected }));   // nodes drawn by their DCs (platforms/web/draw.js)
-    v.nav = v.railNav = drawnAll(this.sl(NAVN, 'destinations'));
-    { const slot = k => drawnAll(shown(this.sl(NAVN, k)));
-      const ML = cfg.layers.find(l => l.kind === 'drawer' && l.wide === 'rail'), ex = !!(ML && ms.layers[ML.id].open && G.NAV === 'navRail'), V = this.P.resolveVisuals(this.specs, 'navRail', 'enabled', {}), mo = this.P.motionFor(this.specs, 'navRail', 'width', ms.prefs);
-      v.railNav = v.railNav.map(n => ({ ...n, pill: n.selected ? this.specs.tokens['color.navIndicator'] : 'transparent', fill: n.selected ? 1 : 0 }));
-      v.rail = { tr: this.mo.css(mo), collapsed: !ex, w: ex ? +V.expandedWidth || 0 : +V.width || 0, align: ex ? 'stretch' : 'center', padX: ex ? +V.itemInset || 0 : 0, shadow: ex ? V.expandedShadow || 'none' : 'none', ms: this.msOf(mo), ease: this.easeOf(mo), ex, padY: +V.padY || 0, gap: +V.gap || 0, groupGap: +V.groupGap || 0 };
-      v.rail.mo = { ms: v.rail.ms, ease: v.rail.ease };
-      v.railItemVis = this.P.resolveVisuals(this.specs, 'drawerItem', 'enabled', { surface: 'navRail', variant: { size: 'rail' } });
-      if (ex) v.screenLeft = v.rail.w;   // not modal: the expanded rail pushes the content aside
-      v.railTop = G.NAV === 'navRail' ? slot('top') : []; v.railBottom = G.NAV === 'navRail' ? slot('bottom') : []; }
+    // the navigation: its node, drawn by NavBar or NavRail, plus the ref the motion player moves. An expanded rail is not
+    // modal: it pushes the content aside, the screen moving with the rail's width
+    const TR = this.tree(), NAV = this.drawn(TR.navigation, TR.navigation.component), NV = NAV.props;
+    v.navigation = { ...NAV, props: { ...NV, rootRef: NAV.is.NavRail ? this.railRef : this.navBarRef } };
+    v.screenTr = this.mo.css((NV.motions || {}).width);
+    if (NV.expanded && NAV.is.NavRail) v.screenLeft = +NV.visuals.expandedWidth || 0;
 
     /* lint:off harness — debug side panel */
     // side panel
@@ -822,7 +810,7 @@ class Component extends DCLogic {
     v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], ft: null, cf: null, entry: null }); this.cancelEntry(); this.scheduleLaunch(); };
     /* lint:on */
     { const RS = (id, st, ctx) => this.P.resolveVisuals(this.specs, id, st || 'enabled', ctx || {});
-      v.sv = { back: RS('backLayer'), signIn: RS('signInPage', 0, { surface: 'signInPage' }), splash: RS('splash'), navBar: RS('navBar'), rail: RS('navRail', 0, { surface: 'navRail' }) };
+      v.sv = { back: RS('backLayer'), signIn: RS('signInPage', 0, { surface: 'signInPage' }), splash: RS('splash') };
     }
     return v;
   }

@@ -378,14 +378,14 @@ export const SCHEMAS = {
     },
   },
   navigation: {
-    note: 'expanded: a rail-form drawer is open · items: drawn where a form has room (the rail)',
+    note: 'expanded: a rail-form drawer is open · visible: not covered by an open sheet · items: drawn where a form has room (the rail)',
     needs: { activeDeck: 'DeckId', decks: 'DeckConfig[]' },
     entity: {
       config: 'NavigationConfig',
-      computed: { expanded: 'boolean' },
+      computed: { expanded: 'boolean', visible: 'boolean' },
     },
     contract: {
-      props: { selected: 'needs.activeDeck', expanded: 'computed.expanded' },
+      props: { selected: 'needs.activeDeck', expanded: 'computed.expanded', visible: 'computed.visible' },
       slots: {
         destinations: slots('destination', 'needs.decks', { activeDeck: 'needs.activeDeck' }),
         items: maybe(slots('button', 'config.items')),

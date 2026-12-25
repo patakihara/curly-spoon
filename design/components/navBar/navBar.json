@@ -13,7 +13,8 @@
   },
   "props": {
     "destinations": "slot",
-    "selected": "string"
+    "selected": "string",
+    "visible": "boolean"
   },
   "visuals": {
     "height": {

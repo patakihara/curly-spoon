@@ -1,0 +1,40 @@
+{
+  "hires": "drawerItem",
+  "contract": "destination",
+  "picks": {
+    "form": "rail",
+    "size": "rail"
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "prop": "icon",
+      "from": "deck",
+      "cases": [
+        {
+          "equals": "browse",
+          "token": "icon.browse"
+        },
+        {
+          "equals": "library",
+          "token": "icon.library"
+        },
+        {
+          "equals": "search",
+          "token": "icon.search"
+        }
+      ]
+    },
+    {
+      "event": "press",
+      "send": "switchDeck"
+    },
+    {
+      "event": "reselect",
+      "send": "reselectDeck"
+    }
+  ]
+}

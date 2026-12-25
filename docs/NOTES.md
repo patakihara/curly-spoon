@@ -821,6 +821,10 @@ fields, not nodes · 6 verify ✓ (screens above).
     trailing icon follows it (chevron_right for a page in the layer, else arrow_outward). A player action with no track at
     all is unavailable, so a row with nothing to open and nothing to play is not pressable (layerRow keeps it undimmed). Every
     fullscreen layer leaves a side sheet beside the content in view, as Settings did (API.md); Account used to cover it.
+69. The navigation is drawn from its node (conversion step 3's last part; 2026-12-25). NavBar and NavRail draw the
+    navigation node, their own place and movement included; the node says whether the bar shows (`computed.visible`).
+    While the rail is expanded a destination's placement is by state `expanded`: hire railExpandedDestination (drawerItem,
+    size rail), so no DC reads another component's look. The screen beside an expanded rail is still placed by the shell.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -872,11 +876,11 @@ Done (drawn from contract nodes through draw.js):
 - [x] Panel: the scroll box and the inner box: BackLayer (design panelPadding / morePadding, dividers, panelGap).
 - [x] Panel: the More bar's sticky wrapper: MorePanel (design pinned).
 - [ ] App-bar page: the overlay box (bottom offset, fade, scale, pointer events) around AppBarPage.
-- [ ] Rail: the wrapper box around NavRail.
+- [x] Rail: the wrapper box: NavRail places itself.
 - [x] Side-sheet scrim: SheetLayer draws it from the sheetLayer node and sends close (decisions 58, 67).
 - [x] Drawer scrim: Drawer draws it (design drawer.scrim) and sends close.
 - [x] Edge handle: SheetLayer draws it as part `handle` of sideSheet from the sheetLayer node (decisions 59, 67).
-- [ ] Nav bar: the wrapper box that slides it down (navShift) with the expand transition.
+- [x] Nav bar: the wrapper box: NavBar slides itself from its node (visible) with the transition.
 - [x] Drawer: the wrapper box: Drawer slides itself in from its node (width, max width from design; motion still the shell's).
 - [ ] Snackbar: the wrapper box (left, bottom, width).
 - [ ] Gate and splash: wrapper boxes with z-index 4 / 5, fades, the splash's role=status and aria-busy.
@@ -895,7 +899,8 @@ Done (drawn from contract nodes through draw.js):
       the shell passes the same platform props to both: insets, frame, origin, motion,
       header timing, focus.
 - [x] Scrim: its own design component and DC (decision 59); EdgeHandle is gone (decision 59).
-- [ ] NavRail, SignIn, Splash: props built by the shell, not from a node. (Menu: drawn from its overlay node, decision 59; its popup place from the node's openedFrom, decision 60.)
+- [ ] SignIn, Splash: props built by the shell, not from a node. (NavBar and NavRail: decision 69.)
+      (Menu: drawn from its overlay node, decision 59; its popup place from the node's openedFrom, decision 60.)
 - [x] Dialog, Snackbar: drawn from their overlay nodes; Drawer from its drawerLayer node (decision 58).
 - [x] Menu popup anchor: Menu places itself from the overlay node's openedFrom (decisions 60, 66); menuAnchor is gone.
 - [x] Tap rectangles: the platform notes the control each intent is sent from and measures it for the menu and a layer's
@@ -904,20 +909,20 @@ Done (drawn from contract nodes through draw.js):
       Button and the controls from their nodes).
 
 ### Visuals the shell resolves for other components
-- [ ] sv bundle: backLayer, navBar, navRail, signInPage, splash; handed to wrapper DCs.
+- [ ] sv bundle: backLayer, signInPage, splash; handed to wrapper DCs.
 - [x] Bars: every layer header comes from its node (decision 68).
 - [x] Titles: every header's title is its node's (decision 68).
 - [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
       layout and item DCs get them from their nodes (decision 63).
 - [x] alphaIndex: FrontLayer draws it from its part visuals.
 - [x] Now playing: the DCs get their looks from their nodes (decision 67).
-- [ ] drawerItem (rail size), symbol (the rail's), logo, splash per state, signInPage.
-- [ ] Tokens read directly: color.navIndicator (rail pill).
-- [ ] Motions read directly: tabBar indicator, navRail width, logo levels, splash logo, placeholder pulse.
+- [ ] logo, splash per state, signInPage.
+- [x] Tokens read directly: color.navIndicator (rail pill): the destination's look.
+- [ ] Motions read directly: tabBar indicator, logo levels, splash logo, placeholder pulse.
 - [x] The back header's detail ink: resolveValue of backLayer's content role (Header's ink now).
 
 ### Layout the shell computes itself
-- [ ] Geometry kept in a global G; G.NH reads navBar's height.
+- [ ] Geometry kept in a global G.
 - [ ] Literal 720 for the phone height in several places (screenBottom, sheet height).
 - [ ] Frame corner radius 16 / 28 by layout.
 - [ ] Screen offsets beside the rail; the expanded rail pushes the content aside.
@@ -959,7 +964,7 @@ Done (drawn from contract nodes through draw.js):
 - [x] Now playing body: detail, seek and buttons as the node gives them (decision 67).
 - [x] The inner sheet's tabs built by the shell.
 - [x] Layer rows: the trailing icon is layerRow's, from what the row opens (item opens); the header height is design's.
-- [ ] Rail expanded or not (the rail-form menu layer); the menu drawer hidden on wide when it is the rail.
+- [x] Rail expanded or not (the node's); the menu drawer hidden on wide when it is the rail (Drawer, by its form).
 - [x] Side sheet: auto-collapse on pointer leave: SheetLayer. (Its modal scrim and edge handle too.)
 - [ ] Tapping the deck closes an auto side sheet.
 - [x] Tapping the back layer toggles it: BackLayer sends its tap (core: only while toggleOnTap).

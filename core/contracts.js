@@ -314,8 +314,9 @@ export function contractTree(model, specs, composition, opts = {}) {
   }
   function navigationNode() {
     const ctx = { within: ['navigation'], page: null }, rail = c.layers.find(L => L.kind === 'drawer' && L.wide === 'rail');
-    const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { label: text(d.name), selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id } });
-    return node('navigation', 'nav', { within: [], page: null }, { activeDeck: s.activeDeck, decks: c.decks }, { config: c.navigation, computed: { expanded: !!(rail && s.layers[rail.id].open && g.wide) } }, give => ({
+    const expanded = !!(rail && s.layers[rail.id].open && g.wide);
+    const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { label: text(d.name), selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });
+    return node('navigation', 'nav', { within: [], page: null }, { activeDeck: s.activeDeck, decks: c.decks }, { config: c.navigation, computed: { expanded, visible: q.navVisible(s, c) } }, give => ({
       destinations: c.decks.map(d => destinationNode(d, give('destinations'))),
       items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }, give('items')),
     }));

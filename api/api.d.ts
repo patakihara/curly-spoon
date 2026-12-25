@@ -1372,7 +1372,7 @@ export interface DestinationSchema {
 }
 export interface DestinationContract extends ContractOf<DestinationSchema> {}
 
-// navigation: expanded: a rail-form drawer is open · items: drawn where a form has room (the rail)
+// navigation: expanded: a rail-form drawer is open · visible: not covered by an open sheet · items: drawn where a form has room (the rail)
 export interface NavigationSchema {
   needs: {
     activeDeck: DeckId
@@ -1382,12 +1382,14 @@ export interface NavigationSchema {
     config: NavigationConfig
     computed: {
       expanded: boolean
+      visible: boolean
     }
   }
   contract: {
     props: {
       selected: From<'needs.activeDeck'>
       expanded: From<'computed.expanded'>
+      visible: From<'computed.visible'>
     }
     slots: {
       destinations: Slot<DestinationContract[], 'needs.decks', { activeDeck: 'needs.activeDeck' }>
@@ -1743,7 +1745,7 @@ export interface Placement {
   match?: ItemSelector;                  // items: a kind or a name (destinations: the deck id; overlays: the kind)
   param?: ParamMatch;                    // param controls
   presentation?: PresentationKey;        // content items
-  state?: ContentViewState;              // content states: empty · error · offline · offlineStale
+  state?: ContentViewState | 'expanded'; // content states: empty · error · offline · offlineStale · destinations: the rail is expanded
   env?: EnvEquals;                       // e.g. layout compact only
   hire: HireName | null;                 // null: not drawn here (e.g. the menu button on wide, where the rail has it)
 }

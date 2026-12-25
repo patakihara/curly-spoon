@@ -2,7 +2,8 @@
   "hires": "drawerItem",
   "contract": "button",
   "picks": {
-    "form": "rail"
+    "form": "rail",
+    "size": "rail"
   },
   "clauses": [
     {
