@@ -493,7 +493,12 @@
         "label": {
          "text": "account.open"
         },
-        "action": null
+        "action": {
+         "nav": {
+          "type": "openLayer",
+          "layer": "account"
+         }
+        }
        }
       ]
      },
@@ -857,7 +862,12 @@
         "label": {
          "text": "account.open"
         },
-        "action": null
+        "action": {
+         "nav": {
+          "type": "openLayer",
+          "layer": "account"
+         }
+        }
        }
       ]
      },
@@ -1364,7 +1374,12 @@
         "label": {
          "text": "account.open"
         },
-        "action": null
+        "action": {
+         "nav": {
+          "type": "openLayer",
+          "layer": "account"
+         }
+        }
        }
       ]
      },
