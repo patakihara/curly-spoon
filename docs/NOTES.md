@@ -852,6 +852,11 @@ fields, not nodes · 6 verify ✓ (screens above).
     the dropIntoPeek kind is gone (2026-12-25). Pieces are the DCs' `data-piece` names, from design parts. It plays what
     that motion uses (tween, an arc travel that joins, a reveal by a moving edge) and throws on the rest. A new play on
     the same component ends the earlier one: two taps in a row no longer leave two copies flying.
+77. Fade through and shared axis are the swap block (2026-12-25): the deck switch, param changes and the covers list
+    their pieces in choreography.json, each rule with its own reduced form; the fadeThrough and sharedAxis kinds are
+    gone. 'app' names the app under its covers. The fade kind stays for what still changes by CSS transition under
+    reduced motion, and for the overlay rules, which play nothing (no dialog, menu or snackbar fades; to decide). The
+    sign-in page fades in from the first sign-out on; before, the first one after a load showed it at once.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -885,7 +890,9 @@ the motion player).
 
 - [ ] openItem / expandTo / collapseFrom / popDeck / detailMove: choose the motion, find shared images through
       [data-item-id] and [data-enter], keep a ghost page, run timers.
-- [ ] fadeThrough, paramChange (direction from option order), axisSwitch (mirrored in RTL).
+- [x] Fades through (deck switch, param changes, covers) are choreography steps: the shell only hands the step player
+      the event and the commit.
+- [ ] paramChange works out the event: which param, its motion, the direction from the option order.
 - [ ] The boxes those motions move, which the shell draws around the components: the back layer's, and the app-bar
       page's (bottom offset, fade, scale, no pointer events on a page on its way out).
 - [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.

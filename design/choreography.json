@@ -198,9 +198,16 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "fadeThrough",
-          "scope": "all",
+          "do": "swap",
+          "out": [
+            "backLayer",
+            "frontLayer.content"
+          ],
+          "in": [
+            "backLayer",
+            "frontLayer.content"
+          ],
+          "commit": true,
           "ms": {
             "token": "motion.fadeThrough.ms"
           },
@@ -215,6 +222,72 @@
           },
           "scaleIn": {
             "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "swap",
+          "out": [
+            "appBarPage"
+          ],
+          "in": [
+            "appBarPage"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.fadeThrough.ms"
+          },
+          "split": {
+            "token": "motion.fadeThrough.split"
+          },
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "backLayer",
+            "frontLayer.content"
+          ],
+          "in": [
+            "backLayer",
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
+          }
+        },
+        {
+          "do": "swap",
+          "out": [
+            "appBarPage"
+          ],
+          "in": [
+            "appBarPage"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
           }
         }
       ]
@@ -276,18 +349,53 @@
     {
       "on": {
         "changed": "page.params",
+        "motion": "slide",
+        "direction": 0
+      },
+      "steps": [],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "frontLayer.content"
+          ],
+          "in": [
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
+          }
+        }
+      ]
+    },
+    {
+      "on": {
+        "changed": "page.params",
         "motion": "slide"
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "sharedAxis",
-          "axis": "x",
+          "do": "swap",
+          "out": [
+            "frontLayer.content"
+          ],
+          "in": [
+            "frontLayer.content"
+          ],
+          "commit": true,
           "ms": {
             "token": "motion.duration.long"
           },
-          "easing": {
-            "token": "motion.easing.standard"
+          "split": {
+            "token": "motion.fadeThrough.split"
           },
           "easingOut": {
             "token": "motion.fadeThrough.easingOut"
@@ -295,14 +403,40 @@
           "easingIn": {
             "token": "motion.fadeThrough.easingIn"
           },
-          "split": {
-            "token": "motion.fadeThrough.split"
+          "axis": {
+            "axis": "x",
+            "distance": {
+              "token": "motion.sharedAxis.distance"
+            },
+            "direction": {
+              "by": "direction",
+              "cases": {
+                "1": 1,
+                "-1": -1
+              }
+            }
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "frontLayer.content"
+          ],
+          "in": [
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
           },
-          "distance": {
-            "token": "motion.sharedAxis.distance"
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
           },
-          "scaleIn": {
-            "token": "motion.fadeThrough.scaleIn"
+          "easingIn": {
+            "token": "motion.easing.standard"
           }
         }
       ]
@@ -314,23 +448,47 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "fadeThrough",
+          "do": "swap",
+          "out": [
+            "frontLayer.content"
+          ],
+          "in": [
+            "frontLayer.content"
+          ],
+          "commit": true,
           "ms": {
             "token": "motion.fadeThrough.ms"
           },
           "split": {
             "token": "motion.fadeThrough.split"
           },
-          "scope": "content",
           "easingOut": {
             "token": "motion.fadeThrough.easingOut"
           },
           "easingIn": {
             "token": "motion.fadeThrough.easingIn"
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "frontLayer.content"
+          ],
+          "in": [
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
           },
-          "scaleIn": {
-            "token": "motion.fadeThrough.scaleIn"
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
           }
         }
       ]
@@ -339,10 +497,27 @@
       "on": {
         "changed": "page.params"
       },
-      "steps": [
+      "steps": [],
+      "reduced": [
         {
-          "do": "kind",
-          "kind": "instant"
+          "do": "swap",
+          "out": [
+            "frontLayer.content"
+          ],
+          "in": [
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
+          }
         }
       ]
     },
@@ -491,6 +666,28 @@
             "token": "motion.duration.staggerShort"
           }
         }
+      ],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "signInPage"
+          ],
+          "in": [
+            "app"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
+          }
+        }
       ]
     },
     {
@@ -502,8 +699,14 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "fadeThrough",
+          "do": "swap",
+          "out": [
+            "app"
+          ],
+          "in": [
+            "signInPage"
+          ],
+          "commit": true,
           "ms": {
             "token": "motion.fadeThrough.ms"
           },
@@ -518,6 +721,56 @@
           },
           "scaleIn": {
             "token": "motion.fadeThrough.scaleIn"
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "app"
+          ],
+          "in": [
+            "signInPage"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
+          }
+        }
+      ]
+    },
+    {
+      "on": {
+        "changed": "app.launch"
+      },
+      "steps": [],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "splash"
+          ],
+          "in": [
+            "app"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
           }
         }
       ]

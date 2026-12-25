@@ -1566,6 +1566,7 @@ export interface ChoreoPattern {
 // reveal) once and play any rule. Measures resolve on the platform, after the commit, at rest. Directions are logical (RTL mirrors).
 export type PieceRef = string;
 //   '<contract>.<slot>' (api/contracts.js) · '<component>.<slot|part>' (ComponentDef props of type slot / parts) · '<component>' (its visible instance) ·
+//   'app' (the app under its covers: splash, sign-in page) ·
 //   'source' / 'target' / 'origin' (the event's pieces: the tapped item / its counterpart on the new page / the control the user
 //   activated; '.image' etc. = their parts) · '<step id>' (a step's copy) · suffix '[]' = each child (lists), '[last]' / '[first]'
 //   = one of them · '@before' / '@after' = the piece as it was before / is after the change (a swap of one piece's content)

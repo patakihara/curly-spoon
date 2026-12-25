@@ -200,9 +200,9 @@ export const INVARIANTS = [
     need(n, 'no params');
     const X = paramDeck(f, S => S.axis && S.motion);
     if (X) {
-      const moved = direction => P.transitionFor({ changed: 'page.params', details: { name: X.k, motion: X.P.motion, direction } }, sp, { reducedMotion: false }, {});
+      const moved = direction => P.stepsFor({ changed: 'page.params', details: { name: X.k, motion: X.P.motion, direction } }, sp, { reducedMotion: false }).find(s => s.axis);
       const fwd = moved(1), back = moved(-1);
-      if ('direction' in fwd) assert(fwd.direction === 1 && back.direction === -1, X.k + ': motion ignores direction');
+      if (fwd) assert(fwd.axis.direction === 1 && back.axis.direction === -1, X.k + ': motion ignores direction');
     }
   }],
 
@@ -605,7 +605,9 @@ export const INVARIANTS = [
   ['reduced motion replaces every transition with the reduced template', f => {
     const sp = need(f.specs, 'no specs'), P = need(f.layout, 'no layout');
     const want = (sp.choreography.reduced.find(x => x.do === 'kind') || {}).kind;
-    [{ changed: 'deck.stack', from: 1, to: 2, details: { page: 'backdrop' } }, { changed: 'app.activeDeck' }, { changed: 'layer.open', to: true }].forEach(e => {
+    const ofReduced = P.stepsFor({ changed: 'app.activeDeck' }, sp, { reducedMotion: true });
+    assert(ofReduced.length && ofReduced.every(s => s.do === 'swap' && !s.axis && (s.scaleIn ?? 1) === 1), 'deck switch not reduced');
+    [{ changed: 'deck.stack', from: 1, to: 2, details: { page: 'backdrop' } }, { changed: 'layer.open', to: true }].forEach(e => {
       const d = P.transitionFor(e, sp, { reducedMotion: true }, {});
       assert(d.kind === want && (d.scaleIn === undefined || d.scaleIn === 1), e.changed + ' not reduced: ' + d.kind);
     });
@@ -957,6 +959,7 @@ export const INVARIANTS = [
     const pick = on => sp.choreography.rules.find(r => r.on.changed === 'app.session' && (r.on.to === undefined || r.on.to.signedIn === on));
     [true, false].forEach(on => {
       const want = pick(on); need(want, 'no app.session rule for signedIn ' + on);
+      if (!want.steps.some(x => x.do === 'kind')) return assert(P.stepsFor({ changed: 'app.session', to: { signedIn: on, onboarded: true, permissions: {} } }, sp, {}).some(s => s.do === 'swap' && s.out.join() === want.steps[0].out.join()), 'signedIn ' + on + ' plays another rule');
       const got = P.transitionFor({ changed: 'app.session', to: { signedIn: on, onboarded: true, permissions: {} } }, sp, { reducedMotion: false }, {});
       const wk = (want.steps.find(x => x.do === 'kind') || {}).kind; assert(got.kind === wk, 'signedIn ' + on + ' → ' + got.kind + ' (want ' + wk + ')');
     });
@@ -1346,7 +1349,7 @@ export const INVARIANTS = [
   ['motion steps: every piece a step names is declared (contract slot / prop, component part, source / target, a step of the rule); every anchor names a step of the rule; every use names a sequence and gives its params', f => {
     const sp = need(f.specs, 'no specs'), roles = resolvedSchemas(need(f.contractDefs, 'no schemas')), reg = sp.components;   // 18.0: pieces name contracts (their slots / props) or components (their parts)
     const roleOk = (r, x) => { const R = roles[r]; return !!R && (!x || x in R.contract.slots || x in R.contract.props); };
-    const pieceOk = (p, ids) => { const b = String(p).replace(/@(before|after)$/, '').replace(/\[(\]|first\]|last\]|\d+\])$/, ''), [h, x] = b.split('.'); if (h === 'source' || h === 'target' || h === 'origin') return true; if (ids.has(h) && !x) return true;
+    const pieceOk = (p, ids) => { const b = String(p).replace(/@(before|after)$/, '').replace(/\[(\]|first\]|last\]|\d+\])$/, ''), [h, x] = b.split('.'); if (h === 'source' || h === 'target' || h === 'origin' || (h === 'app' && !x)) return true; if (ids.has(h) && !x) return true;
       if (roles[h]) return roleOk(h, x); const C = reg[h]; return !!C && (!x || x in (C.parts || {})); };
     const checkList = (steps, where) => {
       // the ids a rule's steps can name: its own and those of the sequences it uses

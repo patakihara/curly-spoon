@@ -3,6 +3,19 @@
 choreography.json says which piece does what, when: each rule matches one kind of state change and lists its steps (the four
 blocks: `tween`, `travel`, `swap`, `reveal`; api.d.ts "17.0 MOTION AS STEPS"). `sequences` are steps several rules share.
 
+## Fading through (`swap`)
+
+The old fades out, the change happens, and only then the new comes in, growing a little where the rule says so.
+
+- Switching deck (`app.activeDeck`): the back layer and the front layer's content (the front surface stays); an app-bar
+  page over them fades without growing.
+- Changing a param (`page.params`): the front layer's content, in place (`motion: swap`). With `motion: slide` (tabs) the
+  old leaves to one side and the new arrives from the other, toward the direction of travel; no direction, no motion.
+- Signing out (`app.session`): the app, then the sign-in page.
+
+With reduced motion each is a short, plain cross through the same pieces, and leaving the launch screen or the sign-in
+page is one too.
+
 ## Playing or queueing (`player.queue`)
 
 Every position starts with `throwIntoPeek`:

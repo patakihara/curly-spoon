@@ -78,8 +78,6 @@
   ],
   "motions": [
     "fade",
-    "fadeThrough",
-    "sharedAxis",
     "expandFromItem",
     "revealFromItem",
     "expandSurface",

@@ -11,17 +11,17 @@
 <div data-harness="frame" style="min-height:100vh;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;justify-content:safe center;padding:40px 24px;box-sizing:border-box">
 
   <div ref="{{ phoneRef }}" data-harness="frame" style="width:{{ pw }}px;height:{{ phoneH }}px;flex:none;position:relative;overflow:hidden;background:{{ backBg }}">
-    <div dir="{{ dir }}" style="position:absolute;inset:0;opacity:{{ appFx.op }};transform:scale({{ appFx.sc }});transition:{{ appFx.tr }}">
+    <div data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1)">
     <div ref="{{ screenRef }}" onPointerDownCapture="{{ focusDeck }}" style="position:absolute;transition:{{ screenTr }};inset-inline-start:{{ screenStart }}px;inset-inline-end:{{ screenEnd }}px;top:0;bottom:0;overflow:hidden;background:{{ backBg }}">
 
-      <div ref="{{ backRef }}" style="position:absolute;left:0;right:0;top:0;bottom:0;transform-origin:50% 0;opacity:{{ ftB.op }};transform:scale({{ ftB.sc }});transition:{{ ftB.tr }}">
+      <div ref="{{ backRef }}" data-piece="backLayer" style="position:absolute;left:0;right:0;top:0;bottom:0;transform-origin:50% 0;transform:scale(1)">
       <dc-import name="BackLayer" dc-props="{{ backLayer.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
       </div>
 
       <dc-import name="FrontLayer" dc-props="{{ front.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
 
       <sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}">
-      <div ref="{{ ovRef }}" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;opacity:{{ ftO.op }};transform:scale({{ ftO.sc }});transition:{{ ftO.tr }}"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:{{ ovEv }}">
+      <div ref="{{ ovRef }}" data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:{{ ovEv }}">
         <dc-import name="AppBarPage" dc-props="{{ appPage.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
       </div></div>
       </sc-if>
@@ -166,18 +166,18 @@ async function loadModules() {
 
 class Component extends DCLogic {
   state = { ready: false, layout: 'phone', log: ['start'],
-            ft: null, ghost: null, frontTr: null, ax: null, origins: {} };
+            ghost: null, frontTr: null, origins: {} };
   ovScrollRef = React.createRef(); ovRef = React.createRef(); fcRef = React.createRef(); surfRef = React.createRef(); measured = {};
   backRef = React.createRef(); railRef = React.createRef(); navBarRef = React.createRef(); nnRef = React.createRef(); nnCardRef = React.createRef();
   splashBgRef = React.createRef(); splashLogoRef = React.createRef(); gateBgRef = React.createRef(); gateLogoRef = React.createRef(); gateTextRef = React.createRef();
   // cover (splash / sign-in page) → app, choreography enterApp. The state changes at once; the cover stays drawn
   // (state.entry) while its logo moves onto the app's logo and the layers come in: back, then front, then nav + peek.
-  // Leaving the app for a cover (app.session to signed out: its own rule) and any other kind (reduced: fade) go through coverFade.
+  // Any other rule of these events (to signed out, reduced motion) is played as its steps.
   enterApp(ev, cover, mid) {
     const d = this.tr(ev);
-    if (cover === 'app' || !d || d.kind !== 'enterApp') return this.coverFade(ev, cover, mid);
-    this.mo.clear('cf'); this.cancelEntry();
-    this.setState({ cf: null, entry: { cover, props: cover === 'gate' ? this.gateSnap : this.splashSnap } });
+    if (cover === 'app' || d.kind !== 'enterApp') return this.playChange(ev, mid);
+    this.cancelEntry();
+    this.setState({ entry: { cover, props: cover === 'gate' ? this.gateSnap : this.splashSnap } });
     mid();
     const logo = cover === 'splash' ? this.splashLogoRef : this.gateLogoRef;
     this.afterCommit(() => this.runEntry(d, cover), () => !!logo.current);
@@ -211,8 +211,8 @@ class Component extends DCLogic {
     const cs = getComputedStyle(f);
     return this.mo.clipShape(f.offsetTop, cs.borderTopLeftRadius + ' ' + cs.borderTopRightRadius, 0);
   }
-  // splash / sign-in gate ↔ app, fade through timed by choreography (app.launch / app.session); out = 'splash' | 'gate' | 'app'
-  coverFade(ev, out, mid) { this.mo.cover('cf', this.tr(ev), { out, mid, set: cf => this.setState({ cf }) }); }
+  // the steps of an event's choreography rule; commit makes the state change (a swap makes it midway)
+  playChange(ev, commit, origin) { this.steps.play(this.P.stepsFor(ev, this.specs, this.model ? this.ms.prefs : {}), { base: this.phoneRef.current, origin, commit, field: ev.changed }); }
   // AppConfig.launch: the shell reports 'launched' once state is restored and first data is in, after minMs
   scheduleLaunch() {
     clearTimeout(this.launchT);
@@ -227,7 +227,6 @@ class Component extends DCLogic {
     this[name + 'Snap'] = d ? d.props : null;
     return { show: !!props, props: props ? { ...props, ...platform, leaving } : null };
   }
-  fx(role) { return this.mo.coverStyle(this.state.cf, role); }
   // start element animations right after the commit that renders their end state, before it is painted
   // (Web Animations on the real nodes — independent of how React batches the state changes)
   afterCommit(run, ready) { this.pendingAnim = { run, ready }; }
@@ -294,7 +293,7 @@ class Component extends DCLogic {
     const snap = this.model.query.snapshot(this.ms, this.model.config), d = DEVICES[this.state.layout];
     this.model = this.newModel(d);
     this.model.dispatch({ type: 'restore', snapshot: JSON.parse(JSON.stringify(snap)) });
-    this.setState({ ft: null, cf: null, entry: null });
+    this.setState({ entry: null });
     this.cancelEntry();
     this.log('restart · restored snapshot');
     this.scheduleLaunch();
@@ -373,10 +372,10 @@ class Component extends DCLogic {
   }
   // a scroll thumb (platforms/web/scroll.js) from frontLayer visuals V, flashed by the motion player
   thumb(key, el, t, V, clipTop) { this.SC.showThumb(el, t, V, clipTop, d => this.mo.flash(key, t, d)); }
-  // fade through, timed by the event's choreography rule (fadeThrough descriptor, or any timed descriptor split by motion.fadeThrough.split)
-  fadeThrough(scope, mid, ev = { changed: 'app.activeDeck' }) { this.mo.phased('ft', this.tr(ev), { mid, set: st => this.setState({ ft: st && { scope, ...st } }) }); }
+  // a fade through of the screen: a deck switch, or a back that lands on another deck
+  switchFade(commit) { this.playChange({ changed: 'app.activeDeck' }, commit); }
 
-  // a param change, with the motion its param names (choreography: page.params · motion) — slide, fade through or instant
+  // a param change, with the motion its param names (choreography: page.params · motion)
   paramChange(ps, intent, label) {
     const go = () => this.dispatch(intent, label || 'params');
     if (!ps) return go();
@@ -384,15 +383,7 @@ class Component extends DCLogic {
     if (S.apply === 'onApply' && intent.type !== 'applyParams' && !intent.apply) return go();   // a pending change: the content stays
     let dir = 0;
     if (S.axis && intent.type === 'setParams') { const o = this.model.query.paramOptions(this.ms, this.model.config, ps, name).map(x => x.value); dir = Math.sign(o.indexOf(intent.values[name]) - o.indexOf(this.M.getField(ps, 'params.' + name))); }
-    const d = this.P.transitionFor({ changed: 'page.params', details: { name, motion: S.motion || 'default', direction: dir } }, this.specs, this.ms.prefs, {});
-    if (!d || d.kind === 'instant' || (S.axis && !dir && d.kind === 'sharedAxis')) return go();
-    this.axisSwitch(d, go);
-  }
-  // content switch (sharedAxis slides; fadeThrough fades in place; reduced: fade)
-  axisSwitch(d, mid) {
-    const rtl = this.model.query.dir(this.ms, this.model.config) === 'rtl';   // directions are logical: mirror in RTL
-    const dx = d && d.kind === 'sharedAxis' && d.axis === 'x' ? d.distance * d.direction * (rtl ? -1 : 1) : 0;
-    this.mo.phased('ax', d, { mid, dx, set: st => this.setState({ ax: st && { op: st.op, tx: st.tx, tr: st.tr } }) });
+    this.playChange({ changed: 'page.params', details: { name, motion: S.motion || 'default', direction: dir } }, go);
   }
 
   // the page template an item opens (AppConfig.pages)
@@ -461,7 +452,7 @@ class Component extends DCLogic {
     if (d.kind !== 'expandFromItem') return this.dispatch(intent, label);
     clearTimeout(this.dmT);
     const total = this.mo.detailTransition('detail', d, { base: this.phoneRef.current, back: this.backRef.current, front: this.frontRef.current, content: this.fcRef.current, src },
-      after => { this.renderQueue = [...(this.renderQueue || []), after]; this.setState({ frontTr: 'none', ft: null }); this.dispatch(intent, label); }, target, enter);
+      after => { this.renderQueue = [...(this.renderQueue || []), after]; this.setState({ frontTr: 'none' }); this.dispatch(intent, label); }, target, enter);
     this.dmT = setTimeout(() => this.setState({ frontTr: null }), total);
   }
   back() {
@@ -469,7 +460,7 @@ class Component extends DCLogic {
     const label = 'back · ' + a, fromAppBar = !this.reduced && this.cur().top.page.config.kind === 'appBar';
     if (a === 'pop') return this.popDeck({ type: 'back' }, label);
     if (a === 'startDeck' && fromAppBar) return this.collapseFrom({ type: 'back' }, label, true);
-    if (a === 'startDeck') return this.fadeThrough('all', () => { this.dispatch({ type: 'back' }, label); });
+    if (a === 'startDeck') return this.switchFade(() => { this.dispatch({ type: 'back' }, label); });
     if (a === 'undoRecord') {
       // peek the record the model will undo, to pick the matching motion
       const s = this.ms, r = (() => {
@@ -484,7 +475,7 @@ class Component extends DCLogic {
       if (r && r.kind === 'push' && r.deck === s.activeDeck && r.prevDeck === r.deck) return this.popDeck({ type: 'back' }, label + ' · pop');
       if (r && (r.kind === 'deckSwitch' || (r.kind === 'push' && r.prevDeck !== r.deck)) && fromAppBar) return this.collapseFrom({ type: 'back' }, label + ' · ' + r.kind, true);
       if (r && (r.kind === 'deckSwitch' || (r.kind === 'push' && r.prevDeck !== r.deck)))
-        return this.fadeThrough('all', () => { this.dispatch({ type: 'back' }, label + ' · ' + r.kind); });
+        return this.switchFade(() => { this.dispatch({ type: 'back' }, label + ' · ' + r.kind); });
     }
     this.dispatch({ type: 'back' }, label);
   }
@@ -500,7 +491,7 @@ class Component extends DCLogic {
       return this.dispatch({ type: 'reselectDeck', deck: id }, 'reselect · ' + id + ' (at base → policy)');
     }
     if (!this.reduced && this.cur().top.page.config.kind === 'appBar') return this.collapseFrom({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id, true);
-    this.fadeThrough('all', () => { this.dispatch({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id); });
+    this.switchFade(() => { this.dispatch({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id); });
   }
   openLayer(id, sentBy) {
     const r = this.places.rectOf(sentBy, this.phoneRef.current);   // where it was opened from: a layer that reveals grows from there
@@ -543,7 +534,7 @@ class Component extends DCLogic {
     if (a.nav && e && e.currentTarget) this.places.sent(a.nav.sentBy, e.currentTarget);   // where the sender is (rectOf)
     if (a.player) {   // core runs it (14.3): commands for the player, the queue's state change for the choreography
       const r = this.IX.playerAction(this.player, a.player);
-      r.events.forEach(ev => this.steps.play(this.P.stepsFor(ev, this.specs, this.ms.prefs), { base: this.phoneRef.current, origin: e && e.currentTarget }));
+      r.events.forEach(ev => this.playChange(ev, null, e && e.currentTarget));
       this.audio.run(r.commands);
       return this.closeMenu();
     }
@@ -573,10 +564,10 @@ class Component extends DCLogic {
   backVals(ps) { const back = this.pageNode(ps).given.slots.back; return back ? this.drawn(back, 'backLayer') : { props: {} }; }
   // the front layer: its node, drawn by FrontLayer (its items don't press while the back layer is expanded), plus what only
   // the platform has: the refs the motion player moves, its motion state, and the content's scroll
-  frontVals(ps, bottom, fade, overlay) {
+  frontVals(ps, bottom, covered, overlay) {
     const d = this.drawn(this.pageNode(ps).given.slots.front, 'frontLayer', ps.back.expanded);
     return { props: { ...d.props, visuals: this.frontLayerView(ps).visual,   // its visuals in the state of its position (Layout)
-      refs: { surface: this.surfRef, front: this.frontRef, content: this.fcRef, scroller: this.scrollRef }, overlay, fade, held: !!this.state.frontTr, bottom,
+      refs: { surface: this.surfRef, front: this.frontRef, content: this.fcRef, scroller: this.scrollRef }, overlay, covered, held: !!this.state.frontTr, bottom,
       steady: { ms: this.dur, ease: this.ease }, reduced: this.reduced,
       scrolled: el => this.frontScrolled(ps, el), thumb: (el, t, V) => this.thumb('thumb', el, t, V, 0) } };
   }
@@ -613,10 +604,10 @@ class Component extends DCLogic {
     if (!this.model) {
       const v = { pw: DEVICES.phone.width, screenBottom: 0, screenStart: 0, screenEnd: 0, backBg: 'transparent', phoneH: PHONE_H, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: {} } };
       STUB_LISTS.forEach(k => { v[k] = []; });
-      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.backLayer = v.front = { props: {} }; v.navigation = { is: {} }; v.screenTr = 'none'; 
+      v.backLayer = v.front = { props: {} }; v.navigation = { is: {} }; v.screenTr = 'none'; 
       v.gate = { show: false, props: null }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.urlDraft = '';
       v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
-      v.dir = 'ltr'; v.locales = []; v.appFx = { op: 1, sc: 1, tr: 'none' };
+      v.dir = 'ltr'; v.locales = [];
       v.splash = { show: false, props: null };
       return v;
     }
@@ -626,12 +617,6 @@ class Component extends DCLogic {
     const v = { backRef: this.backRef,
       ovRef: this.ovRef, screenRef: this.screenRef, phoneRef: this.phoneRef };
     v.phoneH = PHONE_H;
-    // fade through
-    const ft = this.state.ft, NONE = { op: 1, sc: 1, tr: 'none' };
-    const ph = ft && { op: ft.op, sc: ft.sc, tr: ft.tr };
-    v.ftB = ph || NONE; v.ftF = ph && ft.scope === 'all' ? ph : NONE; v.ftO = { ...v.ftF, sc: 1 };
-    v.ftF = this.state.ax ? { sc: 1, ...this.state.ax } : { tx: 0, ...v.ftF };
-    if (top.page.config.kind === 'appBar') v.ftF = { ...v.ftF, op: 0, tr: 'none' };
     { const d = this.tr(this.lastChange || { changed: 'backLayer.expanded' });
       // state-driven transitions (platforms/web/motions.js): expand / header moves, each layer's open / close, app-bar page
       const MX = ev => this.mo.cssAll(this.tr(ev));
@@ -648,7 +633,7 @@ class Component extends DCLogic {
     // in-backdrop expansion + app bar page reveal
     const apage = this.state.ghost || top.page, ac = apage.config;   // ghost: a popped page still fading out
     v.showOverlay = ac.kind === 'appBar'; v.ovEv = this.state.ghost ? 'none' : 'auto';
-    v.front = this.frontVals(ps, this.G.PH - this.G.H, v.ftF, v.showOverlay);
+    v.front = this.frontVals(ps, this.G.PH - this.G.H, top.page.config.kind === 'appBar', v.showOverlay);
     v.appPage = v.showOverlay ? this.appPageVals(apage, v.mx.page.surface) : { props: {} };
 
     // layers
@@ -709,10 +694,9 @@ class Component extends DCLogic {
     /* lint:off harness — locale picker */
     v.locales = cfg.locales.supported.map(L => { const on = ms.prefs.locale === L.id; return { label: L.id + (L.dir === 'rtl' ? ' · rtl' : ''), bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', pick: () => this.dispatch({ type: 'setPrefs', prefs: { locale: L.id } }, 'prefs · locale ' + L.id) }; });
     /* lint:on */
-    // launch splash (AppConfig.launch) → app; sign-in gate ↔ app: fade through (coverFade)
-    v.appFx = this.fx('app');
-    v.splash = this.coverVals(TR.splash, 'splash', { dir: v.dir, fade: this.fx('splash'), bgRef: this.splashBgRef, logoRef: this.splashLogoRef, fill: alt ? v.backBg : null });
-    v.gate = this.coverVals(TR.gate, 'gate', { dir: v.dir, fade: this.fx('gate'), bgRef: this.gateBgRef, logoRef: this.gateLogoRef, textRef: this.gateTextRef });
+    // the covers: launch splash (AppConfig.launch) and sign-in gate
+    v.splash = this.coverVals(TR.splash, 'splash', { dir: v.dir, bgRef: this.splashBgRef, logoRef: this.splashLogoRef, fill: alt ? v.backBg : null });
+    v.gate = this.coverVals(TR.gate, 'gate', { dir: v.dir, bgRef: this.gateBgRef, logoRef: this.gateLogoRef, textRef: this.gateTextRef });
     // overlays
     const dlg = ms.overlays.find(o => o.spec.kind === 'dialog'), sn = ms.overlays.find(o => o.spec.kind === 'snackbar');
     const mn = ms.overlays.find(o => o.spec.kind === 'menu');
@@ -742,7 +726,7 @@ class Component extends DCLogic {
       if (e.key === 'Enter') { const u = this.state.urlDraft || ''; this.setState({ urlEditing: false }); this.dispatch({ type: 'navigateUrl', url: u }, 'navigateUrl · ' + u); }
       if (e.key === 'Escape') this.setState({ urlEditing: false });
     };
-    v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], ft: null, cf: null, entry: null }); this.cancelEntry(); this.scheduleLaunch(); };
+    v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], entry: null }); this.cancelEntry(); this.scheduleLaunch(); };
     /* lint:on */
     return v;
   }

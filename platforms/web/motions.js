@@ -41,7 +41,7 @@ export function createMotions({ fallbackEasing }) {
   const GEOMETRY = ['top', 'left', 'right', 'bottom', 'width', 'height', 'transform', 'border-radius'];
   const PARTS = {
     move: { surface: GEOMETRY, content: ['opacity'] }, containerMorph: { surface: GEOMETRY, content: ['opacity'] },
-    fade: { surface: ['opacity'], content: ['opacity'] }, fadeThrough: { surface: ['opacity'], content: ['opacity'] }, expandFromItem: { surface: ['opacity'], content: ['opacity'] },
+    fade: { surface: ['opacity'], content: ['opacity'] }, expandFromItem: { surface: ['opacity'], content: ['opacity'] },
     circularReveal: { surface: ['clip-path'], content: ['opacity'] }, expandSurface: { surface: ['clip-path', ...GEOMETRY], content: ['opacity'] }
   };
   function css(d, part = 'surface') {
@@ -70,46 +70,6 @@ export function createMotions({ fallbackEasing }) {
   const NONE = { surface: 'none', content: 'none', both: 'none', ms: 0, ease: 'linear' };
 
   function rectIn(el, base) { const b = base.getBoundingClientRect(), r = el.getBoundingClientRect(), k = base.offsetWidth / (b.width || 1); return { top: (r.top - b.top) * k, left: (r.left - b.left) * k, w: r.width * k, h: r.height * k }; }
-
-  // ── phased fade through (fade · fadeThrough · expandFromItem content · sharedAxis): out → commit → in.
-  // fn after the next render has been drawn (two frames), unless the motion was replaced or cancelled meanwhile
-  const afterPaint = (key, T, fn) => requestAnimationFrame(() => requestAnimationFrame(() => { if (timers[key] === T) fn(); }));
-  // set(style | null) receives the content style per phase: { op, sc, tx, tr } (tx only for sharedAxis x; dx = signed distance).
-  function phased(key, d, { mid, set, dx = 0 }) {
-    clear(key);
-    if (!d || d.kind === 'instant') { mid(); return set(null); }
-    const P = timing(d);
-    // fade through: each phase's timer starts once its transition is drawn (after the render), so the old is fully out before
-    // the new comes in and the new fully in before the style is released
-    const T = timers[key] = {};
-    set({ op: 0, sc: 1, tx: -dx, tr: 'opacity ' + P.OUT + 'ms ' + P.eo + ', transform ' + P.OUT + 'ms ' + P.eo });
-    afterPaint(key, T, () => { T.a = setTimeout(() => {
-      mid();
-      set({ op: 0, sc: P.sc, tx: dx, tr: 'none' });
-      afterPaint(key, T, () => { set({ op: 1, sc: 1, tx: 0, tr: 'opacity ' + P.IN + 'ms ' + P.ei + ', transform ' + P.IN + 'ms ' + P.ei }); afterPaint(key, T, () => { T.b = setTimeout(() => set(null), P.IN); }); });
-    }, P.OUT); });
-  }
-  // cover fade (splash / gate ↔ app): set(cover | null); style(cover, role) gives each role its style
-  function cover(key, d, { out, mid, set }) {
-    clear(key);
-    if (!d || d.kind === 'instant') { mid(); return set(null); }
-    const P = { out, ...timing(d) };
-    const T = timers[key] = {};
-    set({ ...P, phase: 'out' });
-    afterPaint(key, T, () => { T.a = setTimeout(() => {
-      mid(); set({ ...P, phase: 'pre' });
-      afterPaint(key, T, () => { set({ ...P, phase: 'in' }); afterPaint(key, T, () => { T.b = setTimeout(() => set(null), P.IN); }); });
-    }, P.OUT); });
-  }
-  function coverStyle(c, role) {
-    const still = { op: 1, sc: 1, tr: 'none' };
-    if (!c) return still;
-    if (c.out === role) return { op: 0, sc: 1, tr: c.phase === 'out' ? 'opacity ' + c.OUT + 'ms ' + c.eo : 'none' };
-    const entering = c.out === 'app' ? role === 'gate' : role === 'app';
-    if (entering && c.phase === 'in') return { op: 1, sc: 1, tr: 'opacity ' + c.IN + 'ms ' + c.ei + ', transform ' + c.IN + 'ms ' + c.ei };
-    if (entering) return { op: 0, sc: c.sc, tr: 'none' };
-    return still;
-  }
 
   // ── shared element (descriptor shared: 'image'): the source image flies into the target image ([data-piece="image"]) — a copy
   // (cutCopy) cut where the header meets it, the cut part of the image; the real images stay hidden until it lands. Same both ways.
@@ -393,7 +353,7 @@ export function createMotions({ fallbackEasing }) {
   const scaleD = (d, f) => { if (!d || typeof d !== 'object' || Array.isArray(d)) return d; const o = { ...d }; for (const k in o) if (TIMED.test(k) && typeof o[k] === 'number') o[k] *= f; return o; };
   const slowed = fn => typeof fn !== 'function' ? fn : (...args) => { const f = slowFactor(); return f === 1 ? fn(...args) : fn(...args.map(x => !x || typeof x !== 'object' || Array.isArray(x) ? x : ('kind' in x || 'inMs' in x) ? scaleD(x, f)
     : Object.values(x).some(v => v && typeof v === 'object' && 'kind' in v) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v && typeof v === 'object' && 'kind' in v ? scaleD(v, f) : v])) : x)); };
-  const api = { timing, msOf, easeOf, easing, css, cssAll, cssFor, flash, pulse, NONE, rectIn, phased, cover, coverStyle, sharedFlight, detailTransition, sharedIn, expandSurface, clipShape, enterApp, staggerIn, restoreScroll, userScrolled, forMove, cancel, clear };
+  const api = { timing, msOf, easeOf, easing, css, cssAll, cssFor, flash, pulse, NONE, rectIn, sharedFlight, detailTransition, sharedIn, expandSurface, clipShape, enterApp, staggerIn, restoreScroll, userScrolled, forMove, cancel, clear };
   Object.keys(api).forEach(k => { if (k !== 'rectIn' && k !== 'easing' && k !== 'sharedIn' && k !== 'clipShape' && k !== 'cancel') api[k] = slowed(api[k]); });
   return api;
 }
