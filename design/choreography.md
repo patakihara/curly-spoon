@@ -16,6 +16,11 @@ move, grow and fade to their new places. With reduced motion all of it changes a
 The same moves (without the fade of the back layer's parts) go with every change that alters those heights: opening and
 closing a backdrop page, switching deck, changing a param.
 
+## Hiding the back header (`backLayer.headerHidden`)
+
+A scroll that hides or shows the back header slides the back layer's parts and the front layer by the header's height,
+quickly; the scrolling itself stays direct.
+
 ## The Up next sheet (`pageSheet.expanded`)
 
 The sheet slides up over the player, or back down, emphasized and slow; the header and body it covers fade out quickly while

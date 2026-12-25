@@ -1040,17 +1040,25 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "move",
-          "property": "top",
-          "ms": {
-            "token": "motion.duration.short"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
+            "ms": {
+              "token": "motion.duration.short"
+            }
+          }
+        },
+        {
+          "do": "use",
+          "sequence": "backShows",
+          "with": {
+            "ms": {
+              "token": "motion.duration.short"
+            }
           }
         }
-      ]
+      ],
+      "reduced": []
     },
     {
       "on": {
