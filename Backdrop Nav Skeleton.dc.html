@@ -369,7 +369,7 @@ class Component extends DCLogic {
         this.SC.bind(el, { state: () => this.surfaceState('back.scroll'), send, native: top => { if (this.mo.userScrolled(el)) send(top); } });
         this.mo.restoreScroll(el, Math.min(this.SC.offsetOf(this.surfaceState('back.scroll')), Math.max(0, el.scrollHeight - el.clientHeight)));
       },
-      forward: el => this.SC.forward(el, () => { const a = this.actOf(n, 'scroll', 0); return a && a.nav && a.nav.surface === 'panel' ? this.panelEl : this.scrollRef.current; })
+      forward: (el, to) => this.SC.forward(el, () => { if (to) return to.current; const a = this.actOf(n, 'scroll', 0); return a && a.nav && a.nav.surface === 'panel' ? this.panelEl : this.scrollRef.current; })
     };
   }
   collapseScroll(intent) {

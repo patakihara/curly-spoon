@@ -14,8 +14,8 @@
 // Platform context every DC gets too: transition (the timing of the engine's latest change: { surface, content, both, ms,
 // ease }; NOTES decision 48 — later the motion player moves things itself), measure(name, px) (reports a size the engine's
 // layout needs, e.g. the back layer's panel height), imageCss(ref) (an image reference as a CSS background), scroller
-// (collapse-first scrolling for the node's scroll event: bind(el) makes el a scroll surface, forward(el) passes wheel /
-// touch on el to the surface the node scrolls, offset() the native offset el should hold; platforms/web/scroll.js),
+// (collapse-first scrolling for the node's scroll event: bind(el) makes el a scroll surface, forward(el, to?) passes wheel /
+// touch on el to the surface the node scrolls (or the one in the ref to), offset() the native offset el should hold; platforms/web/scroll.js),
 // rectOf(key) (where the control that sent that node's intent was, as a rectangle in the app frame; null when unknown).
 // Surface: a node sits on the nearest drawn ancestor whose component provides colour roles (design `provides`), unless that
 // ancestor's visuals name another surface for the slot the node is in (<slot>Surface: the app bar's top row and sheet); the
@@ -63,7 +63,7 @@ const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((sp
 // ctx: { specs, implemented (the manifest's component ids), visuals(node, surface, extra?) → resolved visuals,
 //   ix(node, surface, piece?) → interaction props (piece: { key, event, payload, component, variant, label } for a piece of the node),
 //   motions(node) → its design motions by name, emit(node, event, payload, domEvent), transition() → the latest change's timing,
-//   measure(node, name, px), image(ref) → CSS background, rectOf(key), scroller(node) → { bind(el), forward(el), offset() } }
+//   measure(node, name, px), image(ref) → CSS background, rectOf(key), scroller(node) → { bind(el), forward(el, to?), offset() } }
 const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;

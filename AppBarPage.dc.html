@@ -67,7 +67,7 @@
 // and the scroll thumb. The bar's top row is topHeight; with an expanded or bottom slot, a sheet below it takes the bar from
 // height to expandedHeight (progress 0 → 1 collapses it). The content scrolls behind the sheet, below the top row. What a
 // motion fades or slides is design (expandSurface fadeParts / slideParts) by data-part (list · rows · bar) and data-sheet. The
-// detail passes no wheel input on to the content.
+// header's detail (its sheet) is a scroll surface: wheel / touch on it scroll the content, the bar collapsing first.
 // A body without an inner sheet (no sheet slot) is a column of its items, centred (bodyPadding, bodyGap): DetailHeader,
 // PanelRow (a text), Button.
 // As a layer's page (its header is the app bar's layer form) it is a column: the header (the title hidden and its divider
@@ -88,7 +88,9 @@ class Component extends DCLogic {
     const p = this.props, v = n.props.visuals || {}, sl = n.props.slots || {}, top = +v.topHeight || +v.height || 0;
     const detail = (sl.expanded || []).length, sheet = detail || (sl.bottom || []).length;
     const h = +v.height || 0, x = detail ? +v.expandedHeight || h : h, height = sheet ? x - (x - h) * +(n.props.progress ?? 1) : top;
-    return { v, top, height, props: { ...n.props, height, scroller: null, transition: { ...p.transition, ...p.steady } } };
+    const list = (p.refs || {}).scroller, S = n.props.scroller;
+    const scroller = S && list ? { forward: el => S.forward(el, list) } : null;
+    return { v, top, height, props: { ...n.props, height, scroller, transition: { ...p.transition, ...p.steady } } };
   }
   // a layer's page: its header, its content, or its body and sheet
   layerVals(node) {
