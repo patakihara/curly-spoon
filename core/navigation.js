@@ -836,7 +836,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         const reset = reacts(L.statePolicy.stack, { type: 'layerOpen' });
         const from = currentSurface(s);
         s = patchLayer(s, L.id, l => ({ open: true, stack: reset ? layerState(L).stack : l.stack }));
-        s = { ...s, focus: L.id, focusReturns: [...s.focusReturns, { opened: { kind: 'layer', layer: L.id }, surface: from, element: intent.returnFocus || null }] };
+        s = { ...s, focus: L.id, focusReturns: [...s.focusReturns, { opened: { kind: 'layer', layer: L.id }, surface: from, element: intent.sentBy || null }] };
         if (query.historyMode(s, config, L) === 'record') s = record(s, { kind: 'layerOpen', layer: L.id });
         layerToggled(ev, L.id, true);
         break;
@@ -859,8 +859,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       case 'openOverlay': {
         if (s.overlays.some(o => o.spec.id === intent.overlay.id)) break;
         const from = currentSurface(s);
-        s = { ...s, overlays: [...s.overlays, { spec: intent.overlay, openedFrom: null, openedAt: intent.openedAt || null }] };
-        if (intent.overlay.blocking) s = { ...s, focusReturns: [...s.focusReturns, { opened: { kind: 'overlay', id: intent.overlay.id }, surface: from, element: intent.returnFocus || null }] };
+        s = { ...s, overlays: [...s.overlays, { spec: intent.overlay, openedFrom: intent.sentBy || null }] };
+        if (intent.overlay.blocking) s = { ...s, focusReturns: [...s.focusReturns, { opened: { kind: 'overlay', id: intent.overlay.id }, surface: from, element: intent.sentBy || null }] };
         changed(ev, 'app.overlays', intent.overlay.id, s.overlays.length - 1, s.overlays.length);
         break;
       }

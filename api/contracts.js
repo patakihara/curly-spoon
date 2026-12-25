@@ -408,7 +408,7 @@ export const SCHEMAS = {
       state: 'OverlayEntry',
     },
     contract: {
-      props: { title: 'config.texts.title', body: 'config.texts.body', confirm: 'config.texts.confirm', cancel: 'config.texts.cancel', text: 'config.texts.text', action: 'config.texts.action', openedAt: 'state.openedAt' },
+      props: { title: 'config.texts.title', body: 'config.texts.body', confirm: 'config.texts.confirm', cancel: 'config.texts.cancel', text: 'config.texts.text', action: 'config.texts.action', openedFrom: 'state.openedFrom' },
       slots: { items: maybe(slots('button', 'config.items')) },
       intents: ['closeOverlay'],
     },

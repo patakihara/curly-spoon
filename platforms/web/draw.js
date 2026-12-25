@@ -15,13 +15,29 @@
 // ease }; NOTES decision 48 — later the motion player moves things itself), measure(name, px) (reports a size the engine's
 // layout needs, e.g. the back layer's panel height), imageCss(ref) (an image reference as a CSS background), scroller
 // (collapse-first scrolling for the node's scroll event: bind(el) makes el a scroll surface, forward(el) passes wheel /
-// touch on el to the surface the node scrolls, offset() the native offset el should hold; platforms/web/scroll.js).
+// touch on el to the surface the node scrolls, offset() the native offset el should hold; platforms/web/scroll.js),
+// rectOf(key) (where the control that sent that node's intent was, as a rectangle in the app frame; null when unknown).
 // Surface: a node sits on the nearest drawn ancestor whose component provides colour roles (design `provides`), unless that
 // ancestor's visuals name another surface for the slot the node is in (<slot>Surface: the app bar's top row and sheet); the
 // shell names the surface the top node is placed on.
 // The shell supplies the context: how to resolve visuals, interaction and events. Nothing here has values of its own.
 
 const pascal = id => id[0].toUpperCase() + id.slice(1);
+
+// The controls intents were sent from, by node key (an intent's sentBy): sent(key, el) notes one as it sends, rectOf(key, frame)
+// is where it was when first asked after that (what it opens stays put, though the control may since have gone).
+// measure(el, frame) → its rectangle in the frame.
+export function senderPlaces(measure) {
+  const from = new Map();
+  return {
+    sent(key, el) { if (key && el) from.set(key, { el, rect: null }); },
+    rectOf(key, frame) {
+      const x = from.get(key); if (!x) return null;
+      if (!x.rect && x.el.isConnected && frame) x.rect = measure(x.el, frame);
+      return x.rect;
+    },
+  };
+}
 
 export function dcOf(specs, id, implemented) {
   for (let c = id; c; c = (specs.components[c] || {}).extends) if (implemented.includes(c)) return pascal(c);
@@ -45,7 +61,7 @@ const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((sp
 // ctx: { specs, implemented (the manifest's component ids), visuals(node, surface, extra?) → resolved visuals,
 //   ix(node, surface, piece?) → interaction props (piece: { key, event, payload, component, variant, label } for a piece of the node),
 //   motions(node) → its design motions by name, emit(node, event, payload, domEvent), transition() → the latest change's timing,
-//   measure(node, name, px), image(ref) → CSS background, scroller(node) → { bind(el), forward(el), offset() } }
+//   measure(node, name, px), image(ref) → CSS background, rectOf(key), scroller(node) → { bind(el), forward(el), offset() } }
 const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
@@ -64,6 +80,7 @@ export function drawNode(n, ctx, surface) {
   props.transition = ctx.transition ? ctx.transition() : null;
   props.measure = (name, px) => { if (ctx.measure) ctx.measure(n, name, px); };
   props.imageCss = ctx.image || (x => x || 'transparent');
+  props.rectOf = key => ctx.rectOf ? ctx.rectOf(key) : null;
   props.scroller = n.events && n.events.scroll && ctx.scroller ? ctx.scroller(n) : null;
   const opt = optionOf(ctx.specs, n.component), ev = OPTION_EVENTS.find(e => n.events && n.events[e]);
   if (opt && Array.isArray(n.props.options)) {

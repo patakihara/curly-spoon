@@ -11,8 +11,8 @@
       ]
     },
     {
-      "prop": "openedAt",
-      "from": "openedAt"
+      "prop": "openedFrom",
+      "from": "openedFrom"
     },
     {
       "event": "close",

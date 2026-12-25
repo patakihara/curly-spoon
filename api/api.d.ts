@@ -234,7 +234,7 @@ export interface AsksToChange<Changes extends StateField> {
   sentBy?: NodeKey;                      // the drawn thing it came from; absent when no component sent it (a shortcut, a URL)
 }
 
-export interface OpenIntent extends AsksToChange<'deck.stack'> { type: 'open'; item: ItemData; origin: Origin }
+export interface OpenIntent extends AsksToChange<'deck.stack'> { type: 'open'; item: ItemData; origin: Origin }   // origin: which stack the page goes on (not who sent it: sentBy)
 export interface OpenLayerPageIntent extends AsksToChange<'layer.stack'> { type: 'openLayerPage'; layer: LayerId; page: PageId }
 export interface BackIntent extends AsksToChange<StateField> { type: 'back' }
 export interface UpIntent extends AsksToChange<'deck.stack' | 'layer.stack' | 'backLayer.openMore'> { type: 'up'; target?: Origin }
@@ -251,12 +251,12 @@ export type ScrollSurface =
   | 'content'                            // the front layer's content, or an app-bar page
   | 'panel';                             // the back layer's panel (BackLayerState.scroll)
 export interface ScrollIntent extends AsksToChange<'frontLayer.scroll' | 'appBarPage.scroll' | 'backLayer.scroll'> { type: 'scroll'; top: number; surface?: ScrollSurface }   // top: the collapse-first offset; surface default 'content'
-export interface OpenLayerIntent extends AsksToChange<'layer.open'> { type: 'openLayer'; layer: LayerId; returnFocus?: string }
+export interface OpenLayerIntent extends AsksToChange<'layer.open'> { type: 'openLayer'; layer: LayerId }   // closing it returns focus to sentBy
 export interface CloseLayerIntent extends AsksToChange<'layer.open'> { type: 'closeLayer'; layer: LayerId }
 export interface FocusIntent extends AsksToChange<'app.focus'> { type: 'focus'; target: DeckId | LayerId }
 export interface SetDeviceIntent extends AsksToChange<'app.device'> { type: 'setDevice'; device: Device }
 export interface SetPrefsIntent extends AsksToChange<'app.prefs'> { type: 'setPrefs'; prefs: Partial<Prefs> }
-export interface OpenOverlayIntent extends AsksToChange<'app.overlays'> { type: 'openOverlay'; overlay: OverlaySpec; returnFocus?: string; openedAt?: Rect }   // openedAt: the tapped control's rectangle, in the app frame
+export interface OpenOverlayIntent extends AsksToChange<'app.overlays'> { type: 'openOverlay'; overlay: OverlaySpec }   // sentBy: what it opens from, and where focus returns
 export interface CloseOverlayIntent extends AsksToChange<'app.overlays'> { type: 'closeOverlay'; id?: string; result?: unknown }
 export interface RetryIntent extends AsksToChange<never> { type: 'retry'; dataSource?: SourceRef }
 export interface SessionIntent extends AsksToChange<'app.session'> { type: 'session'; event: SessionEvent }
@@ -532,16 +532,16 @@ export interface AppBarPageState extends PageStateBase<AppBarPageConfig> {
 }
 export interface PlayerPageState extends AppBarPageState { config: PlayerPageConfig; sheet: PageSheetState }
 export type PageState = BackdropPageState | AppBarPageState | PlayerPageState;
-export interface StackEntry { page: PageState; openedFrom: ItemId | null }
+export interface StackEntry { page: PageState; openedFrom: ItemId | null }   // openedFrom: the item the page was opened from (not who sent the intent)
 export interface DeckState { stack: StackEntry[] }
 export interface LayerState { open: boolean; stack: StackEntry[] }
-export interface OverlayEntry { spec: OverlaySpec; openedFrom: Origin | null; openedAt: Rect | null }   // openedAt: null when opened without one
+export interface OverlayEntry { spec: OverlaySpec; openedFrom: NodeKey | null }   // openedFrom: the intent's sentBy; null: no component sent it
 export interface NavSurface { kind: 'nav' }
 export interface DeckSurface { kind: 'backLayer' | 'frontLayer' | 'appBarPage'; deck: DeckId }
 export interface LayerSurface { kind: 'layer'; layer: LayerId }
 export interface OverlaySurface { kind: 'overlay'; id: string }
 export type Surface = NavSurface | DeckSurface | LayerSurface | OverlaySurface;
-export interface FocusReturn { opened: Surface; surface: Surface; element: string | null }
+export interface FocusReturn { opened: Surface; surface: Surface; element: NodeKey | null }   // element: the drawn thing that sent the open
 export interface NavRecord {
   kind: 'push' | 'deckSwitch' | 'layerOpen' | 'layerPush' | 'expand' | 'overlay' | 'param';
   deck?: DeckId;
@@ -592,7 +592,7 @@ export interface ChangeDetails {
 /** What core asks the platform to do. Not a change of state, so no motion follows from it. */
 export interface UrlCommand { command: 'url'; url: string; replace: boolean }
 export interface LoadAgainCommand { command: 'loadAgain'; dataSource: SourceRef; params: Record<string, unknown> }
-export interface FocusCommand { command: 'focus'; surface: Surface; element: string | null }
+export interface FocusCommand { command: 'focus'; surface: Surface; element: NodeKey | null }
 export interface ExitCommand { command: 'exit' }
 export type PlatformCommand = UrlCommand | LoadAgainCommand | FocusCommand | ExitCommand;
 export type ModelEvent = StateChange | PlatformCommand;
@@ -1427,7 +1427,7 @@ export interface OverlaySchema {
       cancel: From<'config.texts.cancel'>
       text: From<'config.texts.text'>
       action: From<'config.texts.action'>
-      openedAt: From<'state.openedAt'>
+      openedFrom: From<'state.openedFrom'>
     }
     slots: {
       items: Slot<ButtonContract[] | null, 'config.items'>
