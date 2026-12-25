@@ -20,6 +20,8 @@ export interface YtChannel {
   description: string | null;
   /** The channel's picture, https, on one of YouTube's picture hosts. */
   art: string | null;
+  /** About how many subscribe to it, when a search row says so. */
+  subscribers?: number;
 }
 
 export interface YtUpload {
@@ -89,25 +91,42 @@ const pictures = z
 
 const HANDLE = /^@[^\s/]+$/;
 
-/** A channel in a search. Its handle sits under `subscriberCountText`, as YouTube sends it. */
+/** `386K subscribers` as about how many; undefined for anything else. */
+export function subscriberCount(text: string | undefined): number | undefined {
+  const [, digits, unit] = /^([\d.,]+)([KMB]?) subscribers?$/i.exec(text ?? '') ?? [];
+  if (digits === undefined) return undefined;
+  const size = { '': 1, K: 1e3, M: 1e6, B: 1e9 }[(unit ?? '').toUpperCase()] ?? 1;
+  const count = Math.round(Number(digits.replaceAll(',', '')) * size);
+  return Number.isFinite(count) ? count : undefined;
+}
+
+/**
+ * A channel in a search. Its handle sits under `subscriberCountText`, and how many subscribe under
+ * `videoCountText`, as YouTube sends them.
+ */
 export const channelRowSchema = z
   .object({
     channelId: z.string().regex(CHANNEL_ID),
     title: text,
     subscriberCountText: text.optional().catch(undefined),
+    videoCountText: text.optional().catch(undefined),
     descriptionSnippet: text.optional().catch(undefined),
     thumbnail: pictures.optional().catch(undefined),
   })
-  .transform((row): YtChannel => ({
-    id: row.channelId,
-    title: row.title,
-    handle:
-      row.subscriberCountText !== undefined && HANDLE.test(row.subscriberCountText)
-        ? row.subscriberCountText
-        : null,
-    description: row.descriptionSnippet ?? null,
-    art: row.thumbnail ?? null,
-  }))
+  .transform((row): YtChannel => {
+    const subscribers = subscriberCount(row.videoCountText);
+    return {
+      id: row.channelId,
+      title: row.title,
+      handle:
+        row.subscriberCountText !== undefined && HANDLE.test(row.subscriberCountText)
+          ? row.subscriberCountText
+          : null,
+      description: row.descriptionSnippet ?? null,
+      art: row.thumbnail ?? null,
+      ...(subscribers === undefined ? {} : { subscribers }),
+    };
+  })
   .refine((channel) => channel.title !== '');
 
 /** A channel's own page. */

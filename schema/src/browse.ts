@@ -52,6 +52,22 @@ export const BrowseShow = z
   .openapi('BrowseShow');
 export type BrowseShow = z.infer<typeof BrowseShow>;
 
+/** The most books Home features, two in each of its rows. */
+export const FEATURES_MAX = 6;
+
+/** A book to request with what there is to say of it: what it is about, when it came out, and its length. */
+export const BrowseFeature = z
+  .object({
+    ...BrowseBook.shape,
+    description: z.string(),
+    /** The day it came out; null where only its `year` is known. */
+    released: z.string().date().nullable(),
+    /** In seconds. */
+    duration: z.number().positive(),
+  })
+  .openapi('BrowseFeature');
+export type BrowseFeature = z.infer<typeof BrowseFeature>;
+
 /** One shelf. Only `lucky` holds more than one kind of card. */
 export const BrowseShelf = z
   .object({
@@ -68,23 +84,27 @@ export type BrowseShelf = z.infer<typeof BrowseShelf>;
 /**
  * What Home shows, by row. `BrowseShelfId`'s are the shelves here, a `because` one with the row of its kind:
  * songs' in `because`, a book's in `books`, a show's in `podcasts`. `topSongs` and `topAlbums` are `GET
- * /api/feed/top`. The others a player fills from its own library: what the person `pinned`, albums to
- * play at once (`quickPlay`), what was played last (`recent`) and is not finished (`continue`), the next
- * episodes and books (`upNext`), albums `added` last, and the household's `ownBooks` and `ownShows`.
+ * /api/feed/top`, and `quickPlay` and `forgotten` are `GET /api/feed/home`'s. `features1` to `features3`
+ * hold two of `features` each, in turn. The others a player fills from its own library: what the person
+ * `pinned`, what is not finished (`continue`), the next episodes and books (`upNext`), albums `added`
+ * last, and the household's `ownBooks` and `ownShows`.
  */
 export const HomeRowId = z
   .enum([
     'pinned',
     'quickPlay',
-    'recent',
     'continue',
+    'forgotten',
     'quick-picks',
+    'features1',
     'because',
     'topSongs',
     'albums',
+    'features2',
     'topAlbums',
     'upNext',
     'added',
+    'features3',
     'ownBooks',
     'ownShows',
     'books',
@@ -95,11 +115,15 @@ export const HomeRowId = z
 export type HomeRowId = z.infer<typeof HomeRowId>;
 
 /**
- * The shelves, an empty one left out and nothing in two; and the order of Home's rows, for whoever has not
- * set their own.
+ * The shelves, an empty one left out and nothing in two; the books to feature, which are on no shelf; and
+ * the order of Home's rows, for whoever has not set their own.
  */
 export const Browse = z
-  .object({ shelves: z.array(BrowseShelf), rows: z.array(HomeRowId) })
+  .object({
+    shelves: z.array(BrowseShelf),
+    features: z.array(BrowseFeature).max(FEATURES_MAX),
+    rows: z.array(HomeRowId),
+  })
   .openapi('Browse');
 export type Browse = z.infer<typeof Browse>;
 

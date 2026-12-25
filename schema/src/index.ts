@@ -37,11 +37,13 @@ export {
   BROWSE_SHELF_MAX,
   BrowseAlbum,
   BrowseBook,
+  BrowseFeature,
   BrowseReason,
   BrowseShelf,
   BrowseShelfId,
   BrowseShow,
   BrowseSong,
+  FEATURES_MAX,
   HomeRowId,
   Top,
   TOP_ALBUMS_MAX,
@@ -51,7 +53,6 @@ export {
   TopQuery,
   TopSong,
 } from './browse.js';
-export { Feed, FeedCard, FeedCardKind, FeedShelf, FeedShelfId, UP_NEXT_MAX } from './feed.js';
 export {
   ADD_MAX,
   AddCommand,
@@ -82,6 +83,17 @@ export {
   UPCOMING_QUEUED,
   UpcomingEntry,
 } from './commands.js';
+export {
+  Feed,
+  FeedCard,
+  FeedCardKind,
+  FeedShelf,
+  FeedShelfId,
+  Following,
+  FOLLOWING_MAX,
+  UP_NEXT_MAX,
+} from './feed.js';
+export { Home, HomeCard, HomeCardKind, HOME_FORGOTTEN_MAX, HOME_QUICK_MAX } from './home.js';
 export { CommitId, HealthResponse } from './health.js';
 export {
   AddListItemBody,
@@ -130,6 +142,7 @@ export {
   EpisodeOrder,
   ItemParams,
   ItemQuery,
+  SortBody,
   ItemTrack,
   ArtistPicture,
   ArtistPictures,
@@ -191,14 +204,19 @@ export {
   deleteDevice,
   deleteList,
   followShow,
+  sortShow,
   getItem,
   getList,
   unfollowShow,
+  markPlayed,
+  markUnplayed,
   getLyrics,
   getArtists,
+  getFeedHome,
   getFeedShelves,
   getFeedTop,
   getFeed,
+  getFollowing,
   getMe,
   getSearch,
   getSearchSuggest,
@@ -228,6 +246,7 @@ export {
   searchPlaylistArt,
   searchChannelArt,
   searchShowArt,
+  getSearchShow,
   mediaHls,
   mediaTrack,
   play,
@@ -261,6 +280,7 @@ export {
   RequestStatus,
   RequestTarget,
   RequestVerb,
+  RequestWait,
   RequestView,
 } from './requests.js';
 export {
@@ -282,6 +302,11 @@ export {
   SearchShow,
   SearchChannelParams,
   SearchShowParams,
+  SearchShowPage,
+  SearchShowPageQuery,
+  SearchEpisode,
+  SearchBest,
+  BestKind,
   SearchSong,
   StreamingState,
   SearchKind,

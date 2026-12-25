@@ -281,6 +281,12 @@ export const requestsListed = (db: Db, userId: string, log?: JobLog): StoredRequ
     ({ medium, state }) => medium !== 'podcast' && state.status !== 'inLibrary',
   );
 
+/** The shows a person asked for that have not landed: unlisted, and seen where they were asked for. */
+export const showsUnderWay = (db: Db, userId: string, log?: JobLog): StoredRequest[] =>
+  requestsOf(db, userId, log).filter(
+    ({ medium, state }) => medium === 'podcast' && state.status !== 'inLibrary',
+  );
+
 /** One of a person's requests, or null when it is not theirs, or is not there to read. */
 export function requestOf(db: Db, id: string, userId: string, log?: JobLog): StoredRequest | null {
   const row: unknown = db

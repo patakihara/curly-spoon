@@ -24,7 +24,8 @@ import {
   CreateBookmarkBody,
 } from './bookmarks.js';
 import { Browse, Top, TopQuery } from './browse.js';
-import { Feed } from './feed.js';
+import { Feed, Following } from './feed.js';
+import { Home } from './home.js';
 import { JobList, JobParams } from './jobs.js';
 import { HealthResponse } from './health.js';
 import {
@@ -48,6 +49,7 @@ import {
   ItemDetail,
   ItemParams,
   ItemQuery,
+  SortBody,
   LibraryList,
   LibraryMusic,
   LibraryParams,
@@ -83,6 +85,8 @@ import {
   SearchPlaylistParams,
   SearchChannelParams,
   SearchShowParams,
+  SearchShowPage,
+  SearchShowPageQuery,
   SearchBookParams,
   SearchQuery,
   SearchResults,
@@ -411,7 +415,7 @@ export const listRequests = {
   method: 'GET',
   path: '/api/requests',
   operationId: 'listRequests',
-  summary: "The signed-in person's requests under way; podcasts never show, subscribing is instant",
+  summary: "The signed-in person's requests under way, the shows they are subscribing to apart",
   responseDescription: 'Requests in flight, and those waiting for a choice of release.',
   response: RequestList,
   access: 'member',
@@ -551,6 +555,17 @@ export const getFeed = {
   access: 'member',
 } as const satisfies Route;
 
+export const getFeedHome = {
+  method: 'GET',
+  path: '/api/feed/home',
+  operationId: 'getFeedHome',
+  summary: 'What the signed-in person played last and most, and what they left',
+  responseDescription:
+    'For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`.',
+  response: Home,
+  access: 'member',
+} as const satisfies Route;
+
 export const getFeedShelves = {
   method: 'GET',
   path: '/api/feed/shelves',
@@ -590,11 +605,36 @@ export const getItem = {
   operationId: 'getItem',
   summary: 'One book, show, episode or album the signed-in person may open',
   responseDescription:
-    "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (the show's own order when not), an album's tracks, or an episode's show, notes and standing.",
+    "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing.",
   response: ItemDetail,
   access: 'member',
   params: ItemParams,
   query: ItemQuery,
+} as const satisfies Route;
+
+export const getFollowing = {
+  method: 'GET',
+  path: '/api/items/{ref}/following',
+  operationId: 'getFollowing',
+  summary: 'What plays by itself after an episode or a book',
+  responseDescription:
+    "The show's next episodes the person has not finished, in the order they chose for it, or the next book of the series, worked out now; empty when nothing follows.",
+  response: Following,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
+export const sortShow = {
+  method: 'PUT',
+  path: '/api/items/{ref}/sort',
+  operationId: 'sortShow',
+  summary: "Choose the order of a show's episodes, for yourself on every device",
+  responseDescription:
+    "The show's page lists its episodes in this order, and autoplay and Up next go on in it; 404 for anything but an indexed show. No upstream is asked.",
+  body: SortBody,
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
 } as const satisfies Route;
 
 export const followShow = {
@@ -616,6 +656,30 @@ export const unfollowShow = {
   summary: 'Unfollow a show: it leaves your library and your digests, for you alone',
   responseDescription:
     'You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. 404 for anything but an indexed show. No upstream is asked.',
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
+export const markPlayed = {
+  method: 'PUT',
+  path: '/api/played/{ref}',
+  operationId: 'markPlayed',
+  summary: 'Mark an episode played',
+  responseDescription:
+    'You have finished the episode, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.',
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
+export const markUnplayed = {
+  method: 'DELETE',
+  path: '/api/played/{ref}',
+  operationId: 'markUnplayed',
+  summary: 'Mark an episode unplayed',
+  responseDescription:
+    'You have never finished the episode and are at its start, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.',
   response: Ok,
   access: 'member',
   params: ItemParams,
@@ -693,6 +757,18 @@ export const getArtistAlbums = {
   response: ArtistAlbums,
   access: 'member',
   query: ArtistAlbumsQuery,
+} as const satisfies Route;
+
+export const getSearchShow = {
+  method: 'GET',
+  path: '/api/search/shows',
+  operationId: 'getSearchShow',
+  summary: 'A podcast or YouTube channel a search found, to look at before following it',
+  responseDescription:
+    'Its row, what it says of itself and its newest episodes; 404 when its address answers no show, 503 `youtube_resting` while YouTube turns the server away.',
+  response: SearchShowPage,
+  access: 'member',
+  query: SearchShowPageQuery,
 } as const satisfies Route;
 
 export const searchArtistArt = {
@@ -947,12 +1023,17 @@ export const routes: readonly Route[] = [
   listLibrary,
   listMusicTracks,
   getFeed,
+  getFeedHome,
   getFeedShelves,
   getFeedTop,
   getArtists,
   getItem,
+  getFollowing,
+  sortShow,
   followShow,
   unfollowShow,
+  markPlayed,
+  markUnplayed,
   mediaArt,
   getSearchSuggest,
   getSearch,

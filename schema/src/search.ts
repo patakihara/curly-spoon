@@ -161,7 +161,7 @@ export type SearchPlaylist = z.infer<typeof SearchPlaylist>;
  * that show in `item`, `status` `inLibrary`, and whether the person follows it; following it is
  * `PUT /subscriptions/{item}`, not a request. A show the household lacks has `status` where a request
  * for it stands, null while there is none, and is not followed. A YouTube channel is such a show too, marked
- * `youtube`, with its `@name` as its host.
+ * `youtube`, with its `@name` as its host and, where YouTube says it, how many subscribe to it there.
  */
 export const SearchShow = z
   .object({
@@ -175,15 +175,74 @@ export const SearchShow = z
     item: MediaRef.nullable(),
     following: z.boolean(),
     youtube: YoutubeFlag,
+    subscribers: z.number().int().nonnegative().optional(),
   })
   .openapi('SearchShow');
 export type SearchShow = z.infer<typeof SearchShow>;
+
+/** A show from outside the library, by its feed's address (its iTunes id beside it) or its YouTube channel. */
+export const SearchShowPageQuery = z.object({
+  feedUrl: z.string().trim().min(1).max(2048).optional(),
+  itunesId: z
+    .string()
+    .regex(/^\d{1,20}$/)
+    .optional(),
+  youtubeChannelId: z
+    .string()
+    .regex(/^UC[\w-]{22}$/)
+    .optional(),
+});
+export type SearchShowPageQuery = z.infer<typeof SearchShowPageQuery>;
+
+/** An episode of a show the library lacks: to read about, not to play. */
+export const SearchEpisode = z
+  .object({
+    title: z.string(),
+    publishedAt: z.number().int().nullable(),
+    /** Seconds. */
+    duration: z.number().nonnegative().nullable(),
+  })
+  .openapi('SearchEpisode');
+export type SearchEpisode = z.infer<typeof SearchEpisode>;
+
+/**
+ * A show from outside the library, to look at before following it: its row, what it says of itself
+ * as plain text, and its newest episodes, newest first.
+ */
+export const SearchShowPage = z
+  .object({
+    show: SearchShow,
+    description: z.string().nullable(),
+    episodes: z.array(SearchEpisode),
+  })
+  .openapi('SearchShowPage');
+export type SearchShowPage = z.infer<typeof SearchShowPage>;
 
 /** An artist outside the library: the name, and a picture where there is one. */
 export const SearchArtist = z
   .object({ name: z.string(), art: ArtUrl.nullable() })
   .openapi('SearchArtist');
 export type SearchArtist = z.infer<typeof SearchArtist>;
+
+/** Which of a search's lists a ranked row is from. */
+export const BestKind = z
+  .enum(['result', 'book', 'album', 'podcast', 'song', 'artist'])
+  .openapi('BestKind');
+export type BestKind = z.infer<typeof BestKind>;
+
+/** One row of a search's one ranking: its kind, and the row under the field of that name alone. */
+export const SearchBest = z
+  .object({
+    kind: BestKind,
+    result: SearchResult.optional(),
+    book: SearchBook.optional(),
+    album: SearchAlbum.optional(),
+    podcast: SearchShow.optional(),
+    song: SearchSong.optional(),
+    artist: SearchArtist.optional(),
+  })
+  .openapi('SearchBest');
+export type SearchBest = z.infer<typeof SearchBest>;
 
 /** Whether songs from outside the library can play right now. */
 export const StreamingState = z.enum(['ok', 'unavailable']).openapi('StreamingState');
@@ -262,6 +321,8 @@ export const SearchResults = z
     /** The artists outside the library; none unless `from` asks for them. */
     artists: z.array(SearchArtist),
     playlists: z.array(SearchPlaylist),
+    /** The rows of every kind as one ranking, best first; only when `from` asks for it. */
+    best: z.array(SearchBest).optional(),
     streaming: StreamingState,
     /** Whether YouTube turned the server away lately, so no channel is found or followed for now. */
     youtubeResting: z.boolean().optional(),
@@ -287,10 +348,11 @@ export type SuggestQuery = z.infer<typeof SuggestQuery>;
 
 /**
  * Where a search looks: the library, or one of the sources outside it. A client that shows each as
- * it comes asks for each in a call of its own, so none waits for another.
+ * it comes asks for each in a call of its own, so none waits for another. `best` looks everywhere, and
+ * answers the rows of every kind as one ranking; asked beside the others, it asks no source twice.
  */
 export const SearchFrom = z
-  .enum(['library', 'songs', 'albums', 'artists', 'books', 'podcasts'])
+  .enum(['library', 'songs', 'albums', 'artists', 'books', 'podcasts', 'best'])
   .openapi('SearchFrom');
 export type SearchFrom = z.infer<typeof SearchFrom>;
 
@@ -305,7 +367,7 @@ export const SearchQuery = z.object({
   kinds: z
     .preprocess((v) => (typeof v === 'string' ? [v] : v), z.array(SearchKind).min(1))
     .optional(),
-  /** Where to look, one or more; everywhere but `artists` when absent. A recent search is kept by `library`. */
+  /** Where to look, one or more; everywhere but `artists` and `best` when absent. A recent search is kept by `library`. */
   from: z
     .preprocess((v) => (typeof v === 'string' ? [v] : v), z.array(SearchFrom).min(1))
     .optional(),

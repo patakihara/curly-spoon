@@ -1470,6 +1470,36 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    // 51 belongs to work not merged here; each migration runs once by its own id, in any order.
+    id: 52,
+    name: 'played_items',
+    // What a person has finished at least once (store/played.ts), which a replay does not change.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE played_items (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source  TEXT NOT NULL CHECK (source IN ('abs', 'jellyfin')),
+          item_id TEXT NOT NULL,
+          PRIMARY KEY (user_id, source, item_id)
+        ) STRICT;
+      `),
+  },
+  {
+    id: 53,
+    name: 'episode_sorts',
+    // The order each person chose for a show's episodes (store/episodeSorts.ts), none while they
+    // keep the show's own.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE episode_sorts (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          show_id TEXT NOT NULL,
+          sort TEXT NOT NULL CHECK (sort IN ('oldest', 'newest')),
+          PRIMARY KEY (user_id, show_id)
+        ) STRICT;
+      `),
+  },
 ];
 
 /**

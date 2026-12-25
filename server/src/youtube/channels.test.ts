@@ -10,6 +10,7 @@ import { type Db, openDatabase } from '../store/connection.js';
 import { upsertUser } from '../store/users.js';
 import {
   Channels,
+  FIRST_AUDIO_REST_MS,
   FIRST_REST_MS,
   LONGEST_REST_MS,
   NoSuchVideo,
@@ -251,7 +252,7 @@ describe('[M3.ytshows] while YouTube turns the server away', () => {
     expect(listed()).toEqual([video(3)]);
   });
 
-  it('goes on after one refused address, and rests at the second in a row', async () => {
+  it('goes on after one refused address, and rests audio alone at the second in a row', async () => {
     await channels.open(CHANNEL);
     const refused = () => new StreamFailure('refused');
     for (let n = 0; n < 3; n += 1) {
@@ -262,7 +263,33 @@ describe('[M3.ytshows] while YouTube turns the server away', () => {
     }
     tube.audio = refused;
     await expect(channels.audio(video(3))).rejects.toBeInstanceOf(StreamFailure);
-    await expect(channels.audio(video(3))).rejects.toBeInstanceOf(YoutubeResting);
+    const until = at + FIRST_AUDIO_REST_MS;
+    await expect(channels.audio(video(3))).rejects.toMatchObject({ until });
+    expect(channels.audioResting()).toBe(until);
+    expect(channels.resting()).toBeNull();
+    expect(await channels.search('cats', false, new AbortController().signal)).toEqual([]);
+  });
+
+  it('opens a channel once the audio rest is over, reading it once and losing no video', async () => {
+    tube.audio = () => new StreamFailure('refused');
+    await expect(channels.open(CHANNEL)).rejects.toBeInstanceOf(YoutubeResting);
+    tube.asked = [];
+    await expect(channels.open(CHANNEL)).rejects.toBeInstanceOf(YoutubeResting);
+    expect(tube.asked).toEqual([]);
+    tube.audio = () => null;
+    at += FIRST_AUDIO_REST_MS;
+    expect(await channels.open(CHANNEL)).toBe(FEED);
+    expect(tube.asked).toEqual([`video ${video(1)}`, `audio ${video(1)}`]);
+  });
+
+  it('answers a channel looked at before following it, asking once and keeping nothing of it', async () => {
+    const looked = await channels.look(CHANNEL);
+    expect(looked?.channel.title).toBe('Cats & dogs');
+    expect(looked?.uploads.map(({ id }) => id)).toEqual([video(3), video(2), video(1)]);
+    await channels.look(CHANNEL);
+    expect(tube.asked).toEqual(['channel', 'uploads']);
+    expect(channels.feed(CHANNEL)).toBeNull();
+    expect(await channels.look('UCbbbbbbbbbbbbbbbbbbbbbb')).toBeNull();
   });
 
   it('serves only its own videos', async () => {

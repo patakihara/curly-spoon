@@ -2183,6 +2183,7 @@ describe('the requests routes', () => {
 
     const shown = await list();
     expect(shown).toEqual({
+      subscribing: [],
       needsChoice: [],
       inFlight: [
         {
@@ -2214,11 +2215,12 @@ describe('the requests routes', () => {
     const podcast = await ask('podcast');
     const song = await ask('song');
     expect((await list()).inFlight.map((one) => one.id)).toEqual([song.id]);
+    expect((await list()).subscribing?.map((one) => one.id)).toEqual([podcast.id]);
     expect((await view(podcast.id)).medium).toBe('podcast');
 
     await indexRecordings(db, clock);
     await until(job, song.id, 'inLibrary');
-    expect(await list()).toEqual({ inFlight: [], needsChoice: [] });
+    expect(await list()).toMatchObject({ inFlight: [], needsChoice: [] });
     const arrived = await view(song.id);
     expect(arrived).toMatchObject({ status: 'inLibrary', verbs: [] });
     expect(arrived.art).toMatch(/^\/api\/media\//);

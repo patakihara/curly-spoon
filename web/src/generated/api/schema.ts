@@ -353,7 +353,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's requests under way; podcasts never show, subscribing is instant */
+        /** The signed-in person's requests under way, the shows they are subscribing to apart */
         get: operations["listRequests"];
         put?: never;
         /** Request something for the household, or join the request already under way for it */
@@ -569,6 +569,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the signed-in person played last and most, and what they left */
+        get: operations["getFeedHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed/shelves": {
         parameters: {
             query?: never;
@@ -637,6 +654,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/{ref}/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What plays by itself after an episode or a book */
+        get: operations["getFollowing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{ref}/sort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the order of a show's episodes, for yourself on every device */
+        put: operations["sortShow"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/subscriptions/{ref}": {
         parameters: {
             query?: never;
@@ -650,6 +701,24 @@ export interface paths {
         post?: never;
         /** Unfollow a show: it leaves your library and your digests, for you alone */
         delete: operations["unfollowShow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/played/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark an episode played */
+        put: operations["markPlayed"];
+        post?: never;
+        /** Mark an episode unplayed */
+        delete: operations["markUnplayed"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1110,6 +1179,8 @@ export interface components {
             medium: components["schemas"]["RequestMedium"];
             target: components["schemas"]["RequestTarget"];
         };
+        /** @enum {string} */
+        EpisodeOrder: "oldest" | "newest";
         SearchParent: {
             ref: components["schemas"]["MediaRef"];
             title: string;
@@ -1128,8 +1199,6 @@ export interface components {
         };
         /** @enum {string} */
         LyricsSource: "jellyfin" | "lrclib";
-        /** @enum {string} */
-        EpisodeOrder: "oldest" | "newest";
         /** @enum {string} */
         ListImportStop: "playlist_not_found" | "spotify_unavailable" | "medium_unavailable";
         /** @enum {string} */
@@ -1344,6 +1413,8 @@ export interface components {
             source: string;
             size: number | null;
         };
+        /** @enum {string} */
+        RequestWait: "youtube";
         RequestView: {
             id: string;
             medium: components["schemas"]["RequestMedium"];
@@ -1357,10 +1428,12 @@ export interface components {
             reason: components["schemas"]["RequestFailure"] | null;
             verbs: components["schemas"]["RequestVerb"][];
             candidates: components["schemas"]["RequestCandidate"][];
+            waiting?: components["schemas"]["RequestWait"];
         };
         RequestList: {
             inFlight: components["schemas"]["RequestView"][];
             needsChoice: components["schemas"]["RequestView"][];
+            subscribing?: components["schemas"]["RequestView"][];
         };
         QueueCurrents: {
             music: components["schemas"]["QueueItem"] | null;
@@ -1705,6 +1778,20 @@ export interface components {
             shelves: components["schemas"]["FeedShelf"][];
         };
         /** @enum {string} */
+        HomeCardKind: "album" | "book" | "show";
+        HomeCard: {
+            ref: components["schemas"]["MediaRef"] | null;
+            kind: components["schemas"]["HomeCardKind"];
+            title: string;
+            sub: string | null;
+            art: string | null;
+            progress: number | null;
+        };
+        Home: {
+            quick: components["schemas"]["HomeCard"][];
+            forgotten: components["schemas"]["HomeCard"][];
+        };
+        /** @enum {string} */
         BrowseShelfId: "quick-picks" | "because" | "albums" | "books" | "podcasts" | "lucky";
         BrowseSong: {
             ref: components["schemas"]["MediaRef"];
@@ -1751,6 +1838,7 @@ export interface components {
             item: components["schemas"]["MediaRef"] | null;
             following: boolean;
             youtube?: boolean;
+            subscribers?: number;
             because: components["schemas"]["BrowseReason"];
         };
         BrowseShelf: {
@@ -1761,10 +1849,27 @@ export interface components {
             books: components["schemas"]["BrowseBook"][];
             shows: components["schemas"]["BrowseShow"][];
         };
+        BrowseFeature: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            author: string | null;
+            narrator: string | null;
+            year: number | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            because: components["schemas"]["BrowseReason"];
+            description: string;
+            /** Format: date */
+            released: string | null;
+            duration: number;
+        };
         /** @enum {string} */
-        HomeRowId: "pinned" | "quickPlay" | "recent" | "continue" | "quick-picks" | "because" | "topSongs" | "albums" | "topAlbums" | "upNext" | "added" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
+        HomeRowId: "pinned" | "quickPlay" | "continue" | "forgotten" | "quick-picks" | "features1" | "because" | "topSongs" | "albums" | "features2" | "topAlbums" | "upNext" | "added" | "features3" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
         Browse: {
             shelves: components["schemas"]["BrowseShelf"][];
+            features: components["schemas"]["BrowseFeature"][];
             rows: components["schemas"]["HomeRowId"][];
         };
         TopSong: {
@@ -1809,6 +1914,7 @@ export interface components {
             duration: number | null;
             progress: number | null;
             finished: boolean;
+            played: boolean;
             absent: boolean;
         };
         ItemTrack: {
@@ -1823,6 +1929,7 @@ export interface components {
             description: string | null;
             publishedAt: number | null;
             finished: boolean;
+            played: boolean;
         };
         ItemDetail: {
             ref: components["schemas"]["MediaRef"];
@@ -1841,6 +1948,12 @@ export interface components {
             following?: boolean;
             request: components["schemas"]["RequestRef"] | null;
             youtube?: boolean;
+        };
+        Following: {
+            items: components["schemas"]["FeedCard"][];
+        };
+        SortBody: {
+            sort: components["schemas"]["EpisodeOrder"] | null;
         };
         /** @enum {string} */
         ArtSize: "small" | "medium" | "large";
@@ -1892,6 +2005,7 @@ export interface components {
             item: components["schemas"]["MediaRef"] | null;
             following: boolean;
             youtube?: boolean;
+            subscribers?: number;
         };
         SearchSong: {
             ref: components["schemas"]["MediaRef"];
@@ -1913,6 +2027,17 @@ export interface components {
             art: string | null;
         };
         /** @enum {string} */
+        BestKind: "result" | "book" | "album" | "podcast" | "song" | "artist";
+        SearchBest: {
+            kind: components["schemas"]["BestKind"];
+            result?: components["schemas"]["SearchResult"];
+            book?: components["schemas"]["SearchBook"];
+            album?: components["schemas"]["SearchAlbum"];
+            podcast?: components["schemas"]["SearchShow"];
+            song?: components["schemas"]["SearchSong"];
+            artist?: components["schemas"]["SearchArtist"];
+        };
+        /** @enum {string} */
         StreamingState: "ok" | "unavailable";
         SearchResults: {
             query: string;
@@ -1923,12 +2048,13 @@ export interface components {
             songs: components["schemas"]["SearchSong"][];
             artists: components["schemas"]["SearchArtist"][];
             playlists: components["schemas"]["SearchPlaylist"][];
+            best?: components["schemas"]["SearchBest"][];
             streaming: components["schemas"]["StreamingState"];
             youtubeResting?: boolean;
             hasRequests: boolean;
         };
         /** @enum {string} */
-        SearchFrom: "library" | "songs" | "albums" | "artists" | "books" | "podcasts";
+        SearchFrom: "library" | "songs" | "albums" | "artists" | "books" | "podcasts" | "best";
         ArtistAlbums: {
             albums: components["schemas"]["SearchAlbum"][];
         };
@@ -3913,6 +4039,44 @@ export interface operations {
             };
         };
     };
+    getFeedHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Home"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getFeedShelves: {
         parameters: {
             query?: never;
@@ -4051,13 +4215,115 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Its header, then a book's chapters, a show's episodes oldest or newest first as asked (the show's own order when not), an album's tracks, or an episode's show, notes and standing. */
+            /** @description Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ItemDetail"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFollowing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The show's next episodes the person has not finished, in the order they chose for it, or the next book of the series, worked out now; empty when nothing follows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Following"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sortShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SortBody"];
+            };
+        };
+        responses: {
+            /** @description The show's page lists its episodes in this order, and autoplay and Up next go on in it; 404 for anything but an indexed show. No upstream is asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description The request does not parse, or was refused. */
@@ -4150,6 +4416,104 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. 404 for anything but an indexed show. No upstream is asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    markPlayed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description You have finished the episode, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    markUnplayed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description You have never finished the episode and are at its start, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open. */
             200: {
                 headers: {
                     [name: string]: unknown;

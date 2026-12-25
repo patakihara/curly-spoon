@@ -216,6 +216,14 @@ export function importedPlays(db: Db, userId: string, since: number) {
     }));
 }
 
+/** When the last play an export holds was, in milliseconds since the epoch; null without one. */
+export function importsEnd(db: Db, userId: string): number | null {
+  const row = db
+    .prepare(`SELECT max(at) AS last FROM imported_plays WHERE user_id = ? AND source != 'airwyrm'`)
+    .get(userId) as { last: number | null };
+  return row.last;
+}
+
 /** Whether this person is known to have played the song, by its id on YouTube or by its name. */
 export function heardBefore(
   db: Db,

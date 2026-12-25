@@ -729,6 +729,16 @@ export class Sessions {
     }
   }
 
+  /**
+   * What follows an episode changed for the person: each of their devices works the spoken queue's
+   * picks out again, though they follow the same entry as before.
+   */
+  reworkAutoplay(user: User): void {
+    for (const { deviceId } of listSessions(this.options.db, user.id)) {
+      void this.refreshAutoplay({ ...user, deviceId }, ['spoken']);
+    }
+  }
+
   /** Waits for every position and mark being sent upstream, when the server stops. */
   async settled(): Promise<void> {
     await this.options.positions.settled();
@@ -1662,6 +1672,7 @@ export class Sessions {
         valueOf(s),
         {
           db,
+          userId: caller.id,
           expand: (ref) => lookup.expand(ref),
           abs: clients.abs ?? { getMe: unlinked('Audiobookshelf') },
           jellyfin:

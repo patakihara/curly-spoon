@@ -155,6 +155,7 @@ function resolver(
     };
   const deps: AutoplayDeps = {
     db,
+    userId: 'u1',
     expand,
     abs: new AbsClient({ ...COMMON, fetch: counted(absAnswers) }),
     jellyfin: new JellyfinClient({ ...COMMON, fetch: counted(jellyfinAnswers) }),
