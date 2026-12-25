@@ -14,6 +14,8 @@ import {
   type StoredRow,
 } from '../libraryIndex/store.js';
 import { openDatabase, type Db } from '../store/connection.js';
+import { chooseSort } from '../store/episodeSorts.js';
+import { upsertUser } from '../store/users.js';
 import { episodeAfter, laterInSeries } from './next.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
@@ -39,7 +41,7 @@ const none = () => false;
 describe('[M2.sorting] the episode after one in its show', () => {
   it('follows a serial show oldest to newest', async () => {
     const after = await Promise.all(
-      [one, two, three].map((e) => episodeAfter(db, row(e.id), none)),
+      [one, two, three].map((e) => episodeAfter(db, 'u1', row(e.id), none)),
     );
     const [first, second, third, fourth] = episodesInOrder(db, show1.id);
     expect(first!.id).toBe(one.id);
@@ -50,13 +52,23 @@ describe('[M2.sorting] the episode after one in its show', () => {
   it('follows an episodic show newest to oldest', async () => {
     const order = episodesInOrder(db, show2.id);
     expect(order.length).toBeGreaterThan(2);
-    const next = await episodeAfter(db, order[0]!, none);
+    const next = await episodeAfter(db, 'u1', order[0]!, none);
     expect(next?.id).toBe(order[1]!.id);
+  });
+
+  it('follows the order a person chose for the show, theirs alone', async () => {
+    const [kara, nora] = ['kara', 'nora'].map(
+      (username) => upsertUser(db, { username, role: 'member' }).id,
+    );
+    const order = episodesInOrder(db, show2.id);
+    chooseSort(db, kara!, show2.id, 'oldest');
+    expect((await episodeAfter(db, kara!, order[1]!, none))?.id).toBe(order[0]!.id);
+    expect((await episodeAfter(db, nora!, order[1]!, none))?.id).toBe(order[2]!.id);
   });
 
   it('skips the episodes that count as done, and only those', async () => {
     const skipped: string[] = [];
-    const next = await episodeAfter(db, row(one.id), (e) => {
+    const next = await episodeAfter(db, 'u1', row(one.id), (e) => {
       skipped.push(e.id);
       return e.id === two.id;
     });
@@ -66,12 +78,12 @@ describe('[M2.sorting] the episode after one in its show', () => {
 
   it('has nothing after the end of a show, never going back to an earlier one', async () => {
     const order = episodesInOrder(db, show1.id);
-    expect(await episodeAfter(db, order.at(-1)!, none)).toBeNull();
-    expect(await episodeAfter(db, row(three.id), () => true)).toBeNull();
+    expect(await episodeAfter(db, 'u1', order.at(-1)!, none)).toBeNull();
+    expect(await episodeAfter(db, 'u1', row(three.id), () => true)).toBeNull();
   });
 
   it('has nothing after a row with no show', async () => {
-    expect(await episodeAfter(db, row(show1.id), none)).toBeNull();
+    expect(await episodeAfter(db, 'u1', row(show1.id), none)).toBeNull();
   });
 });
 

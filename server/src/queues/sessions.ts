@@ -325,6 +325,13 @@ export class Sessions {
     }
   }
 
+  /** The person chose another order for a show: each of their devices works autoplay out again. */
+  resort(user: User): void {
+    for (const { deviceId } of listSessions(this.options.db, user.id)) {
+      this.refreshAutoplay({ ...user, deviceId });
+    }
+  }
+
   /**
    * Next or Back on this device. An episode a Next moves out of a digest's queue is marked played.
    * A `rev` that is not the session's answers 409 `stale_revision`.
@@ -1051,6 +1058,7 @@ export class Sessions {
         Promise.reject(new Error(`no ${service} account is linked`));
       const done = await prepareAutoplay(valueOf(s), {
         db,
+        userId: caller.id,
         expand: (ref) => lookup.expand(ref),
         abs: clients.abs ?? { getMe: unlinked('Audiobookshelf') },
         jellyfin:

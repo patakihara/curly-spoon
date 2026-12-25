@@ -124,7 +124,7 @@ const done = (r: Reader) => (row: StoredRow) =>
 /** What plays next for a book or show heard: the row itself while unplayed, else what follows. */
 async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null> {
   if (!done(r)(heard.row)) return heard.row;
-  if (heard.kind === 'show') return episodeAfter(r.db, heard.row, done(r));
+  if (heard.kind === 'show') return episodeAfter(r.db, r.userId, heard.row, done(r));
   const series = heard.row.series.filter((x) => r.access?.seriesHidden(x.id) !== true);
   return laterInSeries(r.db, { ...heard.row, series }, done(r));
 }

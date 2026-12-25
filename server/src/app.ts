@@ -335,6 +335,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   itemRoutes(app, {
     db,
     upstreams,
+    sessions,
     music: options.music ?? null,
     albumRequests: requestDeps.steps.has('album'),
   });

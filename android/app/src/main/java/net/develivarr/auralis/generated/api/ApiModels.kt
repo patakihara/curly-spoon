@@ -1428,6 +1428,11 @@ data class SongPlaysBody(
 )
 
 @Serializable
+data class SortBody(
+    val sort: EpisodeOrder?,
+)
+
+@Serializable
 data class SpotifyFileImport(
     val lists: List<ListSummary>,
     val skipped: List<SkippedPlaylist>,

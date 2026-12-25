@@ -47,6 +47,7 @@ import {
   ItemDetail,
   ItemParams,
   ItemQuery,
+  SortBody,
   LibraryList,
   LibraryMusic,
   LibraryParams,
@@ -638,11 +639,24 @@ export const getItem = {
   operationId: 'getItem',
   summary: 'One book, show, episode or album the signed-in person may open',
   responseDescription:
-    "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (the show's own order when not), an album's tracks, or an episode's show, notes and standing.",
+    "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing.",
   response: ItemDetail,
   access: 'member',
   params: ItemParams,
   query: ItemQuery,
+} as const satisfies Route;
+
+export const sortShow = {
+  method: 'PUT',
+  path: '/api/items/{ref}/sort',
+  operationId: 'sortShow',
+  summary: "Choose the order of a show's episodes, for yourself on every device",
+  responseDescription:
+    "The show's page lists its episodes in this order, and autoplay and Up next go on in it; 404 for anything but an indexed show. No upstream is asked.",
+  body: SortBody,
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
 } as const satisfies Route;
 
 export const followShow = {
@@ -1014,6 +1028,7 @@ export const routes: readonly Route[] = [
   getFeedTop,
   getArtists,
   getItem,
+  sortShow,
   followShow,
   unfollowShow,
   mediaArt,

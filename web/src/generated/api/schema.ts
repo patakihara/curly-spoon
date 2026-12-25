@@ -672,6 +672,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/{ref}/sort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the order of a show's episodes, for yourself on every device */
+        put: operations["sortShow"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/subscriptions/{ref}": {
         parameters: {
             query?: never;
@@ -1122,6 +1139,8 @@ export interface components {
             medium: components["schemas"]["RequestMedium"];
             target: components["schemas"]["RequestTarget"];
         };
+        /** @enum {string} */
+        EpisodeOrder: "oldest" | "newest";
         SearchParent: {
             ref: components["schemas"]["MediaRef"];
             title: string;
@@ -1140,8 +1159,6 @@ export interface components {
         };
         /** @enum {string} */
         LyricsSource: "jellyfin" | "lrclib";
-        /** @enum {string} */
-        EpisodeOrder: "oldest" | "newest";
         /** @enum {string} */
         ListImportStop: "playlist_not_found" | "spotify_unavailable" | "medium_unavailable";
         /** @enum {string} */
@@ -1694,6 +1711,9 @@ export interface components {
             following?: boolean;
             request: components["schemas"]["RequestRef"] | null;
             youtube?: boolean;
+        };
+        SortBody: {
+            sort: components["schemas"]["EpisodeOrder"] | null;
         };
         /** @enum {string} */
         ArtSize: "small" | "medium" | "large";
@@ -4076,13 +4096,66 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Its header, then a book's chapters, a show's episodes oldest or newest first as asked (the show's own order when not), an album's tracks, or an episode's show, notes and standing. */
+            /** @description Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ItemDetail"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sortShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SortBody"];
+            };
+        };
+        responses: {
+            /** @description The show's page lists its episodes in this order, and autoplay and Up next go on in it; 404 for anything but an indexed show. No upstream is asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description The request does not parse, or was refused. */

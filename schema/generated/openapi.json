@@ -399,6 +399,13 @@
         ],
         "additionalProperties": false
       },
+      "EpisodeOrder": {
+        "type": "string",
+        "enum": [
+          "oldest",
+          "newest"
+        ]
+      },
       "SearchParent": {
         "type": "object",
         "properties": {
@@ -500,13 +507,6 @@
         "enum": [
           "jellyfin",
           "lrclib"
-        ]
-      },
-      "EpisodeOrder": {
-        "type": "string",
-        "enum": [
-          "oldest",
-          "newest"
         ]
       },
       "ListImportStop": {
@@ -3192,6 +3192,24 @@
           "episodes",
           "tracks",
           "request"
+        ]
+      },
+      "SortBody": {
+        "type": "object",
+        "properties": {
+          "sort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EpisodeOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sort"
         ]
       },
       "ArtSize": {
@@ -7177,11 +7195,87 @@
         ],
         "responses": {
           "200": {
-            "description": "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (the show's own order when not), an album's tracks, or an episode's show, notes and standing.",
+            "description": "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/items/{ref}/sort": {
+      "put": {
+        "summary": "Choose the order of a show's episodes, for yourself on every device",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "sortShow",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:abs:[\\w-]{1,64}|jellyfin:[0-9a-f]{32}|ytmusic:[\\w-]{11})$"
+            },
+            "required": true,
+            "name": "ref",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SortBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The show's page lists its episodes in this order, and autoplay and Up next go on in it; 404 for anything but an indexed show. No upstream is asked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
                 }
               }
             }

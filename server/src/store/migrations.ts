@@ -1373,6 +1373,21 @@ export const migrations: readonly Migration[] = [
         ) STRICT;
       `),
   },
+  {
+    id: 53,
+    name: 'episode_sorts',
+    // The order each person chose for a show's episodes (store/episodeSorts.ts), none while they
+    // keep the show's own.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE episode_sorts (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          show_id TEXT NOT NULL,
+          sort TEXT NOT NULL CHECK (sort IN ('oldest', 'newest')),
+          PRIMARY KEY (user_id, show_id)
+        ) STRICT;
+      `),
+  },
 ];
 
 /**

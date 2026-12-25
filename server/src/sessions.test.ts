@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
+  ItemDetail,
   ListeningSession,
   MediaRef,
   PlaybackPlan,
@@ -963,6 +964,32 @@ describe('autoplay, as a play or a Next meets it', () => {
     const plan = await s.play('kara-phone', episode);
     expect(plan.next).toEqual(nextEpisode);
     expect(s.sent).toContain(`POST /api/items/${show.id}/play/${episode.id}`);
+  });
+
+  it('goes on in the order the person chose for the show, on a play under way too', async () => {
+    const s = await server();
+    const page = async (who: string) =>
+      s.ok<ItemDetail>(s.call(who, 'GET', `/api/items/abs:${show.id}`));
+    const sort = (order: 'oldest' | 'newest' | null, id = show.id) =>
+      s.call('kara-phone', 'PUT', `/api/items/abs:${id}/sort`, { sort: order });
+    const picked = (next: MediaRef) =>
+      vi.waitFor(() => expect(s.stored('kara-phone').autoplay.spoken?.next).toEqual({ ref: next }));
+    const own = await page('kara-phone');
+    expect(own.sort).toBe('oldest');
+    const before = own.episodes[own.episodes.findIndex((e) => e.ref.id === episode.id) - 1]!.ref;
+
+    expect((await s.play('kara-phone', episode)).next).toEqual(nextEpisode);
+    await s.ok(sort('newest'));
+    await picked(before);
+    const turned = await page('kara-laptop');
+    expect(turned.sort).toBe('newest');
+    expect(turned.episodes.map((e) => e.ref)).toEqual(own.episodes.map((e) => e.ref).reverse());
+    expect((await s.play('kara-phone', episode)).next).toEqual(before);
+
+    await s.ok(sort(null));
+    await picked(nextEpisode);
+    expect((await page('kara-phone')).sort).toBe('oldest');
+    expect((await sort('newest', episode.id)).statusCode).toBe(404);
   });
 
   it('answers a play with nothing next once the wait is over, and keeps the pick worked out after', async () => {

@@ -7,22 +7,25 @@
  */
 import { booksInSeries, episodesInOrder, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
+import { chosenSort } from '../store/episodeSorts.js';
 
 /** Whether a candidate counts as done, so what follows skips it. */
 export type Done = (row: StoredRow) => boolean | Promise<boolean>;
 
 /**
- * The first episode after `episode` in its show's order (older to newer for serial shows, newer
- * to older for episodic and unknown ones) that is not done; null at the end of the show, or when
- * the index does not place it in a show. Never an earlier episode.
+ * The first episode after `episode` that is not done, in the order `userId` chose for its show, else
+ * the show's own (older to newer for serial shows, newer to older for episodic and unknown ones);
+ * null at the end of the show, or when the index does not place it in a show. Never an earlier
+ * episode.
  */
 export async function episodeAfter(
   db: Db,
+  userId: string,
   episode: StoredRow,
   done: Done,
 ): Promise<StoredRow | null> {
   if (episode.parentId === null) return null;
-  const order = episodesInOrder(db, episode.parentId);
+  const order = episodesInOrder(db, episode.parentId, chosenSort(db, userId, episode.parentId));
   const later = order.slice(order.findIndex((e) => e.id === episode.id) + 1 || order.length);
   for (const e of later) if (!(await done(e))) return e;
   return null;

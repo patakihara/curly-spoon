@@ -146,11 +146,16 @@ export const EpisodeOrder = z.enum(['oldest', 'newest']).openapi('EpisodeOrder')
 export type EpisodeOrder = z.infer<typeof EpisodeOrder>;
 
 /**
- * How a show's page lists its episodes: oldest or newest first, its own order when absent (oldest
- * first for a serial show, newest first otherwise). Any other page ignores it.
+ * How a show's page lists its episodes: oldest or newest first; when absent, as the person chose
+ * for the show (`SortBody`), else in its own order (oldest first for a serial show, newest first
+ * otherwise). Any other page ignores it.
  */
 export const ItemQuery = z.object({ sort: EpisodeOrder.optional() });
 export type ItemQuery = z.infer<typeof ItemQuery>;
+
+/** The order a person wants a show's episodes in; null puts the show's own order back. */
+export const SortBody = z.object({ sort: EpisodeOrder.nullable() }).openapi('SortBody');
+export type SortBody = z.infer<typeof SortBody>;
 
 /**
  * How large art is drawn: `small` in a list's row, `medium` on a card or a page's header, `large`
