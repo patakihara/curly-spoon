@@ -11,7 +11,8 @@
 <div style="position:absolute;inset:0;pointer-events:none">
   <div data-piece="scrim" onClick="{{ onScrim }}" style="position:absolute;inset:0;background:{{ v.scrim }};opacity:{{ op }};pointer-events:{{ ev }};cursor:{{ cur }};transition:{{ scrimTr }}"></div>
   <div class="drawer-panel" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ v.width }}px;max-width:{{ v.maxWidth }};transform:translateX(calc({{ away }}% * var(--toward-start)));visibility:{{ vis }};transition:{{ surfaceTr }};pointer-events:{{ ev }}">
-    <div style="width:100%;height:100%;box-sizing:border-box;background:{{ v.fill }};border-radius:{{ v.radius }};display:flex;flex-direction:column;gap:{{ v.gap }}px;padding:{{ v.padding }};box-shadow:{{ v.shadow }}">
+    <div style="position:absolute;inset:0;background:{{ v.fill }};border-radius:{{ v.radius }};box-shadow:{{ v.shadow }};transform:scaleX(calc(-1 * var(--toward-start)))"></div>
+    <div style="position:relative;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:{{ v.gap }}px;padding:{{ v.padding }}">
       <div style="height:{{ v.titleHeight }}px;display:flex;align-items:center;padding:0 {{ v.titlePadX }}px"><sc-for list="{{ title }}" as="t" hint-placeholder-count="1"><dc-import name="Title" dc-props="{{ t.props }}" hint-size="100%,24px"></dc-import></sc-for></div>
       <sc-for list="{{ items }}" as="di" hint-placeholder-count="3"><dc-import name="DrawerItem" dc-props="{{ di.props }}" filled="{{ di.fill }}" bg="{{ di.bg }}" width="100%" hint-size="100%,56px"></dc-import></sc-for>
     </div>
@@ -21,7 +22,8 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:320,&quot;height&quot;:400},&quot;open&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;form&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component drawer (drawerLayer contract), drawn from its node (platforms/web/draw.js): shown while
 // the node is open in its modal form (form rail: the rail expands instead); its scrim (visual scrim) sends the node's close; the
-// panel slides in at visuals width / maxWidth from the start side (mirrored in RTL), and is hidden once it has slid out. In it,
+// panel slides in at visuals width / maxWidth from the start side, and is hidden once it has slid out. Its sheet (fill, radius,
+// shadow) is written for the left side and mirrored with the panel in RTL. In it,
 // its page slot's header title (Title) over the page's body buttons (DrawerItem); a checked one is filled, on its indicator.
 // Props from the node: open, form, slots { page }, visuals, on. From the platform (the shell): motion ({ surface: the panel's
 // transition, ms }). No values of its own.
