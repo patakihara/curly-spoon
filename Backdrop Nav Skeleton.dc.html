@@ -148,7 +148,7 @@ const DEVICES = {
 const underIndex = st => { for (let i = st.length - 1; i >= 0; i--) if (st[i].page.config.kind === 'backdrop') return i; return 0; };
 const SHELL_ACTIONS = ['copyLink'];   // shell actions this mockup implements (§20)
 // the changes a page motion is timed by before the model has made them (choreography reads the page kind)
-const APP_BAR_PAGE = { changed: 'deck.stack', details: { page: 'appBar' } }, BACKDROP_PAGE = { changed: 'deck.stack', details: { page: 'backdrop' } };
+const APP_BAR_PAGE = { changed: 'deck.stack', details: { page: 'appBar' } };
 const INERT = {};   // not a control: an instance without resolve renders disabled
 const STUB_LISTS = ['simToggles', 'layouts', 'stackInfo', 'historyList', 'log', 'layers'];
 
@@ -212,7 +212,7 @@ class Component extends DCLogic {
     return this.mo.clipShape(f.offsetTop, cs.borderTopLeftRadius + ' ' + cs.borderTopRightRadius, 0);
   }
   // the steps of an event's choreography rule; commit makes the state change (a swap makes it midway)
-  playChange(ev, commit, origin) { this.steps.play(this.P.stepsFor(ev, this.specs, this.model ? this.ms.prefs : {}), { base: this.phoneRef.current, origin, commit, field: ev.changed }); }
+  playChange(event, commit, origin, done) { this.steps.play(this.P.stepsFor(event, this.specs, this.model ? this.ms.prefs : {}), { base: this.phoneRef.current, origin, event, commit, done }); }
   // AppConfig.launch: the shell reports 'launched' once state is restored and first data is in, after minMs
   scheduleLaunch() {
     clearTimeout(this.launchT);
@@ -304,7 +304,7 @@ class Component extends DCLogic {
     const els = [...root.querySelectorAll('[data-ph]')];
     if (els.length) this.mo.pulse(els, this.P.motionFor(this.specs, els[0].dataset.ph, 'placeholder', this.ms.prefs));
   }
-  componentDidUpdate() { this.didUpdate(); const q = this.renderQueue; if (q && q.length) { this.renderQueue = []; q.forEach(f => f()); } }
+  componentDidUpdate() { this.didUpdate(); }
   didUpdate() {
     this.syncPulse();
     if (this.pendingAnim && this.pendingAnim.ready()) { const p = this.pendingAnim; this.pendingAnim = null; p.run(); }
@@ -395,13 +395,7 @@ class Component extends DCLogic {
     const intent = { type: 'open', item, origin: { deck }, sentBy };
     if (this.reduced) return this.dispatch(intent, 'open (reduced motion) → ' + (item.title || item.id));
     const TP = this.tplOf(item);
-    if (TP && TP.kind === 'backdrop') {   // choreography expandFromItem (motions.js detailTransition)
-      const src = this.mo.sharedIn(e && e.currentTarget && e.currentTarget.closest('[data-item-id]'));
-      this.detailMove(BACKDROP_PAGE, intent, 'open [backdrop] → ' + (item.title || item.id), src,
-        () => this.mo.sharedIn(this.backRef.current, 'image', 'detail'),
-        () => { const B = this.backRef.current; return ['header', 'actions', 'controls'].map(k => B && B.querySelector('[data-enter="' + k + '"]')); });
-      return;
-    }
+    if (TP && TP.kind === 'backdrop') return this.stackChange(1, item.id, intent, 'open [backdrop] → ' + (item.title || item.id), e && e.currentTarget);
     const ev = APP_BAR_PAGE; let committed = false;
     { const src = this.mo.sharedIn(e && e.currentTarget && e.currentTarget.closest('[data-item-id]'));
       this.mo.sharedFlight(this.tr(ev), src, this.phoneRef.current, () => committed && this.mo.sharedIn(this.ovRef.current, 'image', 'detail')); }
@@ -440,20 +434,14 @@ class Component extends DCLogic {
     const { top } = this.cur();
     if (this.reduced) return this.dispatch(intent, label);
     if (top.page.config.kind === 'appBar') return this.collapseFrom(intent, label);
-    // choreography expandFromItem (a page popped, motions.js detailTransition): the detail image flies back into the item it was opened from
-    const from = top.openedFrom;
-    this.detailMove(BACKDROP_PAGE, intent, label, this.mo.sharedIn(this.backRef.current, 'image', 'detail'),
-      () => from && this.scrollRef.current ? this.mo.sharedIn(this.scrollRef.current.querySelector('[data-item-id="' + CSS.escape(from) + '"]')) : null, null);
+    this.stackChange(-1, top.openedFrom, intent, label);
   }
-  // a detail push / pop: the motion player runs it; the shell only commits (front layer's own CSS transition off meanwhile —
-  // the player moves it) and hands over the elements
-  detailMove(ev, intent, label, src, target, enter) {
-    const d = this.tr(ev);
-    if (d.kind !== 'expandFromItem') return this.dispatch(intent, label);
-    clearTimeout(this.dmT);
-    const total = this.mo.detailTransition('detail', d, { base: this.phoneRef.current, back: this.backRef.current, front: this.frontRef.current, content: this.fcRef.current, src },
-      after => { this.renderQueue = [...(this.renderQueue || []), after]; this.setState({ frontTr: 'none' }); this.dispatch(intent, label); }, target, enter);
-    this.dmT = setTimeout(() => this.setState({ frontTr: null }), total);
+  // a backdrop page pushed (by 1) or popped (-1) on the active deck: the choreography's steps play it, and make the change
+  // midway. The front layer's own transition is off meanwhile: the steps move it
+  stackChange(by, openedFrom, intent, label, origin) {
+    const depth = this.ms.decks[this.ms.activeDeck].stack.length;
+    this.playChange({ changed: 'deck.stack', from: depth, to: depth + by, details: { page: 'backdrop', openedFrom } },
+      () => { this.setState({ frontTr: 'none' }); this.dispatch(intent, label); }, origin, () => this.setState({ frontTr: null }));
   }
   back() {
     const a = this.model.query.backAction(this.ms, this.model.config);

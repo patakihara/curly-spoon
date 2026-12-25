@@ -7,29 +7,29 @@
 </head>
 <body>
 <x-dc>
-<div ref="{{ rootRef }}" style="height:100%;display:flex;flex-direction:column;color:{{ v.ink }}">
-<div data-occluder="1" data-part="{{ part }}" style="position:relative;height:{{ box }}px;flex:none;box-sizing:border-box;display:flex;align-items:{{ v.align }};padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};border-bottom:1px solid {{ divider }};transition:{{ tr }};overflow:hidden">
+<div ref="{{ rootRef }}" data-piece="header" style="height:100%;display:flex;flex-direction:column;color:{{ v.ink }}">
+<div data-occluder="1" data-piece="row" data-part="{{ part }}" style="position:relative;height:{{ box }}px;flex:none;box-sizing:border-box;display:flex;align-items:{{ v.align }};padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};border-bottom:1px solid {{ divider }};transition:{{ tr }};overflow:hidden">
   <sc-if value="{{ hasSurface }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ surfaceIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
-  <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ start }}" as="hi" hint-placeholder-count="1"><div data-fixed="{{ hi.fixed }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
+  <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ start }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
     <sc-if value="{{ hi.is.IconButton }}" hint-placeholder-val="{{ true }}"><dc-import name="IconButton" dc-props="{{ hi.props }}" hint-size="48px,48px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Symbol }}" hint-placeholder-val="{{ false }}"><dc-import name="Symbol" dc-props="{{ hi.props }}" hint-size="30px,24px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Label }}" hint-placeholder-val="{{ false }}"><dc-import name="Label" dc-props="{{ hi.props }}" hint-size="72px,16px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ false }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
   </div></sc-for></div>
-  <div data-fixed="{{ titleKey }}" style="position:relative;flex:1;min-width:0;align-self:stretch;max-height:{{ h }}px;display:flex;align-items:center;max-width:{{ titleMaxW }};padding-inline-start:{{ titlePad }}px;opacity:{{ titleOp }};pointer-events:{{ titleEv }};transition:{{ titleTr }}"><sc-if value="{{ hasTitleIx }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ titleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if><div style="flex:1;min-width:0"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ true }}"><dc-import name="Title" dc-props="{{ titleProps }}" height="{{ h }}" hint-size="100%,24px"></dc-import></sc-if></div></div>
-  <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ end }}" as="hi" hint-placeholder-count="1"><div data-fixed="{{ hi.fixed }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
+  <div data-piece="title" style="position:relative;flex:1;min-width:0;align-self:stretch;max-height:{{ h }}px;display:flex;align-items:center;max-width:{{ titleMaxW }};padding-inline-start:{{ titlePad }}px;opacity:{{ titleOp }};pointer-events:{{ titleEv }};transition:{{ titleTr }}"><sc-if value="{{ hasTitleIx }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ titleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if><div style="flex:1;min-width:0"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ true }}"><dc-import name="Title" dc-props="{{ titleProps }}" height="{{ h }}" hint-size="100%,24px"></dc-import></sc-if></div></div>
+  <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ end }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
     <sc-if value="{{ hi.is.IconButton }}" hint-placeholder-val="{{ true }}"><dc-import name="IconButton" dc-props="{{ hi.props }}" hint-size="48px,48px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Symbol }}" hint-placeholder-val="{{ false }}"><dc-import name="Symbol" dc-props="{{ hi.props }}" hint-size="30px,24px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Label }}" hint-placeholder-val="{{ false }}"><dc-import name="Label" dc-props="{{ hi.props }}" hint-size="72px,16px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ false }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
   </div></sc-for></div>
 </div>
-<sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}"><div ref="{{ detailRef }}" style="flex:1;min-height:0;overflow:hidden;opacity:{{ detailOp }};transform:scale({{ detailSc }});transform-origin:50% 0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if>
+<sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}"><div data-piece="expanded" ref="{{ detailRef }}" style="flex:1;min-height:0;overflow:hidden;opacity:{{ detailOp }};transform:scale({{ detailSc }});transform-origin:50% 0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if>
 <sc-if value="{{ hasSheet }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;clip-path:inset(0px -100vmax -100vmax -100vmax)">
 <div ref="{{ sheetRef }}" data-sheet="1" style="position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-top:{{ v.sheetPadTop }}px;background:{{ v.sheetFill }};color:{{ v.sheetInk }};border-radius:{{ v.sheetRadius }}px {{ v.sheetRadius }}px 0px 0px;box-shadow:{{ v.sheetShadow }};overflow:hidden">
   <div style="flex:1;min-height:0;position:relative;overflow:hidden"><sc-if value="{{ hasSheetDetail }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;inset:0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if></div>
   <div style="flex:none;height:{{ v.bottomRowHeight }}px;box-sizing:border-box;padding:0 {{ v.bottomRowPadX }}px;display:flex;align-items:center;gap:{{ v.bottomRowGap }}px">
-    <div ref="{{ fieldRef }}" data-occluder="1" style="flex:1;min-width:0;height:{{ v.bottomRowHeight }}px;display:flex;align-items:center;justify-content:flex-end;overflow:hidden"><sc-for list="{{ finds }}" as="hi" hint-placeholder-count="1"><div data-fixed="{{ hi.fixed }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
+    <div ref="{{ fieldRef }}" data-occluder="1" data-piece="find" style="flex:1;min-width:0;height:{{ v.bottomRowHeight }}px;display:flex;align-items:center;justify-content:flex-end;overflow:hidden"><sc-for list="{{ finds }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
       <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ true }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
     </div></sc-for></div>
     <div style="flex:none;display:flex;gap:{{ v.bottomRowGap }}px"><sc-for list="{{ buttons }}" as="bb" hint-placeholder-count="1"><dc-import name="Button" dc-props="{{ bb.props }}" hint-size="88px,40px"></dc-import></sc-for></div>
@@ -51,8 +51,8 @@
 // Items: each drawn by its node's DC, in a row; a hidden one (when fails) takes no room; a find field spanning the bar (variant
 // span header | row) takes its width less the inset and the other start items (in the sheet's bottom row: that row's width), and
 // hides the other end items, the title and (unless visuals spanKeepsStart) the other start items; visuals lightField: the field
-// sits on a light surface. Each item and the title carry data-fixed (slot + content): the detail transition keeps parts found in
-// both headers. Props: progress, slots { start, title, end, expanded, bottom }, visuals, transition, scroller; from a surface
+// sits on a light surface. Its pieces, for motion: row, find (the sheet's find field), expanded, and each item under its slot's
+// name (start, title, end, bottom). Props: progress, slots { start, title, end, expanded, bottom }, visuals, transition, scroller; from a surface
 // holding the header: extra (px of the bar below its row), height (px of the whole bar, with a sheet), divider (over visuals
 // divider), surfaceIx (a tap anywhere on the bar), titleIx (a tap on the title's place; without it a tap there reaches the bar). No values of its own.
 class Component extends DCLogic {
@@ -80,7 +80,7 @@ class Component extends DCLogic {
     let spans = false;
     const arrange = slot => (sl[slot] || []).map(d => {
       const V = d.props.visuals || {};
-      const x = { is: d.is, props: d.props, maxW: +V.slotMaxWidth || 0, fixed: slot + ':' + String(d.props.icon || d.props.text || d.props.component || '') };
+      const x = { is: d.is, props: d.props, maxW: +V.slotMaxWidth || 0, slot };
       if (d.contract === 'find' && d.dc === 'Morph') {
         const F = ((d.props.slots || {}).from || [])[0], To = ((d.props.slots || {}).to || [])[0] || d, fv = To.props.visuals || {};
         const open = !!d.props.morphed, wide = ['header', 'row'].includes((d.variants || {}).span);
@@ -106,7 +106,7 @@ class Component extends DCLogic {
     }
     return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, part: hasSheet ? 'bar' : null, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
       divider: p.divider || v.divider || 'transparent', tr: ms ? 'border-color ' + ms + 'ms, height ' + ms + 'ms ' + ease : 'none', titleTr: v.titleMs ? 'opacity ' + v.titleMs + 'ms' : 'none',
-      hasTitle: !!T, titleProps: T ? T.props : {}, titleKey: 'title:' + (T ? T.props.text || '' : ''), titleOp, titleMaxW: spans ? '0px' : '100%',
+      hasTitle: !!T, titleProps: T ? T.props : {}, titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,
       hasDetail: !!X && !hasSheet, detailProps, detailOp: Math.max(0, 1 - prog * (+v.detailFade || 1)), detailSc: 1 - (+v.detailShrink || 0) * prog };
   }

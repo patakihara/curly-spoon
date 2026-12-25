@@ -857,6 +857,13 @@ fields, not nodes · 6 verify ✓ (screens above).
     gone. 'app' names the app under its covers. The fade kind stays for what still changes by CSS transition under
     reduced motion, and for the overlay rules, which play nothing (no dialog, menu or snackbar fades; to decide). The
     sign-in page fades in from the first sign-out on; before, the first one after a load showed it at once.
+78. A backdrop page opens and closes by steps (2026-12-25): `swap` with `match: 'slot+content'` (and `slide`, its move) for
+    the back header's items, a second swap for the rest with `enter` on the way in, a tween of the front layer's `top` from
+    where it was, and a straight `travel` of `source.image` to `target.image`. Push and pop are two rules (`grew`), alike but
+    for the entrance. A page stack's `source` / `target` come from the event: the tapped item and the new detail header, or
+    the detail header and the item `openedFrom` names. Pieces are contract slots (`backLayer.header.title`) and parts
+    (`header.row`); the `data-fixed` and `data-enter` markers are gone. `data-occluder` and `data-shared-role` stay for the
+    app-bar page's hand-built motion.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -888,8 +895,10 @@ node's props, slots and events; all values come from config, design and composit
 What remains. All of it is motion, or a decision a motion hangs on, and goes with the motion step (choreography run by
 the motion player).
 
-- [ ] openItem / expandTo / collapseFrom / popDeck / detailMove: choose the motion, find shared images through
-      [data-item-id] and [data-enter], keep a ghost page, run timers.
+- [x] Backdrop pages opening and closing are choreography steps: the shell only hands the step player the event, the
+      control and the commit.
+- [ ] openItem / expandTo / collapseFrom (app-bar pages): choose the motion, find shared images through [data-item-id],
+      keep a ghost page, run timers.
 - [x] Fades through (deck switch, param changes, covers) are choreography steps: the shell only hands the step player
       the event and the commit.
 - [ ] paramChange works out the event: which param, its motion, the direction from the option order.

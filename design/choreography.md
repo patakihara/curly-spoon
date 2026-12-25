@@ -16,6 +16,19 @@ The old fades out, the change happens, and only then the new comes in, growing a
 With reduced motion each is a short, plain cross through the same pieces, and leaving the launch screen or the sign-in
 page is one too.
 
+## Opening a page and going back (`deck.stack`, `layer.stack`: a backdrop page)
+
+Opening (the stack grew) and going back (it shrank) are two rules, the same but for the entrance.
+
+- The image of what was tapped lifts and flies, straight, onto the new page's large image; going back, from the large
+  image onto the item the page was opened from. Only what shows of it flies: what the header, its find field, the bar or
+  the Now playing peek cover, or a scrolling edge cuts off, stays cut, at the start and at the landing.
+- The back layer's details, buttons, controls and panel, and the front layer's content, fade through; the front layer's
+  surface stays, visible the whole way, and moves to its new height.
+- The back header's items and title fade through only where they differ: one found on both pages stays, sliding if its
+  place changes.
+- Opening, the back layer's header, buttons and controls also rise into place, one after another, after a short wait.
+
 ## Playing or queueing (`player.queue`)
 
 Every position starts with `throwIntoPeek`:

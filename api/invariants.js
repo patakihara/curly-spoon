@@ -1350,7 +1350,7 @@ export const INVARIANTS = [
     const sp = need(f.specs, 'no specs'), roles = resolvedSchemas(need(f.contractDefs, 'no schemas')), reg = sp.components;   // 18.0: pieces name contracts (their slots / props) or components (their parts)
     const roleOk = (r, x) => { const R = roles[r]; return !!R && (!x || x in R.contract.slots || x in R.contract.props); };
     const pieceOk = (p, ids) => { const b = String(p).replace(/@(before|after)$/, '').replace(/\[(\]|first\]|last\]|\d+\])$/, ''), [h, x] = b.split('.'); if (h === 'source' || h === 'target' || h === 'origin' || (h === 'app' && !x)) return true; if (ids.has(h) && !x) return true;
-      if (roles[h]) return roleOk(h, x); const C = reg[h]; return !!C && (!x || x in (C.parts || {})); };
+      const C = reg[h]; return (!!roles[h] && roleOk(h, x)) || (!!C && (!x || x in (C.parts || {}))); };
     const checkList = (steps, where) => {
       // the ids a rule's steps can name: its own and those of the sequences it uses
       const idsOf = list => (list || []).flatMap(s => s.do === 'use' ? idsOf(((sp.choreography.sequences || {})[s.sequence] || {}).steps) : s.id ? [s.id] : []);

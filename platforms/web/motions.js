@@ -3,6 +3,8 @@
 // The shell decides WHEN (which event, which elements, when the state commits); this file decides HOW elements move.
 // Implemented kinds are listed in platforms/web.json `motions`.
 
+import { cutCopy } from './steps.js';
+
 /* lint:off CSS spec keyword curves (not design values) */
 const KEYWORDS = { linear: [0, 0, 1, 1], ease: [.25, .1, .25, 1], 'ease-in': [.42, 0, 1, 1], 'ease-out': [0, 0, .58, 1], 'ease-in-out': [.42, 0, .58, 1] };
 /* lint:on */
@@ -11,9 +13,6 @@ export const SLOW_KEY = 'backdrop-nav-slow-motion';
 
 // demo slow motion (debug, not design): every duration × 2^step; step from localStorage SLOW_KEY (0 = real speed)
 export const slowFactor = () => { try { return Math.pow(2, Math.max(0, +localStorage.getItem(SLOW_KEY) || 0)); } catch (e) { return 1; } };
-
-// travelling copies (shared image) are overlays: drawn above every layer of the screen they fly over
-const OVERLAY = 2147483000;
 
 export function createMotions({ fallbackEasing }) {
   // a missing easing is a design error (design/checks.js): reported, then the shell's fallback so the motion still runs
@@ -41,7 +40,7 @@ export function createMotions({ fallbackEasing }) {
   const GEOMETRY = ['top', 'left', 'right', 'bottom', 'width', 'height', 'transform', 'border-radius'];
   const PARTS = {
     move: { surface: GEOMETRY, content: ['opacity'] }, containerMorph: { surface: GEOMETRY, content: ['opacity'] },
-    fade: { surface: ['opacity'], content: ['opacity'] }, expandFromItem: { surface: ['opacity'], content: ['opacity'] },
+    fade: { surface: ['opacity'], content: ['opacity'] },
     circularReveal: { surface: ['clip-path'], content: ['opacity'] }, expandSurface: { surface: ['clip-path', ...GEOMETRY], content: ['opacity'] }
   };
   function css(d, part = 'surface') {
@@ -94,68 +93,9 @@ export function createMotions({ fallbackEasing }) {
       const [T, cT, bT] = atRest(t, () => [boxOf(t, base), topCut(t, base, null), bottomCut(t, base)]);
       copy.root.remove();
       copy = cutCopy(base, bg, S, T, cS, cT, bS, bT);
-      copy.run(d).onfinish = done;
+      copy.run(d.sharedMs || 0, d.sharedEasing || E(), easing(d.sharedEasing || E())).onfinish = done;
     };
     requestAnimationFrame(wait);
-  }
-  // ── detail page push / pop (expandFromItem), one player for both directions:
-  //   0      the source image lifts: a copy sits exactly on its visible part (sharedFlight's start); the old content (back layer
-  //          content + front layer content) fades out (OUT, easingOut). The front layer surface stays.
-  //   OUT    commit (the shell renders the new page; scroll restored), then, measured at rest:
-  //          · the front layer surface moves from its old top to its new one (ms, easing) — the surface, visible all the way
-  //          · the new content fades in (IN, easingIn); on push the back layer parts slide in after it (staggerIn)
-  //          · the copy flies to the target's visible part (sharedMs, sharedEasing); real images hidden until it lands
-  //   Fixed header parts ([data-fixed] in the back layer, keyed by slot + content) are not part of the fade: a part whose key is
-  //   in both headers stays (slides if its place changed, ms / easing); only parts that differ cross-fade (ghost out, new in).
-  // els: { base, back, front, content, src } · commit(after): render the new page, then call after() · target(): the image to land on
-  // · enter(): the new back-layer parts to stagger in (push). Returns the total duration.
-  function detailTransition(key, d, els, commit, target, enter) {
-    cancel(key);
-    const { base, back, front, content, src } = els, P = timing(d), A = anims[key] = [];
-    const top0 = front ? rectIn(front, base).top : 0;
-    const S = src && src.isConnected ? boxOf(src, base) : null, cS = S ? topCut(src, base, front) : 0;
-    const bg = S ? (src.style.background || getComputedStyle(src).background) : '';
-    let copy = S ? cutCopy(base, bg, S, S, cS, cS) : null;
-    if (copy) src.style.visibility = 'hidden';
-    const olds = back ? fixedParts(back, base).map(p => ({ ...p, ghost: ghostOf(p, base) })) : [];
-    olds.forEach(p => { p.el.style.visibility = 'hidden'; });
-    const out = fadeOut(P, [...(back ? loose(back) : []), content]);
-    A.push(...out);
-    let landed = null;
-    const finish = () => { if (copy) copy.root.remove(); copy = null; if (src) src.style.visibility = ''; if (landed) landed.style.visibility = ''; };
-    const dropGhosts = () => olds.forEach(p => p.ghost.remove());
-    A.push({ cancel: () => { dropGhosts(); olds.forEach(p => { p.el.style.visibility = ''; }); finish(); } });
-    timers[key] = { a: whenOut(P, out, () => commit(() => {
-      out.forEach(x => x.cancel());
-      olds.forEach(p => { p.el.style.visibility = ''; });
-      const t = copy && target && target(), T = t && t !== src ? boxOf(t, base) : null, top1 = front ? rectIn(front, base).top : 0, dy = top1 - top0;
-      const cT = T ? topCut(t, base, front) : 0;
-      const news = fixedParts(back, base), used = new Set(), mv = { duration: d.ms || 0, easing: d.easing || E() };
-      const newIn = [];
-      news.forEach(n => {
-        const o = d.fixedParts === 'stay' ? olds.find(p => !used.has(p) && p.key === n.key) : null;
-        if (!o) return newIn.push(n.el);
-        used.add(o); o.ghost.remove();
-        const x = o.r.left - n.r.left, y = o.r.top - n.r.top;
-        if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) A.push(n.el.animate([{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], mv));
-      });
-      // header parts that differ fade through: the old ones (ghosts) out first, then the new ones in
-      const gone = olds.filter(p => !used.has(p)), gOut = fadeOut(P, gone.map(p => p.ghost)), pIn = fadeIn(P, newIn, gOut.length > 0);
-      A.push(...gOut, ...pIn);
-      gOut.forEach((g, i) => { g.onfinish = g.oncancel = () => gone[i].ghost.remove(); });
-      if (gOut.length) whenOut(P, gOut, () => pIn.forEach(a => a.play()));
-      if (front && Math.abs(dy) > 0.5) A.push(front.animate([{ top: top0 + 'px' }, { top: top1 + 'px' }], mv));
-      A.push(...fadeIn(P, [...(back ? loose(back) : []), content]));
-      if (enter) staggerIn(d, enter());
-      if (!copy) return;
-      if (!T) return finish();
-      landed = t; t.style.visibility = 'hidden';
-      copy.root.remove();
-      copy = cutCopy(base, bg, S, T, cS, cT);
-      const fly = copy.run(d);
-      A.push(...copy.anims); fly.onfinish = finish; fly.oncancel = finish;
-    })) };
-    return P.OUT + Math.max(d.ms || 0, P.IN, d.sharedMs || 0);
   }
   // ── fade through (every player): the old fades out (OUT, easingOut); only once it is out does the new fade in (IN, easingIn,
   // from scaleIn). fadeOut → whenOut(fn): fn runs when every fade-out has finished or been cancelled · fadeIn(…, held): held
@@ -205,53 +145,6 @@ export function createMotions({ fallbackEasing }) {
   };
   // how much of el the header hides at its top (px): cut exactly where the header meets the image
   const topCut = (el, base, front) => { const e = rectIn(el, base), m = Math.max(-Infinity, ...bandsOf(el, base, front).map(x => x.bottom)); return Math.max(0, Math.min(e.h, m - e.top)); };
-  // the travelling image: a copy resting at T's box, flown from S by transform (translate + scale, sharedMs / sharedEasing); its
-  // top is cut where the header met it (cS at the start, cT at the end, px), the cut part of the image itself (it moves and scales
-  // with it, never slides under anything). The cut: an overflow-hidden window moved down by the cut, the image in it moved back up
-  // by the same — transforms only, no clip-path. Corners on the innermost element.
-  // bS / bT: the same at the bottom (album pages: where the peek / nav bar meets it), a second window moved up, the image moved back down.
-  function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
-    const root = document.createElement('div'), fl = document.createElement('div'), win = document.createElement('div'), winB = document.createElement('div'), art = document.createElement('div');
-    const sx = S.w / T.w, sy = S.h / T.h, start = 'translate(' + (S.left - T.left) + 'px,' + (S.top - T.top) + 'px) scale(' + sx + ',' + sy + ')';
-    const rad = (r, kx, ky) => (r / kx).toFixed(2) + 'px / ' + (r / ky).toFixed(2) + 'px', c0 = cS / sy, b0 = bS / sy;
-    root.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:' + OVERLAY + ';pointer-events:none';
-    fl.style.cssText = 'position:absolute;left:' + T.left + 'px;top:' + T.top + 'px;width:' + T.w + 'px;height:' + T.h + 'px;transform-origin:0 0;will-change:transform;transform:' + start;
-    win.style.cssText = 'position:absolute;inset:0;overflow:hidden;transform:translateY(' + c0 + 'px)';
-    winB.style.cssText = 'position:absolute;inset:0;overflow:hidden;transform:translateY(' + (-c0 - b0) + 'px)';
-    art.style.cssText = 'position:absolute;inset:0;background:' + bg + ';border-radius:' + rad(S.rad, sx, sy) + ';transform:translateY(' + b0 + 'px)';
-    winB.appendChild(art); win.appendChild(winB); fl.appendChild(win); root.appendChild(fl); base.appendChild(root);
-    const anims = [];
-    const run = d => {
-      const ms = d.sharedMs || 0, ez = d.sharedEasing || E(), es = easing(ez), o = { duration: ms, easing: ez, fill: 'forwards' };
-      const fly = fl.animate([{ transform: start }, { transform: 'none' }], o);
-      anims.push(fly, win.animate([{ transform: 'translateY(' + c0 + 'px)' }, { transform: 'translateY(' + cT + 'px)' }], o));
-      const N = 12, kf = [];
-      const kB = [];
-      for (let k = 0; k <= N; k++) { const e = es(k / N), w = S.w + (T.w - S.w) * e, h = S.h + (T.h - S.h) * e, c = c0 + (cT - c0) * e, b = b0 + (bT - b0) * e; kf.push({ offset: k / N, transform: 'translateY(' + b + 'px)', borderRadius: rad(S.rad + (T.rad - S.rad) * e, w / T.w, h / T.h) }); kB.push({ offset: k / N, transform: 'translateY(' + (-c - b) + 'px)' }); }
-      anims.push(art.animate(kf, { duration: ms, easing: 'linear', fill: 'forwards' }), winB.animate(kB, { duration: ms, easing: 'linear', fill: 'forwards' }));
-      return fly;
-    };
-    return { root, run, anims };
-  }
-  // the back layer's fixed header parts: { key, el, r }
-  const fixedParts = (root, base) => root ? [...root.querySelectorAll('[data-fixed]')].filter(el => el.getClientRects().length).map(el => ({ key: el.getAttribute('data-fixed'), el, r: rectIn(el, base) })) : [];
-  // everything under root except the fixed parts (and their ancestors' own boxes): what cross-fades
-  const loose = root => { const out = [], walk = n => { for (const c of n.children) { if (c.hasAttribute('data-fixed')) continue; if (c.querySelector('[data-fixed]')) walk(c); else out.push(c); } }; walk(root); return out; };
-  // a still copy of a fixed part where it is, in its inherited ink / type (stands in while the page changes under it)
-  const ghostOf = (p, base) => {
-    const g = p.el.cloneNode(true), cs = getComputedStyle(p.el);
-    g.removeAttribute('data-fixed');
-    g.style.removeProperty('inset-inline-start');
-    Object.assign(g.style, { position: 'absolute', left: p.r.left + 'px', top: p.r.top + 'px', width: p.r.w + 'px', height: p.r.h + 'px', maxWidth: 'none', margin: '0', zIndex: String(OVERLAY - 1), pointerEvents: 'none', transition: 'none',
-      color: cs.color, fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, direction: cs.direction, boxSizing: 'border-box' });
-    base.appendChild(g);
-    return g;
-  };
-  // the new page's parts slide in after the shared image, one after another (els in order; enterStagger apart, from enterDistance below)
-  function staggerIn(d, els) {
-    if (!d || d.kind === 'instant' || !d.enterStagger) return;
-    els.filter(Boolean).forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(' + (d.enterDistance || 0) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: d.enterMs || 0, delay: (d.enterDelay || 0) + k * d.enterStagger, easing: d.enterEasing || E(), fill: 'backwards' }));
-  }
   // role 'detail': the page's own image (DetailHeader) — not an item image in its list
   const sharedIn = (root, name = 'image', role) => (root && root.querySelector('[data-piece="' + name + '"]' + (role ? '[data-shared-role="' + role + '"]' : ''))) || null;
 
@@ -353,7 +246,7 @@ export function createMotions({ fallbackEasing }) {
   const scaleD = (d, f) => { if (!d || typeof d !== 'object' || Array.isArray(d)) return d; const o = { ...d }; for (const k in o) if (TIMED.test(k) && typeof o[k] === 'number') o[k] *= f; return o; };
   const slowed = fn => typeof fn !== 'function' ? fn : (...args) => { const f = slowFactor(); return f === 1 ? fn(...args) : fn(...args.map(x => !x || typeof x !== 'object' || Array.isArray(x) ? x : ('kind' in x || 'inMs' in x) ? scaleD(x, f)
     : Object.values(x).some(v => v && typeof v === 'object' && 'kind' in v) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v && typeof v === 'object' && 'kind' in v ? scaleD(v, f) : v])) : x)); };
-  const api = { timing, msOf, easeOf, easing, css, cssAll, cssFor, flash, pulse, NONE, rectIn, sharedFlight, detailTransition, sharedIn, expandSurface, clipShape, enterApp, staggerIn, restoreScroll, userScrolled, forMove, cancel, clear };
+  const api = { timing, msOf, easeOf, easing, css, cssAll, cssFor, flash, pulse, NONE, rectIn, sharedFlight, sharedIn, expandSurface, clipShape, enterApp, restoreScroll, userScrolled, forMove, cancel, clear };
   Object.keys(api).forEach(k => { if (k !== 'rectIn' && k !== 'easing' && k !== 'sharedIn' && k !== 'clipShape' && k !== 'cancel') api[k] = slowed(api[k]); });
   return api;
 }

@@ -3,19 +3,71 @@
     {
       "on": {
         "changed": "deck.stack",
-        "page": "backdrop"
+        "page": "backdrop",
+        "grew": true
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "expandFromItem",
+          "do": "swap",
+          "id": "header",
+          "out": [
+            "backLayer.header.start",
+            "backLayer.header.title",
+            "backLayer.header.end"
+          ],
+          "in": [
+            "backLayer.header.start",
+            "backLayer.header.title",
+            "backLayer.header.end"
+          ],
+          "match": "slot+content",
+          "slide": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          },
+          "commit": true,
           "ms": {
-            "token": "motion.duration.medium"
+            "token": "motion.fadeThrough.ms"
           },
-          "easing": {
-            "token": "motion.easing.standard"
+          "split": {
+            "token": "motion.fadeThrough.split"
           },
-          "scope": "all",
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          },
+          "scaleIn": {
+            "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "swap",
+          "id": "page",
+          "out": [
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
+            "frontLayer.content"
+          ],
+          "in": [
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.fadeThrough.ms"
+          },
           "split": {
             "token": "motion.fadeThrough.split"
           },
@@ -28,45 +80,264 @@
           "scaleIn": {
             "token": "motion.fadeThrough.scaleIn"
           },
-          "shared": "image",
-          "sharedMs": {
-            "token": "motion.duration.long"
+          "enter": {
+            "pieces": [
+              "backLayer.header",
+              "backLayer.actions",
+              "backLayer.controls"
+            ],
+            "stagger": {
+              "each": 50,
+              "order": "startFirst"
+            },
+            "clock": {
+              "clock": "time",
+              "ms": {
+                "token": "motion.duration.medium"
+              },
+              "easing": {
+                "token": "motion.easing.decelerate"
+              },
+              "delay": 120
+            },
+            "distance": 12
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer",
+          "props": {
+            "top": {
+              "from": "previous"
+            }
           },
-          "sharedEasing": {
-            "token": "motion.easing.inOutSoftEnd"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "source.image",
+          "to": "target.image",
+          "path": "straight",
+          "from": "visible",
+          "cutBy": [
+            "header.row",
+            "header.find",
+            "nowPlaying",
+            "navBar"
+          ],
+          "end": "vanish",
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.inOutSoftEnd"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": {
+        "changed": "deck.stack",
+        "page": "backdrop",
+        "grew": false
+      },
+      "steps": [
+        {
+          "do": "swap",
+          "id": "header",
+          "out": [
+            "backLayer.header.start",
+            "backLayer.header.title",
+            "backLayer.header.end"
+          ],
+          "in": [
+            "backLayer.header.start",
+            "backLayer.header.title",
+            "backLayer.header.end"
+          ],
+          "match": "slot+content",
+          "slide": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
           },
-          "enterStagger": 50,
-          "enterDelay": 120,
-          "enterMs": {
-            "token": "motion.duration.medium"
-          },
-          "enterDistance": 12,
-          "enterEasing": {
-            "token": "motion.easing.decelerate"
-          },
-          "fadeMs": {
+          "commit": true,
+          "ms": {
             "token": "motion.fadeThrough.ms"
           },
-          "fixedParts": "stay"
+          "split": {
+            "token": "motion.fadeThrough.split"
+          },
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          },
+          "scaleIn": {
+            "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "swap",
+          "id": "page",
+          "out": [
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
+            "frontLayer.content"
+          ],
+          "in": [
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.fadeThrough.ms"
+          },
+          "split": {
+            "token": "motion.fadeThrough.split"
+          },
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          },
+          "scaleIn": {
+            "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer",
+          "props": {
+            "top": {
+              "from": "previous"
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "source.image",
+          "to": "target.image",
+          "path": "straight",
+          "from": "visible",
+          "cutBy": [
+            "header.row",
+            "header.find",
+            "nowPlaying",
+            "navBar"
+          ],
+          "end": "vanish",
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.inOutSoftEnd"
+            }
+          }
         }
       ]
     },
     {
       "on": {
         "changed": "layer.stack",
-        "page": "backdrop"
+        "page": "backdrop",
+        "grew": true
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "expandFromItem",
+          "do": "swap",
+          "id": "header",
+          "out": [
+            "backLayer.header.start",
+            "backLayer.header.title",
+            "backLayer.header.end"
+          ],
+          "in": [
+            "backLayer.header.start",
+            "backLayer.header.title",
+            "backLayer.header.end"
+          ],
+          "match": "slot+content",
+          "slide": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          },
+          "commit": true,
           "ms": {
-            "token": "motion.duration.medium"
+            "token": "motion.fadeThrough.ms"
           },
-          "easing": {
-            "token": "motion.easing.standard"
+          "split": {
+            "token": "motion.fadeThrough.split"
           },
-          "scope": "all",
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          },
+          "scaleIn": {
+            "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "swap",
+          "id": "page",
+          "out": [
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
+            "frontLayer.content"
+          ],
+          "in": [
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.fadeThrough.ms"
+          },
           "split": {
             "token": "motion.fadeThrough.split"
           },
@@ -79,26 +350,193 @@
           "scaleIn": {
             "token": "motion.fadeThrough.scaleIn"
           },
-          "shared": "image",
-          "sharedMs": {
-            "token": "motion.duration.long"
+          "enter": {
+            "pieces": [
+              "backLayer.header",
+              "backLayer.actions",
+              "backLayer.controls"
+            ],
+            "stagger": {
+              "each": 50,
+              "order": "startFirst"
+            },
+            "clock": {
+              "clock": "time",
+              "ms": {
+                "token": "motion.duration.medium"
+              },
+              "easing": {
+                "token": "motion.easing.decelerate"
+              },
+              "delay": 120
+            },
+            "distance": 12
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer",
+          "props": {
+            "top": {
+              "from": "previous"
+            }
           },
-          "sharedEasing": {
-            "token": "motion.easing.inOutSoftEnd"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "source.image",
+          "to": "target.image",
+          "path": "straight",
+          "from": "visible",
+          "cutBy": [
+            "header.row",
+            "header.find",
+            "nowPlaying",
+            "navBar"
+          ],
+          "end": "vanish",
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.inOutSoftEnd"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": {
+        "changed": "layer.stack",
+        "page": "backdrop",
+        "grew": false
+      },
+      "steps": [
+        {
+          "do": "swap",
+          "id": "header",
+          "out": [
+            "backLayer.header.start",
+            "backLayer.header.title",
+            "backLayer.header.end"
+          ],
+          "in": [
+            "backLayer.header.start",
+            "backLayer.header.title",
+            "backLayer.header.end"
+          ],
+          "match": "slot+content",
+          "slide": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
           },
-          "enterStagger": 50,
-          "enterDelay": 120,
-          "enterMs": {
-            "token": "motion.duration.medium"
-          },
-          "enterDistance": 12,
-          "enterEasing": {
-            "token": "motion.easing.decelerate"
-          },
-          "fadeMs": {
+          "commit": true,
+          "ms": {
             "token": "motion.fadeThrough.ms"
           },
-          "fixedParts": "stay"
+          "split": {
+            "token": "motion.fadeThrough.split"
+          },
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          },
+          "scaleIn": {
+            "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "swap",
+          "id": "page",
+          "out": [
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
+            "frontLayer.content"
+          ],
+          "in": [
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
+            "frontLayer.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.fadeThrough.ms"
+          },
+          "split": {
+            "token": "motion.fadeThrough.split"
+          },
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          },
+          "scaleIn": {
+            "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer",
+          "props": {
+            "top": {
+              "from": "previous"
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "source.image",
+          "to": "target.image",
+          "path": "straight",
+          "from": "visible",
+          "cutBy": [
+            "header.row",
+            "header.find",
+            "nowPlaying",
+            "navBar"
+          ],
+          "end": "vanish",
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.inOutSoftEnd"
+            }
+          }
         }
       ]
     },

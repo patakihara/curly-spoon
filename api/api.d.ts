@@ -1583,7 +1583,7 @@ export interface ScrollInto { into: PieceRef; margin?: MotionValue }            
 export type Measure = RectOf | EdgeOf | DistanceOf | CentreOn | PressPoint | ScrollInto;
 export interface Wander { between: MotionValue[]; seed?: number }             // a value roaming between bounds (level meter)
 export type MotionValue = number | string | boolean | TokenRef | SurfaceRole | Measure | ByEvent | Wander;
-export type MotionProp = 'opacity' | 'translateX' | 'translateY' | 'scale' | 'rotate' | 'width' | 'height' | 'radius' | 'color' | 'shadow' | 'clip' | 'scroll' | 'visibility';
+export type MotionProp = 'opacity' | 'translateX' | 'translateY' | 'scale' | 'rotate' | 'width' | 'height' | 'radius' | 'color' | 'shadow' | 'clip' | 'scroll' | 'visibility' | 'top';
 // { passes }: the share at which this step's translateX takes the piece's start edge past the far end of those pieces' text,
 // plus a further share; if it never gets there, the track stays at the value of its plain { passes } key
 export interface PassingAt { passes: PieceRef[]; plus?: MotionValue }
@@ -1619,6 +1619,7 @@ export interface SwapStep {
   do: 'swap'; id?: StepId; out: PieceRef[]; in: PieceRef[]; commit: boolean;   // commit: the engine's state change happens between out and in
   ms: MotionValue; split: MotionValue; easingOut: MotionValue; easingIn: MotionValue; scaleIn?: MotionValue;
   match?: 'slot+content'; enter?: Enter; axis?: SwapAxis; when?: MotionCondition;
+  slide?: TimeClock;                   // match: how a piece found on both sides moves to its new place
 }
 export interface CircleShape { circle: PressPoint | CentreOn }
 export interface RectShape { fromRect: PieceRef; toRect: PieceRef }

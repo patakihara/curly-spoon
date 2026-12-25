@@ -78,7 +78,6 @@
   ],
   "motions": [
     "fade",
-    "expandFromItem",
     "revealFromItem",
     "expandSurface",
     "circularReveal",

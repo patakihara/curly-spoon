@@ -52,6 +52,10 @@
       "default": 0
     }
   },
+  "parts": {
+    "row": null,
+    "find": null
+  },
   "events": [
     {
       "name": "scroll",
