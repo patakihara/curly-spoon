@@ -2,7 +2,8 @@
  * What a person played most, from the plays Airwyrm told of and the histories imported for them. A song is
  * one by its title and first artist, whichever edition or service it was played as. A play hardly heard
  * counts for nothing and one left early for half, as for the seeds. Only imported plays from Spotify, and
- * songs that are here, say their album, so the others count for no album. An album takes two songs of it.
+ * songs that are here, say their album, so the others count for no album. An album takes two songs of it,
+ * whoever sings them (browse/albumNames.ts).
  */
 import {
   type MediaRef,
@@ -15,13 +16,14 @@ import {
   type TopSong,
 } from '@auralis/schema';
 import { z } from 'zod';
-import { indexedRow, topLevelOf, topLevelOfKind } from '../libraryIndex/store.js';
-import { type OwnedTracks, ownedTrack, ownedTracks } from '../music/catalogue.js';
+import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
+import { type OwnedTracks, ownedTrack, ownedTracks, sameArtists } from '../music/catalogue.js';
 import { artOf } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
 import { importedSong, importsEnd } from '../store/importedPlays.js';
-import { streamedTrack } from '../store/streamedTracks.js';
-import { searchFold, titleKey } from '../text/fold.js';
+import { streamedTrack, tracksOfAlbum } from '../store/streamedTracks.js';
+import { plainTitle, searchFold, titleKey } from '../text/fold.js';
+import { type AlbumNames, albumNames, keyOf, libraryAlbums } from './albumNames.js';
 import { HEARD_LEAST_MS, SKIPPED_WEIGHT } from './seeds.js';
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -30,6 +32,10 @@ const ALBUM_SONGS_LEAST = 2;
 /** When an album counts as played much and left: how many plays, and how long ago the last was. */
 const LEFT_PLAYS_LEAST = 10;
 const LEFT_MS = 60 * DAY_MS;
+/** How many of an album's songs are looked for, one at a time, until one shows its cover. */
+const COVER_SONGS = 3;
+/** Whose an album is that no one artist has half the songs of. */
+const VARIOUS = 'Various Artists';
 /** How many albums left are known, for Home to show some of. */
 const LEFT_MOST = 24;
 
@@ -67,9 +73,12 @@ function albumOf(db: Db, ref: MediaRef): { title: string; artist: string } | nul
     : null;
 }
 
-const keyOf = (title: string, artist: string) => `${titleKey(title)}\n${searchFold(artist)}`;
-
-function playedSongs(db: Db, userId: string, since: number): PlayedSong[] {
+function playedSongs(
+  db: Db,
+  userId: string,
+  since: number,
+  nameOf: AlbumNames = albumNames(db, userId),
+): PlayedSong[] {
   const rows = z.array(row).parse(
     db
       .prepare(
@@ -100,13 +109,13 @@ function playedSongs(db: Db, userId: string, since: number): PlayedSong[] {
     const on =
       album !== null ? { title: album, artist } : played === null ? null : albumOf(db, played);
     if (on === null) continue;
-    const onKey = keyOf(on.title, on.artist);
+    const { key: onKey, artist: whose } = nameOf(on.title, on.artist);
     const held = one.albums.get(onKey);
     // Of an album's editions, the shortest title is the album's own.
     const plain = held && held.title.length <= on.title.length ? held.title : on.title;
     one.albums.set(onKey, {
-      ...on,
       title: plain,
+      artist: whose ?? on.artist,
       weight: (held?.weight ?? 0) + weight,
       last: Math.max(held?.last ?? 0, last),
     });
@@ -126,6 +135,18 @@ export interface PlayedAlbum {
   songs: PlayedSong[];
 }
 
+/** Whose an album is: the artist of at least half its songs, else of various ones. */
+function albumArtist({ key, songs }: PlayedAlbum): string {
+  const of = new Map<string, { name: string; songs: number }>();
+  for (const song of songs) {
+    const name = song.albums.get(key)!.artist;
+    const held = of.get(searchFold(name)) ?? { name, songs: 0 };
+    of.set(searchFold(name), { ...held, songs: held.songs + 1 });
+  }
+  const [most] = [...of.values()].sort((a, b) => b.songs - a.songs);
+  return most !== undefined && most.songs * 2 >= songs.length ? most.name : VARIOUS;
+}
+
 /** The albums those songs were played from, the most played first. */
 function playedAlbums(songs: readonly PlayedSong[]): PlayedAlbum[] {
   const albums = new Map<string, PlayedAlbum>();
@@ -139,6 +160,7 @@ function playedAlbums(songs: readonly PlayedSong[]): PlayedAlbum[] {
       held.songs.push(song);
     }
   }
+  for (const album of albums.values()) album.artist = albumArtist(album);
   return [...albums.values()].sort((a, b) => b.weight - a.weight);
 }
 
@@ -149,8 +171,12 @@ const topAlbums = (songs: readonly PlayedSong[]) =>
   playedAlbums(songs).filter(playedWhole).slice(0, TOP_ALBUMS_MAX);
 
 /** Every album a person played a song from since `since`, the most played first. */
-export const albumsPlayed = (db: Db, userId: string, since: number): PlayedAlbum[] =>
-  playedAlbums(playedSongs(db, userId, since));
+export const albumsPlayed = (
+  db: Db,
+  userId: string,
+  since: number,
+  nameOf?: AlbumNames,
+): PlayedAlbum[] => playedAlbums(playedSongs(db, userId, since, nameOf));
 
 /**
  * The albums a person played much and then left, the most played first. An export says nothing of the time
@@ -185,7 +211,10 @@ function refOf(db: Db, owned: OwnedTracks, song: PlayedSong, now: number): Media
   return null;
 }
 
-/** The cover of an album the library lacks: that of one of its songs, where the song names this album. */
+/**
+ * The cover of an album the library lacks, or has none for: that of one of its songs, where the song names
+ * this album, else of any song known by one of its artists that does.
+ */
 function coverOf(db: Db, owned: OwnedTracks, album: PlayedAlbum, now: number) {
   for (const song of album.songs) {
     const ref = refOf(db, owned, song, now);
@@ -193,21 +222,28 @@ function coverOf(db: Db, owned: OwnedTracks, album: PlayedAlbum, now: number) {
     const on = streamedTrack(db, ref.id)?.album;
     if (on != null && titleKey(on) === titleKey(album.title)) return artOf(db, ref);
   }
+  const artists = [album.artist, ...album.songs.map(({ artist }) => artist)].map(searchFold);
+  for (const track of tracksOfAlbum(db, plainTitle(album.title))) {
+    if (titleKey(track.album ?? '') !== titleKey(album.title)) continue;
+    if (!sameArtists(artists, track.artists.map(searchFold))) continue;
+    const art = artOf(db, { source: 'ytmusic', id: track.id });
+    if (art !== null) return art;
+  }
   return null;
 }
 
 /** Says of an album played which one of the library's it is, if any, and what its cover is. */
 export function albumShower(db: Db, owned: OwnedTracks, now: number) {
-  const held = new Map(
-    topLevelOfKind(db, 'album').map((album) => [
-      keyOf(album.title, album.creators[0]?.name ?? ''),
-      { source: 'jellyfin' as const, id: album.id },
-    ]),
-  );
+  const library = libraryAlbums(db);
   return (album: PlayedAlbum): Omit<TopAlbum, 'plays'> => {
     const { title, artist } = album;
-    const ref = held.get(keyOf(title, artist)) ?? null;
-    return { ref, title, artist, art: (ref && artOf(db, ref)) ?? coverOf(db, owned, album, now) };
+    // A set whose discs are albums of their own opens at its first.
+    const discs = (library.get(album.key) ?? []).map(({ id }): MediaRef => ({
+      source: 'jellyfin',
+      id,
+    }));
+    const art = discs.map((disc) => artOf(db, disc)).find((cover) => cover !== null);
+    return { ref: discs[0] ?? null, title, artist, art: art ?? coverOf(db, owned, album, now) };
   };
 }
 
@@ -243,20 +279,32 @@ export function topToFind(
   now: number,
 ): { song: string; title: string; artist: string }[] {
   const owned = ownedTracks(db);
+  const shown = albumShower(db, owned, now);
+  const nameOf = albumNames(db, userId);
+  const looked = ({ names }: PlayedSong) =>
+    [...names].some((name) => importedSong(db, name, now) !== undefined);
   const wanted = new Map<string, PlayedSong>();
+  const want = (song: PlayedSong) => {
+    if (!looked(song)) wanted.set(keyOf(song.title, song.artist), song);
+  };
   for (const period of ['halfYear', 'all'] as const) {
-    const songs = playedSongs(db, userId, since(period, now));
+    const songs = playedSongs(db, userId, since(period, now), nameOf);
     const left = period === 'all' ? albumsLeft(db, userId, playedAlbums(songs), now) : [];
-    const first = [...topAlbums(songs), ...left].flatMap((album) => album.songs.slice(0, 1));
-    for (const song of [...songs.slice(0, TOP_SONGS_MAX), ...first]) {
-      wanted.set(keyOf(song.title, song.artist), song);
+    const albums = [...topAlbums(songs), ...left];
+    for (const song of [
+      ...songs.slice(0, TOP_SONGS_MAX),
+      ...albums.flatMap((album) => album.songs.slice(0, 1)),
+    ]) {
+      if (refOf(db, owned, song, now) === null) want(song);
+    }
+    // A song that is here is looked for too where its album has no cover: the search shows one.
+    for (const album of albums) {
+      const next = album.songs.slice(0, COVER_SONGS).find((song) => !looked(song));
+      if (next !== undefined && shown(album).art === null) want(next);
     }
   }
-  return [...wanted.values()].flatMap((song) => {
-    const [name] = song.names;
-    const looked = [...song.names].some((one) => importedSong(db, one, now) !== undefined);
-    return name === undefined || looked || refOf(db, owned, song, now) !== null
-      ? []
-      : [{ song: name, title: song.title, artist: song.artist }];
+  return [...wanted.values()].flatMap(({ names, title, artist }) => {
+    const [song] = names;
+    return song === undefined ? [] : [{ song, title, artist }];
   });
 }

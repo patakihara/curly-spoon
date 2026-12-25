@@ -25,11 +25,26 @@ const rowSchema = z.object({
   art_url: z.string().nullable(),
 });
 
-export function streamedTrack(db: Db, id: string): StreamedTrack | undefined {
-  const row = db.prepare('SELECT * FROM streamed_tracks WHERE id = ?').get(id);
-  if (row === undefined) return undefined;
+const trackOf = (row: unknown): StreamedTrack => {
   const { art_url: artUrl, ...rest } = rowSchema.parse(row);
   return { ...rest, artUrl };
+};
+
+export function streamedTrack(db: Db, id: string): StreamedTrack | undefined {
+  const row = db.prepare('SELECT * FROM streamed_tracks WHERE id = ?').get(id);
+  return row === undefined ? undefined : trackOf(row);
+}
+
+/** The songs with a cover whose album's title begins with `title`, the latest seen first. */
+export function tracksOfAlbum(db: Db, title: string): StreamedTrack[] {
+  return db
+    .prepare(
+      `SELECT * FROM streamed_tracks
+       WHERE art_url IS NOT NULL AND substr(album, 1, length(@title)) = @title COLLATE NOCASE
+       ORDER BY seen_at DESC, id LIMIT 200`,
+    )
+    .all({ title })
+    .map(trackOf);
 }
 
 export function rememberTracks(db: Db, tracks: readonly StreamedTrack[], now: number): void {

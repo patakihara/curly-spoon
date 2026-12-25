@@ -56,7 +56,7 @@ export function ownedTracks(db: Db): OwnedTracks {
 const wordsOf = (name: string) => ` ${name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 
 /** Whether any name on one side is, or holds the words of, a name on the other. No names on a side is not sure. */
-function sameArtists(ours: readonly string[], theirs: readonly string[]): boolean {
+export function sameArtists(ours: readonly string[], theirs: readonly string[]): boolean {
   if (ours.length === 0 || theirs.length === 0) return true;
   const words = (names: readonly string[]) => names.map(wordsOf).filter((name) => name !== '  ');
   return words(ours).some((a) => words(theirs).some((b) => a.includes(b) || b.includes(a)));
