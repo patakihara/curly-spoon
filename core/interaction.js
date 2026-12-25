@@ -59,6 +59,11 @@ export function resolveInteraction(action, input, env, facts) {
 // run a player action (14.3): the player's commands, plus the queue's state change when a playQueue / enqueue took effect
 export function playerAction(player, intent) {
   if (!player || !intent) return { commands: [], events: [] };
+  // items with no track of their own give none: they are left out, and with nothing left the queue stays as it is
+  if (Array.isArray(intent.tracks) && intent.tracks.some(t => t == null)) {
+    const tracks = intent.tracks.filter(t => t != null);
+    return tracks.length ? playerAction(player, { ...intent, tracks }) : { commands: [], events: [] };
+  }
   const before = player.getState().queue.length, commands = player.dispatch(intent), after = player.getState().queue.length;
   const queuing = intent.type === 'playQueue' || intent.type === 'enqueue', n = Array.isArray(intent.tracks) ? intent.tracks.length : 0;
   const took = queuing && n > 0 && (intent.type === 'playQueue' || after > before);
