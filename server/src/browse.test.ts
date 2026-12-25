@@ -426,6 +426,42 @@ describe('[M4.reco] what was played most', () => {
     expect(albums[0]).toMatchObject({ ref: null, art });
   });
 
+  it('counts an album once, whoever sings its songs, and never two of one title', async () => {
+    const { db, userId } = await played();
+    const by = (artist: string, title: string, album: string, at: number) => ({
+      ...{ trackId: `${title}-${at}`, title, artist, album, at: NOW - DAY + at * 60_000 },
+      ...lasting,
+    });
+    importPlays(db, { userId, source: 'spotify', label: 'z', at: NOW }, [
+      // Played through: each song follows another's.
+      by('Lead', 'One', 'Musical', 100),
+      by('Second Lead', 'Two', 'Musical', 103),
+      by('Third Lead', 'Three', 'Musical', 106),
+      // Two bands' own, which once came one after the other.
+      by('A Band', 'Hit', 'Greatest Hits', 200),
+      by('A Band', 'Other Hit', 'Greatest Hits', 203),
+      by('B Band', 'Tune', 'Greatest Hits', 206),
+      by('B Band', 'Other Tune', 'Greatest Hits', 300),
+    ]);
+    const { albums } = topPlayed(db, userId, 'halfYear', NOW);
+    expect(albums.map(({ title, artist, plays: n }) => [title, artist, n])).toEqual([
+      ['Record', 'Someone', 7],
+      ['Musical', 'Various Artists', 3],
+      ['Greatest Hits', 'A Band', 2],
+      ['Greatest Hits', 'B Band', 2],
+    ]);
+  });
+
+  it('shows an album the cover of any song known to be on it, whatever song was found', async () => {
+    const { db, userId } = await played();
+    const other = { id: 'other000000', title: 'Unplayed', artists: ['Someone'], duration: 9 };
+    const artUrl = 'https://lh3.example/x';
+    rememberTracks(db, [{ ...other, album: 'Record (Deluxe)', artUrl }], NOW);
+    rememberTracks(db, [{ ...other, id: 'x', artists: ['Else'], album: 'Alone', artUrl }], NOW);
+    const { albums } = topPlayed(db, userId, 'halfYear', NOW);
+    expect(albums[0]).toMatchObject({ title: 'Record', art: '/api/media/ytmusic:other000000/art' });
+  });
+
   it('gives plays held without an album the one their export names, once', async () => {
     const { db, userId } = await played();
     const bare = plays('Bare', null, 2);
