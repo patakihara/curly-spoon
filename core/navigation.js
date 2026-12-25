@@ -185,13 +185,13 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       return u.back.expanded ? u.config.front.collapse : 'expanded';
     },
     visibleItems(page, content) { return (content && content.items) || []; },   // the data source applies the params
-    presentation(page) {
-      const cc = contentOf(page.config); if (!cc) return { key: 'default' };
+    presentation(page, cc = contentOf(page.config)) {
+      if (!cc) return { key: 'default' };
       const P = cc.presentations || [], key = cc.view ? paramValue(page, cc.view) : 'default';
       return P.find(p => p.key === key) || P[0] || { key: 'default' };
     },
-    contentParams(page) {
-      const out = {}, P = page.config.params || {}, cc = contentOf(page.config);
+    contentParams(page, cc = contentOf(page.config)) {
+      const out = {}, P = page.config.params || {};
       for (const x of (cc && cc.params) || []) out[x.name] = resolveValue(x.value, page);   // e.g. { name: 'id', value: { bind: '$opener.id' } }
       for (const k in P) if (P[k].data !== false) out[k] = paramValue(page, k);
       return out;
@@ -382,8 +382,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       return sourceList(S.options, page).map(o => ({ value: o.value, label: typeof o.label === 'object' && o.label ? query.text(s, c, o.label) : o.label == null ? o.value : o.label }));
     },
     paramTarget(s, intent) { return paramTargetLoc(s, intent).page; },
-    groups(s, c, page, items) {
-      const P = query.presentation(page), G = (P.groups || []).find(g => !g.when || query.condition(s, c, g.when, page));
+    groups(s, c, page, items, cc) {
+      const P = query.presentation(page, cc), G = (P.groups || []).find(g => !g.when || query.condition(s, c, g.when, page));
       if (!G) return [{ key: '', items: items.slice() }];
       const out = [];
       for (const it of items) { const k = groupKey(pageValue(page, G.by, { item: it }), G.key), last = out[out.length - 1]; if (last && last.key === k) last.items.push(it); else out.push({ key: k, items: [it] }); }

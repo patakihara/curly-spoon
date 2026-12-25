@@ -1123,11 +1123,13 @@
   --queueRow-artRadius: 4;
   --queueRow-artRadiusCircle: 999;
   --queueRow-thumbRadius: 4;
-  --queueRow-thumb: 52;
+  --queueRow-thumb: 40;
   --queueRow-trailing: ;
   --queueRow-fill: transparent;
   --queueRow-handle: drag_handle;
   --queueRow-currentFill: var(--color-surfaceVariant);
+  --queueRow-padY: 4;
+  --queueRow-divider: none;
   --drawerItem-stateLayer-hover: var(--state-hover-opacity-default);
   --drawerItem-stateLayer-pressed: var(--state-pressed-opacity-default);
   --drawerItem-stateLayer-keyboardFocus: var(--state-focus-opacity);

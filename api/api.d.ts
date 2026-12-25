@@ -630,12 +630,12 @@ export interface Queries {
   underPage(state: AppState): BackdropPageState;
   isBase(state: AppState): boolean;
   frontPosition(state: AppState): FrontPosition;
-  contentParams(page: PageState): Record<string, unknown>;
+  contentParams(page: PageState, content?: ContentConfig): Record<string, unknown>;   // content: a page sheet's; default the page's own
   paramOptions(state: AppState, config: AppConfig, page: PageState, name: ParamName): ParamOption[];
   paramTarget(state: AppState, intent: Intent): PageState | null;
   visibleItems(page: PageState, data: ContentData): ItemData[];
-  presentation(page: PageState): PresentationConfig;
-  groups(state: AppState, config: AppConfig, page: PageState, items: ItemData[]): ItemGroup[];   // the first matching GroupSpec; one group '' without one. A partition: order kept
+  presentation(page: PageState, content?: ContentConfig): PresentationConfig;
+  groups(state: AppState, config: AppConfig, page: PageState, items: ItemData[], content?: ContentConfig): ItemGroup[];   // the first matching GroupSpec; one group '' without one. A partition: order kept
   navVisible(state: AppState, config: AppConfig): boolean;
   historyMode(state: AppState, config: AppConfig, layer: LayerConfig): HistoryMode;
   backAction(state: AppState, config: AppConfig): BackAction;

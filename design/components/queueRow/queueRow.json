@@ -15,6 +15,15 @@
       "default": {
         "token": "color.surfaceVariant"
       }
+    },
+    "thumb": {
+      "default": 40
+    },
+    "padY": {
+      "default": 4
+    },
+    "divider": {
+      "default": "none"
     }
   }
 }

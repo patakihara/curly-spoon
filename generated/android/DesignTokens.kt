@@ -1317,11 +1317,13 @@ object QueueRowTokens {
     val ArtRadius = 4f
     val ArtRadiusCircle = 999f
     val ThumbRadius = 4f
-    val Thumb = 52f
+    val Thumb = 40f
     val Trailing = ""
     val Fill = "transparent"
     val Handle = "drag_handle"
     val CurrentFill = DesignTokens.ColorSurfaceVariant
+    val PadY = 4f
+    val Divider = "none"
 }
 
 object DrawerItemTokens {

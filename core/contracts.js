@@ -219,7 +219,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   // ── content: the page's data under its params, by presentation
   function contentNode(C, key, ctx, gifts, origin) {
     const page = ctx.page, w = inside(ctx, 'content');
-    const d = data.get(C.dataSource, q.contentParams(page)), view = q.contentView(page, d, c, !!data.offline), P = q.presentation(page);
+    const d = data.get(C.dataSource, q.contentParams(page, C)), view = q.contentView(page, d, c, !!data.offline), P = q.presentation(page, C);
     const shown = view.showItems ? q.visibleItems(page, d) : [];
     // while loading: stand-ins for the items to come, with nothing to show and nothing to open
     const standIns = Array.from({ length: view.placeholders }, (_, j) => ({ id: 'placeholder:' + j, title: '', opens: null }));
@@ -231,7 +231,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     };
     const itemCtx = { ...w, origin };
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
-    const groups = q.groups(s, c, page, shown), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
+    const groups = q.groups(s, c, page, shown, C), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
     const computed = {
       view, presentation: P.key, groups, index: !!(G && G.index) && groups.length > 1, items: [...shown, ...standIns], itemAction: P.itemAction,
       stateRetry: st !== 'empty' && !!view.retry, bannerState: 'offlineStale',

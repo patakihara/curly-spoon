@@ -1,5 +1,16 @@
 {
-  "hires": "contentBlock",
+  "hires": "listRow",
   "contract": "item",
+  "visuals": {
+    "thumb": {
+      "default": 0
+    },
+    "divider": {
+      "default": "none"
+    },
+    "contentOpacity": {
+      "disabled": 1
+    }
+  },
   "clauses": []
 }
