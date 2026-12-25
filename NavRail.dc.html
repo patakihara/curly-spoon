@@ -7,7 +7,8 @@
 </head>
 <body>
 <x-dc>
-<div style="position:absolute;left:0;top:0;bottom:0;display:flex"><div ref="{{ rootRef }}" style="width:{{ w }}px;height:100%;box-sizing:border-box;padding:{{ padY }}px 0;background:{{ fill }};display:flex;flex-direction:column;align-items:{{ align }};gap:{{ gap }}px;overflow:hidden;box-shadow:{{ shadow }};transition:width {{ ms }}ms {{ ease }}">
+<helmet><style>[data-flip="true"]:dir(rtl),[data-flip="true"]:dir(rtl)>*{scale:-1 1}</style></helmet>
+<div style="position:absolute;inset-inline-start:0;top:0;bottom:0;display:flex"><div ref="{{ rootRef }}" data-flip="true" style="width:{{ w }}px;height:100%;box-sizing:border-box;padding:{{ padY }}px 0;background:{{ fill }};display:flex;flex-direction:column;align-items:{{ align }};gap:{{ gap }}px;overflow:hidden;box-shadow:{{ shadow }};transition:width {{ ms }}ms {{ ease }}">
   <sc-for list="{{ top }}" as="rt" hint-placeholder-count="2"><div style="flex:none;display:flex;color:{{ ink }};padding:0 {{ padX }}px"><dc-import name="IconButton" dc-props="{{ rt.props }}" hint-size="48px,48px"></dc-import></div></sc-for>
   <div style="height:{{ groupGap }}px;flex:none"></div>
   <sc-for list="{{ nav }}" as="n" hint-placeholder-count="3">
@@ -20,11 +21,12 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:240,&quot;height&quot;:600},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ top: object[]; destinations: object[]; bottom: object[] }&quot;},&quot;expanded&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;},&quot;rootRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;}}">
 // Web implementation of design component navRail (navigation contract, wide), drawn from its node (platforms/web/draw.js): a
-// column at the left with its top items (IconButton), its destinations (NavItem; a DrawerItem while expanded, filled on its
+// column at the start side with its top items (IconButton), its destinations (NavItem; a DrawerItem while expanded, filled on its
 // indicator when selected) and its bottom items (DrawerItem). Expanded (the node's, a rail-form drawer is open) it is as wide
 // as expandedWidth, with the items inset and its shadow; the width moves by its motion `width`. Props from the node: expanded,
 // slots { top, destinations, bottom }, visuals, motions. From the platform: rootRef (the motion player moves the rail).
-// No values of its own.
+// Its shadow is written for the
+// left side: in RTL the column is flipped, and each thing in it flipped back (data-flip). No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, ex = !!p.expanded, m = (p.motions || {}).width || {};

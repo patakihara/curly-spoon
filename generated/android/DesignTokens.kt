@@ -1049,6 +1049,7 @@ object NowPlayingTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val ControlsDirection = "ltr"
     val Height = 48f
     val ArtSize = 28f
     val ArtRadius = 4f
@@ -1244,6 +1245,7 @@ object SeekBarTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val Direction = "ltr"
     val Track = DesignTokens.ColorDivider
     val Fill = {"role":"content"}
     val Thumb = 12f
@@ -1420,6 +1422,7 @@ object PlayerPageTokens {
     val ScrollThumbInMs = 120f
     val ScrollThumbOutMs = 400f
     val ScrollThumbHoldMs = 700f
+    val ControlsDirection = "ltr"
     val HeaderTitle = false
     val HeaderDivider = "transparent"
     val ControlsJustify = "space-between"

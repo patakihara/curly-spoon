@@ -12,7 +12,7 @@
 
   <div ref="{{ phoneRef }}" data-harness="frame" style="width:{{ pw }}px;height:{{ phoneH }}px;flex:none;position:relative;overflow:hidden;background:{{ backBg }}">
     <div dir="{{ dir }}" style="position:absolute;inset:0;opacity:{{ appFx.op }};transform:scale({{ appFx.sc }});transition:{{ appFx.tr }}">
-    <div ref="{{ screenRef }}" onPointerDownCapture="{{ focusDeck }}" style="position:absolute;transition:{{ screenTr }};left:{{ screenLeft }}px;right:{{ screenRight }}px;top:0;bottom:0;overflow:hidden;background:{{ backBg }}">
+    <div ref="{{ screenRef }}" onPointerDownCapture="{{ focusDeck }}" style="position:absolute;transition:{{ screenTr }};inset-inline-start:{{ screenStart }}px;inset-inline-end:{{ screenEnd }}px;top:0;bottom:0;overflow:hidden;background:{{ backBg }}">
 
       <div ref="{{ backRef }}" style="position:absolute;left:0;right:0;top:0;bottom:0;transform-origin:50% 0;opacity:{{ ftB.op }};transform:scale({{ ftB.sc }});transition:{{ ftB.tr }}">
       <dc-import name="BackLayer" dc-props="{{ backLayer.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
@@ -617,7 +617,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     if (!this.model) {
-      const v = { pw: DEVICES.phone.width, screenBottom: 0, screenLeft: 0, screenRight: 0, backBg: 'transparent', phoneH: PHONE_H, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: {} } };
+      const v = { pw: DEVICES.phone.width, screenBottom: 0, screenStart: 0, screenEnd: 0, backBg: 'transparent', phoneH: PHONE_H, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: {} } };
       STUB_LISTS.forEach(k => { v[k] = []; });
       v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.backLayer = v.front = { props: {} }; v.navigation = { is: {} }; v.screenTr = 'none'; 
       v.gate = { show: false, props: null }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.urlDraft = '';
@@ -664,13 +664,13 @@ class Component extends DCLogic {
 
     // frame / nav
     v.pw = this.G.PW;
-    v.screenLeft = this.G.RAIL; v.screenRight = this.G.PW - this.G.RAIL - this.G.CW; v.screenBottom = this.G.PH - this.G.H;
+    v.screenStart = this.G.RAIL; v.screenEnd = this.G.PW - this.G.RAIL - this.G.CW; v.screenBottom = this.G.PH - this.G.H;
     // the navigation: its node, drawn by NavBar or NavRail, plus the ref the motion player moves. An expanded rail is not
     // modal: it pushes the content aside, the screen moving with the rail's width
     const TR = this.tree(), NAV = this.drawn(TR.navigation, TR.navigation.component), NV = NAV.props;
     v.navigation = { ...NAV, props: { ...NV, rootRef: NAV.is.NavRail ? this.railRef : this.navBarRef } };
     v.screenTr = this.mo.css((NV.motions || {}).width);
-    if (NV.expanded && NAV.is.NavRail) v.screenLeft = +NV.visuals.expandedWidth || 0;
+    if (NV.expanded && NAV.is.NavRail) v.screenStart = +NV.visuals.expandedWidth || 0;
 
     /* lint:off harness — debug side panel */
     // side panel
@@ -703,13 +703,15 @@ class Component extends DCLogic {
       motion: v.mx.layer.nowPlaying, steady: { ms: this.dur, ease: this.ease }, onFocus: () => this.focus('nowPlaying') } }; }
     // the other layers: each node drawn by its DC, plus the same platform props for all — the sides it leaves free (the rail, a
     // side sheet beside the content), the frame, where it was opened from, its motion (choreography layer.open) and focus
-    const insets = { left: this.G.RAIL, right: this.G.PW - this.G.RAIL - this.G.CW };
+    // core lays out from the start and end sides; here is where they become left and right
+    const dir = q.dir(ms, cfg), start = this.G.RAIL, end = this.G.PW - this.G.RAIL - this.G.CW;
+    const insets = { start, end, ...(dir === 'rtl' ? { left: end, right: start } : { left: start, right: end }) };
     v.layers = TR.layers.filter(n => n.contract !== 'sheetLayer').map(n => { const id = n.entity.config.id, d = this.drawn(n, n.component);
-      return { ...d, props: { ...d.props, insets, width: this.G.PW, height: this.G.PH, origin: this.state.origins[id] || null, steady: { ms: this.dur, ease: this.ease },
+      return { ...d, props: { ...d.props, insets, dir, width: this.G.PW, height: this.G.PH, origin: this.state.origins[id] || null, steady: { ms: this.dur, ease: this.ease },
         motion: { ...v.mx.layer[id], kind: this.P.transitionFor({ changed: 'layer.open', id, to: ms.layers[id].open }, this.specs, {}, {}).kind }, onFocus: () => this.focus(id) } }; });
     // texts + direction (current locale)
     const t = id => q.text(ms, cfg, id);
-    v.dir = q.dir(ms, cfg);
+    v.dir = dir;
     /* lint:off harness — locale picker */
     v.locales = cfg.locales.supported.map(L => { const on = ms.prefs.locale === L.id; return { label: L.id + (L.dir === 'rtl' ? ' · rtl' : ''), bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', pick: () => this.dispatch({ type: 'setPrefs', prefs: { locale: L.id } }, 'prefs · locale ' + L.id) }; });
     /* lint:on */

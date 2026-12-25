@@ -894,6 +894,7 @@
   --nowPlaying-scale-pressed: 1;
   --nowPlaying-cursor: default;
   --nowPlaying-cursor-disabled: default;
+  --nowPlaying-controlsDirection: ltr;
   --nowPlaying-height: 48;
   --nowPlaying-artSize: 28;
   --nowPlaying-artRadius: 4;
@@ -1065,6 +1066,7 @@
   --seekBar-scale-pressed: 0.97;
   --seekBar-cursor: pointer;
   --seekBar-cursor-disabled: default;
+  --seekBar-direction: ltr;
   --seekBar-track: var(--color-divider);
   --seekBar-fill: [object Object];
   --seekBar-thumb: 12;
@@ -1211,6 +1213,7 @@
   --playerPage-scrollThumbInMs: 120;
   --playerPage-scrollThumbOutMs: 400;
   --playerPage-scrollThumbHoldMs: 700;
+  --playerPage-controlsDirection: ltr;
   --playerPage-headerTitle: false;
   --playerPage-headerDivider: transparent;
   --playerPage-controlsJustify: space-between;

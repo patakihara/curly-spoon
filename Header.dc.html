@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <div ref="{{ rootRef }}" style="height:100%;display:flex;flex-direction:column;color:{{ v.ink }}">
-<div data-occluder="1" data-part="{{ part }}" style="position:relative;height:{{ box }}px;flex:none;box-sizing:border-box;display:flex;align-items:{{ v.align }};padding:{{ v.padding }};background:{{ v.fill }};border-bottom:1px solid {{ divider }};transition:{{ tr }};overflow:hidden">
+<div data-occluder="1" data-part="{{ part }}" style="position:relative;height:{{ box }}px;flex:none;box-sizing:border-box;display:flex;align-items:{{ v.align }};padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};border-bottom:1px solid {{ divider }};transition:{{ tr }};overflow:hidden">
   <sc-if value="{{ hasSurface }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ surfaceIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
   <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ start }}" as="hi" hint-placeholder-count="1"><div data-fixed="{{ hi.fixed }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
     <sc-if value="{{ hi.is.IconButton }}" hint-placeholder-val="{{ true }}"><dc-import name="IconButton" dc-props="{{ hi.props }}" hint-size="48px,48px"></dc-import></sc-if>
@@ -71,6 +71,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, t = p.transition || {}, h = +(v.row ?? v.height) || 56, prog = +(p.progress ?? 1);
+    const [top, endPad = top, bottomPad = top, startPad = endPad] = String(v.padding || 0).split(' ');   // written top, end, bottom, start
     const startNodes = sl.start || [], X = (sl.expanded || [])[0], T = (sl.title || [])[0];
     const hasSheet = !!v.sheetFill && !!(X || (sl.bottom || []).length), box = +(v.topHeight ?? h) + (+p.extra || 0);
     // the room a spanning find field takes: the bar less its inset and the other start items
@@ -103,7 +104,7 @@ class Component extends DCLogic {
       const XV = X.props.visuals || {}, padBottom = +v.infoPadBottom || 0, room = Math.max(0, (+p.height || 0) - box - (+v.sheetPadTop || 0) - (+v.bottomRowHeight || 0));
       detailProps = { ...X.props, visuals: { ...XV, padBottom, artSize: Math.max(+v.infoArtMin || 0, Math.min(+XV.artSize || 0, room - (+XV.padTop || 0) - padBottom)) } };
     }
-    return { fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, part: hasSheet ? 'bar' : null, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
+    return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, part: hasSheet ? 'bar' : null, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
       divider: p.divider || v.divider || 'transparent', tr: ms ? 'border-color ' + ms + 'ms, height ' + ms + 'ms ' + ease : 'none', titleTr: v.titleMs ? 'opacity ' + v.titleMs + 'ms' : 'none',
       hasTitle: !!T, titleProps: T ? T.props : {}, titleKey: 'title:' + (T ? T.props.text || '' : ''), titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,

@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <div ref="{{ rootRef }}" onClick="{{ onClose }}" style="position:absolute;inset:0;background:{{ v.scrim }};display:flex;align-items:flex-end;justify-content:center">
-  <div onClick="{{ stop }}" role="menu" style="position:{{ pos }};top:{{ top }}px;inset-inline-end:{{ end }}px;width:{{ w }};max-width:{{ v.maxWidth }}px;box-sizing:border-box;background:{{ v.fill }};color:{{ v.ink }};border-radius:{{ v.radius }};padding:{{ v.padding }};box-shadow:{{ v.shadow }};display:flex;flex-direction:column;transform-origin:top right">
+  <div onClick="{{ stop }}" role="menu" style="position:{{ pos }};top:{{ top }}px;inset-inline-end:{{ end }}px;width:{{ w }};max-width:{{ v.maxWidth }}px;box-sizing:border-box;background:{{ v.fill }};color:{{ v.ink }};border-radius:{{ v.radius }};padding:{{ v.padding }};box-shadow:{{ v.shadow }};display:flex;flex-direction:column;transform-origin:top {{ corner }}">
     <sc-if value="{{ sheet }}" hint-placeholder-val="{{ true }}"><div style="width:{{ v.handleWidth }}px;height:{{ v.handleHeight }}px;border-radius:{{ v.handleRadius }}px;background:{{ v.handle }};align-self:center;margin:4px 0 8px"></div></sc-if>
     <sc-for list="{{ items }}" as="mi" hint-placeholder-count="3">
       <dc-import name="MenuItem" dc-props="{{ mi.props }}" hint-size="100%,52px"></dc-import>
@@ -24,15 +24,15 @@
 // end edge, popupGap under it and at least popupMinEdge from the frame's end; the frame's width is this component's own width.
 // No values of its own.
 class Component extends DCLogic {
-  state = { w: 0 };
+  state = { w: 0, rtl: false };
   rootRef = React.createRef();
   componentDidMount() { this.sync(); }
   componentDidUpdate() { this.sync(); }
-  sync() { const r = this.rootRef.current, w = r ? r.offsetWidth : 0; if (w !== this.state.w) this.setState({ w }); }
+  sync() { const r = this.rootRef.current, w = r ? r.offsetWidth : 0, rtl = !!r && r.matches(':dir(rtl)'); if (w !== this.state.w || rtl !== this.state.rtl) this.setState({ w, rtl }); }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sheet = v.form !== 'popup', at = p.openedFrom && p.rectOf ? p.rectOf(p.openedFrom) : null, close = (p.on || {}).close || (() => {});
-    const top = at ? at.top + at.h + (+v.popupGap || 0) : 0, end = at ? Math.max(+v.popupMinEdge || 0, this.state.w - (at.left + at.w)) : 0;
-    return { v, sheet, items: ((p.slots || {}).items || []).filter(n => n.shown), onClose: e => close(undefined, e), stop: e => e.stopPropagation(),
+    const top = at ? at.top + at.h + (+v.popupGap || 0) : 0, end = at ? Math.max(+v.popupMinEdge || 0, this.state.rtl ? at.left : this.state.w - (at.left + at.w)) : 0;
+    return { v, sheet, corner: this.state.rtl ? 'left' : 'right', items: ((p.slots || {}).items || []).filter(n => n.shown), onClose: e => close(undefined, e), stop: e => e.stopPropagation(),
       pos: sheet ? 'relative' : 'absolute', top: sheet ? 0 : top, end: sheet ? 0 : end, w: sheet ? '100%' : 'auto' };
   }
 }

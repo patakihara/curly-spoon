@@ -13,7 +13,7 @@
 <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div aria-busy="true" style="display:grid;grid-template-columns:{{ cols }};gap:{{ gap }}px"><sc-for list="{{ placeholders }}" as="it" hint-placeholder-count="4"><dc-import name="GridCard" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" aspect="{{ aspect }}" hint-size="100%,200px"></dc-import></sc-for></div></sc-if>
 <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1"><div data-group="{{ g.key }}" style="display:flex;flex-direction:column">
   <sc-if value="{{ g.hasKey }}" hint-placeholder-val="{{ false }}"><div style="position:sticky;top:0;z-index:2"><dc-import name="GroupHeader" text="{{ g.key }}" pad-x="{{ pad }}" visuals="{{ groupVis }}" hint-size="100%,32px"></dc-import></div></sc-if>
-  <div style="display:grid;grid-template-columns:{{ cols }};gap:{{ gap }}px;padding:0 {{ padEnd }}px 0 {{ pad }}px">
+  <div style="display:grid;grid-template-columns:{{ cols }};gap:{{ gap }}px;padding-block:0;padding-inline:{{ pad }}px {{ padEnd }}px">
     <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="4"><div style="min-width:0;display:flex;flex-direction:column"><dc-import name="GridCard" dc-props="{{ it.props }}" text="{{ it.text }}" sub="{{ it.sub }}" art="{{ it.art }}" style="width:100%" hint-size="100%,200px"></dc-import></div></sc-for>
   </div>
 </div></sc-for>

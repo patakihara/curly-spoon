@@ -14,10 +14,10 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;open&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component fullscreenLayer, drawn from its node (platforms/web/draw.js): its page slot (an
 // app-bar page, drawn by AppBarPage's layer form) on the layer's fill. How it opens is its choreography rule's motion: a
-// circular reveal grows from the point it was opened at (origin; without one, the header's top corner) to the far corner;
+// circular reveal grows from the point it was opened at (origin; without one, the header's start corner) to the far corner;
 // otherwise it slides up.
 // Props from the node: open, slots { page }, visuals. From the platform (the shell): insets { left, right } (px of the frame's
-// sides it leaves free: the rail, a side sheet beside the content), width, height (the frame), origin ({ x, y } in the frame,
+// sides it leaves free: the rail, a side sheet beside the content), dir, width, height (the frame), origin ({ x, y } in the frame,
 // or null), motion ({ kind: the rule's motion, surface: the transition in force }), steady ({ ms, ease } of header item
 // changes), onFocus (a press inside it). No values of its own.
 class Component extends DCLogic {
@@ -25,7 +25,7 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, at = p.insets || {}, m = p.motion || {}, open = !!p.open;
     const left = +at.left || 0, right = +at.right || 0, node = ((p.slots || {}).page || [])[0];
     const head = node && ((node.props.slots || {}).header || [])[0], corner = head ? (+head.props.visuals.topHeight || 0) / 2 : 0;
-    const o = p.origin || { x: corner, y: corner }, x = o.x - left, y = o.y, w = (+p.width || 0) - left - right, h = +p.height || 0;
+    const o = p.origin || { x: p.dir === 'rtl' ? (+p.width || 0) - corner : corner, y: corner }, x = o.x - left, y = o.y, w = (+p.width || 0) - left - right, h = +p.height || 0;
     const reveal = m.kind === 'circularReveal', far = Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y)));
     return { v, left, right, page: node ? [{ props: { ...node.props, steady: p.steady } }] : [], onFocus: p.onFocus,
       clip: reveal ? 'circle(' + (open ? far : 0) + 'px at ' + x + 'px ' + y + 'px)' : 'none',

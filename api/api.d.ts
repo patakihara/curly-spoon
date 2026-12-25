@@ -55,7 +55,7 @@ export type LayoutClass = 'compact' | 'wide';
 export type Direction = 'ltr' | 'rtl';
 export interface Device { width: number; height?: number; touch: boolean }   // height defaults to 720 in layout
 export interface Breakpoints { compactMax: number; minContent: number }   // the rail's width: design (navigation hire)
-export interface Rect { top: number; left: number; w: number; h: number }
+export interface Rect { top: number; left: number; w: number; h: number }   // left: from the start side (the right in a right-to-left language)
 export interface Point { x: number; y: number }
 
 // ═════════════════════════════════════════════════════════════

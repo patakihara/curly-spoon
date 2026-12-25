@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div style="position:absolute;left:{{ left }}px;bottom:{{ bottom }}px;width:{{ w }}"><div role="status" style="width:100%;min-height:{{ v.minHeight }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ v.gap }}px;padding:{{ v.padding }};background:{{ v.fill }};color:{{ v.ink }};border-radius:{{ v.radius }}px;font-size:{{ v.fontSize }}px;box-shadow:{{ v.shadow }}">
+<div style="position:absolute;inset-inline-start:{{ start }}px;bottom:{{ bottom }}px;width:{{ w }}"><div role="status" style="width:100%;min-height:{{ v.minHeight }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ v.gap }}px;padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};color:{{ v.ink }};border-radius:{{ v.radius }}px;font-size:{{ v.fontSize }}px;box-shadow:{{ v.shadow }}">
   <div style="flex:1">{{ text }}</div>
   <dc-import name="Button" dc-props="{{ ix }}" text="{{ action }}" symbol-visuals="{{ symbolVisuals }}" hint-size="88px,32px"></dc-import>
 </div></div>
@@ -15,16 +15,17 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:72},&quot;text&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Link copied&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;action&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Dismiss&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;ix&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component snackbar (overlay contract), drawn from its node (platforms/web/draw.js): props text,
 // action (the overlay's own texts) falling back to actionLabel (design text); its button sends the node's close; look from its
-// visuals (button actionEmphasis / actionSize). It sits at the start of the content, `margin` in from its sides, at most maxWidth
+// visuals (button actionEmphasis / actionSize; padding is written top, end, bottom, start). It sits at the start of the content, `margin` in from its sides, at most maxWidth
 // wide, `bottom` above what covers the frame's bottom. From the platform: insets (the sides left free by the rail and a side
 // sheet), width (the frame's), bottom (the height covered at its bottom).
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, action = p.action || p.actionLabel || '';
     const ix = p.ixFor ? p.ixFor({ key: 'action', event: 'close', component: 'button', variant: { emphasis: v.actionEmphasis, size: v.actionSize }, label: action }) : {};
-    const i = p.insets || {}, m = +v.margin || 0, room = p.width ? p.width - (i.left || 0) - (i.right || 0) : 0;
-    return { v, text: p.text || '', action, ix, symbolVisuals: p.symbolVisuals || {},
-      left: (i.left || 0) + m, bottom: (p.bottom || 0) + (+v.bottom || 0), w: room ? Math.min(room - 2 * m, +v.maxWidth || room) + 'px' : '100%' };
+    const [top, endPad = top, bottomPad = top, startPad = endPad] = String(v.padding || 0).split(' ');
+    const i = p.insets || {}, m = +v.margin || 0, room = p.width ? p.width - (i.start || 0) - (i.end || 0) : 0;
+    return { v, padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, text: p.text || '', action, ix, symbolVisuals: p.symbolVisuals || {},
+      start: (i.start || 0) + m, bottom: (p.bottom || 0) + (+v.bottom || 0), w: room ? Math.min(room - 2 * m, +v.maxWidth || room) + 'px' : '100%' };
   }
 }
 </script>

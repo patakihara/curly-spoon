@@ -203,7 +203,7 @@ export function motionFor(specs, componentId, key, prefs) {
   return resolveMotion(specs, tpl);
 }
 
-// floating peek (wide): centred on content; sits on the front layer's edge when fully collapsed
+// floating peek (wide): left counts from the start side (the platform maps it); centred on content; sits on the front layer's edge when fully collapsed
 export function peekPlacement(state, config, g, frontTop, page, look) {
   if (!sheetLayer(config) || !g.wide) return null;
   const h = look.size(PEEK, 'height'), w = Math.min(look.size(PEEK, 'maxWidth'), g.contentWidth - 32);

@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <sc-if value="{{ overlay }}" hint-placeholder-val="{{ false }}"><div ref="{{ refs.surface }}" style="position:absolute;inset:0;background:{{ v.fill }};pointer-events:none"></div></sc-if>
-<div ref="{{ refs.front }}" style="position:absolute;z-index:0;left:0;right:0;bottom:0;top:{{ top }}px;box-sizing:border-box;background:{{ v.fill }};border-radius:{{ v.cornerTL }}px {{ v.cornerTR }}px 0 0;transition:{{ frameTr }};display:flex;flex-direction:column;overflow:hidden">
+<div ref="{{ refs.front }}" style="position:absolute;z-index:0;left:0;right:0;bottom:0;top:{{ top }}px;box-sizing:border-box;background:{{ v.fill }};border-start-start-radius:{{ v.cornerTL }}px;border-start-end-radius:{{ v.cornerTR }}px;transition:{{ frameTr }};display:flex;flex-direction:column;overflow:hidden">
   <div ref="{{ refs.content }}" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative;transform-origin:50% 0;opacity:{{ fade.op }};transform:translateX({{ fade.tx }}px) scale({{ fade.sc }});transition:{{ fade.tr }}">
   <sc-for list="{{ fab }}" as="f" hint-placeholder-count="0"><div style="position:absolute;inset-inline-end:{{ f.end }}px;top:{{ f.top }}px;z-index:4"><dc-import name="Fab" ix="{{ f.props }}" icon="{{ f.props.icon }}" visuals="{{ f.props.visuals }}" hint-size="40px,40px"></dc-import></div></sc-for>
   <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="flex:none;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,48px"></dc-import></div></sc-for>
@@ -22,7 +22,7 @@
 
   </div>
   <sc-for list="{{ index }}" as="ai" hint-placeholder-count="0"><div data-piece="index" style="position:absolute;inset-inline-end:0;top:{{ ai.top }}px;bottom:{{ ai.visuals.insetBottom }}px;width:{{ ai.visuals.slotWidth }}px;z-index:3;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ ai.visuals.gap }}px"><dc-import name="AlphaIndex" keys="{{ ai.keys }}" visuals="{{ ai.visuals }}" style="height:100%" hint-size="20px,100%"></dc-import></div></sc-for>
-  <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;right:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
+  <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
   <div style="position:absolute;inset:0;pointer-events:none"><dc-import name="Scrim" visuals="{{ scrimVis }}" shown="{{ scrim }}" on-click="{{ onScrim }}" ms="{{ scrimMs }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div>
 </div>
 </x-dc>

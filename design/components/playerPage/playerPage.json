@@ -5,6 +5,9 @@
     "sheet": "slot"
   },
   "visuals": {
+    "controlsDirection": {
+      "default": "ltr"
+    },
     "headerTitle": {
       "default": false
     },

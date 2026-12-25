@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <sc-if value="{{ onDeck }}" hint-placeholder-val="{{ true }}">
-<div style="position:absolute;top:0;bottom:0;left:0;width:{{ width }};overflow:hidden;clip-path:inset(0px);transition:{{ frameTr }}">
+<div style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ width }};overflow:hidden;clip-path:inset(0px);transition:{{ frameTr }}">
   <div data-part="fill" style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }};transition:{{ frameTr }}">
     <div data-part="list" ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
       <div data-part="rows" style="flex:none;display:flex;flex-direction:column">
@@ -27,7 +27,7 @@
         </sc-for>
       </div>
     </div>
-    <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;right:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
+    <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
   </div>
   <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="position:absolute;left:0;right:0;top:0;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,208px"></dc-import></div></sc-for>
 </div>
@@ -108,7 +108,7 @@ class Component extends DCLogic {
     });
     const d = (body.find(x => x.contract === 'detail') || { props: {} }).props, peekH = S ? +S.props.visuals.peekHeight || 0 : 0;
     return { inLayer: true, onDeck: false, header: [{ props: header, op: ex ? 0 : 1 }], contentTr: m.content, lists: hasBody || body.length ? [] : sl.content || [], plain: !S && !!body.length, v, sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, mv, peekH,
-      controlsVis: { ...parts.controls, justify: v.controlsJustify }, bodyOp: ex ? 0 : 1, miniOp: ex ? 1 : 0, miniEv: ex ? 'auto' : 'none',
+      controlsVis: { ...parts.controls, justify: v.controlsJustify, direction: v.controlsDirection }, bodyOp: ex ? 0 : 1, miniOp: ex ? 1 : 0, miniEv: ex ? 'auto' : 'none',
       miniRow: { image: d.image ? p.imageCss(d.image) : '', title: d.title || '', subtitle: d.subtitle || '', controls: mini.controls || [] },
       sheet: S ? [{ props: { ...S.props, top: ex ? (+mv.height || 0) + 'px' : 'calc(100% - ' + peekH + 'px)', transition: m.surface } }] : [] };
   }

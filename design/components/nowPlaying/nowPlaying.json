@@ -18,6 +18,9 @@
     }
   },
   "visuals": {
+    "controlsDirection": {
+      "default": "ltr"
+    },
     "height": {
       "default": 48
     },
