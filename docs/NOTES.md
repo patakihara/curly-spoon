@@ -827,6 +827,11 @@ fields, not nodes · 6 verify ✓ (screens above).
     size rail), so no DC reads another component's look. The screen beside an expanded rail is still placed by the shell.
 70. Snackbar places itself from its node and the frame's insets. The copy-link toast is config: the link button's action
     is a list, the shell action copyLink and then openOverlay (2026-12-25).
+71. The splash and a session gate's page are drawn from their nodes (conversion step 7, last part; 2026-12-25). Splash
+    draws the splash node, its appearing included. A gate's page is in the contract tree (`gate`, an app-bar page as it
+    starts), hired by signInPage for the gate pages; SignInPage draws its header's title, and the body's text and button,
+    which are app config (the button's action is the session event, its look hire gateButton). Which cover → app motion
+    runs stays choreography's. draw.js also gives a node its visuals per design state and its parts' motions.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -885,7 +890,7 @@ Done (drawn from contract nodes through draw.js):
 - [x] Nav bar: the wrapper box: NavBar slides itself from its node (visible) with the transition.
 - [x] Drawer: the wrapper box: Drawer slides itself in from its node (width, max width from design; motion still the shell's).
 - [x] Snackbar: the wrapper box: Snackbar places itself (design margin, maxWidth, bottom).
-- [ ] Gate and splash: wrapper boxes with z-index 4 / 5, fades, the splash's role=status and aria-busy.
+- [x] Gate and splash: SignInPage and Splash are their own boxes (z-index, fades, role=status and aria-busy).
 - [ ] Warm-up instances: a hidden row of real DCs (AppBarPage, SearchField, SuggestionRow, MorePanel, Checklist,
       CheckRow) and a preload row (IconButton … ContentBlock).
 
@@ -901,8 +906,7 @@ Done (drawn from contract nodes through draw.js):
       the shell passes the same platform props to both: insets, frame, origin, motion,
       header timing, focus.
 - [x] Scrim: its own design component and DC (decision 59); EdgeHandle is gone (decision 59).
-- [ ] SignIn, Splash: props built by the shell, not from a node. (NavBar and NavRail: decision 69.)
-      (Menu: drawn from its overlay node, decision 59; its popup place from the node's openedFrom, decision 60.)
+- [x] NavRail, SignIn, Splash: drawn from their nodes (decisions 69, 71).
 - [x] Dialog, Snackbar: drawn from their overlay nodes; Drawer from its drawerLayer node (decision 58).
 - [x] Menu popup anchor: Menu places itself from the overlay node's openedFrom (decisions 60, 66); menuAnchor is gone.
 - [x] Tap rectangles: the platform notes the control each intent is sent from and measures it for the menu and a layer's
@@ -911,16 +915,16 @@ Done (drawn from contract nodes through draw.js):
       Button and the controls from their nodes).
 
 ### Visuals the shell resolves for other components
-- [ ] sv bundle: backLayer, signInPage, splash; handed to wrapper DCs.
+- [ ] sv bundle: backLayer, handed to the warm-ups.
 - [x] Bars: every layer header comes from its node (decision 68).
 - [x] Titles: every header's title is its node's (decision 68).
 - [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
       layout and item DCs get them from their nodes (decision 63).
 - [x] alphaIndex: FrontLayer draws it from its part visuals.
 - [x] Now playing: the DCs get their looks from their nodes (decision 67).
-- [ ] logo, splash per state, signInPage.
+- [x] logo, splash per state, signInPage: the nodes' visuals.
 - [x] Tokens read directly: color.navIndicator (rail pill): the destination's look.
-- [ ] Motions read directly: tabBar indicator, logo levels, splash logo, placeholder pulse.
+- [ ] Motions read directly: tabBar indicator, placeholder pulse.
 - [x] The back header's detail ink: resolveValue of backLayer's content role (Header's ink now).
 
 ### Layout the shell computes itself
@@ -972,13 +976,13 @@ Done (drawn from contract nodes through draw.js):
 - [x] Tapping the back layer toggles it: BackLayer sends its tap (core: only while toggleOnTap).
 - [x] Peek card's label: the node's openLabel / closeLabel.
 - [x] Player toggle icon and what plays: the button nodes' (decision 67).
-- [ ] Gate: event per gate (signIn → signedIn, onboarding → onboarded); its button's variant.
+- [x] Gate: its event and its button's look are config and composition.
 - [ ] Dialog and snackbar: their buttons, texts and variants.
 - [x] Shell actions: copyLink only writes to the clipboard; the toast is the button's own next action (app.json).
 - [ ] back(): reads history to choose the motion; up(): checks an open More itself.
 - [x] openLayer: the shell keeps where any layer was opened from; no layer is named by id for it.
 - [x] Front header disclosure, scrim tap: the disclosure node's interaction, used by FrontLayer.
-- [ ] Instances with no contract node: rail Dedede button, gate action, dialog actions, snackbar action, More close,
+- [ ] Instances with no contract node: rail Dedede button, dialog actions, snackbar action, More close,
       search clear, param options.
 
 ### Fake data in the shell

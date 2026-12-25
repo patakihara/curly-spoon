@@ -1,5 +1,9 @@
 {
   "extends": "surface",
+  "props": {
+    "header": "slot",
+    "body": "slot"
+  },
   "provides": {
     "content": {
       "token": "color.onSurface"

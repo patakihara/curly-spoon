@@ -5,7 +5,7 @@
 //   the node's props (design prop names, clauses resolved) · component (the hired id, so a parent's DC can draw its variants)
 //   · visuals (resolved for the node) · its interaction (only for components that extend interactive) · on (one handler per
 //   event the node maps) · slots (each slot's nodes, drawn the same way) · motions (its design motions, by name)
-//   · partVisuals (the visuals of each part another component draws) · itemId (an item node's) · placeholderVisuals (a
+//   · partVisuals and partMotions (those of each part another component draws) · stateVisuals (its visuals in each state design declares) · itemId (an item node's) · placeholderVisuals (a
 //     placeholder item's) · symbolVisuals (the symbol component's visuals on its surface) · ixFor(spec) (interaction props for a piece the DC draws itself, e.g. a search field's clear button).
 // A component whose options design draws as another component (ComponentDef.option: tabBar → tab) also gets optionProps:
 // one per option, the option component's interaction (pressing it sends the node's option event — toggle, change or pick,
@@ -67,10 +67,14 @@ export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
   const dc = dcOf(ctx.specs, n.component, ctx.implemented), inner = (ctx.specs.components[n.component] || {}).provides ? n.component : surface;
   const props = { ...n.props, component: n.component, visuals: ctx.visuals(n, surface) };
+  const states = (ctx.specs.components[n.component] || {}).states;
+  if (states) props.stateVisuals = Object.fromEntries(states.map(st => [st, ctx.visuals(n, surface, { state: st })]));
   if (n.contract === 'item') props.itemId = n.entity.data.id;
   if (n.props.placeholder) props.placeholderVisuals = placeholderVisuals(ctx.specs, n.component);
   // parts another component draws (design parts: part → drawer), for the DC that places that component's DC itself
-  props.partVisuals = Object.fromEntries(Object.entries((ctx.specs.components[n.component] || {}).parts || {}).filter(([, c]) => c).map(([part, c]) => [part, ctx.visuals({ component: c, variants: {} }, inner)]));
+  const parts = Object.entries((ctx.specs.components[n.component] || {}).parts || {}).filter(([, c]) => c);
+  props.partVisuals = Object.fromEntries(parts.map(([part, c]) => [part, ctx.visuals({ component: c, variants: {} }, inner)]));
+  props.partMotions = Object.fromEntries(parts.map(([part, c]) => [part, ctx.motions({ component: c })]));
   if (extendsOf(ctx.specs, n.component, 'interactive')) Object.assign(props, ctx.ix(n, surface));
   props.on = Object.fromEntries(Object.keys(n.events || {}).map(ev => [ev, (payload, e) => ctx.emit(n, ev, payload, e)]));
   props.slots = Object.fromEntries(Object.entries(n.slots || {}).map(([k, v]) => [k, v.map(c => drawNode(c, ctx, props.visuals[k + 'Surface'] || inner)).filter(Boolean)]));

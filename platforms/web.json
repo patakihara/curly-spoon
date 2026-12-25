@@ -32,6 +32,7 @@
     "appBar",
     "panelRow",
     "splash",
+    "signInPage",
     "listLayout",
     "gridLayout",
     "scrollerLayout",

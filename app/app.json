@@ -4425,6 +4425,30 @@
        }
       ]
      },
+     "body": [
+      {
+       "kind": "text",
+       "name": "message",
+       "text": {
+        "text": "gate.signIn.text"
+       }
+      },
+      {
+       "kind": "button",
+       "name": "gateAction",
+       "label": {
+        "text": "gate.signIn.button"
+       },
+       "action": {
+        "nav": {
+         "type": "session",
+         "event": {
+          "type": "signedIn"
+         }
+        }
+       }
+      }
+     ],
      "content": {
       "dataSource": "detail:gate/signIn",
       "presentations": [
@@ -4485,6 +4509,30 @@
        }
       ]
      },
+     "body": [
+      {
+       "kind": "text",
+       "name": "message",
+       "text": {
+        "text": "gate.onboarding.text"
+       }
+      },
+      {
+       "kind": "button",
+       "name": "gateAction",
+       "label": {
+        "text": "gate.onboarding.button"
+       },
+       "action": {
+        "nav": {
+         "type": "session",
+         "event": {
+          "type": "onboarded"
+         }
+        }
+       }
+      }
+     ],
      "content": {
       "dataSource": "detail:gate/onboarding",
       "presentations": [

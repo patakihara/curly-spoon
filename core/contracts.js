@@ -10,6 +10,7 @@
 //
 //   contractTree(model, specs, composition, opts) → Node (the app)
 //   opts = { look (compose.js lookAt), measured: { <pageId>: { panel } }, peek: number, data: DataSource, page?, within?, origin?, key? }
+//   the app: { navigation, deck, layers, overlays, splash (while starting), gate (the page of the gate that applies) }
 //   with opts.page: { page: Node } — that page alone
 //   Node = { key, contract, at, page, needs, entity, given: { props, slots }, hire, component, variants, props, slots, events, shown? }
 //   shown: false on an item whose when does not hold (lists keep it, so a platform can fade it in and out)
@@ -17,7 +18,7 @@
 
 import { placementFor, hireOf, freeComponent } from './compose.js';
 import * as Layout from './layout.js';
-import { moreControls, backRows } from './navigation.js';
+import { moreControls, backRows, newPageState } from './navigation.js';
 import { resolvedSchemas } from '../api/contracts.js';
 
 const SCHEMAS = resolvedSchemas();
@@ -330,6 +331,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   // one page only (opts.page: a page state, opts.within: where it sits, opts.origin: what its items open from)
   if (opts.page) return { page: pageNode(opts.page, opts.key || 'page:' + opts.page.config.id, { within: opts.within || [], page: null }, opts.origin || { deck: s.activeDeck }) };
   const deckPage = top(s.decks[s.activeDeck].stack);
+  const gid = q.gate(s, c), gate = gid ? c.session.gates.find(x => x.id === gid) : null, gatePage = gate ? newPageState(gate.page) : null;   // in no stack: as the page starts
   return {
     key: 'app', contract: null,
     navigation: navigationNode(),
@@ -337,6 +339,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     layers: c.layers.map(layerNode),
     overlays: (s.overlays || []).map(overlayNode),
     splash: s.launch === 'starting' && c.launch ? splashNode() : null,
+    gate: gatePage ? pageNode(gatePage, 'gate:' + gid, { within: [], page: gatePage }, { deck: s.activeDeck }) : null,
   };
 }
 
@@ -344,7 +347,7 @@ export function contractTree(model, specs, composition, opts = {}) {
 export function walk(n, f, seen = new Set()) {
   if (!n || typeof n !== 'object' || seen.has(n)) return; seen.add(n);
   if (n.contract) f(n);
-  const kids = n.contract ? Object.values(n.given.slots) : [n.navigation, n.deck, ...(n.layers || []), ...(n.overlays || []), n.splash];
+  const kids = n.contract ? Object.values(n.given.slots) : [n.navigation, n.deck, ...(n.layers || []), ...(n.overlays || []), n.splash, n.gate];
   kids.flat().forEach(k => walk(k, f, seen));
   if (n.contract) Object.values(n.slots || {}).flat().forEach(k => walk(k, f, seen));
 }

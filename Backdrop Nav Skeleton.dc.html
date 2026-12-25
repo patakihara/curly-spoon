@@ -40,16 +40,8 @@
     <sc-if value="{{ menu.show }}" hint-placeholder-val="{{ false }}"><dc-import name="Menu" dc-props="{{ menu.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
     <sc-if value="{{ snack.show }}" hint-placeholder-val="{{ false }}"><dc-import name="Snackbar" dc-props="{{ snack.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
     </div>
-    <sc-if value="{{ gate.show }}" hint-placeholder-val="{{ false }}">
-      <div dir="{{ dir }}" style="position:absolute;inset:0;z-index:4;pointer-events:{{ gate.ev }};opacity:{{ gateFx.op }};transform:scale({{ gateFx.sc }});transition:{{ gateFx.tr }}">
-        <dc-import name="SignIn" title="{{ gate.title }}" text="{{ gate.text }}" button="{{ gate.button }}" ix="{{ gate.ix }}" logo-vis="{{ logoVis }}" logo-motion="{{ logoMotion }}" bg-ref="{{ gateBgRef }}" logo-ref="{{ gateLogoRef }}" text-ref="{{ gateTextRef }}" visuals="{{ sv.signIn }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
-      </div>
-    </sc-if>
-    <sc-if value="{{ splash.show }}" hint-placeholder-val="{{ false }}">
-      <div dir="{{ dir }}" role="status" aria-busy="{{ splash.busy }}" aria-label="{{ splash.label }}" style="position:absolute;inset:0;z-index:5;pointer-events:{{ splash.ev }};opacity:{{ splashFx.op }};transition:{{ splashFx.tr }}">
-        <dc-import name="Splash" state="{{ splash }}" fill="{{ backBg }}" logo-vis="{{ logoVis }}" logo-motion="{{ logoMotion }}" bg-ref="{{ splashBgRef }}" logo-ref="{{ splashLogoRef }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
-      </div>
-    </sc-if>
+    <sc-if value="{{ gate.show }}" hint-placeholder-val="{{ false }}"><dc-import name="SignInPage" dc-props="{{ gate.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
+    <sc-if value="{{ splash.show }}" hint-placeholder-val="{{ false }}"><dc-import name="Splash" dc-props="{{ splash.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
   </div>
 
   <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><dc-import name="IconButton" hint-size="1px,1px"></dc-import><dc-import name="Button" hint-size="1px,1px"></dc-import><dc-import name="Chip" hint-size="1px,1px"></dc-import><dc-import name="Tab" hint-size="1px,1px"></dc-import><dc-import name="NavItem" hint-size="1px,1px"></dc-import><dc-import name="ListItem" hint-size="1px,1px"></dc-import><dc-import name="ListRow" hint-size="1px,1px"></dc-import><dc-import name="GridCard" hint-size="1px,1px"></dc-import><dc-import name="ContentBlock" hint-size="1px,1px"></dc-import><dc-import name="DetailHeader" hint-size="1px,1px"></dc-import></div>
@@ -187,7 +179,7 @@ class Component extends DCLogic {
     const d = this.tr(ev);
     if (cover === 'app' || !d || d.kind !== 'enterApp') return this.coverFade(ev, cover, mid);
     this.mo.clear('cf'); this.cancelEntry();
-    this.setState({ cf: null, entry: { cover, gate: cover === 'gate' ? this.gateSnap : null } });
+    this.setState({ cf: null, entry: { cover, props: cover === 'gate' ? this.gateSnap : this.splashSnap } });
     mid();
     const logo = cover === 'splash' ? this.splashLogoRef : this.gateLogoRef;
     this.afterCommit(() => this.runEntry(d, cover), () => !!logo.current);
@@ -228,9 +220,14 @@ class Component extends DCLogic {
     clearTimeout(this.launchT);
     const L = this.model.config.launch, model = this.model;
     if (!L || this.ms.launch !== 'starting') return;
-    // the splash appears: state entering for one frame, then enabled (design: splash visuals + motion)
-    this.setState({ splashIn: false }, () => requestAnimationFrame(() => requestAnimationFrame(() => this.setState({ splashIn: true }))));
     this.launchT = setTimeout(() => { if (this.model === model) this.enterApp({ changed: 'app.launch' }, 'splash', () => this.dispatch({ type: 'launched' }, 'launched')); }, L.minMs || 0);
+  }
+  // a cover's node drawn by its DC (the splash, a gate's page), with what only the platform has; kept while its entry runs
+  coverVals(n, name, platform) {
+    const d = n ? this.drawn(n, n.component) : null, entry = this.state.entry, leaving = !!entry;
+    const props = d ? d.props : entry && entry.cover === name ? entry.props : null;
+    this[name + 'Snap'] = d ? d.props : null;
+    return { show: !!props, props: props ? { ...props, ...platform, leaving } : null };
   }
   fx(role) { return this.mo.coverStyle(this.state.cf, role); }
   // start element animations right after the commit that renders their end state, before it is painted
@@ -583,7 +580,7 @@ class Component extends DCLogic {
     transition: () => this.mxExpand, measure: (x, name, px) => this.measure(x, name, px), image: this.S.imageCss, rectOf: k => this.places.rectOf(k, this.phoneRef.current), scroller: x => this.scrollerFor(x) }, surface); }
   // a size a DC reports that the engine's layout needs (the back layer's panel height): kept per page, drawn again when it changes
   measure(n, name, px) { const id = n.page && n.page.config.id; if (!id) return; const m = this.measured[id] || {}; if (m[name] === px) return; this.measured = { ...this.measured, [id]: { ...m, [name]: px } }; this.forceUpdate(); }
-  vis(n, extra = {}) { return n && n.component ? this.P.resolveVisuals(this.specs, n.component, 'enabled', { variant: n.variants || {}, over: n.hireVisuals, env: this.lenv(), ...extra }) : {}; }
+  vis(n, extra = {}) { return n && n.component ? this.P.resolveVisuals(this.specs, n.component, extra.state || 'enabled', { variant: n.variants || {}, over: n.hireVisuals, env: this.lenv(), ...extra }) : {}; }
   // config actions → the motion-aware paths (anything else dispatches as is)
   runAction(a, e) {
     if (Array.isArray(a)) return a.forEach(x => this.runAction(x, e));
@@ -605,6 +602,8 @@ class Component extends DCLogic {
     if (i.type === 'up' && !i.target && !(this.ms.layers[this.ms.focus] && this.ms.layers[this.ms.focus].open)) return this.up();
     if (i.type === 'open' && i.origin && i.origin.deck) return this.openItem(i, e);
     if (i.type === 'seek') return this.playerCmd(i);
+    // a gate's action: the app comes in over its page (choreography app.session)
+    if (i.type === 'session' && this.model.query.gate(this.ms, this.model.config)) return this.enterApp({ changed: 'app.session', to: { signedIn: true } }, 'gate', () => this.dispatch(i, 'session · ' + i.event.type));
     if (i.type === 'scroll') return this.collapseScroll(i);
     if (i.type === 'toggleExpanded') return this.dispatch(i, (this.cur().ps.back.expanded ? 'conceal' : 'expand') + ' · header button');
     if (i.type === 'openLayer') return this.openLayer(i.layer, i.sentBy);
@@ -667,18 +666,18 @@ class Component extends DCLogic {
     if (!this.model) {
       const v = { panelH: 'auto', dur: 0, ovDur: 0, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, warm: { none: [], page: { slots: {} }, ix: {} }, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: {} } };
       STUB_LISTS.forEach(k => { v[k] = []; });
-      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.backLayer = v.front = { props: {} }; v.sv = { back: {}, signIn: {}, splash: {} }; v.navigation = { is: {} }; v.screenTr = 'none'; 
-      v.gate = { ix: INERT }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.urlDraft = '';
+      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.backLayer = v.front = { props: {} }; v.sv = { back: {} }; v.navigation = { is: {} }; v.screenTr = 'none'; 
+      v.gate = { show: false, props: null }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.urlDraft = '';
       v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
-      v.dir = 'ltr'; v.locales = []; v.appFx = v.gateFx = v.splashFx = { op: 1, sc: 1, tr: 'none' };
-      v.splash = { show: true, logoOp: 0, logoSc: 1, logoTr: 'none', logo: 'transparent', logoSize: 0, playing: false, busy: true, ev: 'auto', label: '' }; v.logoVis = null; v.logoMotion = null;
+      v.dir = 'ltr'; v.locales = []; v.appFx = { op: 1, sc: 1, tr: 'none' };
+      v.splash = { show: false, props: null };
       return v;
     }
     this.geometry();
     const ms = this.ms, cfg = this.model.config, q = this.model.query;
     const { stack, ui, ps, top } = this.cur();
     const v = { backRef: this.backRef,
-      splashBgRef: this.splashBgRef, splashLogoRef: this.splashLogoRef, gateBgRef: this.gateBgRef, gateLogoRef: this.gateLogoRef, gateTextRef: this.gateTextRef, ovRef: this.ovRef, screenRef: this.screenRef, phoneRef: this.phoneRef };
+      ovRef: this.ovRef, screenRef: this.screenRef, phoneRef: this.phoneRef };
     v.phoneH = PHONE_H;
     v.backBg = this.specs.tokens[(this.props.palette ?? 'Grey') === 'Grey' ? 'color.backLayer' : 'color.backLayerAlt'];
     v.dur = this.dur; v.ovDur = this.T;
@@ -762,21 +761,10 @@ class Component extends DCLogic {
     v.locales = cfg.locales.supported.map(L => { const on = ms.prefs.locale === L.id; return { label: L.id + (L.dir === 'rtl' ? ' · rtl' : ''), bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', pick: () => this.dispatch({ type: 'setPrefs', prefs: { locale: L.id } }, 'prefs · locale ' + L.id) }; });
     /* lint:on */
     // launch splash (AppConfig.launch) → app; sign-in gate ↔ app: fade through (coverFade)
-    v.appFx = this.fx('app'); v.gateFx = this.fx('gate'); v.splashFx = this.fx('splash');
-    // logo on the covers: the design's logo visuals + levels loop; colour and size from the cover component
-    const entry = this.state.entry;
-    v.logoVis = this.P.resolveVisuals(this.specs, 'logo', 'enabled'); v.logoMotion = this.P.motionFor(this.specs, 'logo', 'levels', ms.prefs);
-    { const sst = this.state.splashIn ? 'enabled' : 'entering', sv = this.P.resolveVisuals(this.specs, 'splash', sst), starting = ms.launch === 'starting';
-      const mo = k => this.P.motionFor(this.specs, 'splash', k, ms.prefs);
-      v.splash = { logoOp: sv.logoOpacity ?? 1, logoSc: sv.logoScale ?? 1, logoTr: this.state.splashIn ? this.mo.cssFor({ opacity: mo('logoOpacity'), transform: mo('logoScale') }) : 'none', show: starting || (entry && entry.cover === 'splash'), playing: starting && !entry, busy: starting, ev: entry ? 'none' : 'auto', logo: sv.logo, logoSize: sv.logoSize, label: t('splash.loading') }; }
-    // session gate
-    const gid = q.gate(ms, cfg);
-    const gateEv = gid === 'signIn' ? { type: 'signedIn' } : gid === 'onboarding' ? { type: 'onboarded' } : null;
-    { const gv = this.P.resolveVisuals(this.specs, 'signInPage', 'enabled'), look = { logo: gv.logo, logoSize: gv.logoSize };
-      v.gate = gid ? { show: true, ev: entry ? 'none' : 'auto', title: t('gate.' + gid + '.title'), text: t('gate.' + gid + '.text'), button: t('gate.' + gid + '.button'), ...look }
-        : entry && entry.cover === 'gate' && entry.gate ? { ...entry.gate, show: true, ev: 'none' } : { show: false, ...look };
-      this.gateSnap = gid ? { title: v.gate.title, text: v.gate.text, button: v.gate.button, ...look } : null; }
-    v.gate.ix = gateEv && !entry ? this.ix(this.key('gate:' + gid, null, 'action'), { nav: { type: 'session', event: gateEv } }, () => this.enterApp({ changed: 'app.session', to: { signedIn: true } }, 'gate', () => this.dispatch({ type: 'session', event: gateEv }, 'session · ' + gateEv.type)), { component: 'button', variant: { emphasis: 'filled', size: 'lg' }, label: v.gate.button, surface: 'appBar' }) : INERT;
+    v.appFx = this.fx('app');
+    const alt = (this.props.palette ?? 'Grey') !== 'Grey';
+    v.splash = this.coverVals(TR.splash, 'splash', { dir: v.dir, fade: this.fx('splash'), bgRef: this.splashBgRef, logoRef: this.splashLogoRef, fill: alt ? v.backBg : null });
+    v.gate = this.coverVals(TR.gate, 'gate', { dir: v.dir, fade: this.fx('gate'), bgRef: this.gateBgRef, logoRef: this.gateLogoRef, textRef: this.gateTextRef });
     // overlays
     const dlg = ms.overlays.find(o => o.spec.kind === 'dialog'), sn = ms.overlays.find(o => o.spec.kind === 'snackbar');
     const mn = ms.overlays.find(o => o.spec.kind === 'menu');
@@ -809,7 +797,7 @@ class Component extends DCLogic {
     v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], ft: null, cf: null, entry: null }); this.cancelEntry(); this.scheduleLaunch(); };
     /* lint:on */
     { const RS = (id, st, ctx) => this.P.resolveVisuals(this.specs, id, st || 'enabled', ctx || {});
-      v.sv = { back: RS('backLayer'), signIn: RS('signInPage', 0, { surface: 'signInPage' }), splash: RS('splash') };
+      v.sv = { back: RS('backLayer') };
     }
     return v;
   }

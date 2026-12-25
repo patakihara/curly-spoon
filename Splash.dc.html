@@ -7,17 +7,30 @@
 </head>
 <body>
 <x-dc>
-<div style="position:absolute;inset:0">
+<div dir="{{ dir }}" role="status" aria-busy="{{ busy }}" aria-label="{{ label }}" style="position:absolute;inset:0;z-index:5;pointer-events:{{ ev }};opacity:{{ fade.op }};transition:{{ fade.tr }}">
   <div ref="{{ bgRef }}" style="position:absolute;inset:0;background:{{ fill }}"></div>
   <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
     <div ref="{{ logoRef }}" style="display:flex;color:{{ logo }}"><div style="display:flex;opacity:{{ op }};transform:scale({{ sc }});transition:{{ tr }}"><dc-import name="Logo" size="{{ size }}" playing="{{ playing }}" visuals="{{ logoVis }}" motion="{{ logoMotion }}" label="" hint-size="73px,112px"></dc-import></div></div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;state&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;fill&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;logoVis&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;logoMotion&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;bgRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;logoRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;}}">
-// Web implementation of design component splash. Props: state (logoOp, logoSc, logoTr, logo, logoSize, playing — resolved by the shell from splash visuals per state + motion), fill, logoVis / logoMotion, bgRef / logoRef (enterApp motion). No values of its own.
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Loading&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;},&quot;stateVisuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;leaving&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+// Web implementation of design component splash, drawn from its node (platforms/web/draw.js): the logo in the middle of the fill,
+// its levels looping. It appears in state entering for one frame and then settles into enabled, by its motions logoOpacity and
+// logoScale. Props from the node: label, visuals, stateVisuals, motions, partVisuals.logo, partMotions.logo. From the platform:
+// dir, fade ({ op, tr }: the fade from cover to app), leaving (the app is coming in: still, and no longer taking input), bgRef /
+// logoRef (the motion player measures and moves these), fill (instead of the design's). No values of its own.
 class Component extends DCLogic {
-  renderVals() { const p = this.props, s = p.state || {}; return { fill: p.fill || 'transparent', op: s.logoOp ?? 1, sc: s.logoSc ?? 1, tr: s.logoTr || 'none', logo: s.logo || 'currentColor', size: s.logoSize || 112, playing: !!s.playing, logoVis: p.logoVis || null, logoMotion: p.logoMotion || null, bgRef: p.bgRef || null, logoRef: p.logoRef || null }; }
+  state = { in: false };
+  componentDidMount() { this.raf = requestAnimationFrame(() => { this.raf = requestAnimationFrame(() => this.setState({ in: true })); }); }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+  renderVals() {
+    const p = this.props, v = (this.state.in ? p.visuals : (p.stateVisuals || {}).entering) || {}, m = p.motions || {};
+    const tr = [['opacity', m.logoOpacity], ['transform', m.logoScale]].filter(([, d]) => d && d.kind !== 'instant').map(([x, d]) => x + ' ' + d.ms + 'ms ' + d.easing).join(', ');
+    return { dir: p.dir, busy: !p.leaving, label: p.label || '', ev: p.leaving ? 'none' : 'auto', fade: p.fade || { op: 1, tr: 'none' }, fill: p.fill || v.fill || 'transparent',
+      op: v.logoOpacity ?? 1, sc: v.logoScale ?? 1, tr: this.state.in && tr ? tr : 'none', logo: v.logo || 'currentColor', size: v.logoSize, playing: !p.leaving,
+      logoVis: (p.partVisuals || {}).logo || null, logoMotion: ((p.partMotions || {}).logo || {}).levels || null, bgRef: p.bgRef || null, logoRef: p.logoRef || null };
+  }
 }
 </script>
 </body>

@@ -61,6 +61,8 @@
   "railMenuClose",
   "railExpandedDestination",
   "signOut",
+  "signInPage",
+  "gateButton",
   "bodyText",
   "summary",
   "viewSwitch",
@@ -473,6 +475,13 @@
   {
    "contract": "button",
    "match": {
+    "name": "gateAction"
+   },
+   "hire": "gateButton"
+  },
+  {
+   "contract": "button",
+   "match": {
     "name": "signOut"
    },
    "hire": "signOut"
@@ -825,6 +834,24 @@
   }
  ],
  "pages": [
+ {
+  "page": "gate/signIn",
+  "placements": [
+   {
+    "contract": "appBarPage",
+    "hire": "signInPage"
+   }
+  ]
+ },
+ {
+  "page": "gate/onboarding",
+  "placements": [
+   {
+    "contract": "appBarPage",
+    "hire": "signInPage"
+   }
+  ]
+ },
   {
    "page": "person",
    "placements": [
