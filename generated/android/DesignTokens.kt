@@ -394,6 +394,8 @@ object ListRowTokens {
     val ThumbRadius = 4f
     val Thumb = 52f
     val Trailing = ""
+    val PadY = 12f
+    val Divider = "line"
 }
 
 object DialogTokens {
@@ -1319,11 +1321,11 @@ object QueueRowTokens {
     val ThumbRadius = 4f
     val Thumb = 40f
     val Trailing = ""
+    val PadY = 4f
+    val Divider = "none"
     val Fill = "transparent"
     val Handle = "drag_handle"
     val CurrentFill = DesignTokens.ColorSurfaceVariant
-    val PadY = 4f
-    val Divider = "none"
 }
 
 object DrawerItemTokens {

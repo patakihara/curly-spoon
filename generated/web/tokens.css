@@ -350,6 +350,8 @@
   --listRow-thumbRadius: 4;
   --listRow-thumb: 52;
   --listRow-trailing: ;
+  --listRow-padY: 12;
+  --listRow-divider: line;
   --dialog-radius: 16px;
   --dialog-focusRing-keyboardFocus: [object Object];
   --dialog-contentOpacity: 1;
@@ -1125,11 +1127,11 @@
   --queueRow-thumbRadius: 4;
   --queueRow-thumb: 40;
   --queueRow-trailing: ;
+  --queueRow-padY: 4;
+  --queueRow-divider: none;
   --queueRow-fill: transparent;
   --queueRow-handle: drag_handle;
   --queueRow-currentFill: var(--color-surfaceVariant);
-  --queueRow-padY: 4;
-  --queueRow-divider: none;
   --drawerItem-stateLayer-hover: var(--state-hover-opacity-default);
   --drawerItem-stateLayer-pressed: var(--state-pressed-opacity-default);
   --drawerItem-stateLayer-keyboardFocus: var(--state-focus-opacity);

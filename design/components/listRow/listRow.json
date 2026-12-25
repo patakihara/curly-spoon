@@ -23,6 +23,12 @@
     },
     "trailing": {
       "default": ""
+    },
+    "padY": {
+      "default": 12
+    },
+    "divider": {
+      "default": "line"
     }
   },
   "placeholder": {
