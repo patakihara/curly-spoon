@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <sc-if value="{{ overlay }}" hint-placeholder-val="{{ false }}"><div ref="{{ refs.surface }}" style="position:absolute;inset:0;background:{{ v.fill }};pointer-events:none"></div></sc-if>
-<div ref="{{ refs.front }}" data-piece="frontLayer" style="position:absolute;z-index:0;left:0;right:0;bottom:0;top:{{ top }}px;box-sizing:border-box;background:{{ v.fill }};border-start-start-radius:{{ v.cornerTL }}px;border-start-end-radius:{{ v.cornerTR }}px;transition:{{ frameTr }};display:flex;flex-direction:column;overflow:hidden">
+<div ref="{{ refs.front }}" data-piece="frontLayer" style="position:absolute;z-index:0;left:0;right:0;bottom:0;top:{{ top }}px;box-sizing:border-box;background:{{ v.fill }};border-start-start-radius:{{ v.cornerTL }}px;border-start-end-radius:{{ v.cornerTR }}px;display:flex;flex-direction:column;overflow:hidden">
   <div ref="{{ refs.content }}" data-piece="content" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative;transform-origin:50% 0;transform:translateX(0);opacity:{{ opacity }}">
   <sc-for list="{{ fab }}" as="f" hint-placeholder-count="0"><div style="position:absolute;inset-inline-end:{{ f.end }}px;top:{{ f.top }}px;z-index:4"><dc-import name="Fab" ix="{{ f.props }}" icon="{{ f.props.icon }}" visuals="{{ f.props.visuals }}" hint-size="40px,40px"></dc-import></div></sc-for>
   <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="flex:none;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,48px"></dc-import></div></sc-for>
@@ -23,7 +23,7 @@
   </div>
   <sc-for list="{{ index }}" as="ai" hint-placeholder-count="0"><div data-piece="index" style="position:absolute;inset-inline-end:0;top:{{ ai.top }}px;bottom:{{ ai.visuals.insetBottom }}px;width:{{ ai.visuals.slotWidth }}px;z-index:3;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ ai.visuals.gap }}px"><dc-import name="AlphaIndex" keys="{{ ai.keys }}" visuals="{{ ai.visuals }}" style="height:100%" hint-size="20px,100%"></dc-import></div></sc-for>
   <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
-  <div style="position:absolute;inset:0;pointer-events:none"><dc-import name="Scrim" visuals="{{ scrimVis }}" shown="{{ scrim }}" on-click="{{ onScrim }}" ms="{{ scrimMs }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div>
+  <div style="position:absolute;inset:0;pointer-events:none"><dc-import name="Scrim" visuals="{{ scrimVis }}" shown="{{ scrim }}" on-click="{{ onScrim }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;position&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;top&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
@@ -40,8 +40,7 @@
 // Props from the node: position, top, slots { header, content }, visuals, partVisuals, transition. From the platform (the
 // shell): refs { surface, front, content, scroller } (the motion player moves these), overlay (draw the surface an app-bar
 // page grows from), covered (an app-bar page lies over it: the content isn't
-// shown), held (the motion player is moving the frame: no transition of its
-// own), bottom (px of the screen covered below the content), steady ({ ms, ease } of header item changes), reduced (jumps
+// shown), bottom (px of the screen covered below the content), steady ({ ms, ease } of header item changes), reduced (jumps
 // without smooth scrolling), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals). No values of its own.
 class Component extends DCLogic {
   thumbRef = React.createRef();
@@ -76,11 +75,11 @@ class Component extends DCLogic {
     const node = (sl.header || [])[0], H = node ? this.headerView(node) : { header: [], fab: [], press: null };
     const AV = parts.index || {}, C = ((sl.content || [])[0] || {}).props || {};
     return {
-      refs: p.refs || {}, overlay: !!p.overlay, v, top: p.top || 0, frameTr: p.held ? 'none' : t.surface || 'none', opacity: p.covered ? 0 : 1,
+      refs: p.refs || {}, overlay: !!p.overlay, v, top: p.top || 0, opacity: p.covered ? 0 : 1,
       header: H.header, fab: H.fab, content: sl.content || [], bottom: p.bottom || 0,
       index: C.index && p.position !== 'partial' ? [{ keys: (C.groups || []).map(g => ({ key: g.key, go: () => this.go(g.key) })), visuals: AV, top: (+v.headerHeight || 0) + (+AV.offsetTop || 0) }] : [],
       thumbRef: this.thumbRef, onScroll: e => { const el = e.currentTarget; if (p.scrolled && p.scrolled(el)) p.thumb(el, this.thumbRef.current, v); },
-      scrim: p.position === 'partial', scrimVis: parts.scrim || {}, scrimMs: t.ms || 0, onScrim: () => { if (H.press) H.press(); }
+      scrim: p.position === 'partial', scrimVis: parts.scrim || {}, onScrim: () => { if (H.press) H.press(); }
     };
   }
 }

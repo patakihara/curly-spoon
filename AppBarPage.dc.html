@@ -33,14 +33,14 @@
 </div>
 </sc-if>
 <sc-if value="{{ inLayer }}" hint-placeholder-val="{{ false }}">
-<div style="height:100%;display:flex;flex-direction:column">
-  <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="flex:none;opacity:{{ h.op }};transition:{{ contentTr }}"><dc-import name="Header" dc-props="{{ h.props }}" hint-size="100%,56px"></dc-import></div></sc-for>
+<div data-piece="{{ piece }}" style="height:100%;display:flex;flex-direction:column">
+  <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div data-piece="header" style="flex:none;opacity:{{ h.op }}"><dc-import name="Header" dc-props="{{ h.props }}" hint-size="100%,56px"></dc-import></div></sc-for>
   <sc-for list="{{ lists }}" as="l" hint-placeholder-count="0"><div style="flex:1;min-height:0;overflow:auto;background:{{ sheetFill }}">
     <sc-if value="{{ l.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ l.props }}" hint-size="100%,400px"></dc-import></sc-if>
     <sc-if value="{{ l.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ l.props }}" hint-size="100%,400px"></dc-import></sc-if>
     <sc-if value="{{ l.is.ScrollerLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="ScrollerLayout" dc-props="{{ l.props }}" hint-size="100%,400px"></dc-import></sc-if>
   </div></sc-for>
-  <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }};background:{{ sheetFill }};opacity:{{ bodyOp }};transition:{{ contentTr }}">
+  <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div data-piece="body" style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }};background:{{ sheetFill }};opacity:{{ bodyOp }}">
       <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
       <sc-if value="{{ b.is.DetailHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="DetailHeader" dc-props="{{ b.props }}" style="width:100%" hint-size="100%,180px"></dc-import></sc-if>
       <sc-if value="{{ b.is.PanelRow }}" hint-placeholder-val="{{ false }}"><dc-import name="PanelRow" dc-props="{{ b.props }}" hint-size="160px,16px"></dc-import></sc-if>
@@ -48,14 +48,14 @@
       </sc-for>
   </div></sc-if>
   <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;position:relative;overflow:hidden">
-    <div style="position:absolute;inset:0 0 {{ peekH }}px 0;display:flex;flex-direction:column;justify-content:center;gap:{{ mv.bodyGap }}px;padding:0 {{ mv.bodyPadX }}px;opacity:{{ bodyOp }};transition:{{ contentTr }}">
+    <div data-piece="body" style="position:absolute;inset:0 0 {{ peekH }}px 0;display:flex;flex-direction:column;justify-content:center;gap:{{ mv.bodyGap }}px;padding:0 {{ mv.bodyPadX }}px;opacity:{{ bodyOp }}">
       <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
       <sc-if value="{{ b.is.DetailHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="DetailHeader" dc-props="{{ b.props }}" hint-size="100%,320px"></dc-import></sc-if>
       <sc-if value="{{ b.is.SeekBar }}" hint-placeholder-val="{{ false }}"><dc-import name="SeekBar" dc-props="{{ b.props }}" hint-size="100%,40px"></dc-import></sc-if>
       <sc-if value="{{ b.is.Row }}" hint-placeholder-val="{{ false }}"><dc-import name="Row" children="{{ b.children }}" visuals="{{ controlsVis }}" hint-size="100%,64px"></dc-import></sc-if>
       </sc-for>
     </div>
-    <div style="position:absolute;left:0;right:0;top:0;opacity:{{ miniOp }};pointer-events:{{ miniEv }};transition:{{ contentTr }}"><dc-import name="NowPlaying" image="{{ miniRow.image }}" title="{{ miniRow.title }}" subtitle="{{ miniRow.subtitle }}" controls="{{ miniRow.controls }}" visuals="{{ mv }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
+    <div data-piece="row" style="position:absolute;left:0;right:0;top:0;opacity:{{ miniOp }};pointer-events:{{ miniEv }}"><dc-import name="NowPlaying" image="{{ miniRow.image }}" title="{{ miniRow.title }}" subtitle="{{ miniRow.subtitle }}" controls="{{ miniRow.controls }}" visuals="{{ mv }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
     <sc-for list="{{ sheet }}" as="sh" hint-placeholder-count="1"><dc-import name="BottomSheet" dc-props="{{ sh.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   </div></sc-if>
 </div>
@@ -79,7 +79,7 @@
 // Props from the node: slots { header, content }, visuals, transition. From the platform (the shell): refs { scroller } (the
 // content's scroll surface), width (px of the screen's content), frameTr (the frame's transition when its size changes), steady
 // ({ ms, ease } of header item changes), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). From
-// the sheet layer holding it: motion (its content / surface transitions), steady, titleIx (a tap on the title), mini
+// the sheet layer holding it: steady, titleIx (a tap on the title), mini
 // { controls, visuals } (the peek's). No values of its own.
 class Component extends DCLogic {
   thumbRef = React.createRef();
@@ -94,7 +94,7 @@ class Component extends DCLogic {
   }
   // a layer's page: its header, its content, or its body and sheet
   layerVals(node) {
-    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {}, m = p.motion || {}, mini = p.mini || {}, mv = mini.visuals || parts.row || {};
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {}, mini = p.mini || {}, mv = mini.visuals || parts.row || {};
     const S = (sl.sheet || [])[0], body = sl.body || [], hasBody = !!S, ex = !!(S && S.props.expanded);
     const hv = node.props.visuals || {}, slots = node.props.slots || {};
     const header = { ...node.props, scroller: null, height: +hv.topHeight || 0, titleIx: p.titleIx, transition: { ...p.transition, ...p.steady },
@@ -107,10 +107,10 @@ class Component extends DCLogic {
       row.children.push({ isFab: d.dc === 'Fab', ix: d.props, icon: d.props.icon || '', vis: d.props.visuals });
     });
     const d = (body.find(x => x.contract === 'detail') || { props: {} }).props, peekH = S ? +S.props.visuals.peekHeight || 0 : 0;
-    return { inLayer: true, onDeck: false, header: [{ props: header, op: ex ? 0 : 1 }], contentTr: m.content, lists: hasBody || body.length ? [] : sl.content || [], plain: !S && !!body.length, v, sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, mv, peekH,
+    return { inLayer: true, onDeck: false, piece: hasBody ? 'playerPage' : '', header: [{ props: header, op: ex ? 0 : 1 }], lists: hasBody || body.length ? [] : sl.content || [], plain: !S && !!body.length, v, sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, mv, peekH,
       controlsVis: { ...parts.controls, justify: v.controlsJustify, direction: v.controlsDirection }, bodyOp: ex ? 0 : 1, miniOp: ex ? 1 : 0, miniEv: ex ? 'auto' : 'none',
       miniRow: { image: d.image ? p.imageCss(d.image) : '', title: d.title || '', subtitle: d.subtitle || '', controls: mini.controls || [] },
-      sheet: S ? [{ props: { ...S.props, top: ex ? (+mv.height || 0) + 'px' : 'calc(100% - ' + peekH + 'px)', transition: m.surface } }] : [] };
+      sheet: S ? [{ props: { ...S.props, top: ex ? (+mv.height || 0) + 'px' : 'calc(100% - ' + peekH + 'px)' } }] : [] };
   }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, node = (sl.header || [])[0];

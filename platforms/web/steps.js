@@ -8,7 +8,11 @@
 // and the item the page was opened from on a pop. '<component>.<part>.<part>' is a part of a part (all of them).
 // Logical directions: x counts from the start side; in a right-to-left layout translateX and shadows are mirrored.
 // 'app' is the app under its covers (splash, sign-in page).
+// A play starts once the app has drawn the change: the app calls drawn() after each render.
 // A new play on the same component ends the earlier one first: no copy and no animation of it stays.
+// tween: a track that gives no start (or 'previous') starts where the piece was before the change, on screen (so an
+// interrupted move goes on from there); one that gives no end ends where the piece is after it. A piece that neither moves
+// nor was there before is left alone.
 // swap: the 'out' pieces fade away, the change is committed, the 'in' pieces come in once it is drawn (from scaleIn; with an
 // axis, out to one side and in from the other). Each starts from how the piece looks now and ends on how it is drawn. A later
 // swap of the same pieces for the same field replaces a pending one, whose change is dropped; for another field, the pending
@@ -17,9 +21,10 @@
 // piece before that. match 'slot+content': the pieces are compared once the change is drawn: one found on both sides (same ref,
 // same content) stays, sliding if its place changed; the others fade through, the old ones as copies. enter: its pieces rise in,
 // one after another, once the change is drawn.
+// What a play's own change sets off (the events its commit sends) about components it moves is part of that play.
 // A change to the overlays ('app.overlays') plays its tweens only on the pieces it brings in (every instance that was not there)
 // or takes away (on a still copy left where each was).
-// Built so far: tween (translateX · translateY · top · shadow · visibility · opacity, the last for overlays only; keys, also at { passes }; stagger), travel (arc,
+// Built so far: tween (translateX · translateY · top · height · opacity · shadow · visibility; keys, also at { passes }; stagger), travel (arc,
 // joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge), swap (out, commit, in;
 // axis x; match; enter). Anything else is an error, never skipped in silence.
 
@@ -168,11 +173,18 @@ export function createSteps({ easing, rectIn, slow, components }) {
   };
   const run = (play, el, frames, o) => { const a = el.animate(frames, o); play.anims.push(a); return a; };
 
+  // a track that starts where the piece was before the change
+  const fromBefore = track => !track.keys && (track.from === undefined || track.from === 'previous');
+  const same = (a, b) => typeof a === 'number' ? Math.abs(a - b) < 0.5 / (Math.max(Math.abs(a), Math.abs(b)) <= 1 ? 100 : 1) : a === b;
+
   // ── tween
   const CSS = {
     translateX: { name: 'transform', of: (v, ctx) => 'translateX(' + ctx.s * v + 'px)', rest: () => 0 },
     translateY: { name: 'transform', of: v => 'translateY(' + v + 'px)', rest: () => 0 },
     top: { name: 'top', of: v => v + 'px', rest: el => el.offsetTop },
+    // a height set by the content ('auto') has nothing to move from or to: as in CSS, it changes at once
+    height: { name: 'height', of: v => v + 'px', rest: el => /px$|%$/.test(el.style.height) ? el.offsetHeight : 'auto' },
+    opacity: { name: 'opacity', of: v => v, rest: el => +getComputedStyle(el).opacity },
     shadow: { name: 'boxShadow', of: (v, ctx) => ctx.rtl && v !== 'none' ? mirrorShadow(v) : v, rest: () => 'none' },
     visibility: { name: 'visibility', of: v => v, rest: el => getComputedStyle(el).visibility },
   };
@@ -204,14 +216,19 @@ export function createSteps({ easing, rectIn, slow, components }) {
         let frames, from;
         if (track.keys) frames = keysOf(track.keys, el, moved, ctx);
         else {
-          from = track.from === 'previous' ? ctx.previous.get(step.piece) : track.from === undefined || track.from === 'current' ? (mine[prop] ? mine[prop].to : css.rest(el)) : value(track.from, ctx);
+          const was = fromBefore(track) ? (ctx.before.get(step.piece + ' ' + prop) || [])[k] : undefined;
           const to = track.to === undefined ? css.rest(el) : value(track.to, ctx);
+          if (track.from === 'previous') from = was ?? (prop === 'visibility' ? 'hidden' : css.rest(el));
+          else if (track.from === undefined || track.from === 'current') from = mine[prop] ? mine[prop].to : track.from === undefined && was !== undefined ? was : css.rest(el);
+          else from = value(track.from, ctx);
+          // nothing to show: it starts where it ends
+          if (fromBefore(track) && track.to === undefined && (same(from, to) || from === 'auto' || to === 'auto')) return;
           frames = [{ offset: 0, value: from }, { offset: 1, value: to }];
           mine[prop] = { from, to, start: delay, ms: time.ms, easing: step.clock.easing };
           if (prop === 'translateX') moved = mine[prop];
         }
         const animation = run(play, el, frames.map(f => ({ offset: f.offset, [css.name]: css.of(f.value, ctx) })),
-          { duration: time.ms, delay, easing: step.clock.easing, fill: track.from === 'previous' ? 'both' : 'forwards' });
+          { duration: time.ms, delay, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : 'forwards' });
         if (moved && prop === 'translateX') moved.animation = animation;
       });
       runs.push({ start: delay, ms: time.ms });
@@ -413,6 +430,12 @@ export function createSteps({ easing, rectIn, slow, components }) {
   const contentOf = el => el.textContent.trim() + '|' + [...el.querySelectorAll('[aria-label]')].map(x => x.getAttribute('aria-label')).join('|');
   const drawnOf = (ref, ctx) => find(ref, ctx).filter(el => el.getClientRects().length);
 
+  // held at their start for a frame, so that drawing the change takes nothing from the way there
+  function held(play, anims, then) {
+    anims.forEach(a => a.pause());
+    requestAnimationFrame(() => { if (plays.has(play)) { anims.forEach(a => a.play()); if (then) then(); } });
+  }
+
   // moves: what runs beside the swaps once the change is drawn (returns nothing; its animations are held with what comes in)
   function swap(play, steps, ctx, moves, finished) {
     const parts = steps.map(step => {
@@ -465,17 +488,29 @@ export function createSteps({ easing, rectIn, slow, components }) {
           ins.push(run(play, el, [{ opacity: 0, transform: 'translateY(' + e.distance + 'px)' }, { opacity: 1, transform: 'none' }], { duration: e.clock.ms * ctx.slow, delay, easing: e.clock.easing, fill: 'backwards' }));
         });
       });
-      ins.forEach(a => a.pause());
-      // held at their start for a frame, so that drawing the change takes nothing from the way in
-      requestAnimationFrame(() => {
-        if (!plays.has(play)) return;
-        ins.forEach(a => a.play());
-        Promise.allSettled(ins.map(a => a.finished)).then(() => { if (plays.has(play)) finished(); });
-      });
+      held(play, ins, () => Promise.allSettled(ins.map(a => a.finished)).then(() => { if (plays.has(play)) finished(); }));
     };
-    after(play, ctx, Math.max(0, ...parts.map(p => p.OUT)), () => { keep(); commit(play); requestAnimationFrame(bringIn); });
+    after(play, ctx, Math.max(0, ...parts.map(p => p.OUT)), () => { keep(); whenDrawn(() => commit(play), bringIn); });
   }
-  const commit = play => { const fn = play.commit; play.commit = null; if (fn) fn(); };
+  // the components steps move
+  const componentsOf = steps => steps.flatMap(piecesOf).map(r => r.split(/[.[]/)[0]).filter(n => n === 'app' || components()[n]);
+  // while a play's change is being made, what it sends about the components it moves is that play's
+  let moving = [];
+  const making = (steps, fn) => { const was = moving; moving = [...was, ...componentsOf(steps)]; try { fn(); } finally { moving = was; } };
+  // makes the change, then goes on as soon as the app says it has drawn (drawn()), before that is painted; a change that
+  // draws nothing: after a wait
+  const waiting = new Set();
+  function whenDrawn(change, then) {
+    let went = false, frames = 0;
+    const go = () => { if (went) return; went = true; waiting.delete(go); then(); };
+    waiting.add(go);
+    change();
+    const tick = () => { if (!went) (frames++ < DRAW_WAIT ? requestAnimationFrame(tick) : go()); };
+    requestAnimationFrame(tick);
+  }
+  // once everything this render set off is drawn too (a size a component reports draws it again, before the paint)
+  const drawn = () => { if (waiting.size) { const now = [...waiting]; queueMicrotask(() => now.forEach(go => go())); } };
+  const commit = play => { const fn = play.commit; play.commit = null; if (fn) making(play.steps, fn); };
 
   function stop(play) {
     plays.delete(play);
@@ -522,27 +557,26 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // is drawn: what the pieces show now is kept for `from: 'previous'`; the motion starts once the change is drawn.
   function play(steps, { base, origin, commit: change, event, done }) {
     steps = steps.filter(s => s.do !== 'kind');
+    if (!change && componentsOf(steps).some(n => moving.includes(n))) return;
     checkSteps(steps);
     if (event && event.changed === 'app.overlays') {
       if (steps.some(s => s.do !== 'tween' || Object.keys(s.props).join() !== 'opacity')) todo('other than a fade on the overlays');
       return overlays(steps, { base, event, done });
     }
     const swaps = steps.filter(s => s.do === 'swap'), moves = steps.filter(s => s.do !== 'swap'), field = event && event.changed;
-    if (!swaps.length && change) change();
-    if (!steps.length) return;
-    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, width: W, copies: new Map(), steps: new Map(), tracks: new Map(), previous: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
+    if (!steps.length) { if (change) change(); return; }
+    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, width: W, copies: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
     ctx.box = el => { const r = rectIn(el, base); return ctx.rtl ? { ...r, left: W - r.left - r.w } : r; };
-    // where the pieces that move from their previous place are now
-    const keepPrevious = () => moves.forEach(s => Object.entries(s.props || {}).forEach(([prop, t]) => {
-      if (t.from !== 'previous') return;
-      const el = one(s.piece, ctx);
-      ctx.previous.set(s.piece, el ? CSS[prop].rest(el) : prop === 'visibility' ? 'hidden' : CSS[prop].rest());
+    // where the pieces that move from there are now
+    const keepBefore = () => moves.forEach(st => st.do === 'tween' && Object.entries(st.props).forEach(([prop, t]) => {
+      if (!fromBefore(t) || steps.some(o => o.id === st.piece)) return;   // a step's copy is not there before
+      const els = find(st.piece, ctx);
+      ctx.before.set(st.piece + ' ' + prop, els.map(el => (CSS[prop] || todo('tweening ' + prop)).rest(el)));
     }));
-    if (!swaps.length) keepPrevious();
-    requestAnimationFrame(() => {
+    if (!swaps.length) keepBefore();
+    const start = () => {
       // the components the steps move: an earlier play on one of them ends first, so everything is measured at rest
-      const names = steps.flatMap(piecesOf).map(r => r.split(/[.[]/)[0]).filter(n => n === 'app' || components()[n]);
-      const roots = new Set(names.map(n => rootOf(base, n)).filter(Boolean));
+      const roots = new Set(componentsOf(steps).map(n => rootOf(base, n)).filter(Boolean));
       const earlier = [...plays].filter(p => [...p.roots].some(r => roots.has(r) || !r.isConnected));
       ctx.rtl = getComputedStyle([...roots][0] || base).direction === 'rtl';
       ctx.s = ctx.rtl ? -1 : 1;
@@ -550,7 +584,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
       swaps.filter(s => !s.match).forEach(s => s.out.flatMap(r => find(r, ctx)).forEach(el => ctx.looks.set(el, lookOf(el))));
       // a page stack's changes build on each other: none is ever dropped
       earlier.forEach(p => { if (p.field !== field || /\.stack$/.test(field)) commit(p); stop(p); });
-      const p = { roots, anims: [], nodes: [], undo: [], field, done, commit: swaps.length ? change : null };
+      const p = { steps, roots, anims: [], nodes: [], undo: [], field, done, commit: swaps.length ? change : null };
       plays.add(p);
       // over once both the swaps and what moves beside them are
       let waiting = swaps.length && moves.length ? 2 : 1;
@@ -566,11 +600,14 @@ export function createSteps({ easing, rectIn, slow, components }) {
         };
         if (swaps.length) {
           const commitNow = p.commit;
-          p.commit = () => { keepPrevious(); if (commitNow) commitNow(); };
+          p.commit = () => { keepBefore(); if (commitNow) commitNow(); };
           swap(p, swaps, ctx, move, over);
-        } else move();
+        } else { move(); held(p, [...p.anims]); }
       } catch (e) { commit(p); stop(p); throw e; }
-    });
+    };
+    // once the change is drawn (a swap makes it itself, midway: it starts on the next frame)
+    if (swaps.length) requestAnimationFrame(start);
+    else whenDrawn(() => { if (change) making(steps, change); }, start);
   }
-  return { play };
+  return { play, drawn };
 }

@@ -868,6 +868,12 @@ fields, not nodes · 6 verify ✓ (screens above).
     `dialog`, `menu` and `snackbar`, in decelerating, out accelerating, `duration.short`, the same with reduced motion. For a
     change to `app.overlays` the player plays a step only on what the change brings in or takes away; what it takes away
     fades as a still copy, so the shell keeps nothing drawn.
+80. Moving from where it was (2026-12-25). A `tween` track with no start means "where the piece was before the change", on
+    screen, so an interrupted move goes on from there; with no end, "where it is after it". Revealing the back layer, a
+    More and the Up next sheet are such tweens (sequences `backFrame` and `backShows`); every rule that changes what they
+    move names it too (page stacks, deck switch, params): what no rule names changes at once. A height set by the content
+    changes at once, as in CSS. The app tells the player when it has drawn a change (`drawn()`), and a play starts then.
+    What a play's own change sends about pieces it already moves is part of that play.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -911,6 +917,8 @@ the motion player).
 - [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
 - [ ] Clip shapes for the front layer and the app-bar sheet (frontShape, sheetShape).
 - [ ] Per-layer CSS transition strings (mx) built in the shell and handed to the layers' DCs.
+- [x] Revealing the back layer, a More and an app-bar page's sheet move by choreography steps; the shell only hands the
+  step player the events of a change.
 - [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
 - [ ] syncPulse finds loading placeholders through data-ph and reads their pulse from design.
 - [ ] back() reads history to choose the motion; up() checks an open More itself. Core would have to say what a back or

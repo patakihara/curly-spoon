@@ -104,20 +104,11 @@
           }
         },
         {
-          "do": "tween",
-          "piece": "frontLayer",
-          "props": {
-            "top": {
-              "from": "previous"
-            }
-          },
-          "clock": {
-            "clock": "time",
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
             "ms": {
               "token": "motion.duration.medium"
-            },
-            "easing": {
-              "token": "motion.easing.standard"
             }
           }
         },
@@ -228,20 +219,11 @@
           }
         },
         {
-          "do": "tween",
-          "piece": "frontLayer",
-          "props": {
-            "top": {
-              "from": "previous"
-            }
-          },
-          "clock": {
-            "clock": "time",
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
             "ms": {
               "token": "motion.duration.medium"
-            },
-            "easing": {
-              "token": "motion.easing.standard"
             }
           }
         },
@@ -374,20 +356,11 @@
           }
         },
         {
-          "do": "tween",
-          "piece": "frontLayer",
-          "props": {
-            "top": {
-              "from": "previous"
-            }
-          },
-          "clock": {
-            "clock": "time",
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
             "ms": {
               "token": "motion.duration.medium"
-            },
-            "easing": {
-              "token": "motion.easing.standard"
             }
           }
         },
@@ -498,20 +471,11 @@
           }
         },
         {
-          "do": "tween",
-          "piece": "frontLayer",
-          "props": {
-            "top": {
-              "from": "previous"
-            }
-          },
-          "clock": {
-            "clock": "time",
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
             "ms": {
               "token": "motion.duration.medium"
-            },
-            "easing": {
-              "token": "motion.easing.standard"
             }
           }
         },
@@ -683,6 +647,15 @@
           "easingIn": {
             "token": "motion.fadeThrough.easingIn"
           }
+        },
+        {
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
+          }
         }
       ],
       "reduced": [
@@ -736,17 +709,25 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "move",
-          "property": "frontLayer.top",
-          "ms": {
-            "token": "motion.duration.medium"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
+          }
+        },
+        {
+          "do": "use",
+          "sequence": "backShows",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
           }
         }
-      ]
+      ],
+      "reduced": []
     },
     {
       "on": {
@@ -754,17 +735,65 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "move",
-          "property": "frontLayer.top",
-          "ms": {
-            "token": "motion.duration.medium"
+          "do": "tween",
+          "piece": "playerPage.sheet",
+          "props": {
+            "top": {}
           },
-          "easing": {
-            "token": "motion.easing.standard"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "playerPage.header",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 175,
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "playerPage.body",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 175,
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "playerPage.row",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 175,
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
           }
         }
-      ]
+      ],
+      "reduced": []
     },
     {
       "on": {
@@ -772,17 +801,25 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "move",
-          "property": "frontLayer.top",
-          "ms": {
-            "token": "motion.duration.medium"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
+          }
+        },
+        {
+          "do": "use",
+          "sequence": "backShows",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
           }
         }
-      ]
+      ],
+      "reduced": []
     },
     {
       "on": {
@@ -790,7 +827,17 @@
         "motion": "slide",
         "direction": 0
       },
-      "steps": [],
+      "steps": [
+        {
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
+          }
+        }
+      ],
       "reduced": [
         {
           "do": "swap",
@@ -854,6 +901,15 @@
               }
             }
           }
+        },
+        {
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
+          }
         }
       ],
       "reduced": [
@@ -906,6 +962,15 @@
           "easingIn": {
             "token": "motion.fadeThrough.easingIn"
           }
+        },
+        {
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
+          }
         }
       ],
       "reduced": [
@@ -935,7 +1000,17 @@
       "on": {
         "changed": "page.params"
       },
-      "steps": [],
+      "steps": [
+        {
+          "do": "use",
+          "sequence": "backFrame",
+          "with": {
+            "ms": {
+              "token": "motion.duration.medium"
+            }
+          }
+        }
+      ],
       "reduced": [
         {
           "do": "swap",
@@ -2014,6 +2089,162 @@
           }
         }
       ]
+    },
+    "backFrame": {
+      "steps": [
+        {
+          "do": "tween",
+          "piece": "frontLayer",
+          "props": {
+            "top": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backLayer.header",
+          "props": {
+            "top": {},
+            "height": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backLayer.controls",
+          "props": {
+            "top": {},
+            "height": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backLayer.actions",
+          "props": {
+            "top": {},
+            "height": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backLayer.panel",
+          "props": {
+            "top": {},
+            "height": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer.scrim",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": "ease"
+          }
+        }
+      ],
+      "params": {
+        "ms": "duration"
+      }
+    },
+    "backShows": {
+      "steps": [
+        {
+          "do": "tween",
+          "piece": "backLayer.header",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backLayer.controls",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backLayer.actions",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backLayer.panel",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        }
+      ],
+      "params": {
+        "ms": "duration"
+      }
     }
   }
 }

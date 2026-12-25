@@ -3,6 +3,24 @@
 choreography.json says which piece does what, when: each rule matches one kind of state change and lists its steps (the four
 blocks: `tween`, `travel`, `swap`, `reveal`; api.d.ts "17.0 MOTION AS STEPS"). `sequences` are steps several rules share.
 
+## Moving from where it was
+
+A move that gives no start begins where the piece is on screen before the change, and one that gives no end stops where the
+piece is after it, so a move cut short by the next one goes on from where it got to. What no rule names changes at once.
+
+## Showing more of the back layer (`backLayer.expanded`, `backLayer.openMore`)
+
+The front layer slides to its new height and its scrim fades with it; the back layer's header, controls, buttons and panel
+move, grow and fade to their new places. With reduced motion all of it changes at once.
+
+The same moves (without the fade of the back layer's parts) go with every change that alters those heights: opening and
+closing a backdrop page, switching deck, changing a param.
+
+## The Up next sheet (`pageSheet.expanded`)
+
+The sheet slides up over the player, or back down, emphasized and slow; the header and body it covers fade out quickly while
+the peek row fades in, and the other way round. With reduced motion all of it changes at once.
+
 ## Fading through (`swap`)
 
 The old fades out, the change happens, and only then the new comes in, growing a little where the rule says so.

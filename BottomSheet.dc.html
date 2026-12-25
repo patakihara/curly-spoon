@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div style="position:absolute;left:0;right:0;bottom:0;top:{{ top }};background:{{ v.fill }};border-radius:{{ v.cornerTop }}px {{ v.cornerTop }}px 0 0;overflow:{{ overflow }};display:flex;flex-direction:column;transition:{{ transition }};box-shadow:{{ v.shadow }}">
+<div data-piece="sheet" style="position:absolute;left:0;right:0;bottom:0;top:{{ top }};background:{{ v.fill }};border-radius:{{ v.cornerTop }}px {{ v.cornerTop }}px 0 0;overflow:{{ overflow }};display:flex;flex-direction:column;box-shadow:{{ v.shadow }}">
   <div style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:{{ v.handleGap }}px;padding-top:{{ v.handleTop }}px"><dc-import name="ListItem" dc-props="{{ handleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="width:{{ v.handleWidth }}px;height:{{ v.handleHeight }}px;border-radius:{{ v.handleRadius }}px;background:{{ v.handle }}"></div>
     <div style="position:relative;z-index:1;align-self:stretch;padding:0 {{ v.tabInset }}px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="1"><dc-import name="TabBar" dc-props="{{ t.props }}" hint-size="100%,48px"></dc-import></sc-for></div>
   </div>
@@ -24,12 +24,12 @@
 // surface, corners, shadow, the drag handle (a tap sends the node's press), its paramControl slot (the tabs) and its content
 // slot's layout, scrolling.
 // Props from the node: expanded, slots { paramControl, content }, visuals, on. From the page holding it: top (CSS: where its
-// top edge is), transition. No values of its own.
+// top edge is). No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, tabs = sl.paramControl || [];
     const label = tabs.length ? ((tabs[0].props.options || [])[0] || {}).label || '' : '';
-    return { v, overflow: v.clip ? 'hidden' : 'visible', top: p.top || '0px', transition: p.transition, tabs, content: sl.content || [],
+    return { v, overflow: v.clip ? 'hidden' : 'visible', top: p.top || '0px', tabs, content: sl.content || [],
       handleIx: p.ixFor ? p.ixFor({ key: 'handle', event: 'press', component: 'listItem', label }) : {} };
   }
 }
