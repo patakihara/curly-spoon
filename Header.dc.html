@@ -102,7 +102,7 @@ class Component extends DCLogic {
       const XV = X.props.visuals || {}, padBottom = +v.infoPadBottom || 0, room = Math.max(0, (+p.height || 0) - box - (+v.sheetPadTop || 0) - (+v.bottomRowHeight || 0));
       detailProps = { ...X.props, visuals: { ...XV, padBottom, artSize: Math.max(+v.infoArtMin || 0, Math.min(+XV.artSize || 0, room - (+XV.padTop || 0) - padBottom)) } };
     }
-    return { fieldRef: this.fieldRef, hasSheet, hasSheetDetail: hasSheet && !!X, part: hasSheet ? 'bar' : null, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'auto' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
+    return { fieldRef: this.fieldRef, hasSheet, hasSheetDetail: hasSheet && !!X, part: hasSheet ? 'bar' : null, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
       divider: p.divider || v.divider || 'transparent', tr: ms ? 'border-color ' + ms + 'ms, height ' + ms + 'ms ' + ease : 'none', titleTr: v.titleMs ? 'opacity ' + v.titleMs + 'ms' : 'none',
       hasTitle: !!T, titleProps: T ? T.props : {}, titleKey: 'title:' + (T ? T.props.text || '' : ''), titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,
