@@ -38,7 +38,7 @@
     </sc-for>
     <sc-if value="{{ dialog.show }}" hint-placeholder-val="{{ false }}"><dc-import name="Dialog" dc-props="{{ dialog.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
     <sc-if value="{{ menu.show }}" hint-placeholder-val="{{ false }}"><dc-import name="Menu" dc-props="{{ menu.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
-    <sc-if value="{{ snack.show }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:{{ snack.left }}px;bottom:{{ snack.bottom }}px;width:{{ snack.w }}px"><dc-import name="Snackbar" dc-props="{{ snack.props }}" hint-size="100%,48px"></dc-import></div></sc-if>
+    <sc-if value="{{ snack.show }}" hint-placeholder-val="{{ false }}"><dc-import name="Snackbar" dc-props="{{ snack.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
     </div>
     <sc-if value="{{ gate.show }}" hint-placeholder-val="{{ false }}">
       <div dir="{{ dir }}" style="position:absolute;inset:0;z-index:4;pointer-events:{{ gate.ev }};opacity:{{ gateFx.op }};transform:scale({{ gateFx.sc }});transition:{{ gateFx.tr }}">
@@ -599,8 +599,7 @@ class Component extends DCLogic {
     if (a.shell === 'copyLink') {
       const u = location.origin + this.model.query.url(this.ms, this.model.config);
       try { navigator.clipboard && navigator.clipboard.writeText(u); } catch (x) {}
-      this.closeMenu();
-      return this.dispatch({ type: 'openOverlay', overlay: { id: 'toast', kind: 'snackbar', texts: { text: { text: 'menu.copied' } }, blocking: false, timeoutMs: 3000 } }, 'shell · copyLink');
+      return this.closeMenu();
     }
     const i = a.nav; if (!i) return;
     if (i.type === 'up' && !i.target && !(this.ms.layers[this.ms.focus] && this.ms.layers[this.ms.focus].open)) return this.up();
@@ -786,7 +785,7 @@ class Component extends DCLogic {
     const DLN = dlg && TR.overlays.find(n => n.entity.config === dlg.spec);
     v.dialog = DLN ? { show: true, ...this.drawn(DLN, 'dialog') } : { show: false, props: null };   // drawn from its node: its buttons and scrim send its close
     const SNN = sn && TR.overlays.find(n => n.entity.config === sn.spec);
-    v.snack = SNN ? { show: true, ...this.drawn(SNN, 'snackbar'), ...(() => { const SV = this.P.resolveVisuals(this.specs, 'snackbar', 'enabled', {}), m = +SV.margin || 0; return { left: G.RAIL + m, w: Math.min(G.CW - 2 * m, +SV.maxWidth || G.CW), bottom: PHONE_H - G.H + (wide ? +SV.bottomWide || 0 : +SV.bottomCompact || 0) }; })() } : { show: false, props: null };   // drawn from its node; its box still placed here
+    v.snack = SNN ? { show: true, ...(d => ({ ...d, props: { ...d.props, insets, width: G.PW, bottom: PHONE_H - G.H } }))(this.drawn(SNN, 'snackbar')) } : { show: false, props: null };
     /* lint:off harness — simulate toggles, address bar */
     // simulate toggles
     const tog = (label, on, fn) => ({ label, bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', toggle: fn });

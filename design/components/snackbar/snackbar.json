@@ -53,11 +53,15 @@
     "margin": {
       "default": 16
     },
-    "bottomCompact": {
-      "default": 8
-    },
-    "bottomWide": {
-      "default": 16
+    "bottom": {
+      "default": {
+        "if": {
+          "env": "layout",
+          "equals": "wide"
+        },
+        "then": 16,
+        "else": 8
+      }
     },
     "actionEmphasis": {
       "default": "text"

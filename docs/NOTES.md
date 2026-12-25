@@ -825,6 +825,8 @@ fields, not nodes · 6 verify ✓ (screens above).
     navigation node, their own place and movement included; the node says whether the bar shows (`computed.visible`).
     While the rail is expanded a destination's placement is by state `expanded`: hire railExpandedDestination (drawerItem,
     size rail), so no DC reads another component's look. The screen beside an expanded rail is still placed by the shell.
+70. Snackbar places itself from its node and the frame's insets. The copy-link toast is config: the link button's action
+    is a list, the shell action copyLink and then openOverlay (2026-12-25).
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -882,7 +884,7 @@ Done (drawn from contract nodes through draw.js):
 - [x] Edge handle: SheetLayer draws it as part `handle` of sideSheet from the sheetLayer node (decisions 59, 67).
 - [x] Nav bar: the wrapper box: NavBar slides itself from its node (visible) with the transition.
 - [x] Drawer: the wrapper box: Drawer slides itself in from its node (width, max width from design; motion still the shell's).
-- [ ] Snackbar: the wrapper box (left, bottom, width).
+- [x] Snackbar: the wrapper box: Snackbar places itself (design margin, maxWidth, bottom).
 - [ ] Gate and splash: wrapper boxes with z-index 4 / 5, fades, the splash's role=status and aria-busy.
 - [ ] Warm-up instances: a hidden row of real DCs (AppBarPage, SearchField, SuggestionRow, MorePanel, Checklist,
       CheckRow) and a preload row (IconButton … ContentBlock).
@@ -944,7 +946,7 @@ Done (drawn from contract nodes through draw.js):
 - [x] Now playing: placement, radius, shadow, opacities, artwork width, the inner sheet's top and peek height and the mini
       player: SheetLayer, AppBarPage and DetailHeader (decision 67).
 - [x] Circular reveal: FullscreenLayer, from the point the layer was opened at and the frame.
-- [ ] Snackbar left / width / bottom. (The drawer's and fullscreen layers' slides are their DCs'; the menu's anchor is Menu's.)
+- [x] Snackbar left / width / bottom: Snackbar's. (The drawer's and fullscreen layers' slides are their DCs'; the menu's anchor is Menu's.)
 - [x] Panel height: BackLayer measures it and reports it through draw.js (measure).
 - [x] The app bar's bottom-row button width: Header measures its find field.
 
@@ -972,7 +974,7 @@ Done (drawn from contract nodes through draw.js):
 - [x] Player toggle icon and what plays: the button nodes' (decision 67).
 - [ ] Gate: event per gate (signIn → signedIn, onboarding → onboarded); its button's variant.
 - [ ] Dialog and snackbar: their buttons, texts and variants.
-- [ ] Shell actions: copyLink, and the toast it opens (id, text, 3000 ms) built in the shell.
+- [x] Shell actions: copyLink only writes to the clipboard; the toast is the button's own next action (app.json).
 - [ ] back(): reads history to choose the motion; up(): checks an open More itself.
 - [x] openLayer: the shell keeps where any layer was opened from; no layer is named by id for it.
 - [x] Front header disclosure, scrim tap: the disclosure node's interaction, used by FrontLayer.

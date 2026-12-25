@@ -394,8 +394,7 @@
   --snackbar-shadow: 0 4px 12px rgba(0,0,0,.2);
   --snackbar-maxWidth: 400;
   --snackbar-margin: 16;
-  --snackbar-bottomCompact: 8;
-  --snackbar-bottomWide: 16;
+  --snackbar-bottom: [object Object];
   --snackbar-actionEmphasis: text;
   --snackbar-actionSize: sm;
   --signInPage-radius: var(--radius-full);

@@ -3952,9 +3952,27 @@
            "label": {
             "text": "menu.copyLink"
            },
-           "action": {
-            "shell": "copyLink"
-           }
+           "action": [
+            {
+             "shell": "copyLink"
+            },
+            {
+             "nav": {
+              "type": "openOverlay",
+              "overlay": {
+               "id": "toast",
+               "kind": "snackbar",
+               "texts": {
+                "text": {
+                 "text": "menu.copied"
+                }
+               },
+               "blocking": false,
+               "timeoutMs": 3000
+              }
+             }
+            }
+           ]
           }
          ]
         }
@@ -4191,9 +4209,27 @@
            "label": {
             "text": "menu.copyLink"
            },
-           "action": {
-            "shell": "copyLink"
-           }
+           "action": [
+            {
+             "shell": "copyLink"
+            },
+            {
+             "nav": {
+              "type": "openOverlay",
+              "overlay": {
+               "id": "toast",
+               "kind": "snackbar",
+               "texts": {
+                "text": {
+                 "text": "menu.copied"
+                }
+               },
+               "blocking": false,
+               "timeoutMs": 3000
+              }
+             }
+            }
+           ]
           }
          ]
         }

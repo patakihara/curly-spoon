@@ -444,8 +444,7 @@ object SnackbarTokens {
     val Shadow = "0 4px 12px rgba(0,0,0,.2)"
     val MaxWidth = 400f
     val Margin = 16f
-    val BottomCompact = 8f
-    val BottomWide = 16f
+    val Bottom = {"if":{"env":"layout","equals":"wide"},"then":16,"else":8}
     val ActionEmphasis = "text"
     val ActionSize = "sm"
 }
