@@ -8,8 +8,10 @@
  * - A book's page: its header, its length and its chapters from its own expanded answer.
  * - A show's page: its episodes in the show's order as the index holds it (oldest first when
  *   serial, newest first otherwise), or the other way round when that order is asked (`?sort`),
- *   undated and unnumbered episodes last either way, each with how far through the person is and whether they finished it, from their
- *   `GET /api/me` and what Auralis holds for them. The order asked is the page's alone: autoplay and every list keep the show's.
+ *   undated and unnumbered episodes last either way, each with how far through the person is and
+ *   whether they finished it, from their `GET /api/me` and what Auralis holds for them, and whether
+ *   they ever did (`store/played.ts`). The order asked is the page's alone: autoplay and every list
+ *   keep the show's.
  *   It says whether the person follows the show: it is in their own library, or they have begun it
  *   on Audiobookshelf and not unfollowed it, or they see everyone's library. While they do not,
  *   every episode is greyed out (`absent`); playing one follows the show (`routes/play.ts`).
@@ -18,7 +20,7 @@
  *   (`albums/catalogue.ts`).
  * - An episode's page: its show's title and art, its length and published date as the index
  *   holds them, how far through the person is and whether they finished it, from their
- *   `GET /api/me`, and its notes from its show's own answer.
+ *   `GET /api/me`, whether they ever did, and its notes from its show's own answer.
  * - Art: the Audiobookshelf cover or the Jellyfin primary image, asked for through that account and
  *   passed on as it streams, at the size asked for. The client only ever sees this
  *   server's own `/api/media/{ref}/art`; it is kept a day, private to the person.
@@ -50,6 +52,7 @@ import {
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
 import type { Upstreams } from '../upstream/links.js';
+import { playedOf } from '../store/played.js';
 import { type AbsAccess, Reach, withHeld } from '../upstream/reach.js';
 import { albumRequestOf } from '../requests/albums/catalogue.js';
 import { PAGE_KINDS } from './art.js';
@@ -115,11 +118,13 @@ const ownOrder = (show: StoredRow): EpisodeOrder =>
 
 function episodes(
   db: Db,
+  userId: string,
   show: StoredRow,
   access: AbsAccess,
   sort: EpisodeOrder,
   absent: boolean,
 ): ItemEpisode[] {
+  const played = playedOf(db, userId, 'abs');
   return episodesInOrder(db, show.id, sort).map((row) => {
     const { progress, finished } = access.standing(row.id);
     return {
@@ -130,6 +135,7 @@ function episodes(
       duration: row.duration,
       progress,
       finished,
+      played: finished || played.has(row.id),
       absent,
     };
   });
@@ -222,14 +228,13 @@ export function itemRoutes(
   };
 
   /** An episode's page: headed by its show, as the show's page heads it, with its own standing. */
-  const episodePage = async ({
-    row,
-    show,
-    abs,
-    access,
-  }: Extract<Openable, { kind: 'episode' }>): Promise<ItemDetail> => {
+  const episodePage = async (
+    userId: string,
+    { row, show, abs, access }: Extract<Openable, { kind: 'episode' }>,
+  ): Promise<ItemDetail> => {
     const description = await abs.getEpisodeNotes(show.id, row.id).catch(refusalFor);
     const { progress, finished } = access.standing(row.id);
+    const played = finished || playedOf(db, userId, 'abs').has(row.id);
     const head = entry(show, 'show', progress);
     return {
       ...head,
@@ -241,7 +246,7 @@ export function itemRoutes(
       chapters: [],
       episodes: [],
       tracks: [],
-      episode: { show: head.ref, description, publishedAt: row.publishedAt, finished },
+      episode: { show: head.ref, description, publishedAt: row.publishedAt, finished, played },
       request: null,
     };
   };
@@ -262,7 +267,7 @@ export function itemRoutes(
     if (item.kind === 'show') {
       const sort = query.sort ?? ownOrder(row);
       const { following } = item;
-      const list = episodes(db, row, item.access, sort, !following);
+      const list = episodes(db, signedIn(request).id, row, item.access, sort, !following);
       return {
         ...entry(row, 'show', null),
         duration: null,
@@ -272,7 +277,7 @@ export function itemRoutes(
         following,
       };
     }
-    if (item.kind === 'episode') return episodePage(item);
+    if (item.kind === 'episode') return episodePage(signedIn(request).id, item);
     const detail = await item.abs.getBookDetail(row.id).catch(refusalFor);
     return {
       ...entry(row, 'book', item.access.standing(row.id).progress),

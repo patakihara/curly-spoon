@@ -1373,6 +1373,21 @@ export const migrations: readonly Migration[] = [
         ) STRICT;
       `),
   },
+  {
+    // 49 to 51 belong to work not merged here; each migration runs once by its own id, in any order.
+    id: 52,
+    name: 'played_items',
+    // What a person has finished at least once (store/played.ts), which a replay does not change.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE played_items (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source  TEXT NOT NULL CHECK (source IN ('abs', 'jellyfin')),
+          item_id TEXT NOT NULL,
+          PRIMARY KEY (user_id, source, item_id)
+        ) STRICT;
+      `),
+  },
 ];
 
 /**
