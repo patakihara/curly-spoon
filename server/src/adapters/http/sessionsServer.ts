@@ -281,6 +281,12 @@ export async function server(setup: Setup = {}) {
       headers: { authorization: `Bearer ${bearer[who] ?? ''}` },
       ...(payload === undefined ? {} : { payload }),
     });
+  const get = (who: string, url: string, headers: Record<string, string>) =>
+    app.inject({
+      method: 'GET',
+      url,
+      headers: { ...headers, authorization: `Bearer ${bearer[who] ?? ''}` },
+    });
   const ok = async <T>(res: Promise<{ statusCode: number; body: string; json(): unknown }>) => {
     const answer = await res;
     expect(answer.statusCode, answer.body).toBe(200);
@@ -343,6 +349,7 @@ export async function server(setup: Setup = {}) {
     logs,
     down,
     call,
+    get,
     ok,
     session,
     queue,

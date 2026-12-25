@@ -1,0 +1,779 @@
+[
+  {
+    "call": "POST /api/play: jellyfin:65de8562c54b89ceef199f91bacd8709",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "title": "The Rise and Fall of a Midwest Princess",
+        "sub": "Chappell Roan",
+        "art": "/api/media/jellyfin:65de8562c54b89ceef199f91bacd8709/art",
+        "variant": "music"
+      },
+      "tracks": [
+        {
+          "url": "/api/media/jellyfin:7c8b8e35e6ec0f40736aadee1f8979bb/tracks/0",
+          "mime": "audio/flac",
+          "duration": 219.710726,
+          "offset": 0,
+          "title": "Femininomenon"
+        },
+        {
+          "url": "/api/media/jellyfin:5130cb0d529d7281f503eb95c427dd7b/tracks/0",
+          "mime": "audio/flac",
+          "duration": 192.720998,
+          "offset": 219.710726,
+          "title": "Red Wine Supernova"
+        },
+        {
+          "url": "/api/media/jellyfin:a2978bfc8fdc396fc73070e889377ebf/tracks/0",
+          "mime": "audio/flac",
+          "duration": 204.857029,
+          "offset": 412.43172400000003,
+          "title": "After Midnight"
+        },
+        {
+          "url": "/api/media/jellyfin:06312a70f4aecee8a36a067f911786ca/tracks/0",
+          "mime": "audio/flac",
+          "duration": 205.520068,
+          "offset": 617.288753,
+          "title": "Coffee"
+        },
+        {
+          "url": "/api/media/jellyfin:c7c085df530eb76f5a0c88aaa2cf5127/tracks/0",
+          "mime": "audio/flac",
+          "duration": 232.796213,
+          "offset": 822.8088210000001,
+          "title": "Casual"
+        },
+        {
+          "url": "/api/media/jellyfin:3df20a2809be65eef5f1aff800df6f66/tracks/0",
+          "mime": "audio/flac",
+          "duration": 183.8882769,
+          "offset": 1055.6050340000002,
+          "title": "Super Graphic Ultra Modern Girl"
+        },
+        {
+          "url": "/api/media/jellyfin:8071c881e99edc4711ee077b24c5b71a/tracks/0",
+          "mime": "audio/flac",
+          "duration": 184.841111,
+          "offset": 1239.4933109,
+          "title": "HOT TO GO!"
+        },
+        {
+          "url": "/api/media/jellyfin:db34896fff52eedede3094f36a4c76dd/tracks/0",
+          "mime": "audio/flac",
+          "duration": 222.578073,
+          "offset": 1424.3344219,
+          "title": "My Kink Is Karma"
+        },
+        {
+          "url": "/api/media/jellyfin:060a2b21d35755ef6665948709ae221f/tracks/0",
+          "mime": "audio/flac",
+          "duration": 187.130068,
+          "offset": 1646.9124949,
+          "title": "Picture You"
+        },
+        {
+          "url": "/api/media/jellyfin:fbe3731b93b760b0f612253d65f25c10/tracks/0",
+          "mime": "audio/flac",
+          "duration": 222.650748,
+          "offset": 1834.0425629,
+          "title": "Kaleidoscope"
+        },
+        {
+          "url": "/api/media/jellyfin:e567a2069096b784d1ff5ba6e890187e/tracks/0",
+          "mime": "audio/flac",
+          "duration": 258.034739,
+          "offset": 2056.6933108999997,
+          "title": "Pink Pony Club"
+        },
+        {
+          "url": "/api/media/jellyfin:f1decfd60e74d319136cdf27b2f59578/tracks/0",
+          "mime": "audio/flac",
+          "duration": 211.057823,
+          "offset": 2314.7280499,
+          "title": "Naked In Manhattan"
+        },
+        {
+          "url": "/api/media/jellyfin:08b94aec010ba3ac304d8c4552e91439/tracks/0",
+          "mime": "audio/flac",
+          "duration": 198.089478,
+          "offset": 2525.7858729,
+          "title": "California"
+        },
+        {
+          "url": "/api/media/jellyfin:82c29a9f186beddd099cbfea04079a80/tracks/0",
+          "mime": "audio/flac",
+          "duration": 224.5839,
+          "offset": 2723.8753509,
+          "title": "Guilty Pleasure"
+        }
+      ],
+      "chapters": [],
+      "startAt": 0,
+      "progressTarget": {
+        "playId": "<play 1>"
+      }
+    }
+  },
+  {
+    "call": "GET /api/media/jellyfin:7c8b8e35e6ec0f40736aadee1f8979bb/tracks/0?item=jellyfin%3A65de8562c54b89ceef199f91bacd8709&at=0",
+    "status": 206,
+    "answer": {
+      "type": "audio/flac",
+      "range": "bytes 0-1/68060",
+      "ranges": "bytes",
+      "bytes": 2
+    }
+  },
+  {
+    "call": "POST /api/progress: 0 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 0
+    }
+  },
+  {
+    "call": "POST /api/progress: 230 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 1
+    }
+  },
+  {
+    "call": "POST /api/play: jellyfin:5130cb0d529d7281f503eb95c427dd7b",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "title": "The Rise and Fall of a Midwest Princess",
+        "sub": "Chappell Roan",
+        "art": "/api/media/jellyfin:65de8562c54b89ceef199f91bacd8709/art",
+        "variant": "music"
+      },
+      "tracks": [
+        {
+          "url": "/api/media/jellyfin:5130cb0d529d7281f503eb95c427dd7b/tracks/0",
+          "mime": "audio/flac",
+          "duration": 192.720998,
+          "offset": 0,
+          "title": "Red Wine Supernova"
+        },
+        {
+          "url": "/api/media/jellyfin:a2978bfc8fdc396fc73070e889377ebf/tracks/0",
+          "mime": "audio/flac",
+          "duration": 204.857029,
+          "offset": 192.720998,
+          "title": "After Midnight"
+        },
+        {
+          "url": "/api/media/jellyfin:06312a70f4aecee8a36a067f911786ca/tracks/0",
+          "mime": "audio/flac",
+          "duration": 205.520068,
+          "offset": 397.578027,
+          "title": "Coffee"
+        },
+        {
+          "url": "/api/media/jellyfin:c7c085df530eb76f5a0c88aaa2cf5127/tracks/0",
+          "mime": "audio/flac",
+          "duration": 232.796213,
+          "offset": 603.0980950000001,
+          "title": "Casual"
+        },
+        {
+          "url": "/api/media/jellyfin:3df20a2809be65eef5f1aff800df6f66/tracks/0",
+          "mime": "audio/flac",
+          "duration": 183.8882769,
+          "offset": 835.894308,
+          "title": "Super Graphic Ultra Modern Girl"
+        },
+        {
+          "url": "/api/media/jellyfin:8071c881e99edc4711ee077b24c5b71a/tracks/0",
+          "mime": "audio/flac",
+          "duration": 184.841111,
+          "offset": 1019.7825849000001,
+          "title": "HOT TO GO!"
+        },
+        {
+          "url": "/api/media/jellyfin:db34896fff52eedede3094f36a4c76dd/tracks/0",
+          "mime": "audio/flac",
+          "duration": 222.578073,
+          "offset": 1204.6236959,
+          "title": "My Kink Is Karma"
+        },
+        {
+          "url": "/api/media/jellyfin:060a2b21d35755ef6665948709ae221f/tracks/0",
+          "mime": "audio/flac",
+          "duration": 187.130068,
+          "offset": 1427.2017689,
+          "title": "Picture You"
+        },
+        {
+          "url": "/api/media/jellyfin:fbe3731b93b760b0f612253d65f25c10/tracks/0",
+          "mime": "audio/flac",
+          "duration": 222.650748,
+          "offset": 1614.3318368999999,
+          "title": "Kaleidoscope"
+        },
+        {
+          "url": "/api/media/jellyfin:e567a2069096b784d1ff5ba6e890187e/tracks/0",
+          "mime": "audio/flac",
+          "duration": 258.034739,
+          "offset": 1836.9825849,
+          "title": "Pink Pony Club"
+        },
+        {
+          "url": "/api/media/jellyfin:f1decfd60e74d319136cdf27b2f59578/tracks/0",
+          "mime": "audio/flac",
+          "duration": 211.057823,
+          "offset": 2095.0173239,
+          "title": "Naked In Manhattan"
+        },
+        {
+          "url": "/api/media/jellyfin:08b94aec010ba3ac304d8c4552e91439/tracks/0",
+          "mime": "audio/flac",
+          "duration": 198.089478,
+          "offset": 2306.0751469,
+          "title": "California"
+        },
+        {
+          "url": "/api/media/jellyfin:82c29a9f186beddd099cbfea04079a80/tracks/0",
+          "mime": "audio/flac",
+          "duration": 224.5839,
+          "offset": 2504.1646249,
+          "title": "Guilty Pleasure"
+        }
+      ],
+      "chapters": [],
+      "startAt": 10.289,
+      "progressTarget": {
+        "playId": "<play 2>"
+      }
+    }
+  },
+  {
+    "call": "GET /api/media/jellyfin:5130cb0d529d7281f503eb95c427dd7b/tracks/0?item=jellyfin%3A5130cb0d529d7281f503eb95c427dd7b&at=0",
+    "status": 206,
+    "answer": {
+      "type": "audio/flac",
+      "range": "bytes 0-1/68060",
+      "ranges": "bytes",
+      "bytes": 2
+    }
+  },
+  {
+    "call": "POST /api/progress: 15 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 0
+    }
+  },
+  {
+    "call": "POST /api/play: jellyfin:82c29a9f186beddd099cbfea04079a80",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "title": "Guilty Pleasure",
+        "sub": "Chappell Roan",
+        "art": "/api/media/jellyfin:65de8562c54b89ceef199f91bacd8709/art",
+        "variant": "music"
+      },
+      "tracks": [
+        {
+          "url": "/api/media/jellyfin:82c29a9f186beddd099cbfea04079a80/tracks/0",
+          "mime": "audio/flac",
+          "duration": 224.5839,
+          "offset": 0,
+          "title": "Guilty Pleasure"
+        }
+      ],
+      "chapters": [],
+      "startAt": 0,
+      "progressTarget": {
+        "playId": "<play 3>"
+      }
+    }
+  },
+  {
+    "call": "GET /api/media/jellyfin:82c29a9f186beddd099cbfea04079a80/tracks/0?item=jellyfin%3A82c29a9f186beddd099cbfea04079a80&at=0",
+    "status": 206,
+    "answer": {
+      "type": "audio/flac",
+      "range": "bytes 0-1/68060",
+      "ranges": "bytes",
+      "bytes": 2
+    }
+  },
+  {
+    "call": "POST /api/progress: 0 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 0
+    }
+  },
+  {
+    "call": "POST /api/progress: 15 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 1
+    }
+  },
+  {
+    "call": "POST /api/progress: 224.5839 s, paused",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 2
+    }
+  },
+  {
+    "call": "POST /api/plays: jellyfin:82c29a9f186beddd099cbfea04079a80",
+    "status": 200,
+    "answer": {
+      "ok": true
+    }
+  },
+  {
+    "call": "POST /api/play: jellyfin:a2978bfc8fdc396fc73070e889377ebf",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "title": "After Midnight",
+        "sub": "Chappell Roan",
+        "art": "/api/media/jellyfin:65de8562c54b89ceef199f91bacd8709/art",
+        "variant": "music"
+      },
+      "tracks": [
+        {
+          "url": "/api/media/jellyfin:a2978bfc8fdc396fc73070e889377ebf/tracks/0",
+          "mime": "audio/flac",
+          "duration": 204.857029,
+          "offset": 0,
+          "title": "After Midnight"
+        }
+      ],
+      "chapters": [],
+      "startAt": 0,
+      "progressTarget": {
+        "playId": "<play 4>"
+      }
+    }
+  },
+  {
+    "call": "GET /api/media/jellyfin:a2978bfc8fdc396fc73070e889377ebf/tracks/0?item=jellyfin%3Aa2978bfc8fdc396fc73070e889377ebf&at=0",
+    "status": 206,
+    "answer": {
+      "type": "audio/flac",
+      "range": "bytes 0-1/68060",
+      "ranges": "bytes",
+      "bytes": 2
+    }
+  },
+  {
+    "call": "POST /api/progress: 0 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 0
+    }
+  },
+  {
+    "call": "POST /api/progress: 15 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 1
+    }
+  },
+  {
+    "call": "POST /api/progress: 204.857029 s, paused",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 2
+    }
+  },
+  {
+    "call": "POST /api/plays: jellyfin:a2978bfc8fdc396fc73070e889377ebf",
+    "status": 200,
+    "answer": {
+      "ok": true
+    }
+  },
+  {
+    "call": "POST /api/play: jellyfin:65de8562c54b89ceef199f91bacd8709",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "title": "The Rise and Fall of a Midwest Princess",
+        "sub": "Chappell Roan",
+        "art": "/api/media/jellyfin:65de8562c54b89ceef199f91bacd8709/art",
+        "variant": "music"
+      },
+      "tracks": [
+        {
+          "url": "/api/media/jellyfin:7c8b8e35e6ec0f40736aadee1f8979bb/tracks/0",
+          "mime": "audio/flac",
+          "duration": 219.710726,
+          "offset": 0,
+          "title": "Femininomenon"
+        },
+        {
+          "url": "/api/media/jellyfin:5130cb0d529d7281f503eb95c427dd7b/tracks/0",
+          "mime": "audio/flac",
+          "duration": 192.720998,
+          "offset": 219.710726,
+          "title": "Red Wine Supernova"
+        },
+        {
+          "url": "/api/media/jellyfin:a2978bfc8fdc396fc73070e889377ebf/tracks/0",
+          "mime": "audio/flac",
+          "duration": 204.857029,
+          "offset": 412.43172400000003,
+          "title": "After Midnight"
+        },
+        {
+          "url": "/api/media/jellyfin:06312a70f4aecee8a36a067f911786ca/tracks/0",
+          "mime": "audio/flac",
+          "duration": 205.520068,
+          "offset": 617.288753,
+          "title": "Coffee"
+        },
+        {
+          "url": "/api/media/jellyfin:c7c085df530eb76f5a0c88aaa2cf5127/tracks/0",
+          "mime": "audio/flac",
+          "duration": 232.796213,
+          "offset": 822.8088210000001,
+          "title": "Casual"
+        },
+        {
+          "url": "/api/media/jellyfin:3df20a2809be65eef5f1aff800df6f66/tracks/0",
+          "mime": "audio/flac",
+          "duration": 183.8882769,
+          "offset": 1055.6050340000002,
+          "title": "Super Graphic Ultra Modern Girl"
+        },
+        {
+          "url": "/api/media/jellyfin:8071c881e99edc4711ee077b24c5b71a/tracks/0",
+          "mime": "audio/flac",
+          "duration": 184.841111,
+          "offset": 1239.4933109,
+          "title": "HOT TO GO!"
+        },
+        {
+          "url": "/api/media/jellyfin:db34896fff52eedede3094f36a4c76dd/tracks/0",
+          "mime": "audio/flac",
+          "duration": 222.578073,
+          "offset": 1424.3344219,
+          "title": "My Kink Is Karma"
+        },
+        {
+          "url": "/api/media/jellyfin:060a2b21d35755ef6665948709ae221f/tracks/0",
+          "mime": "audio/flac",
+          "duration": 187.130068,
+          "offset": 1646.9124949,
+          "title": "Picture You"
+        },
+        {
+          "url": "/api/media/jellyfin:fbe3731b93b760b0f612253d65f25c10/tracks/0",
+          "mime": "audio/flac",
+          "duration": 222.650748,
+          "offset": 1834.0425629,
+          "title": "Kaleidoscope"
+        },
+        {
+          "url": "/api/media/jellyfin:e567a2069096b784d1ff5ba6e890187e/tracks/0",
+          "mime": "audio/flac",
+          "duration": 258.034739,
+          "offset": 2056.6933108999997,
+          "title": "Pink Pony Club"
+        },
+        {
+          "url": "/api/media/jellyfin:f1decfd60e74d319136cdf27b2f59578/tracks/0",
+          "mime": "audio/flac",
+          "duration": 211.057823,
+          "offset": 2314.7280499,
+          "title": "Naked In Manhattan"
+        },
+        {
+          "url": "/api/media/jellyfin:08b94aec010ba3ac304d8c4552e91439/tracks/0",
+          "mime": "audio/flac",
+          "duration": 198.089478,
+          "offset": 2525.7858729,
+          "title": "California"
+        },
+        {
+          "url": "/api/media/jellyfin:82c29a9f186beddd099cbfea04079a80/tracks/0",
+          "mime": "audio/flac",
+          "duration": 224.5839,
+          "offset": 2723.8753509,
+          "title": "Guilty Pleasure"
+        }
+      ],
+      "chapters": [],
+      "startAt": 617.289,
+      "progressTarget": {
+        "playId": "<play 5>"
+      }
+    }
+  },
+  {
+    "call": "POST /api/play: abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "title": "Three Poems from “Wild Angels”",
+        "sub": "Ursula K. Le Guin",
+        "art": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/art",
+        "variant": "spoken"
+      },
+      "tracks": [
+        {
+          "url": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/0",
+          "mime": "audio/mpeg",
+          "duration": 21.0105,
+          "offset": 0
+        },
+        {
+          "url": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/1",
+          "mime": "audio/mpeg",
+          "duration": 62.048813,
+          "offset": 21.0105
+        },
+        {
+          "url": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/2",
+          "mime": "audio/mpeg",
+          "duration": 40.889689,
+          "offset": 83.059313
+        },
+        {
+          "url": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/3",
+          "mime": "audio/mpeg",
+          "duration": 43.6325,
+          "offset": 123.94900200000001
+        }
+      ],
+      "chapters": [
+        {
+          "title": "Introduction: Three Poems from Wild Angels",
+          "start": 0,
+          "end": 21.0105
+        },
+        {
+          "title": "Ars Lunga",
+          "start": 21.0105,
+          "end": 83.059313
+        },
+        {
+          "title": "The Young",
+          "start": 83.059313,
+          "end": 123.94900200000001
+        },
+        {
+          "title": "Tao Song",
+          "start": 123.94900200000001,
+          "end": 167.581502
+        }
+      ],
+      "startAt": 0,
+      "progressTarget": {
+        "playId": "<play 6>"
+      }
+    }
+  },
+  {
+    "call": "GET /api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/0?item=abs%3A7b3fa64c-f00c-4de6-8cd5-15d301b91f4b&at=0",
+    "status": 206,
+    "answer": {
+      "type": "audio/mpeg",
+      "range": "bytes 0-1/20167",
+      "ranges": "bytes",
+      "bytes": 2
+    }
+  },
+  {
+    "call": "POST /api/progress: 0 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 0
+    }
+  },
+  {
+    "call": "POST /api/progress: 30 s, paused",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 1
+    }
+  },
+  {
+    "call": "POST /api/play/<play 6>/close: 30 s",
+    "status": 200,
+    "answer": {
+      "ok": true
+    }
+  },
+  {
+    "call": "POST /api/progress: 30 s",
+    "status": 404,
+    "answer": {
+      "error": "not_found"
+    }
+  },
+  {
+    "call": "POST /api/play: abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "title": "Three Poems from “Wild Angels”",
+        "sub": "Ursula K. Le Guin",
+        "art": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/art",
+        "variant": "spoken"
+      },
+      "tracks": [
+        {
+          "url": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/0",
+          "mime": "audio/mpeg",
+          "duration": 21.0105,
+          "offset": 0
+        },
+        {
+          "url": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/1",
+          "mime": "audio/mpeg",
+          "duration": 62.048813,
+          "offset": 21.0105
+        },
+        {
+          "url": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/2",
+          "mime": "audio/mpeg",
+          "duration": 40.889689,
+          "offset": 83.059313
+        },
+        {
+          "url": "/api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/3",
+          "mime": "audio/mpeg",
+          "duration": 43.6325,
+          "offset": 123.94900200000001
+        }
+      ],
+      "chapters": [
+        {
+          "title": "Introduction: Three Poems from Wild Angels",
+          "start": 0,
+          "end": 21.0105
+        },
+        {
+          "title": "Ars Lunga",
+          "start": 21.0105,
+          "end": 83.059313
+        },
+        {
+          "title": "The Young",
+          "start": 83.059313,
+          "end": 123.94900200000001
+        },
+        {
+          "title": "Tao Song",
+          "start": 123.94900200000001,
+          "end": 167.581502
+        }
+      ],
+      "startAt": 30,
+      "progressTarget": {
+        "playId": "<play 6>"
+      }
+    }
+  },
+  {
+    "call": "GET /api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/1?item=abs%3A7b3fa64c-f00c-4de6-8cd5-15d301b91f4b&at=21.0105",
+    "status": 206,
+    "answer": {
+      "type": "audio/mpeg",
+      "range": "bytes 0-1/20167",
+      "ranges": "bytes",
+      "bytes": 2
+    }
+  },
+  {
+    "call": "POST /api/progress: 90 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 0
+    }
+  },
+  {
+    "call": "GET /api/media/abs:7b3fa64c-f00c-4de6-8cd5-15d301b91f4b/tracks/2?item=abs%3A7b3fa64c-f00c-4de6-8cd5-15d301b91f4b&at=83.059313",
+    "status": 206,
+    "answer": {
+      "type": "audio/mpeg",
+      "range": "bytes 0-1/20167",
+      "ranges": "bytes",
+      "bytes": 2
+    }
+  },
+  {
+    "call": "POST /api/progress: 167.58 s, paused",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 1
+    }
+  },
+  {
+    "call": "POST /api/play: abs:35d494f0-defb-4afe-9358-d0cf07a6c53c",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "title": "The Marshall Islands, Part Two: For the Good of Humanity and to End All Wars",
+        "sub": "Marshall Islands: After the Bomb Dropped",
+        "art": "/api/media/abs:e6751961-22eb-4064-8987-b75bfe655929/art",
+        "variant": "spoken"
+      },
+      "tracks": [
+        {
+          "url": "/api/media/abs:35d494f0-defb-4afe-9358-d0cf07a6c53c/tracks/0",
+          "mime": "audio/mpeg",
+          "duration": 2790.426122,
+          "offset": 0
+        }
+      ],
+      "chapters": [],
+      "startAt": 0,
+      "progressTarget": {
+        "playId": "<play 7>"
+      }
+    }
+  },
+  {
+    "call": "GET /api/media/abs:35d494f0-defb-4afe-9358-d0cf07a6c53c/tracks/0?item=abs%3A35d494f0-defb-4afe-9358-d0cf07a6c53c&at=0",
+    "status": 206,
+    "answer": {
+      "type": "audio/mpeg",
+      "range": "bytes 0-1/20167",
+      "ranges": "bytes",
+      "bytes": 2
+    }
+  },
+  {
+    "call": "POST /api/progress: 0 s",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 0
+    }
+  },
+  {
+    "call": "POST /api/progress: 2790.4 s, paused",
+    "status": 200,
+    "answer": {
+      "taken": true,
+      "lastSeq": 1
+    }
+  }
+]
