@@ -308,7 +308,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 - `DrawerLayerConfig.wide?: 'modal' | 'rail'` — 'rail': on wide layouts the menu layer is the navigation rail expanding in place (not modal; pushes the content). Condition `LayerOpen { layer, open }`; BackAction `closeDrawer`.
 
 ## Web shell: one DC per design component
-The web shell (Backdrop Nav Skeleton) only arranges component instances; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion players: `platforms/web/motions.js` (one per motion kind; reads only the design's resolved descriptor). `platforms/lint-web.js` checks the shell and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").
+The web shell (Backdrop Nav Skeleton) only arranges component instances; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion: `platforms/web/steps.js` plays choreography steps; `platforms/web/motions.js` holds the temporary players, one per motion kind. `platforms/lint-web.js` checks the shell and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").
 
 ## 14.2 — app bar bottom slot ✅
 - Role `appBar` gains slot `bottom` (optional, any roles): a row at the bottom edge of the bar that stays when it collapses. The sample album page puts its search (morph, span 'row') and play buttons (were FABs) there; start is ✕ (up).
@@ -318,7 +318,7 @@ The web shell (Backdrop Nav Skeleton) only arranges component instances; every d
 - A page's `scroll` collapses its bar first: 0 … `BarView.distance` (expandedHeight − height) shrinks the bar while the content stays put (the page grows); past it the content scrolls by `Layout.contentOffset` = scroll − distance. Scrolling back, the content returns to its top first, then the bar expands. Pages without an expanded slot: distance 0, unchanged. Detail pages no longer need extra scroll room.
 
 ## 14.3 — queued event ✅
-- A playQueue (now) or enqueue (next | last) that takes effect yields `{ type: 'queued', position, count, from }` (core `playerAction`); choreography rules match `{ event: 'queued', position }`. Sample design: dropIntoPeek — the item's image drops into the Now playing peek (onto its image · beside it then tucked behind · after its last control).
+- A playQueue (now) or enqueue (next | last) that takes effect yields `{ type: 'queued', position, count, from }` (core `playerAction`); choreography rules match `{ event: 'queued', position }`. Sample design (design/choreography.md): the item's image drops into the Now playing peek (onto its image · beside it then tucked behind · after its last control).
 
 ## 16.0 — component contracts (replaced by 18.0: roles, refs and slot paths are gone)
 - A **contract** is the minimum config and the engine rely on: what a component is supplied from state, what its events become, which slots (refs) or parts (page / surface config fields) it has. A design component may declare more (extra slots); config may use those only on that component. Motion is not part of a contract (parts that motions name are design).

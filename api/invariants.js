@@ -1349,7 +1349,9 @@ export const INVARIANTS = [
     const pieceOk = (p, ids) => { const b = String(p).replace(/@(before|after)$/, '').replace(/\[(\]|first\]|last\]|\d+\])$/, ''), [h, x] = b.split('.'); if (h === 'source' || h === 'target' || h === 'origin') return true; if (ids.has(h) && !x) return true;
       if (roles[h]) return roleOk(h, x); const C = reg[h]; return !!C && (!x || x in (C.parts || {})); };
     const checkList = (steps, where) => {
-      const ids = new Set((steps || []).map(s => s.id).filter(Boolean)), pieces = [], anchors = [];
+      // the ids a rule's steps can name: its own and those of the sequences it uses
+      const idsOf = list => (list || []).flatMap(s => s.do === 'use' ? idsOf(((sp.choreography.sequences || {})[s.sequence] || {}).steps) : s.id ? [s.id] : []);
+      const ids = new Set(idsOf(steps)), pieces = [], anchors = [];
       const walk = v => { if (Array.isArray(v)) return v.forEach(walk); if (!v || typeof v !== 'object') return;
         if ('step' in v && 'point' in v) anchors.push(v.step);
         for (const k of ['rect', 'edge', 'centreOn', 'into', 'join', 'under', 'fromRect', 'toRect', 'shown']) if (typeof v[k] === 'string') pieces.push(v[k]);

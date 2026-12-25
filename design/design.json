@@ -91,7 +91,6 @@
     "levels",
     "enterApp",
     "symbolMorph",
-    "containerMorph",
-    "dropIntoPeek"
+    "containerMorph"
   ]
 }

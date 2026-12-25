@@ -137,8 +137,8 @@ class Component extends DCLogic {
         onMs: e => { const x = e.target.value; this.edit(s => { const r = get(s); if (x) r.ms = { token: x }; else delete r.ms; }); },
         onEasing: e => { const x = e.target.value; this.edit(s => { const r = get(s); if (x) r.easing = { token: x }; else delete r.easing; }); } };
     };
-    const kindStep = list => list.find(x => x.do === 'kind') || list[0];   // 17.0: the rule's hand-built kind (temporary) — the editor edits that step
-    const rules = sp.choreography.rules.map((r, i) => ruleRow(Object.entries(r.on).map(([k, v]) => k === 'changed' ? v : k === 'to' ? 'to ' + JSON.stringify(v) : k === 'grew' ? (v ? 'grew' : 'shrank') : v).join(' · '), s => kindStep(s.choreography.rules[i].steps)));
+    const kindStep = list => list.find(x => x.do === 'kind');   // 17.0: the rule's hand-built kind (temporary) — the editor edits that step; rules written as steps have none
+    const rules = sp.choreography.rules.map((r, i) => !kindStep(r.steps) ? null : ruleRow(Object.entries(r.on).map(([k, v]) => k === 'changed' ? v : k === 'to' ? 'to ' + JSON.stringify(v) : k === 'grew' ? (v ? 'grew' : 'shrank') : v).join(' · '), s => kindStep(s.choreography.rules[i].steps))).filter(Boolean);
     rules.push(ruleRow('reduced motion (replaces all)', s => kindStep(s.choreography.reduced)));
     const R = this.DL.resolveExtends(sp);
     const components = Object.keys(sp.components).map(id => {

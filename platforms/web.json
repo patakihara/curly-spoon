@@ -79,8 +79,7 @@
     "levels",
     "enterApp",
     "symbolMorph",
-    "containerMorph",
-    "dropIntoPeek"
+    "containerMorph"
   ],
   "motionRuntime": "platforms/web/motions.js"
 }

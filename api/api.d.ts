@@ -1512,7 +1512,7 @@ export interface ContractTree { navigation: ContractNode; deck: ContractNode; la
 export type PropType = 'string' | 'number' | 'boolean' | 'token' | 'slot' | 'string[]' | 'value' | 'options' | 'list';   // 'slot': a hole filled from outside
 export type TokenSet = Record<string, string | number>;
 export interface TokenRef { token: string }
-export type MotionParamType = 'duration' | 'easing' | 'number' | 'string' | 'boolean';
+export type MotionParamType = 'duration' | 'easing' | 'number' | 'string' | 'boolean' | 'place';   // place: a PieceRef or a Measure
 export interface SurfaceRole { role: string }
 // 17.0 TEMPORARY (removed when every motion is steps): hand-built motion kinds, played through KindStep
 export interface MotionParam { type: MotionParamType; default?: unknown }
@@ -1574,7 +1574,7 @@ export type SequenceId = string;
 export interface ByEvent { by: string; cases: Record<string, MotionValue> }        // an event field picks ('position', 'direction')
 export interface RectOf { rect: PieceRef; dx?: MotionValue; dy?: MotionValue }
 export interface EdgeOf { edge: PieceRef; side: 'top' | 'bottom' | 'start' | 'end' }
-export interface DistanceOf { distance: PieceRef[]; axis: 'x' | 'y' }            // [from, to]
+export interface DistanceOf { distance: PieceRef[]; axis: 'x' | 'y' }            // [from, to], start edge to start edge (y: top to top)
 export interface CentreOn { centreOn: PieceRef }
 export interface PressPoint { point: 'press' }
 export interface ScrollInto { into: PieceRef; margin?: MotionValue }             // the scroll value that shows the piece whole
@@ -1583,11 +1583,14 @@ export type Measure = RectOf | EdgeOf | DistanceOf | CentreOn | PressPoint | Scr
 export interface Wander { between: MotionValue[]; seed?: number }             // a value roaming between bounds (level meter)
 export type MotionValue = number | string | boolean | TokenRef | SurfaceRole | Measure | ByEvent | Wander;
 export type MotionProp = 'opacity' | 'translateX' | 'translateY' | 'scale' | 'rotate' | 'width' | 'height' | 'radius' | 'color' | 'shadow' | 'clip' | 'scroll' | 'visibility';
-export interface Keyframe { at: number; value: MotionValue }                      // at: 0 … 1
+// { passes }: the share at which this step's translateX takes the piece's start edge past the far end of those pieces' text,
+// plus a further share; if it never gets there, the track stays at the value of its plain { passes } key
+export interface PassingAt { passes: PieceRef[]; plus?: MotionValue }
+export interface Keyframe { at: number | PassingAt; value: MotionValue }          // at: 0 … 1
 export type FromValue = MotionValue | 'current' | 'previous';                    // current: where it is now · previous: where it was before the change
 export interface PropTrack { from?: FromValue; to?: MotionValue; keys?: Keyframe[]; easing?: MotionValue }
 export type PropTracks = Record<string, PropTrack>;                             // a MotionProp, or a visual of the piece's component (fill, indicator …)
-export interface Anchor { step: StepId; point: 'start' | 'end' | 'apex' | 'landed' | number }   // number = share of that step
+export interface Anchor { step: StepId; point: 'start' | 'end' | 'apex' | 'landed' | number; of?: 'first' | 'last' }   // number = share of that step · of: the run of a staggered step's first / last piece
 export interface TimeClock { clock: 'time'; ms: MotionValue; easing: MotionValue; delay?: MotionValue; at?: Anchor }   // ms 'path': msPerPx × path length
 export type ProgressSource = 'bar' | 'scroll' | 'contentOffset';
 export interface ProgressClock { clock: 'progress'; of: ProgressSource; from: number; to: number; easing?: MotionValue }   // input-driven: applied directly
@@ -1618,7 +1621,8 @@ export interface SwapStep {
 }
 export interface CircleShape { circle: PressPoint | CentreOn }
 export interface RectShape { fromRect: PieceRef; toRect: PieceRef }
-export interface EdgeShape { followEdge: EdgeOf; keep: 'before' | 'after' }      // shown on one side of a moving edge
+export interface EdgeShade { color: MotionValue; width: MotionValue }          // a gradient the edge casts onto what is still shown
+export interface EdgeShape { followEdge: EdgeOf; keep: 'before' | 'after'; overshoot?: MotionValue; shade?: EdgeShade }   // shown on one side of a moving edge · overshoot: how far past the edge the cut has run when the edge stops
 export type RevealShape = CircleShape | RectShape | EdgeShape;
 export interface RevealStep { do: 'reveal'; id?: StepId; piece: PieceRef; shape: RevealShape; reverse?: boolean; clock: Clock; when?: MotionCondition; trigger?: StepTrigger }
 export interface UseStep { do: 'use'; sequence: SequenceId; with?: Record<string, MotionValue> }   // '$<param>' in the sequence's values

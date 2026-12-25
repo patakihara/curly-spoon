@@ -9,7 +9,7 @@
 <x-dc>
 <helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <div style="width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:{{ dir }};align-items:center;justify-content:center;gap:{{ gap }}px;padding:{{ padTop }}px {{ padX }}px {{ padBottom }}px">
-  <div data-shared="image" data-shared-role="detail" style="width:{{ art }};height:{{ artH }};aspect-ratio:1;border-radius:{{ rad }};background:{{ image }};box-shadow:{{ shadow }};flex:none"></div>
+  <div data-piece="image" data-shared-role="detail" style="width:{{ art }};height:{{ artH }};aspect-ratio:1;border-radius:{{ rad }};background:{{ image }};box-shadow:{{ shadow }};flex:none"></div>
   <div style="flex:{{ textFlex }};min-width:0;display:flex;flex-direction:column;align-items:{{ itemsAlign }};gap:{{ textGap }}px;text-align:{{ align }};max-width:100%">
     <div dir="auto" style="max-width:100%;font-size:{{ titleSize }}px;font-weight:{{ titleWeight }};line-height:{{ titleLh }};text-wrap:pretty;white-space:{{ titleWs }};overflow:{{ titleOv }};text-overflow:ellipsis">{{ title }}</div>
     <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="max-width:100%;font-family:{{ subFamily }};font-size:{{ subSize }}px;opacity:{{ subOp }};color:{{ subColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ subtitle }}</div></sc-if>

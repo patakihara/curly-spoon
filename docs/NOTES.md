@@ -362,7 +362,7 @@
 - Travel: whole by default; `from: 'visible'` + `cutBy` (declared pieces) keeps the clipped start where design wants it (the bad case: an image under the front-layer header — or scroll it into view first).
 - Platform mechanics stay in the player: sampling paths into keyframes, overflow-window tricks instead of clip-path, measuring at rest, z-index of copies, cleanup.
 - Done (step 1): types, core (stepsFor / componentSteps, pattern matching on every field), design data as KindSteps, rules +2, checks / overrides / Specs Editor follow. Nothing moves differently yet (same kinds, same values; queued now picks its own rule — the three rules had identical values).
-- Next: generic web player; port dropIntoPeek first (component parts trackInfo title / subtitle, image on listItem / detailHeader / artwork; peek = config's header + artwork + trackInfo, so the queue drop stops reading NowPlaying's data-peek), then shared image, detail push / pop, app-bar push (its fadeParts / slideParts named workaround pieces — needs a redesign in real pieces), the rest; measure each; remove KindStep.
+- Next: port shared image, detail push / pop, app-bar push (its fadeParts / slideParts named workaround pieces — needs a redesign in real pieces), the rest, onto the step player (decision 76); measure each; remove KindStep.
 
 ## Component contracts, from scratch (agreed 2026-10-08, with Sofia)
 Restart of the component model from the v1.1 design (docs/v1-recollection.md); replaces roles, refs, supplies / emits,
@@ -848,6 +848,10 @@ fields, not nodes · 6 verify ✓ (screens above).
     (`icon.mirrored`, symbol visuals `mirrored`). Media transport glyphs, the media timeline and the order of the transport
     controls are not mirrored, as Material has it (visuals `direction` / `controlsDirection`: ltr); the controls still sit
     at the end side. `Rect.left` of `peekPlacement` counts from the start side (renaming it to `start` needs approval).
+76. The step player (platforms/web/steps.js) plays the queue drop from its steps (choreography.md reads them in words);
+    the dropIntoPeek kind is gone (2026-12-25). Pieces are the DCs' `data-piece` names, from design parts. It plays what
+    that motion uses (tween, an arc travel that joins, a reveal by a moving edge) and throws on the rest. A new play on
+    the same component ends the earlier one: two taps in a row no longer leave two copies flying.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -887,8 +891,8 @@ the motion player).
 - [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
 - [ ] Clip shapes for the front layer and the app-bar sheet (frontShape, sheetShape).
 - [ ] Per-layer CSS transition strings (mx) built in the shell and handed to the layers' DCs.
-- [ ] queuedMotion finds the peek through data-peek; syncPulse finds loading placeholders through data-ph and reads
-      their pulse from design.
+- [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
+- [ ] syncPulse finds loading placeholders through data-ph and reads their pulse from design.
 - [ ] back() reads history to choose the motion; up() checks an open More itself. Core would have to say what a back or
       up will change before it changes it.
 - [ ] Tapping the deck closes an auto side sheet: a behaviour the shell decides. No contract node has an event for it,

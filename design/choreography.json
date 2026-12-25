@@ -529,53 +529,11 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "dropIntoPeek",
-          "shrinkEasing": {
-            "token": "motion.easing.standard"
-          },
-          "minFallHeight": 60,
-          "riseHeight": 20,
-          "throwEasing": {
-            "token": "motion.easing.accelerate"
-          },
-          "bounce": 4,
-          "bounceMs": {
-            "token": "motion.duration.short"
-          },
-          "bounceEasing": {
-            "token": "motion.easing.decelerate"
-          },
-          "makeRoomMs": {
-            "token": "motion.duration.short"
-          },
-          "makeRoomEasing": {
-            "token": "motion.easing.standard"
-          },
-          "stagger": 60,
-          "tuckShadow": "2px 0 6px rgba(0,0,0,.35)",
-          "holdMs": 200,
-          "closeMs": {
-            "token": "motion.duration.long"
-          },
-          "closeEasing": {
-            "token": "motion.easing.smooth"
-          },
-          "controlStagger": 30,
-          "coverShadow": "-3px 0 5px -4px rgba(0,0,0,.18)",
-          "dropShadow": "0 2px 6px rgba(0,0,0,.18)",
-          "shade": "rgba(0,0,0,.25)",
-          "shadeWidth": 8,
-          "msPerPx": 0.9,
-          "cutOverlap": 2,
-          "bounceAt": 0.4,
-          "tuckShadowIn": 0.3,
-          "tuckShadowOut": 0.8,
-          "coverShadowRamp": 0.05,
-          "controlOrder": "endFirst",
-          "apex": "higher"
+          "do": "use",
+          "sequence": "throwIntoPeek"
         }
-      ]
+      ],
+      "reduced": []
     },
     {
       "on": {
@@ -584,53 +542,182 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "dropIntoPeek",
-          "shrinkEasing": {
-            "token": "motion.easing.standard"
+          "do": "use",
+          "sequence": "throwIntoPeek"
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying.title",
+          "props": {
+            "translateX": {
+              "to": {
+                "distance": [
+                  "nowPlaying.art",
+                  "nowPlaying.title"
+                ],
+                "axis": "x"
+              }
+            }
           },
-          "minFallHeight": 60,
-          "riseHeight": 20,
-          "throwEasing": {
-            "token": "motion.easing.accelerate"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "drop",
+              "point": "apex"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying.subtitle",
+          "props": {
+            "translateX": {
+              "to": {
+                "distance": [
+                  "nowPlaying.art",
+                  "nowPlaying.title"
+                ],
+                "axis": "x"
+              }
+            }
           },
-          "bounce": 4,
-          "bounceMs": {
-            "token": "motion.duration.short"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "drop",
+              "point": "apex"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "drop",
+          "props": {
+            "translateX": {
+              "to": {
+                "distance": [
+                  "drop",
+                  "nowPlaying.art"
+                ],
+                "axis": "x"
+              }
+            }
           },
-          "bounceEasing": {
-            "token": "motion.easing.decelerate"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.smooth"
+            },
+            "delay": 200,
+            "at": {
+              "step": "drop",
+              "point": "end"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying.art",
+          "props": {
+            "shadow": {
+              "keys": [
+                {
+                  "at": 0,
+                  "value": "none"
+                },
+                {
+                  "at": 0.3,
+                  "value": "2px 0 6px rgba(0,0,0,.35)"
+                },
+                {
+                  "at": 0.8,
+                  "value": "2px 0 6px rgba(0,0,0,.35)"
+                },
+                {
+                  "at": 1,
+                  "value": "none"
+                }
+              ]
+            }
           },
-          "makeRoomMs": {
-            "token": "motion.duration.short"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.smooth"
+            },
+            "delay": 200,
+            "at": {
+              "step": "drop",
+              "point": "end"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying.title",
+          "props": {
+            "translateX": {
+              "to": 0
+            }
           },
-          "makeRoomEasing": {
-            "token": "motion.easing.standard"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.smooth"
+            },
+            "delay": 200,
+            "at": {
+              "step": "drop",
+              "point": "end"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying.subtitle",
+          "props": {
+            "translateX": {
+              "to": 0
+            }
           },
-          "stagger": 60,
-          "tuckShadow": "2px 0 6px rgba(0,0,0,.35)",
-          "holdMs": 200,
-          "closeMs": {
-            "token": "motion.duration.long"
-          },
-          "closeEasing": {
-            "token": "motion.easing.smooth"
-          },
-          "controlStagger": 30,
-          "coverShadow": "-3px 0 5px -4px rgba(0,0,0,.18)",
-          "dropShadow": "0 2px 6px rgba(0,0,0,.18)",
-          "shade": "rgba(0,0,0,.25)",
-          "shadeWidth": 8,
-          "msPerPx": 0.9,
-          "cutOverlap": 2,
-          "bounceAt": 0.4,
-          "tuckShadowIn": 0.3,
-          "tuckShadowOut": 0.8,
-          "coverShadowRamp": 0.05,
-          "controlOrder": "endFirst",
-          "apex": "higher"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.smooth"
+            },
+            "delay": 260,
+            "at": {
+              "step": "drop",
+              "point": "end"
+            }
+          }
         }
-      ]
+      ],
+      "reduced": []
     },
     {
       "on": {
@@ -639,53 +726,220 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "dropIntoPeek",
-          "shrinkEasing": {
-            "token": "motion.easing.standard"
+          "do": "use",
+          "sequence": "throwIntoPeek"
+        },
+        {
+          "do": "tween",
+          "id": "aside",
+          "piece": "nowPlaying.controls[]",
+          "props": {
+            "translateX": {
+              "to": {
+                "distance": [
+                  "nowPlaying.title",
+                  "nowPlaying.art"
+                ],
+                "axis": "x"
+              }
+            }
           },
-          "minFallHeight": 60,
-          "riseHeight": 20,
-          "throwEasing": {
-            "token": "motion.easing.accelerate"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "drop",
+              "point": "apex"
+            }
           },
-          "bounce": 4,
-          "bounceMs": {
-            "token": "motion.duration.short"
+          "stagger": {
+            "each": 30,
+            "order": "endFirst"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying.cover",
+          "props": {
+            "visibility": {
+              "from": "visible",
+              "to": "visible"
+            },
+            "translateX": {
+              "to": {
+                "distance": [
+                  "nowPlaying.title",
+                  "nowPlaying.art"
+                ],
+                "axis": "x"
+              }
+            },
+            "shadow": {
+              "keys": [
+                {
+                  "at": 0,
+                  "value": "none"
+                },
+                {
+                  "at": {
+                    "passes": [
+                      "nowPlaying.title",
+                      "nowPlaying.subtitle"
+                    ]
+                  },
+                  "value": "none"
+                },
+                {
+                  "at": {
+                    "passes": [
+                      "nowPlaying.title",
+                      "nowPlaying.subtitle"
+                    ],
+                    "plus": 0.05
+                  },
+                  "value": "-3px 0 5px -4px rgba(0,0,0,.18)"
+                },
+                {
+                  "at": 1,
+                  "value": "-3px 0 5px -4px rgba(0,0,0,.18)"
+                }
+              ]
+            }
           },
-          "bounceEasing": {
-            "token": "motion.easing.decelerate"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "aside",
+              "of": "first",
+              "point": "start"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "id": "back",
+          "piece": "nowPlaying.controls[]",
+          "props": {
+            "translateX": {
+              "to": 0
+            }
           },
-          "makeRoomMs": {
-            "token": "motion.duration.short"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.smooth"
+            },
+            "delay": 200,
+            "at": {
+              "step": "drop",
+              "point": "end"
+            }
           },
-          "makeRoomEasing": {
-            "token": "motion.easing.standard"
+          "stagger": {
+            "each": 30,
+            "order": "endFirst"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying.cover",
+          "props": {
+            "translateX": {
+              "to": 0
+            },
+            "shadow": {
+              "keys": [
+                {
+                  "at": 0,
+                  "value": "-3px 0 5px -4px rgba(0,0,0,.18)"
+                },
+                {
+                  "at": {
+                    "passes": [
+                      "nowPlaying.title",
+                      "nowPlaying.subtitle"
+                    ],
+                    "plus": -0.05
+                  },
+                  "value": "-3px 0 5px -4px rgba(0,0,0,.18)"
+                },
+                {
+                  "at": {
+                    "passes": [
+                      "nowPlaying.title",
+                      "nowPlaying.subtitle"
+                    ]
+                  },
+                  "value": "none"
+                },
+                {
+                  "at": 1,
+                  "value": "none"
+                }
+              ]
+            }
           },
-          "stagger": 60,
-          "tuckShadow": "2px 0 6px rgba(0,0,0,.35)",
-          "holdMs": 200,
-          "closeMs": {
-            "token": "motion.duration.long"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.smooth"
+            },
+            "at": {
+              "step": "back",
+              "of": "first",
+              "point": "start"
+            }
+          }
+        },
+        {
+          "do": "reveal",
+          "piece": "drop",
+          "shape": {
+            "followEdge": {
+              "edge": "nowPlaying.controls[last]",
+              "side": "end"
+            },
+            "keep": "after",
+            "overshoot": 2,
+            "shade": {
+              "color": "rgba(0,0,0,.25)",
+              "width": 8
+            }
           },
-          "closeEasing": {
-            "token": "motion.easing.smooth"
-          },
-          "controlStagger": 30,
-          "coverShadow": "-3px 0 5px -4px rgba(0,0,0,.18)",
-          "dropShadow": "0 2px 6px rgba(0,0,0,.18)",
-          "shade": "rgba(0,0,0,.25)",
-          "shadeWidth": 8,
-          "msPerPx": 0.9,
-          "cutOverlap": 2,
-          "bounceAt": 0.4,
-          "tuckShadowIn": 0.3,
-          "tuckShadowOut": 0.8,
-          "coverShadowRamp": 0.05,
-          "controlOrder": "endFirst",
-          "apex": "higher"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.smooth"
+            },
+            "delay": 200,
+            "at": {
+              "step": "drop",
+              "point": "end"
+            }
+          }
         }
-      ]
+      ],
+      "reduced": []
     },
     {
       "on": {
@@ -735,5 +989,140 @@
         "token": "motion.easing.standard"
       }
     }
-  ]
+  ],
+  "sequences": {
+    "throwIntoPeek": {
+      "steps": [
+        {
+          "do": "travel",
+          "id": "drop",
+          "piece": "source.image",
+          "to": {
+            "by": "position",
+            "cases": {
+              "now": "nowPlaying.art",
+              "next": {
+                "rect": "nowPlaying.art",
+                "dx": {
+                  "distance": [
+                    "nowPlaying.art",
+                    "nowPlaying.title"
+                  ],
+                  "axis": "x"
+                }
+              },
+              "last": {
+                "centreOn": "nowPlaying.controls[last]"
+              }
+            }
+          },
+          "path": {
+            "apex": "higher",
+            "rise": 20,
+            "minFall": 60,
+            "msPerPx": 0.9
+          },
+          "end": {
+            "by": "position",
+            "cases": {
+              "now": {
+                "join": "nowPlaying"
+              },
+              "next": {
+                "join": "nowPlaying",
+                "under": "nowPlaying.art"
+              },
+              "last": {
+                "join": "nowPlaying"
+              }
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "path",
+            "easing": {
+              "token": "motion.easing.accelerate"
+            }
+          },
+          "from": "visible",
+          "cutBy": [
+            "nowPlaying"
+          ],
+          "shrinkBy": {
+            "step": "drop",
+            "point": "apex"
+          },
+          "props": {
+            "scale": {
+              "to": {
+                "rect": "nowPlaying.art"
+              },
+              "easing": {
+                "token": "motion.easing.standard"
+              }
+            },
+            "shadow": {
+              "from": "0 2px 6px rgba(0,0,0,.18)",
+              "to": "0 2px 6px rgba(0,0,0,.18)"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying.art",
+          "props": {
+            "visibility": {
+              "from": "previous"
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 0,
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "drop",
+              "point": "landed"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "nowPlaying",
+          "props": {
+            "translateY": {
+              "keys": [
+                {
+                  "at": 0,
+                  "value": 0
+                },
+                {
+                  "at": 0.4,
+                  "value": 4
+                },
+                {
+                  "at": 1,
+                  "value": 0
+                }
+              ]
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.decelerate"
+            },
+            "at": {
+              "step": "drop",
+              "point": "end"
+            }
+          }
+        }
+      ]
+    }
+  }
 }

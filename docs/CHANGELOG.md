@@ -15,6 +15,9 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
 - Plan, decisions to review and what is open: docs/NOTES.md "Component contracts, from scratch".
+- Motion steps, additive: `Anchor.of` (the first / last piece of a staggered step), keys at `PassingAt` `{ passes, plus }`,
+  `EdgeShape.overshoot` / `shade`, `MotionParamType` `place`. Design: nowPlaying and detailHeader declare parts; the
+  player.queue rules are steps (sequence `throwIntoPeek`); motion kind `dropIntoPeek` removed. Web: platforms/web/steps.js.
 - Item contract: `computed.opens` (string | null), the kind its link says (`layerPage`), given as prop `opens`. A player
   action whose tracks are all missing is unavailable (core/interaction.js). Design: listRow prop `trailing` (optional),
   fullscreenLayer fill and colour roles, appBarPage bodyPadding / bodyGap (from appBar), token icon.chevronRight.

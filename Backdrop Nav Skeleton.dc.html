@@ -156,12 +156,12 @@ async function loadModules() {
   // plain ES modules via blob URLs; relative imports inside them are loaded the same way and rewritten
   const blobs = {}, blobOf = url => blobs[url] || (blobs[url] = (async () => { let src = await (await fetch(url, { cache: 'no-store' })).text(); for (const m of [...src.matchAll(/(from\s*|import\s*\(\s*)(['"])(\.\.?\/[^'"]+)\2/g)]) src = src.split(m[2] + m[3] + m[2]).join(m[2] + await blobOf(new URL(m[3], url).href) + m[2]); return URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); })());
   const load = async p => import(await blobOf(new URL(p, location.href).href));
-  const [M, SM, Pl, P, IX, O, DL, MO, CP, K, DR, SC, web, comp, appCfg] = await Promise.all([load('./core/navigation.js'), load('./app/fake-backend.js'), load('./core/player.js'), load('./core/layout.js'), load('./core/interaction.js'), load('./design/overrides.js'), load('./design/load.js'), load('./platforms/web/motions.js'), load('./core/compose.js'), load('./core/contracts.js'), load('./platforms/web/draw.js'), load('./platforms/web/scroll.js'), fetch(new URL('./platforms/web.json', location.href).href, { cache: 'no-store' }).then(r => r.json()), load('./app/load-app.js').then(m => m.loadComposition(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()))), import(URL.createObjectURL(new Blob([await (await fetch(new URL('./app/load-app.js', location.href).href, { cache: 'no-store' })).text()], { type: 'text/javascript' }))).then(m => m.loadApp(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text())))]);
+  const [M, SM, Pl, P, IX, O, DL, MO, CP, K, DR, SC, ST, web, comp, appCfg] = await Promise.all([load('./core/navigation.js'), load('./app/fake-backend.js'), load('./core/player.js'), load('./core/layout.js'), load('./core/interaction.js'), load('./design/overrides.js'), load('./design/load.js'), load('./platforms/web/motions.js'), load('./core/compose.js'), load('./core/contracts.js'), load('./platforms/web/draw.js'), load('./platforms/web/scroll.js'), load('./platforms/web/steps.js'), fetch(new URL('./platforms/web.json', location.href).href, { cache: 'no-store' }).then(r => r.json()), load('./app/load-app.js').then(m => m.loadComposition(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()))), import(URL.createObjectURL(new Blob([await (await fetch(new URL('./app/load-app.js', location.href).href, { cache: 'no-store' })).text()], { type: 'text/javascript' }))).then(m => m.loadApp(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text())))]);
   const S = { ...SM, ...SM.bind(appCfg) };
   const fileSpecs = await DL.loadDesignRaw(p => fetch(new URL('./design/' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()));   // raw design; edits patch it, then extends is resolved
   let specs = DL.resolveExtends(fileSpecs);
   try { specs = DL.resolveExtends(O.applySpecs(fileSpecs, JSON.parse(localStorage.getItem(O.PATCH_KEY) || 'null'))); } catch (e) {}
-  return { M, S, Pl, P, IX, O, DL, MO, CP, K, DR, SC, web, comp, specs, fileSpecs };
+  return { M, S, Pl, P, IX, O, DL, MO, CP, K, DR, SC, ST, web, comp, specs, fileSpecs };
 }
 
 class Component extends DCLogic {
@@ -246,9 +246,10 @@ class Component extends DCLogic {
   get reduced() { return !!(this.model && this.ms.prefs.reducedMotion); }
 
   async componentDidMount() {
-    const { M, S, Pl, P, IX, O, DL, MO, CP, K, DR, SC, web, comp, specs, fileSpecs } = await loadModules();
+    const { M, S, Pl, P, IX, O, DL, MO, CP, K, DR, SC, ST, web, comp, specs, fileSpecs } = await loadModules();
     this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.fileComp = comp; this.comp = this.patchedComp(); 
     this.mo = MO.createMotions({ fallbackEasing: () => this.specs && this.specs.tokens['motion.easing.standard'] });
+    this.steps = ST.createSteps({ easing: this.mo.easing, rectIn: this.mo.rectIn, slow: MO.slowFactor, components: () => this.specs.components });
     this.places = DR.senderPlaces(this.mo.rectIn);
     this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.specs = specs; this.fileSpecs = fileSpecs; E = specs.tokens['motion.easing.standard'] || E;
     this.dataSrc = this.S.simulate(() => this.forceUpdate());
@@ -275,12 +276,6 @@ class Component extends DCLogic {
         if (o && o.spec.timeoutMs) setTimeout(() => { if (this.ms.overlays.some(x => x.spec.id === e.id)) this.dispatch({ type: 'closeOverlay', id: e.id }, 'snackbar timeout'); }, o.spec.timeoutMs);
       }
     });
-  }
-  // choreography 'player.queue': the item's image drops into the visible peek (motion in platforms/web/motions.js)
-  queuedMotion(ev, src) {
-    const shown = el => el && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
-    const peek = [this.nnCardRef.current, this.nnRef.current].map(x => x && x.querySelector('[data-peek="art"]') && x.querySelector('[data-peek="art"]').closest('[data-peek-root]')).find(shown);
-    requestAnimationFrame(() => this.mo.dropIntoPeek(this.tr(ev), ev.details.position, { base: this.phoneRef.current, src, peek: peek || null }));
   }
   playerCmd(i) { this.audio.run(this.player.dispatch(i)); }
   // ── keyboard shortcuts (pointer devices) ───────────────
@@ -547,10 +542,9 @@ class Component extends DCLogic {
     if (!a) return;
     if (a.nav && e && e.currentTarget) this.places.sent(a.nav.sentBy, e.currentTarget);   // where the sender is (rectOf)
     if (a.player) {   // core runs it (14.3): commands for the player, the queue's state change for the choreography
-      const card = e && e.currentTarget && e.currentTarget.closest && e.currentTarget.closest('[data-item-id]');
-      const src = (card && this.mo.sharedIn(card)) || this.mo.sharedIn(this.ovRef.current, 'image', 'detail') || this.mo.sharedIn(this.backRef.current, 'image', 'detail');
-      const r = this.IX.playerAction(this.player, a.player); this.audio.run(r.commands);
-      r.events.forEach(ev => this.queuedMotion(ev, src));
+      const r = this.IX.playerAction(this.player, a.player);
+      r.events.forEach(ev => this.steps.play(this.P.stepsFor(ev, this.specs, this.ms.prefs), { base: this.phoneRef.current, origin: e && e.currentTarget }));
+      this.audio.run(r.commands);
       return this.closeMenu();
     }
     if (a.shell === 'copyLink') {

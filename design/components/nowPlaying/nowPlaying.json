@@ -72,5 +72,12 @@
     "bodyGap": {
       "default": 18
     }
+  },
+  "parts": {
+    "art": null,
+    "title": null,
+    "subtitle": null,
+    "controls": null,
+    "cover": null
   }
 }
