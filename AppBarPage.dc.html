@@ -8,8 +8,8 @@
 <body>
 <x-dc>
 <sc-if value="{{ onDeck }}" hint-placeholder-val="{{ true }}">
-<div style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ width }};overflow:hidden;clip-path:inset(0px);transition:{{ frameTr }}">
-  <div data-part="fill" style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }};transition:{{ frameTr }}">
+<div data-piece="frame" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ width }};overflow:hidden;clip-path:inset(0px)">
+  <div data-part="fill" style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }}">
     <div data-part="list" ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
       <div data-part="rows" style="flex:none;display:flex;flex-direction:column">
         <div style="flex:none;height:{{ sheetH }}px"></div>
@@ -90,14 +90,14 @@ class Component extends DCLogic {
     const h = +v.height || 0, x = detail ? +v.expandedHeight || h : h, height = sheet ? x - (x - h) * +(n.props.progress ?? 1) : top;
     const list = (p.refs || {}).scroller, S = n.props.scroller;
     const scroller = S && list ? { forward: el => S.forward(el, list) } : null;
-    return { v, top, height, props: { ...n.props, height, scroller, transition: { ...p.transition, ...p.steady } } };
+    return { v, top, height, props: { ...n.props, height, scroller } };
   }
   // a layer's page: its header, its content, or its body and sheet
   layerVals(node) {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {}, mini = p.mini || {}, mv = mini.visuals || parts.row || {};
     const S = (sl.sheet || [])[0], body = sl.body || [], hasBody = !!S, ex = !!(S && S.props.expanded);
     const hv = node.props.visuals || {}, slots = node.props.slots || {};
-    const header = { ...node.props, scroller: null, height: +hv.topHeight || 0, titleIx: p.titleIx, transition: { ...p.transition, ...p.steady },
+    const header = { ...node.props, scroller: null, height: +hv.topHeight || 0, titleIx: p.titleIx,
       ...(v.headerTitle === false ? { slots: { ...slots, title: [] } } : {}), ...(v.headerDivider ? { divider: v.headerDivider } : {}) };
     const blocks = [];
     let row = null;

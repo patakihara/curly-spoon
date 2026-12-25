@@ -6,6 +6,16 @@
     "fab": "slot"
   },
   "visuals": {
+    "moveMs": {
+      "default": {
+        "token": "motion.duration.medium"
+      }
+    },
+    "moveEasing": {
+      "default": {
+        "token": "motion.easing.standard"
+      }
+    },
     "height": {
       "default": {
         "token": "size.frontHeader.height"

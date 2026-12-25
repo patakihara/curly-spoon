@@ -41,5 +41,8 @@
     "scrollThumbHoldMs": {
       "default": 700
     }
+  },
+  "parts": {
+    "frame": null
   }
 }

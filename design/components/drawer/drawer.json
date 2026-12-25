@@ -57,5 +57,9 @@
       "name": "close",
       "payload": null
     }
-  ]
+  ],
+  "parts": {
+    "panel": null,
+    "scrim": "scrim"
+  }
 }

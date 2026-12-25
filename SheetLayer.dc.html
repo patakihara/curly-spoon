@@ -31,8 +31,7 @@
 // expanded sheet and, on a bottom sheet, the tap on its title that closes the layer.
 // Props from the node: open, form, side, peekRect, openLabel, closeLabel, slots { peek, page }, visuals, partVisuals, on. From
 // the platform (the shell): refs { sheet, card } (the motion player moves these), width / height (the frame, px), bottom (px of
-// the screen covered below the content), motion (the layer's open / close transitions: surface, content, ms), steady ({ ms,
-// ease } of header item changes), onFocus. The side sheet and its handle are
+// the screen covered below the content), motion (the layer's open / close transitions: surface, content, ms), onFocus. The side sheet and its handle are
 // written for the right side: in RTL each is flipped, and what is in it flipped back (data-flip), so its slide, corners and
 // shadow are mirrored. No values of its own.
 class Component extends DCLogic {
@@ -50,7 +49,7 @@ class Component extends DCLogic {
     const on = p.on || {}, send = ev => e => { if (on[ev]) on[ev](undefined, e); };
     const modal = open && p.side === 'modal', auto = p.side === 'auto', peek = this.peekView(), refs = p.refs || {};
     const titleIx = p.ixFor && !side ? p.ixFor({ key: 'title', event: 'close', component: 'listItem', label: p.closeLabel || '' }) : null;
-    const page = ((p.slots || {}).page || []).map(n => ({ props: { ...n.props, motion: m, steady: p.steady, titleIx, mini: { controls: peek.controls, visuals: rowVis } } }));
+    const page = ((p.slots || {}).page || []).map(n => ({ props: { ...n.props, motion: m, titleIx, mini: { controls: peek.controls, visuals: rowVis } } }));
     return { layer: p, side, floating: side, cardRef: refs.card, sheetRef: refs.sheet, box, bv, sv, rowVis, rowH: +rowVis.height || 0, peek, page, surfaceTr: m.surface, contentTr: m.content, onFocus: p.onFocus,
       peekIx: p.ixFor ? p.ixFor({ key: 'peek', event: 'open', component: 'peekCard', variant: {}, label: p.openLabel || '' }) : {},
       onLeave: e => { if (auto && open) send('close')(e); },

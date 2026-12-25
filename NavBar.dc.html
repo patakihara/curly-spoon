@@ -7,17 +7,17 @@
 </head>
 <body>
 <x-dc>
-<div ref="{{ rootRef }}" style="position:absolute;left:0;right:0;bottom:0;transform:translateY({{ shift }}px);transition:{{ tr }}"><div data-occluder="bottom" style="height:{{ h }}px;display:flex;background:{{ fill }}"><sc-for list="{{ items }}" as="n" hint-placeholder-count="3"><div style="flex:1;display:flex"><dc-import name="NavItem" dc-props="{{ n.props }}" style="width:100%;height:{{ h }}px" hint-size="100%,56px"></dc-import></div></sc-for></div></div>
+<div ref="{{ rootRef }}" data-piece="navBar" style="position:absolute;left:0;right:0;bottom:0;transform:translateY({{ shift }}px)"><div data-occluder="bottom" style="height:{{ h }}px;display:flex;background:{{ fill }}"><sc-for list="{{ items }}" as="n" hint-placeholder-count="3"><div style="flex:1;display:flex"><dc-import name="NavItem" dc-props="{{ n.props }}" style="width:100%;height:{{ h }}px" hint-size="100%,56px"></dc-import></div></sc-for></div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:56},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ destinations: object[] }&quot;},&quot;visible&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;},&quot;rootRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;}}">
 // Web implementation of design component navBar (navigation contract, compact), drawn from its node (platforms/web/draw.js): a bar
-// along the bottom with its destinations (slot, NavItem), slid out of sight while the node is not visible, with the platform's
-// transition. Props from the node: slots { destinations }, visible, visuals (height, fill). From the platform: transition, rootRef
+// along the bottom with its destinations (slot, NavItem), slid out of sight while the node is not visible (the choreography
+// moves it). Props from the node: slots { destinations }, visible, visuals (height, fill). From the platform: rootRef
 // (the motion player moves the bar). No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, h = +v.height || 56;
-    return { rootRef: p.rootRef || null, items: (p.slots || {}).destinations || [], h, fill: v.fill || 'transparent', shift: p.visible === false ? h : 0, tr: (p.transition || {}).surface || 'none' };
+    return { rootRef: p.rootRef || null, items: (p.slots || {}).destinations || [], h, fill: v.fill || 'transparent', shift: p.visible === false ? h : 0 };
   }
 }
 </script>

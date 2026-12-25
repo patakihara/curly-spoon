@@ -604,12 +604,13 @@ export const INVARIANTS = [
   }],
   ['reduced motion replaces every transition with the reduced template', f => {
     const sp = need(f.specs, 'no specs'), P = need(f.layout, 'no layout');
-    const want = (sp.choreography.reduced.find(x => x.do === 'kind') || {}).kind;
     const ofReduced = P.stepsFor({ changed: 'app.activeDeck' }, sp, { reducedMotion: true });
     assert(ofReduced.length && ofReduced.every(s => s.do === 'swap' && !s.axis && (s.scaleIn ?? 1) === 1), 'deck switch not reduced');
+    // nothing moves: at most fades
     [{ changed: 'deck.stack', from: 1, to: 2, details: { page: 'backdrop' } }, { changed: 'layer.open', to: true }].forEach(e => {
-      const d = P.transitionFor(e, sp, { reducedMotion: true }, {});
-      assert(d.kind === want && (d.scaleIn === undefined || d.scaleIn === 1), e.changed + ' not reduced: ' + d.kind);
+      const steps = P.stepsFor(e, sp, { reducedMotion: true });
+      assert(steps.every(s => s.do === 'tween' && Object.keys(s.props).join() === 'opacity'), e.changed + ' not reduced: ' + steps.map(s => s.do));
+      assert(P.transitionFor(e, sp, { reducedMotion: true }, {}).kind === 'instant', e.changed + ' not reduced');
     });
   }],
   ['front layer visuals come from the component spec state', f => {

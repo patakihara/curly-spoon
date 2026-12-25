@@ -51,7 +51,7 @@ class Component extends DCLogic {
     const fab = (sl.fab || []).find(x => x.shown), extra = fab ? +fab.props.visuals.headerExtra || 0 : 0;
     const surfaceIx = disclosure ? disclosure.props.ixFor({ key: 'surface', event: 'press', component: 'listItem', label: disclosure.props.label }) : null;
     return {
-      header: [{ height: h + extra, props: { ...n.props, extra, divider: v.divider || 'transparent', surfaceIx, transition: { ...p.transition, ...p.steady } } }],
+      header: [{ height: h + extra, props: { ...n.props, extra, divider: v.divider || 'transparent', surfaceIx } }],
       fab: fab ? [{ props: fab.props, top: h, end: this.fabEnd(sl.end || [], +fab.props.visuals.size || 0) }] : [],
       press: disclosure ? disclosure.props.on.press : null
     };
@@ -71,7 +71,7 @@ class Component extends DCLogic {
     if (el) p.scrollTo({ top: el.offsetTop - p.offsetTop, behavior: this.props.reduced ? 'auto' : 'smooth' });
   }
   renderVals() {
-    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {}, t = p.transition || {};
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {};
     const node = (sl.header || [])[0], H = node ? this.headerView(node) : { header: [], fab: [], press: null };
     const AV = parts.index || {}, C = ((sl.content || [])[0] || {}).props || {};
     return {

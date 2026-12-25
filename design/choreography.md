@@ -52,6 +52,13 @@ Opening (the stack grew) and going back (it shrank) are two rules, the same but 
   place changes.
 - Opening, the back layer's header, buttons and controls also rise into place, one after another, after a short wait.
 
+## Opening and closing layers (`layer.open`)
+
+The drawer slides in from the start side while its scrim fades; the account page slides up from the bottom; the bar along
+the bottom slides away when something covers it. What gives way moves with them: the rail widens, the page beside it and
+beside a side sheet narrows (long, emphasized), and an app-bar page's frame follows. With reduced motion only the scrim
+fades. The Now playing sheet and the settings reveal are still hand-built motions; these rules move what gives way to them.
+
 ## Dialogs, menus and snackbars (`app.overlays`)
 
 One that opens fades in, slowing down; one that closes fades out, speeding up, and is gone when the fade ends. Both are short,

@@ -48,9 +48,7 @@ export function createMotions({ fallbackEasing }) {
     const props = (PARTS[d.kind] || PARTS.move)[part], ms = part === 'content' && d.fadeSplit != null ? Math.round(msOf(d) * d.fadeSplit) : msOf(d), e = easeOf(d);
     return props.map(p => p + ' ' + ms + 'ms ' + e).join(', ');
   }
-  const cssAll = d => ({ surface: css(d, 'surface'), content: css(d, 'content'), both: css(d, 'surface') + (d && d.kind !== 'instant' ? ', ' + css(d, 'content') : ''), ms: msOf(d), ease: easeOf(d) });
-  // per-property transitions from several descriptors: { opacity: d1, transform: d2 }
-  const cssFor = map => Object.entries(map).filter(([, d]) => d && d.kind !== 'instant').map(([p, d]) => p + ' ' + msOf(d) + 'ms ' + easeOf(d)).join(', ') || 'none';
+  const cssAll = d => !d || d.kind === 'instant' ? NONE : ({ surface: css(d, 'surface'), content: css(d, 'content'), both: css(d, 'surface') + ', ' + css(d, 'content'), ms: msOf(d), ease: easeOf(d) });
   // show-then-hide flash (e.g. scroll thumb): fade in, hold, fade out — timings from the component's visuals
   function flash(key, el, { inMs, holdMs, outMs }) {
     clear(key);
@@ -238,7 +236,6 @@ export function createMotions({ fallbackEasing }) {
   const restoring = new WeakSet();
   function restoreScroll(el, top) { if (Math.abs(el.scrollTop - top) <= 1) return false; restoring.add(el); el.scrollTop = top; return true; }
   function userScrolled(el) { if (restoring.has(el)) { restoring.delete(el); return false; } return true; }
-  const forMove = (d, lastMove) => lastMove === 'scroll' ? NONE : cssAll(d);
 
   function cancel(key) { (anims[key] || []).forEach(a => a && a.cancel()); delete anims[key]; }
 
@@ -246,7 +243,7 @@ export function createMotions({ fallbackEasing }) {
   const scaleD = (d, f) => { if (!d || typeof d !== 'object' || Array.isArray(d)) return d; const o = { ...d }; for (const k in o) if (TIMED.test(k) && typeof o[k] === 'number') o[k] *= f; return o; };
   const slowed = fn => typeof fn !== 'function' ? fn : (...args) => { const f = slowFactor(); return f === 1 ? fn(...args) : fn(...args.map(x => !x || typeof x !== 'object' || Array.isArray(x) ? x : ('kind' in x || 'inMs' in x) ? scaleD(x, f)
     : Object.values(x).some(v => v && typeof v === 'object' && 'kind' in v) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v && typeof v === 'object' && 'kind' in v ? scaleD(v, f) : v])) : x)); };
-  const api = { timing, msOf, easeOf, easing, css, cssAll, cssFor, flash, pulse, NONE, rectIn, sharedFlight, sharedIn, expandSurface, clipShape, enterApp, restoreScroll, userScrolled, forMove, cancel, clear };
+  const api = { timing, msOf, easeOf, easing, css, cssAll, flash, pulse, NONE, rectIn, sharedFlight, sharedIn, expandSurface, clipShape, enterApp, restoreScroll, userScrolled, cancel, clear };
   Object.keys(api).forEach(k => { if (k !== 'rectIn' && k !== 'easing' && k !== 'sharedIn' && k !== 'clipShape' && k !== 'cancel') api[k] = slowed(api[k]); });
   return api;
 }

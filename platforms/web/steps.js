@@ -7,7 +7,8 @@
 // 'source' is the tapped item on a push and the page's detail header on a pop, 'target' the new page's detail header on a push
 // and the item the page was opened from on a pop. '<component>.<part>.<part>' is a part of a part (all of them).
 // Logical directions: x counts from the start side; in a right-to-left layout translateX and shadows are mirrored.
-// 'app' is the app under its covers (splash, sign-in page).
+// 'app' is the app under its covers (splash, sign-in page). A tween whose tracks all go from where a piece was to where it is
+// moves every instance of a component it names; one that did not change is left alone.
 // A play starts once the app has drawn the change: the app calls drawn() after each render.
 // A new play on the same component ends the earlier one first: no copy and no animation of it stays.
 // tween: a track that gives no start (or 'previous') starts where the piece was before the change, on screen (so an
@@ -24,7 +25,10 @@
 // What a play's own change sets off (the events its commit sends) about components it moves is part of that play.
 // A change to the overlays ('app.overlays') plays its tweens only on the pieces it brings in (every instance that was not there)
 // or takes away (on a still copy left where each was).
-// Built so far: tween (translateX · translateY · top · height · opacity · shadow · visibility; keys, also at { passes }; stagger), travel (arc,
+// An event played without a commit (the change is made by whoever sends it) plays no swap, and nothing for components a
+// running commit already moves.
+// Built so far: tween (translateX · translateY · top · left (from the start side) · width · height · radius · opacity · shadow ·
+// visibility; keys, also at { passes }; stagger), travel (arc,
 // joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge), swap (out, commit, in;
 // axis x; match; enter). Anything else is an error, never skipped in silence.
 
@@ -89,7 +93,8 @@ export function createSteps({ easing, rectIn, slow, components }) {
   }
 
   // ── pieces
-  const rootOf = (base, component) => [...base.querySelectorAll('[data-piece="' + component + '"]')].find(shown) || null;
+  const rootsOf = (base, component) => [...base.querySelectorAll('[data-piece="' + component + '"]')].filter(shown);
+  const rootOf = (base, component) => rootsOf(base, component)[0] || null;
   // the item the control sits in; without one, the detail header of the page the control is on (the nearest ancestor that has
   // a visible one; the last drawn of those: pages over pages)
   function sourceOf(base, origin) {
@@ -116,7 +121,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // → the elements a ref names now; [] when it is not there
   // the parts, level by level, of these elements
   const partsOf = (roots, parts) => parts.reduce((els, part) => [...new Set(els.flatMap(el => [...el.querySelectorAll('[data-piece="' + part + '"]')]))], roots);
-  function find(ref, ctx) {
+  function find(ref, ctx, every) {
     if (ref.includes('@')) todo('piece ' + ref);
     const m = /^(.*?)(\[(first|last)?\])?$/.exec(ref), [head, ...parts] = m[1].split('.');
     let els;
@@ -124,8 +129,8 @@ export function createSteps({ easing, rectIn, slow, components }) {
     else {
       if (head === 'origin') todo('piece ' + ref);
       if (head !== 'source' && head !== 'target' && head !== 'app' && !components()[head]) todo('piece ' + ref);
-      const root = head === 'source' ? ctx.source : head === 'target' ? ctx.target() : rootOf(ctx.base, head);
-      els = partsOf(root ? [root] : [], parts);
+      const roots = head === 'source' ? [ctx.source] : head === 'target' ? [ctx.target()] : every ? rootsOf(ctx.base, head) : [rootOf(ctx.base, head)];
+      els = partsOf(roots.filter(Boolean), parts);
     }
     if (!m[2]) return els;
     const list = els.flatMap(el => [...el.children]).filter(el => el.getClientRects().length).sort((a, b) => ctx.box(a).left - ctx.box(b).left);
@@ -175,15 +180,22 @@ export function createSteps({ easing, rectIn, slow, components }) {
 
   // a track that starts where the piece was before the change
   const fromBefore = track => !track.keys && (track.from === undefined || track.from === 'previous');
+  const movesOnly = step => Object.values(step.props).every(t => fromBefore(t) && t.to === undefined);
   const same = (a, b) => typeof a === 'number' ? Math.abs(a - b) < 0.5 / (Math.max(Math.abs(a), Math.abs(b)) <= 1 ? 100 : 1) : a === b;
 
   // ── tween
+  // how far the piece's own transform has it from where it is laid out (px)
+  const shiftOf = (el, part) => { const t = getComputedStyle(el).transform; return t === 'none' ? 0 : new DOMMatrixReadOnly(t)[part]; };
+  // rest: the value the piece is drawn with now
   const CSS = {
-    translateX: { name: 'transform', of: (v, ctx) => 'translateX(' + ctx.s * v + 'px)', rest: () => 0 },
-    translateY: { name: 'transform', of: v => 'translateY(' + v + 'px)', rest: () => 0 },
+    translateX: { name: 'transform', of: (v, ctx) => 'translateX(' + ctx.s * v + 'px)', rest: (el, ctx) => ctx.s * shiftOf(el, 'm41') },
+    translateY: { name: 'transform', of: v => 'translateY(' + v + 'px)', rest: el => shiftOf(el, 'm42') },
     top: { name: 'top', of: v => v + 'px', rest: el => el.offsetTop },
+    left: { name: 'insetInlineStart', of: v => v + 'px', rest: el => parseFloat(getComputedStyle(el).insetInlineStart) },
+    width: { name: 'width', of: v => v + 'px', rest: el => el.offsetWidth },
     // a height set by the content ('auto') has nothing to move from or to: as in CSS, it changes at once
     height: { name: 'height', of: v => v + 'px', rest: el => /px$|%$/.test(el.style.height) ? el.offsetHeight : 'auto' },
+    radius: { name: 'borderRadius', of: v => v, rest: el => getComputedStyle(el).borderRadius },
     opacity: { name: 'opacity', of: v => v, rest: el => +getComputedStyle(el).opacity },
     shadow: { name: 'boxShadow', of: (v, ctx) => ctx.rtl && v !== 'none' ? mirrorShadow(v) : v, rest: () => 'none' },
     visibility: { name: 'visibility', of: v => v, rest: el => getComputedStyle(el).visibility },
@@ -203,7 +215,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
     return never === undefined ? out : out.map(k => ({ ...k, value: never }));
   }
   function tween(play, step, ctx) {
-    const els = find(step.piece, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
+    const els = find(step.piece, ctx, movesOnly(step)), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
     if (!els.length || !time) return;
     const n = els.length, each = step.stagger ? step.stagger.each * ctx.slow : 0;
     let end = 0;
@@ -217,9 +229,9 @@ export function createSteps({ easing, rectIn, slow, components }) {
         if (track.keys) frames = keysOf(track.keys, el, moved, ctx);
         else {
           const was = fromBefore(track) ? (ctx.before.get(step.piece + ' ' + prop) || [])[k] : undefined;
-          const to = track.to === undefined ? css.rest(el) : value(track.to, ctx);
-          if (track.from === 'previous') from = was ?? (prop === 'visibility' ? 'hidden' : css.rest(el));
-          else if (track.from === undefined || track.from === 'current') from = mine[prop] ? mine[prop].to : track.from === undefined && was !== undefined ? was : css.rest(el);
+          const to = track.to === undefined ? css.rest(el, ctx) : value(track.to, ctx);
+          if (track.from === 'previous') from = was ?? (prop === 'visibility' ? 'hidden' : css.rest(el, ctx));
+          else if (track.from === undefined || track.from === 'current') from = mine[prop] ? mine[prop].to : track.from === undefined && was !== undefined ? was : css.rest(el, ctx);
           else from = value(track.from, ctx);
           // nothing to show: it starts where it ends
           if (fromBefore(track) && track.to === undefined && (same(from, to) || from === 'auto' || to === 'auto')) return;
@@ -557,7 +569,10 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // is drawn: what the pieces show now is kept for `from: 'previous'`; the motion starts once the change is drawn.
   function play(steps, { base, origin, commit: change, event, done }) {
     steps = steps.filter(s => s.do !== 'kind');
-    if (!change && componentsOf(steps).some(n => moving.includes(n))) return;
+    if (!change) {
+      if (steps.some(s => s.do === 'swap')) return;
+      steps = steps.filter(s => !componentsOf([s]).some(n => moving.includes(n)));
+    }
     checkSteps(steps);
     if (event && event.changed === 'app.overlays') {
       if (steps.some(s => s.do !== 'tween' || Object.keys(s.props).join() !== 'opacity')) todo('other than a fade on the overlays');
@@ -566,20 +581,22 @@ export function createSteps({ easing, rectIn, slow, components }) {
     const swaps = steps.filter(s => s.do === 'swap'), moves = steps.filter(s => s.do !== 'swap'), field = event && event.changed;
     if (!steps.length) { if (change) change(); return; }
     const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, width: W, copies: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
+    // the reading direction of what the steps move: distances along x count from its start side
+    const readingOf = () => { ctx.rtl = getComputedStyle(componentsOf(steps).map(n => rootOf(base, n)).find(Boolean) || base).direction === 'rtl'; ctx.s = ctx.rtl ? -1 : 1; };
     ctx.box = el => { const r = rectIn(el, base); return ctx.rtl ? { ...r, left: W - r.left - r.w } : r; };
     // where the pieces that move from there are now
     const keepBefore = () => moves.forEach(st => st.do === 'tween' && Object.entries(st.props).forEach(([prop, t]) => {
       if (!fromBefore(t) || steps.some(o => o.id === st.piece)) return;   // a step's copy is not there before
-      const els = find(st.piece, ctx);
-      ctx.before.set(st.piece + ' ' + prop, els.map(el => (CSS[prop] || todo('tweening ' + prop)).rest(el)));
+      const els = find(st.piece, ctx, movesOnly(st));
+      ctx.before.set(st.piece + ' ' + prop, els.map(el => (CSS[prop] || todo('tweening ' + prop)).rest(el, ctx)));
     }));
+    readingOf();
     if (!swaps.length) keepBefore();
     const start = () => {
       // the components the steps move: an earlier play on one of them ends first, so everything is measured at rest
       const roots = new Set(componentsOf(steps).map(n => rootOf(base, n)).filter(Boolean));
       const earlier = [...plays].filter(p => [...p.roots].some(r => roots.has(r) || !r.isConnected));
-      ctx.rtl = getComputedStyle([...roots][0] || base).direction === 'rtl';
-      ctx.s = ctx.rtl ? -1 : 1;
+      readingOf();
       // how the pieces that swap look now, kept before an earlier play lets them go
       swaps.filter(s => !s.match).forEach(s => s.out.flatMap(r => find(r, ctx)).forEach(el => ctx.looks.set(el, lookOf(el))));
       // a page stack's changes build on each other: none is ever dropped

@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet><style>[data-flip="true"]:dir(rtl),[data-flip="true"]:dir(rtl)>*{scale:-1 1}</style></helmet>
-<div style="position:absolute;inset-inline-start:0;top:0;bottom:0;display:flex"><div ref="{{ rootRef }}" data-flip="true" style="width:{{ w }}px;height:100%;box-sizing:border-box;padding:{{ padY }}px 0;background:{{ fill }};display:flex;flex-direction:column;align-items:{{ align }};gap:{{ gap }}px;overflow:hidden;box-shadow:{{ shadow }};transition:width {{ ms }}ms {{ ease }}">
+<div style="position:absolute;inset-inline-start:0;top:0;bottom:0;display:flex"><div ref="{{ rootRef }}" data-piece="navRail" data-flip="true" style="width:{{ w }}px;height:100%;box-sizing:border-box;padding:{{ padY }}px 0;background:{{ fill }};display:flex;flex-direction:column;align-items:{{ align }};gap:{{ gap }}px;overflow:hidden;box-shadow:{{ shadow }}">
   <sc-for list="{{ top }}" as="rt" hint-placeholder-count="2"><div style="flex:none;display:flex;color:{{ ink }};padding:0 {{ padX }}px"><dc-import name="IconButton" dc-props="{{ rt.props }}" hint-size="48px,48px"></dc-import></div></sc-for>
   <div style="height:{{ groupGap }}px;flex:none"></div>
   <sc-for list="{{ nav }}" as="n" hint-placeholder-count="3">
@@ -23,7 +23,8 @@
 // Web implementation of design component navRail (navigation contract, wide), drawn from its node (platforms/web/draw.js): a
 // column at the start side with its top items (IconButton), its destinations (NavItem; a DrawerItem while expanded, filled on its
 // indicator when selected) and its bottom items (DrawerItem). Expanded (the node's, a rail-form drawer is open) it is as wide
-// as expandedWidth, with the items inset and its shadow; the width moves by its motion `width`. Props from the node: expanded,
+// as expandedWidth, with the items inset and its shadow; the choreography moves the width; its items
+// move by its motion `width`. Props from the node: expanded,
 // slots { top, destinations, bottom }, visuals, motions. From the platform: rootRef (the motion player moves the rail).
 // Its shadow is written for the
 // left side: in RTL the column is flipped, and each thing in it flipped back (data-flip). No values of its own.
@@ -35,7 +36,7 @@ class Component extends DCLogic {
       const q = n.props, status = q.resolve ? q.resolve({}).status : [], on = status.includes('selected');
       return { ...n, fill: on ? 1 : 0, bg: on && q.look ? q.look('enabled', status).indicator : 'transparent' };
     });
-    return { rootRef: p.rootRef || null, top: shown('top'), nav, bottom: shown('bottom'), collapsed: !ex, widthMotion: { ms, ease }, ms, ease,
+    return { rootRef: p.rootRef || null, top: shown('top'), nav, bottom: shown('bottom'), collapsed: !ex, widthMotion: { ms, ease },
       w: (ex ? +v.expandedWidth : +v.width) || 0, align: ex ? 'stretch' : 'center', padX: ex ? +v.itemInset || 0 : 0, shadow: ex ? v.expandedShadow || 'none' : 'none',
       padY: +v.padY || 0, gap: +v.gap || 0, groupGap: +v.groupGap || 0, fill: v.fill || 'transparent', ink: v.ink || 'inherit' };
   }

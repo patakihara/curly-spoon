@@ -83,7 +83,6 @@ export function drawNode(n, ctx, surface) {
   props.motions = ctx.motions(n);
   props.symbolVisuals = ctx.visuals({ component: 'symbol', variants: {} }, inner);   // the symbol component's look on this surface, for glyphs a DC draws
   props.ixFor = piece => ({ ...ctx.ix(n, inner, { key: n.key + '/' + piece.key, ...piece }), symbolVisuals: props.symbolVisuals });
-  props.transition = ctx.transition ? ctx.transition() : null;
   props.measure = (name, px) => { if (ctx.measure) ctx.measure(n, name, px); };
   props.imageCss = ctx.image || (x => x || 'transparent');
   props.rectOf = key => ctx.rectOf ? ctx.rectOf(key) : null;

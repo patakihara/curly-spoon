@@ -1075,6 +1075,22 @@
           "easing": {
             "token": "motion.easing.standard"
           }
+        },
+        {
+          "do": "tween",
+          "piece": "navBar",
+          "props": {
+            "translateY": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
         }
       ]
     },
@@ -1093,6 +1109,72 @@
           "easing": {
             "token": "motion.easing.emphasized"
           }
+        },
+        {
+          "do": "tween",
+          "piece": "navBar",
+          "props": {
+            "translateY": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backdropPage",
+          "props": {
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.frame",
+          "props": {
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "fullscreenLayer",
+          "props": {
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
         }
       ]
     },
@@ -1102,14 +1184,133 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "move",
-          "property": "sheet.position",
-          "ms": {
-            "token": "motion.duration.medium"
+          "do": "tween",
+          "piece": "drawer.panel",
+          "props": {
+            "translateX": {},
+            "visibility": {}
           },
-          "easing": {
-            "token": "motion.easing.standard"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "drawer.scrim",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": "ease"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "fullscreenLayer",
+          "props": {
+            "translateY": {},
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "navBar",
+          "props": {
+            "translateY": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "navRail",
+          "props": {
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backdropPage",
+          "props": {
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.frame",
+          "props": {
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "tween",
+          "piece": "drawer.scrim",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": "ease"
           }
         }
       ]
@@ -1952,18 +2153,7 @@
       ]
     }
   ],
-  "reduced": [
-    {
-      "do": "kind",
-      "kind": "fade",
-      "ms": {
-        "token": "motion.duration.short"
-      },
-      "easing": {
-        "token": "motion.easing.standard"
-      }
-    }
-  ],
+  "reduced": [],
   "sequences": {
     "throwIntoPeek": {
       "steps": [

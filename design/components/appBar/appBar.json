@@ -21,6 +21,16 @@
     }
   },
   "visuals": {
+    "moveMs": {
+      "default": {
+        "token": "motion.duration.medium"
+      }
+    },
+    "moveEasing": {
+      "default": {
+        "token": "motion.easing.standard"
+      }
+    },
     "height": {
       "default": {
         "variant": "form",

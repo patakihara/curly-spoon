@@ -52,7 +52,8 @@
 // span header | row) takes its width less the inset and the other start items (in the sheet's bottom row: that row's width), and
 // hides the other end items, the title and (unless visuals spanKeepsStart) the other start items; visuals lightField: the field
 // sits on a light surface. Its pieces, for motion: row, find (the sheet's find field), expanded, and each item under its slot's
-// name (start, title, end, bottom). Props: progress, slots { start, title, end, expanded, bottom }, visuals, transition, scroller; from a surface
+// name (start, title, end, bottom). Props: progress, slots { start, title, end, expanded, bottom }, visuals (moveMs / moveEasing: how its items, height and divider
+// move when they change), scroller; from a surface
 // holding the header: extra (px of the bar below its row), height (px of the whole bar, with a sheet), divider (over visuals
 // divider), surfaceIx (a tap anywhere on the bar), titleIx (a tap on the title's place; without it a tap there reaches the bar). No values of its own.
 class Component extends DCLogic {
@@ -70,7 +71,7 @@ class Component extends DCLogic {
     if (this.props.scroller) [this.detailRef, this.sheetRef].forEach(x => { if (x.current) this.props.scroller.forward(x.current); });
   }
   renderVals() {
-    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, t = p.transition || {}, h = +(v.row ?? v.height) || 56, prog = +(p.progress ?? 1);
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, h = +(v.row ?? v.height) || 56, prog = +(p.progress ?? 1);
     const [top, endPad = top, bottomPad = top, startPad = endPad] = String(v.padding || 0).split(' ');   // written top, end, bottom, start
     const startNodes = sl.start || [], X = (sl.expanded || [])[0], T = (sl.title || [])[0];
     const hasSheet = !!v.sheetFill && !!(X || (sl.bottom || []).length), box = +(v.topHeight ?? h) + (+p.extra || 0);
@@ -97,7 +98,7 @@ class Component extends DCLogic {
     const hideRest = a => a.map(x => x.spans ? x : { ...x, maxW: 0, op: 0, ev: 'none' });
     if (spans) { if (!v.spanKeepsStart) start = hideRest(start); end = hideRest(end); }
     const from = +v.titleFadeFrom || 0, titleOp = spans ? 0 : !X ? 1 : hasSheet ? 0 : Math.min(1, Math.max(0, (prog - from) / (1 - from || 1)));
-    const ms = +t.ms || 0, ease = t.ease || 'ease';
+    const ms = +v.moveMs || 0, ease = v.moveEasing || 'ease';
     // the sheet's info stays: its artwork shrinks with the sheet
     let detailProps = X ? X.props : {};
     if (X && hasSheet) {

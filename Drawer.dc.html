@@ -8,9 +8,9 @@
 <body>
 <x-dc>
 <helmet><style>.drawer-panel{--toward-start:-1}.drawer-panel:dir(rtl){--toward-start:1}</style></helmet>
-<div style="position:absolute;inset:0;pointer-events:none">
-  <div data-piece="scrim" onClick="{{ onScrim }}" style="position:absolute;inset:0;background:{{ v.scrim }};opacity:{{ op }};pointer-events:{{ ev }};cursor:{{ cur }};transition:{{ scrimTr }}"></div>
-  <div class="drawer-panel" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ v.width }}px;max-width:{{ v.maxWidth }};transform:translateX(calc({{ away }}% * var(--toward-start)));visibility:{{ vis }};transition:{{ surfaceTr }};pointer-events:{{ ev }}">
+<div data-piece="drawer" style="position:absolute;inset:0;pointer-events:none">
+  <div data-piece="scrim" onClick="{{ onScrim }}" style="position:absolute;inset:0;background:{{ v.scrim }};opacity:{{ op }};pointer-events:{{ ev }};cursor:{{ cur }}"></div>
+  <div class="drawer-panel" data-piece="panel" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ v.width }}px;max-width:{{ v.maxWidth }};transform:translateX(calc({{ away }}% * var(--toward-start)));visibility:{{ vis }};pointer-events:{{ ev }}">
     <div style="position:absolute;inset:0;background:{{ v.fill }};border-radius:{{ v.radius }};box-shadow:{{ v.shadow }};transform:scaleX(calc(-1 * var(--toward-start)))"></div>
     <div style="position:relative;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:{{ v.gap }}px;padding:{{ v.padding }}">
       <div style="height:{{ v.titleHeight }}px;display:flex;align-items:center;padding:0 {{ v.titlePadX }}px"><sc-for list="{{ title }}" as="t" hint-placeholder-count="1"><dc-import name="Title" dc-props="{{ t.props }}" hint-size="100%,24px"></dc-import></sc-for></div>
@@ -25,18 +25,16 @@
 // panel slides in at visuals width / maxWidth from the start side, and is hidden once it has slid out. Its sheet (fill, radius,
 // shadow) is written for the left side and mirrored with the panel in RTL. In it,
 // its page slot's header title (Title) over the page's body buttons (DrawerItem); a checked one is filled, on its indicator.
-// Props from the node: open, form, slots { page }, visuals, on. From the platform (the shell): motion ({ surface: the panel's
-// transition, ms }). No values of its own.
+// Props from the node: open, form, slots { page }, visuals, on. Parts the choreography moves: panel, scrim. No values of its own.
 class Component extends DCLogic {
   renderVals() {
-    const p = this.props, v = p.visuals || {}, m = p.motion || {}, shown = !!p.open && p.form !== 'rail', close = (p.on || {}).close || (() => {});
+    const p = this.props, v = p.visuals || {}, shown = !!p.open && p.form !== 'rail', close = (p.on || {}).close || (() => {});
     const page = ((((p.slots || {}).page || [])[0] || {}).props || {}).slots || {}, head = (((page.header || [])[0] || {}).props || {}).slots || {};
     const items = (page.body || []).filter(n => n.contract === 'button' && n.shown).map(n => {
       const q = n.props, status = q.resolve ? q.resolve({}).status : [], on = status.includes('checked');
       return { props: q, fill: on ? 1 : 0, bg: on && q.look ? q.look('enabled', status).indicator : 'transparent' };
     });
     return { v, op: shown ? 1 : 0, ev: shown ? 'auto' : 'none', away: shown ? 0 : 110, vis: shown ? 'visible' : 'hidden', cur: v.cursor || 'default', onScrim: e => close(undefined, e),
-      scrimTr: m.ms ? 'opacity ' + m.ms + 'ms' : 'none', surfaceTr: m.surface && m.surface !== 'none' ? m.surface + ', visibility 0s ' + (shown ? 0 : m.ms || 0) + 'ms' : 'none',
       title: head.title || [], items };
   }
 }

@@ -875,6 +875,13 @@ fields, not nodes · 6 verify ✓ (screens above).
     changes at once, as in CSS. The app tells the player when it has drawn a change (`drawn()`), and a play starts then.
     What a play's own change sends about pieces it already moves is part of that play.
 
+81. Layers move by steps (2026-12-25): the drawer, the account page, the bar, the rail and what gives way to them are tweens
+    from where they were. A tween that only moves from where a piece was to where it is moves every instance of a component it
+    names. The shell hands every event the engine sends to the player; one played without a commit plays no swap and nothing
+    for components a running commit moves. Header items, row height and divider keep a CSS transition, timed by the header's
+    own visuals (`moveMs`, `moveEasing`): most of what changes them sends no event. They no longer slow with the slow-motion
+    slider, and with reduced motion take the same time. The default reduced motion is no steps.
+
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
 - [x] 1. Rename ComponentId → ComponentName (api.d.ts, docs).
@@ -916,7 +923,8 @@ the motion player).
       page's (bottom offset, fade, scale, no pointer events on a page on its way out).
 - [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
 - [ ] Clip shapes for the front layer and the app-bar sheet (frontShape, sheetShape).
-- [ ] Per-layer CSS transition strings (mx) built in the shell and handed to the layers' DCs.
+- [ ] Per-layer CSS transition strings (mx) built in the shell and handed to the layers' DCs: left for the Now playing sheet
+  and the settings reveal.
 - [x] Revealing the back layer, a More and an app-bar page's sheet move by choreography steps; the shell only hands the
   step player the events of a change.
 - [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
