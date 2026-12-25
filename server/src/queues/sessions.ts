@@ -87,6 +87,7 @@ import {
   StaleRevision,
   type StoredSession,
 } from '../store/listening.js';
+import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import {
@@ -104,15 +105,18 @@ import {
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
 import {
   add,
+  type AddDeps,
   aheadOfWalk,
   type EngineDeps,
   idsFor,
+  isShuffled,
   lineLength,
   listsOf,
   lowestWalk,
   queued,
   resumeSaved,
   setQueueStyle,
+  shuffleKeptWith,
   step,
   switchTo,
 } from './engine.js';
@@ -450,6 +454,11 @@ export class Sessions {
     now: () => this.options.now(),
   };
 
+  /** Those of an add: with which albums and lists the person keeps shuffled. */
+  adding({ id }: User): AddDeps {
+    return { ...this.deps, shuffled: (from) => savedShuffle(this.options.db, id, from) };
+  }
+
   /** This device's session, made on first use. */
   open(caller: Caller): StoredSession {
     const s = openSession(this.options.db, caller.id, caller.deviceId, this.options.now());
@@ -549,7 +558,7 @@ export class Sessions {
     const fresh: CommandResult[] = [];
     const told: (ToldPosition & { id: string })[] = [];
     const deps: CommandDeps = {
-      ...this.deps,
+      ...this.adding(caller),
       resume: (s, ref) => this.resumed(s, this.options.lookup.covered(ref)),
       place: (s, ref) => this.placeOf(caller, s, ref, standings.get(key(ref)) ?? null),
       at: (ref, ms) => this.options.lookup.at(ref, ms),
@@ -593,6 +602,11 @@ export class Sessions {
           return { id, outcome: 'applied', ...(stands ? {} : { reason: 'superseded' }) };
         }
         const { session, ...result } = applyCommand(value, command, deps);
+        if (command.type === 'shuffle') {
+          const from = shuffleKeptWith(session);
+          if (from !== null)
+            saveShuffle(db, caller.id, from, command.on, Math.min(command.at, now));
+        }
         if (STEPS.has(command.type)) {
           stepped = true;
           left.push(...leftDigest(value, session));
@@ -895,7 +909,10 @@ export class Sessions {
       const changed =
         holding !== undefined
           ? switchTo(value, holding, this.deps)
-          : (advanced ?? this.resumed(value, covered) ?? add(value, ref, 'now', this.deps));
+          : (advanced ??
+            this.resumed(value, covered) ??
+            // The plan plays an album in its own order, whatever they keep shuffled.
+            add(value, ref, 'now', { ...this.deps, shuffled: () => false }));
       if (changed !== null) saved = this.save(caller, s, changed);
       // Stepping on to what follows moves the episode it leaves out of a digest's queue; a Play
       // now leaves it unmarked.
@@ -1253,9 +1270,10 @@ export class Sessions {
 
   /**
    * `s` with `queue`'s current entry, plan entry `from`, moved back to plan entry `to`. The
-   * entries in between, and the one it leaves, wait again ahead of what followed them: before the
-   * plan's next entry when the playing-from list holds it, else at the front of the queue, behind
-   * a Back walk's entries, or `beforeWalk`. The entry moved to follows the play its last play
+   * entries in between, and the one it leaves, wait again in the list the plan's item is in, ahead of
+   * the rest of it, each with the group and the digest of the one left: in what the queue plays from,
+   * else at the front of your queue, behind a Back walk's entries, or `beforeWalk`. One queued still,
+   * or taken out by hand, is not among them. The entry moved to follows the play its last play
    * followed, so Back from it returns there. History is left as it is.
    */
   private movedBack(
@@ -1270,20 +1288,42 @@ export class Sessions {
     const q = t.queues[queue];
     const left = q.current!;
     const target = entries[to]!.entry;
+    const { group, list } = left;
+    const whole = q.groups.find(({ id }) => id === group);
+    const its = {
+      ...(group === undefined ? {} : { group }),
+      ...(list === undefined ? {} : { list }),
+    };
+    const elsewhere = (entry: QueueEntry): boolean =>
+      whole !== undefined &&
+      (queued(q).some(
+        (i) =>
+          (i.group === undefined || i.group === group) &&
+          i.again === undefined &&
+          sameEntry(i, entry),
+      ) ||
+        (whole.out ?? []).some((gone) => sameEntry(gone, entry)));
     const waiting: SessionItem[] = [
       ...entries
         .slice(to + 1, from)
-        .map(({ entry }): SessionItem => ({ ...entry, itemId: this.deps.newId() })),
-      plain(left),
+        .filter(({ entry }) => !elsewhere(entry))
+        .map(({ entry }): SessionItem => ({ ...entry, itemId: this.deps.newId(), ...its })),
+      { ...plain(left), ...its },
     ];
+    // Cleared, a queue plays from nothing till there is more of its item again.
+    if (q.context === null && whole !== undefined && s.queueStyle !== 'youtube') {
+      q.context = { group: whole.id, from: whole.from, items: [] };
+    }
     const following = entries[from + 1]?.entry;
     const inContext =
-      following === undefined || q.context === null
-        ? -1
-        : q.context.items.findIndex((i) => sameEntry(i, following));
+      q.context !== null &&
+      s.queueStyle !== 'youtube' &&
+      (group === undefined
+        ? following !== undefined && q.context.items.some((i) => sameEntry(i, following))
+        : group === q.context.group);
     const lowest = beforeWalk ? lowestWalk(s) : null;
     if (lowest !== null) q.user.unshift(...aheadOfWalk(waiting, lowest));
-    else if (inContext !== -1) q.context!.items.splice(inContext, 0, ...waiting.map(plain));
+    else if (inContext) q.context!.items.unshift(...waiting);
     else {
       const at = q.user.findIndex((i) => i.walk === undefined);
       q.user.splice(at === -1 ? q.user.length : at, 0, ...waiting);
@@ -1293,6 +1333,7 @@ export class Sessions {
     q.current = {
       ...target,
       itemId: this.deps.newId(),
+      ...its,
       ...(after === undefined ? {} : { after }),
     };
     return t;
@@ -1344,7 +1385,9 @@ export class Sessions {
     const { db, lookup, log } = this.options;
     const s = this.open(caller);
     const ahead = upcoming(valueOf(s), this.deps);
-    const played = s.history.slice(-PLAYED_SHOWN).map(({ after: _after, ...play }) => play);
+    const played = s.history
+      .slice(-PLAYED_SHOWN)
+      .map(({ after: _after, group: _group, ...play }) => play);
     const entries = [
       ...QUEUES.flatMap((type) => [
         ...(s.queues[type].current === null ? [] : [s.queues[type].current]),
@@ -1367,13 +1410,13 @@ export class Sessions {
       this.currentIn(caller, s, 'spoken', kept),
     ]);
     const named = (entry: Unlabelled): UpcomingEntry => ({ ...entry, ...label(entry) });
-    const { rev, active, switchAfterCurrent, shuffle, repeat } = s;
+    const { rev, active, switchAfterCurrent, repeat } = s;
     return {
       person: caller.id,
       rev,
       active,
       switchAfterCurrent,
-      shuffle,
+      shuffle: isShuffled(s),
       repeat,
       queues: {
         music: this.queueView(s, 'music', music?.position ?? null, played, label),

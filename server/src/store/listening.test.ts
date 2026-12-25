@@ -330,6 +330,28 @@ describe('a listening session in the store', () => {
     expect(saved.queues.music).toEqual({ ...emptyQueue(), current, groups: [group] });
   });
 
+  it('[M2.layers/a] keeps which entry waits paused, what was taken out of a group and what a play came with', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const from = { kind: 'book' as const, ref: book };
+    const spoken: SessionQueue = {
+      ...emptyQueue(),
+      user: [{ ...entry(book, 2), group: 'g', paused: true }, entry(show)],
+      groups: [{ id: 'g', from, shuffled: false, out: [{ ref: book, chapter: 4 }, { ref: song }] }],
+    };
+    const played: SessionPlay = { seq: 0, queue: 'spoken', ref: book, playedAt: 5, group: 'g' };
+
+    saveSession(db, user.id, phone.id, start.rev, {
+      ...value(start),
+      queues: { ...start.queues, spoken },
+      history: [played],
+    });
+
+    const again = openSession(db, user.id, phone.id)!;
+    expect(again.queues.spoken).toEqual(spoken);
+    expect(again.history).toEqual([played]);
+  });
+
   it('keeps a list of a person’s own as what a queue plays from, under the id it has', () => {
     const { user, phone } = twoDevices();
     const start = openSession(db, user.id, phone.id)!;

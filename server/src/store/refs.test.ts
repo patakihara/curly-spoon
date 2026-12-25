@@ -123,6 +123,7 @@ describe('[M3.albums/c] every reference to a replaced track is moved', () => {
       queue: JSON.stringify(queue),
       autoplay: JSON.stringify({ after: OLD, pick: null }),
     });
+    seed(db, 'queue_groups', { group_id: 'mended', taken_out: JSON.stringify([{ ref: OLD }]) });
 
     moveRefs(db, [{ from: OLD, to: NEW }]);
 
@@ -146,6 +147,11 @@ describe('[M3.albums/c] every reference to a replaced track is moved', () => {
       current: { itemId: 'a', ref: NEW },
     });
     expect(JSON.parse(saved.autoplay)).toEqual({ after: NEW, pick: null });
+    const out = db
+      .prepare("SELECT taken_out FROM queue_groups WHERE group_id = 'mended'")
+      .pluck()
+      .get();
+    expect(JSON.parse(out as string)).toEqual([{ ref: NEW }]);
     db.close();
   });
 

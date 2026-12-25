@@ -496,6 +496,158 @@ describe('[M1.queue/f] a position in an earlier chapter', () => {
   });
 });
 
+describe('[M2.layers/a] a position in an earlier chapter, with other things queued', () => {
+  const [left, back] = [randomUUID(), randomUUID()];
+  const last = chapters.length - 1;
+  const to = (s: Server, chapter: number) =>
+    s.tell(PHONE, {
+      type: 'position',
+      itemId: left,
+      ms: Math.round((chapters[chapter]!.start + 1) * 1000),
+      listened: 5,
+      paused: false,
+      backTo: back,
+    });
+  const lists = (s: Server) => {
+    const { user, context, line } = s.stored(PHONE).queues.spoken;
+    return [user, context?.items ?? [], line].map((list) =>
+      list.map(({ ref, chapter }) => (ref.id === bookRef.id ? chapter : 'episode')),
+    );
+  };
+  /** The book playing its chapter `at`, an episode put next and one put last. */
+  async function playing(queueStyle: string, at: number) {
+    const s = await server();
+    await s.ok(s.call(PHONE, 'PUT', '/api/settings', { queueStyle }));
+    const from = Math.round(chapters[at]!.start * 1000);
+    await s.tell(
+      PHONE,
+      { type: 'add', refs: [{ ref: bookRef }], how: 'now', from },
+      { type: 'started', itemId: left, ref: bookRef, chapter: at },
+      { type: 'add', refs: [{ ref: episode }], how: 'next' },
+      { type: 'add', refs: [{ ref: nextEpisode }], how: 'end' },
+    );
+    return s;
+  }
+  const chaptersFrom = (from: number, till = last) =>
+    Array.from({ length: till - from + 1 }, (_, n) => from + n);
+
+  it.each([
+    ['spotify', [['episode', 'episode'], chaptersFrom(1), []]],
+    ['auralis', [['episode'], chaptersFrom(1), ['episode']]],
+  ] as const)(
+    'puts each gone back over in the book’s list, right after what plays, in %s style',
+    async (style, expected) => {
+      // Its last chapter leaves nothing of the book queued.
+      for (const at of [last - 1, last]) {
+        const s = await playing(style, at);
+        const { history, queues } = s.stored(PHONE);
+
+        await to(s, 0);
+
+        const { spoken } = s.stored(PHONE).queues;
+        expect(spoken.current).toMatchObject({ itemId: back, chapter: 0 });
+        expect(spoken.current?.group).toBe(queues.spoken.current!.group);
+        expect(lists(s)).toEqual(expected);
+        expect(new Set(spoken.context!.items.map(({ group }) => group))).toEqual(
+          new Set([spoken.context!.group]),
+        );
+        expect(s.stored(PHONE).history).toEqual(history);
+      }
+    },
+  );
+
+  it('puts them in front of the one list in YouTube Music style', async () => {
+    const s = await playing('youtube', last);
+    await to(s, 0);
+    expect(lists(s)).toEqual([[...chaptersFrom(1), 'episode', 'episode'], [], []]);
+  });
+
+  it.each(['spotify', 'auralis'])(
+    'plays from the book again though it was cleared, in %s style',
+    async (style) => {
+      const s = await playing(style, last);
+      await s.tell(PHONE, { type: 'clear', queue: 'spoken' });
+      await to(s, 1);
+      expect(lists(s)).toEqual([[], chaptersFrom(2), []]);
+      expect(s.stored(PHONE).queues.spoken.context?.from).toEqual({ kind: 'book', ref: bookRef });
+    },
+  );
+
+  it.each(['youtube', 'auralis'])(
+    'leaves out one taken out by hand, and never queues one twice, in %s style',
+    async (style) => {
+      const s = await playing(style, 0);
+      const item = (chapter: number) => {
+        const { user, context } = s.stored(PHONE).queues.spoken;
+        return [...user, ...(context?.items ?? [])].find((i) => i.chapter === chapter)!.itemId;
+      };
+      await s.tell(PHONE, { type: 'remove', itemIds: [item(1)] });
+      await s.tell(PHONE, { type: 'move', itemId: item(2), before: null });
+      await s.tell(PHONE, { type: 'jump', itemId: item(3) });
+      const { itemId } = s.stored(PHONE).queues.spoken.current!;
+      await s.tell(PHONE, {
+        type: 'position',
+        itemId,
+        ms: 1000,
+        listened: 5,
+        paused: false,
+        backTo: back,
+      });
+      const chaptersLeft = lists(s)
+        .flat()
+        .filter((chapter) => chapter !== 'episode');
+      expect(chaptersLeft.filter((chapter) => chapter === 1)).toEqual([]);
+      expect(chaptersLeft.filter((chapter) => chapter === 2)).toHaveLength(1);
+      expect(new Set(chaptersLeft).size).toBe(chaptersLeft.length);
+    },
+  );
+});
+
+describe('[M2.layers/a] shuffle, across a person’s devices', () => {
+  const LAPTOP = 'kara-laptop';
+  const add = (ref: MediaRef): Told => ({ type: 'add', refs: [{ ref }], how: 'now' });
+  const inOrder = tracks.map(({ id }) => id);
+  const playedBy = (s: Server, who: string) => {
+    const { current, user, context } = s.stored(who).queues.music;
+    return [current, ...user, ...(context?.items ?? [])].map((item) => item!.ref.id);
+  };
+
+  it('switched on one, shuffles the other’s next play of that album, not its queue now', async () => {
+    const s = await server();
+    await s.tell(LAPTOP, add(album));
+    await s.tell(PHONE, add(album));
+    expect((await s.tell(PHONE, { type: 'shuffle', on: true })).shuffle).toBe(true);
+
+    expect((await s.session(LAPTOP)).shuffle).toBe(false);
+    expect(playedBy(s, LAPTOP)).toEqual(inOrder);
+
+    await s.tell(LAPTOP, { type: 'clear', queue: 'music' });
+    expect((await s.tell(LAPTOP, add(album))).shuffle).toBe(true);
+    const played = playedBy(s, LAPTOP);
+    expect(played.toSorted()).toEqual(inOrder.toSorted());
+    expect(played).not.toEqual(inOrder);
+    // Someone else’s own is as it was.
+    expect((await s.tell('otto-phone', add(album))).shuffle).toBe(false);
+  });
+
+  it('said offline before the other said otherwise, leaves what is kept alone', async () => {
+    const s = await server();
+    s.clock.now = NOW + 60_000;
+    await s.tell(LAPTOP, add(album), { type: 'shuffle', on: true });
+    await sendAll(s, log([10_000, add(album)], [11_000, { type: 'shuffle', on: false }]));
+    await s.tell(PHONE, { type: 'clear', queue: 'music' });
+    expect((await s.tell(PHONE, add(album))).shuffle).toBe(true);
+  });
+
+  it('leaves the album the released app plays in its own order', async () => {
+    const s = await server();
+    await s.tell(LAPTOP, add(album), { type: 'shuffle', on: true });
+    await s.ok(s.call(PHONE, 'POST', '/api/play', { ref: album }));
+    expect(playedBy(s, PHONE)).toEqual(inOrder);
+    expect((await s.session(PHONE)).shuffle).toBe(false);
+  });
+});
+
 describe('[M1.queue/f] the autoplay switches', () => {
   const LAPTOP = 'kara-laptop';
   const settings = (s: Server, autoplay: object) =>

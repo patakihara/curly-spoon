@@ -41,7 +41,7 @@ export const HISTORY_KEPT = 500;
  * entries of its list shuffled with it. `heard` is there once its play counts as one. `group` is the
  * whole thing it came with, by its id among its queue's `groups`; `asked` is how a person put it there,
  * absent when Play did; `called` marks one put last from the other queue, waiting to be called over
- * once that one runs out.
+ * once that one runs out; `paused` is on its queue's current item while something plays ahead of it.
  */
 export interface SessionItem extends QueueItem {
   walk?: number;
@@ -54,6 +54,7 @@ export interface SessionItem extends QueueItem {
   group?: string;
   asked?: 'next' | 'last';
   called?: true;
+  paused?: true;
 }
 
 /** What is counted already of an entry's play, so none of it is counted twice. */
@@ -88,25 +89,27 @@ export interface RadioRun {
 /**
  * A play as the session keeps it: `after` is the play it followed, absent for one that followed
  * none. Back walks plays in the order this gives, not in `seq` order. `list` is the digest it was
- * played in, absent for a play of your own queue. `skipped` marks an entry a jump passed over: it is
+ * played in, absent for a play of your own queue; `group`, the whole thing it came with. `skipped` marks an entry a jump passed over: it is
  * listed, but it never played, so it follows nothing and nothing follows it.
  */
 export interface SessionPlay extends HistoryEntry {
   after?: number;
   list?: string;
+  group?: string;
 }
 
 /** What a whole thing is: an album, a playlist, a show or a book by its ref, or a list by its id. */
 export type GroupFrom = PlayingFrom | { kind: 'list'; list: string };
 
 /**
- * A whole thing entries came with, and whether it is shuffled. A queue keeps those its entries name
- * and the one it plays from.
+ * A whole thing entries came with, whether it is shuffled, and what a person took `out` of it by hand,
+ * absent for nothing. A queue keeps those its entries name and the one it plays from.
  */
 export interface QueueGroup {
   id: string;
   from: GroupFrom;
   shuffled: boolean;
+  out?: QueueEntry[];
 }
 
 /** What keeps going once a queue has run out: a show, whose run goes on. */
@@ -313,6 +316,7 @@ const ItemRow = z
     group_id: z.string().nullable(),
     asked: Asked.nullable(),
     called: flag,
+    paused: flag,
   })
   .transform((row) => ({
     queue: row.queue,
@@ -339,6 +343,7 @@ const ItemRow = z
     group: row.group_id,
     asked: row.asked,
     called: row.called,
+    paused: row.paused,
   }));
 
 const HistoryRow = z
@@ -352,6 +357,7 @@ const HistoryRow = z
     after: z.number().int().nonnegative().nullable(),
     list_id: z.string().nullable(),
     skipped: flag,
+    group_id: z.string().nullable(),
   })
   .transform((row): SessionPlay => ({
     seq: row.seq,
@@ -362,6 +368,7 @@ const HistoryRow = z
     ...(row.after === null ? {} : { after: row.after }),
     ...(row.list_id === null ? {} : { list: row.list_id }),
     ...(row.skipped ? { skipped: true } : {}),
+    ...(row.group_id === null ? {} : { group: row.group_id }),
   }));
 
 const entryOf = (source: MediaSource, id: string, chapter: number | null): QueueEntry => ({
@@ -408,12 +415,15 @@ const SavedItem = QueueItem.extend({
   group: z.string().optional(),
   asked: Asked.optional(),
   called: z.literal(true).optional(),
+  paused: z.literal(true).optional(),
 });
+const SavedEntry = QueueItem.omit({ itemId: true });
 const SavedFrom = z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]);
 const SavedGroup = z.object({
   id: z.string(),
   from: SavedFrom,
   shuffled: z.boolean(),
+  out: z.array(SavedEntry).optional(),
 });
 /**
  * One saved before queues had `line`, `going` and `groups` has none, and what it plays from no id: it
@@ -437,7 +447,6 @@ const SavedQueueJson = z.object({
     .default(null),
   groups: z.array(SavedGroup).default([]),
 });
-const SavedEntry = QueueItem.omit({ itemId: true });
 const SavedPicksJson = z.object({ after: SavedEntry, picks: z.array(QueueItem) });
 const json = (text: string): unknown => JSON.parse(text);
 
@@ -467,7 +476,13 @@ const SESSION_SELECT = `
   LEFT JOIN user_settings ON user_settings.user_id = listening_sessions.user_id`;
 
 const GroupRow = z
-  .object({ queue: QueueType, group_id: z.string(), shuffled: flag, playing: flag })
+  .object({
+    queue: QueueType,
+    group_id: z.string(),
+    shuffled: flag,
+    playing: flag,
+    taken_out: z.string().transform(json).pipe(z.array(SavedEntry)).nullable(),
+  })
   .and(
     z.union([
       z.object({ kind: PlayingFromKind, source: MediaSource, upstream_id: z.string() }),
@@ -512,13 +527,13 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
     .parse(
       db.prepare('SELECT * FROM queue_groups WHERE device_id = ? ORDER BY rowid').all(deviceId),
     );
-  for (const { queue, group_id: id, shuffled, playing, ...row } of groups) {
+  for (const { queue, group_id: id, shuffled, playing, taken_out: out, ...row } of groups) {
     const q = queues[queue];
     const from: GroupFrom =
       row.kind === 'list'
         ? { kind: 'list', list: row.list_id }
         : { kind: row.kind, ref: { source: row.source, id: row.upstream_id } };
-    q.groups.push({ id, from, shuffled });
+    q.groups.push({ id, from, shuffled, ...(out === null ? {} : { out }) });
     if (playing) q.context = { group: id, from, items: [] };
   }
   const goings = z
@@ -539,6 +554,7 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
       ...(row.group === null ? {} : { group: row.group }),
       ...(row.asked === null ? {} : { asked: row.asked }),
       ...(row.called ? { called: true } : {}),
+      ...(row.paused ? { paused: true } : {}),
     };
     if (segment === 'current') {
       q.current = item;
@@ -846,13 +862,13 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
   const insert = db.prepare(
     `INSERT INTO queue_items (device_id, queue, segment, ord, item_id, source, upstream_id,
        chapter, position_ms, position_at, walk, replay_of, after, list_id, again, place, heard,
-       heard_told_at, heard_play, group_id, asked, called)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       heard_told_at, heard_play, group_id, asked, called, paused)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertGroup = db.prepare(
     `INSERT INTO queue_groups (device_id, queue, group_id, kind, source, upstream_id, list_id,
-       shuffled, playing)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       shuffled, playing, taken_out)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertGoing = db.prepare(
     `INSERT INTO queue_going (device_id, queue, kind, source, upstream_id) VALUES (?, ?, ?, ?, ?)`,
@@ -886,6 +902,7 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
           item.group ?? null,
           item.asked ?? null,
           Number(item.called ?? false),
+          Number(item.paused ?? false),
         ),
       );
     put('current', q.current === null ? [] : [q.current], () => q.position ?? undefined);
@@ -897,9 +914,9 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
     const from: QueueGroup[] =
       context === null
         ? []
-        : [{ id: context.group, from: context.from, shuffled: playing?.shuffled ?? false }];
+        : [{ shuffled: false, ...playing, id: context.group, from: context.from }];
     const others = q.groups.filter((group) => group !== playing);
-    for (const { id, from: of, shuffled } of [...others, ...from]) {
+    for (const { id, from: of, shuffled, out } of [...others, ...from]) {
       const ref = of.kind === 'list' ? null : of.ref;
       insertGroup.run(
         deviceId,
@@ -911,6 +928,7 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
         of.kind === 'list' ? of.list : null,
         Number(shuffled),
         Number(id === context?.group),
+        out === undefined ? null : JSON.stringify(out),
       );
     }
     if (q.going !== null) {
@@ -974,10 +992,11 @@ function checkDigests(db: Db, userId: string, deviceId: string, value: SessionVa
 
 /**
  * One entry as the store keeps it: only a current one follows a play, and only a queued one has a place
- * in a walk or a shuffle, or a position of its own, as the queue's `position` is the current one's.
+ * in a walk or a shuffle, waits paused, or has a position of its own, as the queue's `position` is the
+ * current one's.
  */
 function kept(item: SessionItem, current: boolean): SessionItem {
-  const { after, walk, position, place, ...always } = item;
+  const { after, walk, position, place, paused, ...always } = item;
   return {
     ...always,
     ...(current
@@ -986,6 +1005,7 @@ function kept(item: SessionItem, current: boolean): SessionItem {
           ...(walk === undefined ? {} : { walk }),
           ...(position === undefined ? {} : { position }),
           ...(place === undefined ? {} : { place }),
+          ...(paused === undefined ? {} : { paused }),
         }),
   };
 }
@@ -1041,7 +1061,8 @@ const samePlay = (a: SessionPlay, b: SessionPlay) =>
   a.playedAt === b.playedAt &&
   (a.after ?? null) === (b.after ?? null) &&
   (a.list ?? null) === (b.list ?? null) &&
-  (a.skipped ?? false) === (b.skipped ?? false);
+  (a.skipped ?? false) === (b.skipped ?? false) &&
+  (a.group ?? null) === (b.group ?? null);
 
 /**
  * History is append-only, and callers number the plays they append (the store does not). A save
@@ -1074,8 +1095,8 @@ function writeHistory(db: Db, deviceId: string, history: readonly SessionPlay[])
   }
   const insert = db.prepare(
     `INSERT INTO play_history (device_id, seq, queue, source, upstream_id, chapter, played_at,
-       after, list_id, skipped)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       after, list_id, skipped, group_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const h of added.slice(-HISTORY_KEPT)) {
     insert.run(
@@ -1089,6 +1110,7 @@ function writeHistory(db: Db, deviceId: string, history: readonly SessionPlay[])
       h.after ?? null,
       h.list ?? null,
       Number(h.skipped ?? false),
+      h.group ?? null,
     );
   }
   db.prepare(

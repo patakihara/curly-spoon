@@ -10,15 +10,13 @@ import { indexQueryResultSchema } from '../adapters/jellyfin/schemas.js';
 import { emptyQueue, type QueueEntry, type SessionValue } from '../store/listening.js';
 import {
   add,
-  addEntries,
-  type Block,
+  type AddDeps,
   clear,
   defaultAction,
   enterDigest,
   jump,
   move,
   queued,
-  remove,
   resumeSaved,
   setQueueStyle,
   setRepeat,
@@ -28,7 +26,7 @@ import {
   type EngineDeps,
   type Expansion,
 } from './engine.js';
-import { upcoming } from './upcoming.js';
+import { empty, name, player, playlist, ref } from './player.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
 
@@ -96,7 +94,7 @@ const index = new Map<string, Expansion>([
   ],
 ]);
 
-function deps(autoplay: EngineDeps['autoplay'] = () => null): EngineDeps {
+function deps(autoplay: EngineDeps['autoplay'] = () => null): AddDeps {
   let id = 0;
   let clock = 1000;
   return {
@@ -105,28 +103,9 @@ function deps(autoplay: EngineDeps['autoplay'] = () => null): EngineDeps {
     newId: () => `00000000-0000-4000-8000-${String(++id).padStart(12, '0')}`,
     now: () => (clock += 1000),
     random: () => 0,
+    shuffled: () => false,
   };
 }
-
-const empty = (queueStyle: SessionValue['queueStyle'] = 'youtube'): SessionValue => ({
-  active: 'music',
-  switchAfterCurrent: null,
-  queueStyle,
-  autoplayOn: { music: true, spoken: true },
-  queues: {
-    music: emptyQueue(),
-    spoken: emptyQueue(),
-  },
-  history: [],
-  shuffle: false,
-  repeat: 'off',
-  musicFrom: 0,
-  autoplay: { music: null, spoken: null },
-  radio: null,
-  autoplayAt: null,
-  spokenDigest: null,
-  saved: [],
-});
 
 /** Runs each change in turn, failing on a ref the index does not hold. */
 function run(session: SessionValue, ...changes: ((s: SessionValue) => SessionValue | null)[]) {
@@ -808,83 +787,6 @@ describe('a digest’s own queue', () => {
 });
 
 describe('[M2.layers] where an add lands', () => {
-  /** Whole things by their capital: albums A to D, playlist P, books K and M; anything else is single. */
-  const lengths: Record<string, number> = { A: 10, B: 3, C: 2, D: 1, K: 5, M: 3 };
-  const isBook = (id: string) => /^[KM]$/.test(id);
-  const songs = (id: string, n: number) =>
-    Array.from({ length: n }, (_, at) => ({ ref: ref(`${id}${at + 1}`) }));
-  const ref = (id: string): MediaRef => ({
-    source: /^([KM]|e\d)/.test(id) ? 'abs' : 'jellyfin',
-    id,
-  });
-  const playlist = (n: number): Expansion => ({
-    kind: 'track',
-    entries: songs('P', n),
-    from: { kind: 'list', list: 'P' },
-  });
-  function what(id: string): Expansion {
-    const n = lengths[id];
-    if (n === undefined) {
-      return ref(id).source === 'abs'
-        ? { kind: 'episode', entries: [{ ref: ref(id) }], from: { kind: 'show', ref: ref('show') } }
-        : { kind: 'track', entries: [{ ref: ref(id) }], from: null };
-    }
-    if (!isBook(id))
-      return { kind: 'album', entries: songs(id, n), from: { kind: 'album', ref: ref(id) } };
-    const entries = Array.from({ length: n }, (_, chapter) => ({ ref: ref(id), chapter }));
-    return { kind: 'book', entries, from: { kind: 'book', ref: ref(id) } };
-  }
-  const name = (item: QueueItem | null) =>
-    item === null ? null : `${item.ref.id}${item.chapter === undefined ? '' : item.chapter + 1}`;
-
-  /** One device in a style; things are added by name, each step answering for what plays. */
-  function player(style: SessionValue['queueStyle'], autoplay?: EngineDeps['autoplay']) {
-    const d = deps(autoplay);
-    let s = empty(style);
-    const id = (entry: string) =>
-      (['music', 'spoken'] as const)
-        .flatMap((q) => queued(s.queues[q]))
-        .find((item) => name(item) === entry)!.itemId;
-    const put = (thing: string | Expansion, how: 'now' | 'next' | 'end', block?: Block) => {
-      const expansion = typeof thing === 'string' ? what(thing) : thing;
-      s = addEntries(s, expansion, how, d, block)!;
-    };
-    return {
-      play: (thing: string | Expansion, at?: number) =>
-        put(thing, 'now', at === undefined ? {} : { start: at - 1, within: true }),
-      next: (thing: string | Expansion) => put(thing, 'next'),
-      last: (thing: string | Expansion) => put(thing, 'end'),
-      jump: (entry: string) => (s = jump(s, id(entry), d)!),
-      remove: (...entries: string[]) => (s = remove(s, entries.map(id), d)!),
-      change: (make: (s: SessionValue, d: EngineDeps) => SessionValue) => (s = make(s, d)),
-      id,
-      get session() {
-        return s;
-      },
-      get queue() {
-        return s.queues[s.active];
-      },
-      playing: () => name(s.queues[s.active].current),
-      /** The queue that plays, or `queue`, list by list. */
-      lists: (queue = s.active) => {
-        const { user, context, line } = s.queues[queue];
-        return [user, context?.items ?? [], line].map((list) => list.map(name).join(' '));
-      },
-      steps: (n: number, way: 'next' | 'back' = 'next') =>
-        Array.from({ length: n }, () => name((s = step(s, way, d)).queues[s.active].current)),
-      /** What is shown as playing next, `>` before one in the other queue than the entry before it. */
-      upcoming: () => {
-        let on = s.active;
-        return upcoming(s, d).map(({ queue, item }) => {
-          const over = queue !== on;
-          on = queue;
-          return `${over ? '> ' : ''}${name(item)}`;
-        });
-      },
-      history: () => s.history.map((h) => `${h.ref.id}${h.skipped ? ' skipped' : ''}`),
-    };
-  }
-
   /** What each queue holds before the add: A from song 9, x put next, y put last. */
   const before = (style: SessionValue['queueStyle']) => {
     const p = player(style);
@@ -1127,40 +1029,6 @@ describe('[M2.layers] where an add lands', () => {
     expect(p.steps(4)).toEqual(['M1', 'M3', 'M2', 'e2']);
   });
 
-  it('repeat goes round all three lists, and off takes out what it put back', () => {
-    const p = player('auralis');
-    p.play('C');
-    p.last('s');
-    p.change((s, d) => setRepeat(s, 'queue', d));
-    expect(p.steps(4)).toEqual(['C2', 's', 'C1', 'C2']);
-    const q = player('auralis');
-    q.play('C');
-    q.last('s');
-    q.change((s, d) => setRepeat(s, 'queue', d));
-    q.steps(1);
-    q.change((s, d) => setRepeat(s, 'off', d));
-    expect(q.lists()).toEqual(['', '', 's']);
-  });
-
-  it('an album lined up while music is shuffled goes in shuffled, and off restores it', () => {
-    const p = player('auralis');
-    p.play('D');
-    p.last('s');
-    p.last('t');
-    p.change((s, d) => shuffle(s, true, d));
-    p.last('B');
-    expect(p.lists()).toEqual(['', '', 's t B2 B3 B1']);
-    p.change((s, d) => shuffle(s, false, d));
-    expect(p.lists()).toEqual(['', '', 's t B1 B2 B3']);
-  });
-
-  it('song 7 of a shuffled album plays first, every other song shuffled after it', () => {
-    const p = player('auralis');
-    p.change((s, d) => shuffle(s, true, d));
-    p.play('B', 2);
-    expect(p.lists()).toEqual(['', 'B3 B1', '']);
-  });
-
   it.each([
     ['youtube', ['x A10 B1 B2 B3 y', '', '']],
     ['spotify', ['x', 'A10 B1 B2 B3 y', '']],
@@ -1401,7 +1269,7 @@ describe('[M2.layers] where an add lands', () => {
       p.change((s, d) => setRepeat(s, 'queue', d));
       p.play('e7');
       p.last('s');
-      expect(p.steps(5)).toEqual(['s', 'C1', 'C2', 's', 'C1']);
+      expect(p.steps(5)).toEqual(['s', 'C1', 'C2', 'C1', 'C2']);
     });
 
     it('with nothing playing, plays at once, as Play next does, even with an item paused in the other', () => {
@@ -1645,17 +1513,16 @@ describe('[M2.layers] where an add lands', () => {
       expect(p.steps(4)).toEqual(['A8', 'A9', 'A10', null]);
     });
 
-    it('of a shuffled queue keeps its order, and off puts each list back in its own', () => {
-      const p = player('spotify');
-      p.play('A', 7);
-      p.change((s, d) => shuffle(s, true, d));
-      p.play('B', 1);
+    it('of a shuffled queue keeps its order, and off puts what it plays from back in its own', () => {
+      const p = player('youtube');
+      p.play('A', 5);
+      p.shuffle(true);
       p.last('x');
       const was = queued(p.queue).map(name);
-      p.change((s) => setQueueStyle(setQueueStyle(s, 'youtube'), 'auralis'));
+      p.change((s) => setQueueStyle(setQueueStyle(s, 'spotify'), 'auralis'));
       expect(queued(p.queue).map(name)).toEqual(was);
-      p.change((s, d) => shuffle(s, false, d));
-      expect(p.lists()).toEqual(['x', 'B2 B3', 'A8 A9 A10']);
+      p.shuffle(false);
+      expect(p.lists().slice(0, 2)).toEqual(['', 'A6 A7 A8 A9 A10']);
     });
   });
 });

@@ -259,7 +259,14 @@ export function listRoutes(
     const expansion = listExpansion(list.id, run, sessions.deps.expand);
     const type = queueFor(expansion.kind);
     const saved = sessions.change(caller, body.rev, (s) => {
-      const played = addEntries(s, expansion, 'now', sessions.deps);
+      const played = addEntries(
+        s,
+        expansion,
+        'now',
+        sessions.adding(caller),
+        // Asked to start on one, it does, shuffled or not.
+        body.start === undefined ? {} : { start: 0 },
+      );
       if (played === null) throw new Error('invariant: a list play has entries');
       // Started over a finished entry, it plays from its beginning, not its upstream end.
       if (run.again) played.queues[type].position = { ms: 0, takenAt: r.now };

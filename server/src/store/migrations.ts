@@ -1590,6 +1590,41 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 53,
+    name: 'saved_shuffles',
+    up: (db) => {
+      // Whether each person keeps an album or a list shuffled (store/shuffles.ts), and when they said
+      // so; what a device plays shuffled now is. A queue's group notes what a person took out of it, as
+      // JSON, an entry that it is its queue's current item waiting behind another, and a play what
+      // whole thing it came with.
+      db.exec(`
+        CREATE TABLE saved_shuffles (
+          user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          kind        TEXT NOT NULL CHECK (kind IN ('album', 'playlist', 'show', 'book', 'list')),
+          source      TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT,
+          list_id     TEXT REFERENCES lists(id) ON DELETE CASCADE,
+          shuffled    INTEGER NOT NULL CHECK (shuffled IN (0, 1)),
+          changed_at  INTEGER NOT NULL,
+          CHECK ((kind = 'list') = (list_id IS NOT NULL)),
+          CHECK ((kind = 'list') = (source IS NULL)),
+          CHECK ((source IS NULL) = (upstream_id IS NULL))
+        );
+        CREATE UNIQUE INDEX idx_saved_shuffles_ref
+          ON saved_shuffles (user_id, kind, source, upstream_id) WHERE list_id IS NULL;
+        CREATE UNIQUE INDEX idx_saved_shuffles_list
+          ON saved_shuffles (user_id, list_id) WHERE list_id IS NOT NULL;
+        INSERT OR IGNORE INTO saved_shuffles (user_id, kind, source, upstream_id, shuffled, changed_at)
+          SELECT listening_sessions.user_id, kind, source, upstream_id, 1, updated_at
+          FROM queue_groups JOIN listening_sessions USING (device_id)
+          WHERE queue = 'music' AND playing = 1 AND shuffled = 1 AND kind <> 'list';
+        ALTER TABLE queue_groups ADD COLUMN taken_out TEXT;
+        ALTER TABLE queue_items ADD COLUMN paused INTEGER NOT NULL DEFAULT 0 CHECK (paused IN (0, 1));
+        ALTER TABLE play_history ADD COLUMN group_id TEXT;
+      `);
+    },
+  },
 ];
 
 /**

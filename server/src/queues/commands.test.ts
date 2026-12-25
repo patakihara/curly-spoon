@@ -73,6 +73,7 @@ function device(session = empty(), change: Partial<CommandDeps> = {}) {
     newId: randomUUID,
     // Shuffled so, a list goes on one place: its first entry last.
     random: () => 0,
+    shuffled: () => false,
     now: () => NOW,
     resume: () => null,
     place: () => null,
@@ -499,6 +500,7 @@ describe('a queue put aside while a digest plays', () => {
     autoplay: storedAutoplay,
     newId: randomUUID,
     random: () => 0,
+    shuffled: () => false,
     now: () => NOW,
   };
 
@@ -709,7 +711,7 @@ describe('[M1.queue/a] shuffle', () => {
 
   it('[M1.queue/a] starts an album played now on a song chance picks, in either queue style', () => {
     for (const queueStyle of ['youtube', 'spotify'] as const) {
-      const d = device(empty({ shuffle: true, queueStyle }), { random: () => 0.5 });
+      const d = device(empty({ queueStyle }), { random: () => 0.5, shuffled: () => true });
       d.add(['album']);
       expect(d.playing()).toBe('t3');
       expect(d.line().sort()).toEqual(['t1', 't2', 't4', 't5']);
@@ -1090,6 +1092,7 @@ describe('[M2.layers/a] the ids of a whole thing’s entries', () => {
     autoplay: storedAutoplay,
     newId: randomUUID,
     random: () => 0,
+    shuffled: () => false,
     now: () => NOW,
     resume: () => null,
     place: () => ({ ms: 2 * MINUTE, takenAt: 5 }),

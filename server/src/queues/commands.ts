@@ -19,8 +19,8 @@ import { bookPicked } from './autoplay.js';
 import {
   actionOf,
   addEntries,
+  type AddDeps,
   clear,
-  type EngineDeps,
   type Expansion,
   idsFor,
   jump,
@@ -39,7 +39,7 @@ import {
 /** A command that changes what is queued or what plays. */
 export type QueueCommand = Exclude<Command, { type: 'position' }>;
 
-export interface CommandDeps extends EngineDeps {
+export interface CommandDeps extends AddDeps {
   /** The session with the queue put aside that a Play now of `ref` brings back; null for none. */
   resume(session: SessionValue, ref: MediaRef): SessionValue | null;
   /** Where the person is in a book or an episode; null when nothing says, or its queue was stepped to it. */

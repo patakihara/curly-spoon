@@ -962,7 +962,8 @@ describe('the queue layers migration', () => {
   const KEPT = {
     queued: QUEUED,
     sessions: 'SELECT * FROM listening_sessions ORDER BY device_id',
-    history: 'SELECT * FROM play_history ORDER BY device_id, seq',
+    history: `SELECT device_id, seq, queue, source, upstream_id, chapter, played_at, after, list_id,
+      skipped FROM play_history ORDER BY device_id, seq`,
     picks: 'SELECT * FROM autoplay_picks ORDER BY device_id, queue, ord',
     saved: 'SELECT * FROM saved_queues ORDER BY device_id, owner',
     settings: `SELECT user_id, theme, queue_style, autoplay_music, autoplay_spoken, first_run_done,
@@ -1240,6 +1241,41 @@ describe('the queue layers migration', () => {
     // Whole still, it goes through once the copy is right.
     runMigrations(db);
     expect(keptIn(db)).toEqual(before);
+    db.close();
+  });
+
+  it('[M2.layers/a] the saved shuffles: what is played from shuffled now is kept shuffled, queues as they were', () => {
+    const db = version50();
+    runMigrations(
+      db,
+      migrations.filter((m) => m.id <= 52),
+    );
+    // Playing in order, and one shuffled that nothing plays from.
+    db.exec(`
+      UPDATE queue_groups SET shuffled = 0 WHERE device_id = 'ottos';
+      INSERT INTO queue_groups (device_id, queue, group_id, kind, source, upstream_id, shuffled, playing)
+        VALUES ('ottos', 'music', 'waits', 'album', 'jellyfin', 'b', 1, 0);
+    `);
+    const before = keptIn(db);
+    const groups =
+      'SELECT device_id, group_id, shuffled, playing FROM queue_groups ORDER BY device_id, group_id';
+    const grouped = rows(db, groups);
+
+    runMigrations(db);
+
+    expect(keptIn(db)).toEqual(before);
+    expect(rows(db, groups)).toEqual(grouped);
+    expect(rows(db, 'SELECT * FROM saved_shuffles')).toEqual([
+      {
+        user_id: 'kara',
+        kind: 'album',
+        source: 'jellyfin',
+        upstream_id: 'a',
+        list_id: null,
+        shuffled: 1,
+        changed_at: 5,
+      },
+    ]);
     db.close();
   });
 

@@ -162,6 +162,32 @@ describe('[M3.spotify/b] an imported playlist plays in its original order', () =
     },
   );
 
+  it('[M2.layers/a] kept shuffled, plays shuffled from then on, on the song asked for first', async () => {
+    const s = await server();
+    const list = await musicList(s, songs.slice(0, 30));
+    await play(s, list.id);
+    const shuffled = await s.call(
+      'POST',
+      '/sessions/this/commands',
+      told({ type: 'shuffle', on: true }),
+    );
+    expect(shuffled.status).toBe(200);
+    // Another in between, never shuffled, is in order.
+    const other = await musicList(s, songs.slice(30, 60));
+    expect(refsOf(await play(s, other.id)).slice(0, 30)).toEqual(songs.slice(30, 60));
+
+    const again = refsOf(await play(s, list.id)).slice(0, 30);
+    expect(again).not.toEqual(songs.slice(0, 30));
+    expect(new Set(again.map(({ id }) => id))).toEqual(
+      new Set(songs.slice(0, 30).map(({ id }) => id)),
+    );
+    expect(s.ok(await s.call('GET', '/sessions/this'), SessionView).shuffle).toBe(true);
+
+    const from7 = refsOf(await play(s, list.id, { start: songs[7] }));
+    expect(from7[0]).toEqual(songs[7]);
+    expect(from7.slice(0, 23)).not.toEqual(songs.slice(7, 30));
+  });
+
   it('[M3.spotify/b] played from one of its songs, plays that song onwards, played or not', async () => {
     const s = await server();
     const list = await musicList(s, songs);
