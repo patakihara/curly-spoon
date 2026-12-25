@@ -51,7 +51,7 @@ const headersOf = (f, m) => {
   const out = [], add = (h, page) => { if (h) out.push({ h, page }); };
   const pageHeaders = p => { if (!p || p.kind === 'layerPage') return; if (p.kind === 'appBar') { add(p.header, p); if (p.body) add({ component: '-', slots: { body: p.body } }, p); if (p.sheet) add(p.sheet.header, p); } else { Object.values(p.back.regions).forEach(r => r.kind === 'bar' ? add(r.bar, p) : add({ component: '-', slots: { content: r.content || [] } }, p)); add(p.front.header, p); } };
   f.config.decks.forEach(D => pageHeaders(D.page));
-  f.config.layers.forEach(L => { Object.values(L.pages.set).forEach(pageHeaders); const P = L.presentation; if (P.kind === 'sheet') { add(P.compact.peek.header, null); add(P.wide.peek.header, null); } });
+  f.config.layers.forEach(L => { Object.values(L.pages.set).forEach(pageHeaders); const P = L; if (P.kind === 'sheet') { add(P.compact.peek.header, null); add(P.wide.peek.header, null); } });
   ((f.config.session && f.config.session.gates) || []).forEach(g => pageHeaders(g.page));
   Object.values(f.config.pages || {}).forEach(pageHeaders);   // page templates
   return out;
@@ -70,7 +70,7 @@ const surfaceRolesOf = (f, m) => {
   if (ps.some(p => p.kind === 'backdrop')) ['backdropPage', 'backLayer', 'frontLayer'].forEach(r => used.add(r));
   if (ps.some(p => p.kind === 'appBar')) used.add('appBarPage');
   if (ps.some(p => p.kind === 'appBar' && p.sheet)) used.add('pageSheet');
-  f.config.layers.forEach(L => { const r = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.presentation.kind]; if (r) used.add(r); });
+  f.config.layers.forEach(L => { const r = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.kind]; if (r) used.add(r); });
   return used;
 };
 // every ref a page places (bars, regions, front header), with the page
@@ -78,7 +78,7 @@ const pageRefs = p => p.kind === 'appBar' ? appBarRefs(p).flatMap(allRefs)
   : [...Object.values(p.back.regions).flatMap(R => R.kind === 'bar' ? barRefs(R.bar) : slotRefs(R.content)), ...barRefs(p.front.header)].flatMap(allRefs);
 const roleSlotsOf = (f, m) => [
   ...['compact', 'wide'].map(k => ({ ref: f.config.navigation && f.config.navigation[k], role: 'navigation', where: 'navigation.' + k })),
-  ...f.config.layers.filter(L => L.presentation.kind === 'sheet').flatMap(L => [{ ref: L.presentation.compact.peek.header, role: 'peek', where: L.id + ' compact peek' }, { ref: L.presentation.wide.peek.header, role: 'peek', where: L.id + ' wide peek' }]),
+  ...f.config.layers.filter(L => L.kind === 'sheet').flatMap(L => [{ ref: L.compact.peek.header, role: 'peek', where: L.id + ' compact peek' }, { ref: L.wide.peek.header, role: 'peek', where: L.id + ' wide peek' }]),
   ...pagesOf(f, m).flatMap(p => {
   const out = [], cc = contentOf(p), sheetCc = p.kind === 'appBar' && p.sheet ? p.sheet.content : null;
   pageRefs(p).forEach(r => { if (r.bind && !r.bind.player) out.push({ ref: r, role: 'input', where: p.id + ' control for ' + JSON.stringify(r.bind), page: p }); });
@@ -364,7 +364,7 @@ export const INVARIANTS = [
     });
   }],
   ['sheet side mode: compact → none; room → beside; else touch → modal, pointer → auto', f => {
-    const sheets = f.config.layers.filter(L => L.presentation.kind === 'sheet');
+    const sheets = f.config.layers.filter(L => L.kind === 'sheet');
     need(sheets.length, 'no sheet layers');
     const B = f.config.breakpoints, Z = f.sizes || { railWidth: 0, sideSheetWidth: 0 };   // 18.0: widths from design through composition
     f.devices.forEach(d => sheets.forEach(L => {
@@ -727,9 +727,9 @@ export const INVARIANTS = [
       const m = f.mk(d);
       m.dispatch({ type: 'openLayer', layer: L.id });
       const order = m.query.focusOrder(S(m), m.config), side = m.query.sideMode(S(m), m.config, L.id);
-      const railForm = L.presentation.kind === 'drawer' && L.presentation.wide === 'rail' && m.query.layoutClass(S(m), m.config) === 'wide';
+      const railForm = L.kind === 'drawer' && L.wide === 'rail' && m.query.layoutClass(S(m), m.config) === 'wide';
       if (railForm) return;   // its own rule
-      const covering = L.presentation.kind === 'fullscreen' || m.query.layoutClass(S(m), m.config) === 'compact' || side !== 'beside';
+      const covering = L.kind === 'fullscreen' || m.query.layoutClass(S(m), m.config) === 'compact' || side !== 'beside';
       if (covering) assert(order.length === 1 && order[0].layer === L.id, L.id + ' should trap focus @' + d.width);
       else assert(order.length > 1 && order.some(s => s.layer === L.id) && order.some(s => s.kind === 'frontLayer'), L.id + ' should join order @' + d.width);
     }));
@@ -1009,7 +1009,7 @@ export const INVARIANTS = [
   }],
   ['front layer: top-right corner is square exactly while a sheet layer sits beside it', f => {
     const P = need(f.layout, 'no layout'), sp = need(f.specs, 'no specs');
-    const S0 = need(f.config.layers.find(L => L.presentation.kind === 'sheet'), 'no sheet layer');
+    const S0 = need(f.config.layers.find(L => L.kind === 'sheet'), 'no sheet layer');
     f.devices.forEach(d => [false, true].forEach(open => {
       const m = f.mk(d); if (open) m.dispatch({ type: 'openLayer', layer: S0.id });
       const e = P.env(S(m), m.config, m.query), g = P.geometry(S(m), m.config, m.query, LOOK(m));
@@ -1297,9 +1297,9 @@ export const INVARIANTS = [
     m.dispatch({ type: 'back' }); assert(!sh().expanded && S(m).layers[L.id].open, 'back collapsed the layer instead of the sheet');
   }],
   ['a drawer layer covers (compact, or wide modal): it traps focus, and back closes it', f => {
-    const L = need(f.config.layers.find(l => l.presentation.kind === 'drawer'), 'no drawer layer');
+    const L = need(f.config.layers.find(l => l.kind === 'drawer'), 'no drawer layer');
     f.devices.forEach(d => {
-      const m = f.mk(d); if (L.presentation.wide === 'rail' && m.query.layoutClass(S(m), m.config) === 'wide') return;
+      const m = f.mk(d); if (L.wide === 'rail' && m.query.layoutClass(S(m), m.config) === 'wide') return;
       m.dispatch({ type: 'openLayer', layer: L.id });
       const fo = m.query.focusOrder(S(m), m.config); assert(fo.length === 1 && fo[0].layer === L.id, 'drawer does not trap focus @' + d.width);
       if (d.touch) { m.dispatch({ type: 'back' }); assert(!S(m).layers[L.id].open, 'back did not close the drawer @' + d.width); }
@@ -1327,7 +1327,7 @@ export const INVARIANTS = [
     if (!P.barView(u(), LOOK(m)).distance) { m.dispatch({ type: 'scroll', top: 40 }); assert(P.contentOffset(u(), LOOK(m)) === 40, 'a page without a collapsing bar: offset = scroll'); }
   }],
   ['a drawer in rail form (wide) joins the focus order instead of trapping it, and back closes it', f => {
-    const L = need(f.config.layers.find(l => l.presentation.kind === 'drawer' && l.presentation.wide === 'rail'), 'no rail-form drawer');
+    const L = need(f.config.layers.find(l => l.kind === 'drawer' && l.wide === 'rail'), 'no rail-form drawer');
     const wide = need(f.devices.filter(d => d.width >= f.config.breakpoints.compactMax), 'no wide device');
     wide.forEach(d => {
       const m = f.mk(d); m.dispatch({ type: 'openLayer', layer: L.id });

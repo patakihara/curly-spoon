@@ -433,26 +433,25 @@ export interface PeekConfig { header: HeaderConfig }
 export interface BottomSheetForm { form: 'bottomSheet'; peek: PeekConfig; hidesNavWhenOpen: boolean }
 export interface FloatingCardPeek extends PeekConfig { form: 'floatingCard'; persistsWhenOpen: boolean }
 export interface SideSheetForm { form: 'sideSheet'; peek: FloatingCardPeek }
-export interface SheetPresentation { kind: 'sheet'; compact: BottomSheetForm; wide: SideSheetForm }
 export interface CoversNav { compact: boolean; wide: boolean }
-export interface FullscreenPresentation { kind: 'fullscreen'; coversNav: CoversNav }
 export type DrawerWideForm = 'modal' | 'rail';
 export type DrawerForm = DrawerWideForm | 'modal';
-export interface DrawerPresentation { kind: 'drawer'; scrim: boolean; wide?: DrawerWideForm }   // its edge and width: design
-//   compact (and wide 'modal', the default): modal, covers nav, traps focus; back closes it.
-//   wide 'rail': the navigation rail expands in place (its items show labels); joins the focus order (no trap); back closes it.
-export type LayerPresentation = SheetPresentation | FullscreenPresentation | DrawerPresentation;
 export interface LayerPages { base: PageId; set: Record<PageId, PageConfig> }   // OPEN: still a Record
 export interface LayerStatePolicy { stack: StatePolicy<StackEntry[]>; open: StatePolicy<boolean> }
-export interface LayerConfig {
+export interface LayerConfig {           // what every kind of layer has
   id: LayerId;
   name: string;
   pages: LayerPages;
   linkTarget?: LinkTarget;
-  presentation: LayerPresentation;
   history: HistoryMode | HistoryByLayout;
   statePolicy: LayerStatePolicy;
 }
+export interface SheetLayerConfig extends LayerConfig { kind: 'sheet'; compact: BottomSheetForm; wide: SideSheetForm }
+export interface FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen'; coversNav: CoversNav }
+export interface DrawerLayerConfig extends LayerConfig { kind: 'drawer'; scrim: boolean; wide?: DrawerWideForm }   // its edge and width: design
+//   compact (and wide 'modal', the default): modal, covers nav, traps focus; back closes it.
+//   wide 'rail': the navigation rail expands in place (its items show labels); joins the focus order (no trap); back closes it.
+export type AnyLayerConfig = SheetLayerConfig | DrawerLayerConfig | FullscreenLayerConfig;
 
 // ═════════════════════════════════════════════════════════════
 // H. APP CONFIG (fixed per app version; plain JSON, no functions)
@@ -491,7 +490,7 @@ export interface DataHandshakeConfig {
 export interface AppConfig {
   contractVersion: SemVer;
   decks: DeckConfig[];
-  layers: LayerConfig[];
+  layers: AnyLayerConfig[];
   startDeck: DeckId;
   breakpoints: Breakpoints;
   routes?: RouteTable;
@@ -1278,7 +1277,7 @@ export interface PlayerPageContract extends ContractOf<PlayerPageSchema> {}
 // sheetLayer: openLayer: the peek was tapped · peek: where it sits (Layout.peekPlacement)
 export interface SheetLayerSchema {
   entity: {
-    config: LayerConfig
+    config: SheetLayerConfig
     state: LayerState
     statePolicy: LayerStatePolicy
     computed: {
@@ -1298,7 +1297,7 @@ export interface SheetLayerSchema {
       peek: From<'computed.peek'>
     }
     slots: {
-      peek: Slot<HeaderContract, 'config.presentation', { title: 'computed.peekTitle'; progress: 'computed.peekProgress'; params: 'computed.params' }>
+      peek: Slot<HeaderContract, 'config.compact.peek' | 'config.wide.peek', { title: 'computed.peekTitle'; progress: 'computed.peekProgress'; params: 'computed.params' }>
       page: Slot<PageContract, 'state.stack'>
     }
     intents: OpenLayerIntent | CloseLayerIntent
@@ -1309,7 +1308,7 @@ export interface SheetLayerContract extends ContractOf<SheetLayerSchema> {}
 // drawerLayer: closeLayer: the scrim was tapped
 export interface DrawerLayerSchema {
   entity: {
-    config: LayerConfig
+    config: DrawerLayerConfig
     state: LayerState
     statePolicy: LayerStatePolicy
     computed: {
@@ -1332,7 +1331,7 @@ export interface DrawerLayerContract extends ContractOf<DrawerLayerSchema> {}
 // fullscreenLayer
 export interface FullscreenLayerSchema {
   entity: {
-    config: LayerConfig
+    config: FullscreenLayerConfig
     state: LayerState
     statePolicy: LayerStatePolicy
   }

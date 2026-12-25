@@ -325,7 +325,7 @@ export const SCHEMAS = {
   sheetLayer: {
     note: 'openLayer: the peek was tapped · peek: where it sits (Layout.peekPlacement)',
     entity: {
-      config: 'LayerConfig',
+      config: 'SheetLayerConfig',
       state: 'LayerState',
       statePolicy: 'LayerStatePolicy',
       computed: { form: 'SheetForm', side: 'SideMode | null', peek: 'Rect | null', peekTitle: 'null', peekProgress: 'number', params: 'PageParams' },   // params: its open page's
@@ -333,7 +333,7 @@ export const SCHEMAS = {
     contract: {
       props: { open: 'state.open', form: 'computed.form', side: 'computed.side', peek: 'computed.peek' },
       slots: {
-        peek: slot('header', 'config.presentation', { title: 'computed.peekTitle', progress: 'computed.peekProgress', params: 'computed.params' }),
+        peek: slot('header', ['config.compact.peek', 'config.wide.peek'], { title: 'computed.peekTitle', progress: 'computed.peekProgress', params: 'computed.params' }),
         page: slot('page', 'state.stack'),
       },
       intents: ['openLayer', 'closeLayer'],
@@ -342,7 +342,7 @@ export const SCHEMAS = {
   drawerLayer: {
     note: 'closeLayer: the scrim was tapped',
     entity: {
-      config: 'LayerConfig',
+      config: 'DrawerLayerConfig',
       state: 'LayerState',
       statePolicy: 'LayerStatePolicy',
       computed: { form: 'DrawerForm' },
@@ -355,7 +355,7 @@ export const SCHEMAS = {
   },
   fullscreenLayer: {
     entity: {
-      config: 'LayerConfig',
+      config: 'FullscreenLayerConfig',
       state: 'LayerState',
       statePolicy: 'LayerStatePolicy',
     },

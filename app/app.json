@@ -1598,6 +1598,7 @@
   {
    "id": "nowPlaying",
    "name": "layer.nowPlaying",
+   "kind": "sheet",
    "linkTarget": {
     "deck": "browse"
    },
@@ -1619,197 +1620,194 @@
      "reactions": []
     }
    },
-   "presentation": {
-    "kind": "sheet",
-    "compact": {
-     "form": "bottomSheet",
-     "peek": {
-      "header": {
-       "items": [
-        {
-         "kind": "button",
-         "name": "playPause",
-         "label": {
-          "if": {
-           "any": [
-            {
-             "player": "status",
-             "equals": "playing"
-            },
-            {
-             "player": "status",
-             "equals": "loading"
-            }
-           ]
-          },
-          "then": {
-           "text": "player.pause"
-          },
-          "else": {
-           "text": "player.play"
-          }
+   "compact": {
+    "form": "bottomSheet",
+    "peek": {
+     "header": {
+      "items": [
+       {
+        "kind": "button",
+        "name": "playPause",
+        "label": {
+         "if": {
+          "any": [
+           {
+            "player": "status",
+            "equals": "playing"
+           },
+           {
+            "player": "status",
+            "equals": "loading"
+           }
+          ]
          },
-         "action": {
-          "player": {
-           "type": "toggle"
-          }
+         "then": {
+          "text": "player.pause"
          },
-         "state": {
-          "if": {
-           "any": [
-            {
-             "player": "status",
-             "equals": "playing"
-            },
-            {
-             "player": "status",
-             "equals": "loading"
-            }
-           ]
-          },
-          "then": "pause",
-          "else": "playNow"
+         "else": {
+          "text": "player.play"
          }
         },
-        {
-         "kind": "button",
-         "name": "next",
-         "label": {
-          "text": "player.next"
-         },
-         "action": {
-          "player": {
-           "type": "next"
-          }
+        "action": {
+         "player": {
+          "type": "toggle"
          }
+        },
+        "state": {
+         "if": {
+          "any": [
+           {
+            "player": "status",
+            "equals": "playing"
+           },
+           {
+            "player": "status",
+            "equals": "loading"
+           }
+          ]
+         },
+         "then": "pause",
+         "else": "playNow"
         }
-       ],
-       "detail": {
-        "title": {
-         "if": {
-          "player": "status",
-          "equals": "idle"
-         },
-         "then": {
-          "text": "layer.nowPlaying"
-         },
-         "else": {
-          "bind": "$player.current.title"
-         }
+       },
+       {
+        "kind": "button",
+        "name": "next",
+        "label": {
+         "text": "player.next"
         },
-        "subtitle": {
-         "if": {
-          "player": "status",
-          "equals": "idle"
-         },
-         "then": {
-          "text": "player.nothing"
-         },
-         "else": {
-          "bind": "$player.current.subtitle"
+        "action": {
+         "player": {
+          "type": "next"
          }
-        },
-        "image": {
-         "bind": "$player.current.image"
         }
        }
+      ],
+      "detail": {
+       "title": {
+        "if": {
+         "player": "status",
+         "equals": "idle"
+        },
+        "then": {
+         "text": "layer.nowPlaying"
+        },
+        "else": {
+         "bind": "$player.current.title"
+        }
+       },
+       "subtitle": {
+        "if": {
+         "player": "status",
+         "equals": "idle"
+        },
+        "then": {
+         "text": "player.nothing"
+        },
+        "else": {
+         "bind": "$player.current.subtitle"
+        }
+       },
+       "image": {
+        "bind": "$player.current.image"
+       }
       }
-     },
-     "hidesNavWhenOpen": true
+     }
     },
-    "wide": {
-     "form": "sideSheet",
-     "peek": {
-      "form": "floatingCard",
-      "persistsWhenOpen": true,
-      "header": {
-       "items": [
-        {
-         "kind": "button",
-         "name": "playPause",
-         "label": {
-          "if": {
-           "any": [
-            {
-             "player": "status",
-             "equals": "playing"
-            },
-            {
-             "player": "status",
-             "equals": "loading"
-            }
-           ]
-          },
-          "then": {
-           "text": "player.pause"
-          },
-          "else": {
-           "text": "player.play"
-          }
-         },
-         "action": {
-          "player": {
-           "type": "toggle"
-          }
-         },
-         "state": {
-          "if": {
-           "any": [
-            {
-             "player": "status",
-             "equals": "playing"
-            },
-            {
-             "player": "status",
-             "equals": "loading"
-            }
-           ]
-          },
-          "then": "pause",
-          "else": "playNow"
-         }
-        },
-        {
-         "kind": "button",
-         "name": "next",
-         "label": {
-          "text": "player.next"
-         },
-         "action": {
-          "player": {
-           "type": "next"
-          }
-         }
-        }
-       ],
-       "detail": {
-        "title": {
+    "hidesNavWhenOpen": true
+   },
+   "wide": {
+    "form": "sideSheet",
+    "peek": {
+     "form": "floatingCard",
+     "persistsWhenOpen": true,
+     "header": {
+      "items": [
+       {
+        "kind": "button",
+        "name": "playPause",
+        "label": {
          "if": {
-          "player": "status",
-          "equals": "idle"
+          "any": [
+           {
+            "player": "status",
+            "equals": "playing"
+           },
+           {
+            "player": "status",
+            "equals": "loading"
+           }
+          ]
          },
          "then": {
-          "text": "layer.nowPlaying"
+          "text": "player.pause"
          },
          "else": {
-          "bind": "$player.current.title"
+          "text": "player.play"
          }
         },
-        "subtitle": {
+        "action": {
+         "player": {
+          "type": "toggle"
+         }
+        },
+        "state": {
          "if": {
-          "player": "status",
-          "equals": "idle"
+          "any": [
+           {
+            "player": "status",
+            "equals": "playing"
+           },
+           {
+            "player": "status",
+            "equals": "loading"
+           }
+          ]
          },
-         "then": {
-          "text": "player.nothing"
-         },
-         "else": {
-          "bind": "$player.current.subtitle"
-         }
-        },
-        "image": {
-         "bind": "$player.current.image"
+         "then": "pause",
+         "else": "playNow"
         }
+       },
+       {
+        "kind": "button",
+        "name": "next",
+        "label": {
+         "text": "player.next"
+        },
+        "action": {
+         "player": {
+          "type": "next"
+         }
+        }
+       }
+      ],
+      "detail": {
+       "title": {
+        "if": {
+         "player": "status",
+         "equals": "idle"
+        },
+        "then": {
+         "text": "layer.nowPlaying"
+        },
+        "else": {
+         "bind": "$player.current.title"
+        }
+       },
+       "subtitle": {
+        "if": {
+         "player": "status",
+         "equals": "idle"
+        },
+        "then": {
+         "text": "player.nothing"
+        },
+        "else": {
+         "bind": "$player.current.subtitle"
+        }
+       },
+       "image": {
+        "bind": "$player.current.image"
        }
       }
      }
@@ -2319,6 +2317,7 @@
   {
    "id": "Dedede",
    "name": "layer.settings",
+   "kind": "fullscreen",
    "history": "record",
    "statePolicy": {
     "stack": {
@@ -2330,12 +2329,9 @@
      "reactions": []
     }
    },
-   "presentation": {
-    "kind": "fullscreen",
-    "coversNav": {
-     "compact": true,
-     "wide": false
-    }
+   "coversNav": {
+    "compact": true,
+    "wide": false
    },
    "pages": {
     "base": "home",
@@ -2949,6 +2945,7 @@
   {
    "id": "menu",
    "name": "layer.menu",
+   "kind": "drawer",
    "history": "ignore",
    "statePolicy": {
     "stack": {
@@ -2974,11 +2971,8 @@
      ]
     }
    },
-   "presentation": {
-    "kind": "drawer",
-    "scrim": true,
-    "wide": "rail"
-   },
+   "scrim": true,
+   "wide": "rail",
    "pages": {
     "base": "home",
     "set": {
@@ -3071,6 +3065,7 @@
   {
    "id": "account",
    "name": "layer.account",
+   "kind": "fullscreen",
    "history": "record",
    "statePolicy": {
     "stack": {
@@ -3089,12 +3084,9 @@
      "reactions": []
     }
    },
-   "presentation": {
-    "kind": "fullscreen",
-    "coversNav": {
-     "compact": true,
-     "wide": false
-    }
+   "coversNav": {
+    "compact": true,
+    "wide": false
    },
    "pages": {
     "base": "home",

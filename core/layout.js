@@ -2,7 +2,7 @@
 // Pure: state + design (+ shell measurements) → what to draw and how it moves. No pixels, no timers, no DOM.
 // No size constants: sizes come from design through composition (a look, core/compose.js lookAt); config holds none.
 
-const sheetLayer = config => config.layers.find(L => L.presentation.kind === 'sheet');
+const sheetLayer = config => config.layers.find(L => L.kind === 'sheet');
 
 // facts about the current layout that design values may depend on (Condition env keys)
 export function env(state, config, q) {

@@ -372,7 +372,7 @@ class Component extends DCLogic {
   // sizes come from layout (config + design tokens); the shell keeps none of its own
   geometry() {
     const D = DEVICES[this.state.layout], s = this.ms, c = this.model.config, q = this.model.query, g = this.pgeom();
-    const S = c.layers.find(L => L.presentation.kind === 'sheet');
+    const S = c.layers.find(L => L.kind === 'sheet');
     G.PW = D.width; G.touch = D.touch; G.layout = q.layoutClass(s, c); G.side = g.side;
     G.RAIL = g.railWidth; G.CW = g.contentWidth; G.H = g.contentHeight; G.NAV = g.navigation;
     G.SW = S ? this.look().size(this.P.SHEET_LAYER, 'sideWidth') : 0;
@@ -568,7 +568,7 @@ class Component extends DCLogic {
   extendsOf(id, base) { for (let c = id; c; c = (this.specs.components[c] || {}).extends) if (c === base) return true; return false; }   // design inheritance (interactive: state layer, ripple, focus)
   surfaceOf(id) {
     const k = String(id);
-    if (k.startsWith('layer:')) { const L = this.model.config.layers.find(l => k.startsWith('layer:' + l.id)); if (k.includes('.peek')) return G.layout === 'wide' ? 'peekCard' : 'bottomSheet'; return L && L.presentation.kind === 'sheet' ? (G.layout === 'wide' ? 'sideSheet' : 'bottomSheet') : 'appBar'; }
+    if (k.startsWith('layer:')) { const L = this.model.config.layers.find(l => k.startsWith('layer:' + l.id)); if (k.includes('.peek')) return G.layout === 'wide' ? 'peekCard' : 'bottomSheet'; return L && L.kind === 'sheet' ? (G.layout === 'wide' ? 'sideSheet' : 'bottomSheet') : 'appBar'; }
     if (k.startsWith('nav')) return G.NAV === 'navRail' ? 'navRail' : 'navBar';
     if (k.startsWith('overlay:')) { const o = this.ms.overlays.find(x => k.startsWith('overlay:' + x.spec.id)); return o && o.spec.kind === 'snackbar' ? 'snackbar' : 'dialog'; }
     return 'appBar';
@@ -711,7 +711,7 @@ class Component extends DCLogic {
   }
   layerVals(id) {
     const L = this.model.config.layers.find(l => l.id === id), ls = this.ms.layers[id], pg = ls.stack[ls.stack.length - 1].page;
-    const top = pg.config, deep = ls.stack.length > 1, kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.presentation.kind];
+    const top = pg.config, deep = ls.stack.length > 1, kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.kind];
     const PN = this.pageNode(pg, [kind], { layer: id }), CN = PN.given.slots.content, H = PN.given.slots.header;
     return {
       title: top.body ? '' : this.model.query.derived(this.ms, this.model.config, 'pageTitle', pg),
@@ -854,7 +854,7 @@ class Component extends DCLogic {
     const drawnAll = ns => ns.map(n => ({ ...this.drawn(n, this.surfaceOf(n.key)), selected: !!n.given.props.selected }));   // nodes drawn by their DCs (platforms/web/draw.js)
     v.nav = v.railNav = drawnAll(this.sl(NAVN, 'destinations'));
     { const slot = k => drawnAll(shown(this.sl(NAVN, k)));
-      const ML = cfg.layers.find(l => l.presentation.kind === 'drawer' && l.presentation.wide === 'rail'), ex = !!(ML && ms.layers[ML.id].open && G.NAV === 'navRail'), V = this.P.resolveVisuals(this.specs, 'navRail', 'enabled', {}), mo = this.P.motionFor(this.specs, 'navRail', 'width', ms.prefs);
+      const ML = cfg.layers.find(l => l.kind === 'drawer' && l.wide === 'rail'), ex = !!(ML && ms.layers[ML.id].open && G.NAV === 'navRail'), V = this.P.resolveVisuals(this.specs, 'navRail', 'enabled', {}), mo = this.P.motionFor(this.specs, 'navRail', 'width', ms.prefs);
       v.railNav = v.railNav.map(n => ({ ...n, pill: n.selected ? this.specs.tokens['color.navIndicator'] : 'transparent', fill: n.selected ? 1 : 0 }));
       v.rail = { tr: this.mo.css(mo), collapsed: !ex, w: ex ? +V.expandedWidth || 0 : +V.width || 0, align: ex ? 'stretch' : 'center', padX: ex ? +V.itemInset || 0 : 0, shadow: ex ? V.expandedShadow || 'none' : 'none', ms: this.msOf(mo), ease: this.easeOf(mo), ex, padY: +V.padY || 0, gap: +V.gap || 0, groupGap: +V.groupGap || 0 };
       v.rail.mo = { ms: v.rail.ms, ease: v.rail.ease };

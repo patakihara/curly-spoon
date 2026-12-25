@@ -169,7 +169,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     layoutClass: (s, c) => s.device.width < c.breakpoints.compactMax ? 'compact' : 'wide',
     sideMode(s, c, layer) {
       const L = c.layers.find(l => l.id === layer);
-      if (query.layoutClass(s, c) === 'compact' || !L || L.presentation.kind !== 'sheet') return null;
+      if (query.layoutClass(s, c) === 'compact' || !L || L.kind !== 'sheet') return null;
       if (s.device.width - (sizes.railWidth || 0) - (sizes.sideSheetWidth || 0) >= c.breakpoints.minContent) return 'beside';
       return s.device.touch ? 'modal' : 'auto';
     },
@@ -198,12 +198,12 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     },
     navVisible(s, c) {
       if (query.layoutClass(s, c) === 'wide') return true;
-      return !c.layers.some(L => s.layers[L.id].open && L.presentation.kind === 'sheet' && L.presentation.compact.hidesNavWhenOpen);
+      return !c.layers.some(L => s.layers[L.id].open && L.kind === 'sheet' && L.compact.hidesNavWhenOpen);
     },
     historyMode(s, c, L) { return typeof L.history === 'string' ? L.history : L.history[query.layoutClass(s, c)]; },
     backAction(s, c) {
       if (s.overlays.some(o => o.spec.blocking)) return 'closeOverlay';
-      if (c.layers.some(L => L.presentation.kind === 'drawer' && s.layers[L.id].open)) return 'closeDrawer';   // drawers are transient: back closes them first (also on pointer)
+      if (c.layers.some(L => L.kind === 'drawer' && s.layers[L.id].open)) return 'closeDrawer';   // drawers are transient: back closes them first (also on pointer)
       if (!(s.layers[s.focus] && s.layers[s.focus].open) && topOf(s.decks[s.activeDeck].stack).page.config.kind === 'backdrop' && (query.underPage(s).back.openMore || []).length) return 'closeMore';   // so is an open More
       if (!s.device.touch) return lastValidRecord(s) >= 0 ? 'undoRecord' : 'exit';
       const f = s.focus;
@@ -360,7 +360,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       if ('any' in k) return k.any.some(x => query.condition(s, c, x, page, scope));
       if ('env' in k) {
         if (k.env === 'sheet') {
-          const S = c.layers.find(L => L.presentation.kind === 'sheet'), open = !!(S && s.layers[S.id].open && query.layoutClass(s, c) === 'wide');
+          const S = c.layers.find(L => L.kind === 'sheet'), open = !!(S && s.layers[S.id].open && query.layoutClass(s, c) === 'wide');
           return same(!open ? 'none' : query.sideMode(s, c, S.id) === 'beside' ? 'beside' : 'over', k.equals);
         }
         return same(k.env === 'layout' ? query.layoutClass(s, c) : k.env === 'touch' ? s.device.touch : k.env === 'dir' ? query.dir(s, c) : undefined, k.equals);
@@ -414,9 +414,9 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       const wide = query.layoutClass(s, c) === 'wide';
       for (const L of c.layers) {
         if (!s.layers[L.id].open) continue;
-        const railForm = L.presentation.kind === 'drawer' && L.presentation.wide === 'rail' && wide;
+        const railForm = L.kind === 'drawer' && L.wide === 'rail' && wide;
         if (railForm) continue;
-        const covering = L.presentation.kind !== 'sheet' || !wide || query.sideMode(s, c, L.id) !== 'beside';
+        const covering = L.kind !== 'sheet' || !wide || query.sideMode(s, c, L.id) !== 'beside';
         if (covering) return [{ kind: 'layer', layer: L.id }];
       }
       const d = s.activeDeck, st = s.decks[d].stack, order = [{ kind: 'nav' }];
@@ -689,7 +689,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           break;
         }
         if (a === 'popLayer') { const kind = topOf(s.layers[s.focus].stack).page.config.kind; s = patchLayer(s, s.focus, l => ({ ...l, stack: l.stack.slice(0, -1) })); const depth = s.layers[s.focus].stack.length; stackChanged(ev, 'layer', s.focus, depth + 1, depth, kind, null); break; }
-        if (a === 'closeDrawer') { const L = config.layers.find(L => L.presentation.kind === 'drawer' && s.layers[L.id].open); s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); break; }
+        if (a === 'closeDrawer') { const L = config.layers.find(L => L.kind === 'drawer' && s.layers[L.id].open); s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); break; }
         if (a === 'closeLayer') { const id = s.focus; s = closeLayerWithFocus(s, id, false, ev); layerToggled(ev, id, false); break; }
         if (a === 'resetParam') { const u = query.underPage(s), k = pushedParam(u); s = changeParams(s, { page: u, patch: fn => patchUnder(s, fn) }, { [k]: clone(paramDefault(u, k)) }, ev, true); s = dropLast(s, r => r.kind === 'param' && r.param === k); break; }
         if (a === 'collapseSheet') { s = patchTop(s, p => ({ ...p, sheet: { expanded: false } })); sheetRevealed(ev, query.currentPage(s), false); break; }
