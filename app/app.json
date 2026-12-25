@@ -1893,7 +1893,16 @@
         "name": "track",
         "detail": {
          "title": {
-          "bind": "$player.current.title"
+          "if": {
+           "player": "status",
+           "equals": "idle"
+          },
+          "then": {
+           "text": "player.nothing"
+          },
+          "else": {
+           "bind": "$player.current.title"
+          }
          },
          "subtitle": {
           "bind": "$player.current.subtitle"

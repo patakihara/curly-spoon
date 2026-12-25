@@ -32,10 +32,7 @@
     <sc-if value="{{ showRail }}" hint-placeholder-val="{{ false }}">
       <div style="position:absolute;left:0;top:0;bottom:0;display:flex"><dc-import name="NavRail" root-ref="{{ railRef }}" rail="{{ rail }}" top="{{ railTop }}" nav="{{ railNav }}" bottom="{{ railBottom }}" item-vis="{{ railItemVis }}" symbol-visuals="{{ symVis }}" visuals="{{ sv.rail }}" style="height:100%" hint-size="80px,100%"></dc-import></div>
     </sc-if>
-    <sc-if value="{{ showNnCard }}" hint-placeholder-val="{{ false }}">
-      <dc-import name="PeekCard" layer="{{ sheetLayer.props }}" nn-card-ref="{{ nnCardRef }}" mx="{{ mx }}" nn="{{ nn }}" pl="{{ pl }}" np-vis="{{ npVis }}" style="display:contents" hint-size="0px,0px"></dc-import>
-    </sc-if>
-    <dc-import name="NowPlayingSheet" layer="{{ sheetLayer.props }}" symbol-visuals="{{ symVis }}" nn-ref="{{ nnRef }}" nn-leave="{{ nnLeave }}" focusnow-playing="{{ focusnowPlaying }}" nn="{{ nn }}" sv="{{ sv }}" mx="{{ mx }}" np-h="{{ npH }}" pl="{{ pl }}" np-vis="{{ npVis }}" title-vis-bar="{{ titleVisBar }}" ease="{{ ease }}" bar-mo="{{ barMo }}" bar-vis-layer="{{ barVisLayer }}" np="{{ np }}" sheet-vis="{{ sheetVis }}" style="display:contents" hint-size="0px,0px"></dc-import>
+    <dc-import name="SheetLayer" dc-props="{{ sheetLayer.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
     <div ref="{{ navBarRef }}" style="position:absolute;left:0;right:0;bottom:0;transform:translateY({{ navShift }}px);transition:{{ mx.expand.surface }}"><dc-import name="NavBar" items="{{ nav }}" visuals="{{ sv.navBar }}" hint-size="100%,56px"></dc-import></div>
     <dc-import name="DededeLayer" focus-dedede="{{ focusDedede }}" dd-left="{{ ddLeft }}" dd-bottom="{{ ddBottom }}" dd-right="{{ ddRight }}" sv="{{ sv }}" dd="{{ dd }}" mx="{{ mx }}" title-vis-bar="{{ titleVisBar }}" bar-vis-layer="{{ barVisLayer }}" style="display:contents" hint-size="0px,0px"></dc-import>
     <dc-import name="Drawer" dc-props="{{ dr.props }}" title="{{ dr.title }}" title-vis="{{ titleVisBar }}" items="{{ dr.items }}" item-vis="{{ drawerItemVis }}" symbol-visuals="{{ symVis }}" ms="{{ mx.layer.menu.ms }}" surface-tr="{{ mx.layer.menu.surface }}" style="display:contents" hint-size="0px,0px"></dc-import>
@@ -567,7 +564,6 @@ class Component extends DCLogic {
   extendsOf(id, base) { for (let c = id; c; c = (this.specs.components[c] || {}).extends) if (c === base) return true; return false; }   // design inheritance (interactive: state layer, ripple, focus)
   surfaceOf(id) {
     const k = String(id);
-    if (k.startsWith('layer:')) { const L = this.model.config.layers.find(l => k.startsWith('layer:' + l.id)); if (k.includes('.peek')) return G.layout === 'wide' ? 'peekCard' : 'bottomSheet'; return L && L.kind === 'sheet' ? (G.layout === 'wide' ? 'sideSheet' : 'bottomSheet') : 'appBar'; }
     if (k.startsWith('nav')) return G.NAV === 'navRail' ? 'navRail' : 'navBar';
     if (k.startsWith('overlay:')) { const o = this.ms.overlays.find(x => k.startsWith('overlay:' + x.spec.id)); return o && o.spec.kind === 'snackbar' ? 'snackbar' : 'dialog'; }
     return 'appBar';
@@ -645,6 +641,7 @@ class Component extends DCLogic {
     const i = a.nav; if (!i) return;
     if (i.type === 'up' && !i.target && !(this.ms.layers[this.ms.focus] && this.ms.layers[this.ms.focus].open)) return this.up();
     if (i.type === 'open' && i.origin && i.origin.deck) return this.openItem(i, e);
+    if (i.type === 'seek') return this.playerCmd(i);
     if (i.type === 'scroll') return this.collapseScroll(i);
     if (i.type === 'toggleExpanded') return this.dispatch(i, (this.cur().ps.back.expanded ? 'conceal' : 'expand') + ' · header button');
     if (i.type === 'openLayer') return this.openLayer(i.layer, i.sentBy);
@@ -713,8 +710,7 @@ class Component extends DCLogic {
     const top = pg.config, deep = ls.stack.length > 1, kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.kind];
     const PN = this.pageNode(pg, [kind], { layer: id }), CN = PN.given.slots.content, H = PN.given.slots.header;
     return {
-      title: top.body ? '' : this.model.query.derived(this.ms, this.model.config, 'pageTitle', pg),
-      isList: !!top.content, isPlayer: !!top.body, hb: top.body ? 'transparent' : '', hh: top.body && pg.sheet && pg.sheet.expanded ? 0 : 56, hop: top.body && pg.sheet && pg.sheet.expanded ? 0 : 1,
+      title: this.model.query.derived(this.ms, this.model.config, 'pageTitle', pg),
       rows: (CN ? CN.given.slots.items.filter(n => !n.given.props.placeholder) : []).map(n => { const it = n.entity.data, a = this.actOf(n);
         return { id: it.id, label: n.props.title || it.id, sub: n.props.subtitle || '', art: this.S.imageCss(n.props.image),
           icon: !it.opens ? '' : it.opens.kind === 'layerPage' ? 'chevron_right' : 'arrow_outward',
@@ -728,13 +724,13 @@ class Component extends DCLogic {
 
   renderVals() {
     if (!this.model) {
-      const v = { panelH: 'auto', dur: 0, ovDur: 0, ease: E, ddDur: 0, ddEase: E, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, navShift: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, warm: { none: [], page: { slots: {} }, ix: {} }, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: { nowPlaying: {}, Dedede: {}, menu: {}, account: {} } } };
+      const v = { panelH: 'auto', dur: 0, ovDur: 0, ddDur: 0, ddEase: E, pw: DEVICES.phone.width, frameRad: 0, screenBottom: 0, screenLeft: 0, screenRight: 0, navShift: 0, backBg: 'transparent', phoneH: PHONE_H, scrollRoom: 0, warm: { none: [], page: { slots: {} }, ix: {} }, appPage: { props: {} }, mx: { expand: {}, page: {}, layer: { nowPlaying: {}, Dedede: {}, menu: {}, account: {} } } };
       STUB_LISTS.forEach(k => { v[k] = []; });
-      v.nn = { rows: [], top: PHONE_H, h: PHONE_H, w: DEVICES.phone.width, left: 0, tx: 0, peekOp: 0, sheetOp: 0, rad: '0' }; v.dd = { rows: [], clip: 'circle(0)', ev: 'none' };
-      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.barVisLayer = {}; v.backLayer = v.front = { props: {} }; v.sv = { back: {}, sheet: {}, side: {}, drawer: {}, signIn: {}, splash: {}, navBar: {}, rail: {}, pageFill: 'transparent' }; v.barMo = {}; v.railTop = []; v.railBottom = []; v.rail = { tr: 'none', collapsed: true, ex: false, w: 0, align: 'center', padX: 0, shadow: 'none', ms: 0, ease: E, mo: {}, padY: 0, gap: 0, groupGap: 0 }; v.railItemVis = v.drawerItemVis = {}; 
-      v.np = { ctrls: [], tabBar: { props: {} }, rows: [], mini: [], miniOp: 0, miniEv: 'none', bodyOp: 1, empty: false, emptyText: '', artVis: {}, infoVis: {}, seekVis: {}, rowVis: {}, tabBar: { props: {} }, emptyVis: {} }; v.dr = { items: [], title: '', props: null }; v.acc = { ev: 'none', start: [], rows: [], signIx: INERT, title: '', name: '', email: '', plan: '', art: '', signText: '', ty: 100 };
-      v.gate = { ix: INERT }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.pl = { icon: '', t: INERT, n: INERT, t2: INERT, n2: INERT, card: [], peek: [], mini: [] }; v.sheetVis = { overflow: 'hidden' }; v.npVis = {}; v.npH = 0; v.titleVisBar = {}; v.urlDraft = '';
-      Object.assign(v.nn, { title: '', titleIx: INERT, start: [], end: [] }); Object.assign(v.dd, { title: '', start: [], end: [] });
+      v.dd = { rows: [], clip: 'circle(0)', ev: 'none' };
+      v.ftB = v.ftF = v.ftO = { op: 1, sc: 1, tr: 'none', tx: 0 }; v.barVisLayer = {}; v.backLayer = v.front = { props: {} }; v.sv = { back: {}, sheet: {}, side: {}, drawer: {}, signIn: {}, splash: {}, navBar: {}, rail: {}, pageFill: 'transparent' }; v.railTop = []; v.railBottom = []; v.rail = { tr: 'none', collapsed: true, ex: false, w: 0, align: 'center', padX: 0, shadow: 'none', ms: 0, ease: E, mo: {}, padY: 0, gap: 0, groupGap: 0 }; v.railItemVis = v.drawerItemVis = {}; 
+      v.dr = { items: [], title: '', props: null }; v.acc = { ev: 'none', start: [], rows: [], signIx: INERT, title: '', name: '', email: '', plan: '', art: '', signText: '', ty: 100 };
+      v.gate = { ix: INERT }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.titleVisBar = {}; v.urlDraft = '';
+      Object.assign(v.dd, { title: '', start: [], end: [] });
       v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
       v.dir = 'ltr'; v.locales = []; v.appFx = v.gateFx = v.splashFx = { op: 1, sc: 1, tr: 'none' };
       v.splash = { show: true, logoOp: 0, logoSc: 1, logoTr: 'none', logo: 'transparent', logoSize: 0, playing: false, busy: true, ev: 'auto', label: '' }; v.logoVis = null; v.logoMotion = null;
@@ -743,11 +739,11 @@ class Component extends DCLogic {
     this.geometry();
     const ms = this.ms, cfg = this.model.config, q = this.model.query;
     const { stack, ui, ps, top } = this.cur();
-    const v = { backRef: this.backRef, railRef: this.railRef, navBarRef: this.navBarRef, nnRef: this.nnRef, nnCardRef: this.nnCardRef,
+    const v = { backRef: this.backRef, railRef: this.railRef, navBarRef: this.navBarRef,
       splashBgRef: this.splashBgRef, splashLogoRef: this.splashLogoRef, gateBgRef: this.gateBgRef, gateLogoRef: this.gateLogoRef, gateTextRef: this.gateTextRef, ovRef: this.ovRef, screenRef: this.screenRef, phoneRef: this.phoneRef };
     v.phoneH = PHONE_H;
     v.backBg = this.specs.tokens[(this.props.palette ?? 'Grey') === 'Grey' ? 'color.backLayer' : 'color.backLayerAlt'];
-    v.dur = this.dur; v.ovDur = this.T; v.ease = this.ease;
+    v.dur = this.dur; v.ovDur = this.T;
     { const dd = this.tr({ changed: 'layer.open', id: 'Dedede', to: ms.layers.Dedede.open }); v.ddDur = this.msOf(dd); v.ddEase = this.easeOf(dd); }
     // fade through
     const ft = this.state.ft, NONE = { op: 1, sc: 1, tr: 'none' };
@@ -774,52 +770,16 @@ class Component extends DCLogic {
 
     // layers
     const wide = G.layout === 'wide', nOpen = ms.layers.nowPlaying.open, dOpen = ms.layers.Dedede.open;
-    const SSV = this.P.resolveVisuals(this.specs, 'sideSheet', 'enabled', {}), BSV = this.P.resolveVisuals(this.specs, 'bottomSheet', 'enabled', {});
-    const nnTop = ms.layers.nowPlaying.stack[ms.layers.nowPlaying.stack.length - 1].page.config.title;
-    v.nn = { ...this.layerVals('nowPlaying'),
-      ...(wide
-        ? { left: G.PW - G.SW, w: G.SW, top: 0, h: 720, tx: nOpen ? 0 : G.SW + 16, rad: '0px', shadow: (G.side === 'beside' ? SSV.shadowBeside : SSV.shadowOver) || 'none', peekOp: 0, peekEv: 'none', sheetOp: 1, sheetEv: nOpen ? 'auto' : 'none' }
-        : { left: 0, w: G.PW, top: nOpen ? 0 : G.H, h: 720, tx: 0, rad: nOpen ? '0px' : BSV.closedRadius || '0px', shadow: BSV.shadow || 'none', peekOp: nOpen ? 0 : 1, peekEv: nOpen ? 'none' : 'auto', sheetOp: nOpen ? 1 : 0, sheetEv: nOpen ? 'auto' : 'none' }),
-      titleIx: wide ? INERT : this.ix(this.key('layer:nowPlaying', null, 'header.title'), { nav: { type: 'closeLayer', layer: 'nowPlaying' } }, () => this.closeLayer('nowPlaying'), { component: 'listItem', label: q.text(ms, cfg, 'nowPlaying.collapse') }) };
     { const tv = (surface, size) => this.P.resolveVisuals(this.specs, 'title', 'enabled', { surface, variant: { size } });
       v.titleVisBar = tv('appBar', 'lg'); }
-    { const sv = this.P.resolveVisuals(this.specs, 'bottomSheet', 'enabled', {}); v.sheetVis = { ...sv, overflow: sv.clip ? 'hidden' : 'visible' }; }
-    v.npVis = this.P.resolveVisuals(this.specs, 'nowPlaying', 'enabled', { surface: 'bottomSheet' }); v.npH = +v.npVis.height || 0;
     const ddo = this.state.ddOrigin || { x: 28, y: 28 };
     const ddRight = wide && G.side === 'beside' && nOpen ? G.SW : 0, ddLeft = G.RAIL, ddBottom = 0;
     const dx = ddo.x - ddLeft, dW = G.PW - ddRight - ddLeft;
     v.ddLeft = ddLeft; v.ddRight = ddRight; v.ddBottom = ddBottom;
     v.dd = { ...this.layerVals('Dedede'), clip: 'circle(' + (dOpen ? this.maxR(dx, ddo.y, dW, 720) : 0) + 'px at ' + dx + 'px ' + ddo.y + 'px)', ev: dOpen ? 'auto' : 'none' };
-    // Now playing page (body items + inner sheet), drawer and account layers — all drawn from their contract nodes
+    // drawer and account layers — drawn from their contract nodes
     {
-      const t = id => q.text(ms, cfg, id), npL = ms.layers.nowPlaying, npPage = npL.stack[npL.stack.length - 1].page, npc = npPage.config;
-      const NP = this.pageNode(npPage, ['sheetLayer'], { layer: 'nowPlaying' });
-      const mm = x => Math.floor((x || 0) / 60000) + ':' + String(Math.floor((x || 0) / 1000) % 60).padStart(2, '0');
-      const np = { mini: [], miniOp: 0, miniEv: 'none', bodyOp: 1, empty: false, emptyText: '', ctrls: [], tabBar: { props: {} }, rows: [], art: '', title: t('player.nothing'), sub: '', dur: 1, pos: 0, posText: '0:00', durText: '0:00', onSeek: () => {}, seekLabel: '', peekH: 56, sheetTop: 0, handleIx: INERT, artVis: {}, infoVis: {}, seekVis: {}, rowVis: {}, tabBar: { props: {} }, emptyVis: {} };
-      if (npc.body) {
-        const nnW = wide ? G.SW : G.PW, RV = (id, variant) => this.P.resolveVisuals(this.specs, id, 'enabled', { surface: 'bottomSheet', variant });
-        np.artVis = RV('artwork', { size: 'lg' }); np.infoVis = RV('trackInfo', { size: 'lg' }); np.seekVis = RV('seekBar'); np.rowVis = RV('row', { justify: 'spread' });
-        np.artW = Math.max(+np.artVis.minSize || 0, Math.min(nnW - (+np.artVis.inset || 0), +np.artVis.maxSize || nnW));
-        NP.given.slots.body.forEach(n => {
-          if (n.contract === 'detail') { np.art = n.props.image ? this.S.imageCss(n.props.image) : ''; if (n.props.title) np.title = n.props.title; np.sub = n.props.subtitle || ''; }
-          if (n.contract === 'seek') { const val = +n.given.props.positionMs || 0; np.dur = +n.given.props.durationMs || 1; np.pos = val; np.posText = mm(val); np.durText = mm(n.given.props.durationMs); np.seekLabel = n.given.props.label || '';
-            np.onSeek = e => { const a = this.actOf(n, 'change', +e.target.value); if (a && a.nav) this.playerCmd(a.nav); }; }
-        });
-        np.ctrls = NP.given.slots.body.filter(n => n.contract === 'button').map(n => { const big = n.component === 'fab';
-          return { icon: n.props.icon || '', isFab: big, vis: big ? this.vis(n, { surface: 'bottomSheet' }) : {}, ix: this.nix(n, { component: big ? 'fab' : 'iconButton' }) }; });
-        const SN = NP.given.slots.sheet, ex = !!(npPage.sheet && npPage.sheet.expanded);
-        np.peekH = SN ? this.look().size({ contract: 'pageSheet', page: SN.at.page, within: SN.at.within }, 'peekHeight') : 0; np.sheetTop = ex ? (+this.P.resolveVisuals(this.specs, 'nowPlaying', 'enabled', {}).height || 0) + 'px' : 'calc(100% - ' + np.peekH + 'px)'; np.miniOp = ex ? 1 : 0; np.miniEv = ex ? 'auto' : 'none'; np.bodyOp = ex ? 0 : 1;
-        np.handleIx = this.ix('layer:nowPlaying.sheet.handle', { nav: { type: 'toggleExpanded' } }, () => this.dispatch({ type: 'toggleExpanded' }, 'sheet · toggle'), { component: 'listItem', label: t('player.upNext') });
-        if (SN) {
-          const TB = SN.given.slots.paramControl;
-          np.tabBar = TB ? this.drawn(TB, 'bottomSheet') : { props: {} };   // the inner sheet's tabs, drawn from their node (platforms/web/draw.js)
-          const RN = SN.given.slots.content.given.slots.items.filter(n => !n.given.props.placeholder), comp = this.itemComponent(SN.given.slots.content), QV = this.P.resolveVisuals(this.specs, comp, 'enabled', {});
-          np.rows = RN.map(n => ({ id: n.entity.data.id, label: n.props.title || '', sub: n.props.subtitle || '', art: n.props.image ? this.S.imageCss(n.props.image) : 'transparent', trailing: comp === 'queueRow' ? (QV.handle || '') : '', bg: n.props.current ? (QV.currentFill || 'transparent') : 'transparent',
-            ix: this.nix(n, { component: comp === 'queueRow' ? 'listRow' : comp }) }));
-        }
-      }
-      np.empty = !np.rows.length; np.emptyText = t('player.nothing'); np.emptyVis = this.P.resolveVisuals(this.specs, 'emptyState', 'enabled', { variant: { size: 'sm' } });
-      v.np = np;
+      const t = id => q.text(ms, cfg, id);
       const ML = cfg.layers.find(l => l.id === 'menu');
       v.drawerItemVis = this.P.resolveVisuals(this.specs, 'drawerItem', 'enabled', { variant: { size: 'drawer' } });
       v.dr = { items: [], title: '', props: null };
@@ -835,10 +795,8 @@ class Component extends DCLogic {
           if (n.contract === 'button') { v.acc.signText = n.props.text || ''; v.acc.signIx = this.nix(n); } }); }
     }
     const auto = wide && G.side === 'auto';
-    v.nnLeave = () => { if (auto && this.ms.layers.nowPlaying.open) this.closeLayer('nowPlaying'); };
-    v.showNnCard = wide;
     v.focusDeck = () => { if (auto && this.ms.layers.nowPlaying.open) this.closeLayer('nowPlaying'); this.focus(this.ms.activeDeck); };
-    v.focusnowPlaying = () => this.focus('nowPlaying'); v.focusDedede = () => this.focus('Dedede');
+    v.focusDedede = () => this.focus('Dedede');
 
     // frame / nav
     v.pw = G.PW; v.frameRad = wide ? 16 : 28;
@@ -883,21 +841,13 @@ class Component extends DCLogic {
     ];
     v.log = this.state.log;
     /* lint:on */
-    // player (mini controls in the peek)
-    const pst = this.player.getState(), cur = this.player.current();
-    const playAct = cur ? { type: 'toggle' } : { type: 'playQueue', tracks: this.S.fixtures.tracks(4).map(t => ({ ...t, durationMs: 20000 })) };
-    const plIx = k => ({
-      ['t' + k]: this.ix(this.key('peek:nowPlaying', null, (k ? 'peek' : 'card') + '.player.toggle'), { player: playAct }, () => this.playerCmd(playAct), { component: 'iconButton', variant: { size: 'sm' }, label: q.text(ms, cfg, pst.status === 'playing' || pst.status === 'loading' ? 'player.pause' : 'player.play') }),
-      ['n' + k]: this.ix(this.key('peek:nowPlaying', null, (k ? 'peek' : 'card') + '.player.next'), { player: { type: 'next' } }, () => this.playerCmd({ type: 'next' }), { component: 'iconButton', variant: { size: 'sm' }, label: q.text(ms, cfg, 'player.next') })
-    });
-    v.pl = { icon: pst.status === 'playing' || pst.status === 'loading' ? 'pause' : 'play_arrow', ...plIx(''), ...plIx('2') };
-    // peek controls: the layer presentation's peek header end slots (config), per form
-    const SLN = TR.layers.find(n => n.contract === 'sheetLayer'), PK = (SLN || { given: { slots: {} } }).given.slots.peek;
-    v.sheetLayer = SLN ? this.drawn(SLN, wide ? 'peekCard' : 'bottomSheet') : { props: null };   // its DCs send its open / close (the peek's tap)
+    // the Now playing layer: its node, drawn by SheetLayer, plus what only the platform has: the refs the motion player
+    // moves, the frame and what covers its bottom, the layer's transitions and focus
+    const SLN = TR.layers.find(n => n.contract === 'sheetLayer');
+    if (SLN) { const d = this.drawn(SLN, SLN.given.props.form); v.sheetLayer = { props: { ...d.props, refs: { sheet: this.nnRef, card: this.nnCardRef }, width: G.PW, height: PHONE_H, bottom: PHONE_H - G.H,
+      motion: v.mx.layer.nowPlaying, steady: { ms: this.dur, ease: this.ease }, onFocus: () => this.focus('nowPlaying') } }; }
     const DRN = TR.layers.find(n => n.contract === 'drawerLayer');
     if (DRN) v.dr.props = this.drawn(DRN, 'drawer').props;   // drawn from its node: open / form; its scrim sends its close
-    const peekCtrls = () => this.sl(PK, 'end').filter(n => n.shown !== false).map(n => ({ icon: n.props.icon || '', ix: this.nix(n) }));
-    v.pl.peek = peekCtrls(); v.pl.card = peekCtrls(); v.pl.mini = peekCtrls();
     // texts + direction (current locale)
     const t = id => q.text(ms, cfg, id);
     v.dir = q.dir(ms, cfg);
@@ -954,7 +904,6 @@ class Component extends DCLogic {
     // bars (design: header / frontHeader / appBar)
     { const RVb = (id, ctx) => this.P.resolveVisuals(this.specs, id, 'enabled', ctx);
       v.barVisLayer = RVb('appBar', { surface: 'appBar', variant: { form: 'layer' } });
-      v.barMo = { ms: this.dur };
     }
     { const RS = (id, st, ctx) => this.P.resolveVisuals(this.specs, id, st || 'enabled', ctx || {});
       v.sv = { back: RS('backLayer'), sheet: RS('bottomSheet', 0, { env: this.lenv() }), side: RS('sideSheet'), drawer: RS('drawer'), signIn: RS('signInPage', 0, { surface: 'signInPage' }), splash: RS('splash'), navBar: RS('navBar'), rail: RS('navRail', 0, { surface: 'navRail' }), pageFill: RS('appBar').pageFill };

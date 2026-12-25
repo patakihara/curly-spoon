@@ -3,5 +3,20 @@
   "variant": true,
   "props": {
     "sheet": "slot"
+  },
+  "visuals": {
+    "headerTitle": {
+      "default": false
+    },
+    "headerDivider": {
+      "default": "transparent"
+    },
+    "controlsJustify": {
+      "default": "space-between"
+    }
+  },
+  "parts": {
+    "row": "nowPlaying",
+    "controls": "row"
   }
 }

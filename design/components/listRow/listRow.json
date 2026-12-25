@@ -20,6 +20,9 @@
     },
     "thumb": {
       "default": 52
+    },
+    "trailing": {
+      "default": ""
     }
   },
   "placeholder": {

@@ -353,6 +353,7 @@ object SideSheetTokens {
     val Fill = DesignTokens.ColorSurfaceRaised
     val ShadowBeside = "-1px 0 0 #e3e2de"
     val ShadowOver = "-8px 0 24px rgba(0,0,0,.12)"
+    val ClosedGap = 16f
 }
 
 object PeekCardTokens {
@@ -392,6 +393,7 @@ object ListRowTokens {
     val ArtRadiusCircle = 999f
     val ThumbRadius = 4f
     val Thumb = 52f
+    val Trailing = ""
 }
 
 object DialogTokens {
@@ -1248,25 +1250,27 @@ object SeekBarTokens {
 object DetailHeaderTokens {
     val ArtSize = {"variant":"layout","cases":{"column":96,"row":120,"peek":40,"player":"100%"}}
     val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":8,"circle":999}},"row":{"variant":"shape","cases":{"square":8,"circle":999}},"peek":4,"player":8}}
-    val Gap = {"variant":"layout","cases":{"column":8,"row":16,"peek":12,"player":24}}
+    val Gap = {"variant":"layout","cases":{"column":8,"row":16,"peek":12,"player":18}}
     val TextGap = 4f
     val PadX = {"variant":"layout","cases":{"column":24,"row":16,"peek":0,"player":0}}
     val PadTop = {"variant":"layout","cases":{"column":0,"row":8,"peek":0,"player":0}}
-    val PadBottom = {"variant":"layout","cases":{"column":24,"row":24,"peek":0,"player":24}}
+    val PadBottom = {"variant":"layout","cases":{"column":24,"row":24,"peek":0,"player":0}}
     val TitleSize = {"variant":"layout","cases":{"column":22,"row":20,"peek":15,"player":22}}
     val TitleWeight = {"variant":"layout","cases":{"column":600,"row":600,"peek":500,"player":600}}
-    val TitleLineHeight = 1.2f
+    val TitleLineHeight = {"variant":"layout","cases":{"column":1.2,"row":1.2,"peek":1.2,"player":"normal"}}
     val SubFamily = DesignTokens.FontSubtitleFamily
     val SubSize = {"variant":"layout","cases":{"column":12,"row":12,"peek":11,"player":13}}
     val SubOpacity = {"variant":"layout","cases":{"column":0.8,"row":1,"peek":1,"player":1}}
-    val SubColor = {"role":"contentVariant"}
+    val SubColor = {"variant":"layout","cases":{"column":{"role":"contentVariant"},"row":{"role":"contentVariant"},"peek":{"role":"contentVariant"},"player":{"token":"color.onSurfaceMuted"}}}
     val MetaSize = DesignTokens.FontSubtitleSize
     val MetaOpacity = 0.7f
     val Align = {"variant":"layout","cases":{"column":"center","row":"start","peek":"start","player":"center"}}
     val ArtShadow = {"variant":"layout","cases":{"column":"none","row":"none","peek":"none","player":"0 8px 24px rgba(0,0,0,.18)"}}
     val ArtMin = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":120}}
     val ArtMax = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":300}}
-    val ArtInset = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":56}}
+    val TitleLines = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":1}}
+    val KeepSub = {"variant":"layout","cases":{"column":false,"row":false,"peek":false,"player":true}}
+    val ArtEmpty = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":{"token":"color.placeholder"}}}
 }
 
 object GroupHeaderTokens {
@@ -1287,26 +1291,6 @@ object AlphaIndexTokens {
     val SlotWidth = 20f
     val InsetBottom = 8f
     val OffsetTop = 8f
-}
-
-object ArtworkTokens {
-    val Radius = {"variant":"size","cases":{"sm":4,"lg":8}}
-    val Size = {"variant":"size","cases":{"sm":40,"lg":"100%"}}
-    val Shadow = {"variant":"size","cases":{"sm":"none","lg":"0 8px 24px rgba(0,0,0,.18)"}}
-    val MinSize = 120f
-    val MaxSize = 300f
-    val Inset = 56f
-    val Empty = DesignTokens.ColorPlaceholder
-}
-
-object TrackInfoTokens {
-    val TitleSize = {"variant":"size","cases":{"md":15,"lg":22}}
-    val TitleWeight = {"variant":"size","cases":{"md":500,"lg":600}}
-    val SubFont = DesignTokens.FontSubtitleFamily
-    val SubSize = {"variant":"size","cases":{"md":11,"lg":13}}
-    val SubColor = DesignTokens.ColorOnSurfaceMuted
-    val Gap = 4f
-    val Align = {"variant":"size","cases":{"md":"start","lg":"center"}}
 }
 
 object RowTokens {
@@ -1334,6 +1318,7 @@ object QueueRowTokens {
     val ArtRadiusCircle = 999f
     val ThumbRadius = 4f
     val Thumb = 52f
+    val Trailing = ""
     val Fill = "transparent"
     val Handle = "drag_handle"
     val CurrentFill = DesignTokens.ColorSurfaceVariant
@@ -1424,6 +1409,9 @@ object PlayerPageTokens {
     val ScrollThumbInMs = 120f
     val ScrollThumbOutMs = 400f
     val ScrollThumbHoldMs = 700f
+    val HeaderTitle = false
+    val HeaderDivider = "transparent"
+    val ControlsJustify = "space-between"
 }
 
 object SheetLayerTokens {

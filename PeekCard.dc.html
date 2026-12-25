@@ -7,22 +7,20 @@
 </head>
 <body>
 <x-dc>
-<div ref="{{ nnCardRef }}" style="position:absolute;isolation:isolate;top:{{ rect.top }}px;left:{{ rect.left }}px;width:{{ rect.w }}px;height:{{ rect.h }}px;display:flex;background-color:{{ cardVis.fill }};border-radius:{{ cardVis.radius }}px;box-shadow:{{ cardVis.shadow }};transition:{{ mx.layer.nowPlaying.surface }};overflow:hidden"><dc-import name="NowPlaying" image="{{ peek.image }}" title="{{ peek.title }}" subtitle="{{ peek.subtitle }}" controls="{{ pl.card }}" row-ix="{{ cardIx }}" visuals="{{ npVis }}" style="width:100%" hint-size="100%,48px"></dc-import>
+<div ref="{{ cardRef }}" style="position:absolute;isolation:isolate;top:{{ rect.top }}px;left:{{ rect.left }}px;width:{{ rect.w }}px;height:{{ rect.h }}px;display:flex;background-color:{{ cardVis.fill }};border-radius:{{ cardVis.radius }}px;box-shadow:{{ cardVis.shadow }};transition:{{ transition }};overflow:hidden"><dc-import name="NowPlaying" image="{{ row.image }}" title="{{ row.title }}" subtitle="{{ row.subtitle }}" controls="{{ row.controls }}" row-ix="{{ cardIx }}" visuals="{{ visuals }}" style="width:100%" hint-size="100%,48px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;nnCardRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;nnCard&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;npH&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;cardVis&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;mx&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;nn&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;pl&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;npVis&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;}}">
-// Web implementation of design component peekCard (wide: the floating Now playing card): surface, corners, shadow and its
-// NowPlaying peek. The shell places it and feeds it values.
-// layer: the sheetLayer node, drawn (platforms/web/draw.js): tapping the card sends its open event, or close while the
-// layer is open (the wide peek persists while open).
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;cardRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;layer&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;row&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+// Web implementation of design component peekCard (the side sheet form's floating Now playing card): surface, corners, shadow
+// and its NowPlaying peek row. Placed by SheetLayer.
+// Props: layer (the sheetLayer node's props: tapping the card sends its open event, or close while the layer is open, as the
+// card stays up then; it floats at the node's peekRect), row (art, text, controls), visuals (the row's), transition, cardRef.
+// Its own look: design peekCard (fill, radius, shadow). No values of its own.
 class Component extends DCLogic {
   renderVals() {
-    const L = this.props.layer, open = !!(L && L.open);
-    const cardIx = L ? L.ixFor({ key: 'card', event: open ? 'close' : 'open', component: 'peekCard', variant: {}, label: (open ? L.closeLabel : L.openLabel) || '' }) : null;
-    // where it floats: the engine's peek placement (peekRect); its look: design peekCard (fill, radius, shadow)
-    // the card's art, title and subtitle: the detail in the title slot of the node's peek header
-    const pk = (((L && L.slots && L.slots.peek) || [])[0] || { props: { slots: {} } }).props.slots.title, d = ((pk || [])[0] || { props: {} }).props;
-    return { ...this.props, peek: { title: d.title || '', subtitle: d.subtitle || '', image: d.image ? L.imageCss(d.image) : '' }, cardIx: cardIx || {}, rect: (L && L.peekRect) || { top: 0, left: 0, w: 0, h: 0 }, cardVis: cardIx && cardIx.look ? cardIx.look('enabled', []) : {} };
+    const L = this.props.layer || {}, open = !!L.open;
+    const cardIx = L.ixFor ? L.ixFor({ key: 'card', event: open ? 'close' : 'open', component: 'peekCard', variant: {}, label: (open ? L.closeLabel : L.openLabel) || '' }) : null;
+    return { cardRef: this.props.cardRef, row: this.props.row || {}, visuals: this.props.visuals || {}, transition: this.props.transition, cardIx: cardIx || {}, rect: L.peekRect || { top: 0, left: 0, w: 0, h: 0 }, cardVis: cardIx && cardIx.look ? cardIx.look('enabled', []) : {} };
   }
 }
 </script>

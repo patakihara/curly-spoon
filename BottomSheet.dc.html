@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="position:absolute;left:0;right:0;bottom:0;top:{{ top }};background:{{ v.fill }};border-radius:{{ v.cornerTop }}px {{ v.cornerTop }}px 0 0;overflow:{{ overflow }};display:flex;flex-direction:column;transition:{{ transition }};box-shadow:{{ v.shadow }}">
+  <div style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:{{ v.handleGap }}px;padding-top:{{ v.handleTop }}px"><dc-import name="ListItem" dc-props="{{ handleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="width:{{ v.handleWidth }}px;height:{{ v.handleHeight }}px;border-radius:{{ v.handleRadius }}px;background:{{ v.handle }}"></div>
+    <div style="position:relative;z-index:1;align-self:stretch;padding:0 {{ v.tabInset }}px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="1"><dc-import name="TabBar" dc-props="{{ t.props }}" hint-size="100%,48px"></dc-import></sc-for></div>
+  </div>
+  <div style="flex:1;min-height:0;overflow:auto;padding:{{ v.contentPadY }}px 0">
+    <sc-for list="{{ content }}" as="c" hint-placeholder-count="1">
+    <sc-if value="{{ c.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
+    <sc-if value="{{ c.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;expanded&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;boolean&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+// Web implementation of design component bottomSheet as a page's sheet, drawn from its pageSheet node (platforms/web/draw.js):
+// surface, corners, shadow, the drag handle (a tap sends the node's press), its paramControl slot (the tabs) and its content
+// slot's layout, scrolling.
+// Props from the node: expanded, slots { paramControl, content }, visuals, on. From the page holding it: top (CSS: where its
+// top edge is), transition. No values of its own.
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, tabs = sl.paramControl || [];
+    const label = tabs.length ? ((tabs[0].props.options || [])[0] || {}).label || '' : '';
+    return { v, overflow: v.clip ? 'hidden' : 'visible', top: p.top || '0px', transition: p.transition, tabs, content: sl.content || [],
+      handleIx: p.ixFor ? p.ixFor({ key: 'handle', event: 'press', component: 'listItem', label }) : {} };
+  }
+}
+</script>
+</body>
+</html>

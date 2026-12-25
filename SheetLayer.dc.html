@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="display:contents">
+<sc-if value="{{ floating }}" hint-placeholder-val="{{ false }}"><dc-import name="PeekCard" layer="{{ layer }}" card-ref="{{ cardRef }}" row="{{ peek }}" visuals="{{ rowVis }}" transition="{{ surfaceTr }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
+<sc-if value="{{ showHandle }}" hint-placeholder-val="{{ false }}"><div data-piece="handle" onMouseEnter="{{ onHandle }}" onClick="{{ onHandle }}" style="position:absolute;right:0;top:50%;transform:translateY(-50%);width:{{ sv.handleWidth }}px;height:{{ sv.handleHeight }}px;border-radius:{{ sv.handleRadius }};background:{{ sv.handleFill }};color:{{ sv.handleInk }};display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:{{ sv.handleShadow }}"><dc-import name="Symbol" icon="{{ sv.handleIcon }}" visuals="{{ handleIconVis }}" hint-size="18px,18px"></dc-import></div></sc-if>
+<div data-piece="scrim" onClick="{{ onScrim }}" style="position:absolute;inset:0;background:{{ sv.scrim }};opacity:{{ scrimOp }};pointer-events:{{ scrimEv }};cursor:{{ scrimCur }};transition:{{ scrimTr }}"></div>
+<div ref="{{ sheetRef }}" onMouseLeave="{{ onLeave }}" onPointerDownCapture="{{ onFocus }}" style="position:absolute;left:{{ box.left }}px;width:{{ box.w }}px;top:{{ box.top }}px;height:{{ box.h }}px;transform:translateX({{ box.tx }}px);background:{{ bv.fill }};border-radius:{{ box.rad }};box-shadow:{{ box.shadow }};overflow:hidden;transition:{{ surfaceTr }}">
+  <div style="position:absolute;left:0;right:0;top:0;height:{{ rowH }}px;display:flex;opacity:{{ box.peekOp }};pointer-events:{{ box.peekEv }};transition:{{ contentTr }};overflow:hidden"><dc-import name="NowPlaying" image="{{ peek.image }}" title="{{ peek.title }}" subtitle="{{ peek.subtitle }}" controls="{{ peek.controls }}" row-ix="{{ peekIx }}" visuals="{{ rowVis }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;opacity:{{ box.sheetOp }};pointer-events:{{ box.sheetEv }};transition:{{ contentTr }}">
+    <sc-for list="{{ page }}" as="pg" hint-placeholder-count="1"><div style="flex:1;min-height:0"><dc-import name="AppBarPage" dc-props="{{ pg.props }}" style="height:100%" hint-size="100%,100%"></dc-import></div></sc-for>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;form&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;side&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;open&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;boolean&quot;},&quot;peekRect&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+// Web implementation of design component sheetLayer, drawn from its node (platforms/web/draw.js): the Now playing layer. As a
+// bottom sheet (form bottomSheet; parts bottom · row) it rests with its top where the screen's covered bottom begins, showing its
+// peek row, and fills the screen when open. As a side sheet (parts side · scrim · peek) it slides in from the end edge at the
+// node's sideWidth, its shadow by whether it sits beside the content; modal, it draws its scrim, which sends close;
+// auto-collapsing, it sends close when the pointer leaves and, closed, draws its handle, which sends open; and the peek floats
+// as a PeekCard. The peek slot's header gives the peek's art and text (the detail in its title slot) and its controls (end);
+// tapping the peek sends open. The page slot is drawn by AppBarPage, which also gets the peek's controls for the bar above its
+// expanded sheet and, on a bottom sheet, the tap on its title that closes the layer.
+// Props from the node: open, form, side, peekRect, openLabel, closeLabel, slots { peek, page }, visuals, partVisuals, on. From
+// the platform (the shell): refs { sheet, card } (the motion player moves these), width / height (the frame, px), bottom (px of
+// the screen covered below the content), motion (the layer's open / close transitions: surface, content, ms), steady ({ ms,
+// ease } of header item changes), onFocus. No values of its own.
+class Component extends DCLogic {
+  // the peek's art, text and controls, from its header node
+  peekView() {
+    const n = ((this.props.slots || {}).peek || [])[0], sl = (n && n.props.slots) || {}, d = ((sl.title || [])[0] || { props: {} }).props;
+    return { title: d.title || '', subtitle: d.subtitle || '', image: d.image ? this.props.imageCss(d.image) : '', controls: (sl.end || []).filter(x => x.shown).map(x => ({ icon: x.props.icon || '', ix: x.props })) };
+  }
+  renderVals() {
+    const p = this.props, parts = p.partVisuals || {}, bv = parts.bottom || {}, sv = parts.side || {}, rowVis = parts.row || {}, m = p.motion || {};
+    const side = p.form === 'sideSheet', open = !!p.open, W = +p.width || 0, H = +p.height || 0, SW = +(p.visuals || {}).sideWidth || 0;
+    const box = side
+      ? { left: W - SW, w: SW, top: 0, h: H, tx: open ? 0 : SW + (+sv.closedGap || 0), rad: '0px', shadow: (p.side === 'beside' ? sv.shadowBeside : sv.shadowOver) || 'none', peekOp: 0, peekEv: 'none', sheetOp: 1, sheetEv: open ? 'auto' : 'none' }
+      : { left: 0, w: W, top: open ? 0 : H - (+p.bottom || 0), h: H, tx: 0, rad: open ? '0px' : bv.closedRadius || '0px', shadow: bv.shadow || 'none', peekOp: open ? 0 : 1, peekEv: open ? 'none' : 'auto', sheetOp: open ? 1 : 0, sheetEv: open ? 'auto' : 'none' };
+    const on = p.on || {}, send = ev => e => { if (on[ev]) on[ev](undefined, e); };
+    const modal = open && p.side === 'modal', auto = p.side === 'auto', peek = this.peekView(), refs = p.refs || {};
+    const titleIx = p.ixFor && !side ? p.ixFor({ key: 'title', event: 'close', component: 'listItem', label: p.closeLabel || '' }) : null;
+    const page = ((p.slots || {}).page || []).map(n => ({ props: { ...n.props, motion: m, steady: p.steady, titleIx, mini: { controls: peek.controls, visuals: rowVis } } }));
+    return { layer: p, floating: side, cardRef: refs.card, sheetRef: refs.sheet, box, bv, sv, rowVis, rowH: +rowVis.height || 0, peek, page, surfaceTr: m.surface, contentTr: m.content, onFocus: p.onFocus,
+      peekIx: p.ixFor ? p.ixFor({ key: 'peek', event: 'open', component: 'peekCard', variant: {}, label: p.openLabel || '' }) : {},
+      onLeave: e => { if (auto && open) send('close')(e); },
+      scrimOp: modal ? 1 : 0, scrimEv: modal ? 'auto' : 'none', scrimCur: sv.cursor || 'default', scrimTr: m.ms ? 'opacity ' + m.ms + 'ms' : 'none', onScrim: send('close'),
+      showHandle: auto && !open, onHandle: send('open'), handleIconVis: { ...(p.symbolVisuals || {}), color: sv.handleInk, size: +sv.handleIconSize || 18, padEnd: 0 } };
+  }
+}
+</script>
+</body>
+</html>

@@ -33,6 +33,9 @@
   },
   "parts": {
     "peek": "peekCard",
-    "scrim": "scrim"
+    "scrim": "scrim",
+    "bottom": "bottomSheet",
+    "side": "sideSheet",
+    "row": "nowPlaying"
   }
 }

@@ -65,7 +65,7 @@
           "column": 8,
           "row": 16,
           "peek": 12,
-          "player": 24
+          "player": 18
         }
       }
     },
@@ -101,7 +101,7 @@
           "column": 24,
           "row": 24,
           "peek": 0,
-          "player": 24
+          "player": 0
         }
       }
     },
@@ -128,7 +128,15 @@
       }
     },
     "titleLineHeight": {
-      "default": 1.2
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": 1.2,
+          "row": 1.2,
+          "peek": 1.2,
+          "player": "normal"
+        }
+      }
     },
     "subFamily": {
       "default": {
@@ -159,7 +167,21 @@
     },
     "subColor": {
       "default": {
-        "role": "contentVariant"
+        "variant": "layout",
+        "cases": {
+          "column": {
+            "role": "contentVariant"
+          },
+          "row": {
+            "role": "contentVariant"
+          },
+          "peek": {
+            "role": "contentVariant"
+          },
+          "player": {
+            "token": "color.onSurfaceMuted"
+          }
+        }
       }
     },
     "metaSize": {
@@ -214,14 +236,38 @@
         }
       }
     },
-    "artInset": {
+    "titleLines": {
       "default": {
         "variant": "layout",
         "cases": {
           "column": null,
           "row": null,
           "peek": null,
-          "player": 56
+          "player": 1
+        }
+      }
+    },
+    "keepSub": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": false,
+          "row": false,
+          "peek": false,
+          "player": true
+        }
+      }
+    },
+    "artEmpty": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": null,
+          "row": null,
+          "peek": null,
+          "player": {
+            "token": "color.placeholder"
+          }
         }
       }
     }

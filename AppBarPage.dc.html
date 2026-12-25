@@ -7,6 +7,7 @@
 </head>
 <body>
 <x-dc>
+<sc-if value="{{ onDeck }}" hint-placeholder-val="{{ true }}">
 <div style="position:absolute;top:0;bottom:0;left:0;width:{{ width }};overflow:hidden;clip-path:inset(0px);transition:{{ frameTr }}">
   <div data-part="fill" style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }};transition:{{ frameTr }}">
     <div data-part="list" ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
@@ -23,6 +24,28 @@
   </div>
   <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="position:absolute;left:0;right:0;top:0;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,208px"></dc-import></div></sc-for>
 </div>
+</sc-if>
+<sc-if value="{{ inLayer }}" hint-placeholder-val="{{ false }}">
+<div style="height:100%;display:flex;flex-direction:column">
+  <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="flex:none;opacity:{{ h.op }};transition:{{ contentTr }}"><dc-import name="Header" dc-props="{{ h.props }}" hint-size="100%,56px"></dc-import></div></sc-for>
+  <sc-for list="{{ lists }}" as="l" hint-placeholder-count="0"><div style="flex:1;min-height:0;overflow:auto;background:{{ sheetFill }}">
+    <sc-if value="{{ l.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ l.props }}" hint-size="100%,400px"></dc-import></sc-if>
+    <sc-if value="{{ l.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ l.props }}" hint-size="100%,400px"></dc-import></sc-if>
+    <sc-if value="{{ l.is.ScrollerLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="ScrollerLayout" dc-props="{{ l.props }}" hint-size="100%,400px"></dc-import></sc-if>
+  </div></sc-for>
+  <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;position:relative;overflow:hidden">
+    <div style="position:absolute;inset:0 0 {{ peekH }}px 0;display:flex;flex-direction:column;justify-content:center;gap:{{ mv.bodyGap }}px;padding:0 {{ mv.bodyPadX }}px;opacity:{{ bodyOp }};transition:{{ contentTr }}">
+      <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
+      <sc-if value="{{ b.is.DetailHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="DetailHeader" dc-props="{{ b.props }}" hint-size="100%,320px"></dc-import></sc-if>
+      <sc-if value="{{ b.is.SeekBar }}" hint-placeholder-val="{{ false }}"><dc-import name="SeekBar" dc-props="{{ b.props }}" hint-size="100%,40px"></dc-import></sc-if>
+      <sc-if value="{{ b.is.Row }}" hint-placeholder-val="{{ false }}"><dc-import name="Row" children="{{ b.children }}" visuals="{{ controlsVis }}" hint-size="100%,64px"></dc-import></sc-if>
+      </sc-for>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:0;opacity:{{ miniOp }};pointer-events:{{ miniEv }};transition:{{ contentTr }}"><dc-import name="NowPlaying" image="{{ miniRow.image }}" title="{{ miniRow.title }}" subtitle="{{ miniRow.subtitle }}" controls="{{ miniRow.controls }}" visuals="{{ mv }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
+    <sc-for list="{{ sheet }}" as="sh" hint-placeholder-count="1"><dc-import name="BottomSheet" dc-props="{{ sh.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  </div></sc-if>
+</div>
+</sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component appBarPage, drawn from its node (platforms/web/draw.js): its header slot (the app bar's
@@ -31,10 +54,17 @@
 // height to expandedHeight (progress 0 → 1 collapses it). The content scrolls behind the sheet, below the top row. What a
 // motion fades or slides is design (expandSurface fadeParts / slideParts) by data-part (list · rows · bar) and data-sheet. The
 // detail passes no wheel input on to the content.
+// As a layer's page (its header is the app bar's layer form) it is a column: the header (the title hidden and its divider
+// colour set where the page's visuals say: headerTitle, headerDivider), then its content's layout, scrolling, or its body over
+// its sheet (design playerPage): the body's items in a column (DetailHeader, SeekBar; its buttons together in a Row, its look
+// part controls, justified by controlsJustify), room left for the closed sheet (its peekHeight), and the sheet (BottomSheet).
+// While the sheet is expanded the header (unseen, in its place) and body give way to the peek row (part row: NowPlaying, the body detail's art and
+// text with the layer's peek controls) and the sheet starts below it.
 // Props from the node: slots { header, content }, visuals, transition. From the platform (the shell): refs { scroller } (the
 // content's scroll surface), width (px of the screen's content), frameTr (the frame's transition when its size changes), steady
-// ({ ms, ease } of header item changes), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). No
-// values of its own.
+// ({ ms, ease } of header item changes), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). From
+// the sheet layer holding it: motion (its content / surface transitions), steady, titleIx (a tap on the title), mini
+// { controls, visuals } (the peek's). No values of its own.
 class Component extends DCLogic {
   thumbRef = React.createRef();
   // the header node as Header takes it, with the bar's height and its sheet's
@@ -44,10 +74,33 @@ class Component extends DCLogic {
     const h = +v.height || 0, x = detail ? +v.expandedHeight || h : h, height = sheet ? x - (x - h) * +(n.props.progress ?? 1) : top;
     return { v, top, height, props: { ...n.props, height, scroller: null, transition: { ...p.transition, ...p.steady } } };
   }
+  // a layer's page: its header, its content, or its body and sheet
+  layerVals(node) {
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {}, m = p.motion || {}, mini = p.mini || {}, mv = mini.visuals || parts.row || {};
+    const S = (sl.sheet || [])[0], body = sl.body || [], hasBody = !!(body.length || S), ex = !!(S && S.props.expanded);
+    const hv = node.props.visuals || {}, slots = node.props.slots || {};
+    const header = { ...node.props, scroller: null, height: +hv.topHeight || 0, titleIx: p.titleIx, transition: { ...p.transition, ...p.steady },
+      ...(v.headerTitle === false ? { slots: { ...slots, title: [] } } : {}), ...(v.headerDivider ? { divider: v.headerDivider } : {}) };
+    const blocks = [];
+    let row = null;
+    body.filter(d => d.shown).forEach(d => {
+      if (d.contract !== 'button') return blocks.push({ is: d.is, props: d.props });
+      if (!row) blocks.push(row = { is: { Row: true }, children: [] });
+      row.children.push({ isFab: d.dc === 'Fab', ix: d.props, icon: d.props.icon || '', vis: d.props.visuals });
+    });
+    const d = (body.find(x => x.contract === 'detail') || { props: {} }).props, peekH = S ? +S.props.visuals.peekHeight || 0 : 0;
+    return { inLayer: true, onDeck: false, header: [{ props: header, op: ex ? 0 : 1 }], contentTr: m.content, lists: hasBody ? [] : sl.content || [], sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, mv, peekH,
+      controlsVis: { ...parts.controls, justify: v.controlsJustify }, bodyOp: ex ? 0 : 1, miniOp: ex ? 1 : 0, miniEv: ex ? 'auto' : 'none',
+      miniRow: { image: d.image ? p.imageCss(d.image) : '', title: d.title || '', subtitle: d.subtitle || '', controls: mini.controls || [] },
+      sheet: S ? [{ props: { ...S.props, top: ex ? (+mv.height || 0) + 'px' : 'calc(100% - ' + peekH + 'px)', transition: m.surface } }] : [] };
+  }
   renderVals() {
-    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, node = (sl.header || [])[0], H = node ? this.headerView(node) : null;
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, node = (sl.header || [])[0];
+    if (node && (node.variants || {}).form === 'layer') return this.layerVals(node);
+    const H = node ? this.headerView(node) : null;
     const HV = H ? H.v : {}, sheetH = H ? Math.max(0, H.height - H.top) : 0;
     return {
+      onDeck: true, inLayer: false,
       width: p.width ? p.width + 'px' : '100%', frameTr: p.frameTr || 'none', v, header: H ? [H] : [], content: sl.content || [],
       barTop: H ? H.top : 0, sheetH, fill: HV.fill || 'transparent', sheetFill: HV.sheetFill || 'transparent',
       scroller: (p.refs || {}).scroller || null, thumbRef: this.thumbRef,

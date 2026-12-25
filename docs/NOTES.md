@@ -753,7 +753,7 @@ fields, not nodes · 6 verify ✓ (screens above).
        from the sheetLayer node (shown while side is auto and the layer is closed) and sends the node's open on pointer
        enter (as before) and on tap. EdgeHandle.dc.html, the shell's placement (showNnEdge, edgeVis, nnEdgeEnter) and its
        Dedede hiding are gone. Sofia accepted that the handle now shows during the Dedede reveal until the circle covers it.
-       The Components page previews the part through NowPlayingSheet fed a minimal closed auto node.
+       The Components page previews the part through SheetLayer fed a minimal closed auto node.
     4. Scrim stays its own DC (Sofia: reused in the app-bar page for album pages). New design component design/components/scrim
        (extends surface; variant `tone` dark | wash; visuals fill and cursor), registered in design.json and in
        platforms/web.json implements; Scrim.dc.html names it in its header and reads its resolved visuals. Colours: dark is
@@ -810,6 +810,10 @@ fields, not nodes · 6 verify ✓ (screens above).
     id or nothing, not a rule); a param control's, row's and More's labels and placeholder (the page's param spec, not the
     object's config). An item detail node's `entity.config` is its `DetailConfig`, so one path fits both details. A rule that
     finds nothing to say answers empty text. The web runs the focus command by DOM id, so a node key moves no focus there yet.
+67. Now playing is drawn from its node (conversion step 6, first part; 2026-12-25). SheetLayer draws the sheetLayer node
+    (bottom or side sheet, peek, scrim, handle), its page slot by AppBarPage in the layer form (the player body, Recently
+    played, Saved), a page's sheet by BottomSheet. The track under the artwork is a detailHeader, so the artwork and
+    trackInfo components are gone. A layer page's rows are hire layerRow; an empty sheet is hire sheetEmptyState.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -862,9 +866,9 @@ Done (drawn from contract nodes through draw.js):
 - [x] Panel: the More bar's sticky wrapper: MorePanel (design pinned).
 - [ ] App-bar page: the overlay box (bottom offset, fade, scale, pointer events) around AppBarPage.
 - [ ] Rail: the wrapper box around NavRail.
-- [x] Side-sheet scrim: NowPlayingSheet draws it from the sheetLayer node and sends close (decision 58).
+- [x] Side-sheet scrim: SheetLayer draws it from the sheetLayer node and sends close (decisions 58, 67).
 - [x] Drawer scrim: Drawer draws it (design drawer.scrim) and sends close.
-- [x] Edge handle: NowPlayingSheet draws it as part `handle` of sideSheet from the sheetLayer node (decision 59).
+- [x] Edge handle: SheetLayer draws it as part `handle` of sideSheet from the sheetLayer node (decisions 59, 67).
 - [ ] Nav bar: the wrapper box that slides it down (navShift) with the expand transition.
 - [x] Drawer: the wrapper box: Drawer slides itself in from its node (width, max width from design; motion still the shell's).
 - [ ] Snackbar: the wrapper box (left, bottom, width).
@@ -877,10 +881,9 @@ Done (drawn from contract nodes through draw.js):
       the scroll handler and the thumb's flash.
 - [x] AppBarPage: drawn from its node (decision 65); the shell passes only refs, width, the frame's and the header
       items' transitions, the scroll handler and the thumb's flash.
-- [ ] NowPlayingSheet: 16 props (nn, np, pl, sheet and bar visuals). Its peek's tap comes from the sheetLayer node now
-      (decision 57); the rest is still the shell's.
-- [~] PeekCard: its tap, place (peekRect), look (peekCard) and text / art come from the sheetLayer node now (decisions 57,
-      59); still fed by the shell: pl.card (peek controls), npVis, mx.
+- [x] SheetLayer: the Now playing layer is one instance fed its node; the shell adds only refs, the frame's width and height,
+      the bottom inset, motion state, the header items' timing and the focus handler (decision 67).
+- [x] PeekCard: placed by SheetLayer, fed by the layer's node (decision 67).
 - [ ] DededeLayer: 10 props; no design component exists for it.
 - [ ] AccountLayer: 6 props; no design component exists for it.
 - [x] Scrim: its own design component and DC (decision 59); EdgeHandle is gone (decision 59).
@@ -893,16 +896,13 @@ Done (drawn from contract nodes through draw.js):
       Button and the controls from their nodes).
 
 ### Visuals the shell resolves for other components
-- [ ] sv bundle: backLayer, bottomSheet, sideSheet, drawer, signInPage, splash, navBar, navRail,
-      appBar pageFill; handed to wrapper DCs.
-- [ ] Bars: appBar layer form (the back, front and app-bar pages' headers come from their nodes).
-- [ ] Titles: the shell picks the layer headers' title size, lg (the back, front and app-bar titles' come from
-      their nodes).
+- [ ] sv bundle: backLayer, navBar, navRail, signInPage, splash; handed to wrapper DCs.
+- [ ] Bars: the Dedede and Account headers (every other header comes from its node).
+- [ ] Titles: the shell picks the Dedede and Account headers' title size, lg.
 - [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
       layout and item DCs get them from their nodes (decision 63).
 - [x] alphaIndex: FrontLayer draws it from its part visuals.
-- [ ] Now playing: artwork lg, trackInfo lg, seekBar, row spread, nowPlaying, tabBar on bottomSheet,
-      emptyState sm, queueRow. (peekCard: PeekCard resolves its own now, decision 57.)
+- [x] Now playing: the DCs get their looks from their nodes (decision 67).
 - [ ] drawerItem (drawer size and rail size), symbol, logo, splash per state, signInPage.
 - [ ] Tokens read directly: color.navIndicator (rail pill, drawer row fill).
 - [ ] Motions read directly: tabBar indicator, navRail width, logo levels, splash logo, placeholder pulse.
@@ -915,9 +915,9 @@ Done (drawn from contract nodes through draw.js):
 - [ ] Screen offsets beside the rail; the expanded rail pushes the content aside.
 - [x] Back header detail: height, fade, shrink and the title's fade: Header, from progress and its visuals.
 - [x] Controls row height: BackLayer, the controls region's height over its rows.
-- [ ] Find field width: barSpan for the layer headers (Header does the back, front and app-bar ones from its width).
-- [ ] Header items: slot max widths, hiding the others when find spans: the layer headers (hItems); the back,
-      front and app-bar headers' are Header's. No item is placed by an offset any more (decision 64).
+- [ ] Find field width: barSpan for the Dedede and Account headers (Header does the others from its width).
+- [ ] Header items: slot max widths, hiding the others when find spans: the Dedede and Account headers (hItems); every
+      other header's are Header's. No item is placed by an offset any more (decision 64).
 - [x] FAB: the front layer's is FrontLayer's; no other page draws one.
 - [x] Grid: column count from gridLayout visuals and content width (GridLayout measures itself); carousel entry size
       (Carousel, its own visuals); block row padding (ScrollerLayout).
@@ -928,8 +928,8 @@ Done (drawn from contract nodes through draw.js):
 - [x] Scroll thumb: position, height and flash timing are scroll.js `showThumb`, which FrontLayer and AppBarPage use.
 - [ ] Tracked title: the title whose [data-title] row is within 48 px of the top (track).
 - [x] App-bar page: sheet heights, info height, shrinking artwork, content height: AppBarPage and Header (decision 65).
-- [ ] Now playing: bottom sheet vs side sheet placement, radius, shadow, peek and sheet opacity, artwork width,
-      the inner sheet's top and peek height, mini player and body opacity.
+- [x] Now playing: placement, radius, shadow, opacities, artwork width, the inner sheet's top and peek height and the mini
+      player: SheetLayer, AppBarPage and DetailHeader (decision 67).
 - [ ] Dedede: the circular reveal's centre (tap point, default 28 / 28) and radius.
 - [ ] Drawer width and slide; Account's slide; snackbar left / width / bottom; the menu's anchor from the tap.
 - [x] Panel height: BackLayer measures it and reports it through draw.js (measure).
@@ -943,29 +943,29 @@ Done (drawn from contract nodes through draw.js):
 - [x] Which content layout and item DC to draw: the content node's hire, through draw.js (decision 63).
 - [x] Content blocks' type icon: removed with its unused drawing (no placement hires contentBlock).
 - [x] Empty / error / offline state: its text, component and icon come from the contentState node (decision 62).
-- [ ] Rows built by the shell (layers, the queue) skip placeholder item nodes themselves.
+- [ ] Rows built by the shell (Dedede) skip placeholder item nodes themselves.
 - [ ] Item press while expanded is ignored; open goes through openItem.
-- [ ] A node's surface parsed from its key string (surfaceOf: the layer pages).
+- [ ] A node's surface parsed from its key string (surfaceOf: Dedede, Account, the drawer and others not yet drawn).
 - [ ] trackedTitle: the title comes from the shell's scroll tracking.
 - [x] Peek title and subtitle: config's fallback (decision 59); the shell's formatting is gone.
-- [ ] Now playing body: per contract (detail, seek, button), fab vs iconButton, queueRow drawn as listRow,
-      the current row's fill.
+- [x] Now playing body: detail, seek and buttons as the node gives them (decision 67).
 - [x] The inner sheet's tabs built by the shell.
-- [ ] Layer rows: chevron_right or arrow_outward by what the row opens; header height 56 written in the shell.
+- [ ] Layer rows: chevron_right or arrow_outward by what the row opens; header height 56 written in the shell (Dedede).
+      Now playing's pages use hire layerRow, whose trailing arrow is fixed.
 - [ ] Rail expanded or not (the rail-form menu layer); the menu drawer hidden on wide when it is the rail.
-- [ ] Side sheet: auto-collapse on pointer leave. (Its modal scrim and edge handle are drawn by NowPlayingSheet from the node.)
+- [x] Side sheet: auto-collapse on pointer leave: SheetLayer. (Its modal scrim and edge handle too.)
 - [ ] Tapping the deck closes an auto side sheet.
 - [x] Tapping the back layer toggles it: BackLayer sends its tap (core: only while toggleOnTap).
-- [ ] Peek card's label: English literals "Open nowPlaying" / "Close nowPlaying".
-- [ ] Player toggle icon pause / play_arrow; play with nothing loaded plays four fixture tracks of 20 s.
+- [x] Peek card's label: the node's openLabel / closeLabel.
+- [x] Player toggle icon and what plays: the button nodes' (decision 67).
 - [ ] Gate: event per gate (signIn → signedIn, onboarding → onboarded); its button's variant.
 - [ ] Dialog and snackbar: their buttons, texts and variants.
 - [ ] Shell actions: copyLink, and the toast it opens (id, text, 3000 ms) built in the shell.
 - [ ] back(): reads history to choose the motion; up(): checks an open More itself.
 - [ ] openLayer: Dedede special-cased by id for the reveal origin.
 - [x] Front header disclosure, scrim tap: the disclosure node's interaction, used by FrontLayer.
-- [ ] Instances with no contract node: peek, card, sheet handle, rail Dedede button, gate action, dialog actions,
-      snackbar action, More close, search clear, sheet tabs, player toggle / next, param options.
+- [ ] Instances with no contract node: rail Dedede button, gate action, dialog actions, snackbar action, More close,
+      search clear, param options.
 
 ### Fake data in the shell
 - [x] Mock artwork gradients from item ids: app/fake-backend.js (imageCss, mockArt); draw.js hands DCs imageCss.
@@ -1032,9 +1032,9 @@ Done (drawn from contract nodes through draw.js):
 - 18.0: the free-component merge tree is proposed, not applied (69 design components).
 - Design checks are not shown on the Invariants page yet (needs Invariants.dc.html).
 - Still in the player (ordering, not yet params): detail transition order (out → swap → front move + in → header parts), flight cut sources (top: header / bars above the middle; bottom: peek / nav bar), app-bar sheet start (front layer top), the reveal band shape.
-- Components page: no previews yet for FrontLayer, AppBarPage, NowPlayingSheet, UpNextSheet, PeekCard, DededeLayer, AccountLayer.
+- Components page: no previews yet for FrontLayer, AppBarPage, SheetLayer (only its side-sheet handle), BottomSheet,
+  PeekCard, DededeLayer, AccountLayer.
 - PeekCard (wide, side sheet closed) not checked on screen.
-- Components page: no AppBarPage preview yet.
 - Backdrop detail: header parts that differ still cross-fade (old ghosts fade out after the commit) instead of fading through.
 - Non-uniform scale when source and target aspect differ (wide ContentBlock → square header) stretches the art slightly during the flight.
 - Local search ✕ uses the field's text colour (could go back to the button grey).

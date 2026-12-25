@@ -16,7 +16,7 @@
     <sc-if value="{{ hi.is.Label }}" hint-placeholder-val="{{ false }}"><dc-import name="Label" dc-props="{{ hi.props }}" hint-size="72px,16px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ false }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
   </div></sc-for></div>
-  <div data-fixed="{{ titleKey }}" style="position:relative;flex:1;min-width:0;align-self:stretch;max-height:{{ h }}px;display:flex;align-items:center;max-width:{{ titleMaxW }};padding-inline-start:{{ titlePad }}px;opacity:{{ titleOp }};transition:{{ titleTr }}"><div style="flex:1;min-width:0"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ true }}"><dc-import name="Title" dc-props="{{ titleProps }}" height="{{ h }}" hint-size="100%,24px"></dc-import></sc-if></div></div>
+  <div data-fixed="{{ titleKey }}" style="position:relative;flex:1;min-width:0;align-self:stretch;max-height:{{ h }}px;display:flex;align-items:center;max-width:{{ titleMaxW }};padding-inline-start:{{ titlePad }}px;opacity:{{ titleOp }};transition:{{ titleTr }}"><sc-if value="{{ hasTitleIx }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ titleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if><div style="flex:1;min-width:0"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ true }}"><dc-import name="Title" dc-props="{{ titleProps }}" height="{{ h }}" hint-size="100%,24px"></dc-import></sc-if></div></div>
   <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ end }}" as="hi" hint-placeholder-count="1"><div data-fixed="{{ hi.fixed }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
     <sc-if value="{{ hi.is.IconButton }}" hint-placeholder-val="{{ true }}"><dc-import name="IconButton" dc-props="{{ hi.props }}" hint-size="48px,48px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Symbol }}" hint-placeholder-val="{{ false }}"><dc-import name="Symbol" dc-props="{{ hi.props }}" hint-size="30px,24px"></dc-import></sc-if>
@@ -54,7 +54,7 @@
 // sits on a light surface. Each item and the title carry data-fixed (slot + content): the detail transition keeps parts found in
 // both headers. Props: progress, slots { start, title, end, expanded, bottom }, visuals, transition, scroller; from a surface
 // holding the header: extra (px of the bar below its row), height (px of the whole bar, with a sheet), divider (over visuals
-// divider), surfaceIx (a tap anywhere on the bar). No values of its own.
+// divider), surfaceIx (a tap anywhere on the bar), titleIx (a tap on the title's place). No values of its own.
 class Component extends DCLogic {
   state = { w: 0, field: 0 };
   rootRef = React.createRef();
@@ -102,7 +102,7 @@ class Component extends DCLogic {
       const XV = X.props.visuals || {}, padBottom = +v.infoPadBottom || 0, room = Math.max(0, (+p.height || 0) - box - (+v.sheetPadTop || 0) - (+v.bottomRowHeight || 0));
       detailProps = { ...X.props, visuals: { ...XV, padBottom, artSize: Math.max(+v.infoArtMin || 0, Math.min(+XV.artSize || 0, room - (+XV.padTop || 0) - padBottom)) } };
     }
-    return { fieldRef: this.fieldRef, hasSheet, hasSheetDetail: hasSheet && !!X, part: hasSheet ? 'bar' : null, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
+    return { fieldRef: this.fieldRef, hasSheet, hasSheetDetail: hasSheet && !!X, part: hasSheet ? 'bar' : null, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
       divider: p.divider || v.divider || 'transparent', tr: ms ? 'border-color ' + ms + 'ms, height ' + ms + 'ms ' + ease : 'none', titleTr: v.titleMs ? 'opacity ' + v.titleMs + 'ms' : 'none',
       hasTitle: !!T, titleProps: T ? T.props : {}, titleKey: 'title:' + (T ? T.props.text || '' : ''), titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,

@@ -1,0 +1,18 @@
+{
+  "hires": "listRow",
+  "contract": "item",
+  "visuals": {
+    "thumb": {
+      "default": 36
+    },
+    "trailing": {
+      "default": "arrow_outward"
+    }
+  },
+  "clauses": [
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

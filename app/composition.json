@@ -89,10 +89,12 @@
   "carouselEntry",
   "gridCard",
   "listRow",
+  "layerRow",
   "trackRow",
   "queueRow",
   "lyricLine",
   "emptyState",
+  "sheetEmptyState",
   "errorState",
   "offlineState",
   "staleBanner",
@@ -691,6 +693,16 @@
   {
    "contract": "item",
    "presentation": "default",
+   "within": [
+    "content",
+    "appBarPage",
+    "sheetLayer"
+   ],
+   "hire": "layerRow"
+  },
+  {
+   "contract": "item",
+   "presentation": "default",
    "hire": "listRow"
   },
   {
@@ -727,6 +739,15 @@
    "contract": "item",
    "presentation": "lyrics",
    "hire": "lyricLine"
+  },
+  {
+   "contract": "contentState",
+   "state": "empty",
+   "within": [
+    "content",
+    "pageSheet"
+   ],
+   "hire": "sheetEmptyState"
   },
   {
    "contract": "contentState",

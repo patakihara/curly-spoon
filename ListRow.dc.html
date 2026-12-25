@@ -34,7 +34,8 @@
 // Props from the shell: id, label, resolve(input) → InteractionView (core), look(state) → visuals (design),
 // activate(event), dim, motion (press: ripple descriptor), motions (per visual: stateLayer, rotation…; design §15); plus the component's own content props.
 // While placeholder: placeholderVisuals and placeholderIndex (which of the design's line widths) draw its placeholder form instead.
-// The thumbnail's size (both forms): thumb, else visuals thumb.
+// The thumbnail's size (both forms): thumb, else visuals thumb. The icon at the end: trailing, else visuals trailing on a row that
+// opens something.
 class Component extends DCLogic {
   state = { input: {} };
   rootRef = React.createRef(); iconRef = React.createRef();
@@ -46,7 +47,7 @@ class Component extends DCLogic {
   // a placeholder item (the content is loading): the form design's placeholder visuals give; its pulse finds it by data-ph
   placeholderVals() { const p = this.props, ph = { ...p.placeholderVisuals, thumb: p.thumb || (p.visuals || {}).thumb }, W = ph.lineWidths || [];
     return { isItem: !p.placeholder, isPlaceholder: !!p.placeholder, component: p.component || '', ph, w: W[(+p.placeholderIndex || 0) % (W.length || 1)], line2: ph[ph.line2Bar] || ph.bar }; }
-  renderVals() { const p = this.props; const b = this.base(); return { ...b, ...this.placeholderVals(), padY: p.padY != null ? +p.padY : 12, divider: p.divider === 'none' ? '0' : '1px solid #efeeea', ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', subIcon: p.subIcon || '', hasSubIcon: !!p.subIcon, trailing: p.trailing || '', hasTrailing: !!p.trailing, thumb: p.thumb || (p.visuals || {}).thumb, art: p.art || '#ecebe7' }; }
+  renderVals() { const p = this.props; const b = this.base(), trailing = p.trailing || (p.navigable && (p.visuals || {}).trailing) || ''; return { ...b, ...this.placeholderVals(), padY: p.padY != null ? +p.padY : 12, divider: p.divider === 'none' ? '0' : '1px solid #efeeea', ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', subIcon: p.subIcon || '', hasSubIcon: !!p.subIcon, trailing, hasTrailing: !!trailing, thumb: p.thumb || (p.visuals || {}).thumb, art: p.art || '#ecebe7' }; }
 }
 </script>
 </body>

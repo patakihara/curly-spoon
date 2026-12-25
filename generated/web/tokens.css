@@ -315,6 +315,7 @@
   --sideSheet-fill: var(--color-surfaceRaised);
   --sideSheet-shadowBeside: -1px 0 0 #e3e2de;
   --sideSheet-shadowOver: -8px 0 24px rgba(0,0,0,.12);
+  --sideSheet-closedGap: 16;
   --peekCard-stateLayer-hover: var(--state-hover-opacity-default);
   --peekCard-stateLayer-pressed: var(--state-pressed-opacity-default);
   --peekCard-stateLayer-keyboardFocus: var(--state-focus-opacity);
@@ -348,6 +349,7 @@
   --listRow-artRadiusCircle: 999;
   --listRow-thumbRadius: 4;
   --listRow-thumb: 52;
+  --listRow-trailing: ;
   --dialog-radius: 16px;
   --dialog-focusRing-keyboardFocus: [object Object];
   --dialog-contentOpacity: 1;
@@ -1073,7 +1075,7 @@
   --detailHeader-padBottom: [object Object];
   --detailHeader-titleSize: [object Object];
   --detailHeader-titleWeight: [object Object];
-  --detailHeader-titleLineHeight: 1.2;
+  --detailHeader-titleLineHeight: [object Object];
   --detailHeader-subFamily: var(--font-subtitle-family);
   --detailHeader-subSize: [object Object];
   --detailHeader-subOpacity: [object Object];
@@ -1084,7 +1086,9 @@
   --detailHeader-artShadow: [object Object];
   --detailHeader-artMin: [object Object];
   --detailHeader-artMax: [object Object];
-  --detailHeader-artInset: [object Object];
+  --detailHeader-titleLines: [object Object];
+  --detailHeader-keepSub: [object Object];
+  --detailHeader-artEmpty: [object Object];
   --groupHeader-height: 32;
   --groupHeader-fontSize: 13;
   --groupHeader-fontWeight: 600;
@@ -1099,20 +1103,6 @@
   --alphaIndex-slotWidth: 20;
   --alphaIndex-insetBottom: 8;
   --alphaIndex-offsetTop: 8;
-  --artwork-radius: [object Object];
-  --artwork-size: [object Object];
-  --artwork-shadow: [object Object];
-  --artwork-minSize: 120;
-  --artwork-maxSize: 300;
-  --artwork-inset: 56;
-  --artwork-empty: var(--color-placeholder);
-  --trackInfo-titleSize: [object Object];
-  --trackInfo-titleWeight: [object Object];
-  --trackInfo-subFont: var(--font-subtitle-family);
-  --trackInfo-subSize: [object Object];
-  --trackInfo-subColor: var(--color-onSurfaceMuted);
-  --trackInfo-gap: 4;
-  --trackInfo-align: [object Object];
   --row-justify: [object Object];
   --row-gap: 0;
   --row-controlBox: 48;
@@ -1134,6 +1124,7 @@
   --queueRow-artRadiusCircle: 999;
   --queueRow-thumbRadius: 4;
   --queueRow-thumb: 52;
+  --queueRow-trailing: ;
   --queueRow-fill: transparent;
   --queueRow-handle: drag_handle;
   --queueRow-currentFill: var(--color-surfaceVariant);
@@ -1209,5 +1200,8 @@
   --playerPage-scrollThumbInMs: 120;
   --playerPage-scrollThumbOutMs: 400;
   --playerPage-scrollThumbHoldMs: 700;
+  --playerPage-headerTitle: false;
+  --playerPage-headerDivider: transparent;
+  --playerPage-controlsJustify: space-between;
   --sheetLayer-sideWidth: var(--size-sideSheet-width);
 }

@@ -1,0 +1,21 @@
+{
+  "hires": "emptyState",
+  "contract": "contentState",
+  "picks": {
+    "size": "sm"
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "text": "player.nothing"
+    },
+    {
+      "prop": "retryLabel",
+      "text": "common.retry"
+    },
+    {
+      "event": "retry",
+      "send": "retry"
+    }
+  ]
+}
