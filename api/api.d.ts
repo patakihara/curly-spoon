@@ -1621,7 +1621,7 @@ export interface SwapStep {
   match?: 'slot+content'; enter?: Enter; axis?: SwapAxis; when?: MotionCondition;
   slide?: TimeClock;                   // match: how a piece found on both sides moves to its new place
 }
-export interface CircleShape { circle: PressPoint | CentreOn }
+export interface CircleShape { circle: PressPoint | CentreOn; else?: PressPoint | CentreOn }   // else: when the first has no piece to sit on (no control sent the event)
 export interface RectShape { fromRect: PieceRef; toRect: PieceRef }
 export interface EdgeShade { color: MotionValue; width: MotionValue }          // a gradient the edge casts onto what is still shown
 export interface EdgeShape { followEdge: EdgeOf; keep: 'before' | 'after'; overshoot?: MotionValue; shade?: EdgeShade }   // shown on one side of a moving edge · overshoot: how far past the edge the cut has run when the edge stops

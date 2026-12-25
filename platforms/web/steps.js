@@ -1,11 +1,13 @@
 // Web step player: plays the steps of one event (core Layout.stepsFor: tokens, ByEvent and sequences already resolved) with the
 // Web Animations API. It holds no design value: what moves, how far, when and how it looks all come from the steps; only
 // mechanics are here (finding pieces, measuring at rest, sampling a path, layering, clipping, cleanup).
-// Pieces (the DCs' data-piece names, from design parts): '<component>' is its first visible instance, '<component>.<part>' a
+// Pieces (the DCs' data-piece names, from design parts): '<component>' is its first visible instance (of several, the one the
+// event is about: data-id), '<component>.<part>' a
 // part it draws, 'x[]' each child of x from the start side on, '[first]' / '[last]' one of them, '<step id>' that step's copy,
 // 'source' the item whose control sent the event (else its page's detail header), 'source.<part>' its part; for a page stack,
 // 'source' is the tapped item on a push and the page's detail header on a pop, 'target' the new page's detail header on a push
 // and the item the page was opened from on a pop. '<component>.<part>.<part>' is a part of a part (all of them).
+// 'origin' is the control that sent the event.
 // Logical directions: x counts from the start side; in a right-to-left layout translateX and shadows are mirrored.
 // 'app' is the app under its covers (splash, sign-in page). A tween whose tracks all go from where a piece was to where it is
 // moves every instance of a component it names; one that did not change is left alone.
@@ -27,9 +29,12 @@
 // or takes away (on a still copy left where each was).
 // An event played without a commit (the change is made by whoever sends it) plays no swap, and nothing for components a
 // running commit already moves.
+// reveal by a circle: the piece stands in its place (whatever its own transform) and is cut to a circle that grows from a
+// point until it covers it; reverse: the same circle back. The point is kept, so a reverse closes onto where it opened, and
+// an interrupted one goes on from the radius it got to.
 // Built so far: tween (translateX · translateY · top · left (from the start side) · width · height · radius · opacity · shadow ·
 // visibility; keys, also at { passes }; stagger), travel (arc,
-// joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge), swap (out, commit, in;
+// joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge; circle), swap (out, commit, in;
 // axis x; match; enter). Anything else is an error, never skipped in silence.
 
 // travelling copies are drawn above everything around them
@@ -75,6 +80,7 @@ const CSS_ = globalThis.CSS;   // `CSS` below is the player's own table of tween
 
 export function createSteps({ easing, rectIn, slow, components }) {
   const plays = new Set();
+  const centres = new WeakMap();   // where each piece's circle reveal is centred
 
   function checkSteps(steps) {
     steps.forEach(s => {
@@ -96,6 +102,8 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // ── pieces
   const rootsOf = (base, component) => [...base.querySelectorAll('[data-piece="' + component + '"]')].filter(shown);
   const rootOf = (base, component) => rootsOf(base, component)[0] || null;
+  // of several instances, those the event is about
+  const ofEvent = (els, id) => { const own = id ? els.filter(el => el.dataset.id === id) : []; return own.length ? own : els; };
   // the item the control sits in; without one, the detail header of the page the control is on (the nearest ancestor that has
   // a visible one; the last drawn of those: pages over pages)
   function sourceOf(base, origin) {
@@ -128,9 +136,9 @@ export function createSteps({ easing, rectIn, slow, components }) {
     let els;
     if (ctx.copies.has(head) && !parts.length) els = [ctx.copies.get(head).el];
     else {
-      if (head === 'origin') todo('piece ' + ref);
-      if (head !== 'source' && head !== 'target' && head !== 'app' && !components()[head]) todo('piece ' + ref);
-      const roots = head === 'source' ? [ctx.source] : head === 'target' ? [ctx.target()] : every ? rootsOf(ctx.base, head) : [rootOf(ctx.base, head)];
+      if (head !== 'source' && head !== 'target' && head !== 'origin' && head !== 'app' && !components()[head]) todo('piece ' + ref);
+      const own = () => ofEvent(rootsOf(ctx.base, head), ctx.id);
+      const roots = head === 'source' ? [ctx.source] : head === 'target' ? [ctx.target()] : head === 'origin' ? [ctx.origin] : every ? own() : own().slice(0, 1);
       els = partsOf(roots.filter(Boolean), parts);
     }
     if (!m[2]) return els;
@@ -384,6 +392,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // still shown. Built with transforms only (an overflow-hidden window moving with the edge, the piece moving back inside it), so
   // it stays in step with the composited move it follows.
   function reveal(play, step, ctx) {
+    if (step.shape.circle) return circle(play, step, ctx);
     const sh = step.shape.followEdge ? step.shape : todo('reveal shape ' + Object.keys(step.shape).join());
     if (sh.keep !== 'after' || step.reverse) todo('reveal keep: ' + sh.keep + ' / reverse');
     const copy = ctx.copies.get(step.piece) || (find(step.piece, ctx).length ? todo('reveal of a piece that is not a copy') : null);
@@ -420,6 +429,31 @@ export function createSteps({ easing, rectIn, slow, components }) {
       move(el, c => -c);
     });
   }
+
+  // the circle's radius now, while one is drawn
+  const radiusNow = el => { const m = /^circle\(([\d.]+)px/.exec(getComputedStyle(el).clipPath); return m ? +m[1] : null; };
+  function circle(play, step, ctx) {
+    const el = one(step.piece, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
+    if (!el || !time) return;
+    const at = rectIn(el, ctx.base), t = new DOMMatrixReadOnly(getComputedStyle(el).transform === 'none' ? undefined : getComputedStyle(el).transform);
+    const left = at.left - t.m41, top = at.top - t.m42, now = ctx.before.get(step.piece + ' circle');
+    // a point of the shape, in the frame; null when its piece is not there
+    const pointOf = p => {
+      if (!p) return null;
+      if (!p.centreOn) todo('a circle at ' + JSON.stringify(p));
+      const b = p.centreOn === 'origin' ? ctx.originBox : boxOfPiece(p.centreOn, ctx);
+      return b && { x: b.left + b.w / 2 - left, y: b.top + b.h / 2 - top };
+    };
+    let c = centres.get(el);
+    if (!c || (!step.reverse && now === undefined)) c = pointOf(step.shape.circle) || pointOf(step.shape.else) || { x: 0, y: 0 };
+    centres.set(el, c);
+    const far = Math.ceil(Math.hypot(Math.max(c.x, at.w - c.x), Math.max(c.y, at.h - c.y)));
+    const shape = r => ({ clipPath: 'circle(' + r + 'px at ' + c.x + 'px ' + c.y + 'px)', transform: 'none' });
+    run(play, el, [shape(now ?? (step.reverse ? far : 0)), shape(step.reverse ? 0 : far)], { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'both' });
+    ctx.end = Math.max(ctx.end, time.start + time.ms);
+  }
+  // a piece's box in the frame, as laid out (physical)
+  const boxOfPiece = (ref, ctx) => { const el = one(ref, ctx); return el && rectIn(el, ctx.base); };
 
   // ── swap: out → commit → in. Its two halves of one event run side by side and share one commit.
   const lookOf = el => { const c = getComputedStyle(el); return { opacity: c.opacity, transform: c.transform }; };
@@ -569,6 +603,8 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // midway (without one it is made right away) · done: called once the play is over, however it ends. Call it before the change
   // is drawn: what the pieces show now is kept for `from: 'previous'`; the motion starts once the change is drawn.
   function play(steps, { base, origin, commit: change, event, done }) {
+    // where the control is now: the change may take it away
+    const originBox = origin && origin.isConnected ? rectIn(origin, base) : null;
     steps = steps.filter(s => s.do !== 'kind');
     if (!change) {
       if (steps.some(s => s.do === 'swap')) return;
@@ -581,21 +617,24 @@ export function createSteps({ easing, rectIn, slow, components }) {
     }
     const swaps = steps.filter(s => s.do === 'swap'), moves = steps.filter(s => s.do !== 'swap'), field = event && event.changed;
     if (!steps.length) { if (change) change(); return; }
-    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, width: W, copies: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
+    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
     // the reading direction of what the steps move: distances along x count from its start side
     const readingOf = () => { ctx.rtl = getComputedStyle(componentsOf(steps).map(n => rootOf(base, n)).find(Boolean) || base).direction === 'rtl'; ctx.s = ctx.rtl ? -1 : 1; };
     ctx.box = el => { const r = rectIn(el, base); return ctx.rtl ? { ...r, left: W - r.left - r.w } : r; };
     // where the pieces that move from there are now
-    const keepBefore = () => moves.forEach(st => st.do === 'tween' && Object.entries(st.props).forEach(([prop, t]) => {
-      if (!fromBefore(t) || steps.some(o => o.id === st.piece)) return;   // a step's copy is not there before
-      const els = find(st.piece, ctx, movesOnly(st));
-      ctx.before.set(st.piece + ' ' + prop, els.map(el => (CSS[prop] || todo('tweening ' + prop)).rest(el, ctx)));
-    }));
+    const keepBefore = () => moves.forEach(st => {
+      if (st.do === 'reveal' && st.shape.circle) { const el = one(st.piece, ctx), r = el && radiusNow(el); if (r !== null) ctx.before.set(st.piece + ' circle', r); return; }
+      if (st.do === 'tween') Object.entries(st.props).forEach(([prop, t]) => {
+        if (!fromBefore(t) || steps.some(o => o.id === st.piece)) return;   // a step's copy is not there before
+        const els = find(st.piece, ctx, movesOnly(st));
+        ctx.before.set(st.piece + ' ' + prop, els.map(el => (CSS[prop] || todo('tweening ' + prop)).rest(el, ctx)));
+      });
+    });
     readingOf();
     if (!swaps.length) keepBefore();
     const start = () => {
       // the components the steps move: an earlier play on one of them ends first, so everything is measured at rest
-      const roots = new Set(componentsOf(steps).map(n => rootOf(base, n)).filter(Boolean));
+      const roots = new Set(componentsOf(steps).map(n => ofEvent(rootsOf(base, n), ctx.id)[0]).filter(Boolean));
       const earlier = [...plays].filter(p => [...p.roots].some(r => roots.has(r) || !r.isConnected));
       readingOf();
       // how the pieces that swap look now, kept before an earlier play lets them go

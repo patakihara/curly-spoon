@@ -165,7 +165,7 @@ async function loadModules() {
 
 class Component extends DCLogic {
   state = { ready: false, layout: 'phone', log: ['start'],
-            ghost: null, origins: {} };
+            ghost: null };
   ovScrollRef = React.createRef(); ovRef = React.createRef(); fcRef = React.createRef(); surfRef = React.createRef(); measured = {};
   backRef = React.createRef(); railRef = React.createRef(); navBarRef = React.createRef(); nnRef = React.createRef(); nnCardRef = React.createRef();
   splashBgRef = React.createRef(); splashLogoRef = React.createRef(); gateBgRef = React.createRef(); gateLogoRef = React.createRef(); gateTextRef = React.createRef();
@@ -262,11 +262,11 @@ class Component extends DCLogic {
   componentWillUnmount() { clearTimeout(this.launchT); this.cancelEntry(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
 
   // ── side effects of model events (shell responsibilities) ──
-  handleEvents(ev) {
+  handleEvents(ev, origin) {
     ev.forEach(e => {
       if (e.command === 'loadAgain') { this.dataSrc.forget(e.dataSource, e.params); }
       if (e.command === 'focus' && e.element) this.places.focus(e.element);
-      if (e.changed) this.playChange(e);   // the change is not drawn yet
+      if (e.changed) this.playChange(e, undefined, origin);   // the change is not drawn yet
       if (e.changed === 'app.overlays' && e.to > e.from) {
         const o = this.ms.overlays.find(x => x.spec.id === e.id);
         if (o && o.spec.timeoutMs) setTimeout(() => { if (this.ms.overlays.some(x => x.spec.id === e.id)) this.dispatch({ type: 'closeOverlay', id: e.id }, 'snackbar timeout'); }, o.spec.timeoutMs);
@@ -331,7 +331,7 @@ class Component extends DCLogic {
     return { s, stack, ui, ps: stack[ui].page, top: stack[stack.length - 1] };
   }
   log(msg) { this.setState(st => ({ log: [msg, ...st.log].slice(0, 12) })); }
-  dispatch(intent, msg) { const ev = this.model.dispatch(intent); if (msg) this.log(msg); this.handleEvents(ev); this.forceUpdate(); return ev; }
+  dispatch(intent, msg, origin) { const ev = this.model.dispatch(intent); if (msg) this.log(msg); this.handleEvents(ev, origin); this.forceUpdate(); return ev; }
 
   // ── geometry (view) ────────────────────────────────────
   // sizes come from layout (config + design tokens); the shell keeps none of its own
@@ -474,11 +474,7 @@ class Component extends DCLogic {
     if (!this.reduced && this.cur().top.page.config.kind === 'appBar') return this.collapseFrom({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id);
     this.switchFade(() => { this.dispatch({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id); });
   }
-  openLayer(id, sentBy) {
-    const r = this.places.rectOf(sentBy, this.phoneRef.current);   // where it was opened from: a layer that reveals grows from there
-    if (r) this.setState(st => ({ origins: { ...st.origins, [id]: { x: r.left + r.w / 2, y: r.top + r.h / 2 } } }));
-    this.dispatch({ type: 'openLayer', layer: id, ...(sentBy ? { sentBy } : {}) }, 'openLayer · ' + id);
-  }
+  openLayer(id, sentBy) { this.dispatch({ type: 'openLayer', layer: id, ...(sentBy ? { sentBy } : {}) }, 'openLayer · ' + id, this.places.elementOf(sentBy)); }
   closeLayer(id) { this.dispatch({ type: 'closeLayer', layer: id }, 'closeLayer · ' + id); }
   focus(target) { if (this.ms.focus !== target) this.dispatch({ type: 'focus', target }); }
 
@@ -654,14 +650,13 @@ class Component extends DCLogic {
     const SLN = TR.layers.find(n => n.contract === 'sheetLayer');
     if (SLN) { const d = this.drawn(SLN, SLN.given.props.form); v.sheetLayer = { props: { ...d.props, refs: { sheet: this.nnRef, card: this.nnCardRef }, width: this.G.PW, height: this.G.PH, bottom: this.G.PH - this.G.H,
       onFocus: () => this.focus('nowPlaying') } }; }
-    // the other layers: each node drawn by its DC, plus the same platform props for all — the sides it leaves free (the rail, a
-    // side sheet beside the content), the frame, where it was opened from, its reveal (choreography layer.open) and focus
+    // the other layers: each node drawn by its DC, plus the same platform props for all — which layer it is, the sides it leaves
+    // free (the rail, a side sheet beside the content), the frame and focus
     // core lays out from the start and end sides; here is where they become left and right
     const dir = q.dir(ms, cfg), start = this.G.RAIL, end = this.G.PW - this.G.RAIL - this.G.CW;
     const insets = { start, end, ...(dir === 'rtl' ? { left: end, right: start } : { left: start, right: end }) };
     v.layers = TR.layers.filter(n => n.contract !== 'sheetLayer').map(n => { const id = n.entity.config.id, d = this.drawn(n, n.component);
-      return { ...d, props: { ...d.props, insets, dir, width: this.G.PW, height: this.G.PH, origin: this.state.origins[id] || null,
-        motion: this.mo.reveal(this.tr({ changed: 'layer.open', id, to: ms.layers[id].open })), onFocus: () => this.focus(id) } }; });
+      return { ...d, props: { ...d.props, layerId: id, insets, dir, width: this.G.PW, height: this.G.PH, onFocus: () => this.focus(id) } }; });
     // texts + direction (current locale)
     const t = id => q.text(ms, cfg, id);
     v.dir = dir;

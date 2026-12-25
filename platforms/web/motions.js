@@ -35,8 +35,6 @@ export function createMotions({ fallbackEasing }) {
     return x => { let lo = 0, hi = 1, t = x; for (let i = 0; i < 24; i++) { t = (lo + hi) / 2; if (B(t, x1, x2) < x) lo = t; else hi = t; } return B(t, y1, y2); };
   }
 
-  // the reveal a layer's component draws with a CSS transition: the rule's kind, and the transition of its clip
-  const reveal = d => ({ kind: d.kind, surface: d.kind === 'circularReveal' ? 'clip-path ' + msOf(d) + 'ms ' + easeOf(d) : 'none' });
   // show-then-hide flash (e.g. scroll thumb): fade in, hold, fade out — timings from the component's visuals
   function flash(key, el, { inMs, holdMs, outMs }) {
     clear(key);
@@ -230,7 +228,7 @@ export function createMotions({ fallbackEasing }) {
   const scaleD = (d, f) => { if (!d || typeof d !== 'object' || Array.isArray(d)) return d; const o = { ...d }; for (const k in o) if (TIMED.test(k) && typeof o[k] === 'number') o[k] *= f; return o; };
   const slowed = fn => typeof fn !== 'function' ? fn : (...args) => { const f = slowFactor(); return f === 1 ? fn(...args) : fn(...args.map(x => !x || typeof x !== 'object' || Array.isArray(x) ? x : ('kind' in x || 'inMs' in x) ? scaleD(x, f)
     : Object.values(x).some(v => v && typeof v === 'object' && 'kind' in v) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v && typeof v === 'object' && 'kind' in v ? scaleD(v, f) : v])) : x)); };
-  const api = { timing, msOf, easing, reveal, flash, pulse, rectIn, sharedFlight, sharedIn, expandSurface, clipShape, enterApp, restoreScroll, userScrolled, cancel, clear };
+  const api = { timing, msOf, easing, flash, pulse, rectIn, sharedFlight, sharedIn, expandSurface, clipShape, enterApp, restoreScroll, userScrolled, cancel, clear };
   Object.keys(api).forEach(k => { if (k !== 'rectIn' && k !== 'easing' && k !== 'sharedIn' && k !== 'clipShape' && k !== 'cancel') api[k] = slowed(api[k]); });
   return api;
 }

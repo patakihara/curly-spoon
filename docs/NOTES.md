@@ -885,6 +885,10 @@ fields, not nodes · 6 verify ✓ (screens above).
     sheet. The only CSS transition string left in the shell's hands is the settings reveal's clip. The move, containerMorph
     and fade kinds are used by no rule now, only by component motions (morph, navRail, tabBar, splash, interactive, symbol),
     which go when those are ported.
+83. Settings is a circle reveal step (2026-12-26): `reveal` with `shape: { circle, else }`, `reverse` on closing. The layer
+    DC draws a layer in its place or below the frame and knows no motion; the player stands a revealed piece in its place
+    while the circle grows. The circle is centred on the control from the first frame (the old first opening drifted
+    there from the header corner, an accident of its CSS transition). Added: `CircleShape.else`, for no control.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -927,7 +931,7 @@ the motion player).
       page's (bottom offset, fade, scale, no pointer events on a page on its way out).
 - [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
 - [ ] Clip shapes for the front layer and the app-bar sheet (frontShape, sheetShape).
-- [ ] Per-layer CSS transition strings (mx) built in the shell and handed to the layers' DCs: left for the settings reveal only.
+- [x] The settings reveal is a `reveal` step: no transition string goes to a layer's DC.
 - [x] Revealing the back layer, a More and an app-bar page's sheet move by choreography steps; the shell only hands the
   step player the events of a change.
 - [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
