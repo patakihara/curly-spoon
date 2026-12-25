@@ -9,13 +9,18 @@
  *
  * An import from Spotify's data export keeps the file's entries (`entries`), as the file names no
  * playlist to read again: its `playlist_id` is `fileId`, a hash of the playlist's name and order.
+ *
+ * The queues playing the list are given its songs a few at a time (job.ts). `waiting` keeps those found
+ * that they were not given yet, and `replaced`, while a finished import runs again, the songs the list
+ * had before: the queues keep each till the run ends without it. `asQueued` is the list as they have it.
  */
 import {
   type ListImport,
   ListImportState,
   ListImportStop,
   type ListUnmatched,
-  type MediaRef,
+  MediaRef,
+  mediaRefKey,
   type SpotifyFileItem,
   type SpotifyFilePlaylist,
   UnmatchedReason,
@@ -25,6 +30,7 @@ import { z } from 'zod';
 import { entryOf } from '../../adapters/spotify/client.js';
 import type { ImportEntry } from '../../music/import/resolve.js';
 import type { Db } from '../../store/connection.js';
+import { itemsOf } from '../../store/lists.js';
 
 /** One entry of the report: left off for a reason, or a song already on the list. */
 const ReportEntry = z.object({
@@ -53,11 +59,13 @@ const Row = z.object({
   handled: z.string().transform((text) => z.array(z.string()).parse(JSON.parse(text))),
   imported_at: z.number().int(),
   from_file: z.number().transform((n) => n === 1),
+  waiting: z.string().transform((text) => z.array(MediaRef).parse(JSON.parse(text))),
+  replaced: z.string().transform((text) => z.array(MediaRef).parse(JSON.parse(text))),
 });
 
 /** An import's row but its file's entries, which only its run reads (`fileEntries`). */
 const COLUMNS = `list_id, user_id, source, playlist_id, state, stopped, done, total, unmatched,
-  handled, imported_at, entries IS NOT NULL AS from_file`;
+  handled, imported_at, waiting, replaced, entries IS NOT NULL AS from_file`;
 
 export interface StoredImport {
   listId: string;
@@ -74,6 +82,10 @@ export interface StoredImport {
   /** The Spotify URI of each place handled, in the order handled. */
   handled: string[];
   importedAt: number;
+  /** Songs found that the queues playing the list were not given yet. */
+  waiting: MediaRef[];
+  /** The songs the list had before a finished import ran again. */
+  replaced: MediaRef[];
 }
 
 const stored = (raw: unknown): StoredImport => {
@@ -90,6 +102,8 @@ const stored = (raw: unknown): StoredImport => {
     report: row.unmatched,
     handled: row.handled,
     importedAt: row.imported_at,
+    waiting: row.waiting,
+    replaced: row.replaced,
   };
 };
 
@@ -198,7 +212,7 @@ export function queueImport(
 
 /**
  * The import queued again: a stopped one goes on from where it stopped, its songs and report
- * kept; a finished one starts over, the list's songs cleared (a re-import).
+ * kept; a finished one starts over, the list's songs cleared (a re-import) and kept as `replaced`.
  */
 export function requeueImport(db: Db, listId: string, now: number): void {
   db.transaction(() => {
@@ -209,11 +223,13 @@ export function requeueImport(db: Db, listId: string, now: number): void {
       ).run(now, listId);
       return;
     }
+    const replaced = asQueued(db, listId);
     db.prepare('DELETE FROM list_items WHERE list_id = ?').run(listId);
     db.prepare(
       `UPDATE list_imports SET state = 'reading', stopped = NULL, done = 0, total = 0,
-         unmatched = '[]', handled = '[]', imported_at = ? WHERE list_id = ?`,
-    ).run(now, listId);
+         unmatched = '[]', handled = '[]', waiting = '[]', replaced = ?, imported_at = ?
+       WHERE list_id = ?`,
+    ).run(JSON.stringify(replaced), now, listId);
   })();
 }
 
@@ -243,6 +259,7 @@ export function handled(
     const current = importOf(db, listId);
     if (current === null) return;
     let report: ReportEntry | null = 'report' in place ? place.report : null;
+    const { waiting } = current;
     if ('song' in place) {
       const held = db
         .prepare('SELECT 1 FROM list_items WHERE list_id = ? AND source = ? AND upstream_id = ?')
@@ -259,14 +276,17 @@ export function handled(
           'INSERT INTO list_items (list_id, ord, source, upstream_id) VALUES (?, ?, ?, ?)',
         ).run(listId, n, place.song.source, place.song.id);
         db.prepare('UPDATE lists SET updated_at = ? WHERE id = ?').run(now, listId);
+        waiting.push(place.song);
       } else report = { ...place.entry, reason: 'duplicate' };
     }
     const uri = 'report' in place ? place.report.uri : place.entry.uri;
     db.prepare(
-      'UPDATE list_imports SET done = done + 1, unmatched = ?, handled = ? WHERE list_id = ?',
+      `UPDATE list_imports SET done = done + 1, unmatched = ?, handled = ?, waiting = ?
+       WHERE list_id = ?`,
     ).run(
       JSON.stringify(report === null ? current.report : [...current.report, report]),
       JSON.stringify([...current.handled, uri]),
+      JSON.stringify(waiting),
       listId,
     );
   })();
@@ -314,4 +334,47 @@ export function shownImport(i: StoredImport): ListImport {
     stopped: i.stopped,
     importedAt: i.importedAt,
   };
+}
+
+const without = (refs: readonly MediaRef[], gone: readonly MediaRef[]): MediaRef[] => {
+  const keys = new Set(gone.map(mediaRefKey));
+  return refs.filter((ref) => !keys.has(mediaRefKey(ref)));
+};
+
+/**
+ * A list's songs as the queues playing it have them: without those an import found since they were last
+ * given any, and with those of the list before it ran again that it has not come to, last.
+ */
+export function asQueued(db: Db, listId: string): MediaRef[] {
+  const items = itemsOf(db, listId);
+  const i = importOf(db, listId);
+  if (i === null) return items;
+  const given = without(items, i.waiting);
+  return [...given, ...without(i.replaced, given)];
+}
+
+/**
+ * The queues are given the songs an import found up to now; `whole`, the list is all there is, and what
+ * it had before is over. Call it in the transaction that has the queues follow.
+ */
+export function given(db: Db, listId: string, { whole }: { whole: boolean }): void {
+  db.prepare(
+    `UPDATE list_imports SET waiting = '[]', replaced = CASE WHEN ? THEN '[]' ELSE replaced END
+     WHERE list_id = ?`,
+  ).run(Number(whole), listId);
+}
+
+/** Whether a list holds a song, or did before its import, under way, ran again. */
+export function onList(db: Db, listId: string, { source, id }: MediaRef): boolean {
+  return (
+    db
+      .prepare(
+        `SELECT 1 FROM list_items WHERE list_id = @list AND source = @source AND upstream_id = @id
+         UNION ALL
+         SELECT 1 FROM list_imports, json_each(list_imports.replaced) AS song
+         WHERE list_id = @list AND song.value ->> 'source' = @source AND song.value ->> 'id' = @id
+         LIMIT 1`,
+      )
+      .get({ list: listId, source, id }) !== undefined
+  );
 }

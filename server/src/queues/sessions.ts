@@ -90,6 +90,7 @@ import {
   StaleRevision,
   type StoredSession,
 } from '../store/listening.js';
+import { asQueued, given, onList } from '../lists/import/state.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
@@ -125,6 +126,7 @@ import {
   step,
   switchTo,
 } from './engine.js';
+import { followList, forgetList, type ListEdit } from './followList.js';
 import { Kept } from './kept.js';
 import { type EntryLabel, labelled } from './labels.js';
 import type { Listens } from './listens.js';
@@ -457,6 +459,7 @@ export class Sessions {
     newId: randomUUID,
     random: Math.random,
     now: () => this.options.now(),
+    listed: (list, ref) => onList(this.options.db, list, ref),
   };
 
   /** Those of an add: with which albums and lists the person keeps shuffled. */
@@ -790,6 +793,46 @@ export class Sessions {
         setQueueStyle({ ...s, queueStyle: was }, style),
       );
     }
+  }
+
+  /**
+   * The person's queues, on each of their devices, follow an edit of a playlist of theirs, or its being
+   * `deleted`, as `followList.ts` says; `plays` is whether a play of it would play an entry. A session
+   * none of this changes is not written. Call it in the transaction that writes the list, so neither is
+   * kept without the other, and what it answers once that is done: autoplay then follows.
+   */
+  followList(
+    user: User,
+    edit: ListEdit | { deleted: string },
+    plays: (ref: MediaRef) => boolean = () => true,
+  ): () => void {
+    const { db } = this.options;
+    const moved = listSessions(db, user.id).flatMap(({ deviceId }) => {
+      const caller = { ...user, deviceId };
+      const before = this.open(caller);
+      const value =
+        'deleted' in edit
+          ? forgetList(valueOf(before), edit.deleted)
+          : followList(valueOf(before), edit, { ...this.deps, plays });
+      return value === null ? [] : [{ caller, before, after: this.save(caller, before, value) }];
+    });
+    return () => {
+      for (const { caller, before, after } of moved) this.changed(caller, before, after);
+    };
+  }
+
+  /**
+   * The person's queues playing `list` are given what its import has found since they were last; `whole`,
+   * once that is all it finds. A play of the list calls it first, so what it queues is all that is given.
+   */
+  giveFound(user: User, list: string, { whole = false } = {}): void {
+    const { db } = this.options;
+    const followed = db.transaction(() => {
+      const before = asQueued(db, list);
+      given(db, list, { whole });
+      return this.followList(user, { list, before, after: asQueued(db, list) });
+    })();
+    followed();
   }
 
   /**

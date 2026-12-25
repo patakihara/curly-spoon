@@ -182,6 +182,7 @@ function listImports(
   options: BuildAppOptions,
   app: FastifyInstance,
   context: ListsContext,
+  sessions: Sessions,
 ): ListImports | null {
   const given = options.spotifyImport ?? null;
   const music = options.music ?? null;
@@ -197,6 +198,10 @@ function listImports(
     opens: async (userId) => {
       const user = getUserById(options.db, userId);
       return user === null ? () => false : jellyfinOpens(context, user);
+    },
+    give: (userId, listId, found) => {
+      const user = getUserById(options.db, userId);
+      if (user !== null) sessions.giveFound(user, listId, found);
     },
     clock: given.clock ?? realClock,
     log: { warn: (details, message) => app.log.warn(details, message) },
@@ -372,7 +377,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     now: options.now ?? Date.now,
   });
   const lists: ListsContext = { db, upstreams, now: options.now ?? Date.now };
-  const imports = listImports(options, app, lists);
+  const imports = listImports(options, app, lists, sessions);
   listRoutes(app, { ...lists, sessions, imports });
   browseRoutes(app, { db, now: options.now ?? Date.now });
   feedRoutes(app, { db, upstreams, now: options.now ?? Date.now });

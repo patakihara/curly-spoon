@@ -1387,6 +1387,33 @@ describe('the queue layers migration', () => {
     db.close();
   });
 
+  it('[M2.layers/e] what is queued was moved by nobody yet, and no import has songs to give', () => {
+    const db = version53();
+    runMigrations(
+      db,
+      migrations.filter((m) => m.id <= 57),
+    );
+    const queued = rows(db, 'SELECT * FROM queue_items ORDER BY device_id, queue, segment, ord');
+    expect(queued.length).toBeGreaterThan(0);
+    db.exec(`
+      INSERT INTO lists (id, user_id, kind, name, all_shows, created_at, updated_at)
+        VALUES ('songs', 'kara', 'music', 'Songs', 0, 1, 1);
+      INSERT INTO list_imports (list_id, user_id, source, playlist_id, state, done, total, unmatched,
+          imported_at)
+        VALUES ('songs', 'kara', 'spotify', 'p', 'done', 1, 1, '[]', 1);
+    `);
+
+    runMigrations(db);
+
+    expect(rows(db, 'SELECT * FROM queue_items ORDER BY device_id, queue, segment, ord')).toEqual(
+      queued.map((row) => ({ ...(row as object), moved: 0 })),
+    );
+    expect(rows(db, 'SELECT waiting, replaced FROM list_imports')).toEqual([
+      { waiting: '[]', replaced: '[]' },
+    ]);
+    db.close();
+  });
+
   it('runs before a migration with a lower id, which still runs once it is there', () => {
     const db = version53();
     runMigrations(db, [...migrations.filter((m) => m.id <= 53), layers]);

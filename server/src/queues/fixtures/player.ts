@@ -19,9 +19,11 @@ import {
   setRepeat,
   shuffle,
   shuffleKeptWith,
+  started,
   step,
   switchTo,
 } from '../engine.js';
+import { followList, forgetList } from '../followList.js';
 import { upcoming } from '../upcoming.js';
 
 export const STYLES = ['youtube', 'spotify', 'auralis'] as const;
@@ -85,6 +87,8 @@ export function player(
 ) {
   let made = 0;
   let clock = 1000;
+  // What playlist P holds now.
+  let list = playlist(6).entries.map((entry) => entry.ref);
   // What the person keeps shuffled, as the server notes it when they turn shuffle on or off.
   const kept = new Map<string, boolean>();
   const d: AddDeps = {
@@ -94,6 +98,7 @@ export function player(
     now: () => (clock += 1000),
     random,
     shuffled: (from) => kept.get(JSON.stringify(from)) ?? false,
+    listed: (of, { id }) => of !== 'P' || list.some((song) => song.id === id),
   };
   let s = empty(style);
   const id = (entry: string) =>
@@ -101,7 +106,12 @@ export function player(
       .flatMap((q) => queued(s.queues[q]))
       .find((item) => name(item) === entry)!.itemId;
   const put = (thing: string | Expansion, how: 'now' | 'next' | 'end', block?: Block) => {
-    const expansion = typeof thing === 'string' ? what(thing) : thing;
+    const expansion =
+      thing === 'P'
+        ? { ...playlist(0), entries: list.map((song) => ({ ref: song })) }
+        : typeof thing === 'string'
+          ? what(thing)
+          : thing;
     s = addEntries(s, expansion, how, d, block)!;
   };
   return {
@@ -113,6 +123,11 @@ export function player(
     remove: (...entries: string[]) => (s = remove(s, entries.map(id), d)!),
     move: (entry: string, before: string | null) =>
       (s = move(s, id(entry), before === null ? null : id(before))!),
+    removeId: (itemId: string) => (s = remove(s, [itemId], d)!),
+    /** Moves one entry before another, unless its queue does not hold both. */
+    moveId: (itemId: string, before: string) => (s = move(s, itemId, before) ?? s),
+    /** A player that was offline went on to `song` by itself. */
+    start: (song: string, itemId: string) => (s = started(s, { itemId, ref: ref(song) }, d)!),
     clear: (queue: QueueType = s.active) => (s = clear(s, queue, d)),
     repeat: (mode: RepeatMode) => (s = setRepeat(s, mode, d)),
     switchTo: (queue: QueueType) => (s = switchTo(s, queue, d)),
@@ -124,6 +139,17 @@ export function player(
     /** The person's other device kept it shuffled, or not. */
     keep: (from: GroupFrom, on: boolean) => kept.set(JSON.stringify(from), on),
     shuffled: () => isShuffled(s),
+    /** Playlist P holds `songs` from now on, those named `finished` played already; false when no queue changed. */
+    edit: (songs: string, finished: readonly string[] = []) => {
+      const before = list;
+      list = songs.split(' ').flatMap((song) => (song === '' ? [] : [ref(song)]));
+      const plays = ({ id }: MediaRef) => !finished.includes(id);
+      const followed = followList(s, { list: 'P', before, after: list }, { ...d, plays });
+      s = followed ?? s;
+      return followed !== null;
+    },
+    /** Playlist P is deleted. */
+    forget: () => (s = forgetList(s, 'P') ?? s),
     change: (make: (s: SessionValue, d: EngineDeps) => SessionValue) => (s = make(s, d)),
     id,
     deps: d,

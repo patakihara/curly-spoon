@@ -75,3 +75,9 @@ export function listExpansion(
     from: { kind: 'list', list: listId },
   };
 }
+
+/** Whether a play of `list` plays this entry of a playlist or a music list, wherever it begins. */
+export function plays(r: Reader, list: store.StoredList, ref: MediaRef): boolean {
+  if (list.kind === 'music') return songs(r, [ref]).length > 0;
+  return reachable(r, [ref]).some((row) => left(r, row));
+}

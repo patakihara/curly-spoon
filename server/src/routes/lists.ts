@@ -22,8 +22,13 @@
  * Autoplay goes by the listening list (lists/listening.ts), so a change to one works it out anew on each
  * of the person's devices.
  *
+ * A queue playing from a playlist or a music list follows each change to it, on each of the person's
+ * devices, written with it in one transaction (queues/followList.ts); once the list is deleted, its
+ * entries stay queued on their own. A queue never changes a list.
+ *
  * Playing a listening list or playlist (lists/play.ts) plays it now on this device's spoken
- * queue, a music list on its music queue. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
+ * queue, a music list on its music queue: while its import runs again, what that found and then the rest
+ * of what it had. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
  * queue was left: the spoken queue it replaces is saved, and comes back when its current item, or
  * its next once that finished, is played. Deleting a digest leaves its queue playing as your own,
  * so autoplay is worked out again for each of the person's devices.
@@ -66,14 +71,16 @@ import { NOT_A_SPOTIFY_PLAYLIST, spotifyPlaylistId } from '../adapters/spotify/l
 import { SpotifyError } from '../adapters/spotify/client.js';
 import type { ImportJob, SpotifyReader } from '../lists/import/job.js';
 import {
+  asQueued,
   filePlaylist,
+  given,
   importFor,
   importOf,
   queueImport,
   requeueImport,
   running,
 } from '../lists/import/state.js';
-import { listExpansion, listRun, nothingToPlay } from '../lists/play.js';
+import { listExpansion, listRun, nothingToPlay, plays } from '../lists/play.js';
 import { addEntries, enterDigest, queueFor } from '../queues/engine.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve } from '../route.js';
@@ -191,8 +198,16 @@ export function listRoutes(
     const r = await reader(request);
     const list = owned(r, params.id);
     if (list.theDigest) throw fixedList();
-    written(() => (store.deleteList(db, r.userId, list.id, r.now) ? true : null));
-    sessions.reworkAutoplay(signedIn(request));
+    const user = signedIn(request);
+    const followed = written(() =>
+      db.transaction(() =>
+        store.deleteList(db, r.userId, list.id, r.now)
+          ? sessions.followList(user, { deleted: list.id })
+          : null,
+      )(),
+    );
+    followed();
+    sessions.reworkAutoplay(user);
     return { ok: true };
   });
 
@@ -214,6 +229,35 @@ export function listRoutes(
     sessions.reworkAutoplay(user);
   };
 
+  /**
+   * Writes a change to the entries of `list`, and has the queues playing from it follow. A listening list
+   * is none: what it changes is autoplay (`relisted`). `whole`, the entries are all the list has from
+   * now on, whatever an import that stopped had yet to come to.
+   */
+  const edited = (
+    r: Reader,
+    user: User,
+    list: store.StoredList,
+    write: () => store.StoredList | null,
+    { whole = false } = {},
+  ): store.StoredList => {
+    let followed = () => {};
+    const now = written(() =>
+      db.transaction(() => {
+        const before = asQueued(db, list.id);
+        const set = write();
+        if (set === null || list.kind === 'listening') return set;
+        if (whole) given(db, list.id, { whole });
+        const edit = { list: list.id, before, after: asQueued(db, list.id) };
+        followed = sessions.followList(user, edit, (ref) => plays(r, list, ref));
+        return set;
+      })(),
+    );
+    followed();
+    relisted(user, list, now.items);
+    return now;
+  };
+
   /** A listening list or playlist of the person's, whose entries may be changed. */
   const entriesOf = (r: Reader, id: string): store.StoredList => {
     const list = owned(r, id);
@@ -229,8 +273,9 @@ export function listRoutes(
     const key = mediaRefKey(ref!);
     if (list.items.some((item) => mediaRefKey(item) === key)) return shown(r, list);
     if (list.items.length >= LIST_ENTRIES_MAX) throw listFull();
-    const added = written(() => store.addListItem(db, r.userId, list.id, ref!, r.now));
-    relisted(signedIn(request), list, added.items);
+    const added = edited(r, signedIn(request), list, () =>
+      store.addListItem(db, r.userId, list.id, ref!, r.now),
+    );
     return shown(r, added);
   });
 
@@ -241,8 +286,13 @@ export function listRoutes(
     if (imported !== null && running(imported)) throw new Refusal(409, 'importing');
     const refs = [...checked(r, list.kind, body.refs), ...unseen(r, list)];
     if (refs.length > LIST_ENTRIES_MAX) throw listFull();
-    const set = written(() => store.setListItems(db, r.userId, list.id, refs, r.now));
-    relisted(signedIn(request), list, set.items);
+    const set = edited(
+      r,
+      signedIn(request),
+      list,
+      () => store.setListItems(db, r.userId, list.id, refs, r.now),
+      { whole: true },
+    );
     return shown(r, set);
   });
 
@@ -272,7 +322,8 @@ export function listRoutes(
       });
       return sessions.queueOf(saved, 'spoken');
     }
-    const run = listRun(r, list, body.start);
+    if (list.kind === 'music') sessions.giveFound(caller, list.id);
+    const run = listRun(r, { ...list, items: asQueued(db, list.id) }, body.start);
     await sessions.load(caller, run.refs);
     const expansion = listExpansion(list.id, run, sessions.deps.expand);
     const type = queueFor(expansion.kind);

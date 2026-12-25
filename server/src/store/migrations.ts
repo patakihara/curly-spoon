@@ -1738,6 +1738,20 @@ export const migrations: readonly Migration[] = [
       );
     },
   },
+  {
+    id: 58,
+    name: 'queues_follow_lists',
+    up: (db) => {
+      // moved marks an entry a person moved within what it came with: an edit of its list leaves it. Of
+      // an import, waiting holds the songs found that the queues playing the list were not given yet,
+      // and replaced, while a finished one runs again, the songs the list had before (both JSON).
+      db.exec(`
+        ALTER TABLE queue_items ADD COLUMN moved INTEGER NOT NULL DEFAULT 0 CHECK (moved IN (0, 1));
+        ALTER TABLE list_imports ADD COLUMN waiting TEXT NOT NULL DEFAULT '[]';
+        ALTER TABLE list_imports ADD COLUMN replaced TEXT NOT NULL DEFAULT '[]';
+      `);
+    },
+  },
 ];
 
 /**

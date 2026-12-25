@@ -42,7 +42,8 @@ export const HISTORY_KEPT = 500;
  * whole thing it came with, by its id among its queue's `groups`; `asked` is how a person put it there,
  * absent when Play did; `called` marks one put last from the other queue, waiting to be called over
  * once that one runs out; `paused` is on its queue's current item while something plays ahead of it.
- * `addedAt` is when an episode was put next or last, which what follows it goes by.
+ * `addedAt` is when an episode was put next or last, which what follows it goes by. `moved` marks one a
+ * person moved among the rest of what it came with, which an edit of its list leaves there.
  */
 export interface SessionItem extends QueueItem {
   walk?: number;
@@ -57,6 +58,7 @@ export interface SessionItem extends QueueItem {
   called?: true;
   paused?: true;
   addedAt?: number;
+  moved?: true;
 }
 
 /** What is counted already of an entry's play, so none of it is counted twice. */
@@ -320,6 +322,7 @@ const ItemRow = z
     called: flag,
     paused: flag,
     added_at: z.number().int().nullable(),
+    moved: flag,
   })
   .transform((row) => ({
     queue: row.queue,
@@ -348,6 +351,7 @@ const ItemRow = z
     called: row.called,
     paused: row.paused,
     addedAt: row.added_at,
+    moved: row.moved,
   }));
 
 const HistoryRow = z
@@ -421,6 +425,7 @@ const SavedItem = QueueItem.extend({
   called: z.literal(true).optional(),
   paused: z.literal(true).optional(),
   addedAt: z.number().int().optional(),
+  moved: z.literal(true).optional(),
 });
 const SavedEntry = QueueItem.omit({ itemId: true });
 const SavedFrom = z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]);
@@ -561,6 +566,7 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
       ...(row.called ? { called: true } : {}),
       ...(row.paused ? { paused: true } : {}),
       ...(row.addedAt === null ? {} : { addedAt: row.addedAt }),
+      ...(row.moved ? { moved: true } : {}),
     };
     if (segment === 'current') {
       q.current = item;
@@ -868,8 +874,8 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
   const insert = db.prepare(
     `INSERT INTO queue_items (device_id, queue, segment, ord, item_id, source, upstream_id,
        chapter, position_ms, position_at, walk, replay_of, after, list_id, again, place, heard,
-       heard_told_at, heard_play, group_id, asked, called, paused, added_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       heard_told_at, heard_play, group_id, asked, called, paused, added_at, moved)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertGroup = db.prepare(
     `INSERT INTO queue_groups (device_id, queue, group_id, kind, source, upstream_id, list_id,
@@ -910,6 +916,7 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
           Number(item.called ?? false),
           Number(item.paused ?? false),
           item.addedAt ?? null,
+          Number(item.moved ?? false),
         ),
       );
     put('current', q.current === null ? [] : [q.current], () => q.position ?? undefined);
@@ -999,11 +1006,11 @@ function checkDigests(db: Db, userId: string, deviceId: string, value: SessionVa
 
 /**
  * One entry as the store keeps it: only a current one follows a play, and only a queued one has a place
- * in a walk or a shuffle, waits paused, or has a position of its own, as the queue's `position` is the
+ * in a walk or a shuffle, waits paused, was moved there, or has a position of its own, as the queue's `position` is the
  * current one's.
  */
 function kept(item: SessionItem, current: boolean): SessionItem {
-  const { after, walk, position, place, paused, ...always } = item;
+  const { after, walk, position, place, paused, moved, ...always } = item;
   return {
     ...always,
     ...(current
@@ -1013,6 +1020,7 @@ function kept(item: SessionItem, current: boolean): SessionItem {
           ...(position === undefined ? {} : { position }),
           ...(place === undefined ? {} : { place }),
           ...(paused === undefined ? {} : { paused }),
+          ...(moved === undefined ? {} : { moved }),
         }),
   };
 }

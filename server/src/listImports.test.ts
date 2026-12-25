@@ -11,6 +11,7 @@ import { ListDetail, type MediaRef, SpotifyFileImport } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type Recording, recordingSchema } from './adapters/http/recording.js';
+import { told } from './adapters/http/commands.js';
 import { index, listsServer, refused } from './adapters/http/listsServer.js';
 import {
   MISSING_PLAYLIST,
@@ -24,12 +25,14 @@ import type { YtSong } from './adapters/ytmusic/client.js';
 import type { SpotifyReader } from './lists/import/job.js';
 import { type SongSource } from './music/catalogue.js';
 import { Music } from './music/index.js';
-import { SPOTIFY_REST_MS } from './lists/import/job.js';
+import { GIVEN_EVERY, SPOTIFY_REST_MS } from './lists/import/job.js';
 import { importOf } from './lists/import/state.js';
 import { type IndexRow } from './libraryIndex/rows.js';
 import { applyRow, emptyCounts } from './libraryIndex/store.js';
 import { resolveEntries } from './music/import/resolve.js';
+import { queued } from './queues/engine.js';
 import { openDatabase, type Db } from './store/connection.js';
+import { openSession } from './store/listening.js';
 
 const adapters = join(dirname(fileURLToPath(import.meta.url)), 'adapters');
 const read = (dir: string): Recording[] =>
@@ -324,6 +327,116 @@ describe('[M3.spotify] importing a public Spotify playlist', { timeout: 30_000 }
     expect(pasted.id).toBe(id);
     await finished(s, id);
     expect((await s.lists()).filter((l) => l.kind === 'music')).toHaveLength(1);
+  });
+
+  /** What this device's music queue plays and holds, by where each song is in Spotify's order. */
+  const queue = (s: Server, device = 'kara') => {
+    const { music } = openSession(db, s.users.kara!, s.devices[device]!)!.queues;
+    return [music.current, ...queued(music)].flatMap((item) =>
+      item === null ? [] : [want.songs.findIndex(({ id }) => id === item.ref.id)],
+    );
+  };
+  const revOf = (s: Server) => openSession(db, s.users.kara!, s.devices.kara!)!.rev;
+  const upTo = (n: number, from = 0) => Array.from({ length: n - from }, (_, at) => from + at);
+  const play = async (s: Server, id: string, start?: MediaRef) => {
+    const body = start === undefined ? {} : { start };
+    expect((await s.call('POST', `/lists/${id}/play`, body)).status).toBe(200);
+  };
+
+  it('[M2.layers/e] a queue playing the list is given its songs as they come, some at a time, all by the end', async () => {
+    const s = await server();
+    s.u.holdAfter(6);
+    const { id } = s.ok(await importIt(s), ListDetail);
+    const { length } = (await handled(s, id, 5)).items;
+    await play(s, id, want.songs[2]);
+    expect(queue(s)).toEqual(upTo(length, 2));
+    const before = revOf(s);
+    s.u.release();
+    await finished(s, id);
+    expect(queue(s)).toEqual(upTo(want.songs.length, 2));
+    const left = want.songs.length - length;
+    expect(revOf(s) - before).toBeLessThanOrEqual(Math.ceil(left / GIVEN_EVERY));
+    expect(revOf(s) - before).toBeGreaterThan(2);
+  });
+
+  it('[M2.layers/e] a queue is given the songs found before a restart too, and those found before a stop', async () => {
+    const first = await server();
+    first.u.holdAfter(30);
+    const { id } = first.ok(await importIt(first), ListDetail);
+    await handled(first, id, 3);
+    await play(first, id);
+    await handled(first, id, 25);
+    const closing = first.app.close();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    first.u.release();
+    await closing;
+    apps = apps.filter((a) => a !== first.app);
+    expect(queue(first).length).toBeLessThan((importOf(db, id)?.done ?? 0) - 1);
+
+    const real = replayedSpotify(spotifyRecordings);
+    let read = 0;
+    const flaky: SpotifyReader = {
+      playlistHeader: (one) => real.playlistHeader(one),
+      playlist: (one) => real.playlist(one),
+      track: async (one) => {
+        if (++read > 5) throw new SpotifyError('spotify_unavailable', 503);
+        return real.track(one);
+      },
+    };
+    const second = await server(upstreams(flaky));
+    const { items } = await finished(second, id);
+    expect(queue(first)).toEqual(upTo(items.length));
+  });
+
+  it('[M2.layers/e] running again, it takes a song out of the queue only once it has ended without it', async () => {
+    const s = await server();
+    const { id } = s.ok(await importIt(s), ListDetail);
+    await finished(s, id);
+    const gone: MediaRef = { source: 'ytmusic', id: want.songs[0]!.id };
+    db.prepare(
+      "INSERT INTO streamed_tracks SELECT 'gone', title, artists, album, duration, art_url, seen_at FROM streamed_tracks WHERE id = ?",
+    ).run(gone.id);
+    const own = { ...gone, id: 'gone' };
+    await s.call('PUT', `/lists/${id}/items`, { refs: [...want.songs.slice(0, 40), own] });
+    await play(s, id, want.songs[1]);
+    await s.call('POST', '/sessions/this/commands', told({ type: 'repeat', mode: 'queue' }));
+    expect(queue(s)).toEqual([...upTo(40, 1), -1]);
+
+    const { searches } = s.u.calls;
+    s.u.holdAfter(searches + 5);
+    s.ok(await s.call('POST', `/lists/${id}/import`), ListDetail);
+    await handled(s, id, 3);
+    expect(queue(s)).toEqual([...upTo(40, 1), -1]);
+    // What plays meanwhile comes round again, found yet or not.
+    await s.call(
+      'POST',
+      '/sessions/this/commands',
+      told(...upTo(30).map(() => ({ type: 'next' as const }))),
+    );
+    expect(queue(s)).toEqual([...upTo(40, 31), -1, ...upTo(31, 1)]);
+    // Played meanwhile, it plays what was found, then the rest of what it had.
+    expect((await s.call('POST', `/lists/${id}/play`, {}, 'kara-phone')).status).toBe(200);
+    expect(queue(s, 'kara-phone')).toEqual([...upTo(40), -1]);
+    s.u.release();
+    await finished(s, id);
+    const all = want.songs.length;
+    expect(queue(s)).toEqual([...upTo(all, 31), ...upTo(31, 1)]);
+    expect(queue(s, 'kara-phone')).toEqual(upTo(all));
+    expect(importOf(db, id)).toMatchObject({ waiting: [], replaced: [] });
+  });
+
+  it('[M2.layers/e] set by hand while stopped, the list is all its queue has', async () => {
+    const s = await server();
+    const { id } = s.ok(await importIt(s), ListDetail);
+    await finished(s, id);
+    await play(s, id);
+    db.prepare("UPDATE list_imports SET state = 'stopped', replaced = ? WHERE list_id = ?").run(
+      JSON.stringify(want.songs),
+      id,
+    );
+    await s.call('PUT', `/lists/${id}/items`, { refs: want.songs.slice(0, 5) });
+    expect(queue(s)).toEqual(upTo(5));
+    expect(importOf(db, id)).toMatchObject({ replaced: [] });
   });
 
   it('reports places past the most a list holds as listFull, reading none of them', async () => {

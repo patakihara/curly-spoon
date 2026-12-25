@@ -352,6 +352,20 @@ describe('a listening session in the store', () => {
     expect(again.history).toEqual([played]);
   });
 
+  it('[M2.layers/e] keeps which entry a person moved, in a queue put aside too', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const moved: SessionQueue = { ...emptyQueue(), user: [{ ...entry(show), moved: true }] };
+    const written = saveSession(db, user.id, phone.id, start.rev, {
+      ...value(start),
+      queues: { ...start.queues, spoken: moved },
+      saved: [{ owner: null, queue: moved, autoplay: null, savedAt: 1 }],
+    })!;
+    const again = openSession(db, user.id, phone.id)!;
+    expect(again).toEqual(written);
+    expect([again.queues.spoken, again.saved[0]!.queue]).toEqual([moved, moved]);
+  });
+
   it('keeps a list of a person’s own as what a queue plays from, under the id it has', () => {
     const { user, phone } = twoDevices();
     const start = openSession(db, user.id, phone.id)!;

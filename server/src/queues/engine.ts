@@ -56,7 +56,8 @@
  * what it plays from; with nothing to play from it is what your queue holds. A replay that ends joins it
  * too, unless what its first play put back is there still, or a person took it out. Turned on late,
  * repeat also puts back what played of it (by the play's `group`, else since `musicFrom`). Turning it off
- * takes the `again` entries out. Repeating one song is the player's to do and changes nothing here.
+ * takes the `again` entries out. Repeating one song is the player's to do and changes nothing here. A
+ * song its list no longer holds (`listed` in the deps) plays on, and does not come round.
  *
  * A digest plays in a queue of its own, which stands in for the spoken queue (`spokenDigest`
  * names its digest): playing it puts the spoken queue aside, saved whole with its position and
@@ -120,6 +121,8 @@ export interface EngineDeps {
     session: SessionValue,
     ended: QueueEntry | null,
   ): (QueueEntry & { itemId?: string }) | null;
+  /** Whether a person's list holds a song still; not given, it does. */
+  listed?(list: string, ref: MediaRef): boolean;
   newId(): string;
   /** Chance, from 0 up to but not including 1, as `Math.random` gives it. */
   random(): number;
@@ -633,7 +636,7 @@ function callOver(queue: SessionQueue): void {
  * The paused queue's item that was paused is its current one again, once nothing plays ahead of it
  * there: Back and Forward have been through, or what was put next is gone or moved.
  */
-function settle(s: SessionValue): void {
+export function settle(s: SessionValue): void {
   const queue = s.queues[otherThan(s.active)];
   if (queue.current !== null || queued(queue)[0]?.paused !== true) return;
   start(queue, queue.user.shift() ?? takeNext(s, queue)!, undefined);
@@ -786,10 +789,16 @@ export function started(
     at === -1
       ? [entryOf(entry)]
       : expansion.entries.slice(at).filter((e) => !line.some((item) => sameEntry(item, e)));
-  return addEntries(session, { ...expansion, entries }, 'now', deps, {
+  const played = addEntries(session, { ...expansion, entries }, 'now', deps, {
     ids: [entry.itemId],
     goesOn: true,
   });
+  // A song taken off the list since the player last heard of it plays as one of that list's.
+  const from = expansion.kind === 'track' ? musicGroup(session) : undefined;
+  if (played !== null && from !== undefined && !isListed(from, entry, deps)) {
+    played.queues.music.current!.group = from.id;
+  }
+  return played;
 }
 
 /** Whether `again` names a later round of what plays than the one playing. */
@@ -892,7 +901,7 @@ export function clear(session: SessionValue, type: QueueType, deps: EngineDeps):
 }
 
 /** Takes the entries `gone` names out of `type`, as `remove` and `clear` do. */
-function takeOut(
+export function takeOut(
   s: SessionValue,
   type: QueueType,
   gone: (item: SessionItem) => boolean,
@@ -955,6 +964,9 @@ export function move(
     item.walk = next - 1;
   }
   if (!amongItsOwn(s.queueStyle, queue, into, at, item.group)) delete item.group;
+  // An edit of its list leaves it where it is put.
+  if (item.group === undefined) delete item.moved;
+  else item.moved = true;
   into.splice(at, 0, item);
   settle(s);
   return s;
@@ -1086,7 +1098,7 @@ export function setRepeat(session: SessionValue, mode: RepeatMode, deps: EngineD
     const plays = some ? ofIt : all.filter((h) => h.seq >= s.musicFrom);
     const once = plays.filter((h, at) => plays.findIndex((other) => sameEntry(other, h)) === at);
     for (const h of once) {
-      if (takenOut(music, h)) continue;
+      if (staysOut(music, h, deps)) continue;
       const group = holdsOf(music, h.group) ? { group: h.group! } : {};
       joinAgain(s, music, { ...entryOf(h), itemId: deps.newId(), ...group });
     }
@@ -1094,10 +1106,24 @@ export function setRepeat(session: SessionValue, mode: RepeatMode, deps: EngineD
   return s;
 }
 
-/** Whether a person took `item` out of the thing it came with. */
-const takenOut = (queue: SessionQueue, item: QueueEntry & { group?: string }): boolean =>
-  queue.groups.find(({ id }) => id === item.group)?.out?.some((entry) => sameEntry(entry, item)) ??
-  false;
+/** Whether `item` comes round no more: taken out of the thing it came with, or off its list. */
+function staysOut(
+  queue: SessionQueue,
+  item: QueueEntry & { group?: string },
+  deps: EngineDeps,
+): boolean {
+  const group = queue.groups.find(({ id }) => id === item.group);
+  if (group === undefined) return false;
+  return isTakenOut(group, item) || !isListed(group, item, deps);
+}
+
+/** Whether a person took `entry` out of `group` by hand. */
+export const isTakenOut = ({ out = [] }: QueueGroup, entry: QueueEntry): boolean =>
+  out.some((gone) => sameEntry(gone, entry));
+
+/** Whether what `group` came from holds `entry` still; only a list can lose one. */
+const isListed = ({ from }: QueueGroup, { ref }: QueueEntry, deps: EngineDeps): boolean =>
+  from.kind !== 'list' || (deps.listed?.(from.list, ref) ?? true);
 
 /** Whether `queue` plays from `group`, or anything it plays or holds came with it. */
 const holdsOf = (queue: SessionQueue, group: string | undefined): boolean =>
@@ -1200,7 +1226,7 @@ function stretchOf(list: SessionItem[], group: string): SessionItem[] {
 }
 
 /** Puts `items` at the end of `list`; shuffled each within itself, the two keep their order then too. */
-function joinOn(list: SessionItem[], items: readonly SessionItem[]): void {
+export function joinOn(list: SessionItem[], items: readonly SessionItem[]): void {
   const places = placesOf(list);
   for (const item of items) if (item.place !== undefined) item.place += places;
   list.push(...items);
@@ -1222,7 +1248,7 @@ function retire(s: SessionValue, type: QueueType, deps: EngineDeps): number | un
   const there = queued(queue).some(
     (i) => sameEntry(i, item) && (i.again !== undefined || i.walk !== undefined),
   );
-  if (repeats(s, type) && !there && !takenOut(queue, item)) joinAgain(s, queue, item);
+  if (repeats(s, type) && !there && !staysOut(queue, item, deps)) joinAgain(s, queue, item);
   return item.replayOf;
 }
 
@@ -1266,12 +1292,17 @@ function record(
   noted: Noted,
 ): number {
   const seq = note(s, type, item, deps, noted);
-  if (repeats(s, type)) joinAgain(s, s.queues[type], item);
+  const queue = s.queues[type];
+  const from = queue.groups.find(({ id }) => id === item.group);
+  if (repeats(s, type) && (from === undefined || isListed(from, item, deps))) {
+    joinAgain(s, queue, item);
+  }
   return seq;
 }
 
 /** Whether `type` is music with its whole queue repeating. */
-const repeats = (s: SessionValue, type: QueueType) => type === 'music' && s.repeat === 'queue';
+export const repeats = (s: SessionValue, type: QueueType) =>
+  type === 'music' && s.repeat === 'queue';
 
 /**
  * Puts an entry that ended in its queue again, a round further on: behind the rest of what the queue
@@ -1314,7 +1345,7 @@ const tail = (queue: SessionQueue): SessionItem[] =>
 export const queued = (queue: SessionQueue): SessionItem[] => listsOf(queue).flat();
 
 /** Takes every entry out of a queue's lists but those `keep` answers. */
-function keepOnly(queue: SessionQueue, keep: (item: SessionItem) => boolean): void {
+export function keepOnly(queue: SessionQueue, keep: (item: SessionItem) => boolean): void {
   queue.user = queue.user.filter(keep);
   if (queue.context !== null) queue.context.items = queue.context.items.filter(keep);
   queue.line = queue.line.filter(keep);
@@ -1484,6 +1515,7 @@ function start(queue: SessionQueue, item: SessionItem, after: number | undefined
   delete current.place;
   delete current.position;
   delete current.paused;
+  delete current.moved;
   delete current.called;
   // It waits no longer, nor does the rest of what it came with, so nothing put next lines up behind it.
   delete current.asked;
@@ -1599,12 +1631,12 @@ function endWalk(s: SessionValue, deps: EngineDeps, into: QueueType | null): num
   return record(s, into, left, deps, { after: playedOrder(s).at(-1) });
 }
 
-const sameEntry = (a: QueueEntry, b: QueueEntry) =>
+export const sameEntry = (a: QueueEntry, b: QueueEntry) =>
   a.ref.source === b.ref.source &&
   a.ref.id === b.ref.id &&
   (a.chapter ?? null) === (b.chapter ?? null);
 
-const entryOf = (e: QueueEntry): QueueEntry => ({
+export const entryOf = (e: QueueEntry): QueueEntry => ({
   ref: e.ref,
   ...(e.chapter === undefined ? {} : { chapter: e.chapter }),
 });
@@ -1622,7 +1654,7 @@ const freeId = (held: ReadonlySet<string>, wanted: string | undefined, deps: Eng
   wanted === undefined || held.has(wanted) ? deps.newId() : wanted;
 
 /** Whether `queue` holds `entry` as one its digest's rule put there. */
-const digestHolds = (queue: SessionQueue, entry: QueueEntry): boolean =>
+export const digestHolds = (queue: SessionQueue, entry: QueueEntry): boolean =>
   [queue.current, ...queued(queue)].some(
     (item) => item !== null && item.list !== undefined && sameEntry(item, entry),
   );

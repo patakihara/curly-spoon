@@ -62,7 +62,8 @@ const ItemRow = z
   .object({ source: MediaSource, upstream_id: z.string() })
   .transform((row): MediaRef => ({ source: row.source, id: row.upstream_id }));
 
-const readItems = (db: Db, listId: string): MediaRef[] =>
+/** A list's entries, in order. */
+export const itemsOf = (db: Db, listId: string): MediaRef[] =>
   z
     .array(ItemRow)
     .parse(db.prepare('SELECT * FROM list_items WHERE list_id = ? ORDER BY ord').all(listId));
@@ -74,7 +75,7 @@ const stored = (db: Db, row: ListRow): StoredList => ({
   name: row.name,
   theDigest: row.all_shows === 1,
   order: row.play_order,
-  items: readItems(db, row.id),
+  items: itemsOf(db, row.id),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });

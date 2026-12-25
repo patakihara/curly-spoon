@@ -16,6 +16,10 @@
  * import from Spotify's data export runs on the entries it came with and asks Spotify only for each
  * track's length and ISRC: refused, it goes by what the file names and leaves Spotify alone for
  * `SPOTIFY_REST_MS`, never stopping.
+ *
+ * The person's queues playing the list are given its songs every `GIVEN_EVERY` found, and at its end or
+ * stop (`queues/followList.ts`). One import run again takes a song out of them only once it has ended
+ * without it. Were that to fail, it is logged, and the songs wait for the next time.
  */
 import type { ListImportStop } from '@auralis/schema';
 import type { Clock } from '../../adapters/musicbrainz/client.js';
@@ -40,6 +44,9 @@ import {
 /** How long file imports ask Spotify nothing after it refused: each refusal may take a minute. */
 export const SPOTIFY_REST_MS = 10 * 60_000;
 
+/** How many songs an import finds between two times the queues playing its list are given them. */
+export const GIVEN_EVERY = 20;
+
 /** What the job reads of Spotify: a playlist's name, cover and order, and one track. */
 export interface SpotifyReader {
   playlistHeader(id: string): Promise<{ name: string; cover: string | null }>;
@@ -56,6 +63,8 @@ export interface ImportJobDeps {
   available: () => boolean;
   /** Which indexed Jellyfin tracks a person may open. */
   opens: (userId: string) => Promise<(row: StoredRow) => boolean>;
+  /** Gives the person's queues playing the list what was found since; `whole`, once that is all. */
+  give: (userId: string, listId: string, found: { whole: boolean }) => void;
   clock: Clock;
   log: { warn(details: object, message: string): void };
 }
@@ -152,14 +161,29 @@ export class ImportJob {
         // A run of places that ask nothing upstream still lets the server answer between them.
         await new Promise((resolve) => setImmediate(resolve));
         // A list deleted while it imports takes its import with it: nothing more is read for it.
-        if (this.stopping || importOf(db, i.listId) === null) return;
+        const now = importOf(db, i.listId);
+        if (now === null) return;
+        if (now.waiting.length >= GIVEN_EVERY) this.give(i);
+        if (this.stopping) return;
       }
+      this.give(i, { whole: true });
       setState(db, i.listId, { state: 'done' });
     } catch (error) {
       // Anything unforeseen stops this import as Spotify's, so the queue goes on past it.
       const reason = error instanceof Stop ? error.reason : 'spotify_unavailable';
       this.deps.log.warn({ list: i.listId, reason, error: String(error) }, 'An import stopped');
+      this.give(i);
       setState(db, i.listId, { state: 'stopped', stopped: reason });
+    }
+  }
+
+  /** `give`, its failure logged. */
+  private give({ listId, userId }: StoredImport, { whole = false } = {}): void {
+    const { give, log } = this.deps;
+    try {
+      give(userId, listId, { whole });
+    } catch (error) {
+      log.warn({ list: listId, error: String(error) }, 'The queues could not follow an import');
     }
   }
 
