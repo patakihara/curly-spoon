@@ -968,7 +968,7 @@ describe('the queue layers migration', () => {
     saved: 'SELECT * FROM saved_queues ORDER BY device_id, owner',
     settings: `SELECT user_id, theme, queue_style, autoplay_music, autoplay_spoken, first_run_done,
       show_everyone, updated_at FROM user_settings ORDER BY user_id`,
-    played: 'SELECT * FROM played_items ORDER BY user_id, item_id',
+    played: 'SELECT user_id, source, item_id FROM played_items ORDER BY user_id, item_id',
     sorts: 'SELECT * FROM episode_sorts ORDER BY user_id, show_id',
   };
   const keptIn = (db: Database.Database) =>
@@ -1281,6 +1281,86 @@ describe('the queue layers migration', () => {
         changed_at: 5,
       },
     ]);
+    db.close();
+  });
+
+  it('[M2.layers/c] the runs: each show goes on where its newest play left it, the way it went', () => {
+    const db = version53();
+    runMigrations(
+      db,
+      migrations.filter((m) => m.id <= 55),
+    );
+    const episodes = db.prepare(
+      `INSERT INTO index_items (source, upstream_id, kind, parent_id, title, creators,
+         series, genres, published_at, content_hash, version, created_at, updated_at)
+         VALUES ('abs', ?, ?, ?, 'x', '[]', '[]', '[]', ?, 'x', 1, 1, 1)`,
+    );
+    episodes.run('back', 'show', null, null);
+    episodes.run('on', 'show', null, null);
+    for (const n of [1, 2, 3, 4]) {
+      episodes.run(`b${n}`, 'episode', 'back', n);
+      episodes.run(`o${n}`, 'episode', 'on', n);
+    }
+    const heard = db.prepare(
+      `INSERT INTO play_history (device_id, seq, queue, source, upstream_id, played_at, list_id, skipped)
+       VALUES (?, ?, 'spoken', 'abs', ?, ?, ?, ?)`,
+    );
+    // Back from 4 to 2, over two devices; the digest's and the one passed over say nothing.
+    heard.run('phone', 10, 'b4', 100, null, 0);
+    heard.run('laptop', 10, 'b3', 110, null, 0);
+    heard.run('phone', 11, 'b1', 130, 'news', 0);
+    heard.run('phone', 12, 'b1', 140, null, 1);
+    db.exec(`
+      UPDATE queue_items SET upstream_id = 'b2', chapter = NULL, position_ms = 7000, position_at = 120
+        WHERE device_id = 'phone' AND queue = 'spoken' AND segment = 'current';
+    `);
+    // On from 1 to 3 by otto, and 4 alone by kara.
+    heard.run('ottos', 10, 'o1', 50, null, 0);
+    heard.run('ottos', 11, 'o3', 60, null, 0);
+    heard.run('phone', 13, 'o4', 70, null, 0);
+
+    runMigrations(db);
+
+    const run = { kind: 'show', chapter: null, unplayed_only: 0, listened: 0, ended_at: null };
+    expect(rows(db, 'SELECT * FROM runs ORDER BY title_id, user_id')).toEqual([
+      {
+        ...run,
+        id: expect.stringMatching(/^[0-9a-f]{32}$/),
+        user_id: 'kara',
+        title_id: 'back',
+        episode_id: 'b2',
+        began_on: 'b4',
+        position_ms: 7000,
+        direction: 'older',
+        started_at: 100,
+        heard_at: 120,
+      },
+      {
+        ...run,
+        id: expect.any(String),
+        user_id: 'kara',
+        title_id: 'on',
+        episode_id: 'o4',
+        began_on: 'o4',
+        position_ms: 0,
+        direction: 'newer',
+        started_at: 70,
+        heard_at: 70,
+      },
+      {
+        ...run,
+        id: expect.any(String),
+        user_id: 'otto',
+        title_id: 'on',
+        episode_id: 'o3',
+        began_on: 'o1',
+        position_ms: 0,
+        direction: 'newer',
+        started_at: 50,
+        heard_at: 60,
+      },
+    ]);
+    expect(rows(db, 'SELECT DISTINCT finished_at FROM played_items')).toEqual([{ finished_at: 0 }]);
     db.close();
   });
 

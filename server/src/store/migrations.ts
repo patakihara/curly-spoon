@@ -1655,6 +1655,78 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 56,
+    name: 'runs',
+    up: (db) => {
+      // A bookmark for each listen of a show or a book (store/runs.ts): the episode or chapter it is
+      // on, and for a show the episode it began on and which way it goes. And when each thing was last finished, 0 while not
+      // known, so a run knows what was heard since it began; and when a queued episode was put there. Ids are Audiobookshelf's.
+      //
+      // Each person's shows go on where their newest play of each left them: the way they went when the
+      // episode heard before it says so, else towards newer ones.
+      db.exec(`
+        CREATE TABLE runs (
+          id            TEXT PRIMARY KEY,
+          user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          kind          TEXT NOT NULL CHECK (kind IN ('show', 'book')),
+          title_id      TEXT NOT NULL,
+          episode_id    TEXT,
+          began_on      TEXT,
+          chapter       INTEGER CHECK (chapter >= 0),
+          position_ms   INTEGER NOT NULL DEFAULT 0 CHECK (position_ms >= 0),
+          direction     TEXT CHECK (direction IN ('newer', 'older')),
+          unplayed_only INTEGER NOT NULL DEFAULT 0 CHECK (unplayed_only IN (0, 1)),
+          listened      REAL NOT NULL DEFAULT 0 CHECK (listened >= 0),
+          started_at    INTEGER NOT NULL,
+          heard_at      INTEGER NOT NULL,
+          ended_at      INTEGER,
+          CHECK ((kind = 'show') = (episode_id IS NOT NULL)),
+          CHECK ((kind = 'show') = (began_on IS NOT NULL)),
+          CHECK ((kind = 'show') = (direction IS NOT NULL)),
+          CHECK (kind = 'book' OR chapter IS NULL)
+        ) STRICT;
+        CREATE INDEX idx_runs_title ON runs (user_id, title_id, heard_at);
+        ALTER TABLE played_items ADD COLUMN finished_at INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE queue_items ADD COLUMN added_at INTEGER;
+
+        INSERT INTO runs (id, user_id, kind, title_id, episode_id, began_on, position_ms, direction,
+            started_at, heard_at)
+          WITH heard AS (
+            SELECT user_id, upstream_id, played_at AS at, NULL AS ms
+              FROM play_history JOIN listening_sessions USING (device_id)
+              WHERE queue = 'spoken' AND source = 'abs' AND list_id IS NULL AND skipped = 0
+            UNION ALL
+            SELECT user_id, upstream_id, COALESCE(position_at, updated_at), position_ms
+              FROM queue_items JOIN listening_sessions USING (device_id)
+              WHERE queue = 'spoken' AND source = 'abs' AND segment = 'current' AND list_id IS NULL
+          ), spoken AS (
+            SELECT heard.*, parent_id AS show, published_at
+              FROM heard JOIN index_items
+                ON index_items.source = 'abs' AND index_items.upstream_id = heard.upstream_id
+              WHERE kind = 'episode' AND parent_id IS NOT NULL
+          ), episodes AS (
+            SELECT user_id, show, upstream_id AS episode, published_at, MAX(at) AS at, ms
+              FROM spoken GROUP BY user_id, show, upstream_id
+          ), latest AS (
+            SELECT *, LAG(published_at) OVER one AS before,
+                ROW_NUMBER() OVER (PARTITION BY user_id, show ORDER BY at DESC, episode DESC) AS n
+              FROM episodes
+              WINDOW one AS (PARTITION BY user_id, show ORDER BY at, episode)
+          )
+          SELECT lower(hex(randomblob(16))), user_id, 'show', show, episode,
+              (SELECT upstream_id FROM spoken
+                WHERE spoken.user_id = latest.user_id AND spoken.show = latest.show
+                ORDER BY at, upstream_id LIMIT 1),
+              COALESCE(ms, 0),
+              CASE WHEN before > published_at THEN 'older' ELSE 'newer' END,
+              (SELECT MIN(at) FROM spoken
+                WHERE spoken.user_id = latest.user_id AND spoken.show = latest.show),
+              at
+            FROM latest WHERE n = 1;
+      `);
+    },
+  },
 ];
 
 /**

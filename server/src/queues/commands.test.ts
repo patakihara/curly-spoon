@@ -76,6 +76,7 @@ function device(session = empty(), change: Partial<CommandDeps> = {}) {
     shuffled: () => false,
     now: () => NOW,
     resume: () => null,
+    episodeOf: () => null,
     place: () => null,
     // Each chapter is a minute long.
     at: ({ id }, ms) => ({ index: /^book/.test(id) ? Math.floor(ms / MINUTE) : 0, ms }),
@@ -1095,6 +1096,7 @@ describe('[M2.layers/a] the ids of a whole thing’s entries', () => {
     shuffled: () => false,
     now: () => NOW,
     resume: () => null,
+    episodeOf: () => null,
     place: () => ({ ms: 2 * MINUTE, takenAt: 5 }),
     at: (_, ms) => ({ index: Math.floor(ms / MINUTE), ms }),
   };

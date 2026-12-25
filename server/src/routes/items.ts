@@ -10,8 +10,8 @@
  *   own as the index holds it (oldest first when serial, newest first otherwise), or in the one
  *   this page alone asks for (`?sort`), undated and unnumbered episodes last either way, each with
  *   how far through the person is and whether they finished it, from their `GET /api/me` and what
- *   Auralis holds for them, and whether they ever did (`store/played.ts`). Autoplay and Up next go
- *   on in the order chosen, never in one only asked for.
+ *   Auralis holds for them, and whether they ever did (`store/played.ts`). Autoplay and Up next start
+ *   from the top of the order chosen, never of one only asked for.
  *   It says whether the person follows the show: it is in their own library, or they have begun it
  *   on Audiobookshelf and not unfollowed it, or they see everyone's library. While they do not,
  *   every episode is greyed out (`absent`); playing one follows the show (`routes/play.ts`).
@@ -53,7 +53,7 @@ import {
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
-import { chooseSort, chosenSort } from '../store/episodeSorts.js';
+import { chooseSort, sortFor } from '../store/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
 import { playedOf } from '../store/played.js';
 import { type AbsAccess, Reach, withHeld } from '../upstream/reach.js';
@@ -114,10 +114,6 @@ function bookChapters(
     .filter((c) => c.end > c.start)
     .sort((a, b) => a.start - b.start);
 }
-
-/** A show's own order: oldest first when its feed says serial, newest first otherwise. */
-const ownOrder = (show: StoredRow): EpisodeOrder =>
-  show.episodeOrder === 'serial' ? 'oldest' : 'newest';
 
 function episodes(
   db: Db,
@@ -182,7 +178,7 @@ export function itemRoutes(
   options: {
     db: Db;
     upstreams: UpstreamAccess | null;
-    /** Whose autoplay goes on in the order a person chooses for a show. */
+    /** Whose autoplay may start from the top of a show, in the order a person chooses for it. */
     sessions: Pick<Sessions, 'reworkAutoplay'>;
     music?: Music | null;
     /** Whether albums can be requested, so a kept-only album's page offers its lossless copy. */
@@ -270,7 +266,7 @@ export function itemRoutes(
       };
     }
     if (item.kind === 'show') {
-      const sort = query.sort ?? chosenSort(db, signedIn(request).id, row.id) ?? ownOrder(row);
+      const sort = query.sort ?? sortFor(db, signedIn(request).id, row);
       const { following } = item;
       const list = episodes(db, signedIn(request).id, row, item.access, sort, !following);
       return {

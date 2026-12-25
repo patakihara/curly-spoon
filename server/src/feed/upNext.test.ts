@@ -328,11 +328,14 @@ describe('[M2.sorting] what each card of Up next is', () => {
     expect(upNext(await composeFeed(markedToo, [play(two, 2000)]))).toEqual([four.id]);
   });
 
-  it('has no card for a show played to its end', async () => {
+  it('goes on after the last episode with the first unplayed one, and has no card for a show all played', async () => {
+    const plays = [play(four, 2000), play(bookRef, 1000)];
     const r = await reader([episodeFinished(four, show1), bookStarted(bookRef)]);
-    expect(upNext(await composeFeed(r, [play(four, 2000), play(bookRef, 1000)]))).toEqual([
-      bookRef.id,
-    ]);
+    expect(upNext(await composeFeed(r, plays))).toEqual([one.id, bookRef.id]);
+
+    const all = [one, two, three, four].map((e) => episodeFinished(e, show1));
+    const done = await reader([...all, bookStarted(bookRef)]);
+    expect(upNext(await composeFeed(done, plays))).toEqual([bookRef.id]);
   });
 
   it('resumes an unfinished book, with its progress and authors', async () => {

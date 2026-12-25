@@ -1,0 +1,109 @@
+/**
+ * A person's runs of shows and books (migration 56): a bookmark for each listen of one, on whichever
+ * device. A show's names the episode it is on and which way it goes; a book's, its chapter. Which run
+ * a play starts, goes on with or moves is `queues/bookmarks.ts`'s to say.
+ *
+ * Audiobookshelf keeps one position for a title, which is the latest run's: a run before it keeps its
+ * own here. The latest is the one heard last. One that ended stays, and never plays by itself again.
+ */
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import type { Db } from './connection.js';
+
+const Row = z
+  .object({
+    id: z.string(),
+    kind: z.enum(['show', 'book']),
+    title_id: z.string(),
+    episode_id: z.string().nullable(),
+    began_on: z.string().nullable(),
+    chapter: z.number().nullable(),
+    position_ms: z.number(),
+    direction: z.enum(['newer', 'older']).nullable(),
+    unplayed_only: z.number(),
+    listened: z.number(),
+    started_at: z.number(),
+    heard_at: z.number(),
+    ended_at: z.number().nullable(),
+  })
+  .transform((row) => ({
+    id: row.id,
+    kind: row.kind,
+    /** The show or the book. */
+    title: row.title_id,
+    /** The episode a show's is on; null in a book. */
+    episode: row.episode_id,
+    /** The episode a show's began on; null in a book. */
+    began: row.began_on,
+    /** The chapter a book's is in; null in a show, and in a book of no chapters. */
+    chapter: row.chapter,
+    /** Where in the episode, or from the start of the book. */
+    ms: row.position_ms,
+    /** Which way a show's goes; null in a book. */
+    direction: row.direction,
+    /** It passes over every episode ever played. */
+    unplayedOnly: row.unplayed_only === 1,
+    /** Seconds listened to in it. */
+    listened: row.listened,
+    startedAt: row.started_at,
+    heardAt: row.heard_at,
+    endedAt: row.ended_at,
+  }));
+export type StoredRun = z.infer<typeof Row>;
+
+const read = (rows: unknown[]) => z.array(Row).parse(rows);
+
+/** The person's runs of a show or a book that have not ended, the latest first. */
+export function openRuns(db: Db, userId: string, title: string): StoredRun[] {
+  return read(
+    db
+      .prepare(
+        `SELECT * FROM runs WHERE user_id = ? AND title_id = ? AND ended_at IS NULL
+         ORDER BY heard_at DESC, rowid DESC`,
+      )
+      .all(userId, title),
+  );
+}
+
+/** The person's run that ended last on `episode`, no earlier than `since`; null for none. */
+export function endedOn(db: Db, userId: string, episode: string, since: number): StoredRun | null {
+  const rows = db
+    .prepare(
+      `SELECT * FROM runs WHERE user_id = ? AND episode_id = ? AND ended_at >= ?
+       ORDER BY ended_at DESC, rowid DESC LIMIT 1`,
+    )
+    .all(userId, episode, since);
+  return read(rows)[0] ?? null;
+}
+
+/** Keeps a run as it is now; one with no id is new. Answers its id. */
+export function keepRun(
+  db: Db,
+  userId: string,
+  run: Omit<StoredRun, 'id'> & { id: string | null },
+): string {
+  const id = run.id ?? randomUUID();
+  db.prepare(
+    `INSERT INTO runs (id, user_id, kind, title_id, episode_id, began_on, chapter, position_ms, direction,
+       unplayed_only, listened, started_at, heard_at, ended_at)
+     VALUES (@id, @userId, @kind, @title, @episode, @began, @chapter, @ms, @direction, @unplayedOnly, @listened,
+       @startedAt, @heardAt, @endedAt)
+     ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id, chapter = excluded.chapter,
+       position_ms = excluded.position_ms, listened = excluded.listened, heard_at = excluded.heard_at,
+       ended_at = excluded.ended_at`,
+  ).run({ ...run, id, userId, unplayedOnly: run.unplayedOnly ? 1 : 0 });
+  return id;
+}
+
+/** Ends the person's runs `ids`, at `at`. */
+export function endRuns(db: Db, userId: string, ids: readonly string[], at: number): void {
+  const end = db.prepare('UPDATE runs SET ended_at = ? WHERE id = ? AND user_id = ?');
+  for (const id of ids) end.run(at, id, userId);
+}
+
+/** Puts the person's runs that are on `episode` back at its start, as it is marked unplayed. */
+export function restartOn(db: Db, userId: string, episode: string): void {
+  db.prepare(
+    'UPDATE runs SET position_ms = 0 WHERE user_id = ? AND episode_id = ? AND ended_at IS NULL',
+  ).run(userId, episode);
+}

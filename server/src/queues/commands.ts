@@ -16,12 +16,14 @@ import {
 } from '@auralis/schema';
 import type { SessionItem, SessionValue } from '../store/listening.js';
 import { bookPicked } from './autoplay.js';
+import type { Came } from './bookmarks.js';
 import {
   actionOf,
   addEntries,
   type AddDeps,
   clear,
   type Expansion,
+  goOnWith,
   idsFor,
   jump,
   move,
@@ -44,6 +46,8 @@ export interface CommandDeps extends AddDeps {
   resume(session: SessionValue, ref: MediaRef): SessionValue | null;
   /** Where the person is in a book or an episode; null when nothing says, or its queue was stepped to it. */
   place(session: SessionValue, ref: MediaRef): QueuePosition | 'finished' | null;
+  /** The episode Play on a show plays; null for one with none, or anything else. */
+  episodeOf(session: SessionValue, ref: MediaRef): MediaRef | null;
   /** Which of the item's entries a place in it falls in, and the place kept within the item. */
   at(ref: MediaRef, ms: number): { index: number; ms: number };
 }
@@ -57,6 +61,8 @@ export interface Applied {
   outcome: 'applied' | 'dropped';
   reason?: CommandReason;
   entries?: QueueItem[];
+  /** How what plays now came to, when an `add` plays something now. */
+  came?: Came;
 }
 
 /** Applies `command` to `session`, as of when it happened; a time still to come counts as now. */
@@ -122,7 +128,8 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
 /**
  * A lone book or episode played now, as its command says: from `from`, else where the person is in it.
  * One whose Play now brings back a queue put aside plays there. The entry its queue is on already plays
- * on, under the id it came with; else its chapters queued before give way to those played now.
+ * on, under the id it came with; else its chapters queued before give way to those played now. The show
+ * of an episode keeps the queue going, as one Play was pressed on its `page` or elsewhere does.
  */
 function playFrom(
   session: SessionValue,
@@ -130,6 +137,7 @@ function playFrom(
   { ref, itemId }: AddedRef,
   expansion: Expansion,
   deps: CommandDeps,
+  page: boolean,
 ): Applied {
   const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
   const resumed = deps.resume(session, ref) ?? session;
@@ -158,6 +166,7 @@ function playFrom(
     if (added === null) throw new Error('invariant: an item found has entries');
     played = added;
   }
+  if (expansion.from?.kind === 'show') played = goOnWith(played, expansion.from.ref, { page });
   const { spoken } = played.queues;
   const position =
     spot === null ? spoken.position : { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };
@@ -167,6 +176,7 @@ function playFrom(
     entries: [spoken.current!, ...queued(spoken)]
       .filter((item) => mine(item) && (item === spoken.current || item.chapter !== undefined))
       .map(named),
+    came: page ? 'show' : from === undefined ? 'play' : 'from',
   };
 }
 
@@ -193,13 +203,22 @@ const idsOf = (
   });
 };
 
-/** Puts the items an `add` names in their queue as one block, leaving out any the index lacks. */
+/**
+ * Puts the items an `add` names in their queue as one block, leaving out any the index lacks. A show on
+ * its own played now is the episode its run goes on with.
+ */
 function addAll(
   session: SessionValue,
   command: Extract<Command, { type: 'add' }>,
   deps: CommandDeps,
 ): Applied {
-  const { refs, how, start } = command;
+  const { how, start } = command;
+  const [only] = command.refs;
+  const plays =
+    command.refs.length === 1 && actionOf(session, how, 'episode') === 'now'
+      ? deps.episodeOf(session, only!.ref)
+      : null;
+  const refs = plays === null ? command.refs : [{ ...only!, ref: plays }];
   const found = refs.flatMap(({ ref, itemId }, at) => {
     const expansion = deps.expand(ref);
     return expansion === null || expansion.entries.length === 0
@@ -215,7 +234,7 @@ function addAll(
   const part = found.length < refs.length ? { reason: 'not_found' as const } : {};
   const lone = type === 'spoken' && refs.length === 1;
   if (lone && actionOf(session, how, first.expansion.kind) === 'now') {
-    return playFrom(session, command, first, first.expansion, deps);
+    return playFrom(session, command, first, first.expansion, deps, plays !== null);
   }
 
   // The one to start on, or the next one there is after it.
@@ -231,7 +250,14 @@ function addAll(
   });
   if (added === null) throw new Error('invariant: a block has entries');
   const entries = block.entries.map((entry, n) => named({ ...entry, itemId: ids[n]! }));
-  return { session: added, outcome: 'applied', ...part, entries };
+  const now = actionOf(session, how, block.kind) === 'now';
+  return {
+    session: added,
+    outcome: 'applied',
+    ...part,
+    entries,
+    ...(now ? { came: 'several' } : {}),
+  };
 }
 
 /**

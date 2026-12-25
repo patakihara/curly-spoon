@@ -254,6 +254,8 @@ export const mediaProgressSchema = z
     isFinished: z.boolean(),
     /** When it last changed, in milliseconds since the epoch (recorded). */
     lastUpdate: z.number().optional(),
+    /** When it was finished, while it is (recorded). */
+    finishedAt: z.number().nullable().optional(),
     /** Removed from the person's Continue Listening shelf (recorded). */
     hideFromContinueListening: z.boolean().optional(),
   })

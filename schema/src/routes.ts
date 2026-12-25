@@ -618,7 +618,7 @@ export const getFollowing = {
   operationId: 'getFollowing',
   summary: 'What plays by itself after an episode or a book',
   responseDescription:
-    "The show's next episodes the person has not finished, in the order they chose for it, or the next book of the series, worked out now; empty when nothing follows.",
+    'The episodes this device goes on to after it, as the person last listened to its show, or the next book of the series, worked out now; empty when nothing follows.',
   response: Following,
   access: 'member',
   params: ItemParams,
@@ -630,7 +630,7 @@ export const sortShow = {
   operationId: 'sortShow',
   summary: "Choose the order of a show's episodes, for yourself on every device",
   responseDescription:
-    "The show's page lists its episodes in this order, and autoplay and Up next go on in it; 404 for anything but an indexed show. No upstream is asked.",
+    "The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with; 404 for anything but an indexed show. No upstream is asked.",
   body: SortBody,
   response: Ok,
   access: 'member',

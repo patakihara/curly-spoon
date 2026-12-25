@@ -111,7 +111,7 @@ describe('[M2.sorting/b] Browse’s shelves hold only owned items from your own 
     // Your own listening: one of show 2's episodes, then show 1's Part Two on this device, and the
     // book on the phone.
     await s.add(elsewhere, 'now');
-    await s.next(T.elsewhere);
+    s.clock.now = T.elsewhere;
     await s.add(two, 'now');
     await s.play(two);
     await s.next(T.two);

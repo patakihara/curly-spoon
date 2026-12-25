@@ -13,14 +13,12 @@
  * The newest play a queue follows is of your own: one played in
  * a digest's queue never moves your place, nor does an entry a jump passed over (`ownPlays`).
  *
- * Spoken: the next chapter of the book, then the first unfinished book after it in its series;
- * for an episode, the first episode after it in the order the person chose for its show, else the
- * show's own (older to newer for serial shows, newer to older for episodic and unknown ones), that
- * is neither finished nor played in this session; nothing when none is left after it. Finished means finished on Audiobookshelf,
- * read as the user.
+ * Spoken: in Auralis style, the next episodes of the show that keeps the queue going. Else, for an
+ * episode, those the person's runs of its show go on to (`bookmarks.ts`), and for a book its next
+ * chapters, then the first unfinished book after it in its series. What they have finished is read
+ * from Audiobookshelf as the person, and noted.
  *
- * Music: the rest of the album the queue plays from, by disc and position, then radio from music
- * you own: Jellyfin's Instant Mix for the last track, read as the user, or through Auralis's own
+ * Music: radio from music you own: Jellyfin's Instant Mix for the last track, read as the user, or through Auralis's own
  * Jellyfin key for someone with no Jellyfin account, as a household play is; skipping tracks that have
  * played or been passed over. The run is kept and played on until every track of it has played, then asked for again
  * for the track that played last. Where YouTube Music can play, its radio for that track joins the
@@ -39,17 +37,20 @@ import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@
 import type { AbsMe } from '../adapters/audiobookshelf/schemas.js';
 import { INSTANT_MIX_LIMIT } from '../adapters/jellyfin/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
-import { albumTracks, indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import type { AutoplayPicks, QueueEntry, SessionPlay, SessionValue } from '../store/listening.js';
 import type { Expansion } from './engine.js';
 import { queued } from './engine.js';
-import { episodesAfter, laterInSeries } from './next.js';
+import { laterInSeries } from './next.js';
+import { episodesAhead } from './bookmarks.js';
+import { keepPlayed } from '../store/played.js';
+import { finishedIn } from '../upstream/reach.js';
 
 export interface AutoplayDeps {
   /** The library index. */
   db: Db;
-  /** Whose session it is: a show goes on in the order they chose for it. */
+  /** Whose session it is: a show goes on by their runs of it. */
   userId: string;
   /** The engine's index lookup, for a book's chapters. */
   expand(ref: MediaRef): Expansion | null;
@@ -245,25 +246,24 @@ const held = (s: SessionValue, queue: QueueType): string[] =>
     item === null ? [] : [key(item.ref)],
   );
 
-/** What the user has finished on Audiobookshelf: books by id, episodes by show and episode id. */
-async function finishedSet(deps: AutoplayDeps): Promise<Set<string>> {
-  const me = await deps.abs.getMe();
-  return new Set(
-    me.mediaProgress
-      .filter((p) => p.isFinished)
-      .map((p) => (p.episodeId == null ? p.libraryItemId : `${p.libraryItemId}/${p.episodeId}`)),
-  );
-}
-
-/** The rest of the book, else the next book's chapters; for an episode, its show's next ones. */
+/** What follows by the show that keeps going or the show's runs; else the book's rest, or the next book. */
 async function spokenPicks(
   s: SessionValue,
   after: QueueEntry,
   deps: AutoplayDeps,
 ): Promise<QueueEntry[]> {
-  const row = indexedRow(deps.db, after.ref.source, after.ref.id);
-  if (row?.kind === 'episode') return nextEpisodes(s, row, deps);
-
+  const { db, userId } = deps;
+  const row = indexedRow(db, after.ref.source, after.ref.id);
+  const goes = s.queueStyle === 'auralis' && s.queues.spoken.going !== null;
+  if (row?.kind === 'episode' || goes) {
+    const { mediaProgress } = await deps.abs.getMe();
+    // Noted, so that a run moved by the pick later goes the way it was picked.
+    keepPlayed(db, userId, 'abs', finishedIn(mediaProgress));
+    const ahead = episodesAhead(db, userId, s, after.ref, UPCOMING_PICKS, deps.now());
+    if (ahead !== null) {
+      return ahead.steps.map(({ episode }) => ({ ref: { source: 'abs', id: episode } }));
+    }
+  }
   const chapters = deps.expand(after.ref)?.entries ?? [];
   const at = chapters.findIndex((e) => sameEntry(e, after));
   const rest = at === -1 ? [] : chapters.slice(at + 1);
@@ -301,65 +301,22 @@ export function bookPicked(
   return { ...session, autoplay: { ...session.autoplay, spoken: { after, picks } } };
 }
 
-/** `finishedSet`, read from Audiobookshelf only once something first asks it. */
-function finishedOnce(deps: AutoplayDeps): () => Promise<Set<string>> {
-  let finished: Promise<Set<string>> | undefined;
-  return () => (finished ??= finishedSet(deps));
-}
-
-async function nextEpisodes(
-  s: SessionValue,
-  episode: StoredRow,
-  deps: AutoplayDeps,
-): Promise<QueueEntry[]> {
-  // Played or queued here counts as done, even before Audiobookshelf says it is finished; passed
-  // over does not.
-  const played = new Set([
-    ...s.history.filter((h) => !h.skipped).map((h) => key(h.ref)),
-    ...held(s, 'spoken'),
-  ]);
-  const finished = finishedOnce(deps);
-  const next = await episodesAfter(
-    deps.db,
-    deps.userId,
-    episode,
-    async (e) =>
-      (await finished()).has(`${e.parentId}/${e.id}`) ||
-      played.has(key({ source: 'abs', id: e.id })),
-    UPCOMING_PICKS,
-  );
-  return next.map((e) => ({ ref: { source: 'abs', id: e.id } }));
-}
-
 async function nextBook(book: StoredRow, deps: AutoplayDeps): Promise<QueueEntry[]> {
-  const finished = finishedOnce(deps);
+  let finished: Promise<Set<string>> | undefined;
+  const isFinished = async (b: StoredRow) => {
+    finished ??= deps.abs
+      .getMe()
+      .then((me) => new Set(finishedIn(me.mediaProgress).map(({ id }) => id)));
+    return (await finished).has(b.id);
+  };
   const chapters = (b: StoredRow) => deps.expand({ source: b.source, id: b.id })?.entries ?? [];
   // A book with no chapters to play counts as done too, so the series rolls on past it.
   const next = await laterInSeries(
     deps.db,
     book,
-    async (b) => (await finished()).has(b.id) || chapters(b).length === 0,
+    async (b) => (await isFinished(b)) || chapters(b).length === 0,
   );
   return next === null ? [] : chapters(next);
-}
-
-/**
- * The tracks after `after` on the album the music queue plays from, but for those it holds already or
- * has been through since it began, as a shuffled album has; none at its end.
- */
-function albumRest(s: SessionValue, after: QueueEntry, deps: AutoplayDeps): QueueEntry[] {
-  const from = s.queues.music.context?.from;
-  if (from?.kind !== 'album' || from.ref.source !== 'jellyfin') return [];
-  const tracks = albumTracks(deps.db, from.ref.id);
-  const at = tracks.findIndex((t) => t.id === after.ref.id);
-  const rest = at === -1 ? [] : tracks.slice(at + 1);
-  const been = new Set([
-    ...held(s, 'music'),
-    ...s.history.filter((h) => h.queue === 'music' && h.seq >= s.musicFrom).map((h) => key(h.ref)),
-  ]);
-  return rest
-    .map((t): QueueEntry => ({ ref: { source: 'jellyfin', id: t.id } }))
-    .filter(({ ref }) => !been.has(key(ref)));
 }
 
 async function musicPicks(
@@ -371,12 +328,6 @@ async function musicPicks(
   const onRadio =
     run !== null &&
     (key(run.seed) === key(after.ref) || run.tracks.some((t) => key(t) === key(after.ref)));
-  // A run asked for ahead, after a song that never played, does not take an album over.
-  const begun = onRadio && s.history.some((h) => key(h.ref) === key(run.seed));
-  if (!begun) {
-    const rest = albumRest(s, after, deps);
-    if (rest.length > 0) return rest;
-  }
   // Decision (M1.queue): a song a jump passed over is not offered again: jumping to autoplay's
   // third pick would otherwise be followed by its first two.
   const heard = new Set([key(after.ref), ...s.history.map((h) => key(h.ref)), ...held(s, 'music')]);

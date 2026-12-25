@@ -469,7 +469,7 @@ export function playRoutes(
         ref,
         heldBefore,
         entries,
-        { waitForAutoplay },
+        { waitForAutoplay, startAt: plan.startAt },
       );
       const last = plan.tracks[plan.tracks.length - 1]!;
       const length = last.offset + last.duration;
@@ -517,10 +517,14 @@ export function playRoutes(
   };
 
   /** Keeps where the device is in a play's plan on its session; a failure is only logged. */
-  const keepPosition = (caller: Caller, held: HeldPlan | null, position: number) => {
+  const keepPosition = (
+    caller: Caller,
+    held: HeldPlan | null,
+    { position, listened }: { position: number; listened: number },
+  ) => {
     if (held === null) return;
     try {
-      sessions.progress(caller, held, position);
+      sessions.progress(caller, held, position, listened);
     } catch (err) {
       app.log.warn({ err }, 'the listening session could not keep a position');
     }
@@ -738,7 +742,7 @@ export function playRoutes(
     const answer = await open.report(playId, owner, report).catch(refusalFor);
     if (answer === null) throw new Refusal(404, 'not_found');
     const held = open.planOf(playId, owner);
-    if (answer.taken) keepPosition(caller, held, report.position);
+    if (answer.taken) keepPosition(caller, held, report);
     const endAt = stopAt(caller, held, answer.taken ? report.position : undefined);
     return endAt === undefined ? answer : { ...answer, endAt };
   });
@@ -750,7 +754,7 @@ export function playRoutes(
     const held = open.planOf(params.playId, owner);
     const closed = await open.finish(params.playId, owner, body).catch(refusalFor);
     if (!closed) throw new Refusal(404, 'not_found');
-    if (body !== undefined) keepPosition(caller, held, body.position);
+    if (body !== undefined) keepPosition(caller, held, body);
     return { ok: true };
   });
 

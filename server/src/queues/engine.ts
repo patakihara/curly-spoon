@@ -82,6 +82,7 @@ import {
   type SessionItem,
   type SessionQueue,
   type SessionValue,
+  type Going,
 } from '../store/listening.js';
 
 /** What the index says an item is: a song, an album, a podcast episode or a book. */
@@ -260,10 +261,12 @@ export function addEntries(
             asked: 'last',
             ...(type === s.active && (home ?? type) === type ? {} : { called: true }),
           };
+  const added = action !== 'now' && expansion.kind === 'episode' ? { addedAt: deps.now() } : {};
   const items = expansion.entries.map((e, n): SessionItem => ({
     ...e,
     itemId: own[n]!,
     ...asked,
+    ...added,
     ...(digest !== null && digestHolds(queue, e) ? { list: digest } : {}),
   }));
   let from = 0;
@@ -287,11 +290,11 @@ export function addEntries(
       action === 'end' &&
       s.queueStyle !== 'auralis' &&
       isShuffled(s);
-    const added = laidOut(together(loose), deps);
-    if (action === 'next' && (type !== s.active || to.list === 'user')) putNext(s, type, added);
+    const laid = laidOut(together(loose), deps);
+    if (action === 'next' && (type !== s.active || to.list === 'user')) putNext(s, type, laid);
     else {
       const list = listIn(queue, to.list);
-      putIn(list, indexAt(list, to.at), added);
+      putIn(list, indexAt(list, to.at), laid);
     }
     return s;
   }
@@ -331,10 +334,7 @@ export function addEntries(
   if (to.replaces && !goesOn) {
     // What was moved in among it was added, so it stays; its item that was paused, waiting behind what
     // was put next there, goes with it.
-    const added = list.filter(({ group }) => group !== replaced);
-    into.user = into.user.filter(({ group }) => group === undefined || group !== replaced);
-    joinOn(into.user, added);
-    list.length = 0;
+    giveWay(into, list, replaced);
   }
   const rest = [
     { items: mixed ? its.toSpliced(at, 1) : its.slice(at + 1), mixed },
@@ -349,6 +349,44 @@ export function addEntries(
   s.active = type;
   if (s.switchAfterCurrent === type) s.switchAfterCurrent = null;
   uncall(into);
+  return s;
+}
+
+/**
+ * Empties `list` of what came with the group `replaced`, wherever in `queue` it waits; what a person
+ * moved in among it plays right after.
+ */
+function giveWay(queue: SessionQueue, list: SessionItem[], replaced: string | undefined): void {
+  const added = list.filter(({ group }) => group === undefined || group !== replaced);
+  queue.user = queue.user.filter(({ group }) => group === undefined || group !== replaced);
+  joinOn(queue.user, added);
+  list.length = 0;
+}
+
+/** What keeps a queue going once an episode of `show` plays; the two older styles have no such layer. */
+const goingWith = (s: SessionValue, show: MediaRef): Going | null =>
+  s.queueStyle === 'auralis' ? { kind: 'show', ref: show } : null;
+
+/**
+ * An episode of `show` was played now. From its `page`, the show keeps the queue going from then on, and
+ * what it played from gives way; from elsewhere, only where nothing keeps going yet. A digest's queue
+ * holds only its own.
+ */
+export function goOnWith(
+  session: SessionValue,
+  show: MediaRef,
+  { page }: { page: boolean },
+): SessionValue {
+  if (session.spokenDigest !== null) return session;
+  const s = structuredClone(session);
+  const queue = s.queues.spoken;
+  if (s.queueStyle !== 'auralis' || page || queue.going === null) {
+    queue.going = goingWith(s, show);
+  }
+  if (page && s.queueStyle === 'auralis' && queue.context !== null) {
+    giveWay(queue, queue.context.items, queue.context.group);
+    queue.context = null;
+  }
   return s;
 }
 
@@ -835,8 +873,8 @@ export function remove(
 }
 
 /**
- * Empties what follows `type`'s current item, which stays: all three lists, and what it plays from,
- * so autoplay does not bring the same album back. In a paused queue whose item waits behind what was
+ * Empties what follows `type`'s current item, which stays: all three lists, and what it plays from. In
+ * a paused queue whose item waits behind what was
  * put next there, that item stays, and is its current one again. What keeps going goes on.
  */
 export function clear(session: SessionValue, type: QueueType, deps: EngineDeps): SessionValue {
@@ -1115,7 +1153,7 @@ export function switchTo(session: SessionValue, queue: QueueType, deps: EngineDe
 /**
  * The queue style, in both queues and those put aside. What was queued keeps its order, and only the
  * lists' borders move: a list the new style has none of joins the one before it, and Auralis style cuts
- * the whole in its three. What a queue plays from is kept for autoplay. The style it has already
+ * the whole in its three. What a queue plays from is kept. The style it has already
  * changes nothing.
  */
 export function setQueueStyle(session: SessionValue, style: QueueStyle): SessionValue {
@@ -1411,6 +1449,9 @@ function play(
   if (picked === null) return false;
   const itemId = freeId(heldIds(s), picked.itemId, deps);
   start(queue, { ...entryOf(picked), itemId }, after);
+  // An episode starts its show going, or takes over from one that had nothing left.
+  const from = type === 'spoken' ? deps.expand(picked.ref)?.from : undefined;
+  if (from?.kind === 'show') queue.going = goingWith(s, from.ref);
   const picks = s.autoplay[type]?.picks ?? [];
   const at = picks.findIndex((pick) => pick.itemId === picked.itemId);
   if (at !== -1) {

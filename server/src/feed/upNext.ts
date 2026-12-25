@@ -17,7 +17,8 @@
  * Only what the index holds, in a library the person may open, is kept, so every card is owned.
  * A book's card is the book while it is unfinished, else the first unfinished later book of its
  * series. A show's card is its newest episode heard while that is unplayed (it resumes), else
- * the first unplayed episode after it in the show's order. Played is finished on Audiobookshelf
+ * the one the person's runs of the show go on to (`queues/bookmarks.ts`), passing over what is
+ * played. Played is finished on Audiobookshelf
  * or marked played by Auralis, as for a list, so a digest's finish is skipped too. Up next holds
  * each card once, newest first, at most `UP_NEXT_MAX`. The second shelf holds, for books and for
  * shows apart, the card of the most recent one after the newest whose card is there and differs
@@ -34,11 +35,12 @@ import {
 } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { opens, played, type Reader } from '../lists/reader.js';
-import { isOwnPlay } from '../queues/autoplay.js';
-import { episodeAfter, episodesAfter, laterInSeries } from '../queues/next.js';
+import { autoplaysNothing, isOwnPlay } from '../queues/autoplay.js';
+import { episodesAhead } from '../queues/bookmarks.js';
+import { laterInSeries } from '../queues/next.js';
 import { artUrl } from '../routes/art.js';
 import { entry } from '../routes/library.js';
-import type { UserPlay } from '../store/listening.js';
+import type { SessionValue, UserPlay } from '../store/listening.js';
 
 /** How long after a digest's play Audiobookshelf's last change still counts as the digest's. */
 export const DIGEST_SYNC_MS = 10 * 60 * 1000;
@@ -122,22 +124,41 @@ export function* ranked(
 const done = (r: Reader) => (row: StoredRow) =>
   played(r, row) || !opens(r, row) || r.access?.hidden(row.id) === true;
 
+/** The next `most` episodes that play by themselves after `episode`, on the device `s` is of. */
+function ahead(
+  r: Reader,
+  s: SessionValue | null,
+  episode: StoredRow,
+  most: number,
+  without: (row: StoredRow) => boolean,
+): StoredRow[] {
+  const finished = r.access?.finished ?? [];
+  const after: MediaRef = { source: episode.source, id: episode.id };
+  const found = episodesAhead(r.db, r.userId, s, after, most, r.now, { finished, without });
+  return (found?.steps ?? []).flatMap((step) => indexedRow(r.db, 'abs', step.episode) ?? []);
+}
+
 /** What plays next for a book or show heard: the row itself while unplayed, else what follows. */
 export async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null> {
   if (!done(r)(heard.row)) return heard.row;
-  if (heard.kind === 'show') return episodeAfter(r.db, r.userId, heard.row, done(r));
+  if (heard.kind === 'show') {
+    const [next] = ahead(r, null, heard.row, 1, done(r));
+    return next ?? null;
+  }
   const series = heard.row.series.filter((x) => r.access?.seriesHidden(x.id) !== true);
   return laterInSeries(r.db, { ...heard.row, series }, done(r));
 }
 
 /**
- * What plays by itself after an episode or a book, as cards: the next episodes of the show in the
- * person's order, or the next book of the series; nothing after anything else.
+ * What plays by itself after an episode or a book, as cards: for an episode, those autoplay goes on to on
+ * the device `s` is of, none while that plays it and autoplays nothing; or the next book of the series;
+ * nothing after anything else.
  */
-export async function followingOf(r: Reader, row: StoredRow): Promise<FeedCard[]> {
+export async function followingOf(r: Reader, row: StoredRow, s: SessionValue): Promise<FeedCard[]> {
   if (row.kind === 'episode') {
-    const next = await episodesAfter(r.db, r.userId, row, done(r), FOLLOWING_MAX);
-    return next.map((e) => cardOf(r, e));
+    const playing = s.queues.spoken.current?.ref.id === row.id;
+    if (playing && autoplaysNothing('spoken', s)) return [];
+    return ahead(r, s, row, FOLLOWING_MAX, () => false).map((e) => cardOf(r, e));
   }
   if (row.kind !== 'book') return [];
   const next = await laterInSeries(r.db, row, done(r));

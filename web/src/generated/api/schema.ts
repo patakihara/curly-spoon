@@ -4264,7 +4264,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The show's next episodes the person has not finished, in the order they chose for it, or the next book of the series, worked out now; empty when nothing follows. */
+            /** @description The episodes this device goes on to after it, as the person last listened to its show, or the next book of the series, worked out now; empty when nothing follows. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4317,7 +4317,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The show's page lists its episodes in this order, and autoplay and Up next go on in it; 404 for anything but an indexed show. No upstream is asked. */
+            /** @description The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with; 404 for anything but an indexed show. No upstream is asked. */
             200: {
                 headers: {
                     [name: string]: unknown;

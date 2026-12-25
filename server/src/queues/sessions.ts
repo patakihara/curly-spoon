@@ -31,6 +31,9 @@
  * next reaches the album's following tracks in order (`albumRun`), so a Next or Back inside an
  * album keeps it gapless.
  *
+ * What a device plays starts and moves the person's runs of shows and books, and where it is in them is
+ * kept there too (`bookmarks.ts`).
+ *
  * An episode of a digest's own (one its rule put in its queue) that a Next, a jump, a player moving on
  * by itself, or a play stepping on to what follows, moves out of that queue (it ended, or was skipped)
  * is marked played; one a jump passes over is not. The mark is made at once in
@@ -102,12 +105,14 @@ import {
   prepareAutoplay,
   storedAutoplay,
 } from './autoplay.js';
+import { type Came, followPlay, hearRun, showPlays, type Spot } from './bookmarks.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
 import {
   add,
   type AddDeps,
   aheadOfWalk,
   type EngineDeps,
+  goOnWith,
   idsFor,
   isShuffled,
   lineLength,
@@ -516,12 +521,18 @@ export class Sessions {
   }
 
   /** What a saved change sets off: the device's play, what is fetched ahead, and autoplay follow it. */
-  private changed(caller: Caller, before: StoredSession, after: StoredSession): void {
+  private changed(caller: Caller, before: StoredSession, after: StoredSession, ran = false): void {
     // A Back, a Next, a Play now or the switch moves the controls off the play's entry: the play
     // is no longer current, and its late reports change nothing.
     if (controlled(after) !== controlled(before)) this.plays.delete(this.device(caller));
     this.options.onChange?.(caller, currentOf(step(valueOf(after), 'next', this.deps))?.ref);
-    void this.refreshAutoplay(caller, followedMoved(before, after));
+    void this.refreshAutoplay(caller, this.movedOn(before, after, ran));
+  }
+
+  /** The queues whose picks a change moved on from; with `ran`, a run it changed says what follows now. */
+  private movedOn(before: SessionValue, after: SessionValue, ran: boolean): QueueType[] {
+    const moved = followedMoved(before, after);
+    return ran && !moved.includes('spoken') ? [...moved, 'spoken'] : moved;
   }
 
   /**
@@ -562,7 +573,9 @@ export class Sessions {
       resume: (s, ref) => this.resumed(s, this.options.lookup.covered(ref)),
       place: (s, ref) => this.placeOf(caller, s, ref, standings.get(key(ref)) ?? null),
       at: (ref, ms) => this.options.lookup.at(ref, ms),
+      episodeOf: (s, ref) => showPlays(db, caller.id, s, ref, now),
     };
+    let ran = false;
     const { before, after, results, stepped } = db.transaction(() => {
       const before = this.open(caller);
       if (rev !== undefined && rev !== before.rev) throw new Refusal(409, 'stale_revision');
@@ -596,12 +609,15 @@ export class Sessions {
             back === null
               ? toldOf(value, place, position, counted?.heard)
               : toldOf(back.session, back, position, counted?.heard ?? before);
+          const on = back?.item ?? place.item;
+          if (on.list === undefined) hearRun(db, caller.id, entryOf(on), ms, listened, at);
           requeued ||= back !== null;
           placed.add(command.itemId);
           const stands = positions.hold(caller, one) && newest;
           return { id, outcome: 'applied', ...(stands ? {} : { reason: 'superseded' }) };
         }
-        const { session, ...result } = applyCommand(value, command, deps);
+        const { session, came = 'moved', ...result } = applyCommand(value, command, deps);
+        if (followPlay(db, caller.id, value, session, came, Math.min(command.at, now))) ran = true;
         if (command.type === 'shuffle') {
           const from = shuffleKeptWith(session);
           if (from !== null)
@@ -636,7 +652,7 @@ export class Sessions {
       return { before, after: null, results, stepped };
     })();
 
-    if (after !== null) this.changed(caller, before, after);
+    if (after !== null) this.changed(caller, before, after, ran);
     else if (told.length > 0 && !this.preparing.has(this.device(caller))) {
       void this.refreshAutoplay(caller);
     }
@@ -670,7 +686,10 @@ export class Sessions {
       if (command.type !== 'add' || command.refs.length > 1 || command.from !== undefined)
         return [];
       if (command.how !== 'now' && !(command.how === 'default' && idle)) return [];
-      return command.refs.map(async ({ ref }) => {
+      return command.refs.map(async (one) => {
+        const { db, now } = this.options;
+        const s = valueOf(this.open(caller));
+        const ref = showPlays(db, caller.id, s, one.ref, now()) ?? one.ref;
         const [, own] = await this.standingsIn(caller, ref, false);
         if (own !== null) found.set(key(ref), own);
       });
@@ -888,7 +907,8 @@ export class Sessions {
    * pick once the run is over, or nothing when the device has played or stepped on meanwhile.
    * When `ref` is a saved spoken queue's current item, or what follows it once that finished, that
    * queue comes back instead, stepping on in the second case. `playId` becomes the device's
-   * current play.
+   * current play. An episode played now is one played from its show's page: the show keeps going. `startAt`
+   * is where the plan starts, in seconds, unless the session says.
    */
   async played(
     caller: Caller,
@@ -896,7 +916,7 @@ export class Sessions {
     ref: MediaRef,
     heldBefore: string | null,
     entries: readonly PlanEntry[],
-    options: { waitForAutoplay?: boolean } = {},
+    options: { waitForAutoplay?: boolean; startAt?: number } = {},
   ): Promise<{
     next: MediaRef | undefined;
     position: QueuePosition | null;
@@ -913,16 +933,24 @@ export class Sessions {
       return c !== null && covered.has(key(c.ref));
     });
     let saved = s;
+    let came: Came = 'moved';
+    let ran = false;
     if (holding !== s.active) {
       const value = valueOf(s);
+      const playNow = () => {
+        // The plan plays an album in its own order, whatever they keep shuffled.
+        const added = add(value, ref, 'now', { ...this.deps, shuffled: () => false });
+        const show = this.showOf(ref);
+        came = 'play';
+        return added === null || show === null
+          ? added
+          : goOnWith(added, { source: 'abs', id: show }, { page: true });
+      };
       const advanced = holding === undefined ? this.advancedTo(value, ref, heldBefore) : null;
       const changed =
         holding !== undefined
           ? switchTo(value, holding, this.deps)
-          : (advanced ??
-            this.resumed(value, covered) ??
-            // The plan plays an album in its own order, whatever they keep shuffled.
-            add(value, ref, 'now', { ...this.deps, shuffled: () => false }));
+          : (advanced ?? this.resumed(value, covered) ?? playNow());
       if (changed !== null) saved = this.save(caller, s, changed);
       // Stepping on to what follows moves the episode it leaves out of a digest's queue; a Play
       // now leaves it unmarked.
@@ -931,7 +959,10 @@ export class Sessions {
         this.markPlayed(caller, leftDigest(value, advanced));
       }
     }
-    const running = this.refreshAutoplay(caller, followedMoved(s, saved));
+    const { db } = this.options;
+    const isBook = indexedRow(db, ref.source, ref.id)?.kind === 'book';
+    if (!isBook) ran = followPlay(db, caller.id, s, saved, came, this.options.now());
+    const running = this.refreshAutoplay(caller, this.movedOn(s, saved, ran));
     // An item the session could not take (one the index does not hold) has nothing after it.
     const now = currentOf(saved);
     if (now === null || !covered.has(key(now.ref))) return { next: undefined, position: null };
@@ -949,7 +980,19 @@ export class Sessions {
       after = this.nextAfter(valueOf(this.open(caller)), covered);
     }
     const position = await this.startIn(caller, saved, ref, entries);
+    if (isBook && this.plays.get(this.device(caller))?.playId === playId) {
+      // Its place is the run's, so that is known only once where it starts is.
+      const ms = position?.ms ?? Math.round((options.startAt ?? 0) * 1000);
+      const spot: Spot = { ms, chapter: this.chapterAt(ref, ms) };
+      followPlay(db, caller.id, s, saved, 'play', this.options.now(), spot);
+    }
     return { next: after.next, position, ...(later === undefined ? {} : { later }) };
+  }
+
+  /** The chapter of a book `ms` from its start is in; null for a book of none. */
+  private chapterAt(ref: MediaRef, ms: number): number | null {
+    const { lookup } = this.options;
+    return (lookup.chapters(ref)?.length ?? 0) === 0 ? null : lookup.at(ref, ms).index;
   }
 
   /**
@@ -1178,10 +1221,10 @@ export class Sessions {
    * queue steps on to it, each entry passed recorded as played unless this play recorded it
    * already (after a seek back); an entry outside the plan in
    * between (an item put next) stops it. When it falls in an earlier one, a seek back, the
-   * active queue moves back to it, history untouched. Then works autoplay out again when the
-   * last run is over two minutes old.
+   * active queue moves back to it, history untouched. The person's run of it is there too, `listened`
+   * seconds on. Then works autoplay out again when the last run is over two minutes old.
    */
-  progress(caller: Caller, plan: HeldPlan, seconds: number): void {
+  progress(caller: Caller, plan: HeldPlan, seconds: number, listened = 0): void {
     // Decision (M1.sessions): a report applies only when it belongs to the device's current play;
     // a late one from a play a Back, Next or Play now left behind would undo that step.
     const playing = this.plays.get(this.device(caller));
@@ -1197,6 +1240,13 @@ export class Sessions {
       takenAt: now,
     });
     const reported: Heard = { seconds: 0, toldAt: null, playId: plan.playId };
+    const spoken = s.queues.spoken.current;
+    if (target !== undefined && spoken !== null && spoken.list === undefined) {
+      if (key(spoken.ref) === key(target.entry.ref)) {
+        const ms = Math.round(seconds * 1000);
+        hearRun(this.options.db, caller.id, target.entry, ms, listened, now);
+      }
+    }
     let moved = false;
     for (const queue of QUEUES) {
       const current = s.queues[queue].current;
@@ -1735,7 +1785,13 @@ export class Sessions {
           db,
           userId: caller.id,
           expand: (ref) => lookup.expand(ref),
-          abs: clients.abs ?? { getMe: unlinked('Audiobookshelf') },
+          // Someone with no account of their own has finished what Auralis holds, and nothing there.
+          abs: clients.abs ?? {
+            getMe:
+              this.options.householdAbs == null
+                ? unlinked('Audiobookshelf')
+                : () => Promise.resolve({ id: '', username: '', mediaProgress: [], bookmarks: [] }),
+          },
           jellyfin:
             clients.jellyfin ??
             (household === null

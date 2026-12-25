@@ -42,6 +42,7 @@ export const HISTORY_KEPT = 500;
  * whole thing it came with, by its id among its queue's `groups`; `asked` is how a person put it there,
  * absent when Play did; `called` marks one put last from the other queue, waiting to be called over
  * once that one runs out; `paused` is on its queue's current item while something plays ahead of it.
+ * `addedAt` is when an episode was put next or last, which what follows it goes by.
  */
 export interface SessionItem extends QueueItem {
   walk?: number;
@@ -55,6 +56,7 @@ export interface SessionItem extends QueueItem {
   asked?: 'next' | 'last';
   called?: true;
   paused?: true;
+  addedAt?: number;
 }
 
 /** What is counted already of an entry's play, so none of it is counted twice. */
@@ -317,6 +319,7 @@ const ItemRow = z
     asked: Asked.nullable(),
     called: flag,
     paused: flag,
+    added_at: z.number().int().nullable(),
   })
   .transform((row) => ({
     queue: row.queue,
@@ -344,6 +347,7 @@ const ItemRow = z
     asked: row.asked,
     called: row.called,
     paused: row.paused,
+    addedAt: row.added_at,
   }));
 
 const HistoryRow = z
@@ -416,6 +420,7 @@ const SavedItem = QueueItem.extend({
   asked: Asked.optional(),
   called: z.literal(true).optional(),
   paused: z.literal(true).optional(),
+  addedAt: z.number().int().optional(),
 });
 const SavedEntry = QueueItem.omit({ itemId: true });
 const SavedFrom = z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]);
@@ -555,6 +560,7 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
       ...(row.asked === null ? {} : { asked: row.asked }),
       ...(row.called ? { called: true } : {}),
       ...(row.paused ? { paused: true } : {}),
+      ...(row.addedAt === null ? {} : { addedAt: row.addedAt }),
     };
     if (segment === 'current') {
       q.current = item;
@@ -862,8 +868,8 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
   const insert = db.prepare(
     `INSERT INTO queue_items (device_id, queue, segment, ord, item_id, source, upstream_id,
        chapter, position_ms, position_at, walk, replay_of, after, list_id, again, place, heard,
-       heard_told_at, heard_play, group_id, asked, called, paused)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       heard_told_at, heard_play, group_id, asked, called, paused, added_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertGroup = db.prepare(
     `INSERT INTO queue_groups (device_id, queue, group_id, kind, source, upstream_id, list_id,
@@ -903,6 +909,7 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
           item.asked ?? null,
           Number(item.called ?? false),
           Number(item.paused ?? false),
+          item.addedAt ?? null,
         ),
       );
     put('current', q.current === null ? [] : [q.current], () => q.position ?? undefined);

@@ -24,6 +24,7 @@ import type {
 } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, expect, vi } from 'vitest';
+import { AbsClient } from '../audiobookshelf/client.js';
 import { itemSummarySchema } from '../audiobookshelf/schemas.js';
 import type { Told } from './commands.js';
 import { type FetchLike } from './fetch.js';
@@ -50,7 +51,7 @@ const recording = (upstream: string, call: string) =>
 export const json = (r: Recording) => (r.response.body as { json: unknown }).json;
 
 export const abs = (call: string) => recording('audiobookshelf', call);
-const jf = (call: string) => recording('jellyfin', call);
+export const jf = (call: string) => recording('jellyfin', call);
 
 export const albumTracks = indexQueryResultSchema.parse(json(jf('index-album-tracks-1'))).Items;
 export const otherTracks = indexQueryResultSchema.parse(json(jf('index-album-tracks-2'))).Items;
@@ -197,6 +198,9 @@ function people(db: Db) {
   return { bearer, devices, users };
 }
 
+/** A command, sent when it was made unless it says when that was. */
+type Timed = Told & { at?: number };
+
 /** How the test server runs: upstream paths slowed down, and how long autoplay is waited for. */
 interface Setup {
   /** Milliseconds each call whose path contains the key waits before it is answered. */
@@ -204,6 +208,8 @@ interface Setup {
   autoplayWaitMs?: number;
   /** Recordings answered in place of the usual ones for the same call. */
   recordings?: Recording[];
+  /** Auralis has an Audiobookshelf account of its own, for people without one. */
+  household?: boolean;
 }
 
 /** The database the server keeps, for a test to read. */
@@ -237,6 +243,14 @@ async function appOn(
       key: KEY,
       config: { absUrl: PLACEHOLDER_ORIGIN, jellyfinUrl: 'http://jellyfin.upstream.invalid' },
       fetch,
+      ...(setup.household === true
+        ? {
+            household: {
+              abs: new AbsClient({ baseUrl: PLACEHOLDER_ORIGIN, token: 'household', fetch }),
+              jellyfin: null,
+            },
+          }
+        : {}),
     },
   });
   apps.push(app);
@@ -300,14 +314,14 @@ export async function server(setup: Setup = {}) {
   const session = (who: string) => ok<SessionView>(call(who, 'GET', '/api/sessions/this'));
   const queue = async (who: string, type: 'music' | 'spoken') => (await session(who)).queues[type];
   /** Sends commands as they happen: each made now, with an id of its own. */
-  const send = (who: string, commands: Told[], extra: { rev?: number } = {}) =>
+  const send = (who: string, commands: Timed[], extra: { rev?: number } = {}) =>
     call(who, 'POST', '/api/sessions/this/commands', {
       ...extra,
       sentAt: clock.now,
       commands: commands.map((command) => ({ id: randomUUID(), at: clock.now, ...command })),
     });
   /** The session after commands that all apply. */
-  const tell = async (who: string, ...commands: Told[]) => {
+  const tell = async (who: string, ...commands: Timed[]) => {
     const { session: after, results } = await ok<CommandsAnswer>(send(who, commands));
     expect(results.map(({ outcome }) => outcome)).toEqual(commands.map(() => 'applied'));
     return after;
@@ -369,12 +383,6 @@ export async function server(setup: Setup = {}) {
     autoplayed,
     restart,
   });
-}
-
-/** Takes what music has queued out, leaving what it plays from, which autoplay goes on with. */
-export async function emptied(s: Awaited<ReturnType<typeof server>>, who: string) {
-  const { user } = await s.queue(who, 'music');
-  await s.tell(who, { type: 'remove', itemIds: user.map((i) => i.itemId) });
 }
 
 export const refs = (items: { ref: MediaRef }[]) => items.map((i) => i.ref);

@@ -19,6 +19,7 @@ import type { Sessions } from '../queues/sessions.js';
 import type { Db } from '../store/connection.js';
 import { dropHeld, keepHeld } from '../store/heldProgress.js';
 import { dropPlayed, keepPlayed } from '../store/played.js';
+import { restartOn } from '../store/runs.js';
 import { Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
 import { refusalFor, type UpstreamAccess } from './play.js';
@@ -62,7 +63,7 @@ export function playedRoutes(
     } else {
       await acting.client.markEpisodeFinished(show, ref.id).catch(refusalFor);
       dropHeld(db, user.id, ref);
-      keepPlayed(db, user.id, ref.source, [ref.id]);
+      keepPlayed(db, user.id, ref.source, [{ id: ref.id, at: now() }]);
     }
     sessions.reworkAutoplay(user);
     return { ok: true };
@@ -75,6 +76,7 @@ export function playedRoutes(
     }
     dropHeld(db, user.id, ref);
     dropPlayed(db, user.id, ref);
+    restartOn(db, user.id, ref.id);
     sessions.reworkAutoplay(user);
     return { ok: true };
   });

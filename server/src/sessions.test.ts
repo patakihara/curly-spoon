@@ -37,8 +37,8 @@ import {
   bookChapters,
   NOW,
   server,
-  emptied,
   refs,
+  jf,
 } from './adapters/http/sessionsServer.js';
 
 describe('[M1.sessions/a] one listening session per device, through the API', () => {
@@ -397,16 +397,15 @@ describe('changing a queue through the API', () => {
 });
 
 describe('stepping through the API', () => {
-  it('autoplays the rest of the album when the queue runs out', async () => {
+  it('autoplays radio when the queue runs out', async () => {
     const s = await server();
-    await s.ok(s.put('kara-phone', album, 'now'));
-    await emptied(s, 'kara-phone');
+    await s.ok(s.put('kara-phone', tracks[13]!, 'now'));
     await s.autoplayed('kara-phone');
 
     const next = await s.stepped('kara-phone', 'next');
-    expect(next.queues.music.current?.ref).toEqual(tracks[1]);
+    expect(next.queues.music.current?.ref).toEqual(mixPick);
     const back = await s.stepped('kara-phone', 'back');
-    expect(back.queues.music.current?.ref).toEqual(tracks[0]);
+    expect(back.queues.music.current?.ref).toEqual(tracks[13]);
   });
 
   it('switches the controls to the other queue, pausing this one', async () => {
@@ -448,12 +447,14 @@ describe('POST /api/play keeps the session', () => {
   });
 
   it('names autoplay’s kept pick as next when the queue has nothing after the item', async () => {
-    const s = await server();
-    await s.ok(s.put('kara-phone', album, 'now'));
-    await emptied(s, 'kara-phone');
+    const mix = jf('jf-instant-mix');
+    // The recorded mix, answered for the album's first track.
+    const path = `/Items/${tracks[0]!.id}/InstantMix`;
+    const s = await server({ recordings: [{ ...mix, request: { ...mix.request, path } }] });
+    await s.ok(s.put('kara-phone', tracks[0]!, 'now'));
     await s.autoplayed('kara-phone');
 
-    expect((await s.play('kara-phone', tracks[0]!)).next).toEqual(tracks[1]);
+    expect((await s.play('kara-phone', tracks[0]!)).next).toEqual(tracks[13]);
   });
 
   it('starts where this device left off when that is newer than the upstream’s progress', async () => {
@@ -811,35 +812,38 @@ describe('autoplay, as a play or a Next meets it', () => {
     expect(s.sent).toContain(`POST /api/items/${show.id}/play/${episode.id}`);
   });
 
-  it('goes on in the order the person chose for the show, on a play under way too', async () => {
+  it('goes on towards newer episodes while one is unplayed, and past the newest in the order the person chose, on a play under way too', async () => {
     const s = await server();
     const page = async (who: string) =>
       s.ok<ItemDetail>(s.call(who, 'GET', `/api/items/abs:${show.id}`));
-    const sort = (order: 'oldest' | 'newest' | null, id = show.id) =>
-      s.call('kara-phone', 'PUT', `/api/items/abs:${id}/sort`, { sort: order });
-    const picked = (next: MediaRef) =>
-      vi.waitFor(() => expect(s.stored('kara-phone').autoplay.spoken?.picks[0]?.ref).toEqual(next));
-    const following = async () =>
-      (await s.ok<Following>(s.call('kara-phone', 'GET', `/api/items/abs:${episode.id}/following`)))
-        .items;
+    const sort = (order: 'oldest' | 'newest' | null, id = show.id, who = 'kara-phone') =>
+      s.call(who, 'PUT', `/api/items/abs:${id}/sort`, { sort: order });
+    const picked = (next: MediaRef, who: string) =>
+      vi.waitFor(() => expect(s.stored(who).autoplay.spoken?.picks[0]?.ref).toEqual(next));
+    const following = async (of: MediaRef, who = 'kara-phone') =>
+      (await s.ok<Following>(s.call(who, 'GET', `/api/items/abs:${of.id}/following`))).items;
     const own = await page('kara-phone');
     expect(own.sort).toBe('oldest');
-    const before = own.episodes[own.episodes.findIndex((e) => e.ref.id === episode.id) - 1]!.ref;
 
     expect((await s.play('kara-phone', episode)).next).toEqual(nextEpisode);
-    const after = await following();
-    expect(after.map((e) => e.ref)).toContainEqual(nextEpisode);
+    const after = await following(episode);
     expect(after[0]).toMatchObject({ ref: nextEpisode, kind: 'episode', sub: own.title });
     await s.ok(sort('newest'));
-    expect((await following()).map((e) => e.ref)).toEqual([before]);
-    await picked(before);
+    expect((await following(episode))[0]?.ref).toEqual(nextEpisode);
     const turned = await page('kara-laptop');
     expect(turned.sort).toBe('newest');
     expect(turned.episodes.map((e) => e.ref)).toEqual(own.episodes.map((e) => e.ref).reverse());
-    expect((await s.play('kara-phone', episode)).next).toEqual(before);
+    expect((await s.play('kara-phone', episode)).next).toEqual(nextEpisode);
+
+    // The newest has none newer, so for someone with no other run the page's order says what follows.
+    const [newest, second] = refs(turned.episodes);
+    await s.ok(s.put('otto-phone', newest!, 'now'));
+    await picked(own.episodes[0]!.ref, 'otto-phone');
+    await s.ok(sort('newest', show.id, 'otto-phone'));
+    await picked(second!, 'otto-phone');
+    expect((await following(newest!, 'otto-phone'))[0]?.ref).toEqual(second);
 
     await s.ok(sort(null));
-    await picked(nextEpisode);
     expect((await page('kara-phone')).sort).toBe('oldest');
     expect((await sort('newest', episode.id)).statusCode).toBe(404);
   });
@@ -848,9 +852,13 @@ describe('autoplay, as a play or a Next meets it', () => {
     ['lined up', bookRef, []],
     ['paused, with another waiting to be called over', episode, [lone]],
   ] as const)(
-    '[M2.layers/a] works out anew what follows an episode %s, on a chosen order or a mark',
+    '[M2.layers/a] works out anew what follows an episode %s on a mark, not on a chosen order',
     async (_where, first, music) => {
-      const s = await server({ recordings: [abs('episode-mark-finished')] });
+      const mark = abs('episode-mark-finished');
+      const path = mark.request.path.split('/').slice(0, -1).join('/');
+      // The mark as recorded, answered for the episode after.
+      const marked = { ...mark, request: { ...mark.request, path: `${path}/${nextEpisode.id}` } };
+      const s = await server({ recordings: [marked] });
       const call = (method: 'PUT' | 'DELETE', url: string, body?: object) =>
         s.ok(s.call('kara-laptop', method, url, body));
       await call('PUT', '/api/settings', { queueStyle: 'auralis' });
@@ -869,14 +877,14 @@ describe('autoplay, as a play or a Next meets it', () => {
       const { episodes } = await s.ok<ItemDetail>(
         s.call('kara-phone', 'GET', `/api/items/abs:${show.id}`),
       );
-      const before = episodes[episodes.findIndex((e) => e.ref.id === episode.id) - 1]!.ref;
+      const newest = episodes.at(-1)!.ref;
 
+      s.clock.now += 1000;
+      await call('PUT', `/api/played/abs:${nextEpisode.id}`);
+      await picked(newest);
       await call('PUT', `/api/items/abs:${show.id}/sort`, { sort: 'newest' });
-      await picked(before);
-      await call('PUT', `/api/played/abs:${before.id}`);
-      await picked(undefined);
-      await call('DELETE', `/api/played/abs:${before.id}`);
-      await picked(before);
+      await call('DELETE', `/api/played/abs:${nextEpisode.id}`);
+      await picked(nextEpisode);
       // What is queued is as it was.
       expect(s.stored('kara-phone')).toMatchObject({ queues, rev });
     },
@@ -1164,13 +1172,13 @@ describe('[M1.shell] GET /api/sessions/this answers the queue page', () => {
 
   it('names autoplay’s kept pick, labelled, without asking an upstream for it again', async () => {
     const s = await server();
-    await s.ok(s.put('kara-phone', album, 'now'));
-    await emptied(s, 'kara-phone');
+    await s.ok(s.put('kara-phone', tracks[13]!, 'now'));
     await s.autoplayed('kara-phone');
+    await s.queue('kara-phone', 'music');
 
     const asked = s.sent.length;
     const view = await s.queue('kara-phone', 'music');
-    expect(view.autoplay).toEqual({ ref: tracks[1], ...trackLabel(albumTracks[1]!) });
+    expect(view.autoplay).toEqual({ ref: mixPick, ...trackLabel(albumTracks[11]!) });
     expect(s.sent.slice(asked)).toEqual([]);
   });
 

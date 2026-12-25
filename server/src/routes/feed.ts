@@ -12,7 +12,7 @@ import { composeFeed, followingOf } from '../feed/upNext.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import { type ListsContext, opens, readerFor } from '../lists/reader.js';
 import { Refusal, serve } from '../route.js';
-import { digestQueued, userPlays } from '../store/listening.js';
+import { digestQueued, openSession, userPlays } from '../store/listening.js';
 import { signedIn } from './auth.js';
 
 export function feedRoutes(app: FastifyInstance, context: ListsContext): void {
@@ -43,6 +43,9 @@ export function feedRoutes(app: FastifyInstance, context: ListsContext): void {
     if (row === undefined) throw new Refusal(404, 'not_found');
     const r = await reader(request);
     if (!opens(r, row)) throw new Refusal(404, 'not_found');
-    return { items: await followingOf(r, row) };
+    const { id, deviceId } = signedIn(request);
+    const s = openSession(context.db, id, deviceId, r.now);
+    if (s === null) throw new Error('invariant: a signed-in device has no listening session');
+    return { items: await followingOf(r, row, s) };
   });
 }
