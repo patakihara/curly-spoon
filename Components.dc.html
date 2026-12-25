@@ -164,7 +164,7 @@
 const GROUPS = [
   ['Interactive', ['interactive', 'iconButton', 'caret', 'viewSwitch', 'logo', 'fab', 'button', 'chip', 'tab', 'navItem', 'drawerItem', 'listItem', 'suggestionRow', 'checkRow', 'listRow', 'queueRow', 'gridCard', 'contentBlock', 'carousel']],
   ['Inputs', ['tabBar', 'filterChips', 'choiceChips', 'searchField', 'localSearch', 'morph', 'dropdown', 'rangeField', 'checklist', 'seekBar']],
-  ['Bars & headers', ['header', 'frontHeader', 'appBar', 'detailHeader', 'title', 'trackedTitle', 'label', 'panelRow', 'morePanel', 'groupHeader', 'alphaIndex']],
+  ['Bars & headers', ['header', 'frontHeader', 'appBar', 'detailHeader', 'title', 'label', 'panelRow', 'morePanel', 'groupHeader', 'alphaIndex']],
   ['Content & layout', ['listLayout', 'gridLayout', 'scrollerLayout', 'row', 'symbol']],
   ['Surfaces', ['backLayer', 'frontLayer', 'navBar', 'navRail', 'bottomSheet', 'sideSheet', 'peekCard', 'nowPlaying', 'drawer', 'signInPage', 'splash']],
   ['Placeholders', ['placeholder:listRow', 'placeholder:gridCard', 'placeholder:contentBlock', 'placeholder:carousel']],
@@ -337,7 +337,6 @@ class Component extends DCLogic {
       case 'frontHeader': { const h = +V().height || 32, e = +(T['size.fab.edge'] || 20); return [frame([sym('expand_more', { size: 20 }), txt('Your albums (13)', { flex: 1, size: 14, weight: 500 }), sym('search', { size: 20 })], { h, r: '16px 16px 0 0', caption: h + 'px — starts with the caret' }), frame([sym('expand_more', { size: 20 }), txt('Albums (2)', { flex: 1, size: 14, weight: 500 }), sym('search', { size: 20 }), box({ pos: 'absolute', end: 2, bottom: -20, w: 40, h: 40, r: 999, bg: acc, fg: '#fff', icon: 'play_arrow', isz: 22, shadow: '0 3px 8px rgba(0,0,0,.25)' })], { h: h + e, align: 'flex-start', pad: '10px 12px 0', r: '16px 16px 0 0', overflow: 'visible', mb: 24, caption: (h + e) + 'px with a FAB (+' + e + ' at the bottom; FAB under the last end item)' })]; }
       case 'appBar': { const h = +V().height || 56; return [frame([sym('arrow_back'), txt('Paper Satellites', { flex: 1, size: 20, weight: 500 }), sym('search'), sym('more_vert')], { h, bg: '#fff', gap: 14, caption: h + 'px' })]; }
       case 'title': return [frame([txt('Library', { size: 20, weight: 500 })], D)];
-      case 'trackedTitle': return [frame([txt('Blue Hours', { size: 15, weight: 500 })], { caption: 'the title of the item under the header (shell-tracked)' })];
       case 'label': return [frame([txt('2 filters', { size: 11, color: '#777' })])];
       case 'panelRow': { const v = V(); return [frame([txt('Sort by', { size: +v.fontSize || 11, ls: v.letterSpacing || 'normal', op: v.opacity ?? 1 })], { ...D, caption: 'font ' + (v.fontFamily || '') + ' · ' + (v.fontSize || '') + 'px · ' + (v.textTransform || 'none') })]; }
       case 'tabBar': return [frame([txt('MUSIC', { flex: 1, align: 'center', size: 14, weight: 500 }), txt('AUDIOBOOKS', { flex: 1, align: 'center', size: 14, op: .7 }), txt('PODCASTS', { flex: 1, align: 'center', size: 14, op: .7 })], { ...D, h: 52, caption: 'indicator slides (move)' })];

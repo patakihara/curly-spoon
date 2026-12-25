@@ -602,7 +602,7 @@ class Component extends DCLogic {
     if (now.config.kind === 'appBar' && this.P.barView(now, this.look()).progress !== before) { cancelAnimationFrame(this.ovRaf); this.ovRaf = requestAnimationFrame(() => { this.scrolling = true; this.forceUpdate(() => { this.scrolling = false; }); }); }
     return true;
   }
-  // the content's native scroll: collapse-first scroll dispatch, header visibility, the tracked title; true: show the thumb
+  // the content's native scroll: collapse-first scroll dispatch, header visibility; true: show the thumb
   frontScrolled(ps, el) {
     const q = this.model.query, cfg = this.model.config, restored = !this.mo.userScrolled(el);
     const before = q.derived(this.ms, cfg, 'scrolled', q.underPage(this.ms)), bv = this.P.barView(ps, this.look()), hx = bv.distance ? bv.height + bv.distance * bv.progress : 0;
