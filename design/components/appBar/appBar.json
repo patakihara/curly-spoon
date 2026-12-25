@@ -111,17 +111,6 @@
     "shadowMs": {
       "default": 150
     },
-    "bodyPadding": {
-      "default": "32px 24px"
-    },
-    "bodyGap": {
-      "default": 12
-    },
-    "pageFill": {
-      "default": {
-        "token": "color.surface"
-      }
-    },
     "spanInset": {
       "default": 24
     },

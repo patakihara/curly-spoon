@@ -1,3 +1,3 @@
 # fullscreenLayer
 
-A fullscreen layer (role `fullscreenLayer`, `FullscreenPresentation`): its page covers the content (and the navigation where `coversNav` says so). Supplied: open. Its page draws itself (an app-bar page); the layer has no look of its own yet.
+A fullscreen layer (role `fullscreenLayer`, `FullscreenPresentation`): its page covers the content (and the navigation where `coversNav` says so); a side sheet beside the content stays in view. Supplied: open. Its page draws itself (an app-bar page) on the layer's fill; how it opens is choreography's rule for the layer (a circular reveal from the control that opened it, or a slide up).

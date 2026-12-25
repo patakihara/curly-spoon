@@ -7,9 +7,22 @@
     },
     "trailing": {
       "default": "arrow_outward"
+    },
+    "contentOpacity": {
+      "disabled": 1
     }
   },
   "clauses": [
+    {
+      "prop": "trailing",
+      "from": "opens",
+      "cases": [
+        {
+          "equals": "layerPage",
+          "token": "icon.chevronRight"
+        }
+      ]
+    },
     {
       "event": "press",
       "send": "action"

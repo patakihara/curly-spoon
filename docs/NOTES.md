@@ -814,6 +814,13 @@ fields, not nodes · 6 verify ✓ (screens above).
     (bottom or side sheet, peek, scrim, handle), its page slot by AppBarPage in the layer form (the player body, Recently
     played, Saved), a page's sheet by BottomSheet. The track under the artwork is a detailHeader, so the artwork and
     trackInfo components are gone. A layer page's rows are hire layerRow; an empty sheet is hire sheetEmptyState.
+68. Settings, Account and the drawer are drawn from their nodes (conversion step 6, second part; 2026-12-25). One DC,
+    FullscreenLayer, draws every fullscreenLayer node (fill from its design visuals, page by AppBarPage, how it opens from
+    choreography's rule); DededeLayer, AccountLayer and Bar are gone. AppBarPage draws a body without a sheet as a centred
+    column (appBarPage visuals bodyPadding / bodyGap). Items carry `computed.opens` (the kind its link says); layerRow's
+    trailing icon follows it (chevron_right for a page in the layer, else arrow_outward). A player action with no track at
+    all is unavailable, so a row with nothing to open and nothing to play is not pressable (layerRow keeps it undimmed). Every
+    fullscreen layer leaves a side sheet beside the content in view, as Settings did (API.md); Account used to cover it.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -884,40 +891,41 @@ Done (drawn from contract nodes through draw.js):
 - [x] SheetLayer: the Now playing layer is one instance fed its node; the shell adds only refs, the frame's width and height,
       the bottom inset, motion state, the header items' timing and the focus handler (decision 67).
 - [x] PeekCard: placed by SheetLayer, fed by the layer's node (decision 67).
-- [ ] DededeLayer: 10 props; no design component exists for it.
-- [ ] AccountLayer: 6 props; no design component exists for it.
+- [x] Fullscreen layers (Settings, Account) and the drawer: FullscreenLayer and Drawer draw their layer nodes (decision 68);
+      the shell passes the same platform props to both: insets, frame, origin, motion,
+      header timing, focus.
 - [x] Scrim: its own design component and DC (decision 59); EdgeHandle is gone (decision 59).
 - [ ] NavRail, SignIn, Splash: props built by the shell, not from a node. (Menu: drawn from its overlay node, decision 59; its popup place from the node's openedFrom, decision 60.)
 - [x] Dialog, Snackbar: drawn from their overlay nodes; Drawer from its drawerLayer node (decision 58).
 - [x] Menu popup anchor: Menu places itself from the overlay node's openedFrom (decisions 60, 66); menuAnchor is gone.
-- [x] Tap rectangles: the platform notes the control each intent is sent from and measures it for the menu and the Dedede
-      reveal (draw.js `senderPlaces`, decision 66); the shell only says when one is sent.
+- [x] Tap rectangles: the platform notes the control each intent is sent from and measures it for the menu and a layer's
+      circular reveal (draw.js `senderPlaces`, decision 66); the shell only says when one is sent.
 - [x] Back-layer DCs placed by the shell: now one BackLayer instance fed its node (it draws Header, PanelRow, MorePanel,
       Button and the controls from their nodes).
 
 ### Visuals the shell resolves for other components
 - [ ] sv bundle: backLayer, navBar, navRail, signInPage, splash; handed to wrapper DCs.
-- [ ] Bars: the Dedede and Account headers (every other header comes from its node).
-- [ ] Titles: the shell picks the Dedede and Account headers' title size, lg.
+- [x] Bars: every layer header comes from its node (decision 68).
+- [x] Titles: every header's title is its node's (decision 68).
 - [x] groupHeader, carousel, scrollerLayout, contentBlock, gridLayout, staleBanner, empty / error state: the content's
       layout and item DCs get them from their nodes (decision 63).
 - [x] alphaIndex: FrontLayer draws it from its part visuals.
 - [x] Now playing: the DCs get their looks from their nodes (decision 67).
-- [ ] drawerItem (drawer size and rail size), symbol, logo, splash per state, signInPage.
-- [ ] Tokens read directly: color.navIndicator (rail pill, drawer row fill).
+- [ ] drawerItem (rail size), symbol (the rail's), logo, splash per state, signInPage.
+- [ ] Tokens read directly: color.navIndicator (rail pill).
 - [ ] Motions read directly: tabBar indicator, navRail width, logo levels, splash logo, placeholder pulse.
 - [x] The back header's detail ink: resolveValue of backLayer's content role (Header's ink now).
 
 ### Layout the shell computes itself
 - [ ] Geometry kept in a global G; G.NH reads navBar's height.
-- [ ] Literal 720 for the phone height in several places (screenBottom, sheet height, the Dedede reveal radius).
+- [ ] Literal 720 for the phone height in several places (screenBottom, sheet height).
 - [ ] Frame corner radius 16 / 28 by layout.
 - [ ] Screen offsets beside the rail; the expanded rail pushes the content aside.
 - [x] Back header detail: height, fade, shrink and the title's fade: Header, from progress and its visuals.
 - [x] Controls row height: BackLayer, the controls region's height over its rows.
-- [ ] Find field width: barSpan for the Dedede and Account headers (Header does the others from its width).
-- [ ] Header items: slot max widths, hiding the others when find spans: the Dedede and Account headers (hItems); every
-      other header's are Header's. No item is placed by an offset any more (decision 64).
+- [x] Find field width: every header is Header's.
+- [x] Header items: slot max widths, hiding the others when find spans: Header. No item is placed by an offset any more
+      (decision 64).
 - [x] FAB: the front layer's is FrontLayer's; no other page draws one.
 - [x] Grid: column count from gridLayout visuals and content width (GridLayout measures itself); carousel entry size
       (Carousel, its own visuals); block row padding (ScrollerLayout).
@@ -930,8 +938,8 @@ Done (drawn from contract nodes through draw.js):
 - [x] App-bar page: sheet heights, info height, shrinking artwork, content height: AppBarPage and Header (decision 65).
 - [x] Now playing: placement, radius, shadow, opacities, artwork width, the inner sheet's top and peek height and the mini
       player: SheetLayer, AppBarPage and DetailHeader (decision 67).
-- [ ] Dedede: the circular reveal's centre (tap point, default 28 / 28) and radius.
-- [ ] Drawer width and slide; Account's slide; snackbar left / width / bottom; the menu's anchor from the tap.
+- [x] Circular reveal: FullscreenLayer, from the point the layer was opened at and the frame.
+- [ ] Snackbar left / width / bottom. (The drawer's and fullscreen layers' slides are their DCs'; the menu's anchor is Menu's.)
 - [x] Panel height: BackLayer measures it and reports it through draw.js (measure).
 - [x] The app bar's bottom-row button width: Header measures its find field.
 
@@ -943,15 +951,14 @@ Done (drawn from contract nodes through draw.js):
 - [x] Which content layout and item DC to draw: the content node's hire, through draw.js (decision 63).
 - [x] Content blocks' type icon: removed with its unused drawing (no placement hires contentBlock).
 - [x] Empty / error / offline state: its text, component and icon come from the contentState node (decision 62).
-- [ ] Rows built by the shell (Dedede) skip placeholder item nodes themselves.
+- [x] Layer rows are item nodes drawn by their layout's DC, placeholders included.
 - [ ] Item press while expanded is ignored; open goes through openItem.
-- [ ] A node's surface parsed from its key string (surfaceOf: Dedede, Account, the drawer and others not yet drawn).
+- [x] A node's surface comes from the tree (draw.js); surfaceOf is gone.
 - [ ] trackedTitle: the title comes from the shell's scroll tracking.
 - [x] Peek title and subtitle: config's fallback (decision 59); the shell's formatting is gone.
 - [x] Now playing body: detail, seek and buttons as the node gives them (decision 67).
 - [x] The inner sheet's tabs built by the shell.
-- [ ] Layer rows: chevron_right or arrow_outward by what the row opens; header height 56 written in the shell (Dedede).
-      Now playing's pages use hire layerRow, whose trailing arrow is fixed.
+- [x] Layer rows: the trailing icon is layerRow's, from what the row opens (item opens); the header height is design's.
 - [ ] Rail expanded or not (the rail-form menu layer); the menu drawer hidden on wide when it is the rail.
 - [x] Side sheet: auto-collapse on pointer leave: SheetLayer. (Its modal scrim and edge handle too.)
 - [ ] Tapping the deck closes an auto side sheet.
@@ -962,7 +969,7 @@ Done (drawn from contract nodes through draw.js):
 - [ ] Dialog and snackbar: their buttons, texts and variants.
 - [ ] Shell actions: copyLink, and the toast it opens (id, text, 3000 ms) built in the shell.
 - [ ] back(): reads history to choose the motion; up(): checks an open More itself.
-- [ ] openLayer: Dedede special-cased by id for the reveal origin.
+- [x] openLayer: the shell keeps where any layer was opened from; no layer is named by id for it.
 - [x] Front header disclosure, scrim tap: the disclosure node's interaction, used by FrontLayer.
 - [ ] Instances with no contract node: rail Dedede button, gate action, dialog actions, snackbar action, More close,
       search clear, param options.

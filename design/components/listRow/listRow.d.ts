@@ -1,13 +1,14 @@
 // Generated from listRow.json by design/build.js — edit the .json, not this file.
 import type { ListItemProps } from '../listItem/listItem';
 
-/** One item in a list. Composition hires it for the item contract: its values (title, subtitle, navigable) come from the engine, and it opens the item. Rows that open nothing render disabled.
+/** One item in a list. Composition hires it for the item contract: its values (title, subtitle, navigable) come from the engine, and it opens the item. The icon at its end (trailing) says what it opens; without one, the hire's. Rows with nothing to open and nothing to play are not pressable: disabled, dimmed unless the hire says otherwise.
  *  Extends listItem. */
 export interface ListRowProps extends ListItemProps {
   title: string;
   subtitle: string;
   image: string;
   navigable: boolean;
+  trailing: string;
   placeholder: boolean;
   shape: string;
 }

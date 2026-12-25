@@ -166,10 +166,10 @@ export const SCHEMAS = {
     needs: { 'itemAction?': 'Actions' },
     entity: {
       data: 'ItemData',
-      computed: { subtitle: 'string | null', image: 'string | null', shape: 'ItemShape', current: 'boolean', navigable: 'boolean', placeholder: 'boolean' },
+      computed: { opens: 'string | null', subtitle: 'string | null', image: 'string | null', shape: 'ItemShape', current: 'boolean', navigable: 'boolean', placeholder: 'boolean' },
     },
     contract: {
-      props: { title: 'data.title', ...computed('subtitle', 'image', 'shape', 'current', 'navigable', 'placeholder') },
+      props: { title: 'data.title', ...computed('opens', 'subtitle', 'image', 'shape', 'current', 'navigable', 'placeholder') },
       slots: {
         entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction' })),
       },

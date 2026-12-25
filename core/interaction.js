@@ -39,7 +39,10 @@ export function actionAvailable(action, env) {
   if (Array.isArray(action)) return action.length > 0 && action.every(a => actionAvailable(a, env));
   if (!action || !env) return false;
   if (action.nav) return !!env.model && env.model.query.supports(env.model.getState(), env.model.config, action.nav);
-  if (action.player) return !!env.player && env.player.supports(action.player);
+  if (action.player) {
+    const t = action.player.tracks;   // items with no track of their own give none: with nothing left there is nothing to play
+    return !!env.player && !(Array.isArray(t) && t.length && t.every(x => x == null)) && env.player.supports(action.player);
+  }
   if (action.shell) return !!(env.shellActions && env.shellActions.includes(action.shell));
   return false;
 }

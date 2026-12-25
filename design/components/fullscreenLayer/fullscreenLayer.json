@@ -2,5 +2,23 @@
   "props": {
     "open": "boolean",
     "page": "slot"
+  },
+  "provides": {
+    "content": {
+      "token": "color.onSurface"
+    },
+    "contentVariant": {
+      "token": "color.onSurface"
+    },
+    "focusRing": {
+      "token": "color.focusRing"
+    }
+  },
+  "visuals": {
+    "fill": {
+      "default": {
+        "token": "color.surface"
+      }
+    }
   }
 }

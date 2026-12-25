@@ -20,7 +20,7 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, m = p.widthMotion || {}, c = !!p.collapsed, tr = m.ms ? m.ms + 'ms ' + (m.ease || 'ease') : '';
     const ix = { id: p.id, label: p.label, dim: p.dim, resolve: p.resolve, look: p.look, activate: p.activate, motion: p.motion, motions: p.motions };
     return { v, ix, icon: p.icon || '', text: p.text || '', bg: p.bg || 'transparent', ink: v.ink || 'inherit',
-      iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize || 24, fill: p.filled ? 1 : 0, padEnd: 0 }, w: c ? v.height + 'px' : (p.width || 'auto'), gap: c ? 0 : +v.gap || 0,
+      iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize || 24, fill: p.filled ? 1 : 0, padEnd: 0, color: 'inherit' }, w: c ? v.height + 'px' : (p.width || 'auto'), gap: c ? 0 : +v.gap || 0,
       labelW: c ? '0px' : '200px', labelOp: c ? 0 : 1, tr: tr ? 'width ' + tr : 'none', labelTr: tr ? 'opacity ' + tr : 'none' };
   }
 }

@@ -1001,6 +1001,7 @@ export interface ItemSchema {
   entity: {
     data: ItemData
     computed: {
+      opens: string | null
       subtitle: string | null
       image: string | null
       shape: ItemShape
@@ -1012,6 +1013,7 @@ export interface ItemSchema {
   contract: {
     props: {
       title: From<'data.title'>
+      opens: From<'computed.opens'>
       subtitle: From<'computed.subtitle'>
       image: From<'computed.image'>
       shape: From<'computed.shape'>

@@ -224,7 +224,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     // while loading: stand-ins for the items to come, with nothing to show and nothing to open
     const standIns = Array.from({ length: view.placeholders }, (_, j) => ({ id: 'placeholder:' + j, title: '', opens: null }));
     const itemNodeOf = (it, k, wctx, given, placeholder = false) => {
-      const computed = { subtitle: it.subtitle ?? null, image: it.image ?? null, shape: it.shape || 'square', current: !!it.current, navigable: !!it.opens, placeholder };
+      const computed = { opens: it.opens ? it.opens.kind || null : null, subtitle: it.subtitle ?? null, image: it.image ?? null, shape: it.shape || 'square', current: !!it.current, navigable: !!it.opens, placeholder };
       return node('item', k, wctx, given, { data: it, computed },
         give => ({ entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null }),
         { at: { presentation: P.key } });

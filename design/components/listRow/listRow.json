@@ -5,9 +5,13 @@
     "subtitle": "string",
     "image": "string",
     "navigable": "boolean",
+    "trailing": "string",
     "placeholder": "boolean",
     "shape": "string"
   },
+  "optional": [
+    "trailing"
+  ],
   "visuals": {
     "artRadius": {
       "default": 4

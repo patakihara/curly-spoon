@@ -184,7 +184,7 @@ SheetLayerConfig extends LayerConfig
     // wide side mode (derived): room → 'beside'; else touch → 'modal', pointer → 'auto' (edge handle, hover in/out)
 DrawerLayerConfig extends LayerConfig     { kind: 'drawer', scrim: bool, wide?: 'modal' | 'rail' }
 FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen', coversNav: { compact: bool, wide: bool } }
-  // Dedede; compact: covers nav bar + peek (no slide); wide: rail stays visible; never covers a beside sheet
+  // compact: covers nav bar + peek (no slide); wide: rail stays visible; never covers a beside sheet
 ```
 Devices: { w, touch } — touch → back = Android = browser (history trick); pointer → browser history.
 

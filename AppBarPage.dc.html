@@ -13,6 +13,13 @@
     <div data-part="list" ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
       <div data-part="rows" style="flex:none;display:flex;flex-direction:column">
         <div style="flex:none;height:{{ sheetH }}px"></div>
+        <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:center;gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }}">
+      <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
+      <sc-if value="{{ b.is.DetailHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="DetailHeader" dc-props="{{ b.props }}" style="width:100%" hint-size="100%,180px"></dc-import></sc-if>
+      <sc-if value="{{ b.is.PanelRow }}" hint-placeholder-val="{{ false }}"><dc-import name="PanelRow" dc-props="{{ b.props }}" hint-size="160px,16px"></dc-import></sc-if>
+      <sc-if value="{{ b.is.Button }}" hint-placeholder-val="{{ false }}"><dc-import name="Button" dc-props="{{ b.props }}" hint-size="120px,36px"></dc-import></sc-if>
+      </sc-for>
+        </div></sc-if>
         <sc-for list="{{ content }}" as="c" hint-placeholder-count="1">
         <sc-if value="{{ c.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
         <sc-if value="{{ c.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
@@ -33,6 +40,13 @@
     <sc-if value="{{ l.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ l.props }}" hint-size="100%,400px"></dc-import></sc-if>
     <sc-if value="{{ l.is.ScrollerLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="ScrollerLayout" dc-props="{{ l.props }}" hint-size="100%,400px"></dc-import></sc-if>
   </div></sc-for>
+  <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }};background:{{ sheetFill }};opacity:{{ bodyOp }};transition:{{ contentTr }}">
+      <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
+      <sc-if value="{{ b.is.DetailHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="DetailHeader" dc-props="{{ b.props }}" style="width:100%" hint-size="100%,180px"></dc-import></sc-if>
+      <sc-if value="{{ b.is.PanelRow }}" hint-placeholder-val="{{ false }}"><dc-import name="PanelRow" dc-props="{{ b.props }}" hint-size="160px,16px"></dc-import></sc-if>
+      <sc-if value="{{ b.is.Button }}" hint-placeholder-val="{{ false }}"><dc-import name="Button" dc-props="{{ b.props }}" hint-size="120px,36px"></dc-import></sc-if>
+      </sc-for>
+  </div></sc-if>
   <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;position:relative;overflow:hidden">
     <div style="position:absolute;inset:0 0 {{ peekH }}px 0;display:flex;flex-direction:column;justify-content:center;gap:{{ mv.bodyGap }}px;padding:0 {{ mv.bodyPadX }}px;opacity:{{ bodyOp }};transition:{{ contentTr }}">
       <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
@@ -54,9 +68,11 @@
 // height to expandedHeight (progress 0 → 1 collapses it). The content scrolls behind the sheet, below the top row. What a
 // motion fades or slides is design (expandSurface fadeParts / slideParts) by data-part (list · rows · bar) and data-sheet. The
 // detail passes no wheel input on to the content.
+// A body without an inner sheet (no sheet slot) is a column of its items, centred (bodyPadding, bodyGap): DetailHeader,
+// PanelRow (a text), Button.
 // As a layer's page (its header is the app bar's layer form) it is a column: the header (the title hidden and its divider
-// colour set where the page's visuals say: headerTitle, headerDivider), then its content's layout, scrolling, or its body over
-// its sheet (design playerPage): the body's items in a column (DetailHeader, SeekBar; its buttons together in a Row, its look
+// colour set where the page's visuals say: headerTitle, headerDivider), then its content's layout, scrolling, or its plain body, or its
+// body over its sheet (design playerPage): the body's items in a column (DetailHeader, SeekBar; its buttons together in a Row, its look
 // part controls, justified by controlsJustify), room left for the closed sheet (its peekHeight), and the sheet (BottomSheet).
 // While the sheet is expanded the header (unseen, in its place) and body give way to the peek row (part row: NowPlaying, the body detail's art and
 // text with the layer's peek controls) and the sheet starts below it.
@@ -77,19 +93,19 @@ class Component extends DCLogic {
   // a layer's page: its header, its content, or its body and sheet
   layerVals(node) {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {}, m = p.motion || {}, mini = p.mini || {}, mv = mini.visuals || parts.row || {};
-    const S = (sl.sheet || [])[0], body = sl.body || [], hasBody = !!(body.length || S), ex = !!(S && S.props.expanded);
+    const S = (sl.sheet || [])[0], body = sl.body || [], hasBody = !!S, ex = !!(S && S.props.expanded);
     const hv = node.props.visuals || {}, slots = node.props.slots || {};
     const header = { ...node.props, scroller: null, height: +hv.topHeight || 0, titleIx: p.titleIx, transition: { ...p.transition, ...p.steady },
       ...(v.headerTitle === false ? { slots: { ...slots, title: [] } } : {}), ...(v.headerDivider ? { divider: v.headerDivider } : {}) };
     const blocks = [];
     let row = null;
     body.filter(d => d.shown).forEach(d => {
-      if (d.contract !== 'button') return blocks.push({ is: d.is, props: d.props });
+      if (!S || d.contract !== 'button') return blocks.push({ is: d.is, props: d.props });
       if (!row) blocks.push(row = { is: { Row: true }, children: [] });
       row.children.push({ isFab: d.dc === 'Fab', ix: d.props, icon: d.props.icon || '', vis: d.props.visuals });
     });
     const d = (body.find(x => x.contract === 'detail') || { props: {} }).props, peekH = S ? +S.props.visuals.peekHeight || 0 : 0;
-    return { inLayer: true, onDeck: false, header: [{ props: header, op: ex ? 0 : 1 }], contentTr: m.content, lists: hasBody ? [] : sl.content || [], sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, mv, peekH,
+    return { inLayer: true, onDeck: false, header: [{ props: header, op: ex ? 0 : 1 }], contentTr: m.content, lists: hasBody || body.length ? [] : sl.content || [], plain: !S && !!body.length, v, sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, mv, peekH,
       controlsVis: { ...parts.controls, justify: v.controlsJustify }, bodyOp: ex ? 0 : 1, miniOp: ex ? 1 : 0, miniEv: ex ? 'auto' : 'none',
       miniRow: { image: d.image ? p.imageCss(d.image) : '', title: d.title || '', subtitle: d.subtitle || '', controls: mini.controls || [] },
       sheet: S ? [{ props: { ...S.props, top: ex ? (+mv.height || 0) + 'px' : 'calc(100% - ' + peekH + 'px)', transition: m.surface } }] : [] };
@@ -99,8 +115,9 @@ class Component extends DCLogic {
     if (node && (node.variants || {}).form === 'layer') return this.layerVals(node);
     const H = node ? this.headerView(node) : null;
     const HV = H ? H.v : {}, sheetH = H ? Math.max(0, H.height - H.top) : 0;
+    const plain = !(sl.sheet || []).length && !!(sl.body || []).length;
     return {
-      onDeck: true, inLayer: false,
+      onDeck: true, inLayer: false, plain, blocks: plain ? sl.body.filter(d => d.shown).map(d => ({ is: d.is, props: d.props })) : [],
       width: p.width ? p.width + 'px' : '100%', frameTr: p.frameTr || 'none', v, header: H ? [H] : [], content: sl.content || [],
       barTop: H ? H.top : 0, sheetH, fill: HV.fill || 'transparent', sheetFill: HV.sheetFill || 'transparent',
       scroller: (p.refs || {}).scroller || null, thumbRef: this.thumbRef,

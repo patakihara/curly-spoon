@@ -699,6 +699,15 @@
     "sheetLayer"
    ],
    "hire": "layerRow"
+  },  {
+   "contract": "item",
+   "presentation": "default",
+   "within": [
+    "content",
+    "appBarPage",
+    "fullscreenLayer"
+   ],
+   "hire": "layerRow"
   },
   {
    "contract": "item",

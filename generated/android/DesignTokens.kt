@@ -147,6 +147,7 @@ object DesignTokens {
     val IconLibrary = "library_music"
     val IconSearch = "search"
     val IconLink = "link"
+    val IconChevronRight = "chevron_right"
 }
 
 object InteractiveTokens {
@@ -801,9 +802,6 @@ object AppBarTokens {
     val Divider = {"variant":"form","cases":{"page":"transparent","layer":{"token":"color.divider"}}}
     val ScrolledShadow = "none"
     val ShadowMs = 150f
-    val BodyPadding = "32px 24px"
-    val BodyGap = 12f
-    val PageFill = DesignTokens.ColorSurface
     val SpanInset = 24f
     val TopHeight = {"variant":"form","cases":{"page":64,"layer":56}}
     val SheetFill = DesignTokens.ColorSurface
@@ -1394,6 +1392,8 @@ object DrawerTokens {
 }
 
 object AppBarPageTokens {
+    val BodyPadding = "32px 24px"
+    val BodyGap = 12f
     val ScrollThumb = Color(0, 0, 0, 89)
     val ScrollThumbWidth = 4f
     val ScrollThumbMin = 24f
@@ -1405,6 +1405,8 @@ object AppBarPageTokens {
 }
 
 object PlayerPageTokens {
+    val BodyPadding = "32px 24px"
+    val BodyGap = 12f
     val ScrollThumb = Color(0, 0, 0, 89)
     val ScrollThumbWidth = 4f
     val ScrollThumbMin = 24f
@@ -1420,4 +1422,8 @@ object PlayerPageTokens {
 
 object SheetLayerTokens {
     val SideWidth = DesignTokens.SizeSideSheetWidth
+}
+
+object FullscreenLayerTokens {
+    val Fill = DesignTokens.ColorSurface
 }

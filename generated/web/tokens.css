@@ -141,6 +141,7 @@
   --icon-library: library_music;
   --icon-search: search;
   --icon-link: link;
+  --icon-chevronRight: chevron_right;
 
   --interactive-stateLayer-hover: var(--state-hover-opacity-default);
   --interactive-stateLayer-pressed: var(--state-pressed-opacity-default);
@@ -694,9 +695,6 @@
   --appBar-divider: [object Object];
   --appBar-scrolledShadow: none;
   --appBar-shadowMs: 150;
-  --appBar-bodyPadding: 32px 24px;
-  --appBar-bodyGap: 12;
-  --appBar-pageFill: var(--color-surface);
   --appBar-spanInset: 24;
   --appBar-topHeight: [object Object];
   --appBar-sheetFill: var(--color-surface);
@@ -1188,6 +1186,8 @@
   --drawer-scrim: var(--color-scrim);
   --drawer-maxWidth: 85%;
   --drawer-width: 300;
+  --appBarPage-bodyPadding: 32px 24px;
+  --appBarPage-bodyGap: 12;
   --appBarPage-scrollThumb: rgba(0,0,0,.35);
   --appBarPage-scrollThumbWidth: 4;
   --appBarPage-scrollThumbMin: 24;
@@ -1196,6 +1196,8 @@
   --appBarPage-scrollThumbInMs: 120;
   --appBarPage-scrollThumbOutMs: 400;
   --appBarPage-scrollThumbHoldMs: 700;
+  --playerPage-bodyPadding: 32px 24px;
+  --playerPage-bodyGap: 12;
   --playerPage-scrollThumb: rgba(0,0,0,.35);
   --playerPage-scrollThumbWidth: 4;
   --playerPage-scrollThumbMin: 24;
@@ -1208,4 +1210,5 @@
   --playerPage-headerDivider: transparent;
   --playerPage-controlsJustify: space-between;
   --sheetLayer-sideWidth: var(--size-sideSheet-width);
+  --fullscreenLayer-fill: var(--color-surface);
 }
