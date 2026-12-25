@@ -93,6 +93,7 @@ describe('[M1.queue/e] what the pages have read of an item, for its row in the q
           publishedAt: null,
           description: null,
           finished: false,
+          played: false,
         },
         request: null,
       }),
