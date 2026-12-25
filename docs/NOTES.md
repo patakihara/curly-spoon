@@ -913,7 +913,6 @@ the motion player).
 - Still in the player (ordering, not yet params): detail transition order (out → swap → front move + in → header parts), flight cut sources (top: header / bars above the middle; bottom: peek / nav bar), app-bar sheet start (front layer top), the reveal band shape.
 - Components page: no previews drawn by their DCs for FrontLayer, AppBarPage, BottomSheet, PeekCard and FullscreenLayer
   (SheetLayer: only its side-sheet handle).
-- PeekCard (wide, side sheet closed) not checked on screen.
 - Backdrop detail: header parts that differ still cross-fade (old ghosts fade out after the commit) instead of fading through.
 - Non-uniform scale when source and target aspect differ (wide ContentBlock → square header) stretches the art slightly during the flight.
 - Local search ✕ uses the field's text colour (could go back to the button grey).
