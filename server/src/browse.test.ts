@@ -480,7 +480,7 @@ describe('[M4.browse] albums by the artists played', () => {
     importPlays(db, { userId: kara, source: 'spotify', label: 'x', at: NOW }, [
       { ...known, playedMs: 1, skipped: false },
     ]);
-    const shelf = composeBrowse(db, kara, NOW).find((one) => one.id === 'albums')!;
+    const shelf = composeBrowse(db, kara, NOW).shelves.find((one) => one.id === 'albums')!;
     expect(shelf.albums).toMatchObject([
       { title: 'Unknown', artist, status: null, because: { title: artist, heard: true } },
     ]);
@@ -580,6 +580,16 @@ describe('[M4.browse] the shelves', () => {
     const because = all.filter(({ id }) => id === 'because');
     expect(because.length).toBeGreaterThan(0);
     expect(because.every((shelf) => shelf.because !== null)).toBe(true);
+  });
+
+  it('features books that have a blurb and a cover, on no shelf besides', async () => {
+    const { ok, call } = await browsing();
+    const { features, shelves } = ok(await call('GET', '/feed/shelves'), Browse);
+    expect(features.length).toBeGreaterThan(0);
+    expect(features.every((f) => f.description !== '' && f.art !== null)).toBe(true);
+    expect(features[0]!.released).toMatch(/^\d{4}-\d\d-\d\d$/);
+    const titles = shelves.flatMap(({ books }) => books.map(({ title }) => title));
+    expect(features.some(({ title }) => titles.includes(title))).toBe(false);
   });
 
   it('[M4.browse] another day starts from other cards', async () => {

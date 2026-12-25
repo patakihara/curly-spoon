@@ -257,7 +257,9 @@ describe('[M3.podcasts] podcast rows in Search', () => {
     expect((asked.json() as { status: string }).status).not.toBe('inLibrary');
     const listed = await app.inject({ method: 'GET', url: '/api/requests', headers });
     expect(listed.statusCode).toBe(200);
-    expect(JSON.stringify(listed.json())).not.toContain('podcast');
+    const { inFlight, needsChoice, subscribing } = listed.json();
+    expect([...inFlight, ...needsChoice]).toEqual([]);
+    expect(subscribing).toHaveLength(1);
     expect((await search('maintenance phase')).hasRequests).toBe(false);
   });
 

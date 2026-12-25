@@ -14,9 +14,9 @@
  * a digest's queue never moves your place, nor does an entry a jump passed over (`ownPlays`).
  *
  * Spoken: the next chapter of the book, then the first unfinished book after it in its series;
- * for an episode, the first episode after it in its show's order (older to newer for serial
- * shows, newer to older for episodic and unknown ones) that is neither finished nor played in
- * this session; nothing when none is left after it. Finished means finished on Audiobookshelf,
+ * for an episode, the first episode after it in the order the person chose for its show, else the
+ * show's own (older to newer for serial shows, newer to older for episodic and unknown ones), that
+ * is neither finished nor played in this session; nothing when none is left after it. Finished means finished on Audiobookshelf,
  * read as the user.
  *
  * Music: the rest of the album the queue plays from, by disc and position, then radio from music
@@ -49,6 +49,8 @@ import { episodesAfter, laterInSeries } from './next.js';
 export interface AutoplayDeps {
   /** The library index. */
   db: Db;
+  /** Whose session it is: a show goes on in the order they chose for it. */
+  userId: string;
   /** The engine's index lookup, for a book's chapters. */
   expand(ref: MediaRef): Expansion | null;
   /** Audiobookshelf as the user, for what they have finished. */
@@ -319,6 +321,7 @@ async function nextEpisodes(
   const finished = finishedOnce(deps);
   const next = await episodesAfter(
     deps.db,
+    deps.userId,
     episode,
     async (e) =>
       (await finished()).has(`${e.parentId}/${e.id}`) ||

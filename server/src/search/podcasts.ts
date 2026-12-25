@@ -25,11 +25,12 @@ import {
   type SearchShow,
 } from '@auralis/schema';
 import { readNamedFeed } from '../adapters/feed/client.js';
+import { type FeedPageEpisode, readNamedPage } from '../adapters/feed/page.js';
 import type { FetchLike } from '../adapters/http/fetch.js';
 import { type FeedFetch, FeedRefused, readCapped } from '../adapters/http/publicFetch.js';
 import { type ItunesClient, isItunesArtHost } from '../adapters/itunes/client.js';
 import { isChannelAddress } from '../adapters/youtube/client.js';
-import { isYoutubeArtHost } from '../adapters/youtube/schemas.js';
+import { isYoutubeArtHost, type YtChannel } from '../adapters/youtube/schemas.js';
 import type { JobLog } from '../jobs/schedule.js';
 import { follows } from '../library/follows.js';
 import { feedKey, heldShow } from '../requests/podcasts/held.js';
@@ -60,6 +61,15 @@ export interface FoundShow {
   episodes: number | null;
   art: string | null;
   youtubeChannelId?: string;
+  /** About how many subscribe to a channel, where YouTube says it. */
+  subscribers?: number;
+}
+
+/** A show from outside the library as its page shows it. */
+export interface ShowPage {
+  show: FoundShow;
+  description: string | null;
+  episodes: FeedPageEpisode[];
 }
 
 export interface ShowArt {
@@ -72,6 +82,11 @@ export interface ShowCatalogue {
   search(q: string, gone: AbortSignal): Promise<FoundShow[]>;
   /** The show a pasted feed address names, once the guard has read its feed; else none. */
   pasted(address: string, gone: AbortSignal): Promise<FoundShow[]>;
+  /**
+   * A show to look at before following it: a channel, or the show a feed address names, its iTunes id
+   * vouched for as in a request. Null when there is none; throws while YouTube is resting.
+   */
+  page(ids: RequestIds, gone: AbortSignal): Promise<ShowPage | null>;
   /** A found show's cover, by its iTunes id; null when there is none to give. */
   art(itunesId: string, gone: AbortSignal): Promise<ShowArt | null>;
   /** A YouTube channel's picture; null when there is none to give. */
@@ -94,7 +109,7 @@ export interface ShowCatalogueDeps {
   /** Where the cover of a show Browse holds is, by its iTunes id: no search has to have found it. */
   keptArt?: (itunesId: string) => string | null;
   /** YouTube's channels, while they can be followed. */
-  channels?: Pick<Channels, 'search' | 'feedUrl' | 'picture' | 'resting'> | null;
+  channels?: Pick<Channels, 'search' | 'look' | 'feedUrl' | 'picture' | 'resting'> | null;
   log: JobLog;
   now?: () => number;
   limitMs?: number;
@@ -166,6 +181,20 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
   const channelsFound = new Map<string, { at: number; found: FoundShow[] }>();
   const pictures = new Map<string, string>();
 
+  const channelShow = (channel: YtChannel): FoundShow => {
+    if (channel.art !== null) keep(pictures, channel.id, channel.art);
+    return {
+      itunesId: null,
+      title: channel.title,
+      host: channel.handle,
+      feedUrl: deps.channels?.feedUrl(channel.id) ?? '',
+      episodes: null,
+      art: channel.art,
+      youtubeChannelId: channel.id,
+      ...(channel.subscribers === undefined ? {} : { subscribers: channel.subscribers }),
+    };
+  };
+
   /** The channels for a search, or the one a pasted address names; none when YouTube does not answer. */
   const channelRows = async (
     q: string,
@@ -178,18 +207,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
     if (kept !== undefined && now() - kept.at < CHANNELS_KEPT_MS) return kept.found;
     try {
       const asked = channels.search(q, pasted, gone).then((list) => {
-        const found = list.slice(0, MOST_CHANNELS).map((channel): FoundShow => {
-          if (channel.art !== null) keep(pictures, channel.id, channel.art);
-          return {
-            itunesId: null,
-            title: channel.title,
-            host: channel.handle,
-            feedUrl: channels.feedUrl(channel.id),
-            episodes: null,
-            art: channel.art,
-            youtubeChannelId: channel.id,
-          };
-        });
+        const found = list.slice(0, MOST_CHANNELS).map(channelShow);
         keep(channelsFound, plain(q), { at: now(), found });
         return found;
       });
@@ -223,6 +241,15 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
       log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no show cover');
       return null;
     }
+  };
+
+  const confirmed = ({ itunesId, ...ids }: RequestIds): RequestIds => {
+    const listed = itunesId === undefined ? null : itunes.listed(itunesId);
+    const vouched =
+      listed !== null &&
+      ids.feedUrl !== undefined &&
+      feedKey(listed.feedUrl) === feedKey(ids.feedUrl);
+    return vouched ? { ...ids, itunesId: listed.itunesId } : ids;
   };
 
   return {
@@ -283,14 +310,51 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
       }
     },
 
-    confirmed({ itunesId, ...ids }) {
+    async page(named, gone) {
+      if (named.youtubeChannelId !== undefined) {
+        const looked = (await deps.channels?.look(named.youtubeChannelId, gone)) ?? null;
+        if (looked === null) return null;
+        const { channel, uploads } = looked;
+        return {
+          show: channelShow(channel),
+          description: channel.description,
+          episodes: uploads.map(({ title, duration }) => ({ title, duration, publishedAt: null })),
+        };
+      }
+      const { feedUrl, itunesId } = confirmed(named);
+      if (feedUrl === undefined) return null;
       const listed = itunesId === undefined ? null : itunes.listed(itunesId);
-      const vouched =
-        listed !== null &&
-        ids.feedUrl !== undefined &&
-        feedKey(listed.feedUrl) === feedKey(ids.feedUrl);
-      return vouched ? { ...ids, itunesId } : ids;
+      if (pastedReading >= MOST_PASTED_READS) {
+        log.error({ reason: 'busy' }, 'no page for a feed');
+        return listed && { show: listed, description: null, episodes: [] };
+      }
+      pastedReading += 1;
+      try {
+        const { feed: read, url } = await readNamedPage(feed, feedUrl, { stop: gone });
+        const title = listed?.title ?? read.title;
+        if (title === null) return null;
+        return {
+          show: {
+            itunesId: itunesId ?? null,
+            title,
+            host: listed?.host ?? read.author,
+            feedUrl: listed?.feedUrl ?? url,
+            episodes: read.count,
+            art: listed?.art ?? null,
+          },
+          description: read.description,
+          episodes: read.episodes,
+        };
+      } catch (err) {
+        // The address is the client's own: it is never logged.
+        log.error({ reason: err instanceof Error ? err.name : 'unknown' }, 'no page for a feed');
+        return listed && { show: listed, description: null, episodes: [] };
+      } finally {
+        pastedReading -= 1;
+      }
     },
+
+    confirmed,
 
     async art(itunesId, gone) {
       const address = covers.get(itunesId) ?? deps.keptArt?.(itunesId) ?? null;
@@ -361,6 +425,7 @@ export function showRows(
         item,
         following: item !== null && follows(db, userId, item, own),
         ...(show.youtubeChannelId === undefined ? {} : { youtube: true as const }),
+        ...(show.subscribers === undefined ? {} : { subscribers: show.subscribers }),
       },
     ];
   });

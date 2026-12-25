@@ -968,6 +968,8 @@ describe('the queue layers migration', () => {
     saved: 'SELECT * FROM saved_queues ORDER BY device_id, owner',
     settings: `SELECT user_id, theme, queue_style, autoplay_music, autoplay_spoken, first_run_done,
       show_everyone, updated_at FROM user_settings ORDER BY user_id`,
+    played: 'SELECT * FROM played_items ORDER BY user_id, item_id',
+    sorts: 'SELECT * FROM episode_sorts ORDER BY user_id, show_id',
   };
   const keptIn = (db: Database.Database) =>
     Object.fromEntries(Object.entries(KEPT).map(([name, sql]) => [name, rows(db, sql)]));
@@ -993,17 +995,17 @@ describe('the queue layers migration', () => {
   );
 
   /**
-   * Version 50 as people leave it. kara's phone, in Spotify style: music on an album, shuffled and all
+   * Version 53 as people leave it. kara's phone, in Spotify style: music on an album, shuffled and all
    * repeating, a walk of Back's at the front of it, and a book half heard. Her laptop, playing a digest
    * with her own queue and another digest's put aside. otto's phone, in the first style, and a tablet
    * that never played.
    */
-  function version50() {
+  function version53() {
     const db = new Database(':memory:');
     db.pragma('foreign_keys = ON');
     runMigrations(
       db,
-      migrations.filter((m) => m.id <= 50),
+      migrations.filter((m) => m.id <= 53),
     );
     db.exec(`
       INSERT INTO users (id, username, role, created_at, updated_at)
@@ -1070,6 +1072,9 @@ describe('the queue layers migration', () => {
           after_chapter, item_id, source, upstream_id, chapter)
         VALUES ('phone', 'spoken', 0, 'abs', 'book', 4,
                 '00000000-0000-4000-8000-000000000009', 'abs', 'book', 5);
+      INSERT INTO played_items (user_id, source, item_id)
+        VALUES ('kara', 'abs', 'e0'), ('otto', 'abs', 'e1');
+      INSERT INTO episode_sorts (user_id, show_id, sort) VALUES ('kara', 'show', 'oldest');
     `);
     const save = db.prepare(
       `INSERT INTO saved_queues (device_id, owner, queue, autoplay, saved_at)
@@ -1081,7 +1086,7 @@ describe('the queue layers migration', () => {
   }
 
   it('brings every queue, walk, position, put-aside queue and setting through as it was', () => {
-    const db = version50();
+    const db = version53();
     const before = keptIn(db);
 
     runMigrations(db);
@@ -1173,7 +1178,7 @@ describe('the queue layers migration', () => {
   });
 
   it('lets a person choose Auralis style, and still no style nobody knows', () => {
-    const db = version50();
+    const db = version53();
     runMigrations(db);
     const choose = db.prepare("UPDATE user_settings SET queue_style = ? WHERE user_id = 'kara'");
     expect(choose.run('auralis').changes).toBe(1);
@@ -1209,8 +1214,8 @@ describe('the queue layers migration', () => {
       'FROM user_settings;',
       "FROM user_settings WHERE user_id = 'otto';",
     ],
-  ])('stops, leaving version 50 as it was, when its copy %s', (_what, copied, broken) => {
-    const db = version50();
+  ])('stops, leaving version 53 as it was, when its copy %s', (_what, copied, broken) => {
+    const db = version53();
     const before = keptIn(db);
     const schema = rows(db, 'SELECT * FROM sqlite_master ORDER BY name');
     const froms = rows(db, 'SELECT * FROM playing_from ORDER BY device_id, queue');
@@ -1227,14 +1232,14 @@ describe('the queue layers migration', () => {
         },
       });
     const list = [
-      ...migrations.filter((m) => m.id <= 50),
+      ...migrations.filter((m) => m.id <= 53),
       { ...layers, up: (d: Database.Database) => layers.up(badly(d)) },
     ];
 
     expect(() => runMigrations(db, list)).toThrow(/its copy is not the same/);
 
     expect(changed).toBe(1);
-    expect(appliedIds(db).at(-1)).toBe(50);
+    expect(appliedIds(db).at(-1)).toBe(53);
     expect(rows(db, 'SELECT * FROM sqlite_master ORDER BY name')).toEqual(schema);
     expect(keptIn(db)).toEqual(before);
     expect(rows(db, 'SELECT * FROM playing_from ORDER BY device_id, queue')).toEqual(froms);
@@ -1245,10 +1250,10 @@ describe('the queue layers migration', () => {
   });
 
   it('[M2.layers/a] the saved shuffles: what is played from shuffled now is kept shuffled, queues as they were', () => {
-    const db = version50();
+    const db = version53();
     runMigrations(
       db,
-      migrations.filter((m) => m.id <= 52),
+      migrations.filter((m) => m.id <= 54),
     );
     // Playing in order, and one shuffled that nothing plays from.
     db.exec(`
@@ -1280,15 +1285,15 @@ describe('the queue layers migration', () => {
   });
 
   it('runs before a migration with a lower id, which still runs once it is there', () => {
-    const db = version50();
-    runMigrations(db, [...migrations.filter((m) => m.id <= 50), layers]);
+    const db = version53();
+    runMigrations(db, [...migrations.filter((m) => m.id <= 53), layers]);
     const late: Migration = {
       id: 51,
       name: 'late',
       up: (d) => d.exec('CREATE TABLE late (id INTEGER)'),
     };
-    runMigrations(db, [...migrations.filter((m) => m.id <= 50), late, layers]);
-    expect(appliedIds(db).slice(-3)).toEqual([50, 51, 52]);
+    runMigrations(db, [...migrations.filter((m) => m.id <= 53), late, layers]);
+    expect(appliedIds(db).slice(-5)).toEqual([50, 51, 52, 53, 54]);
     expect(rows(db, 'SELECT * FROM late')).toEqual([]);
     db.close();
   });

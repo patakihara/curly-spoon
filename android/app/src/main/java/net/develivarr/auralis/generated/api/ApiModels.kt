@@ -121,6 +121,22 @@ data class BackCommand(
 ) : Command
 
 @Serializable
+enum class BestKind {
+    @SerialName("result")
+    RESULT,
+    @SerialName("book")
+    BOOK,
+    @SerialName("album")
+    ALBUM,
+    @SerialName("podcast")
+    PODCAST,
+    @SerialName("song")
+    SONG,
+    @SerialName("artist")
+    ARTIST,
+}
+
+@Serializable
 data class Bookmark(
     val ref: MediaRef,
     val time: Double,
@@ -136,6 +152,7 @@ data class BookmarkList(
 @Serializable
 data class Browse(
     val shelves: List<BrowseShelf>,
+    val features: List<BrowseFeature>,
     val rows: List<HomeRowId>,
 )
 
@@ -166,6 +183,23 @@ data class BrowseBook(
     val progress: Double?,
     val item: MediaRef?,
     val because: BrowseReason,
+)
+
+@Serializable
+data class BrowseFeature(
+    val ref: RequestRef,
+    val title: String,
+    val author: String?,
+    val narrator: String?,
+    val year: Long?,
+    val art: String?,
+    val status: RequestStatus?,
+    val progress: Double?,
+    val item: MediaRef?,
+    val because: BrowseReason,
+    val description: String,
+    val released: String?,
+    val duration: Double,
 )
 
 @Serializable
@@ -211,6 +245,7 @@ data class BrowseShow(
     val item: MediaRef?,
     val following: Boolean,
     val youtube: Boolean? = null,
+    val subscribers: Long? = null,
     val because: BrowseReason,
 )
 
@@ -377,6 +412,11 @@ enum class FeedShelfId {
 }
 
 @Serializable
+data class Following(
+    val items: List<FeedCard>,
+)
+
+@Serializable
 data class HealthResponse(
     val status: HealthResponseStatus,
     val commit: String?,
@@ -393,29 +433,61 @@ enum class HealthResponseStatus {
 const val HLS_MIME = "application/vnd.apple.mpegurl"
 
 @Serializable
+data class Home(
+    val quick: List<HomeCard>,
+    val forgotten: List<HomeCard>,
+)
+
+@Serializable
+data class HomeCard(
+    val ref: MediaRef?,
+    val kind: HomeCardKind,
+    val title: String,
+    val sub: String?,
+    val art: String?,
+    val progress: Double?,
+)
+
+@Serializable
+enum class HomeCardKind {
+    @SerialName("album")
+    ALBUM,
+    @SerialName("book")
+    BOOK,
+    @SerialName("show")
+    SHOW,
+}
+
+@Serializable
 enum class HomeRowId {
     @SerialName("pinned")
     PINNED,
     @SerialName("quickPlay")
     QUICK_PLAY,
-    @SerialName("recent")
-    RECENT,
     @SerialName("continue")
     CONTINUE,
+    @SerialName("forgotten")
+    FORGOTTEN,
     @SerialName("quick-picks")
     QUICK_PICKS,
+    @SerialName("features1")
+    FEATURES1,
     @SerialName("because")
     BECAUSE,
     @SerialName("topSongs")
     TOP_SONGS,
     @SerialName("albums")
     ALBUMS,
+    @SerialName("features2")
+    FEATURES2,
     @SerialName("topAlbums")
     TOP_ALBUMS,
     @SerialName("upNext")
     UP_NEXT,
     @SerialName("added")
     ADDED,
+    @SerialName("features3")
+    FEATURES3,
     @SerialName("ownBooks")
     OWN_BOOKS,
     @SerialName("ownShows")
@@ -467,6 +539,7 @@ data class ItemEpisode(
     val duration: Double?,
     val progress: Double?,
     val finished: Boolean,
+    val played: Boolean,
     val absent: Boolean,
 )
 
@@ -476,6 +549,7 @@ data class ItemEpisodeAbout(
     val description: String?,
     val publishedAt: Long?,
     val finished: Boolean,
+    val played: Boolean,
 )
 
 @Serializable
@@ -1232,6 +1306,7 @@ data class RequestIds(
 data class RequestList(
     val inFlight: List<RequestView>,
     val needsChoice: List<RequestView>,
+    val subscribing: List<RequestView>? = null,
 )
 
 @Serializable
@@ -1305,7 +1380,14 @@ data class RequestView(
     val reason: RequestFailure?,
     val verbs: List<RequestVerb>,
     val candidates: List<RequestCandidate>,
+    val waiting: RequestWait? = null,
 )
+
+@Serializable
+enum class RequestWait {
+    @SerialName("youtube")
+    YOUTUBE,
+}
 
 @Serializable
 data class RequestedEntry(
@@ -1352,6 +1434,17 @@ data class SearchArtist(
 )
 
 @Serializable
+data class SearchBest(
+    val kind: BestKind,
+    val result: SearchResult? = null,
+    val book: SearchBook? = null,
+    val album: SearchAlbum? = null,
+    val podcast: SearchShow? = null,
+    val song: SearchSong? = null,
+    val artist: SearchArtist? = null,
+)
+
+@Serializable
 data class SearchBook(
     val ref: RequestRef,
     val title: String,
@@ -1378,6 +1471,8 @@ enum class SearchFrom {
     BOOKS,
     @SerialName("podcasts")
     PODCASTS,
+    @SerialName("best")
+    BEST,
 }
 
 @Serializable
@@ -1440,6 +1535,7 @@ data class SearchResults(
     val songs: List<SearchSong>,
     val artists: List<SearchArtist>,
     val playlists: List<SearchPlaylist>,
+    val best: List<SearchBest>? = null,
     val streaming: StreamingState,
     val youtubeResting: Boolean? = null,
     val hasRequests: Boolean,
@@ -1456,6 +1552,7 @@ data class SearchShow(
     val item: MediaRef?,
     val following: Boolean,
     val youtube: Boolean? = null,
+    val subscribers: Long? = null,
 )
 
 @Serializable
@@ -1546,6 +1643,11 @@ data class SongPlay(
 @Serializable
 data class SongPlaysBody(
     val plays: List<SongPlay>,
+)
+
+@Serializable
+data class SortBody(
+    val sort: EpisodeOrder?,
 )
 
 @Serializable

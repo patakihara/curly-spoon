@@ -51,9 +51,11 @@ import {
   peopleOn,
   requestOf,
   requestsListed,
+  showsUnderWay,
   saveRequest,
   type StoredRequest,
 } from '../store/requests.js';
+import type { Channels } from '../youtube/channels.js';
 import { artUrl } from './art.js';
 import { signedIn } from './auth.js';
 
@@ -94,6 +96,8 @@ export type RequestDoorDeps = RequestActDeps & {
   shows?: Pick<ShowCatalogue, 'confirmed'>;
   /** Finds the release group of an album named by its page on YouTube Music. */
   outside?: Pick<OutsideMusic, 'match'> | null;
+  /** YouTube's channels, which a request for one waits for while YouTube turns the server away. */
+  channels?: Pick<Channels, 'audioResting'> | null;
 };
 
 /**
@@ -102,6 +106,11 @@ export type RequestDoorDeps = RequestActDeps & {
  */
 export function requestDoor(deps: RequestDoorDeps) {
   const { db, log, now, steps, maxLive } = deps;
+
+  const waitsForYoutube = ({ target, state }: StoredRequest) =>
+    target.ids.youtubeChannelId !== undefined &&
+    (state.status === 'requested' || state.status === 'searching') &&
+    (deps.channels?.audioResting() ?? null) !== null;
 
   const viewOf = (request: StoredRequest): RequestView => {
     const { state, result, release } = request;
@@ -128,6 +137,7 @@ export function requestDoor(deps: RequestDoorDeps) {
       reason: state.status === 'failed' ? state.reason : null,
       verbs: [...verbs],
       candidates: candidates.map(candidateOf),
+      ...(waitsForYoutube(request) ? { waiting: 'youtube' as const } : {}),
     };
   };
 
@@ -247,8 +257,10 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wa
   });
 
   serve(app, listRequests, (request) => {
-    const views = requestsListed(db, signedIn(request).id, log).map(viewOf);
+    const { id } = signedIn(request);
+    const views = requestsListed(db, id, log).map(viewOf);
     return {
+      subscribing: showsUnderWay(db, id, log).map(viewOf),
       inFlight: views.filter((view) => view.status !== 'needsChoice'),
       needsChoice: views.filter((view) => view.status === 'needsChoice'),
     };

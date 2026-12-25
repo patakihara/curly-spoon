@@ -24,6 +24,7 @@ import { indexDiffers } from './libraryIndex/store.js';
 import { browseRoutes } from './routes/browse.js';
 import { feedRoutes } from './routes/feed.js';
 import { itemRoutes } from './routes/items.js';
+import { playedRoutes } from './routes/played.js';
 import { subscriptionRoutes } from './routes/subscriptions.js';
 import { libraryRoutes } from './routes/library.js';
 import { type ListImports, listRoutes } from './routes/lists.js';
@@ -266,6 +267,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     maxLive: options.requests?.maxLive ?? MOST_LIVE_REQUESTS,
     ...(options.showCatalogue === undefined ? {} : { shows: options.showCatalogue }),
     outside: options.outside ?? null,
+    channels: options.youtube?.channels ?? null,
   };
   const listens = new Listens({
     db,
@@ -357,10 +359,18 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   itemRoutes(app, {
     db,
     upstreams,
+    sessions,
     music: options.music ?? null,
     albumRequests: requestDeps.steps.has('album'),
   });
   subscriptionRoutes(app, { db, now: options.now ?? Date.now });
+  playedRoutes(app, {
+    db,
+    upstreams,
+    closePlays: (userId, refKey, before) => plays.closeHeld(userId, refKey, before),
+    sessions,
+    now: options.now ?? Date.now,
+  });
   const lists: ListsContext = { db, upstreams, now: options.now ?? Date.now };
   const imports = listImports(options, app, lists);
   listRoutes(app, { ...lists, sessions, imports });

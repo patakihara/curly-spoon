@@ -34,6 +34,15 @@ export const FeedCard = z
   .openapi('FeedCard');
 export type FeedCard = z.infer<typeof FeedCard>;
 
+/** How many of the next episodes `Following` names at most. */
+export const FOLLOWING_MAX = 5;
+
+/** What plays by itself after an episode or a book, soonest first. */
+export const Following = z
+  .object({ items: z.array(FeedCard).max(FOLLOWING_MAX) })
+  .openapi('Following');
+export type Following = z.infer<typeof Following>;
+
 /** One shelf and its cards, in the order Browse draws them. */
 export const FeedShelf = z
   .object({ id: FeedShelfId, items: z.array(FeedCard).min(1).max(UP_NEXT_MAX) })
