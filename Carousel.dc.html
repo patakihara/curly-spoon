@@ -7,12 +7,13 @@
 </head>
 <body>
 <x-dc>
+<helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <sc-if value="{{ isItem }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-direction:column;gap:{{ gap }}px">
-  <div data-item-id="{{ id }}" style="position:relative;height:{{ hh }}px;display:flex;align-items:center;gap:{{ hg }}px;padding:0 {{ inset }}px"><dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div style="font-size:{{ ts }}px;font-weight:{{ tw }}">{{ title }}</div><div style="font-family:{{ sf }};font-size:{{ ss }}px;color:{{ sc }}">{{ sub }}</div></div><dc-import name="Symbol" icon="{{ chev }}" visuals="{{ chevVis }}" hint-size="22px,22px"></dc-import></div>
+  <div data-item-id="{{ id }}" style="position:relative;height:{{ hh }}px;display:flex;align-items:center;gap:{{ hg }}px;padding:0 {{ inset }}px"><dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div dir="auto" style="font-size:{{ ts }}px;font-weight:{{ tw }}">{{ title }}</div><div dir="auto" style="font-family:{{ sf }};font-size:{{ ss }}px;color:{{ sc }}">{{ sub }}</div></div><dc-import name="Symbol" icon="{{ chev }}" visuals="{{ chevVis }}" hint-size="22px,22px"></dc-import></div>
   <div style="display:flex;overflow-x:auto;padding:0 {{ rowPad }}px;scroll-snap-type:x mandatory;scroll-padding:0 {{ rowPad }}px">
     <sc-for list="{{ entries }}" as="en" hint-placeholder-count="4">
-      <div data-item-id="{{ en.id }}" style="position:relative;flex:none;width:{{ w }}px;display:flex;flex-direction:column;gap:{{ eg }}px;padding:{{ pad }}px;scroll-snap-align:{{ snap }};border-radius:{{ ir }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ en.ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div data-shared="image" style="width:{{ w }}px;height:{{ w }}px;border-radius:{{ en.rad }}px;background:{{ en.art }}"></div><div style="font-size:{{ efs }}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:{{ en.align }}">{{ en.title }}</div></div>
+      <div data-item-id="{{ en.id }}" style="position:relative;flex:none;width:{{ w }}px;display:flex;flex-direction:column;gap:{{ eg }}px;padding:{{ pad }}px;scroll-snap-align:{{ snap }};border-radius:{{ ir }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ en.ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div data-shared="image" style="width:{{ w }}px;height:{{ w }}px;border-radius:{{ en.rad }}px;background:{{ en.art }}"></div><div dir="auto" style="font-size:{{ efs }}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:{{ en.align }}">{{ en.title }}</div></div>
     </sc-for>
   </div>
 </div>
@@ -44,7 +45,7 @@ class Component extends DCLogic {
       gap: +v.gap || 0, hh: +v.headingHeight || 44, hg: +v.headingGap || 0, inset, ts: +v.titleSize || 17, tw: v.titleWeight || 500, sf: v.subFont || 'inherit', ss: +v.subSize || 11, sc: v.subColor || 'inherit',
       chev: v.chevron || 'chevron_right', chevVis: { ...(this.props.symbolVisuals || {}), size: +v.chevronSize || 22, color: v.chevronColor, padEnd: 0 },
       rowPad: Math.max(0, inset - pad), w: +v.entrySize || 140, pad, ir: +(v.itemRadius ?? 12), eg: +v.entryGap || 0, efs: +v.entryFontSize || 13, snap: v.snap || 'start',
-      entries: (this.props.entries || []).map(e => ({ ...e, rad: e.shape === 'circle' ? +(v.entryArtRadiusCircle ?? 999) : +(v.entryArtRadius ?? 6), align: e.shape === 'circle' ? 'center' : 'start' })) };
+      entries: (this.props.entries || []).map(e => ({ ...e, rad: e.shape === 'circle' ? +(v.entryArtRadiusCircle ?? 999) : +(v.entryArtRadius ?? 6), align: e.shape === 'circle' ? 'center' : '' })) };
   }
 }
 </script>

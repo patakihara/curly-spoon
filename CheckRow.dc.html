@@ -7,9 +7,10 @@
 </head>
 <body>
 <x-dc>
+<helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <div style="position:relative;height:{{ h }}px;display:flex;align-items:center;gap:{{ gap }}px;font-size:{{ fs }}px;border-radius:{{ rad }}px;padding:0 {{ px }}px;margin:0 -{{ px }}px">
   <dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
-  <span data-piece="text" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ text }}</span>
+  <span data-piece="text" dir="auto" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ text }}</span>
   <div data-piece="check" style="display:flex;opacity:{{ iop }}"><dc-import name="Symbol" icon="{{ icon }}" visuals="{{ iconVis }}" hint-size="20px,20px"></dc-import></div>
 </div>
 </x-dc>

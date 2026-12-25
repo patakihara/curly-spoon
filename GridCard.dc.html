@@ -7,13 +7,13 @@
 </head>
 <body>
 <x-dc>
-<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style></helmet>
+<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <sc-if value="{{ isItem }}" hint-placeholder-val="{{ true }}">
 <div ref="{{ rootRef }}" onClick="{{ onClick }}" onKeyDown="{{ onKeyDown }}" onPointerEnter="{{ onPointerEnter }}" onPointerLeave="{{ onPointerLeave }}" onPointerDown="{{ onPointerDown }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" tabIndex="{{ tab }}" aria-label="{{ label }}" aria-busy="{{ busy }}" data-status="{{ status }}" role="button" aria-disabled="{{ disabled }}" data-item-id="{{ itemId }}" style="position:relative;overflow:hidden;display:flex;flex-direction:column;background-color:#fafaf8;color:{{ ink }};border-radius:{{ radius }};box-shadow:{{ layerShadow }};transition:{{ ixTrans }};transform:scale({{ pressScale }});outline:{{ outline }};outline-offset:-2px;cursor:{{ cur }};opacity:{{ op }}">
   <div data-shared="image" style="aspect-ratio:1;margin:{{ artInset }};border-radius:{{ artR }}px;background:{{ art }}"></div>
   <div style="padding:8px 12px 12px;display:flex;flex-direction:column;gap:4px;min-width:0">
-    <div style="font-size:14px;text-align:{{ align }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ text }}</div>
-    <div style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#666;text-align:{{ align }}">{{ sub }}</div>
+    <div dir="auto" style="font-size:14px;text-align:{{ align }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ text }}</div>
+    <div dir="auto" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#666;text-align:{{ align }}">{{ sub }}</div>
   </div>
 </div>
 </sc-if>
@@ -41,7 +41,7 @@ class Component extends DCLogic {
   // a placeholder item (the content is loading): the form design's placeholder visuals give; its pulse finds it by data-ph
   placeholderVals() { const p = this.props, ph = p.placeholderVisuals || {}, W = ph.lineWidths || [];
     return { isItem: !p.placeholder, isPlaceholder: !!p.placeholder, component: p.component || '', ph, w: W[(+p.placeholderIndex || 0) % (W.length || 1)], line2: ph[ph.line2Bar] || ph.bar, aspect: String(p.aspect || 'auto') }; }
-  renderVals() { const p = this.props; const b = this.base(); return { ...b, ...this.placeholderVals(), ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', art: p.art || '#ecebe7', artR: p.shape === 'circle' ? (b.vis.artRadiusCircle ?? 999) : (b.vis.artRadius ?? 4), artInset: p.shape === 'circle' ? '12px 12px 0' : '0', align: p.shape === 'circle' ? 'center' : 'start' }; }
+  renderVals() { const p = this.props; const b = this.base(); return { ...b, ...this.placeholderVals(), ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', art: p.art || '#ecebe7', artR: p.shape === 'circle' ? (b.vis.artRadiusCircle ?? 999) : (b.vis.artRadius ?? 4), artInset: p.shape === 'circle' ? '12px 12px 0' : '0', align: p.shape === 'circle' ? 'center' : '' }; }
 }
 </script>
 </body>

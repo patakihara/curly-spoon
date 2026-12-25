@@ -7,7 +7,8 @@
 </head>
 <body>
 <x-dc>
-<div style="width:100%;min-width:0;padding-inline-start:{{ padStart }}px;box-sizing:border-box;font-size:{{ fs }}px;font-weight:{{ fw }};letter-spacing:{{ ls }};color:{{ color }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ text }}</div>
+<helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
+<div style="width:100%;min-width:0;padding-inline-start:{{ padStart }}px;box-sizing:border-box;font-size:{{ fs }}px;font-weight:{{ fw }};letter-spacing:{{ ls }};color:{{ color }};white-space:nowrap;overflow:hidden"><div dir="auto" style="overflow:hidden;text-overflow:ellipsis">{{ text }}</div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:320,&quot;height&quot;:56},&quot;text&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Library&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Design component: title (design/components/title). Props: text + visuals (resolved with the placement's size variant). No parts. No values of its own; the bar row places it (vertical centring is the bar's).

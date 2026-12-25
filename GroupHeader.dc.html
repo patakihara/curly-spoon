@@ -7,7 +7,8 @@
 </head>
 <body>
 <x-dc>
-<div style="height:{{ h }}px;display:flex;align-items:center;padding:0 {{ padX }}px;background:{{ fill }};font-size:{{ fs }}px;font-weight:{{ fw }};color:{{ color }}">{{ text }}</div>
+<helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
+<div style="height:{{ h }}px;display:flex;align-items:center;padding:0 {{ padX }}px;background:{{ fill }};font-size:{{ fs }}px;font-weight:{{ fw }};color:{{ color }}"><span dir="auto">{{ text }}</span></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:320,&quot;height&quot;:32},&quot;text&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;A&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;padX&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:16,&quot;tsType&quot;:&quot;number&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component groupHeader (sticky group label). Props: text, padX (the layout's margin), visuals (resolved). No values of its own.
