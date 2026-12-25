@@ -7,8 +7,8 @@
 </head>
 <body>
 <x-dc>
-<helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"></helmet>
-<span data-piece="glyph" style="font-family:{{ font }};font-feature-settings:'liga';line-height:1;font-size:{{ size }}px;color:{{ color }};padding-inline-end:{{ padEnd }}px;font-variation-settings:{{ axes }}">{{ icon }}</span>
+<helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>[data-mirror="true"]:dir(rtl){display:inline-block;scale:-1 1}</style></helmet>
+<span data-piece="glyph" data-mirror="{{ mirror }}" style="font-family:{{ font }};font-feature-settings:'liga';line-height:1;font-size:{{ size }}px;color:{{ color }};padding-inline-end:{{ padEnd }}px;font-variation-settings:{{ axes }}">{{ icon }}</span>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:64,&quot;height&quot;:64},&quot;icon&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;favorite&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;fill&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;weight&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;grade&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;opticalSize&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Design component: symbol (design/components/symbol). Parts: glyph. Props: icon, fill, weight, grade, opticalSize (design props; a prop wins over the visual of the same name) + visuals (resolved by the shell). No values of its own.
@@ -18,6 +18,7 @@ class Component extends DCLogic {
     const opsz = pick('opticalSize');
     return {
       icon: p.icon,
+      mirror: (v.mirrored || []).includes(p.icon),
       font: "'" + v.font + "'",
       size: v.size, color: v.color, padEnd: v.padEnd,
       axes: "'FILL' " + pick('fill') + ", 'wght' " + pick('weight') + ", 'GRAD' " + pick('grade') + (opsz != null ? ", 'opsz' " + opsz : '')

@@ -7,15 +7,15 @@
 </head>
 <body>
 <x-dc>
-<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
+<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style><style>[data-mirror="true"]:dir(rtl){display:inline-block;scale:-1 1}</style></helmet>
 <sc-if value="{{ isItem }}" hint-placeholder-val="{{ true }}">
 <div ref="{{ rootRef }}" onClick="{{ onClick }}" onKeyDown="{{ onKeyDown }}" onPointerEnter="{{ onPointerEnter }}" onPointerLeave="{{ onPointerLeave }}" onPointerDown="{{ onPointerDown }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" tabIndex="{{ tab }}" aria-label="{{ label }}" aria-busy="{{ busy }}" data-status="{{ status }}" role="button" aria-disabled="{{ disabled }}" data-item-id="{{ itemId }}" style="position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:{{ padY }}px 16px;border-bottom:{{ divider }};background-color:{{ fill }};color:{{ ink }};border-radius:{{ radius }};box-shadow:{{ layerShadow }};transition:{{ ixTrans }};transform:scale({{ pressScale }});outline:{{ outline }};outline-offset:-2px;cursor:{{ cur }};opacity:{{ op }}">
   <sc-if value="{{ hasThumb }}" hint-placeholder-val="{{ true }}"><div data-shared="image" style="width:{{ thumb }}px;height:{{ thumb }}px;border-radius:{{ vis.thumbRadius }}px;background:{{ art }};flex:none"></div></sc-if>
   <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
     <div dir="auto" style="font-size:14px">{{ text }}</div>
-    <div style="display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;font-size:11px;font-family:ui-monospace,Menlo,monospace;color:#888"><sc-if value="{{ hasSubIcon }}" hint-placeholder-val="{{ false }}"><span class="ms" style="font-size:14px;flex:none">{{ subIcon }}</span></sc-if><span dir="auto" style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ sub }}</span></div>
+    <div style="display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;font-size:11px;font-family:ui-monospace,Menlo,monospace;color:#888"><sc-if value="{{ hasSubIcon }}" hint-placeholder-val="{{ false }}"><span class="ms" data-mirror="{{ mirrorSub }}" style="font-size:14px;flex:none">{{ subIcon }}</span></sc-if><span dir="auto" style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ sub }}</span></div>
   </div>
-  <sc-if value="{{ hasTrailing }}" hint-placeholder-val="{{ false }}"><span class="ms" style="font-size:20px;color:#999">{{ trailing }}</span></sc-if>
+  <sc-if value="{{ hasTrailing }}" hint-placeholder-val="{{ false }}"><span class="ms" data-mirror="{{ mirrorTrailing }}" style="font-size:20px;color:#999">{{ trailing }}</span></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ isPlaceholder }}" hint-placeholder-val="{{ false }}"><div data-ph="{{ component }}" style="display:flex;align-items:center;gap:{{ ph.gap }}px;padding:{{ ph.padY }}px {{ ph.padX }}px;border-bottom:1px solid {{ ph.divider }}">
@@ -49,7 +49,7 @@ class Component extends DCLogic {
   // a placeholder item (the content is loading): the form design's placeholder visuals give; its pulse finds it by data-ph
   placeholderVals() { const p = this.props, ph = { ...p.placeholderVisuals, thumb: p.thumb || (p.visuals || {}).thumb }, W = ph.lineWidths || [];
     return { isItem: !p.placeholder, isPlaceholder: !!p.placeholder, component: p.component || '', ph, w: W[(+p.placeholderIndex || 0) % (W.length || 1)], line2: ph[ph.line2Bar] || ph.bar }; }
-  renderVals() { const p = this.props; const b = this.base(), v = p.visuals || {}, padY = p.padY != null ? p.padY : v.padY, trailing = p.trailing || v.handle || (p.navigable && v.trailing) || '', thumb = p.thumb != null ? p.thumb : v.thumb; return { ...b, ...this.placeholderVals(), padY: padY != null ? +padY : 12, divider: (p.divider || v.divider) === 'none' ? '0' : '1px solid #efeeea', fill: (p.current && v.currentFill) || 'transparent', ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', subIcon: p.subIcon || '', hasSubIcon: !!p.subIcon, trailing, hasTrailing: !!trailing, thumb, hasThumb: thumb !== 0, art: p.art || '#ecebe7' }; }
+  renderVals() { const p = this.props; const b = this.base(), v = p.visuals || {}, padY = p.padY != null ? p.padY : v.padY, trailing = p.trailing || v.handle || (p.navigable && v.trailing) || '', thumb = p.thumb != null ? p.thumb : v.thumb; return { ...b, ...this.placeholderVals(), padY: padY != null ? +padY : 12, divider: (p.divider || v.divider) === 'none' ? '0' : '1px solid #efeeea', fill: (p.current && v.currentFill) || 'transparent', ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', subIcon: p.subIcon || '', hasSubIcon: !!p.subIcon, mirrorSub: ((p.symbolVisuals || {}).mirrored || []).includes(p.subIcon), trailing, mirrorTrailing: ((p.symbolVisuals || {}).mirrored || []).includes(trailing), hasTrailing: !!trailing, thumb, hasThumb: thumb !== 0, art: p.art || '#ecebe7' }; }
 }
 </script>
 </body>

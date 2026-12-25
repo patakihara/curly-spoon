@@ -112,6 +112,7 @@
   --grid-margin-wide: 24;
   --font-subtitle-family: ui-monospace, Menlo, monospace;
   --font-subtitle-size: 11;
+  --icon-mirrored: arrow_back,arrow_outward,chevron_left,chevron_right,menu_open,playlist_play,queue_music,view_list;
   --icon-menu: menu;
   --icon-menuClose: menu_open;
   --icon-account: account_circle;
@@ -986,6 +987,7 @@
   --symbol-grade: 0;
   --symbol-size: [object Object];
   --symbol-color: [object Object];
+  --symbol-mirrored: var(--icon-mirrored);
   --symbol-padEnd: 8;
   --symbol-slotMaxWidth: 30;
   --morph-radius: var(--radius-sm);

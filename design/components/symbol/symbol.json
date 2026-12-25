@@ -60,6 +60,11 @@
         "role": "contentVariant"
       }
     },
+    "mirrored": {
+      "default": {
+        "token": "icon.mirrored"
+      }
+    },
     "padEnd": {
       "default": 8
     },

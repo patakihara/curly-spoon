@@ -7,10 +7,10 @@
 </head>
 <body>
 <x-dc>
-<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
+<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style><style>[data-mirror="true"]:dir(rtl){display:inline-block;scale:-1 1}</style></helmet>
 <sc-if value="{{ isItem }}" hint-placeholder-val="{{ true }}">
 <div ref="{{ rootRef }}" onClick="{{ onClick }}" onKeyDown="{{ onKeyDown }}" onPointerEnter="{{ onPointerEnter }}" onPointerLeave="{{ onPointerLeave }}" onPointerDown="{{ onPointerDown }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" tabIndex="{{ tab }}" aria-label="{{ label }}" aria-busy="{{ busy }}" data-status="{{ status }}" role="button" aria-disabled="{{ disabled }}" data-item-id="{{ itemId }}" data-title="{{ text }}" style="position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;padding:{{ pad }}px;background-color:transparent;color:{{ ink }};border-radius:{{ radius }};box-shadow:{{ layerShadow }};transition:{{ ixTrans }};transform:scale({{ pressScale }});outline:{{ outline }};outline-offset:-2px;cursor:{{ cur }};opacity:{{ op }}">
-  <div data-shared="image" style="height:160px;border-radius:{{ vis.artRadius }}px;background:{{ art }};display:flex;align-items:flex-start;justify-content:flex-end;padding:8px;box-sizing:border-box"><span class="ms" style="font-size:18px;color:rgba(255,255,255,.85)">{{ icon }}</span></div>
+  <div data-shared="image" style="height:160px;border-radius:{{ vis.artRadius }}px;background:{{ art }};display:flex;align-items:flex-start;justify-content:flex-end;padding:8px;box-sizing:border-box"><span class="ms" data-mirror="{{ mirror }}" style="font-size:18px;color:rgba(255,255,255,.85)">{{ icon }}</span></div>
   <div style="display:flex;flex-direction:column;gap:2px;padding:0 2px 4px">
     <div dir="auto" style="font-size:16px;font-weight:500">{{ text }}</div>
     <div dir="auto" style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#666">{{ sub }}</div>
@@ -42,7 +42,7 @@ class Component extends DCLogic {
   // a placeholder item (the content is loading): the form design's placeholder visuals give; its pulse finds it by data-ph
   placeholderVals() { const p = this.props, ph = p.placeholderVisuals || {}, W = ph.lineWidths || [];
     return { isItem: !p.placeholder, isPlaceholder: !!p.placeholder, component: p.component || '', ph, w: W[(+p.placeholderIndex || 0) % (W.length || 1)], line2: ph[ph.line2Bar] || ph.bar }; }
-  renderVals() { const p = this.props; const b = this.base(); return { ...b, ...this.placeholderVals(), pad: b.vis.itemPadding ?? 7, ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', art: p.art || '#ecebe7', icon: p.icon || '' }; }
+  renderVals() { const p = this.props; const b = this.base(); return { ...b, ...this.placeholderVals(), pad: b.vis.itemPadding ?? 7, ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', art: p.art || '#ecebe7', icon: p.icon || '', mirror: ((p.symbolVisuals || {}).mirrored || []).includes(p.icon) }; }
 }
 </script>
 </body>

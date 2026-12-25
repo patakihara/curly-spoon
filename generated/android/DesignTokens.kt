@@ -118,6 +118,7 @@ object DesignTokens {
     val GridMarginWide = 24f
     val FontSubtitleFamily = "ui-monospace, Menlo, monospace"
     val FontSubtitleSize = 11f
+    val IconMirrored = listOf("arrow_back", "arrow_outward", "chevron_left", "chevron_right", "menu_open", "playlist_play", "queue_music", "view_list")
     val IconMenu = "menu"
     val IconMenuClose = "menu_open"
     val IconAccount = "account_circle"
@@ -1150,6 +1151,7 @@ object SymbolTokens {
     val Grade = 0f
     val Size = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val Color = {"role":"contentVariant"}
+    val Mirrored = DesignTokens.IconMirrored
     val PadEnd = 8f
     val SlotMaxWidth = 30f
 }

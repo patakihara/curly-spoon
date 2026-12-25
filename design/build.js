@@ -37,6 +37,7 @@ const kt = (name, v) => {
   if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) return `Color(0xFF${v.slice(1).toUpperCase()})`;
   if (typeof v === 'string' && v.startsWith('cubic-bezier(')) return `CubicBezierEasing(${v.slice(13, -1).split(',').map(x => x.trim() + 'f').join(', ')})`;
   if (typeof v === 'string' && v.startsWith('rgba(')) { const [r, g, b, a] = v.slice(5, -1).split(',').map(Number); return `Color(${r}, ${g}, ${b}, ${Math.round(a * 255)})`; }
+  if (Array.isArray(v)) return `listOf(${v.map(x => kt(name, x)).join(', ')})`;
   if (typeof v === 'number') return /^radius\.|radius$/.test(name) ? `${v}.dp` : /duration/.test(name) ? `${v}` : `${v}f`;
   return JSON.stringify(v);
 };
