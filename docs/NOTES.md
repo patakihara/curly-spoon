@@ -838,6 +838,10 @@ fields, not nodes · 6 verify ✓ (screens above).
 73. The last plumbing is out of the shell: the phone's fill is the back layer's, the search field's placeholder ink is
     design's (searchField placeholderInk, and placeholderInkLight on light surfaces), heights and side insets come from layout's geometry, and the tracked title,
     which nothing showed, is gone. What the shell conversion list still holds is motion (2026-12-25).
+74. Older bugs (2026-12-25). Core's focus command reaches the control that sent the intent (the platform's sender
+    places). RTL mirrors the drawer's sheet, and texts from data are laid out by their own language (`dir="auto"`, aligned
+    to the card's start side). A control whose options could not be had is left out. An app-bar page's header sheet is a
+    scroll surface for its content. Cards have no fill of their own. trackedTitle and listenNowRailItem are removed.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -897,128 +901,61 @@ the motion player).
 ## Open (current)
 - 18.0: three rules skip: the two hideOnScroll back-header rules (no deck sets back.hideHeaderOnScroll) and surface
   colour roles (decision 30).
-- 18.0: the one-renderer step (node → hire → DC, DCs taking props and slots) is under way. Slice 1 done: header items
-  (back, front and app-bar headers) are drawn from their nodes through platforms/web/draw.js — the DC comes from design
-  (own DC named after the component; a variant drawn by its parent's), fed the node's props, visuals, interaction,
-  events and slots; the item's surface is the nearest drawn ancestor that provides colour roles. The item-kind table
-  is gone; Morph draws from its from / to slots (its glyph is the from button's icon, no longer a literal). Slice 2
-  done: layer headers (Now playing, Dedede, Account) are drawn from their nodes on their layer's surface; the hand-built
-  buttons and the literal more_vert are gone. Sofia chose today's look except Dedede's first page gets back (decision
-  36). Slice 3 done: navigation (nav bar, rail top / destinations / bottom) and the drawer's rows are drawn from their
-  nodes; draw.js picks each node's DC as the nearest component up its extends chain that platforms/web.json implements
-  (drawerItem and suggestionRow added there, being their own DCs; suggestionList since decision 41); IconButton's `mark` flag is gone. What
-  the shell still draws itself: the shell conversion list above.
-- 18.0: param controls (decision 41): the controls rows are drawn by the shell directly (no row label, the
-  paramControlRow hire unused there); controls in one row share its width equally; no page has two controls in a row yet.
 - 18.0: option components (decision 45): the DCs still import their option's DC by name (TabBar → Tab, FilterChips →
   Chip, SuggestionList → SuggestionRow, Checklist → CheckRow); a different design option would need the platform to map
-  it. design/checks.js runs only from the rules harness, not on the Invariants page (as before).
+  it.
 - 18.0: More (decision 44): the More chip no longer shows when every option fits but the More has rows of its own
   (more.paramControls): the node's `more` value is only a flag, so FilterChips can't see it. No config has such a More.
 - 18.0: More (decision 44): only chip rows show a More chip (tab bars, dropdowns and the rest have no More event). A
   selected option past moreAfter is not shown in the row (only in the More). No URL or snapshot keeps which More is open.
-- 18.0: the free-component merge tree is proposed, not applied (69 design components).
-- Design checks are not shown on the Invariants page yet (needs Invariants.dc.html).
+- 18.0: the free-component merge tree is proposed, not applied.
+- design/checks.js runs only from the rules harness, not on the Invariants page (needs Invariants.dc.html).
 - Still in the player (ordering, not yet params): detail transition order (out → swap → front move + in → header parts), flight cut sources (top: header / bars above the middle; bottom: peek / nav bar), app-bar sheet start (front layer top), the reveal band shape.
-- Components page: no previews yet for FrontLayer, AppBarPage, SheetLayer (only its side-sheet handle), BottomSheet,
-  PeekCard, DededeLayer, AccountLayer.
+- Components page: no previews drawn by their DCs for FrontLayer, AppBarPage, BottomSheet, PeekCard and FullscreenLayer
+  (SheetLayer: only its side-sheet handle).
 - PeekCard (wide, side sheet closed) not checked on screen.
 - Backdrop detail: header parts that differ still cross-fade (old ghosts fade out after the commit) instead of fading through.
 - Non-uniform scale when source and target aspect differ (wide ContentBlock → square header) stretches the art slightly during the flight.
 - Local search ✕ uses the field's text colour (could go back to the button grey).
-- Layer pages' local searches don't draw the ✕ yet if their header isn't drawn by Bar (Now playing / Settings pages) — check.
 
-## Agreed with Sofia on 2026-12-24, not built yet
-- **Contract = only what crosses between core and a component.** It picks bits the API already defines in config, state and layout, plus the intents; core delivers them, the component draws them. Sofia likes the link to the state; the whole shape is still being discussed:
-  - `props` (app → component): what the component must take. A prop that comes from the state is typed by it
-    (`expanded: BackLayerState['expanded']`; this only gives the type, it does not say where the value
-    comes from). `regions` is layout: where each slot sits, which core works out from config, state and sizes.
-  - `slots`: what goes inside, each typed by the contract its content must meet (`header: HeaderContract`). Every slot is mandatory for the
-    component, also one the config doesn't list (songs) or lists deeper (More, on a filter); `| null` means it can be empty.
-  - `intents` (component → app): what happened.
-  - A component satisfies a contract when it takes the props, has the slots and sends the intents. The hire says how they map.
-  - Every prop is described in the schema's `state` or in its `layout` (new part, worked out by core: `regions`), and the contract
-    points at it. Every slot has a field of the same name in `config` or `state` that says what fills it (`more`: the state's).
-    Checked for the back layer only.
-  - Some config and state fields are read by core alone (`toggleOnTap`, `scroll`). That is fine: a component gets only what it needs to draw.
-  - Config and state stay the app's own types, outside the contract. Settings only core reads (`collapse`) never cross.
-- **Schema (Sofia's idea):** each object gets one type, defined after the others, that ties them together: `BackLayerSchema { config; state;
-  statePolicy; contract }`. In Rust, `BackLayerState['expanded']` becomes a named type used in both places (`struct Expanded(bool)`).
-- **How the shape got here (for the recap Sofia asked for):**
-  1. Was: config · values · intents · children.
-  2. `values` copied the state and nothing said how they connect → state + computed.
-  3. `children` repeated the config's tree → slots, typed by contracts.
-  4. A component must also take properties, and core-only settings don't belong on the bridge → props · slots · intents.
-  5. Config, state and contract were no longer tied together anywhere → a schema per object.
-- **Entity** = config + state (with its state policy) + layout: the thing itself. Schema = entity + contract. The type is named after
-  its object: `BackLayerEntity`. Gaps under discussion, all about change:
-  (1) behavior only core reads (`toggleOnTap`, `hideHeaderOnScroll`, state policy; also `scroll`, which only feeds the layout), not marked as such;
-  (2) intents, only in the contract; (3) events (`expandedChanged`), which start the animations, in neither. Next: a closer look at the animations.
-  Agreed: (1) all behavior goes into the state policy, also `toggleOnTap` and `hideHeaderOnScroll`.
-  The name is "reaction", never "rule" (rules are the checks in api/invariants.js).
-  Agreed: one reaction shape, `{ when, set }`; `when` is a lifecycle event or an intent, both written the same way, a `type` plus details:
-  `{ when: { type: 'paramChange', name: 'genre' }, set: 'default' }`, `{ when: { type: 'toggleExpanded' }, set: 'toggle' }`. So the mixed
-  `LifecycleEvent` list (names and `{ paramChange: name }` objects) goes, and `resetOn` becomes `set: 'default'`.
-  The contract still lists the intents a component may send; the policy says what reacts to them.
-  Proposed: the back layer's events are just "this state field changed", so nobody defines them. To check with the animations.
-- **The contract says where each prop and slot comes from** (Sofia's idea; shape shown, being discussed): `expanded: From<'state.expanded'>`,
-  `header: Slot<HeaderContract, 'config.header'>`, `more: Slot<ParamControlMoreContract | null, 'state.more' | 'config.controls' | 'config.panel'>`.
-  Tried in TypeScript: the types come through and a misspelled path is an error. The entity's fields stay bare (no props / slots inside it).
-  `state.more` says which filter's More is open (it is not the slot's content; name `openMore` proposed). `scroll` and `more` feed the layout
-  and the slot, so they are not props. Proposed: both get a state policy too, and a reaction can take its value from the intent.
-- **Paths in `From` / `Slot`** (agreed): they walk the app's tree. A path starts at the thing itself (`config.title`) or at anything above it
-  (`page.back.state.expanded`: my page, its back layer), never at the top of the app, since one contract serves every page.
-  Instead of paths going up (OK for now, Sofia wants to see it in the whole schema): a schema lists what it `needs` from whoever holds it
-  (`needs: { label }`, `title: From<'needs.label'>`), and the holder's slot gives it from its own fields. No list of parents. A value from
-  higher up is handed down level by level. A path through a written name
-  (`params[bind]`) is checked with the config, as today (invariants: "binds undeclared param").
-  A filter's choices are `data` when the server gives them; the control's config only points at the page's param (`bind`).
-- **Being settled one at a time:** (1) props from another entity: done, by paths. (2) worked-out props: done, `layout` becomes `computed`
-  (all core works out; `regions` too). A prop's name need not match its field's, but keep them the same unless they mean different things.
-  (3) a song has no config: done, `data` (from the server) in its place.
-  An entity has only the parts it needs of config, data, state, statePolicy, computed. A contract means it is drawn; a config means the app's author writes it. (4) the empty message: done, each list may pick its text, `empty?: { text: TextId }` in the list's config;
-  the words stay in app/texts; left out, it is the design's "Nothing here yet". (5) `queued`: done. An event is always what changed plus the
-  intent that changed it, `{ changed: 'player.queue', by: { type: 'enqueue', next: true, from: <node key> } }`; the intent carries `from`, the
-  component instance that sent it (its node key, not the item's id: one item can be drawn twice), so the animation knows where to start. Nobody defines events one by one.
-- **`sentBy` on every intent** (agreed; the name for the `from` in (5)): `from` is taken (`MoveInQueue.from` is a queue index, `DeckSwitchedEvent.from` a deck). It is
-  the one name for the sender (decision 66). `OpenIntent.origin` and `StackEntry.openedFrom` say something else: which stack
-  a page goes on and which item it was opened from.
-- **The back layer's whole schema** (shown to Sofia 2026-12-24 21:35): `needs { title, params }` · entity `config { header, actions, controls, panel }`, `state { expanded,
-  headerHidden, openMore, scroll }`, `statePolicy` for all four (agreed, as is the name `openMore`), `computed { regions, headerProgress }` · contract `props` (From), `slots`
-  (`Slot<contract, source, { need: 'path' }>`), `intents`. A reaction's `set` can take its value from the intent (`{ use: 'top' }`). `needs` never appears in the
-  app's config. Open: `needs` makes things pass on what they don't use. Parts (what a component draws itself, listed in design/) stay out of
-  contracts: only animations point at them.
-- **Names in reactions** (agreed): `reactions: [{ on, set }]` in place of `on: [{ when, set }]`, since a config's `when` is a condition (true or false now),
-  not something that happens. A config's `action` is an intent, or a list of them.
-- **Handshake** (Sofia's idea and name, being discussed; the data side's contract): the API says what an entity needs from the backend (a song: `title`, maybe `subtitle`, `image`), the
-  backend has its own shape, and the app connects them, like a hire connects a component to a contract (`title` from `trackName`). Today
-  `ItemData` types those fields as `unknown`, core expects the backend to use its names, and options come back as items too. No server exists
-  yet: the mockup makes up its data and nothing reads `wire`.
-  `data` stays in the entity; the handshake sits on what has the `dataSource` (a list, a filter), with what it asks and what it gets:
-  backend ⇄ handshake ⇄ entity ⇄ contract ⇄ component. Proposed on Sofia's idea: the app's config defines the kinds of item (`song`, `concert`) as
-  named fields of types the API knows (text, image, date, link), the way it names its filters; the API knows no kind by name.
-  Then the handshakes are the app's too (Sofia): written in the app's config (path, what it asks, which kind of item it gives, which backend field
-  fills which field), and a `dataSource` names one. The API only has their form (`HandshakeConfig`); no schema has a handshake part. Replaces `wire`.
-  Names: the kinds are `dataTypes` in the app's config (Sofia's name; also for a filter's options), next to `handshakes`. A `dataSource` is the name of a
-  handshake; its `gives` names the data type, so `data` is a list of that; its `fields` only maps the backend's names.
-- **Does the schema hold for the rest?** (read against all 28 contracts in api/contracts.js, core/contracts.js and design/choreography.json):
-  - `From` must reach outside its own entity: another entity's state (frontHeader.expanded is the back layer's), the page's params
-    (paramControl, find, switch), the player (seek, logo), loaded data (item, content), app state (destination, navigation), texts (find.closeLabel).
-  - Some props are worked out, not copied (destination.selected, find.open, header.progress), so `layout` must widen to everything core works out.
-  - Every contract names a config; `item` and `contentState` borrow their list's. Slots can also be filled from loaded data (content.items).
-  - Animations: every rule that animates starts from a state field changing (stack, deck, params, layers, overlays, session, launch), with a
-    from → to for direction; only `queued` (dropIntoPeek) does not: it needs the tapped item, which the state doesn't keep.
-- **An intent's definition says what it changes** (Sofia's idea): `changes: 'backLayer.expanded' | 'pageSheet.expanded'` on
-  `ToggleExpandedIntent`. It names fields, lists only what the intent asks for (knock-on effects stay in core), and is not in the
-  message that is sent; `type` stays, since several intents change the same field. The schemas do not list which intents change a field.
-- **Rename** `ButtonItem` to `ButtonConfig`: it is what the config says for one button, like the types around it.
-  The same for the others: `LogoItem`, `TextItem`, `SwitchItem`, `FindItem`, `SeekItem` → `…Config`, `HeaderItem` / `BodyItem` → `HeaderItemConfig` / `BodyItemConfig`
-  (agreed 2026-12-24 21:48), and `DetailItem` → `DetailItemConfig`: a body item that holds a detail.
-- **Go from Sofia** (2026-12-24 21:48): change the code to this shape, then build the API page from it. `handshakes` is called `dataHandshakes` (Sofia's name), next to `dataTypes`.
-- **Keep going until nothing is left** (Sofia, 2026-12-24 23:52): after the code and the page, the shell conversion list above, so that every component is
-  drawn from its contract. The page marks which components follow theirs and which don't yet.
-- **Rules** (api/invariants.js): add no more. The API's types should say these things themselves.
-- **API page** (artifact BZE7Ng5nGaMXJWhFrXYZVL): built from the code by `node docs/api-page/build.mjs <out.html>`; the words are in docs/api-page/words.mjs,
-  the look in page.css. Rebuild and update it after every change to api/ or app/app.json.
-- **Open:** renaming app/app.json (Sofia: "app_config.json"; suggested: app-config.json) · contracts as interfaces that say what a kind
-  needs, instead of lists of allowed kinds (parked).
+## How the API is built
+- **Schema** (api/contracts.js; api/gen-contracts.js writes it into api.d.ts): one per drawn object, three parts. `needs`,
+  `entity`, `contract`. A wrong path in it is a type error.
+- **Needs**: what whoever holds the thing must give it (`needs: { label }`, `title: From<'needs.label'>`). The holder's
+  slot gives it from its own fields, so a value from higher up is handed down level by level. `needs` never appears in the
+  app's config.
+- **Entity**: the thing itself, with only the parts it has: `config` (the app's author writes it, app/app.json) · `data`
+  (from the backend) · `state` (core keeps it) · `statePolicy` (how the state behaves, written in app/app.json) ·
+  `computed` (everything core works out, layout `regions` included).
+- **Contract**: only what crosses between core and a component. `props` it is given, `slots` for what goes inside (each
+  typed by the contract its content must meet; every slot is mandatory for the component, `| null`: may be empty), and
+  the `intents` it may send. A component satisfies a contract when it takes the props, has the slots and sends the
+  intents; the hire says how they map. Settings only core reads never cross. A config means the app's author writes the
+  thing; a contract means it is drawn. Parts (what a component draws itself, listed in design/) are in no contract.
+- **From / Slot**: every prop and slot says the path it comes from (`From<'state.expanded'>`,
+  `Slot<HeaderContract, 'config.header', { title: 'needs.title' }>`). A path starts at the thing's own `needs` or entity.
+  A path to a config value that is a rule (text, bind, derived, if) hands over its answer. A path through a written name
+  (`params[bind]`) is checked with the config by api/invariants.js. Prop names match their field's unless they mean
+  different things.
+- **Reactions**: all behaviour is in the state policy, as `reactions: [{ on, set }]`. `on` is a lifecycle event or an
+  intent, both a `type` plus details; `set` is a value, `'default'`, `'toggle'` or a field of the intent
+  (`{ use: 'top' }`). "Rule" means a check in api/invariants.js; a config's `when` is a condition. A config's `action` is
+  an intent, or a list of them.
+- **Intents**: each intent's type names the state fields it asks core to change (`AsksToChange<'backLayer.expanded'>`),
+  which is not part of the message. What else follows is in the state policies. Every intent may carry `sentBy`, the node
+  key of the drawn thing that sent it (one item can be drawn twice, so not the item's id): core returns focus to it, a
+  menu opens at it, a motion starts from it. `OpenIntent.origin` and `StackEntry.openedFrom` are something else: which
+  stack a page goes on and which item it was opened from.
+- **Events** are not defined one by one: a change is `{ changed, id, from, to, by, details }`, the field and the intent
+  that changed it.
+- **Data**: app/app.json names the kinds of item and filter option in `dataTypes` (named fields of kinds the API knows:
+  text, number, flag, image, link, track, tracks, items) and how the backend's answers map to them in `dataHandshakes`
+  (path, what it asks, the data type it gives, the backend's field names where they differ). A `dataSource` names a
+  handshake. The mockup has no server: it makes up its data and nothing reads the handshakes' paths or field names.
+- **Empty text**: a list may name its own (`empty: { text }`); left out, it is the design's.
+- **API page** (artifact BZE7Ng5nGaMXJWhFrXYZVL): built from the code by `node docs/api-page/build.mjs <out.html>`; the
+  words are in docs/api-page/words.mjs, the look in page.css. Rebuild and update it after every change to api/ or
+  app/app.json.
+- Add no more rules to api/invariants.js: the API's types should say these things themselves.
+- **Open**: renaming app/app.json (Sofia: "app_config.json"; suggested: app-config.json) · contracts as interfaces that say
+  what a kind needs, instead of lists of allowed kinds (parked) · `needs` makes things pass on what they don't use.
