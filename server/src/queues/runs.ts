@@ -68,6 +68,10 @@ function nextIn(run: Run, show: Show): string | null {
   return unplayed === undefined ? null : run.unplayedOnly ? unplayed : left[0]!;
 }
 
+/** Whether `run` has the episode it is on to play still. */
+const isLeft = ({ at, done }: Run, show: Show): boolean =>
+  !done && show.oldest.includes(at) && !show.held.has(at);
+
 const starting = (at: string, direction: Direction, now: number, unplayedOnly = false): Run => ({
   id: null,
   at,
@@ -87,8 +91,7 @@ const idsOf = (runs: readonly Run[]) => runs.flatMap(({ id }) => id ?? []);
  */
 function goOn(runs: readonly Run[], show: Show, now: number): Went | null {
   for (const [n, run] of runs.entries()) {
-    const isLeft = n > 0 && !run.done && show.oldest.includes(run.at) && !show.held.has(run.at);
-    const next = isLeft ? run.at : nextIn(run, show);
+    const next = n > 0 && isLeft(run, show) ? run.at : nextIn(run, show);
     if (next === null) continue;
     return {
       episode: next,
@@ -140,7 +143,8 @@ export function isBehind(run: Run, episode: string, show: Show): boolean {
  * are once it plays. The run on `from` goes on, or the latest when `from` comes next in it or is one it
  * has been through, as on a device left behind: that one resumes. Else one starts at `from`, unless the
  * show `keepsGoing`, whose latest run goes on past a single episode; what was heard `since` counts as
- * heard in it. With no `from` the latest goes on.
+ * heard in it. With no `from` the latest goes on, with the episode it is on first when it `resumes` and
+ * that is unfinished.
  */
 export function ahead(
   runs: readonly Run[],
@@ -148,7 +152,7 @@ export function ahead(
   show: Show,
   most: number,
   now: number,
-  { keepsGoing = false, since = now } = {},
+  { keepsGoing = false, resumes = false, since = now } = {},
 ): Went[] {
   const held = new Set(show.held);
   const steps: Went[] = [];
@@ -162,16 +166,21 @@ export function ahead(
     goes(went);
     steps.push({ ...went, ended: [...ended] });
   };
+  /** The latest run plays on where it is. */
+  const playsOn = ([latest]: readonly Run[]) => {
+    if (latest !== undefined && isLeft(latest, { ...show, held })) {
+      add({ episode: latest.at, runs, ended: [] });
+    }
+  };
   let state = runs;
+  if (from === null && resumes) playsOn(runs);
   if (from !== null) {
     held.add(from);
     const [latest] = runs;
     const own = runs.find(({ at }) => at === from);
     if (own !== undefined) state = [own, ...runs.filter((run) => run !== own)];
     else if (latest !== undefined && isBehind(latest, from, show)) {
-      if (!latest.done && show.oldest.includes(latest.at) && !held.has(latest.at)) {
-        add({ episode: latest.at, runs, ended: [] });
-      }
+      playsOn(runs);
     } else {
       const went = playOn(runs, from, show, now, { since });
       const started = went.runs[0]!.id === null && went.runs.length > runs.length;

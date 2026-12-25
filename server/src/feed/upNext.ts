@@ -34,6 +34,7 @@ import {
   UP_NEXT_MAX,
 } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { listAhead } from '../lists/listening.js';
 import { opens, played, type Reader } from '../lists/reader.js';
 import { autoplaysNothing, isOwnPlay } from '../queues/autoplay.js';
 import { episodesAhead } from '../queues/bookmarks.js';
@@ -150,17 +151,34 @@ export async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null>
 }
 
 /**
- * What plays by itself after an episode or a book, as cards: for an episode, those autoplay goes on to on
- * the device `s` is of, none while that plays it and autoplays nothing; or the next book of the series;
- * nothing after anything else.
+ * What plays by itself after an episode or a book on the device `s` is of, as cards, as autoplay goes on:
+ * none while that plays it and autoplays nothing. For a book, the show that keeps going, else what the
+ * listening list plays, else the next book of the series. Nothing after anything else.
  */
 export async function followingOf(r: Reader, row: StoredRow, s: SessionValue): Promise<FeedCard[]> {
-  if (row.kind === 'episode') {
-    const playing = s.queues.spoken.current?.ref.id === row.id;
-    if (playing && autoplaysNothing('spoken', s)) return [];
-    return ahead(r, s, row, FOLLOWING_MAX, () => false).map((e) => cardOf(r, e));
+  if (row.kind !== 'book' && row.kind !== 'episode') return [];
+  const playing = s.queues.spoken.current?.ref.id === row.id;
+  if (playing && autoplaysNothing('spoken', s)) return [];
+  const episodes = ahead(r, s, row, FOLLOWING_MAX, () => false);
+  if (row.kind === 'episode' || episodes.length > 0) return episodes.map((e) => cardOf(r, e));
+  const ended: MediaRef = { source: row.source, id: row.id };
+  const listed = listAhead(r.db, r.userId, s, ended, FOLLOWING_MAX, r.now, {
+    plays: (one) => opens(r, one),
+    stands: (book) => {
+      const { progress, finished, updatedAt } = r.access?.standing(book.id) ?? {};
+      if (updatedAt == null) return null;
+      const ms = (progress ?? 0) * (book.duration ?? 0) * 1000;
+      return { ms, takenAt: updatedAt, finished: finished === true };
+    },
+    beyond: { finished: r.access?.finished ?? [] },
+  });
+  if (listed !== null) {
+    const rows =
+      'book' in listed
+        ? [listed.book]
+        : listed.episodes.flatMap((id) => indexedRow(r.db, 'abs', id) ?? []);
+    return rows.map((e) => cardOf(r, e));
   }
-  if (row.kind !== 'book') return [];
   const next = await laterInSeries(r.db, row, done(r));
   return next === null ? [] : [cardOf(r, next)];
 }

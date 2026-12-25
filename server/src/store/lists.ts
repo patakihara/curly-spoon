@@ -7,12 +7,21 @@
  * here; which entries a list may hold, and what its digest rule picks, are the lists code's.
  */
 import { randomUUID } from 'node:crypto';
-import { EpisodeOrder, ListKind, type MediaRef, MediaSource } from '@auralis/schema';
+import {
+  EpisodeOrder,
+  LIST_ENTRIES_MAX,
+  ListKind,
+  type MediaRef,
+  MediaSource,
+} from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
 
 /** The name The Digest is made with. */
 export const THE_DIGEST_NAME = 'The Digest';
+
+/** The name a listening list is made with, for a book that joins one when a person has none. */
+export const LISTENING_LIST_NAME = 'Listening list';
 
 export interface StoredList {
   id: string;
@@ -123,6 +132,32 @@ export function listLists(db: Db, userId: string): StoredList[] {
         .all(userId),
     );
   return rows.map((row) => stored(db, row));
+}
+
+/** The listening list autoplay plays from: the oldest of this person's; null when they have none. */
+export function listeningList(db: Db, userId: string): StoredList | null {
+  const raw = db
+    .prepare(
+      `SELECT * FROM lists WHERE user_id = ? AND kind = 'listening' ORDER BY created_at, rowid LIMIT 1`,
+    )
+    .get(userId);
+  return raw === undefined ? null : stored(db, ListRow.parse(raw));
+}
+
+/**
+ * Puts a book at the top of the listening list autoplay plays from, made when there is none; one on it
+ * already moves up. False for a full list, which it would push an entry off.
+ */
+export function joinListeningList(db: Db, userId: string, book: MediaRef, now: number): boolean {
+  return db.transaction(() => {
+    const list =
+      listeningList(db, userId) ??
+      createList(db, userId, { kind: 'listening', name: LISTENING_LIST_NAME }, now);
+    const rest = list.items.filter(({ source, id }) => source !== book.source || id !== book.id);
+    if (rest.length >= LIST_ENTRIES_MAX) return false;
+    setListItems(db, userId, list.id, [book, ...rest], now);
+    return true;
+  })();
 }
 
 /** One of this person's lists; null when there is none of theirs by that id. */

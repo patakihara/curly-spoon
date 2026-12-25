@@ -1727,6 +1727,17 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 57,
+    name: 'runs_listed',
+    up: (db) => {
+      // Whether a run of a book has had its place on the listening list: it joined, or was taken off by
+      // hand, and joins no more in that run.
+      db.exec(
+        'ALTER TABLE runs ADD COLUMN listed INTEGER NOT NULL DEFAULT 0 CHECK (listed IN (0, 1))',
+      );
+    },
+  },
 ];
 
 /**

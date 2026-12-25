@@ -576,6 +576,7 @@ export class Sessions {
       episodeOf: (s, ref) => showPlays(db, caller.id, s, ref, now),
     };
     let ran = false;
+    let reworks = false;
     const { before, after, results, stepped } = db.transaction(() => {
       const before = this.open(caller);
       if (rev !== undefined && rev !== before.rev) throw new Refusal(409, 'stale_revision');
@@ -588,6 +589,8 @@ export class Sessions {
       let value = valueOf(before);
       let requeued = false;
       let stepped = false;
+      /** When what this device plays now began, once a command here played it. */
+      let began: number | null = null;
       const answer = (command: Command): CommandResult => {
         const { id } = command;
         if (command.type === 'position') {
@@ -600,6 +603,7 @@ export class Sessions {
           if (counted !== null && before === undefined) listens.claim(caller.id, entry.ref, at);
           const one = { id, entry, ms, listened, paused, at, counted };
           told.push(one);
+          const since = [place.position?.takenAt, began];
           const newest = (place.position?.takenAt ?? 0) <= at;
           const position = newest ? { ms, takenAt: at } : place.position;
           const back =
@@ -610,7 +614,10 @@ export class Sessions {
               ? toldOf(value, place, position, counted?.heard)
               : toldOf(back.session, back, position, counted?.heard ?? before);
           const on = back?.item ?? place.item;
-          if (on.list === undefined) hearRun(db, caller.id, entryOf(on), ms, listened, at);
+          if (on.list === undefined) {
+            const heard = { entry: entryOf(on), ms, listened, at };
+            if (hearRun(db, caller.id, { ...heard, since }, now)) reworks = true;
+          }
           requeued ||= back !== null;
           placed.add(command.itemId);
           const stands = positions.hold(caller, one) && newest;
@@ -628,6 +635,7 @@ export class Sessions {
           stepped = true;
           left.push(...leftDigest(value, session));
         }
+        if (came !== undefined || controlled(session) !== controlled(value)) began = then;
         requeued ||= session !== value;
         value = session;
         return { id, ...result };
@@ -653,10 +661,11 @@ export class Sessions {
       return { before, after: null, results, stepped };
     })();
 
-    if (after !== null) this.changed(caller, before, after, ran);
-    else if (told.length > 0 && !this.preparing.has(this.device(caller))) {
+    if (after !== null) this.changed(caller, before, after, ran || reworks);
+    else if (!reworks && told.length > 0 && !this.preparing.has(this.device(caller))) {
       void this.refreshAutoplay(caller);
     }
+    if (reworks) this.reworkAutoplay(caller, after === null ? undefined : caller.deviceId);
     // Asked before Audiobookshelf is told, which dates its progress anew.
     const beaten = told.length === 0 ? new Set<string>() : await this.beaten(caller, told);
     // Told before the marks, which wait for it, so no position undoes one.
@@ -784,11 +793,12 @@ export class Sessions {
   }
 
   /**
-   * What follows an episode changed for the person: each of their devices works the spoken queue's
-   * picks out again, though they follow the same entry as before.
+   * What follows an episode or a book changed for the person: each of their devices works the spoken
+   * queue's picks out again, though they follow the same entry as before; all but `done`, which did.
    */
-  reworkAutoplay(user: User): void {
+  reworkAutoplay(user: User, done?: string): void {
     for (const { deviceId } of listSessions(this.options.db, user.id)) {
+      if (deviceId === done) continue;
       void this.refreshAutoplay({ ...user, deviceId }, ['spoken']);
     }
   }
@@ -1267,10 +1277,13 @@ export class Sessions {
     });
     const reported: Heard = { seconds: 0, toldAt: null, playId: plan.playId };
     const spoken = s.queues.spoken.current;
+    let reworks = false;
     if (target !== undefined && spoken !== null && spoken.list === undefined) {
       if (key(spoken.ref) === key(target.entry.ref)) {
         const ms = Math.round(seconds * 1000);
-        hearRun(this.options.db, caller.id, target.entry, ms, listened, now);
+        const since = [s.queues.spoken.position?.takenAt];
+        const heard = { entry: target.entry, ms, listened, at: now, since };
+        reworks = hearRun(this.options.db, caller.id, heard, now);
       }
     }
     let moved = false;
@@ -1319,7 +1332,8 @@ export class Sessions {
         moved = true;
       }
     }
-    if (moved || (autoplayStale(s, now) && !this.preparing.has(this.device(caller)))) {
+    if (reworks) this.reworkAutoplay(caller);
+    else if (moved || (autoplayStale(s, now) && !this.preparing.has(this.device(caller)))) {
       this.refreshAutoplay(caller);
     }
   }
@@ -1818,6 +1832,11 @@ export class Sessions {
           db,
           userId: caller.id,
           expand: (ref) => lookup.expand(ref),
+          entryAt: async (ref, ms) => {
+            await lookup.load([ref], this.chapterSource(caller));
+            return lookup.at(ref, ms).index;
+          },
+          household: this.options.householdAbs != null,
           // Someone with no account of their own has finished what Auralis holds, and nothing there.
           abs: clients.abs ?? {
             getMe:

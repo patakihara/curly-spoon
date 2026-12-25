@@ -22,6 +22,7 @@ const Row = z
     direction: z.enum(['newer', 'older']).nullable(),
     unplayed_only: z.number(),
     listened: z.number(),
+    listed: z.number(),
     started_at: z.number(),
     heard_at: z.number(),
     ended_at: z.number().nullable(),
@@ -45,6 +46,8 @@ const Row = z
     unplayedOnly: row.unplayed_only === 1,
     /** Seconds listened to in it. */
     listened: row.listened,
+    /** A book's has joined the listening list, or was taken off it by hand, and joins it no more. */
+    listed: row.listed === 1,
     startedAt: row.started_at,
     heardAt: row.heard_at,
     endedAt: row.ended_at,
@@ -85,13 +88,19 @@ export function keepRun(
   const id = run.id ?? randomUUID();
   db.prepare(
     `INSERT INTO runs (id, user_id, kind, title_id, episode_id, began_on, chapter, position_ms, direction,
-       unplayed_only, listened, started_at, heard_at, ended_at)
+       unplayed_only, listened, listed, started_at, heard_at, ended_at)
      VALUES (@id, @userId, @kind, @title, @episode, @began, @chapter, @ms, @direction, @unplayedOnly, @listened,
-       @startedAt, @heardAt, @endedAt)
+       @listed, @startedAt, @heardAt, @endedAt)
      ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id, chapter = excluded.chapter,
-       position_ms = excluded.position_ms, listened = excluded.listened, heard_at = excluded.heard_at,
-       ended_at = excluded.ended_at`,
-  ).run({ ...run, id, userId, unplayedOnly: run.unplayedOnly ? 1 : 0 });
+       position_ms = excluded.position_ms, listened = excluded.listened, listed = excluded.listed,
+       started_at = excluded.started_at, heard_at = excluded.heard_at, ended_at = excluded.ended_at`,
+  ).run({
+    ...run,
+    id,
+    userId,
+    unplayedOnly: run.unplayedOnly ? 1 : 0,
+    listed: run.listed ? 1 : 0,
+  });
   return id;
 }
 
@@ -99,6 +108,15 @@ export function keepRun(
 export function endRuns(db: Db, userId: string, ids: readonly string[], at: number): void {
   const end = db.prepare('UPDATE runs SET ended_at = ? WHERE id = ? AND user_id = ?');
   for (const id of ids) end.run(at, id, userId);
+}
+
+/** Keeps the books `ids`, taken off the person's listening list by hand, off it for the runs they are in. */
+export function keepOffList(db: Db, userId: string, ids: readonly string[]): void {
+  const off = db.prepare(
+    `UPDATE runs SET listed = 1
+     WHERE user_id = ? AND kind = 'book' AND title_id = ? AND ended_at IS NULL`,
+  );
+  for (const id of ids) off.run(userId, id);
 }
 
 /** Puts the person's runs that are on `episode` back at its start, as it is marked unplayed. */

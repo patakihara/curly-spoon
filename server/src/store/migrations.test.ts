@@ -1319,7 +1319,10 @@ describe('the queue layers migration', () => {
     heard.run('ottos', 11, 'o3', 60, null, 0);
     heard.run('phone', 13, 'o4', 70, null, 0);
 
-    runMigrations(db);
+    runMigrations(
+      db,
+      migrations.filter((m) => m.id <= 56),
+    );
 
     const run = { kind: 'show', chapter: null, unplayed_only: 0, listened: 0, ended_at: null };
     expect(rows(db, 'SELECT * FROM runs ORDER BY title_id, user_id')).toEqual([
@@ -1361,6 +1364,26 @@ describe('the queue layers migration', () => {
       },
     ]);
     expect(rows(db, 'SELECT DISTINCT finished_at FROM played_items')).toEqual([{ finished_at: 0 }]);
+    db.close();
+  });
+
+  it('[M2.layers/d] a run already going: its book has not joined the listening list yet', () => {
+    const db = version53();
+    runMigrations(
+      db,
+      migrations.filter((m) => m.id <= 56),
+    );
+    db.exec(`
+      INSERT INTO runs (id, user_id, kind, title_id, chapter, position_ms, listened, started_at, heard_at)
+        VALUES ('r', 'kara', 'book', 'b', 1, 5000, 900, 10, 20);
+    `);
+
+    runMigrations(db);
+
+    expect(rows(db, "SELECT listened, listed FROM runs WHERE id = 'r'")).toEqual([
+      { listened: 900, listed: 0 },
+    ]);
+    expect(() => db.exec("UPDATE runs SET listed = 2 WHERE id = 'r'")).toThrow(/CHECK/);
     db.close();
   });
 

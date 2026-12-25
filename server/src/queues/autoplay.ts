@@ -15,8 +15,9 @@
  *
  * Spoken: in Auralis style, the next episodes of the show that keeps the queue going. Else, for an
  * episode, those the person's runs of its show go on to (`bookmarks.ts`), and for a book its next
- * chapters, then the first unfinished book after it in its series. What they have finished is read
- * from Audiobookshelf as the person, and noted.
+ * chapters, then the first unfinished thing on their listening list (`lists/listening.ts`), then the first
+ * unfinished book after it in its series. What they have finished is read from Audiobookshelf as the
+ * person, and noted.
  *
  * Music: radio from music you own: Jellyfin's Instant Mix for the last track, read as the user, or through Auralis's own
  * Jellyfin key for someone with no Jellyfin account, as a household play is; skipping tracks that have
@@ -34,16 +35,18 @@
  * queue whose switch is off in the person's settings: any picks it still keeps go unread.
  */
 import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@auralis/schema';
-import type { AbsMe } from '../adapters/audiobookshelf/schemas.js';
+import { type AbsMe, libraryAccessSchema } from '../adapters/audiobookshelf/schemas.js';
 import { INSTANT_MIX_LIMIT } from '../adapters/jellyfin/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { listAhead } from '../lists/listening.js';
 import type { Db } from '../store/connection.js';
 import type { AutoplayPicks, QueueEntry, SessionPlay, SessionValue } from '../store/listening.js';
 import type { Expansion } from './engine.js';
 import { queued } from './engine.js';
 import { laterInSeries } from './next.js';
 import { episodesAhead } from './bookmarks.js';
+import { listeningList } from '../store/lists.js';
 import { keepPlayed } from '../store/played.js';
 import { finishedIn } from '../upstream/reach.js';
 
@@ -54,8 +57,12 @@ export interface AutoplayDeps {
   userId: string;
   /** The engine's index lookup, for a book's chapters. */
   expand(ref: MediaRef): Expansion | null;
+  /** Which of a book's entries is `ms` from its start, by index, its chapters read first. */
+  entryAt(book: MediaRef, ms: number): Promise<number>;
   /** Audiobookshelf as the user, for what they have finished. */
   abs: { getMe(): Promise<AbsMe> };
+  /** Auralis has an Audiobookshelf account of its own, which plays what the person's does not reach. */
+  household?: boolean;
   /** Jellyfin as the user, or Auralis's own for someone with no account, for Instant Mix. */
   jellyfin: { getInstantMix(itemId: string, limit: number): Promise<IndexItem[]> };
   log: { warn(detail: object, message: string): void };
@@ -246,7 +253,10 @@ const held = (s: SessionValue, queue: QueueType): string[] =>
     item === null ? [] : [key(item.ref)],
   );
 
-/** What follows by the show that keeps going or the show's runs; else the book's rest, or the next book. */
+/**
+ * What follows by the show that keeps going or the show's runs; else the book's rest, the listening list,
+ * or the next book of its series.
+ */
 async function spokenPicks(
   s: SessionValue,
   after: QueueEntry,
@@ -268,7 +278,42 @@ async function spokenPicks(
   const at = chapters.findIndex((e) => sameEntry(e, after));
   const rest = at === -1 ? [] : chapters.slice(at + 1);
   if (rest.length > 0) return rest;
-  return row?.kind === 'book' ? nextBook(row, deps) : [];
+  if (row?.kind !== 'book') return [];
+  return (await listPicks(s, after.ref, deps)) ?? nextBook(row, deps);
+}
+
+/** What the person's listening list plays after the book `ended`; null when nothing on it is left. */
+async function listPicks(
+  s: SessionValue,
+  ended: MediaRef,
+  deps: AutoplayDeps,
+): Promise<QueueEntry[] | null> {
+  const { db, userId } = deps;
+  if (listeningList(db, userId) === null) return null;
+  const me = await deps.abs.getMe();
+  const access = libraryAccessSchema.safeParse(me).data;
+  const beyond = { finished: finishedIn(me.mediaProgress) };
+  const listed = listAhead(db, userId, s, ended, UPCOMING_PICKS, deps.now(), {
+    plays: ({ libraryId }) =>
+      deps.household === true ||
+      access === undefined ||
+      access.permissions.accessAllLibraries ||
+      access.librariesAccessible.includes(libraryId ?? ''),
+    stands: ({ id }) => {
+      const own = me.mediaProgress.find((p) => (p.episodeId ?? p.libraryItemId) === id);
+      if (own === undefined) return null;
+      const { currentTime, lastUpdate = 0, isFinished } = own;
+      return { ms: Math.round(currentTime * 1000), takenAt: lastUpdate, finished: isFinished };
+    },
+    beyond,
+  });
+  if (listed === null) return null;
+  // Noted, so that a run moved by the pick later goes the way it was picked.
+  keepPlayed(db, userId, 'abs', beyond.finished);
+  if ('episodes' in listed) return listed.episodes.map((id) => ({ ref: { source: 'abs', id } }));
+  const ref: MediaRef = { source: listed.book.source, id: listed.book.id };
+  const at = await deps.entryAt(ref, listed.ms);
+  return (deps.expand(ref)?.entries ?? []).slice(at);
 }
 
 /**
@@ -294,7 +339,13 @@ export function bookPicked(
   const at = chapters.findIndex((e) => sameEntry(e, after));
   if (at === -1) return null;
   const rest = chapters.slice(at + 1);
-  const picks = (rest.length > 0 ? rest : chaptersOf(entry.ref))
+  const next = chaptersOf(entry.ref);
+  // Another book plays from where the person was in it.
+  const from = Math.max(
+    0,
+    next.findIndex((e) => sameEntry(e, entry)),
+  );
+  const picks = (rest.length > 0 ? rest : next.slice(from))
     .slice(0, UPCOMING_PICKS)
     .map((e) => ({ itemId: sameEntry(e, entry) ? entry.itemId : deps.newId(), ...entryOf(e) }));
   if (!picks.some(({ itemId }) => itemId === entry.itemId)) return null;

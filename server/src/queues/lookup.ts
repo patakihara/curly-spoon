@@ -147,7 +147,7 @@ export class IndexLookup {
 
   /**
    * The books autoplay on the spoken queue may need chapters of: the book it follows and every book
-   * of that book's series.
+   * of that book's series. One on the listening list has them read as it is picked.
    */
   autoplayBooks(session: SessionValue): MediaRef[] {
     const after = followed(session, 'spoken');

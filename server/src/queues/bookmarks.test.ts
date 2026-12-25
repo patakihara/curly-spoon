@@ -67,6 +67,7 @@ describe('[M2.layers/c] the runs a person has', () => {
     direction: 'newer' as const,
     unplayedOnly: false,
     listened: 2.5,
+    listed: false,
     startedAt: 1,
     heardAt: 10,
     endedAt: null,
