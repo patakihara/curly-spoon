@@ -21,7 +21,7 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, opts = p.options || [], ox = p.optionProps || [], n = Math.max(1, opts.length), m = (p.motions || {}).indicator || {};
     const tabs = opts.map((o, i) => ({ label: o.label, ix: ox[i] || {} })), sel = Math.max(0, opts.findIndex(o => o.selected));
     return { tabs, h: +v.height || 48, divider: v.divider || 'transparent', ic: v.indicator || 'currentColor', ih: +v.indicatorHeight || 2,
-      left: 100 * sel / n, w: 100 / n, tr: m.kind !== 'instant' && m.ms ? 'left ' + m.ms + 'ms ' + (m.easing || 'ease') : 'none' };
+      left: 100 * sel / n, w: 100 / n, tr: m.kind !== 'instant' && m.ms ? 'inset-inline-start ' + m.ms + 'ms ' + (m.easing || 'ease') : 'none' };
   }
 }
 </script>

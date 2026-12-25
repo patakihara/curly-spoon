@@ -18,6 +18,8 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 - Item contract: `computed.opens` (string | null), the kind its link says (`layerPage`), given as prop `opens`. A player
   action whose tracks are all missing is unavailable (core/interaction.js). Design: listRow prop `trailing` (optional),
   fullscreenLayer fill and colour roles, appBarPage bodyPadding / bodyGap (from appBar), token icon.chevronRight.
+- Right-to-left (NOTES decision 75): token `icon.mirrored` and symbol visual `mirrored`; visuals seekBar `direction`,
+  nowPlaying / playerPage `controlsDirection`.
 - Config says what exists, as plain data: items (button · logo · text · switch · find · detail · seek) instead of ref
   trees; no slots, sides, heights or widths (Breakpoints.railWidth, drawer side / width, peek heights, side-sheet width
   go to design); the back layer has fixed regions (header · actions · basicAction · panel); one header config for back

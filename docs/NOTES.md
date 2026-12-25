@@ -160,7 +160,7 @@
 - Launch splash; texts as TextRefs in 5 locales (he = RTL); placeholders required for data components.
 - Mockup: splash + launched fade-through (Simulate restart / Reset replay it); sign-in ↔ app fade-through (sessionChanged); Language switch in the side panel (dir on the app; tab indicator logical, sharedAxis mirrored); placeholders per item form (list / grid / generic) from the design's placeholder visuals; content-state, dialog, snackbar and gate texts localized.
 - App-bar push: the front layer no longer moves. The page and a surface beneath the front layer are clipped to one shape that animates from the front layer's rect + corners to the content area (corners → cornerTo); pop reverses it. Approved by the user — keep as is.
-- Open (mockup): full RTL geometry (rail / side sheet / Nonono card on the other side, mirrored directional icons); remaining hard-coded side-panel / peek strings.
+- Open (mockup): remaining hard-coded side-panel / peek strings.
 
 ## v6.0.0 decisions
 - Motion moves to the design, like components: `design/motions/` declares kinds; choreography (events) and component `motion` (visual changes, press) use them; platforms declare which kinds they implement. The API keeps only the generic descriptor shape and the rules.
@@ -842,6 +842,12 @@ fields, not nodes · 6 verify ✓ (screens above).
     places). RTL mirrors the drawer's sheet, and texts from data are laid out by their own language (`dir="auto"`, aligned
     to the card's start side). A control whose options could not be had is left out. An app-bar page's header sheet is a
     scroll surface for its content. Cards have no fill of their own. trackedTitle and listenNowRailItem are removed.
+75. Right-to-left is the whole look, mirrored (2026-12-25). Layout and motion are written for left to right and core says
+    start / end; the platform turns that into left / right (logical CSS; the shell's `insets`; the motion player, from the
+    element's own direction). Glyphs that point along the reading direction are mirrored: design lists them
+    (`icon.mirrored`, symbol visuals `mirrored`). Media transport glyphs, the media timeline and the order of the transport
+    controls are not mirrored, as Material has it (visuals `direction` / `controlsDirection`: ltr); the controls still sit
+    at the end side. `Rect.left` of `peekPlacement` counts from the start side (renaming it to `start` needs approval).
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
