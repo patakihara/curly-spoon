@@ -8,6 +8,7 @@ import {
   type AddedRef,
   type Command,
   type CommandReason,
+  entryIds,
   type MediaRef,
   mediaRefKey,
   type QueueItem,
@@ -16,9 +17,9 @@ import {
 import type { SessionItem, SessionValue } from '../store/listening.js';
 import { bookPicked } from './autoplay.js';
 import {
+  actionOf,
   addEntries,
   clear,
-  defaultAction,
   type EngineDeps,
   type Expansion,
   idsFor,
@@ -125,8 +126,8 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
  */
 function playFrom(
   session: SessionValue,
+  { id, from }: Pick<Extract<Command, { type: 'add' }>, 'id' | 'from'>,
   { ref, itemId }: AddedRef,
-  from: number | undefined,
   expansion: Expansion,
   deps: CommandDeps,
 ): Applied {
@@ -148,9 +149,12 @@ function playFrom(
       (item) => mine(item) && item.chapter !== undefined,
     );
     const gone = chapters.map((item) => item.itemId);
-    const entries = expansion.entries.slice(index);
     const line = remove(resumed, gone, deps) ?? resumed;
-    const added = addEntries(line, { ...expansion, entries }, 'now', deps, { ids: [wanted] });
+    const added = addEntries(line, expansion, 'now', deps, {
+      start: index,
+      within: true,
+      ids: idsOf(id, [{ itemId, expansion }]),
+    });
     if (added === null) throw new Error('invariant: an item found has entries');
     played = added;
   }
@@ -170,12 +174,32 @@ function playFrom(
 const indexIn = ({ entries }: Expansion, { chapter }: QueueItem): number =>
   entries.findIndex((e) => e.chapter === chapter);
 
+/**
+ * The ids an `add` asks for its entries: the one it came with for an item that is one entry, else each
+ * worked out from the command's own.
+ */
+const idsOf = (
+  commandId: string,
+  added: readonly { itemId?: string | undefined; expansion: Expansion }[],
+): string[] => {
+  const ids = entryIds(
+    commandId,
+    added.flatMap(({ expansion }) => expansion.entries),
+  );
+  let at = 0;
+  return added.flatMap(({ itemId, expansion: { entries } }) => {
+    const own = ids.slice(at, (at += entries.length));
+    return entries.length === 1 && itemId !== undefined ? [itemId] : own;
+  });
+};
+
 /** Puts the items an `add` names in their queue as one block, leaving out any the index lacks. */
 function addAll(
   session: SessionValue,
-  { refs, how, start, from }: Extract<Command, { type: 'add' }>,
+  command: Extract<Command, { type: 'add' }>,
   deps: CommandDeps,
 ): Applied {
+  const { refs, how, start } = command;
   const found = refs.flatMap(({ ref, itemId }, at) => {
     const expansion = deps.expand(ref);
     return expansion === null || expansion.entries.length === 0
@@ -189,23 +213,16 @@ function addAll(
     return { session, outcome: 'dropped', reason: 'mixed_kinds' };
   }
   const part = found.length < refs.length ? { reason: 'not_found' as const } : {};
-  const { kind } = first.expansion;
-  const action = how === 'default' ? defaultAction(session, kind) : how;
-  if (type === 'spoken' && refs.length === 1 && action === 'now') {
-    return playFrom(session, first, from, first.expansion, deps);
+  const lone = type === 'spoken' && refs.length === 1;
+  if (lone && actionOf(session, how, first.expansion.kind) === 'now') {
+    return playFrom(session, command, first, first.expansion, deps);
   }
 
   // The one to start on, or the next one there is after it.
   const startOn = found.find(({ at }) => at >= (start ?? 0)) ?? found.at(-1)!;
   const before = found.slice(0, found.indexOf(startOn));
   const block = blockOf(found.map((f) => f.expansion));
-  const ids = idsFor(
-    session,
-    found.flatMap(({ itemId, expansion: { entries } }) =>
-      entries.map(() => (entries.length === 1 ? itemId : undefined)),
-    ),
-    deps,
-  );
+  const ids = idsFor(session, idsOf(command.id, found), deps);
   const added = addEntries(session, block, how, deps, {
     ...(start === undefined
       ? {}
@@ -219,7 +236,8 @@ function addAll(
 
 /**
  * Several items as one: songs together are still songs to their button, and anything with an album
- * among them is an album to it. Only a lone item is something to play from.
+ * among them is an album to it. Together they are nothing to play from, though each album among them
+ * keeps its own group.
  */
 function blockOf(items: readonly Expansion[]): Expansion {
   if (items.length === 1) return items[0]!;
@@ -230,5 +248,6 @@ function blockOf(items: readonly Expansion[]): Expansion {
     kind: kinds.size === 1 ? kind! : mixed,
     entries: items.flatMap(({ entries }) => entries),
     from: null,
+    parts: items,
   };
 }

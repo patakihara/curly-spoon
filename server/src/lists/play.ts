@@ -5,8 +5,7 @@
  * episode as itself. A finished book, a show with nothing left, and a played episode are left out,
  * unless it is the one asked for: that plays from its beginning, a show as all its episodes. A
  * music list plays every song from the one asked for (else its first) onwards, in its order, as
- * one item for the music queue: a song is never skipped as played. A list play plays from
- * nothing, as `PlayingFrom` names an item, not a list.
+ * one item for the music queue: a song is never skipped as played. A list play plays from the list.
  */
 import { type MediaRef, mediaRefKey } from '@auralis/schema';
 import { episodesInOrder, type StoredRow } from '../libraryIndex/store.js';
@@ -61,13 +60,18 @@ export function listRun(r: Reader, list: store.StoredList, start: MediaRef | und
   return { refs, again };
 }
 
-/** A run's refs as one item for the queue their kind plays on, from no item. */
+/** A run's refs as one item for the queue their kind plays on, from the list. */
 export function listExpansion(
+  listId: string,
   run: ListRun,
   expand: (ref: MediaRef) => Expansion | null,
 ): Expansion {
   const parts = run.refs.flatMap((ref) => expand(ref) ?? []);
   const [first] = parts;
   if (first === undefined) throw nothingToPlay();
-  return { kind: first.kind, entries: parts.flatMap((p) => p.entries), from: null };
+  return {
+    kind: first.kind,
+    entries: parts.flatMap((p) => p.entries),
+    from: { kind: 'list', list: listId },
+  };
 }

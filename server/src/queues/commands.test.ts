@@ -1,10 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import type { Command, MediaRef, QueueItem, QueueType } from '@auralis/schema';
+import {
+  type Command,
+  entryIds,
+  type MediaRef,
+  type QueueItem,
+  type QueueStyle,
+  type QueueType,
+} from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
 import { emptyQueue, type SessionItem, type SessionValue } from '../store/listening.js';
 import { ownPlays, storedAutoplay } from './autoplay.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
-import { type Expansion, resumeSaved, setQueueStyle } from './engine.js';
+import { type Expansion, queued, resumeSaved, setQueueStyle } from './engine.js';
 
 /** Songs, an album of ten, episodes and a book, named by their ids: the engine reads no more of them. */
 const song = (id: string): MediaRef => ({ source: 'jellyfin', id });
@@ -76,10 +83,7 @@ function device(session = empty(), change: Partial<CommandDeps> = {}) {
   let s = session;
   const name = (item: QueueItem | null) =>
     item === null ? null : `${item.ref.id}${item.chapter === undefined ? '' : `:${item.chapter}`}`;
-  const line = (queue: QueueType): SessionItem[] => [
-    ...s.queues[queue].user,
-    ...(s.queues[queue].context?.items ?? []),
-  ];
+  const line = (queue: QueueType): SessionItem[] => queued(s.queues[queue]);
   const tell = (command: Told, at = (clock += 1000)) => {
     const made = { ...command, id: randomUUID(), at } as QueueCommand;
     const { session: after, ...result } = applyCommand(s, made, deps);
@@ -1076,4 +1080,148 @@ describe('a chapter autoplay picked, started before its picks are worked out', (
     d.tell(started(1));
     expect(d.line('spoken')).toEqual(['book:2', 'book:3']);
   });
+});
+
+describe('[M2.layers/a] the ids of a whole thing’s entries', () => {
+  const add = (session: SessionValue, id: string, ref: MediaRef, how: 'now' | 'end' = 'now') =>
+    applyCommand(session, { type: 'add', id, at: 1000, how, refs: [{ ref }] }, deps);
+  const deps: CommandDeps = {
+    expand,
+    autoplay: storedAutoplay,
+    newId: randomUUID,
+    random: () => 0,
+    now: () => NOW,
+    resume: () => null,
+    place: () => ({ ms: 2 * MINUTE, takenAt: 5 }),
+    at: (_, ms) => ({ index: Math.floor(ms / MINUTE), ms }),
+  };
+
+  it('[M2.layers/a] come from the command’s, for a player to name them before the answer', () => {
+    const id = randomUUID();
+    const ids = entryIds(
+      id,
+      tracks.map((t) => ({ ref: song(t) })),
+    );
+    const { session, entries } = add(empty(), id, song('album'));
+    expect(entries?.map(({ itemId }) => itemId)).toEqual(ids);
+    expect([session.queues.music.current!, ...queued(session.queues.music)]).toMatchObject(
+      ids.map((itemId) => ({ itemId })),
+    );
+  });
+
+  it('[M2.layers/a] are a chapter’s own, from whichever chapter a book plays', () => {
+    const id = randomUUID();
+    const { entries } = add(empty(), id, book);
+    const ids = entryIds(
+      id,
+      [0, 1, 2, 3].map((chapter) => ({ ref: book, chapter })),
+    );
+    expect(entries?.map(({ itemId }) => itemId)).toEqual(ids.slice(2));
+  });
+
+  it('[M2.layers/a] give way to an entry that has one already, and the answer names the new one', () => {
+    const id = randomUUID();
+    const [first, ...rest] = entryIds(
+      id,
+      tracks.map((t) => ({ ref: song(t) })),
+    );
+    const taken = add(empty(), randomUUID(), song('a')).session;
+    taken.queues.music.current!.itemId = first!;
+
+    const { session, entries } = add(taken, id, song('album'), 'end');
+
+    const [renamed, ...others] = entries!.map(({ itemId }) => itemId);
+    expect(renamed).not.toBe(first);
+    expect(others).toEqual(rest);
+    expect(queued(session.queues.music)[0]?.itemId).toBe(renamed);
+  });
+});
+
+describe('[M2.layers/a] an album among songs added at once', () => {
+  it('is a whole thing: put next, all of them line up in order, and the album is played from once reached', () => {
+    const d = device(empty({ queueStyle: 'auralis' }));
+    d.add(['a']);
+    d.add(['x', 'album'], 'next');
+    expect(d.session.queues.music.user).toEqual([]);
+    expect(d.steps('next', 2)).toEqual(['x', 't1']);
+    expect(d.session.queues.music.context?.from).toEqual({ kind: 'album', ref: song('album') });
+  });
+});
+
+describe('[M2.layers/a] a chapter a player went on to by itself, out of line', () => {
+  it('replaces nothing: the rest of the book it plays from follows, under the one group', () => {
+    const autoplayOn = { music: true, spoken: false };
+    const d = device(empty({ queueStyle: 'auralis', autoplayOn }));
+    d.add(['book']);
+    d.tell({ type: 'remove', itemIds: [d.id('book:1')] });
+
+    d.tell({ type: 'started', itemId: randomUUID(), ref: book, chapter: 1 });
+
+    expect([d.playing(), ...d.line('spoken')]).toEqual(['book:1', 'book:2', 'book:3']);
+    const { current, context } = d.session.queues.spoken;
+    expect(context?.items.map(({ group }) => group)).toEqual([current?.group, current?.group]);
+    expect(context?.group).toBe(current?.group);
+  });
+});
+
+describe('[M2.layers/a] what plays', () => {
+  /** Every list of both queues holding something, music at a place in a song Back returned to. */
+  function busy(queueStyle: QueueStyle) {
+    const d = device(empty({ queueStyle }));
+    d.add(['e1']);
+    d.add(['book'], 'end');
+    d.add(['album']);
+    d.add(['x'], 'next');
+    d.add(['album', 'y'], 'end');
+    d.steps('next', 1);
+    d.steps('back', 1);
+    d.session.queues.music.position = { ms: 61_000, takenAt: 5 };
+    d.session.queues.spoken.position = { ms: 9000, takenAt: 5 };
+    return d;
+  }
+  type Device = ReturnType<typeof busy>;
+  const changes: [string, (d: Device) => unknown][] = [
+    ...(['next', 'end'] as const).flatMap((how) =>
+      ['s', 'album', 'e2', 'book'].map((what): [string, (d: Device) => unknown] => [
+        `add ${what} ${how}`,
+        (d) => d.add([what], how),
+      ]),
+    ),
+    ['remove', (d) => d.tell({ type: 'remove', itemIds: [d.id('t2'), d.id('y'), d.id('book:1')] })],
+    ['move', (d) => d.tell({ type: 'move', itemId: d.id('y'), before: d.id('t2') })],
+    ['move last', (d) => d.tell({ type: 'move', itemId: d.id('t2'), before: null })],
+    ['clear music', (d) => d.tell({ type: 'clear', queue: 'music' })],
+    ['clear spoken', (d) => d.tell({ type: 'clear', queue: 'spoken' })],
+    ['shuffle', (d) => d.tell({ type: 'shuffle', on: true })],
+    ['shuffle off', (d) => [true, false].map((on) => d.tell({ type: 'shuffle', on }))],
+    ['repeat', (d) => d.tell({ type: 'repeat', mode: 'queue' })],
+    ['repeat one', (d) => d.tell({ type: 'repeat', mode: 'one' })],
+    [
+      'repeat off',
+      (d) => (['queue', 'off'] as const).map((mode) => d.tell({ type: 'repeat', mode })),
+    ],
+    ...(['youtube', 'spotify', 'auralis'] as const).map((to): [string, (d: Device) => unknown] => [
+      `the ${to} style`,
+      (d) => (d.session = setQueueStyle(d.session, to)),
+    ]),
+  ];
+
+  it.each(['youtube', 'spotify', 'auralis'] as const)(
+    '[M2.layers/a] stays, at its place, whatever is changed around it in %s style',
+    (style) => {
+      for (const [what, change] of changes) {
+        const d = busy(style);
+        const { active, queues } = d.session;
+        change(d);
+        expect(d.session.active, what).toBe(active);
+        expect(d.session.queues.music.current, what).toEqual(queues.music.current);
+        expect(d.session.queues.music.position, what).toEqual(queues.music.position);
+        // The paused queue's gives way to what is put next there, and waits behind it at its place.
+        const { current, position } = d.session.queues.spoken;
+        const waits = queued(d.session.queues.spoken).find((item) => item.ref.id === 'e1');
+        expect(current?.itemId ?? waits?.itemId, what).toBe(queues.spoken.current!.itemId);
+        expect(position ?? waits?.position, what).toEqual(queues.spoken.position);
+      }
+    },
+  );
 });

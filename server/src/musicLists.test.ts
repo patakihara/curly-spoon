@@ -12,6 +12,7 @@ import {
   type MediaRef,
   Queue,
   type QueueItem,
+  SessionView,
 } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -139,6 +140,27 @@ describe('[M3.spotify/b] an imported playlist plays in its original order', () =
     expect(session.currents.spoken?.ref).toEqual(two);
     expect(session.currents.music?.ref).toEqual(songs[0]);
   });
+
+  it.each(['spotify', 'auralis'] as const)(
+    '[M2.layers/a] is what the queue plays from in %s style',
+    async (queueStyle) => {
+      const s = await server();
+      await s.call('PUT', '/settings', { queueStyle });
+      const list = await musicList(s, songs.slice(0, 3));
+      const queue = await play(s, list.id);
+      expect(refsOf(queue)).toEqual(songs.slice(0, 3));
+      expect(queue.context).toBeNull();
+
+      // Added since, it plays before the rest of the playlist.
+      await s.call(
+        'POST',
+        '/sessions/this/commands',
+        told({ type: 'add', refs: [{ ref: songs[5]! }], how: 'next' }),
+      );
+      const { queues } = s.ok(await s.call('GET', '/sessions/this'), SessionView);
+      expect(refsOf(queues.music)).toEqual([songs[0], songs[5], songs[1], songs[2]]);
+    },
+  );
 
   it('[M3.spotify/b] played from one of its songs, plays that song onwards, played or not', async () => {
     const s = await server();

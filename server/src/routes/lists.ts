@@ -256,15 +256,13 @@ export function listRoutes(
     }
     const run = listRun(r, list, body.start);
     await sessions.load(caller, run.refs);
-    const expansion = listExpansion(run, sessions.deps.expand);
+    const expansion = listExpansion(list.id, run, sessions.deps.expand);
     const type = queueFor(expansion.kind);
     const saved = sessions.change(caller, body.rev, (s) => {
       const played = addEntries(s, expansion, 'now', sessions.deps);
       if (played === null) throw new Error('invariant: a list play has entries');
-      const queue = played.queues[type];
-      queue.context = null;
       // Started over a finished entry, it plays from its beginning, not its upstream end.
-      if (run.again) queue.position = { ms: 0, takenAt: r.now };
+      if (run.again) played.queues[type].position = { ms: 0, takenAt: r.now };
       return played;
     });
     return sessions.queueOf(saved, type);

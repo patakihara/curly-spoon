@@ -324,6 +324,15 @@ export {
   QueueViewPlayed,
   Revision,
 } from './sessions.js';
+export {
+  type AddedWith,
+  entryIds,
+  indexAt,
+  type Placement,
+  placement,
+  type QueueList,
+  type QueueSpot,
+} from './placement.js';
 
 /** The values both generated clients name as constants (`pnpm gen`), by component name. */
 export { constants } from './constants.js';

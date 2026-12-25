@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
-import { openSession } from './listening.js';
+import { openSession, type SessionQueue } from './listening.js';
 import { migrations, runMigrations, type Migration } from './migrations.js';
 
 const appliedIds = (db: Database.Database) =>
@@ -1154,9 +1154,14 @@ describe('the queue layers migration', () => {
       ['d2', 'science'],
     ]);
     const nothingMore = { line: [], going: null, groups: [] };
+    const whole = (json: string) => {
+      const queue = JSON.parse(json) as SessionQueue;
+      const context = { ...queue.context, group: expect.any(String) as string };
+      return { ...queue, context, ...nothingMore };
+    };
     expect(laptop.saved.map(({ owner, queue }) => [owner, queue])).toEqual([
-      [null, { ...(JSON.parse(own!) as object), ...nothingMore }],
-      ['news', { ...(JSON.parse(digest!) as object), ...nothingMore }],
+      [null, whole(own!)],
+      ['news', whole(digest!)],
     ]);
     expect(openSession(db, 'otto', 'ottos')!.queues.music.context).toMatchObject({
       from: { kind: 'playlist', ref: jf('p') },

@@ -405,7 +405,7 @@ describe('[M2.lists/d] autoplay keeps your place in a show past what a digest pl
 });
 
 describe('[M1.sessions/e] autoplay on the music queue', () => {
-  const fromAlbum = { from: { kind: 'album' as const, ref: albumRef }, items: [] };
+  const fromAlbum = { group: 'album', from: { kind: 'album' as const, ref: albumRef }, items: [] };
 
   it('plays the rest of the album the queue plays from, by disc and position', async () => {
     const { deps, calls } = resolver();
@@ -595,7 +595,11 @@ describe('[M1.sessions/e] an upstream that fails', () => {
 
   it('leaves music with nothing for this step when Jellyfin is down, logged, and asks again next time', async () => {
     const last = tracks.at(-1)!;
-    const fromAlbum = { from: { kind: 'album' as const, ref: albumRef }, items: [] };
+    const fromAlbum = {
+      group: 'album',
+      from: { kind: 'album' as const, ref: albumRef },
+      items: [],
+    };
     const { deps, calls, warnings } = resolver([ME], down);
 
     const s = await prepareAutoplay(playing('music', { ref: last }, [], fromAlbum), deps);
@@ -642,6 +646,7 @@ describe('[M1.sessions/e] an upstream that fails', () => {
       );
     const [, partTwo] = episodesInOrder(db, show1.id).map((e) => abs(e.id));
     const s = playing('music', { ref: tracks.at(-1)! }, [], {
+      group: 'album',
       from: { kind: 'album', ref: albumRef },
       items: [],
     });
@@ -666,7 +671,7 @@ describe('[M2.sorting] a play of your own', () => {
 });
 
 describe('[M3.ytmusic/e] radio from YouTube Music joins autoplay after the album', () => {
-  const fromAlbum = { from: { kind: 'album' as const, ref: albumRef }, items: [] };
+  const fromAlbum = { group: 'album', from: { kind: 'album' as const, ref: albumRef }, items: [] };
   const SEED = 'seedseedsee';
   const log = { warn: () => undefined };
 

@@ -5,7 +5,6 @@
  * two tabs on one device cannot overwrite each other.
  */
 
-import { randomUUID } from 'node:crypto';
 import {
   CommandResult,
   DEFAULT_SETTINGS,
@@ -15,7 +14,6 @@ import {
   MediaSource,
   PlayingFrom,
   PlayingFromKind,
-  QueueContext,
   QueueItem,
   QueuePosition,
   QueueStyle,
@@ -97,13 +95,16 @@ export interface SessionPlay extends HistoryEntry {
   list?: string;
 }
 
+/** What a whole thing is: an album, a playlist, a show or a book by its ref, or a list by its id. */
+export type GroupFrom = PlayingFrom | { kind: 'list'; list: string };
+
 /**
- * A whole thing entries came with: an album, a playlist, a show or a book, or a list by its id, and
- * whether it is shuffled. A queue keeps those its entries name and the one it plays from.
+ * A whole thing entries came with, and whether it is shuffled. A queue keeps those its entries name
+ * and the one it plays from.
  */
 export interface QueueGroup {
   id: string;
-  from: PlayingFrom | { kind: 'list'; list: string };
+  from: GroupFrom;
   shuffled: boolean;
 }
 
@@ -115,11 +116,11 @@ export interface Going {
 
 /**
  * What a queue plays from, as the session keeps it, and its rest. `group` is its id among the queue's
- * `groups`; the store gives a live queue's one when it has none.
+ * `groups`.
  */
 export interface SessionContext {
-  group?: string;
-  from: PlayingFrom;
+  group: string;
+  from: GroupFrom;
   items: SessionItem[];
 }
 
@@ -407,20 +408,27 @@ const SavedItem = QueueItem.extend({
   asked: Asked.optional(),
   called: z.literal(true).optional(),
 });
+const SavedFrom = z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]);
 const SavedGroup = z.object({
   id: z.string(),
-  from: z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]),
+  from: SavedFrom,
   shuffled: z.boolean(),
 });
-/** One saved before queues had `line`, `going` and `groups` has none. */
+/**
+ * One saved before queues had `line`, `going` and `groups` has none, and what it plays from no id: it
+ * is the queue's only group, so any id is its own.
+ */
 const SavedQueueJson = z.object({
   current: SavedItem.nullable(),
   position: QueuePosition.nullable(),
   user: z.array(SavedItem),
-  context: QueueContext.extend({
-    group: z.string().optional(),
-    items: z.array(SavedItem),
-  }).nullable(),
+  context: z
+    .object({
+      group: z.string().default('playing-from'),
+      from: SavedFrom,
+      items: z.array(SavedItem),
+    })
+    .nullable(),
   line: z.array(SavedItem).default([]),
   going: z
     .object({ kind: z.literal('show'), ref: MediaRef })
@@ -505,11 +513,10 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
     );
   for (const { queue, group_id: id, shuffled, playing, ...row } of groups) {
     const q = queues[queue];
-    if (row.kind === 'list') {
-      q.groups.push({ id, from: { kind: 'list', list: row.list_id }, shuffled });
-      continue;
-    }
-    const from = { kind: row.kind, ref: { source: row.source, id: row.upstream_id } };
+    const from: GroupFrom =
+      row.kind === 'list'
+        ? { kind: 'list', list: row.list_id }
+        : { kind: row.kind, ref: { source: row.source, id: row.upstream_id } };
     q.groups.push({ id, from, shuffled });
     if (playing) q.context = { group: id, from, items: [] };
   }
@@ -885,18 +892,12 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
     put('context', q.context?.items ?? []);
     put('line', q.line);
     const { context } = q;
-    const playing = context === null ? null : (context.group ?? randomUUID());
-    const others = q.groups.filter(({ id }) => id !== playing);
+    const playing = q.groups.find(({ id }) => id === context?.group);
     const from: QueueGroup[] =
-      context === null || playing === null
+      context === null
         ? []
-        : [
-            {
-              id: playing,
-              from: context.from,
-              shuffled: q.groups.find(({ id }) => id === playing)?.shuffled ?? false,
-            },
-          ];
+        : [{ id: context.group, from: context.from, shuffled: playing?.shuffled ?? false }];
+    const others = q.groups.filter((group) => group !== playing);
     for (const { id, from: of, shuffled } of [...others, ...from]) {
       const ref = of.kind === 'list' ? null : of.ref;
       insertGroup.run(
@@ -908,7 +909,7 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
         ref?.id ?? null,
         of.kind === 'list' ? of.list : null,
         Number(shuffled),
-        Number(id === playing),
+        Number(id === context?.group),
       );
     }
     if (q.going !== null) {

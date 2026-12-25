@@ -104,6 +104,46 @@ describe('[M1.sessions/a] one listening session per device, through the API', ()
   });
 });
 
+describe('[M2.layers] a queue in Auralis style, to a client that knows no lined-up list', () => {
+  it('is whole and in order, what is lined up at its end, across a restart and a change of the autoplay switches', async () => {
+    const s = await server();
+    await s.ok(s.call('kara-phone', 'PUT', '/api/settings', { queueStyle: 'auralis' }));
+    await s.ok(s.put('kara-phone', album, 'now'));
+    await s.ok(s.put('kara-phone', lone, 'end'));
+    await s.ok(s.put('kara-phone', mixed, 'next'));
+    await s.ok(
+      s.call('kara-phone', 'PUT', '/api/settings', { autoplay: { music: false, spoken: true } }),
+    );
+    expect(s.stored('kara-phone').queues.music.line.map((entry) => entry.ref)).toEqual([lone]);
+    await s.restart();
+
+    const { queues, upcoming } = await s.session('kara-phone');
+    expect(refs(queues.music.user)).toEqual([mixed]);
+    expect(queues.music.context?.from).toEqual({ kind: 'album', ref: album });
+    expect(refs(queues.music.context!.items)).toEqual([...tracks.slice(1), lone]);
+    expect(upcoming.map((entry) => entry.ref)).toEqual([mixed, ...tracks.slice(1), lone]);
+  });
+
+  it('keeps the device’s place in an entry that waits, in whichever list', async () => {
+    const s = await server();
+    await s.ok(s.call('kara-phone', 'PUT', '/api/settings', { queueStyle: 'auralis' }));
+    await s.ok(s.put('kara-phone', album, 'now'));
+    const { queues } = await s.tell('kara-phone', {
+      type: 'add',
+      refs: [{ ref: lone }],
+      how: 'end',
+    });
+    const [second, last] = [queues.music.context!.items[0]!, queues.music.context!.items.at(-1)!];
+    for (const { itemId } of [second, last]) {
+      await s.tell('kara-phone', { type: 'position', itemId, ms: 7000, listened: 0, paused: true });
+    }
+
+    const { context, line } = s.stored('kara-phone').queues.music;
+    expect(context?.items[0]?.position?.ms).toBe(7000);
+    expect(line[0]?.position?.ms).toBe(7000);
+  });
+});
+
 describe('[M2.settings] the queue style, one per person in PUT /api/settings', () => {
   it('[M2.settings] has every device of the person follow a change: an album played now plays from it on each', async () => {
     const s = await server();

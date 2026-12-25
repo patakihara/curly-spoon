@@ -50,6 +50,7 @@ import {
   type MediaRef,
   parseMediaRefKey,
   PLAYED_SHOWN,
+  type QueueContext,
   type QueueItem,
   type QueuePosition,
   type QueueStyle,
@@ -81,6 +82,7 @@ import {
   type SavedQueue,
   type SessionItem,
   type SessionPlay,
+  type SessionQueue,
   type SessionValue,
   StaleRevision,
   type StoredSession,
@@ -106,6 +108,7 @@ import {
   type EngineDeps,
   idsFor,
   lineLength,
+  listsOf,
   lowestWalk,
   queued,
   resumeSaved,
@@ -216,6 +219,22 @@ export const plain = (item: SessionItem): QueueItem => ({
   ...(item.again === undefined ? {} : { again: item.again }),
 });
 
+/**
+ * What a queue holds after its current item, as a client sees it: every entry, in the order it plays.
+ * A client knows no lined-up list, so what is lined up ends the last list it does know, and no list of
+ * a person's own as what a queue plays from, so that reads as your queue.
+ */
+function shownLists({ user, context, line }: SessionQueue): {
+  user: QueueItem[];
+  context: QueueContext | null;
+} {
+  if (context === null || context.from.kind === 'list') {
+    return { user: [...user, ...(context?.items ?? []), ...line].map(plain), context: null };
+  }
+  const { from, items } = context;
+  return { user: user.map(plain), context: { from, items: [...items, ...line].map(plain) } };
+}
+
 /** Where a person is in an item beyond this device; one finished is played anew from its start. */
 interface Standing extends QueuePosition {
   finished: boolean;
@@ -288,28 +307,25 @@ const refsOf = (command: Command): MediaRef[] =>
       ? [command.ref]
       : [];
 
-/** An entry in its queue, and the device's position kept in it; playing-from's entries keep none. */
+/** An entry in its queue, and the device's position kept in it. */
 interface Placed {
   queue: QueueType;
   item: SessionItem;
   position: QueuePosition | null;
-  keeps: boolean;
 }
 
 /** Where the session holds the entry `itemId`; null when no queue does. */
 function placeOf(s: SessionValue, itemId: string): Placed | null {
   for (const queue of QUEUES) {
     const { current, position } = s.queues[queue];
-    if (current?.itemId === itemId) return { queue, item: current, position, keeps: true };
+    if (current?.itemId === itemId) return { queue, item: current, position };
     const item = queued(s.queues[queue]).find((i) => i.itemId === itemId);
-    if (item === undefined) continue;
-    const keeps = s.queues[queue].user.includes(item);
-    return { queue, item, position: item.position ?? null, keeps };
+    if (item !== undefined) return { queue, item, position: item.position ?? null };
   }
   return null;
 }
 
-/** `s` with the device at `position` in an entry that keeps one, and `heard` counted of its play. */
+/** `s` with the device at `position` in an entry, and `heard` counted of its play. */
 function toldOf(
   s: SessionValue,
   { queue, item }: Pick<Placed, 'queue' | 'item'>,
@@ -318,16 +334,18 @@ function toldOf(
 ): SessionValue {
   const q = s.queues[queue];
   const counted = <T extends SessionItem>(i: T): T => (heard === undefined ? i : { ...i, heard });
+  const told = (list: SessionItem[]) =>
+    list.map((i) =>
+      i.itemId === item.itemId ? { ...counted(i), ...(position === null ? {} : { position }) } : i,
+    );
   const next =
     q.current?.itemId === item.itemId
       ? { ...q, current: counted(q.current), position }
       : {
           ...q,
-          user: q.user.map((i) =>
-            i.itemId === item.itemId
-              ? { ...counted(i), ...(position === null ? {} : { position }) }
-              : i,
-          ),
+          user: told(q.user),
+          context: q.context === null ? null : { ...q.context, items: told(q.context.items) },
+          line: told(q.line),
         };
   return { ...s, queues: { ...s.queues, [queue]: next } };
 }
@@ -556,24 +574,21 @@ export class Sessions {
           const { ms, listened, paused, at, backTo } = command;
           const entry = entryOf(place.item);
           const before = place.item.heard;
-          const counted =
-            place.keeps && listened > 0 ? positions.heard(caller, entry, before, listened) : null;
+          const counted = listened > 0 ? positions.heard(caller, entry, before, listened) : null;
           if (counted !== null && before === undefined) listens.claim(caller.id, entry.ref, at);
           const one = { id, entry, ms, listened, paused, at, counted };
           told.push(one);
           const newest = (place.position?.takenAt ?? 0) <= at;
-          if (place.keeps) {
-            const position = newest ? { ms, takenAt: at } : place.position;
-            const back =
-              backTo === undefined || !newest ? null : this.wentBack(value, place, ms, backTo);
-            // The same play of the book goes on, with what is counted of it.
-            value =
-              back === null
-                ? toldOf(value, place, position, counted?.heard)
-                : toldOf(back.session, back, position, counted?.heard ?? before);
-            requeued ||= back !== null;
-            placed.add(command.itemId);
-          }
+          const position = newest ? { ms, takenAt: at } : place.position;
+          const back =
+            backTo === undefined || !newest ? null : this.wentBack(value, place, ms, backTo);
+          // The same play of the book goes on, with what is counted of it.
+          value =
+            back === null
+              ? toldOf(value, place, position, counted?.heard)
+              : toldOf(back.session, back, position, counted?.heard ?? before);
+          requeued ||= back !== null;
+          placed.add(command.itemId);
           const stands = positions.hold(caller, one) && newest;
           return { id, outcome: 'applied', ...(stands ? {} : { reason: 'superseded' }) };
         }
@@ -660,14 +675,16 @@ export class Sessions {
     ref: MediaRef,
     own: Standing | null,
   ): QueuePosition | 'finished' | null {
-    const { current, position, user } = s.queues.spoken;
+    const { current, position } = s.queues.spoken;
     const mine = (item: SessionItem) => key(item.ref) === key(ref);
     const isOn = current !== null && mine(current);
     if (isOn && position === null && this.stepTo(s, current)) return null;
     const end = this.options.lookup.endOf({ ref });
     const here = [
       isOn ? position : null,
-      ...user.filter(mine).map((i) => i.position ?? null),
+      ...queued(s.queues.spoken)
+        .filter(mine)
+        .map((i) => i.position ?? null),
     ].reduce((newest, one) => newer(newest, one), null);
     const kept =
       here === null
@@ -1063,7 +1080,7 @@ export class Sessions {
    * finished, or nothing follows.
    */
   private savedNext(saved: SavedQueue, autoplays: boolean): QueueEntry | null {
-    const { current, position, user, context } = saved.queue;
+    const { current, position } = saved.queue;
     if (current !== null) {
       // A chapter's position runs from the start of its book, so it is measured to the chapter's
       // end in the book.
@@ -1071,8 +1088,8 @@ export class Sessions {
       if (end === null || position === null) return null;
       if (position.ms < (end - FINISHED_WITHIN_S) * 1000) return null;
     }
-    const queued = user[0] ?? context?.items[0];
-    if (queued !== undefined) return queued;
+    const [next] = queued(saved.queue);
+    if (next !== undefined) return next;
     const kept = saved.autoplay;
     if (!autoplays || kept === null || current === null || !sameEntry(kept.after, current))
       return null;
@@ -1304,7 +1321,7 @@ export class Sessions {
         t.history.pop();
         // Its first play put it at the end of a queue that repeats already.
         const again = queued(t.queues.music).findLast((i) => i.again && i.itemId === ended?.itemId);
-        for (const list of [t.queues.music.user, t.queues.music.context?.items ?? []]) {
+        for (const list of listsOf(t.queues.music)) {
           if (again !== undefined && list.includes(again)) list.splice(list.indexOf(again), 1);
         }
         if (c.after === played.seq) c.after = earlier;
@@ -1540,9 +1557,7 @@ export class Sessions {
       type,
       current: q.current === null ? null : plain(q.current),
       position: q.position,
-      user: q.user.map(plain),
-      context:
-        q.context === null ? null : { from: q.context.from, items: q.context.items.map(plain) },
+      ...shownLists(q),
       digest: type === 'spoken' ? s.spokenDigest : null,
       rev: s.rev,
     };
