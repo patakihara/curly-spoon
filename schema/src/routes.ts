@@ -24,6 +24,7 @@ import {
 } from './bookmarks.js';
 import { Browse, Top, TopQuery } from './browse.js';
 import { Feed, Following } from './feed.js';
+import { Home } from './home.js';
 import { JobList, JobParams } from './jobs.js';
 import { HealthResponse } from './health.js';
 import {
@@ -600,6 +601,17 @@ export const getFeed = {
   access: 'member',
 } as const satisfies Route;
 
+export const getFeedHome = {
+  method: 'GET',
+  path: '/api/feed/home',
+  operationId: 'getFeedHome',
+  summary: 'What the signed-in person played last and most, and what they left',
+  responseDescription:
+    'For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`.',
+  response: Home,
+  access: 'member',
+} as const satisfies Route;
+
 export const getFeedShelves = {
   method: 'GET',
   path: '/api/feed/shelves',
@@ -1060,6 +1072,7 @@ export const routes: readonly Route[] = [
   listLibrary,
   listMusicTracks,
   getFeed,
+  getFeedHome,
   getFeedShelves,
   getFeedTop,
   getArtists,

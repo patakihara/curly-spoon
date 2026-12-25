@@ -604,6 +604,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the signed-in person played last and most, and what they left */
+        get: operations["getFeedHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed/shelves": {
         parameters: {
             query?: never;
@@ -1609,6 +1626,20 @@ export interface components {
             shelves: components["schemas"]["FeedShelf"][];
         };
         /** @enum {string} */
+        HomeCardKind: "album" | "book" | "show";
+        HomeCard: {
+            ref: components["schemas"]["MediaRef"] | null;
+            kind: components["schemas"]["HomeCardKind"];
+            title: string;
+            sub: string | null;
+            art: string | null;
+            progress: number | null;
+        };
+        Home: {
+            quick: components["schemas"]["HomeCard"][];
+            forgotten: components["schemas"]["HomeCard"][];
+        };
+        /** @enum {string} */
         BrowseShelfId: "quick-picks" | "because" | "albums" | "books" | "podcasts" | "lucky";
         BrowseSong: {
             ref: components["schemas"]["MediaRef"];
@@ -1666,10 +1697,27 @@ export interface components {
             books: components["schemas"]["BrowseBook"][];
             shows: components["schemas"]["BrowseShow"][];
         };
+        BrowseFeature: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            author: string | null;
+            narrator: string | null;
+            year: number | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            because: components["schemas"]["BrowseReason"];
+            description: string;
+            /** Format: date */
+            released: string | null;
+            duration: number;
+        };
         /** @enum {string} */
-        HomeRowId: "pinned" | "quickPlay" | "recent" | "continue" | "quick-picks" | "because" | "topSongs" | "albums" | "topAlbums" | "upNext" | "added" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
+        HomeRowId: "pinned" | "quickPlay" | "continue" | "forgotten" | "quick-picks" | "features1" | "because" | "topSongs" | "albums" | "features2" | "topAlbums" | "upNext" | "added" | "features3" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
         Browse: {
             shelves: components["schemas"]["BrowseShelf"][];
+            features: components["schemas"]["BrowseFeature"][];
             rows: components["schemas"]["HomeRowId"][];
         };
         TopSong: {
@@ -3976,6 +4024,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFeedHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Home"];
                 };
             };
             /** @description No session. */

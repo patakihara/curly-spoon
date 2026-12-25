@@ -50,7 +50,7 @@ interface Second {
 }
 
 /** A book, or a show by the newest of its episodes heard, and when it was last heard. */
-interface Heard {
+export interface Heard {
   kind: 'book' | 'show';
   /** The book, or the show's newest episode heard. */
   row: StoredRow;
@@ -67,7 +67,7 @@ const newestFirst = (a: UserPlay, b: UserPlay) =>
  * Each book and episode heard, with when it was last heard, newest first. `inDigests` holds the
  * entries of the digest's queue each of the person's devices plays now.
  */
-function heardItems(
+export function heardItems(
   r: Reader,
   plays: readonly UserPlay[],
   inDigests: readonly MediaRef[],
@@ -100,7 +100,7 @@ function heardItems(
  * The books and shows heard, each once, newest first, kept only where the person may open it.
  * Each is looked up in the index only as it is asked for.
  */
-function* ranked(
+export function* ranked(
   r: Reader,
   plays: readonly UserPlay[],
   inDigests: readonly MediaRef[],
@@ -123,7 +123,7 @@ const done = (r: Reader) => (row: StoredRow) =>
   played(r, row) || !opens(r, row) || r.access?.hidden(row.id) === true;
 
 /** What plays next for a book or show heard: the row itself while unplayed, else what follows. */
-async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null> {
+export async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null> {
   if (!done(r)(heard.row)) return heard.row;
   if (heard.kind === 'show') return episodeAfter(r.db, r.userId, heard.row, done(r));
   const series = heard.row.series.filter((x) => r.access?.seriesHidden(x.id) !== true);

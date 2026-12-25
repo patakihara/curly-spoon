@@ -37,11 +37,13 @@ export {
   BROWSE_SHELF_MAX,
   BrowseAlbum,
   BrowseBook,
+  BrowseFeature,
   BrowseReason,
   BrowseShelf,
   BrowseShelfId,
   BrowseShow,
   BrowseSong,
+  FEATURES_MAX,
   HomeRowId,
   Top,
   TOP_ALBUMS_MAX,
@@ -61,6 +63,7 @@ export {
   FOLLOWING_MAX,
   UP_NEXT_MAX,
 } from './feed.js';
+export { Home, HomeCard, HomeCardKind, HOME_FORGOTTEN_MAX, HOME_QUICK_MAX } from './home.js';
 export { CommitId, HealthResponse } from './health.js';
 export {
   AddListItemBody,
@@ -180,6 +183,7 @@ export {
   markUnplayed,
   getLyrics,
   getArtists,
+  getFeedHome,
   getFeedShelves,
   getFeedTop,
   getFeed,

@@ -38,6 +38,8 @@ export interface AudibleProduct {
   series: string[];
   runtimeMinutes: number | null;
   year: number | null;
+  /** The day it came out, as `YYYY-MM-DD`. Books kept before it was read have none. */
+  released?: string | null;
   language: string | null;
   description: string | null;
   imageUrl: string | null;
@@ -78,6 +80,7 @@ function toProduct(row: AudibleProductRow): AudibleProduct | null {
     ),
     runtimeMinutes: row.runtime_length_min ?? null,
     year: year === undefined ? null : Number(year),
+    released: /^\d{4}-\d{2}-\d{2}$/.test(row.release_date ?? '') ? row.release_date! : null,
     language: row.language ?? null,
     description: row.merchandising_summary ? plainText(row.merchandising_summary) : null,
     imageUrl: row.product_images?.['500'] ?? null,

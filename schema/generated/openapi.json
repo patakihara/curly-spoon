@@ -2421,6 +2421,86 @@
           "shelves"
         ]
       },
+      "HomeCardKind": {
+        "type": "string",
+        "enum": [
+          "album",
+          "book",
+          "show"
+        ]
+      },
+      "HomeCard": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HomeCardKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "ref",
+          "kind",
+          "title",
+          "sub",
+          "art",
+          "progress"
+        ]
+      },
+      "Home": {
+        "type": "object",
+        "properties": {
+          "quick": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeCard"
+            },
+            "maxItems": 6
+          },
+          "forgotten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeCard"
+            },
+            "maxItems": 15
+          }
+        },
+        "required": [
+          "quick",
+          "forgotten"
+        ]
+      },
       "BrowseShelfId": {
         "type": "string",
         "enum": [
@@ -2770,20 +2850,116 @@
           "shows"
         ]
       },
+      "BrowseFeature": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "narrator": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          },
+          "description": {
+            "type": "string"
+          },
+          "released": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "duration": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "author",
+          "narrator",
+          "year",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "because",
+          "description",
+          "released",
+          "duration"
+        ]
+      },
       "HomeRowId": {
         "type": "string",
         "enum": [
           "pinned",
           "quickPlay",
-          "recent",
           "continue",
+          "forgotten",
           "quick-picks",
+          "features1",
           "because",
           "topSongs",
           "albums",
+          "features2",
           "topAlbums",
           "upNext",
           "added",
+          "features3",
           "ownBooks",
           "ownShows",
           "books",
@@ -2800,6 +2976,13 @@
               "$ref": "#/components/schemas/BrowseShelf"
             }
           },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseFeature"
+            },
+            "maxItems": 6
+          },
           "rows": {
             "type": "array",
             "items": {
@@ -2809,6 +2992,7 @@
         },
         "required": [
           "shelves",
+          "features",
           "rows"
         ]
       },
@@ -7000,6 +7184,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Feed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/home": {
+      "get": {
+        "summary": "What the signed-in person played last and most, and what they left",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFeedHome",
+        "responses": {
+          "200": {
+            "description": "For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
                 }
               }
             }

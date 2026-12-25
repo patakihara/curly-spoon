@@ -5,7 +5,7 @@
  * or Audiobookshelf synced for it. The clock stands at 20 December 2021, inside show 2's run, so a
  * digest of show 2 holds its two newest episodes.
  */
-import { Feed, type FeedCard, type MediaRef } from '@auralis/schema';
+import { Feed, type FeedCard, Home, type MediaRef } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -30,6 +30,7 @@ import {
 } from './adapters/http/listsServer.js';
 import { DIGEST_SYNC_MS } from './feed/upNext.js';
 import { openDatabase, type Db } from './store/connection.js';
+import { keepAirwyrmPlays } from './store/importedPlays.js';
 import { openSession, saveSession } from './store/listening.js';
 
 let apps: FastifyInstance[] = [];
@@ -211,5 +212,72 @@ describe('[M2.sorting/b] Browse’s shelves hold only owned items from your own 
     expect(await s.feed('otto')).toEqual({ shelves: [] });
     const res = await s.app.inject({ method: 'GET', url: '/api/feed' });
     expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('[M4.browse] the top of Home', () => {
+  const plays = (title: string, album: string, count: number, daysAgo: number) =>
+    Array.from({ length: count }, (_, n) => ({
+      trackId: `${title}-${n}`,
+      title,
+      artist: 'Someone',
+      album,
+      at: DEC_20 - daysAgo * DAY + n,
+      playedMs: 200_000,
+      skipped: false,
+    }));
+  const heard = (
+    r: MediaRef,
+    show: string | null,
+    daysAgo: number,
+    progress: number,
+  ): Progress => ({
+    libraryItemId: show ?? r.id,
+    episodeId: show === null ? null : r.id,
+    isFinished: progress === 1,
+    progress,
+    currentTime: 600,
+    lastUpdate: DEC_20 - daysAgo * DAY,
+  });
+  const home = async (progress: Progress[]) => {
+    const s = await server();
+    keepAirwyrmPlays(
+      db,
+      s.users.kara!,
+      [
+        ...plays('One', 'Loved', 9, 90),
+        ...plays('Two', 'Loved', 9, 90),
+        ...plays('Three', 'Often', 5, 10),
+        ...plays('Four', 'Latest', 1, 1),
+        ...plays('Five', 'Once', 1, 5),
+        ...plays('Six', 'Hardly', 2, 90),
+      ],
+      DEC_20,
+    );
+    s.karaAnswers(karaMe(progress));
+    const got = s.ok(await s.call('GET', '/feed/home'), Home);
+    const say = (cards: Home['quick']) => cards.map((c) => c.ref?.id ?? c.title);
+    return { quick: say(got.quick), forgotten: say(got.forgotten) };
+  };
+
+  it('has the last played and the most played lately of each kind, the kind played last first', async () => {
+    const { quick, forgotten } = await home([
+      heard(two, show1.id, 0.5, 0.5),
+      heard(elsewhere, show2.id, 3, 1),
+      heard(bookRef, null, 2, 0.25),
+    ]);
+    // One book was heard, so what was played next last of any kind has the sixth place.
+    expect(quick).toEqual([show1.id, show2.id, 'Latest', 'Often', bookRef.id, 'Once']);
+    expect(forgotten).toEqual(['Loved']);
+  });
+
+  it('does not say again below what stands at the top, however long ago it was', async () => {
+    const { quick, forgotten } = await home([
+      heard(two, show1.id, 40, 0.5),
+      heard(elsewhere, show2.id, 3, 1),
+      heard(bookRef, null, 50, 0.25),
+    ]);
+    expect(quick).toEqual(['Latest', 'Often', show2.id, show1.id, bookRef.id, 'Once']);
+    expect(forgotten).toEqual(['Loved']);
   });
 });

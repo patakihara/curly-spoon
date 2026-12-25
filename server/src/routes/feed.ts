@@ -2,11 +2,12 @@
  * Browse's shelves (`GET /api/feed`): Up next and the second most recent book and show, from the
  * person's own plays on every device and their Audiobookshelf progress (feed/upNext.ts). It costs
  * one Audiobookshelf `GET /api/me`: any failure of it answers 502 `upstream_failed`, and someone
- * not linked to it gets no shelves. What follows one episode or book
+ * not linked to it gets no shelves. The top of Home (`GET /api/feed/home`, feed/home.ts) and what follows one episode or book
  * (`GET /api/items/{ref}/following`) is read the same way.
  */
-import { getFeed, getFollowing, parseMediaRefKey } from '@auralis/schema';
+import { getFeed, getFeedHome, getFollowing, parseMediaRefKey } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { composeHome } from '../feed/home.js';
 import { composeFeed, followingOf } from '../feed/upNext.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import { type ListsContext, opens, readerFor } from '../lists/reader.js';
@@ -29,6 +30,11 @@ export function feedRoutes(app: FastifyInstance, context: ListsContext): void {
     return {
       shelves: await composeFeed(r, userPlays(r.db, r.userId), digestQueued(r.db, r.userId)),
     };
+  });
+
+  serve(app, getFeedHome, async (request) => {
+    const r = await reader(request);
+    return composeHome(r, userPlays(r.db, r.userId), digestQueued(r.db, r.userId));
   });
 
   serve(app, getFollowing, async (request, _reply, _body, { params }) => {

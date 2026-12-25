@@ -141,6 +141,7 @@ data class BookmarkList(
 @Serializable
 data class Browse(
     val shelves: List<BrowseShelf>,
+    val features: List<BrowseFeature>,
     val rows: List<HomeRowId>,
 )
 
@@ -171,6 +172,23 @@ data class BrowseBook(
     val progress: Double?,
     val item: MediaRef?,
     val because: BrowseReason,
+)
+
+@Serializable
+data class BrowseFeature(
+    val ref: RequestRef,
+    val title: String,
+    val author: String?,
+    val narrator: String?,
+    val year: Long?,
+    val art: String?,
+    val status: RequestStatus?,
+    val progress: Double?,
+    val item: MediaRef?,
+    val because: BrowseReason,
+    val description: String,
+    val released: String?,
+    val duration: Double,
 )
 
 @Serializable
@@ -343,29 +361,61 @@ enum class HealthResponseStatus {
 const val HLS_MIME = "application/vnd.apple.mpegurl"
 
 @Serializable
+data class Home(
+    val quick: List<HomeCard>,
+    val forgotten: List<HomeCard>,
+)
+
+@Serializable
+data class HomeCard(
+    val ref: MediaRef?,
+    val kind: HomeCardKind,
+    val title: String,
+    val sub: String?,
+    val art: String?,
+    val progress: Double?,
+)
+
+@Serializable
+enum class HomeCardKind {
+    @SerialName("album")
+    ALBUM,
+    @SerialName("book")
+    BOOK,
+    @SerialName("show")
+    SHOW,
+}
+
+@Serializable
 enum class HomeRowId {
     @SerialName("pinned")
     PINNED,
     @SerialName("quickPlay")
     QUICK_PLAY,
-    @SerialName("recent")
-    RECENT,
     @SerialName("continue")
     CONTINUE,
+    @SerialName("forgotten")
+    FORGOTTEN,
     @SerialName("quick-picks")
     QUICK_PICKS,
+    @SerialName("features1")
+    FEATURES1,
     @SerialName("because")
     BECAUSE,
     @SerialName("topSongs")
     TOP_SONGS,
     @SerialName("albums")
     ALBUMS,
+    @SerialName("features2")
+    FEATURES2,
     @SerialName("topAlbums")
     TOP_ALBUMS,
     @SerialName("upNext")
     UP_NEXT,
     @SerialName("added")
     ADDED,
+    @SerialName("features3")
+    FEATURES3,
     @SerialName("ownBooks")
     OWN_BOOKS,
     @SerialName("ownShows")

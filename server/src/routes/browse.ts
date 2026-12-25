@@ -12,7 +12,7 @@ import { signedIn } from './auth.js';
 
 export function browseRoutes(app: FastifyInstance, options: { db: Db; now: () => number }): void {
   serve(app, getFeedShelves, async (request) => ({
-    shelves: composeBrowse(options.db, signedIn(request).id, options.now()),
+    ...composeBrowse(options.db, signedIn(request).id, options.now()),
     // What was begun comes first, then music, then the rest.
     rows: HomeRowId.options,
   }));
