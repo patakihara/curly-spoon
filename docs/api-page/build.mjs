@@ -133,7 +133,7 @@ function object(id) {
   const O = OBJECTS[id], X = S[id], E = X.entity, h = holders(id);
   const types = [...new Set(['config', 'data', 'state', 'statePolicy'].filter(k => E[k]).flatMap(k => E[k].split('|').map(t => t.trim().replace(/\[\]$/, ''))))].map(typeCode).filter(Boolean);
   return `<article id="${id}"><div class="top"><div><h3>${esc(O.name)}</h3><p>${esc(O.what)}</p>
-<p class="meta">${h.length ? 'Sits in ' + list(h.map(link)) + '. ' : 'Core places it itself. '}<span class="${O.drawn ? 'ok' : 'not'}">${O.drawn ? 'Its component draws from this contract.' : 'Its component is still fed by hand in the mockup.'}</span></p></div>${phone(id)}</div>
+<p class="meta">${h.length ? 'Sits in ' + list(h.map(link)) + '.' : 'Core places it itself.'}</p></div>${phone(id)}</div>
 <figure>${drawing(id)}</figure>
 ${intentsOf(id)}
 <details${id === 'backLayer' ? ' open' : ''}><summary>The schema</summary>${code(schemaCode(id))}</details>
@@ -195,7 +195,7 @@ ${arrow('M180 148V182', 'in ours', 188, 170)}
 ${box(10, 186, 340, 52, 'data type', 'song: title, image, …')}</svg>`;
 const tree = `<div class="tree">${FILES.map(([d, t, w, fs]) => `<section><h3><code>${d}/</code> ${esc(t)}</h3><p>${esc(w)}</p><ul>${fs.map(([f, n]) => `<li><code>${f}</code><span>${esc(n)}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
 
-const n = Object.keys(S).length, drawn = Object.values(OBJECTS).filter(o => o.drawn).length;
+const n = Object.keys(S).length;
 const intentsAll = [...new Set(Object.values(SCHEMAS).flatMap(X => X.contract.intents || []))].filter(t => t !== 'action');
 const fields = {}; intentsAll.forEach(t => changesOf(t).forEach(f => (fields[f] = fields[f] || []).push(t)));
 const [hsName, hs] = Object.entries(app.dataHandshakes).find(([k]) => k === 'collection') || Object.entries(app.dataHandshakes)[0], dt = [].concat(hs.gives)[0];
@@ -233,7 +233,6 @@ ${code(`expanded: {
 <h3>Which intents change which state</h3><ul class="asks two">${Object.entries(fields).sort().map(([f, ts]) => `<li><code>${f}</code><span>${ts.map(t => `<code>${t}</code>`).join(', ')}</span></li>`).join('')}</ul></section>
 <section id="objects"><h2>The objects</h2><p>In each drawing, what the thing is made of is on the left and its contract is on the right.</p>
 <ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
-<p class="meta">${drawn} of ${n} are drawn from their contract today. The mockup still feeds the other ${n - drawn} by hand.</p>
 ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${ids.map(object).join('')}`).join('')}</section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
