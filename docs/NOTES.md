@@ -889,6 +889,13 @@ fields, not nodes · 6 verify ✓ (screens above).
     DC draws a layer in its place or below the frame and knows no motion; the player stands a revealed piece in its place
     while the circle grows. The circle is centred on the control from the first frame (the old first opening drifted
     there from the header corner, an accident of its CSS transition). Added: `CircleShape.else`, for no control.
+84. App-bar pages open and close by steps (2026-12-26): a `reveal` by rects for the surface and the page (`fromRect` /
+    `toRect`, with `open: 'bottom'` and `band`, both added), a tween for the sheet, a swap that does not commit (the change
+    is made at once, under it) for what fades, and the straight travel of the image. Leaving is its own sequence
+    (`pageCollapses`), the same on a pop and on a deck switch (`app.activeDeck` with `page: appBar`): its pieces are named
+    `…@before`, and the player leaves a still copy for them, so the shell keeps no ghost page. New part
+    `backdropPage.surface`, seen only while revealed. The `layer.stack` app-bar rule played nothing and is gone. The old
+    motion wrote screen px into the scaled preview frame (sheet and page edge 10–18 px low); measured in the frame now.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -922,15 +929,15 @@ the motion player).
 
 - [x] Backdrop pages opening and closing are choreography steps: the shell only hands the step player the event, the
       control and the commit.
-- [ ] openItem / expandTo / collapseFrom (app-bar pages): choose the motion, find shared images through [data-item-id],
-      keep a ghost page, run timers.
+- [x] App-bar pages opening and leaving are choreography steps: the shell only hands the step player the event, the
+      control and the commit.
 - [x] Fades through (deck switch, param changes, covers) are choreography steps: the shell only hands the step player
       the event and the commit.
 - [ ] paramChange works out the event: which param, its motion, the direction from the option order.
 - [ ] The boxes those motions move, which the shell draws around the components: the back layer's, and the app-bar
-      page's (bottom offset, fade, scale, no pointer events on a page on its way out).
+      page's (bottom offset, scale).
 - [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
-- [ ] Clip shapes for the front layer and the app-bar sheet (frontShape, sheetShape).
+- [x] Clip shapes for the front layer and the app-bar sheet are `reveal` steps between the two rects.
 - [x] The settings reveal is a `reveal` step: no transition string goes to a layer's DC.
 - [x] Revealing the back layer, a More and an app-bar page's sheet move by choreography steps; the shell only hands the
   step player the events of a change.

@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
-<div data-piece="nowPlaying" data-occluder="bottom" style="position:relative;width:100%;height:{{ h }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ gap }}px;padding-block:0;padding-inline:{{ padStart }}px {{ padEnd }}px;overflow:hidden">
+<div data-piece="nowPlaying" style="position:relative;width:100%;height:{{ h }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ gap }}px;padding-block:0;padding-inline:{{ padStart }}px {{ padEnd }}px;overflow:hidden">
   <sc-if value="{{ hasRow }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ rowIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
   <div data-piece="art" style="position:relative;z-index:1;pointer-events:none;visibility:{{ artVis }};width:{{ art }}px;height:{{ art }}px;border-radius:{{ artR }}px;background:{{ image }};flex:none"></div>
   <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:{{ textGap }}px;pointer-events:none">

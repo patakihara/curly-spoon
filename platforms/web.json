@@ -67,7 +67,6 @@
   "motions": [
     "fade",
     "revealFromItem",
-    "expandSurface",
     "move",
     "rotate",
     "ripple",

@@ -64,7 +64,8 @@
   },
   "parts": {
     "row": null,
-    "find": null
+    "find": null,
+    "sheet": null
   },
   "events": [
     {

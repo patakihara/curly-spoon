@@ -52,6 +52,17 @@ Opening (the stack grew) and going back (it shrank) are two rules, the same but 
   place changes.
 - Opening, the back layer's header, buttons and controls also rise into place, one after another, after a short wait.
 
+## Opening an app-bar page and leaving it (`deck.stack`, `app.activeDeck`)
+
+The page grows out of the front layer, at once and medium: the surface under it, and the page itself, are cut to the front
+layer's shape and open up to the shape of the page's sheet, which slides up from the front layer's top as they do (the
+page's top band shows from the start). The front layer's content fades out, and the page's rows, its bar's top row and what
+is on its sheet fade in after it. The image of what was tapped flies, straight, onto the page's large image.
+
+Leaving it, by going back or by switching deck, is the same read backwards: a still copy of the page shrinks into the front
+layer, fading as it goes, and the content fades back in; the large image flies back to the item it was opened from. With
+reduced motion it changes at once.
+
 ## Opening and closing layers (`layer.open`)
 
 The drawer slides in from the start side while its scrim fades; the account page slides up from the bottom; the bar along

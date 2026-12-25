@@ -949,12 +949,6 @@ export const INVARIANTS = [
     assert(!at(), 'includes before'); m.dispatch({ type: 'toggleParam', name: X.k, option: t }); assert(at(), 'includes after');
     m.dispatch({ type: 'toggleParam', name: X.k, option: t }); assert(!at(), 'toggle off');
   }],
-  ['expandSurface descriptors carry the surface growth and the fade-through parts', f => {
-    const P = need(f.layout, 'no layout'), sp = need(f.specs, 'no specs');
-    const d = P.transitionFor({ changed: 'deck.stack', from: 1, to: 2, details: { page: 'appBar' } }, sp, { reducedMotion: false }, {});
-    need(d.kind === 'expandSurface', 'app bar push is not expandSurface');
-    assert(d.surface === 'frontLayer' && (d.to === 'content' || d.to === 'screen') && d.ms > 0 && d.fadeMs > 0 && d.split > 0 && d.split < 1 && d.scaleIn > 0 && d.scaleIn <= 1, 'bad descriptor ' + JSON.stringify(d));
-  }],
   ['session rules can tell sign-in from sign-out (signedIn)', f => {
     const P = need(f.layout, 'no layout'), sp = need(f.specs, 'no specs');
     const pick = on => sp.choreography.rules.find(r => r.on.changed === 'app.session' && (r.on.to === undefined || r.on.to.signedIn === on));

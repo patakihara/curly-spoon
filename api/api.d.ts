@@ -1622,7 +1622,7 @@ export interface SwapStep {
   slide?: TimeClock;                   // match: how a piece found on both sides moves to its new place
 }
 export interface CircleShape { circle: PressPoint | CentreOn; else?: PressPoint | CentreOn }   // else: when the first has no piece to sit on (no control sent the event)
-export interface RectShape { fromRect: PieceRef; toRect: PieceRef }
+export interface RectShape { fromRect: PieceRef; toRect: PieceRef; open?: 'bottom'; band?: MotionValue }   // open: the rect's top edge and corners, reaching to the piece's other edges · band: that much of the piece's top shows as well, still
 export interface EdgeShade { color: MotionValue; width: MotionValue }          // a gradient the edge casts onto what is still shown
 export interface EdgeShape { followEdge: EdgeOf; keep: 'before' | 'after'; overshoot?: MotionValue; shade?: EdgeShade }   // shown on one side of a moving edge · overshoot: how far past the edge the cut has run when the edge stops
 export type RevealShape = CircleShape | RectShape | EdgeShape;

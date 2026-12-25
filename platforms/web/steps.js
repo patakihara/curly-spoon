@@ -7,12 +7,16 @@
 // 'source' the item whose control sent the event (else its page's detail header), 'source.<part>' its part; for a page stack,
 // 'source' is the tapped item on a push and the page's detail header on a pop, 'target' the new page's detail header on a push
 // and the item the page was opened from on a pop. '<component>.<part>.<part>' is a part of a part (all of them).
-// 'origin' is the control that sent the event.
+// 'origin' is the control that sent the event. '<piece>@before' is that piece as it was before the change: a still copy of its
+// component is left where it was, for the play, so that what leaves can still be moved.
 // Logical directions: x counts from the start side; in a right-to-left layout translateX and shadows are mirrored.
 // 'app' is the app under its covers (splash, sign-in page). A tween whose tracks all go from where a piece was to where it is
 // moves every instance of a component it names; one that did not change is left alone.
 // A play starts once the app has drawn the change: the app calls drawn() after each render.
 // A new play on the same component ends the earlier one first: no copy and no animation of it stays.
+// reveal by rects: the piece is cut to the first rect's shape and grows or shrinks to the second's (open: 'bottom' — the top
+// edge and top corners of the rect, reaching to the piece's other edges; band: that much of the piece's top shows as well,
+// still, and the rest from the moving edge down). It is shown while it runs. A rect that is not there is the piece's own.
 // tween: a track that gives no start (or 'previous') starts where the piece was before the change, on screen (so an
 // interrupted move goes on from there); one that gives no end ends where the piece is after it. A piece that neither moves
 // nor was there before is left alone.
@@ -20,6 +24,8 @@
 // axis, out to one side and in from the other). Each starts from how the piece looks now and ends on how it is drawn. A later
 // swap of the same pieces for the same field replaces a pending one, whose change is dropped; for another field, the pending
 // change is committed first.
+// A swap that does not commit: the change is made at once, under the motion; what goes out fades as it looked before it, and
+// what comes in fades in when that has gone.
 // Steps beside a committing swap run once the change is drawn, measured at rest; a straight travel's copy is laid on its
 // piece before that. match 'slot+content': the pieces are compared once the change is drawn: one found on both sides (same ref,
 // same content) stays, sliding if its place changed; the others fade through, the old ones as copies. enter: its pieces rise in,
@@ -34,7 +40,7 @@
 // an interrupted one goes on from the radius it got to.
 // Built so far: tween (translateX · translateY · top · left (from the start side) · width · height · radius · opacity · shadow ·
 // visibility; keys, also at { passes }; stagger), travel (arc,
-// joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge; circle), swap (out, commit, in;
+// joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge; circle; rects), swap (out, commit, in; with or without commit;
 // axis x; match; enter). Anything else is an error, never skipped in silence.
 
 // travelling copies are drawn above everything around them
@@ -89,7 +95,6 @@ export function createSteps({ easing, rectIn, slow, components }) {
       if (s.do === 'swap') {
         if (s.match && s.match !== 'slot+content') todo('match ' + s.match);
         if (s.match && !s.slide) throw new Error('[steps] a matching swap without a slide clock');
-        if (!s.commit) todo('a swap without commit');
         if (s.axis && s.axis.axis !== 'x') todo('a swap along ' + s.axis.axis);
         if (!s.easingOut || !s.easingIn) throw new Error('[steps] a swap without an easing');
         return;
@@ -100,7 +105,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
   }
 
   // ── pieces
-  const rootsOf = (base, component) => [...base.querySelectorAll('[data-piece="' + component + '"]')].filter(shown);
+  const rootsOf = (base, component) => [...base.querySelectorAll('[data-piece="' + component + '"]')].filter(el => !el.closest('[data-still]') && shown(el));
   const rootOf = (base, component) => rootsOf(base, component)[0] || null;
   // of several instances, those the event is about
   const ofEvent = (els, id) => { const own = id ? els.filter(el => el.dataset.id === id) : []; return own.length ? own : els; };
@@ -116,29 +121,31 @@ export function createSteps({ easing, rectIn, slow, components }) {
     return null;
   }
   // the last drawn visible detail header in root (pages over pages)
-  const detailIn = root => root && [...root.querySelectorAll('[data-piece="detailHeader"]')].filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).pop() || null;
+  const detailIn = root => root && [...root.querySelectorAll('[data-piece="detailHeader"]')].filter(el => !el.closest('[data-still]') && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).pop() || null;
   const itemOf = el => el && el.querySelector('[data-piece="image"]') ? el : null;
-  // a page stack's ends: the tapped item and the new page's detail header on a push; the page's detail header and the item it was
-  // opened from on a pop
+  // the ends of a change between pages (a page stack's; or one that says what kind of page it leaves): the tapped item and the
+  // new page's detail header on a push; the page's detail header and the item it was opened from otherwise
   function endsOf(base, origin, event) {
-    if (!event || !/\.stack$/.test(event.changed)) return { source: sourceOf(base, origin), target: () => null };
-    const page = () => detailIn(rootOf(base, 'backLayer'));
-    if (event.to > event.from) return { source: itemOf(origin && origin.closest('[data-item-id]')), target: page };
-    const id = event.details.openedFrom;
+    const d = (event && event.details) || {}, stack = !!event && /\.stack$/.test(event.changed);
+    if (!stack && !d.page) return { source: sourceOf(base, origin), target: () => null };
+    const page = () => detailIn(rootOf(base, d.page === 'appBar' ? 'appBarPage' : 'backLayer'));
+    if (stack && event.to > event.from) return { source: itemOf(origin && origin.closest('[data-item-id]')), target: page };
+    const id = d.openedFrom;
     return { source: page(), target: () => { const front = id && rootOf(base, 'frontLayer'); return itemOf(front && front.querySelector('[data-item-id="' + CSS_.escape(id) + '"]')); } };
   }
   // → the elements a ref names now; [] when it is not there
   // the parts, level by level, of these elements
   const partsOf = (roots, parts) => parts.reduce((els, part) => [...new Set(els.flatMap(el => [...el.querySelectorAll('[data-piece="' + part + '"]')]))], roots);
   function find(ref, ctx, every) {
-    if (ref.includes('@')) todo('piece ' + ref);
-    const m = /^(.*?)(\[(first|last)?\])?$/.exec(ref), [head, ...parts] = m[1].split('.');
+    const before = ref.endsWith('@before');
+    if (!before && ref.includes('@')) todo('piece ' + ref);
+    const m = /^(.*?)(\[(first|last)?\])?$/.exec(before ? ref.slice(0, -7) : ref), [head, ...parts] = m[1].split('.');
     let els;
     if (ctx.copies.has(head) && !parts.length) els = [ctx.copies.get(head).el];
     else {
       if (head !== 'source' && head !== 'target' && head !== 'origin' && head !== 'app' && !components()[head]) todo('piece ' + ref);
       const own = () => ofEvent(rootsOf(ctx.base, head), ctx.id);
-      const roots = head === 'source' ? [ctx.source] : head === 'target' ? [ctx.target()] : head === 'origin' ? [ctx.origin] : every ? own() : own().slice(0, 1);
+      const roots = before ? [ctx.stills.get(head)] : head === 'source' ? [ctx.source] : head === 'target' ? [ctx.target()] : head === 'origin' ? [ctx.origin] : every ? own() : own().slice(0, 1);
       els = partsOf(roots.filter(Boolean), parts);
     }
     if (!m[2]) return els;
@@ -307,6 +314,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
     if (!to || to === src || !to.getBoundingClientRect().width || !time) return land();
     const T = boxWithCorners(to, ctx), ct = hiddenOf(to, step.cutBy || [], ctx);
     flight.shown = hide(play, to);
+    if (ctx.twins.has(src)) hide(play, ctx.twins.get(src));
     flight.copy.root.remove();
     flight.copy = cutCopy(ctx.base, bg, S, T, cs.top, ct.top, cs.bottom, ct.bottom);
     play.nodes.push(flight.copy.root);
@@ -393,6 +401,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // it stays in step with the composited move it follows.
   function reveal(play, step, ctx) {
     if (step.shape.circle) return circle(play, step, ctx);
+    if (step.shape.fromRect) return rects(play, step, ctx);
     const sh = step.shape.followEdge ? step.shape : todo('reveal shape ' + Object.keys(step.shape).join());
     if (sh.keep !== 'after' || step.reverse) todo('reveal keep: ' + sh.keep + ' / reverse');
     const copy = ctx.copies.get(step.piece) || (find(step.piece, ctx).length ? todo('reveal of a piece that is not a copy') : null);
@@ -452,6 +461,29 @@ export function createSteps({ easing, rectIn, slow, components }) {
     run(play, el, [shape(now ?? (step.reverse ? far : 0)), shape(step.reverse ? 0 : far)], { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'both' });
     ctx.end = Math.max(ctx.end, time.start + time.ms);
   }
+  function rects(play, step, ctx) {
+    const el = one(step.piece, ctx), sh = step.shape, time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
+    if (!el || !time) return;
+    if (sh.open && sh.open !== 'bottom') todo('a rect open to the ' + sh.open);
+    const P = rectIn(el, ctx.base);
+    // how far inside the piece the rect's sides are, and its corners
+    const shape = ref => {
+      const e = one(ref, ctx);
+      if (!e) return { top: 0, right: 0, bottom: 0, left: 0, corners: ['0px', '0px', '0px', '0px'] };
+      const r = rectIn(e, ctx.base), c = getComputedStyle(e), open = sh.open === 'bottom';
+      return { top: Math.max(0, r.top - P.top), right: Math.max(0, P.left + P.w - r.left - r.w), bottom: open ? 0 : Math.max(0, P.top + P.h - r.top - r.h), left: Math.max(0, r.left - P.left),
+        corners: [c.borderTopLeftRadius, c.borderTopRightRadius, open ? '0px' : c.borderBottomRightRadius, open ? '0px' : c.borderBottomLeftRadius] };
+    };
+    const band = sh.band === undefined ? null : sh.band;
+    const clip = s => band === null ? 'inset(' + s.top + 'px ' + s.right + 'px ' + s.bottom + 'px ' + s.left + 'px round ' + s.corners.join(' ') + ')'
+      : 'polygon(0px 0px, 100% 0px, 100% ' + band + 'px, 0px ' + band + 'px, 0px ' + s.top + 'px, 100% ' + s.top + 'px, 100% 100%, 0px 100%)';
+    const ends = [shape(sh.fromRect), shape(sh.toRect)];
+    if (step.reverse) ends.reverse();
+    // what leaves is held at the end; what stays is then drawn as it rests
+    run(play, el, ends.map(s => ({ clipPath: clip(s), visibility: 'visible' })), { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: step.piece.endsWith('@before') ? 'both' : 'backwards' });
+    ctx.end = Math.max(ctx.end, time.start + time.ms);
+  }
+
   // a piece's box in the frame, as laid out (physical)
   const boxOfPiece = (ref, ctx) => { const el = one(ref, ctx); return el && rectIn(el, ctx.base); };
 
@@ -473,6 +505,21 @@ export function createSteps({ easing, rectIn, slow, components }) {
     ctx.base.appendChild(g);
     play.nodes.push(g);
     return g;
+  }
+  // the still copy left for '<component>@before': where the piece is, over it, scrolled as it is; kept: piece names, so its
+  // parts are found in it (and by nothing else: data-still)
+  function keepStill(play, component, ctx) {
+    const el = ofEvent(rootsOf(ctx.base, component), ctx.id)[0];
+    if (!el) return;
+    const g = el.cloneNode(true), r = rectIn(el, el.parentElement);
+    Object.assign(g.style, { position: 'absolute', inset: 'auto', left: r.left + 'px', top: r.top + 'px', width: r.w + 'px', height: r.h + 'px', margin: '0', pointerEvents: 'none', transition: 'none' });
+    g.dataset.still = '';
+    g.inert = true;
+    el.parentElement.insertBefore(g, el.nextSibling);
+    const was = [el, ...el.querySelectorAll('*')], copies = [g, ...g.querySelectorAll('*')];
+    was.forEach((x, i) => { ctx.twins.set(x, copies[i]); if (x.scrollTop) copies[i].scrollTop = x.scrollTop; if (x.scrollLeft) copies[i].scrollLeft = x.scrollLeft; });
+    play.nodes.push(g);
+    ctx.stills.set(component, g);
   }
   const contentOf = el => el.textContent.trim() + '|' + [...el.querySelectorAll('[aria-label]')].map(x => x.getAttribute('aria-label')).join('|');
   const drawnOf = (ref, ctx) => find(ref, ctx).filter(el => el.getClientRects().length);
@@ -539,8 +586,17 @@ export function createSteps({ easing, rectIn, slow, components }) {
     };
     after(play, ctx, Math.max(0, ...parts.map(p => p.OUT)), () => { keep(); whenDrawn(() => commit(play), bringIn); });
   }
+  // a swap whose change is already made: what goes out (as it looked before) fades, then what comes in fades in
+  function crossing(play, step, outs, ctx) {
+    const ms = step.ms * ctx.slow, OUT = Math.round(ms * step.split), sc = step.scaleIn ?? 1;
+    if (step.match || step.axis || step.enter) todo('match / axis / enter on a swap without commit');
+    outs.forEach(({ el, from }) => run(play, el, [{ opacity: from.opacity }, { opacity: 0 }], { duration: OUT, easing: step.easingOut, fill: 'forwards' }));
+    step.in.flatMap(r => find(r, ctx)).forEach(el => run(play, el, [{ offset: 0, opacity: 0, ...(sc !== 1 ? { transform: 'scale(' + sc + ')' } : {}) }], { duration: ms - OUT, delay: OUT, easing: step.easingIn, fill: 'backwards' }));
+    ctx.end = Math.max(ctx.end, ms);
+  }
+
   // the components steps move
-  const componentsOf = steps => steps.flatMap(piecesOf).map(r => r.split(/[.[]/)[0]).filter(n => n === 'app' || components()[n]);
+  const componentsOf = steps => steps.flatMap(piecesOf).map(r => r.split(/[.[@]/)[0]).filter(n => n === 'app' || components()[n]);
   // while a play's change is being made, what it sends about the components it moves is that play's
   let moving = [];
   const making = (steps, fn) => { const was = moving; moving = [...was, ...componentsOf(steps)]; try { fn(); } finally { moving = was; } };
@@ -608,6 +664,8 @@ export function createSteps({ easing, rectIn, slow, components }) {
     steps = steps.filter(s => s.do !== 'kind');
     if (!change) {
       if (steps.some(s => s.do === 'swap')) return;
+      // nor a move of what left: it is gone already
+      if (steps.some(s => piecesOf(s).some(r => r.endsWith('@before')))) return;
       steps = steps.filter(s => !componentsOf([s]).some(n => moving.includes(n)));
     }
     checkSteps(steps);
@@ -616,8 +674,11 @@ export function createSteps({ easing, rectIn, slow, components }) {
       return overlays(steps, { base, event, done });
     }
     const swaps = steps.filter(s => s.do === 'swap'), moves = steps.filter(s => s.do !== 'swap'), field = event && event.changed;
+    // a change made at once, under the motion; else a swap makes it midway
+    const under = swaps.some(s => !s.commit), midway = swaps.length > 0 && !under;
+    if (under && swaps.some(s => s.commit)) todo('swaps with and without commit');
     if (!steps.length) { if (change) change(); return; }
-    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
+    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), stills: new Map(), twins: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
     // the reading direction of what the steps move: distances along x count from its start side
     const readingOf = () => { ctx.rtl = getComputedStyle(componentsOf(steps).map(n => rootOf(base, n)).find(Boolean) || base).direction === 'rtl'; ctx.s = ctx.rtl ? -1 : 1; };
     ctx.box = el => { const r = rectIn(el, base); return ctx.rtl ? { ...r, left: W - r.left - r.w } : r; };
@@ -631,40 +692,57 @@ export function createSteps({ easing, rectIn, slow, components }) {
       });
     });
     readingOf();
-    if (!swaps.length) keepBefore();
-    const start = () => {
-      // the components the steps move: an earlier play on one of them ends first, so everything is measured at rest
+    if (!midway) keepBefore();
+    // ends the earlier plays on what these steps move (so that everything is measured at rest) and begins this one
+    const begin = () => {
+      // the components the steps move
       const roots = new Set(componentsOf(steps).map(n => ofEvent(rootsOf(base, n), ctx.id)[0]).filter(Boolean));
       const earlier = [...plays].filter(p => [...p.roots].some(r => roots.has(r) || !r.isConnected));
       readingOf();
       // how the pieces that swap look now, kept before an earlier play lets them go
-      swaps.filter(s => !s.match).forEach(s => s.out.flatMap(r => find(r, ctx)).forEach(el => ctx.looks.set(el, lookOf(el))));
+      swaps.filter(s => !s.match).forEach(s => s.out.filter(r => !r.endsWith('@before')).flatMap(r => find(r, ctx)).forEach(el => ctx.looks.set(el, lookOf(el))));
       // a page stack's changes build on each other: none is ever dropped
       earlier.forEach(p => { if (p.field !== field || /\.stack$/.test(field)) commit(p); stop(p); });
-      const p = { steps, roots, anims: [], nodes: [], undo: [], field, done, commit: swaps.length ? change : null };
+      const p = { steps, roots, anims: [], nodes: [], undo: [], field, done, commit: midway ? change : null };
       plays.add(p);
+      return p;
+    };
+    const straight = moves.filter(s => s.do === 'travel' && s.path === 'straight'), rest = moves.filter(s => !straight.includes(s));
+    let flights = [], outs = [];
+    // under: what leaves is copied, and what flies from it lifted, before the change is made
+    const prepare = p => {
+      new Set(steps.flatMap(piecesOf).filter(r => r.endsWith('@before')).map(r => r.split(/[.[@]/)[0])).forEach(n => keepStill(p, n, ctx));
+      outs = swaps.map(s => s.out.flatMap(r => find(r, ctx)).map(el => ({ el, from: ctx.looks.get(el) || lookOf(el) })));
+      flights = straight.map(s => lift(p, s, ctx)).filter(Boolean);
+    };
+    const start = begun => {
+      const p = begun || begin();
       // over once both the swaps and what moves beside them are
-      let waiting = swaps.length && moves.length ? 2 : 1;
+      let waiting = midway && moves.length ? 2 : 1;
       const over = () => { if (!--waiting) stop(p); };
       try {
-        const straight = moves.filter(s => s.do === 'travel' && s.path === 'straight');
-        const rest = moves.filter(s => !straight.includes(s));
-        const flights = straight.map(s => lift(p, s, ctx)).filter(Boolean);
+        if (!under) flights = straight.map(s => lift(p, s, ctx)).filter(Boolean);
         const move = () => {
           flights.forEach(f => fly(p, f, ctx));
           rest.forEach(s => ({ tween, travel, reveal })[s.do](p, s, ctx));
-          if (moves.length) after(p, ctx, ctx.end, over);
+          if (moves.length && !under) after(p, ctx, ctx.end, over);
         };
-        if (swaps.length) {
+        // (what moves first: a travel finds where it lands before that fades in from nothing)
+        if (under) { move(); swaps.forEach((s, i) => crossing(p, s, outs[i], ctx)); after(p, ctx, ctx.end, over); held(p, [...p.anims]); }
+        else if (midway) {
           const commitNow = p.commit;
           p.commit = () => { keepBefore(); if (commitNow) commitNow(); };
           swap(p, swaps, ctx, move, over);
         } else { move(); held(p, [...p.anims]); }
       } catch (e) { commit(p); stop(p); throw e; }
     };
-    // once the change is drawn (a swap makes it itself, midway: it starts on the next frame)
-    if (swaps.length) requestAnimationFrame(start);
-    else whenDrawn(() => { if (change) making(steps, change); }, start);
+    // once the change is drawn (a swap that commits makes it itself, midway: it starts on the next frame)
+    if (midway) requestAnimationFrame(() => start());
+    else if (under) {
+      const p = begin();
+      try { prepare(p); } catch (e) { stop(p); throw e; }
+      whenDrawn(() => making(steps, change), () => { if (plays.has(p)) start(p); });
+    } else whenDrawn(() => { if (change) making(steps, change); }, () => start());
   }
   return { play, drawn };
 }

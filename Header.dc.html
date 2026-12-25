@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <div ref="{{ rootRef }}" data-piece="header" style="height:100%;display:flex;flex-direction:column;color:{{ v.ink }}">
-<div data-occluder="1" data-piece="row" data-part="{{ part }}" style="position:relative;height:{{ box }}px;flex:none;box-sizing:border-box;display:flex;align-items:{{ v.align }};padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};border-bottom:1px solid {{ divider }};transition:{{ tr }};overflow:hidden">
+<div data-piece="row" style="position:relative;height:{{ box }}px;flex:none;box-sizing:border-box;display:flex;align-items:{{ v.align }};padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};border-bottom:1px solid {{ divider }};transition:{{ tr }};overflow:hidden">
   <sc-if value="{{ hasSurface }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ surfaceIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
   <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ start }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
     <sc-if value="{{ hi.is.IconButton }}" hint-placeholder-val="{{ true }}"><dc-import name="IconButton" dc-props="{{ hi.props }}" hint-size="48px,48px"></dc-import></sc-if>
@@ -26,10 +26,10 @@
 </div>
 <sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}"><div data-piece="expanded" ref="{{ detailRef }}" style="flex:1;min-height:0;overflow:hidden;opacity:{{ detailOp }};transform:scale({{ detailSc }});transform-origin:50% 0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if>
 <sc-if value="{{ hasSheet }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;clip-path:inset(0px -100vmax -100vmax -100vmax)">
-<div ref="{{ sheetRef }}" data-sheet="1" style="position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-top:{{ v.sheetPadTop }}px;background:{{ v.sheetFill }};color:{{ v.sheetInk }};border-radius:{{ v.sheetRadius }}px {{ v.sheetRadius }}px 0px 0px;box-shadow:{{ v.sheetShadow }};overflow:hidden">
+<div ref="{{ sheetRef }}" data-piece="sheet" style="position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-top:{{ v.sheetPadTop }}px;background:{{ v.sheetFill }};color:{{ v.sheetInk }};border-radius:{{ v.sheetRadius }}px {{ v.sheetRadius }}px 0px 0px;box-shadow:{{ v.sheetShadow }};overflow:hidden">
   <div style="flex:1;min-height:0;position:relative;overflow:hidden"><sc-if value="{{ hasSheetDetail }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;inset:0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if></div>
   <div style="flex:none;height:{{ v.bottomRowHeight }}px;box-sizing:border-box;padding:0 {{ v.bottomRowPadX }}px;display:flex;align-items:center;gap:{{ v.bottomRowGap }}px">
-    <div ref="{{ fieldRef }}" data-occluder="1" data-piece="find" style="flex:1;min-width:0;height:{{ v.bottomRowHeight }}px;display:flex;align-items:center;justify-content:flex-end;overflow:hidden"><sc-for list="{{ finds }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
+    <div ref="{{ fieldRef }}" data-piece="find" style="flex:1;min-width:0;height:{{ v.bottomRowHeight }}px;display:flex;align-items:center;justify-content:flex-end;overflow:hidden"><sc-for list="{{ finds }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }};transition:max-width {{ ms }}ms {{ ease }}, opacity {{ ms }}ms">
       <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ true }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
     </div></sc-for></div>
     <div style="flex:none;display:flex;gap:{{ v.bottomRowGap }}px"><sc-for list="{{ buttons }}" as="bb" hint-placeholder-count="1"><dc-import name="Button" dc-props="{{ bb.props }}" hint-size="88px,40px"></dc-import></sc-for></div>
@@ -46,12 +46,12 @@
 // titleFadeFrom). The detail is a scroll surface (NOTES decision 47): wheel / touch on it scroll what the header's scroll event
 // scrolls (the panel while revealed, else the content).
 // A header whose visuals give a sheetFill (the app bar's page form) holds its expanded slot and its bottom slot in a sheet
-// (data-sheet) below the row, to the height its holder gives: the info stays, its artwork shrinking with the sheet down to
+// (part sheet) below the row, to the height its holder gives: the info stays, its artwork shrinking with the sheet down to
 // infoArtMin, and the title stays hidden while there is one. The sheet's bottom row: the find field spans what the buttons leave.
 // Items: each drawn by its node's DC, in a row; a hidden one (when fails) takes no room; a find field spanning the bar (variant
 // span header | row) takes its width less the inset and the other start items (in the sheet's bottom row: that row's width), and
 // hides the other end items, the title and (unless visuals spanKeepsStart) the other start items; visuals lightField: the field
-// sits on a light surface. Its pieces, for motion: row, find (the sheet's find field), expanded, and each item under its slot's
+// sits on a light surface. Its pieces, for motion: row, find (the sheet's find field), sheet, expanded, and each item under its slot's
 // name (start, title, end, bottom). Props: progress, slots { start, title, end, expanded, bottom }, visuals (moveMs / moveEasing: how its items, height and divider
 // move when they change), scroller; from a surface
 // holding the header: extra (px of the bar below its row), height (px of the whole bar, with a sheet), divider (over visuals
@@ -105,7 +105,7 @@ class Component extends DCLogic {
       const XV = X.props.visuals || {}, padBottom = +v.infoPadBottom || 0, room = Math.max(0, (+p.height || 0) - box - (+v.sheetPadTop || 0) - (+v.bottomRowHeight || 0));
       detailProps = { ...X.props, visuals: { ...XV, padBottom, artSize: Math.max(+v.infoArtMin || 0, Math.min(+XV.artSize || 0, room - (+XV.padTop || 0) - padBottom)) } };
     }
-    return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, part: hasSheet ? 'bar' : null, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
+    return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, ms, ease, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
       divider: p.divider || v.divider || 'transparent', tr: ms ? 'border-color ' + ms + 'ms, height ' + ms + 'ms ' + ease : 'none', titleTr: v.titleMs ? 'opacity ' + v.titleMs + 'ms' : 'none',
       hasTitle: !!T, titleProps: T ? T.props : {}, titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,

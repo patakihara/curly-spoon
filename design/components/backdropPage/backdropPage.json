@@ -2,5 +2,8 @@
   "props": {
     "back": "slot",
     "front": "slot"
+  },
+  "parts": {
+    "surface": null
   }
 }

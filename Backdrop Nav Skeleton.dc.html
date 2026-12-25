@@ -21,7 +21,7 @@
       <dc-import name="FrontLayer" dc-props="{{ front.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
 
       <sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}">
-      <div ref="{{ ovRef }}" data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:{{ ovEv }}">
+      <div ref="{{ ovRef }}" data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:auto">
         <dc-import name="AppBarPage" dc-props="{{ appPage.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
       </div></div>
       </sc-if>
@@ -147,7 +147,6 @@ const DEVICES = {
 const underIndex = st => { for (let i = st.length - 1; i >= 0; i--) if (st[i].page.config.kind === 'backdrop') return i; return 0; };
 const SHELL_ACTIONS = ['copyLink'];   // shell actions this mockup implements (§20)
 // the changes a page motion is timed by before the model has made them (choreography reads the page kind)
-const APP_BAR_PAGE = { changed: 'deck.stack', details: { page: 'appBar' } };
 const INERT = {};   // not a control: an instance without resolve renders disabled
 const STUB_LISTS = ['simToggles', 'layouts', 'stackInfo', 'historyList', 'log', 'layers'];
 
@@ -164,9 +163,8 @@ async function loadModules() {
 }
 
 class Component extends DCLogic {
-  state = { ready: false, layout: 'phone', log: ['start'],
-            ghost: null };
-  ovScrollRef = React.createRef(); ovRef = React.createRef(); fcRef = React.createRef(); surfRef = React.createRef(); measured = {};
+  state = { ready: false, layout: 'phone', log: ['start'] };
+  ovScrollRef = React.createRef(); ovRef = React.createRef(); measured = {};
   backRef = React.createRef(); railRef = React.createRef(); navBarRef = React.createRef(); nnRef = React.createRef(); nnCardRef = React.createRef();
   splashBgRef = React.createRef(); splashLogoRef = React.createRef(); gateBgRef = React.createRef(); gateLogoRef = React.createRef(); gateTextRef = React.createRef();
   // cover (splash / sign-in page) → app, choreography enterApp. The state changes at once; the cover stays drawn
@@ -189,26 +187,13 @@ class Component extends DCLogic {
     const shown = el => el && el.getBoundingClientRect().width > 0;
     const target = toGate ? this.gateLogoRef.current : [...((this.screenRef.current && this.screenRef.current.querySelectorAll('[role="img"]')) || [])].find(shown);
     const r = this.mo.enterApp('entry', d, { base: this.phoneRef.current, bg: (S ? this.splashBgRef : this.gateBgRef).current, text: S ? null : this.gateTextRef.current, logo: (S ? this.splashLogoRef : this.gateLogoRef).current, target, toGate,
-      back: this.backRef.current, front: [this.frontRef.current, this.surfRef.current, this.ovRef.current], side: [this.railRef.current], bottom: [this.navBarRef.current], peek: [this.nnRef.current, this.nnCardRef.current] });
+      back: this.backRef.current, front: [this.frontRef.current, this.ovRef.current], side: [this.railRef.current], bottom: [this.navBarRef.current], peek: [this.nnRef.current, this.nnCardRef.current] });
     this.entryHidden = r.hidden;
     this.entryT = setTimeout(() => this.setState({ entry: null }, () => this.cancelEntry()), r.total);
   }
   cancelEntry() {
     clearTimeout(this.entryT); this.mo && this.mo.cancel('entry');
     if (this.entryHidden) { this.entryHidden.style.visibility = ''; this.entryHidden = null; }
-  }
-  // the front layer's shape in screen coordinates (clip-path): where an app-bar page's clip starts / ends
-  // an app-bar page's sheet ([data-sheet]) as drawn: where the surface lands, with the sheet's corners
-  sheetShape() {
-    const page = this.ovRef.current, sh = page && page.querySelector('[data-sheet]'); if (!sh) return null;
-    const cs = getComputedStyle(sh);
-    let top = 0; for (let e = sh; e && e !== page; e = e.offsetParent) top += e.offsetTop;
-    return this.mo.clipShape(top, cs.borderTopLeftRadius + ' ' + cs.borderTopRightRadius, 0);
-  }
-  frontShape() {
-    const f = this.frontRef.current; if (!f) return this.mo.clipShape(0, null, 0);
-    const cs = getComputedStyle(f);
-    return this.mo.clipShape(f.offsetTop, cs.borderTopLeftRadius + ' ' + cs.borderTopRightRadius, 0);
   }
   // the steps of an event's choreography rule; commit makes the state change (a swap makes it midway)
   playChange(event, commit, origin, done) { this.steps.play(this.P.stepsFor(event, this.specs, this.model ? this.ms.prefs : {}), { base: this.phoneRef.current, origin, event, commit, done }); }
@@ -229,15 +214,10 @@ class Component extends DCLogic {
   // start element animations right after the commit that renders their end state, before it is painted
   // (Web Animations on the real nodes — independent of how React batches the state changes)
   afterCommit(run, ready) { this.pendingAnim = { run, ready }; }
-  cancelEx() { this.mo && this.mo.cancel('surface'); }
   measuredFor(ps) { return this.measured[ps.config.id] || {}; }
   screenRef = React.createRef(); scrollRef = React.createRef(); frontRef = React.createRef(); phoneRef = React.createRef();
   // motion: every duration / easing comes from the design's choreography (layout.transitionFor)
   tr(ev) { return this.P.transitionFor(ev, this.specs, this.model ? this.ms.prefs : {}, {}); }
-  // motion timing: platforms/web/motions.js
-  parts(d) { const P = this.mo.timing(d); return { outMs: P.OUT, inMs: P.IN, easingOut: P.eo, easingIn: P.ei, scaleIn: P.sc }; }
-  msOf(d) { return this.mo.msOf(d); }
-  get T() { if (!this.specs) return 0; const d = this.tr(APP_BAR_PAGE); return d.kind === 'expandSurface' ? this.parts(d).inMs : this.msOf(d); }
   get reduced() { return !!(this.model && this.ms.prefs.reducedMotion); }
 
   async componentDidMount() {
@@ -368,7 +348,11 @@ class Component extends DCLogic {
   // a scroll thumb (platforms/web/scroll.js) from frontLayer visuals V, flashed by the motion player
   thumb(key, el, t, V, clipTop) { this.SC.showThumb(el, t, V, clipTop, d => this.mo.flash(key, t, d)); }
   // a fade through of the screen: a deck switch, or a back that lands on another deck
-  switchFade(commit) { this.playChange({ changed: 'app.activeDeck' }, commit); }
+  // the deck changes (a switch, or back to another deck): leaving an app-bar page is its own rule
+  deckChange(intent, label) {
+    const { top } = this.cur(), details = top.page.config.kind === 'appBar' ? { page: 'appBar', openedFrom: top.openedFrom } : {};
+    this.playChange({ changed: 'app.activeDeck', details }, () => this.dispatch(intent, label));
+  }
 
   // a param change, with the motion its param names (choreography: page.params · motion)
   paramChange(ps, intent, label) {
@@ -385,63 +369,28 @@ class Component extends DCLogic {
   tplOf(it) { return it && it.opens && it.opens.template ? (this.model.config.pages || {})[it.opens.template] || null : null; }
   // ── intents with motion ────────────────────────────────
   openItem({ item, sentBy }, e) {
-    const { ps } = this.cur(), deck = this.ms.activeDeck, T = this.T;
-    const intent = { type: 'open', item, origin: { deck }, sentBy };
+    const intent = { type: 'open', item, origin: { deck: this.ms.activeDeck }, sentBy };
     if (this.reduced) return this.dispatch(intent, 'open (reduced motion) → ' + (item.title || item.id));
-    const TP = this.tplOf(item);
-    if (TP && TP.kind === 'backdrop') return this.stackChange(1, item.id, intent, 'open [backdrop] → ' + (item.title || item.id), e && e.currentTarget);
-    const ev = APP_BAR_PAGE; let committed = false;
-    { const src = this.mo.sharedIn(e && e.currentTarget && e.currentTarget.closest('[data-item-id]'));
-      this.mo.sharedFlight(this.tr(ev), src, this.phoneRef.current, () => committed && this.mo.sharedIn(this.ovRef.current, 'image', 'detail')); }
-    this.expandTo(intent, 'open [appBar] → ' + item.title); committed = true;
-  }
-  // app-bar child (choreography expandSurface), one continuous motion. The front layer stays where it is; the page and a
-  // surface beneath the front layer are clipped to one shape that animates from the front layer's rect + corners to the
-  // content area with corners cornerTo (ms). Within it the front content fades out (0 → out) and the page fades in (out → out + in).
-  expandTo(intent, label) {
-    const d = this.tr(APP_BAR_PAGE);
-    if (this.reduced || d.kind !== 'expandSurface') return this.dispatch(intent, label);
-    const from = this.frontShape(), to = this.mo.clipShape(0, null, d.cornerTo);
-    clearTimeout(this.exT); this.cancelEx();
-    this.afterCommit(() => this.mo.expandSurface('surface', d, { surface: this.surfRef.current, page: this.ovRef.current, content: this.fcRef.current, from, to, surfaceTo: this.sheetShape() }), () => !!this.ovRef.current && !!this.surfRef.current);
-    this.setState({ ghost: null });
-    this.dispatch(intent, label);
-  }
-  // the reverse, also one motion: the page fades out (0 → out) while the clip shrinks back to the front layer's shape (ms)
-  // and the front content fades in (out → out + in). The popped page stays drawn (ghost) until it has faded.
-  // the page collapses into the front layer of where the pop lands (it may be another deck's)
-  collapseFrom(intent, label) {
-    const d = this.tr(APP_BAR_PAGE);
-    if (this.reduced || d.kind !== 'expandSurface') return this.dispatch(intent, label);
-    const F = this.parts(d), total = Math.max(d.ms, F.outMs + F.inMs), ghost = this.cur().top.page, to = this.mo.clipShape(0, null, d.cornerTo);
-    clearTimeout(this.exT); this.cancelEx();
-    const from = this.cur().top.openedFrom; let committed = false;   // the detail image flies back into the item it was opened from (choreography shared)
-    this.mo.sharedFlight(d, this.mo.sharedIn(this.ovRef.current, 'image', 'detail'), this.phoneRef.current, () => committed && from && this.scrollRef.current ? this.mo.sharedIn(this.scrollRef.current.querySelector('[data-item-id="' + CSS.escape(from) + '"]')) : null);
-    this.afterCommit(() => this.mo.expandSurface('surface', d, { surface: this.surfRef.current, page: this.ovRef.current, content: this.fcRef.current, from: this.frontShape(), to, surfaceTo: this.sheetShape(), reverse: true }), () => !!this.state.ghost && !!this.ovRef.current && this.cur().top.page !== ghost);
-    this.setState({ ghost });
-    this.dispatch(intent, label); committed = true;
-    this.exT = setTimeout(() => this.setState({ ghost: null }, () => this.cancelEx()), total);
+    const TP = this.tplOf(item), page = TP && TP.kind === 'backdrop' ? 'backdrop' : 'appBar';
+    this.stackChange(1, page, item.id, intent, 'open [' + page + '] → ' + (item.title || item.id), e && e.currentTarget);
   }
   // pop the active deck with motion; intent = { type: 'back' } or { type: 'up', target }
   popDeck(intent, label) {
     const { top } = this.cur();
     if (this.reduced) return this.dispatch(intent, label);
-    if (top.page.config.kind === 'appBar') return this.collapseFrom(intent, label);
-    this.stackChange(-1, top.openedFrom, intent, label);
+    this.stackChange(-1, top.page.config.kind, top.openedFrom, intent, label);
   }
-  // a backdrop page pushed (by 1) or popped (-1) on the active deck: the choreography's steps play it, and make the change
-  // midway
-  stackChange(by, openedFrom, intent, label, origin) {
+  // a page (its kind) pushed (by 1) or popped (-1) on the active deck: the choreography's steps play it, and make the change
+  stackChange(by, page, openedFrom, intent, label, origin) {
     const depth = this.ms.decks[this.ms.activeDeck].stack.length;
-    this.playChange({ changed: 'deck.stack', from: depth, to: depth + by, details: { page: 'backdrop', openedFrom } },
+    this.playChange({ changed: 'deck.stack', from: depth, to: depth + by, details: { page, openedFrom } },
       () => this.dispatch(intent, label), origin);
   }
   back() {
     const a = this.model.query.backAction(this.ms, this.model.config);
-    const label = 'back · ' + a, fromAppBar = !this.reduced && this.cur().top.page.config.kind === 'appBar';
+    const label = 'back · ' + a;
     if (a === 'pop') return this.popDeck({ type: 'back' }, label);
-    if (a === 'startDeck' && fromAppBar) return this.collapseFrom({ type: 'back' }, label);
-    if (a === 'startDeck') return this.switchFade(() => { this.dispatch({ type: 'back' }, label); });
+    if (a === 'startDeck') return this.deckChange({ type: 'back' }, label);
     if (a === 'undoRecord') {
       // peek the record the model will undo, to pick the matching motion
       const s = this.ms, r = (() => {
@@ -454,9 +403,7 @@ class Component extends DCLogic {
         }
       })();
       if (r && r.kind === 'push' && r.deck === s.activeDeck && r.prevDeck === r.deck) return this.popDeck({ type: 'back' }, label + ' · pop');
-      if (r && (r.kind === 'deckSwitch' || (r.kind === 'push' && r.prevDeck !== r.deck)) && fromAppBar) return this.collapseFrom({ type: 'back' }, label + ' · ' + r.kind);
-      if (r && (r.kind === 'deckSwitch' || (r.kind === 'push' && r.prevDeck !== r.deck)))
-        return this.switchFade(() => { this.dispatch({ type: 'back' }, label + ' · ' + r.kind); });
+      if (r && (r.kind === 'deckSwitch' || (r.kind === 'push' && r.prevDeck !== r.deck))) return this.deckChange({ type: 'back' }, label + ' · ' + r.kind);
     }
     this.dispatch({ type: 'back' }, label);
   }
@@ -471,8 +418,7 @@ class Component extends DCLogic {
       this.smoothScroll = true;
       return this.dispatch({ type: 'reselectDeck', deck: id }, 'reselect · ' + id + ' (at base → policy)');
     }
-    if (!this.reduced && this.cur().top.page.config.kind === 'appBar') return this.collapseFrom({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id);
-    this.switchFade(() => { this.dispatch({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id); });
+    this.deckChange({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id);
   }
   openLayer(id, sentBy) { this.dispatch({ type: 'openLayer', layer: id, ...(sentBy ? { sentBy } : {}) }, 'openLayer · ' + id, this.places.elementOf(sentBy)); }
   closeLayer(id) { this.dispatch({ type: 'closeLayer', layer: id }, 'closeLayer · ' + id); }
@@ -541,10 +487,10 @@ class Component extends DCLogic {
   backVals(ps) { const back = this.pageNode(ps).given.slots.back; return back ? this.drawn(back, 'backLayer') : { props: {} }; }
   // the front layer: its node, drawn by FrontLayer (its items don't press while the back layer is expanded), plus what only
   // the platform has: the refs the motion player moves, its motion state, and the content's scroll
-  frontVals(ps, bottom, covered, overlay) {
+  frontVals(ps, bottom, covered) {
     const d = this.drawn(this.pageNode(ps).given.slots.front, 'frontLayer', ps.back.expanded);
     return { props: { ...d.props, visuals: this.frontLayerView(ps).visual,   // its visuals in the state of its position (Layout)
-      refs: { surface: this.surfRef, front: this.frontRef, content: this.fcRef, scroller: this.scrollRef }, overlay, covered, bottom,
+      refs: { front: this.frontRef, scroller: this.scrollRef }, covered, bottom,
       reduced: this.reduced,
       scrolled: el => this.frontScrolled(ps, el), thumb: (el, t, V) => this.thumb('thumb', el, t, V, 0) } };
   }
@@ -602,10 +548,9 @@ class Component extends DCLogic {
     /* lint:on */
 
     // in-backdrop expansion + app bar page reveal
-    const apage = this.state.ghost || top.page, ac = apage.config;   // ghost: a popped page still fading out
-    v.showOverlay = ac.kind === 'appBar'; v.ovEv = this.state.ghost ? 'none' : 'auto';
-    v.front = this.frontVals(ps, this.G.PH - this.G.H, top.page.config.kind === 'appBar', v.showOverlay);
-    v.appPage = v.showOverlay ? this.appPageVals(apage) : { props: {} };
+    v.showOverlay = top.page.config.kind === 'appBar';
+    v.front = this.frontVals(ps, this.G.PH - this.G.H, v.showOverlay);
+    v.appPage = v.showOverlay ? this.appPageVals(top.page) : { props: {} };
 
     // layers
     const wide = this.G.layout === 'wide';

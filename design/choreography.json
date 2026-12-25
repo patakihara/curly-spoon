@@ -507,21 +507,84 @@
     {
       "on": {
         "changed": "deck.stack",
-        "page": "appBar"
+        "page": "appBar",
+        "grew": true
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "expandSurface",
-          "surface": "frontLayer",
-          "to": "content",
+          "do": "reveal",
+          "piece": "backdropPage.surface",
+          "shape": {
+            "fromRect": "frontLayer",
+            "toRect": "appBarPage.header.sheet",
+            "open": "bottom"
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "reveal",
+          "piece": "appBarPage",
+          "shape": {
+            "fromRect": "frontLayer",
+            "toRect": "appBarPage.header.sheet",
+            "open": "bottom",
+            "band": 100
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.header.sheet",
+          "props": {
+            "translateY": {
+              "from": {
+                "distance": [
+                  "appBarPage.header.sheet",
+                  "frontLayer"
+                ],
+                "axis": "y"
+              },
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "swap",
+          "out": [
+            "frontLayer.content"
+          ],
+          "in": [
+            "appBarPage.rows",
+            "appBarPage.header.row",
+            "appBarPage.header.sheet[]"
+          ],
+          "commit": false,
           "ms": {
-            "token": "motion.duration.medium"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
-          },
-          "fadeMs": {
             "token": "motion.fadeThrough.ms"
           },
           "split": {
@@ -535,62 +598,101 @@
           },
           "scaleIn": {
             "token": "motion.fadeThrough.scaleIn"
-          },
-          "shared": "image",
-          "sharedMs": {
-            "token": "motion.duration.long"
-          },
-          "sharedEasing": {
-            "token": "motion.easing.inOutSoftEnd"
-          },
-          "revealBand": 100,
-          "fadeParts": "rows bar sheetContent",
-          "slideParts": "sheet"
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "source.image",
+          "to": "target.image",
+          "path": "straight",
+          "from": "visible",
+          "cutBy": [
+            "header.row",
+            "header.find",
+            "nowPlaying",
+            "navBar"
+          ],
+          "end": "vanish",
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.inOutSoftEnd"
+            }
+          }
         }
-      ]
+      ],
+      "reduced": []
     },
     {
       "on": {
-        "changed": "layer.stack",
+        "changed": "deck.stack",
+        "page": "appBar",
+        "grew": false
+      },
+      "steps": [
+        {
+          "do": "use",
+          "sequence": "pageCollapses"
+        }
+      ],
+      "reduced": []
+    },
+    {
+      "on": {
+        "changed": "app.activeDeck",
         "page": "appBar"
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "expandSurface",
-          "surface": "frontLayer",
-          "to": "content",
+          "do": "use",
+          "sequence": "pageCollapses"
+        }
+      ],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "backLayer",
+            "frontLayer.content"
+          ],
+          "in": [
+            "backLayer",
+            "frontLayer.content"
+          ],
+          "commit": true,
           "ms": {
-            "token": "motion.duration.medium"
+            "token": "motion.duration.short"
           },
-          "easing": {
+          "split": 0.5,
+          "easingOut": {
             "token": "motion.easing.standard"
           },
-          "fadeMs": {
-            "token": "motion.fadeThrough.ms"
+          "easingIn": {
+            "token": "motion.easing.standard"
+          }
+        },
+        {
+          "do": "swap",
+          "out": [
+            "appBarPage"
+          ],
+          "in": [
+            "appBarPage"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
           },
-          "split": {
-            "token": "motion.fadeThrough.split"
-          },
+          "split": 0.5,
           "easingOut": {
-            "token": "motion.fadeThrough.easingOut"
+            "token": "motion.easing.standard"
           },
           "easingIn": {
-            "token": "motion.fadeThrough.easingIn"
-          },
-          "scaleIn": {
-            "token": "motion.fadeThrough.scaleIn"
-          },
-          "shared": "image",
-          "sharedMs": {
-            "token": "motion.duration.long"
-          },
-          "sharedEasing": {
-            "token": "motion.easing.inOutSoftEnd"
-          },
-          "revealBand": 100,
-          "fadeParts": "rows bar sheetContent",
-          "slideParts": "sheet"
+            "token": "motion.easing.standard"
+          }
         }
       ]
     },
@@ -2669,6 +2771,122 @@
       "params": {
         "ms": "duration"
       }
+    },
+    "pageCollapses": {
+      "steps": [
+        {
+          "do": "reveal",
+          "piece": "backdropPage.surface",
+          "shape": {
+            "fromRect": "appBarPage.header.sheet@before",
+            "toRect": "frontLayer",
+            "open": "bottom"
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "reveal",
+          "piece": "appBarPage@before",
+          "shape": {
+            "fromRect": "appBarPage.header.sheet@before",
+            "toRect": "frontLayer",
+            "open": "bottom",
+            "band": 100
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.header.sheet@before",
+          "props": {
+            "translateY": {
+              "from": 0,
+              "to": {
+                "distance": [
+                  "appBarPage.header.sheet@before",
+                  "frontLayer"
+                ],
+                "axis": "y"
+              }
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "swap",
+          "out": [
+            "appBarPage.rows@before",
+            "appBarPage.header.row@before",
+            "appBarPage.header.sheet[]@before"
+          ],
+          "in": [
+            "frontLayer.content"
+          ],
+          "commit": false,
+          "ms": {
+            "token": "motion.fadeThrough.ms"
+          },
+          "split": {
+            "token": "motion.fadeThrough.split"
+          },
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          },
+          "scaleIn": {
+            "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "source.image",
+          "to": "target.image",
+          "path": "straight",
+          "from": "visible",
+          "cutBy": [
+            "header.row",
+            "header.find",
+            "nowPlaying",
+            "navBar"
+          ],
+          "end": "vanish",
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.inOutSoftEnd"
+            }
+          }
+        }
+      ]
     }
   }
 }

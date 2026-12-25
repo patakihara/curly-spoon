@@ -9,9 +9,9 @@
 <x-dc>
 <sc-if value="{{ onDeck }}" hint-placeholder-val="{{ true }}">
 <div data-piece="frame" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ width }};overflow:hidden;clip-path:inset(0px)">
-  <div data-part="fill" style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }}">
-    <div data-part="list" ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
-      <div data-part="rows" style="flex:none;display:flex;flex-direction:column">
+  <div style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }}">
+    <div ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
+      <div data-piece="rows" style="flex:none;display:flex;flex-direction:column">
         <div style="flex:none;height:{{ sheetH }}px"></div>
         <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:center;gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }}">
       <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
@@ -29,7 +29,7 @@
     </div>
     <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
   </div>
-  <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="position:absolute;left:0;right:0;top:0;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,208px"></dc-import></div></sc-for>
+  <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div data-piece="header" style="position:absolute;left:0;right:0;top:0;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,208px"></dc-import></div></sc-for>
 </div>
 </sc-if>
 <sc-if value="{{ inLayer }}" hint-placeholder-val="{{ false }}">
@@ -65,8 +65,7 @@
 // Web implementation of design component appBarPage, drawn from its node (platforms/web/draw.js): its header slot (the app bar's
 // page form, drawn by Header) over the scrolling content (its content slot's layout: ListLayout, GridLayout or ScrollerLayout)
 // and the scroll thumb. The bar's top row is topHeight; with an expanded or bottom slot, a sheet below it takes the bar from
-// height to expandedHeight (progress 0 → 1 collapses it). The content scrolls behind the sheet, below the top row. What a
-// motion fades or slides is design (expandSurface fadeParts / slideParts) by data-part (list · rows · bar) and data-sheet. The
+// height to expandedHeight (progress 0 → 1 collapses it). The content scrolls behind the sheet, below the top row. The
 // header's detail (its sheet) is a scroll surface: wheel / touch on it scroll the content, the bar collapsing first.
 // A body without an inner sheet (no sheet slot) is a column of its items, centred (bodyPadding, bodyGap): DetailHeader,
 // PanelRow (a text), Button.

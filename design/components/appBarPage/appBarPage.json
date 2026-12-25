@@ -43,6 +43,7 @@
     }
   },
   "parts": {
-    "frame": null
+    "frame": null,
+    "rows": null
   }
 }
