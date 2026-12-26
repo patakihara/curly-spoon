@@ -99,7 +99,7 @@ import {
 } from '../store/listening.js';
 import { asQueued, given, onList } from '../lists/import/state.js';
 import { listExpansion, type ListRun, listRun, type Tapped } from '../lists/play.js';
-import type { Reader } from '../lists/reader.js';
+import { keptReader, nothingPlayed, type Reader } from '../lists/reader.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
@@ -226,6 +226,10 @@ export const MARK_RESEND_MS = 10 * 60_000;
 
 /** How many refused sends of a mark it takes to stop sending it; the local mark still holds. */
 export const MARK_TRIES = 5;
+
+/** What is logged when a list is added while the upstream holding its entries does not answer. */
+export const LIST_KEPT =
+  'an upstream does not say what a list holds for the person; it is added as Auralis knows it';
 
 /** What is logged when autoplay's picks are worked out twice for a session that moved on. */
 export const AUTOPLAY_MISSED =
@@ -717,17 +721,37 @@ export class Sessions {
     return results.map(late);
   }
 
-  /** The person's lists that `commands` add from, by id, with who reads them; none a digest. */
+  /**
+   * The person's lists that `commands` add from, by id, with who reads them; none a digest. While an
+   * upstream fails, or does not answer in time (logged), a list is read as Auralis knows it, so neither
+   * it nor what was told along with it waits for that upstream.
+   */
   private async listsNamed(caller: Caller, commands: readonly Command[]): Promise<NamedLists> {
     const { db, lists } = this.options;
     const named: NamedLists = new Map();
+    /** Whether music's upstream, or the other lists', did not answer for an earlier command. */
+    const away = new Set<boolean>();
     for (const command of commands) {
       if (command.type !== 'add' || command.of?.list === undefined) continue;
       const list = getList(db, caller.id, command.of.list);
       if (list === null || list.kind === 'digest') continue;
       const refs = command.refs.map(({ ref }) => ref);
-      const reader = await lists(caller, list.kind, refs);
-      named.set(list.id, { list, reader });
+      const isMusic = list.kind === 'music';
+      let reader: Reader | null = null;
+      if (!away.has(isMusic)) {
+        let err: unknown = new Error('it did not answer in time');
+        await this.within(
+          lists(caller, list.kind, refs).then(
+            (read) => (reader = read),
+            (failed: unknown) => (err = failed),
+          ),
+        );
+        if (reader === null) {
+          this.options.log.warn({ err, list: list.id }, LIST_KEPT);
+          away.add(isMusic);
+        }
+      }
+      named.set(list.id, { list, reader: reader ?? keptReader(db, caller.id, this.options.now()) });
       if (list.kind === 'music') continue;
       const [ref] = refs;
       const run = this.runOf(named, list.id, ref && { ref, at: command.of.at });
@@ -741,7 +765,11 @@ export class Sessions {
     const named = lists.get(id);
     if (named === undefined) return null;
     const list = { ...named.list, items: asQueued(this.options.db, id) };
-    const run = listRun(named.reader, list, tapped);
+    let run = listRun(named.reader, list, tapped);
+    // Known only as Auralis keeps it, one with nothing left may have something: all of it plays.
+    if (run === 'empty' && named.reader.kept) {
+      run = listRun(nothingPlayed(named.reader), list, tapped);
+    }
     return run === 'gone' || run === 'empty' ? null : run;
   }
 

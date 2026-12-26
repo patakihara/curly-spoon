@@ -30,6 +30,7 @@ import { personalView } from '../library/personal.js';
 import { Reads } from '../queues/bookmarks.js';
 import type { Db } from '../store/connection.js';
 import * as store from '../store/lists.js';
+import { playedOf } from '../store/played.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import type { User } from '../store/users.js';
 import { upstreamFor } from '../upstream/links.js';
@@ -80,6 +81,8 @@ export interface Reader {
   /** What their runs of shows go by, read once however many shows are asked about. */
   reads: Reads;
   now: number;
+  /** Read from what Auralis keeps alone (`keptReader`). */
+  kept?: true;
 }
 
 /** The Jellyfin libraries `user` may open, as `Reader.views` holds them. */
@@ -144,6 +147,43 @@ export async function readerFor(
   const views = asksJellyfin ? await viewsOf(context, user) : null;
   const reads = new Reads(db, user.id, access?.finished);
   return { db, userId: user.id, access, marks: store.playedMarks(db, user.id), views, reads, now };
+}
+
+/** What a reader says of one who has played nothing. */
+export const nothingPlayed = (r: Reader): Reader => ({
+  ...r,
+  access: r.access && { ...r.access, standing: () => NOT_STARTED },
+  marks: new Map(),
+});
+
+/**
+ * A reader of what Auralis keeps alone, for a list of `userId`'s own while an upstream does not answer:
+ * they could open what is on it as it was put there, and have played what they ever finished, but for
+ * what Auralis holds them part way through.
+ */
+export function keptReader(db: Db, userId: string, now: number): Reader {
+  const finished = playedOf(db, userId, 'abs');
+  const held = withHeld(db, userId, null, true)!;
+  const access: AbsAccess = {
+    ...held,
+    standing: (id) => {
+      const own = held.standing(id);
+      return own.updatedAt === null && finished.has(id)
+        ? { progress: 1, finished: true, updatedAt: null }
+        : own;
+    },
+  };
+  const marks = store.playedMarks(db, userId);
+  return {
+    db,
+    userId,
+    access,
+    marks,
+    views: 'all',
+    reads: new Reads(db, userId),
+    now,
+    kept: true,
+  };
 }
 
 const standing = (r: Reader, id: string) => r.access?.standing(id) ?? NOT_STARTED;
