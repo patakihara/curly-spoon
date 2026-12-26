@@ -129,6 +129,7 @@ import {
   add,
   type AddDeps,
   type EngineDeps,
+  goNext,
   goOnWith,
   idsFor,
   isShuffled,
@@ -1287,15 +1288,28 @@ export class Sessions {
       const held = { source, id: id.join(':') } as MediaRef;
       for (const k of this.options.lookup.covered(held)) before.add(k);
     }
-    let t = s;
-    for (let left = lineLength(s); left > 0; left -= 1) {
-      t = step(t, 'next', this.deps);
-      const c = currentOf(t);
+    const t = structuredClone(s);
+    for (const c of this.steps(t)) {
       if (c === null) return null;
       if (key(c.ref) === key(ref)) return t;
       if (!before.has(key(c.ref))) return null;
     }
     return null;
+  }
+
+  /**
+   * What `s` itself plays as a Next steps it on, entry by entry: null once nothing follows, and no more
+   * once one comes round again, as it all does while music repeats.
+   */
+  private *steps(s: SessionValue, deps: EngineDeps = this.deps): Generator<SessionItem | null> {
+    const seen = new Set<string>();
+    for (let left = lineLength(s); left > 0; left -= 1) {
+      goNext(s, deps);
+      const current = currentOf(s);
+      if (current !== null && seen.has(current.itemId)) return;
+      if (current !== null) seen.add(current.itemId);
+      yield current;
+    }
   }
 
   /**
@@ -1348,12 +1362,9 @@ export class Sessions {
     s: SessionValue,
     covered: Set<string>,
   ): { next: MediaRef | undefined; waiting: boolean } {
-    let t = s;
-    for (let left = lineLength(s); left > 0; left -= 1) {
-      const before = t;
-      t = step(t, 'next', this.deps);
-      const c = currentOf(t);
-      if (c === null) return { next: undefined, waiting: !this.autoplayReady(before) };
+    const asked = this.askedReady();
+    for (const c of this.steps(structuredClone(s), asked.deps)) {
+      if (c === null) return { next: undefined, waiting: !asked.ready() };
       if (!covered.has(key(c.ref))) return { next: c.ref, waiting: false };
     }
     return { next: undefined, waiting: false };
@@ -1364,15 +1375,22 @@ export class Sessions {
    * there and the play ending is not the one the kept pick was worked out for.
    */
   private autoplayReady(s: SessionValue): boolean {
+    const asked = this.askedReady();
+    step(s, 'next', asked.deps);
+    return asked.ready();
+  }
+
+  /** `deps`, with whether autoplay had worked out what it was asked for last. */
+  private askedReady(): { deps: EngineDeps; ready: () => boolean } {
     let ready = true;
-    step(s, 'next', {
+    const deps: EngineDeps = {
       ...this.deps,
       autoplay: (queue, session, ended) => {
         ready = autoplayKept(queue, session, ended);
         return this.deps.autoplay(queue, session, ended);
       },
-    });
-    return ready;
+    };
+    return { deps, ready: () => ready };
   }
 
   /**
