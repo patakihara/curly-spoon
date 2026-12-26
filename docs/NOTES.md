@@ -880,7 +880,7 @@ fields, not nodes · 6 verify ✓ (screens above).
     names. The shell hands every event the engine sends to the player; one played without a commit plays no swap and nothing
     for components a running commit moves. The default reduced motion is no steps.
 82. Now playing opens and closes by the same kind of tweens, as does the floating peek card (2026-12-25); nothing drags the
-    sheet. The only CSS transition string left in the shell's hands is the settings reveal's clip.
+    sheet.
 83. Settings is a circle reveal step (2026-12-26): `reveal` with `shape: { circle, else }`, `reverse` on closing. The layer
     DC draws a layer in its place or below the frame and knows no motion; the player stands a revealed piece in its place
     while the circle grows. The circle is centred on the control from the first frame (the old first opening drifted
