@@ -274,7 +274,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   const changed = (ev, field, id, from, to, details) => ev.push({ changed: field, id, from, to, by: cause, ...(details ? { details } : {}) });
   const stackChanged = (ev, kind, id, from, to, page, openedFrom) => changed(ev, kind + '.stack', id, from, to, { page, openedFrom });
   const layerToggled = (ev, id, open) => changed(ev, 'layer.open', id, !open, open);
-  const deckSwitched = (ev, from, to) => changed(ev, 'app.activeDeck', null, from, to);
+  // leaving an app-bar page with the deck: which kind it was, and the item it was opened from
+  const deckSwitched = (ev, from, to) => { const left = topOf(state.decks[from].stack); changed(ev, 'app.activeDeck', null, from, to, left.page.config.kind === 'appBar' ? { page: 'appBar', openedFrom: left.openedFrom } : undefined); };
   const revealed = (ev, page, expanded) => changed(ev, 'backLayer.expanded', page.config.id, !expanded, expanded);
   const sheetRevealed = (ev, page, expanded) => changed(ev, 'pageSheet.expanded', page.config.id, !expanded, expanded);
   const headerHid = (ev, page, hidden) => changed(ev, 'backLayer.headerHidden', page.config.id, !hidden, hidden);
@@ -941,22 +942,30 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     }
     return { state: s, events: ev };
   }
+  // what an intent makes of the state, which stays as it is: the new state and the events. Switching to the active deck is
+  // reselecting it
+  function outcome(intent) {
+    if (intent.type === 'switchDeck' && intent.deck === state.activeDeck) intent = { ...intent, type: 'reselectDeck' };
+    const before = config.routes ? query.url(state, config) : null;
+    pushNext = false; cause = intent;
+    const r = reduce(state, intent), next = hear(r.state, intent, r.events);
+    const paramIntent = intent.type === 'setParams' || intent.type === 'toggleParam' || intent.type === 'resetParams';
+    if (config.routes && intent.type !== 'scroll') {
+      const after = query.url(next, config);
+      if (after !== before) r.events.push({ command: 'url', url: after, replace: intent.type === 'navigateUrl' || intent.type === 'restore' || (paramIntent && !pushNext) });
+    }
+    return { state: next, events: r.events };
+  }
   return {
     config,
     data,
     player,
     getState: () => state,
     dispatch(intent) {
-      const before = config.routes ? query.url(state, config) : null;
-      pushNext = false; cause = intent;
-      const r = reduce(state, intent); state = hear(r.state, intent, r.events);
-      const paramIntent = intent.type === 'setParams' || intent.type === 'toggleParam' || intent.type === 'resetParams';
-      if (config.routes && intent.type !== 'scroll') {
-        const after = query.url(state, config);
-        if (after !== before) r.events.push({ command: 'url', url: after, replace: intent.type === 'navigateUrl' || intent.type === 'restore' || (paramIntent && !pushNext) });
-      }
+      const r = outcome(intent); state = r.state;
       return r.events;
     },
+    preview: intent => outcome(intent).events,
     query
   };
 }

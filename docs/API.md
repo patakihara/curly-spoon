@@ -202,6 +202,9 @@ back (compact):
 back (wide):
   r = history.pop(); undo(r)     // pop push (restore prevDeck) / revert deckSwitch / close layer / pop layer
 ```
+`model.preview(intent)` returns the events `dispatch(intent)` would return now and changes nothing (state, history, URL,
+player). A platform asks it before it dispatches, to play a change's motion around the dispatch.
+
 Note: Chrome skips history entries created without user activation, so the trick creates each entry at tap time.
 
 ## Open questions
@@ -219,7 +222,7 @@ State is never set by the component — `resolveInteraction(action, input, env)`
 - shells report raw `InteractionInput` and draw `resolveVisuals(specs, component, state)` (state layer, focus ring, disabled opacity).
 
 ## Reselect
-Tapping the active deck's nav item: deeper than base → pop to base (`return` fires, `deck.stack` changes from the old depth to 1); at base → lifecycle event `reselect` fires on the base page. What it does is policy: the sample resets `front.scroll` (smooth scroll to top) and `back.expanded`.
+Tapping the active deck's nav item (`switchDeck` to the active deck is `reselectDeck`): deeper than base → pop to base (`return` fires, `deck.stack` changes from the old depth to 1); at base → lifecycle event `reselect` fires on the base page. What it does is policy: the sample resets `front.scroll` (smooth scroll to top) and `back.expanded`.
 
 ## Tabs
 A choice param with `axis: true` (tabs) reports `page.params` with the param's motion and `direction` (sign of the option index change). Specs pick the motion by that; a param with no motion changes instantly.

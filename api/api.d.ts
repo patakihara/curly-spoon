@@ -584,8 +584,8 @@ export interface ChangeDetails {
   name?: ParamName;                      // page.params, backLayer.openMore: which param
   motion?: ParamMotion;                  // page.params: the param's motion
   direction?: -1 | 0 | 1;                // page.params: along an axis param's options
-  page?: PageConfig['kind'];             // a stack: the kind of page that came or went
-  openedFrom?: ItemId | null;            // a stack: the item it was opened from
+  page?: PageConfig['kind'];             // a stack: the kind of page that came or went · app.activeDeck: 'appBar' when such a page is left
+  openedFrom?: ItemId | null;            // with page: the item it was opened from
   position?: QueuePosition;              // player.queue: where the tracks went
 }
 /** What core asks the platform to do. Not a change of state, so no motion follows from it. */
@@ -1681,6 +1681,7 @@ export interface Model {
   readonly player?: PlayerModel;         // read by '$player' paths and PlayerIs conditions
   getState(): AppState;
   dispatch(intent: Intent): ModelEvent[];
+  preview(intent: Intent): ModelEvent[];  // what dispatch would return now; changes nothing
   query: Queries;
 }
 export interface ModelSizes { railWidth: number; sideSheetWidth: number }   // from design through composition (Layout.sizes)
