@@ -478,6 +478,16 @@ describe('[M2.layers/a] what the session answers', () => {
     ]);
   });
 
+  it('what Back brings back under the command’s own id, so an offline player can name it', async () => {
+    const k = await people();
+    await k.add('now', [song(1)]);
+    await k.add('end', [song(2)]);
+    await k.send({ type: 'next' });
+    const id = randomUUID();
+    const { session } = await k.send({ type: 'back', id });
+    expect(session.queues.music.current).toMatchObject({ itemId: id, ref: song(1) });
+  });
+
   it('nothing the engine keeps for itself', async () => {
     const k = await people();
     const list = await k.make('music', songs(1, 2, 3, 4, 5));

@@ -120,6 +120,11 @@ export type QueuedItem = z.infer<typeof QueuedItem>;
  * What a queue plays from: which of its `groups`, what that is, and what is left of it, in order. It is
  * kept once `items` runs out. In YouTube Music style `items` is always empty: the one list, `user`, holds
  * the rest too.
+ *
+ * Play on a whole thing makes it what the queue plays from. One that was put next or last is that only
+ * once it is reached: in Auralis style as its first entry plays, the rest of it then being `items` and
+ * whatever waited behind it from the other lists being `line`; in Spotify style once nothing is left of
+ * what the queue played from before; and in YouTube Music style never.
  */
 export const QueueContext = z
   .object({ group: z.string(), from: QueueFrom, items: z.array(QueuedItem) })

@@ -375,6 +375,11 @@ const CASES: CaseOf[] = [
   { name: 'Next', first: MUSIC, then: next },
   { name: 'Next into the album', first: [...MUSIC, next], then: next },
   { name: 'Next into the album lined up', first: [...MUSIC_LONG, jump('s2')], then: next },
+  {
+    name: 'Next into another album with nothing left of the one it played from',
+    first: [add('albumA'), next, next, add('albumB', 'end')],
+    then: next,
+  },
   { name: 'Next with nothing left', first: [add('s1')], then: next },
   {
     name: 'Next with nothing queued plays autoplay’s pick',
@@ -458,6 +463,16 @@ const CASES: CaseOf[] = [
     then: next,
   },
   { name: 'Play next on a book over music', first: BOTH, then: add('book', 'next') },
+  {
+    name: 'Next into the book put next over music',
+    first: [...BOTH, add('book', 'next')],
+    then: next,
+  },
+  {
+    name: 'Next with music at its end calls the book over',
+    first: [...BOTH, add('book', 'end'), jump('a3')],
+    then: next,
+  },
   { name: 'Play last on an episode over music', first: BOTH, then: add('f1', 'end') },
   { name: 'Play last on a book over music', first: BOTH, then: add('book', 'end') },
   {
