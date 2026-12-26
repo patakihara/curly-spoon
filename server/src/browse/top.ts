@@ -170,13 +170,22 @@ const playedWhole = ({ songs }: PlayedAlbum) => songs.length >= ALBUM_SONGS_LEAS
 const topAlbums = (songs: readonly PlayedSong[]) =>
   playedAlbums(songs).filter(playedWhole).slice(0, TOP_ALBUMS_MAX);
 
+/** Every album of all a person's plays, kept while their names are. */
+const everPlayed = new WeakMap<AlbumNames, PlayedAlbum[]>();
+
 /** Every album a person played a song from since `since`, the most played first. */
-export const albumsPlayed = (
+export function albumsPlayed(
   db: Db,
   userId: string,
   since: number,
-  nameOf?: AlbumNames,
-): PlayedAlbum[] => playedAlbums(playedSongs(db, userId, since, nameOf));
+  nameOf: AlbumNames = albumNames(db, userId),
+): readonly PlayedAlbum[] {
+  const held = since === 0 ? everPlayed.get(nameOf) : undefined;
+  if (held !== undefined) return held;
+  const albums = playedAlbums(playedSongs(db, userId, since, nameOf));
+  if (since === 0) everPlayed.set(nameOf, albums);
+  return albums;
+}
 
 /**
  * The albums a person played much and then left, the most played first. An export says nothing of the time

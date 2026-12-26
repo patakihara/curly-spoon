@@ -10,6 +10,7 @@ import type { Server as HttpServer } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
 import { AbsProvisioner } from './adapters/audiobookshelf/provision.js';
+import { readFeed } from './adapters/feed/client.js';
 import type { FetchLike } from './adapters/http/fetch.js';
 import { JellyfinClient } from './adapters/jellyfin/client.js';
 import {
@@ -226,7 +227,9 @@ export async function assembleServer(
             ? {}
             : {
                 reindex: async (showId: string) => {
-                  await indexOneAbsItem(db, household.abs!, showId, Date.now());
+                  await indexOneAbsItem(db, household.abs!, showId, Date.now(), (url) =>
+                    readFeed(fetch, url),
+                  );
                 },
               }),
         });

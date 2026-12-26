@@ -89,10 +89,15 @@ const fileName = (path: string | undefined): string | undefined =>
 
 /**
  * Matches each of the show's episodes to its feed item, by enclosure URL, else by guid. One that
- * Audiobookshelf found as a file has neither until something fills them in: it is the one feed
- * item whose title its file is named after, or its own title says.
+ * Audiobookshelf found as a file has neither until something fills them in: it keeps the address it was
+ * `known` by, else it is the one feed item whose title its file is named after, or its own title says. An
+ * item that two such episodes could be, or that another episode is already, is neither's.
  */
-export function orderingFromFeed(item: ShowSummary, feed: Feed): ShowOrdering {
+export function orderingFromFeed(
+  item: ShowSummary,
+  feed: Feed,
+  known?: Pick<ShowOrdering, 'publishedAt' | 'enclosureUrl'>,
+): ShowOrdering {
   const byUrl = new Map<string, FeedEpisode>();
   const byGuid = new Map<string, FeedEpisode>();
   const byName = new Map<string, FeedEpisode | null>();
@@ -104,16 +109,37 @@ export function orderingFromFeed(item: ShowSummary, feed: Feed): ShowOrdering {
   }
   const publishedAt = new Map<string, number>();
   const enclosureUrl = new Map<string, string>();
+  const taken = new Set<FeedEpisode>();
+  const claims = new Map<FeedEpisode, string[]>();
+  const date = (id: string, found: FeedEpisode) => {
+    taken.add(found);
+    if (found.publishedAt !== null) publishedAt.set(id, found.publishedAt);
+  };
+  const named = (name: string | undefined) => byName.get(nameKey(name ?? '')) ?? undefined;
   for (const e of item.media.episodes) {
     const url = e.enclosure?.url;
-    const bare = !present(url) && !present(e.guid);
-    const named = (name: string | undefined) => byName.get(nameKey(name ?? '')) ?? undefined;
-    const found = bare
-      ? (named(fileName(e.audioFile?.metadata?.path)) ?? named(e.title))
-      : ((url ? byUrl.get(url) : undefined) ?? (present(e.guid) ? byGuid.get(e.guid) : undefined));
-    if (found === undefined) continue;
-    if (found.publishedAt !== null) publishedAt.set(e.id, found.publishedAt);
-    if (bare && found.enclosureUrl !== null) enclosureUrl.set(e.id, found.enclosureUrl);
+    if (present(url) || present(e.guid)) {
+      const found =
+        (url ? byUrl.get(url) : undefined) ?? (present(e.guid) ? byGuid.get(e.guid) : undefined);
+      if (found !== undefined) date(e.id, found);
+      continue;
+    }
+    const address = known?.enclosureUrl?.get(e.id);
+    if (address !== undefined) {
+      enclosureUrl.set(e.id, address);
+      const at = known?.publishedAt.get(e.id);
+      if (at !== undefined) publishedAt.set(e.id, at);
+      const found = byUrl.get(address);
+      if (found !== undefined) date(e.id, found);
+      continue;
+    }
+    const found = named(fileName(e.audioFile?.metadata?.path)) ?? named(e.title);
+    if (found !== undefined) claims.set(found, [...(claims.get(found) ?? []), e.id]);
+  }
+  for (const [found, [id, ...others]] of claims) {
+    if (id === undefined || others.length > 0 || taken.has(found)) continue;
+    date(id, found);
+    if (found.enclosureUrl !== null) enclosureUrl.set(id, found.enclosureUrl);
   }
   return { order: feed.order ?? DEFAULT_EPISODE_ORDER, publishedAt, enclosureUrl };
 }

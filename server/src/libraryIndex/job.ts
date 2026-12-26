@@ -129,13 +129,16 @@ async function removeGone(
  * A show's ordering from its feed. A feed that fails leaves what the index holds, else `unknown`.
  * A show with no feed to read keeps what the index holds, else none (the default order).
  */
-async function showOrdering(pass: Pass, item: ItemSummary): Promise<ShowOrdering | undefined> {
+async function showOrdering(
+  pass: Pick<Pass, 'db' | 'feeds' | 'counts'>,
+  item: ItemSummary,
+): Promise<ShowOrdering | undefined> {
   if (item.mediaType !== 'podcast') return undefined;
   const stored = storedOrdering(pass.db, item.id);
   const url = item.media.metadata.feedUrl;
   if (pass.feeds === undefined || !url) return stored?.order === 'unknown' ? undefined : stored;
   try {
-    return orderingFromFeed(item, await pass.feeds(url));
+    return orderingFromFeed(item, await pass.feeds(url), stored);
   } catch {
     pass.counts.feedsFailed += 1;
     return stored ?? { order: 'unknown', publishedAt: new Map() };
@@ -144,17 +147,21 @@ async function showOrdering(pass: Pass, item: ItemSummary): Promise<ShowOrdering
 
 /**
  * One Audiobookshelf item into the index now, as a pass would, so a request that placed it turns
- * `inLibrary` on its next turn and not the next run. The answer is what the request names.
+ * `inLibrary` on its next turn and not the next run. The answer is what the request names. A show whose
+ * feed is not given, or can't be read, keeps the ordering the index holds and is read again on the next run.
  */
 export async function indexOneAbsItem(
   db: Db,
   abs: Pick<AbsClient, 'getItemSummary'>,
   itemId: string,
   now: number,
+  feeds?: IndexJobOptions['feeds'],
 ): Promise<ItemSummary> {
   const summary = await abs.getItemSummary(itemId);
-  applyTree(db, absTree(summary), now, emptyCounts());
-  writeSync(db, 'abs', itemId, String(summary.updatedAt), now);
+  const counts = emptyCounts();
+  applyTree(db, absTree(summary, await showOrdering({ db, feeds, counts }, summary)), now, counts);
+  const unread = summary.mediaType === 'podcast' && (feeds === undefined || counts.feedsFailed > 0);
+  writeSync(db, 'abs', itemId, unread ? null : String(summary.updatedAt), now);
   return summary;
 }
 
