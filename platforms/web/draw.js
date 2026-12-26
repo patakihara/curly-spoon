@@ -6,7 +6,7 @@
 //   · visuals (resolved for the node) · its interaction (only for components that extend interactive) · on (one handler per
 //   event the node maps) · slots (each slot's nodes, drawn the same way) · motions (its design motions, by name)
 //   · partVisuals and partMotions (those of each part another component draws) · stateVisuals (its visuals in each state design declares) · itemId (an item node's) · placeholderVisuals (a
-//     placeholder item's) · symbolVisuals (the symbol component's visuals on its surface) · ixFor(spec) (interaction props for a piece the DC draws itself, e.g. a search field's clear button).
+//     placeholder item's) · symbolVisuals and symbolMotions (the symbol component's visuals on its surface, and its motions) · ixFor(spec) (interaction props for a piece the DC draws itself, e.g. a search field's clear button).
 // A component whose options design draws as another component (ComponentDef.option: tabBar → tab) also gets optionProps:
 // one per option, the option component's interaction (pressing it sends the node's option event — toggle, change or pick,
 // whichever the node maps — with the option's value) and its visuals for the option's status; and moreProps, the same
@@ -84,7 +84,8 @@ export function drawNode(n, ctx, surface) {
   props.motions = ctx.motions(n);
   props.animate = ctx.animate;
   props.symbolVisuals = ctx.visuals({ component: 'symbol', variants: {} }, inner);   // the symbol component's look on this surface, for glyphs a DC draws
-  props.ixFor = piece => ({ ...ctx.ix(n, inner, { key: n.key + '/' + piece.key, ...piece }), symbolVisuals: props.symbolVisuals });
+  props.symbolMotions = ctx.motions({ component: 'symbol' });
+  props.ixFor = piece => ({ ...ctx.ix(n, inner, { key: n.key + '/' + piece.key, ...piece }), symbolVisuals: props.symbolVisuals, symbolMotions: props.symbolMotions });
   props.measure = (name, px) => { if (ctx.measure) ctx.measure(n, name, px); };
   props.imageCss = ctx.image || (x => x || 'transparent');
   props.rectOf = key => ctx.rectOf ? ctx.rectOf(key) : null;

@@ -51,13 +51,17 @@
   function drawn(c) {
     const a = c.props.animate; if (!a) return;
     a.change(c.rootRef.current, c.props.motions);
+    a.change(c.rootRef.current, c.props.symbolMotions);   // its glyph fills as it is selected
     if (c.phRef && c.phRef.current) a.loop(c.phRef.current, c.props.motions, 'placeholder', true);   // the placeholder form's
   }
+  const place = id => String(id).slice(0, String(id).lastIndexOf(':'));   // a slot path without the control's own name
   function update(c, prev) {
     drawn(c);
     if (prev.id !== c.props.id) { drop(c); if (Object.keys((c.state && c.state.input) || {}).length) c.setState({ input: {} }); }
-    // another glyph in the same control turns in
-    if (prev.id === c.props.id && prev.icon && c.props.icon && prev.icon !== c.props.icon && c.props.animate) c.props.animate.run(c.rootRef.current, c.props.motions, 'icon');
+    // another glyph turns in. A component with a motion of its own for that plays it when the same control's glyph changes;
+    // any other plays the symbol's, also when the control in its place gives way to another (Play → Last)
+    const p = c.props, own = !!(p.motions || {}).icon;
+    if (prev.icon && p.icon && prev.icon !== p.icon && p.animate && (own ? prev.id === p.id : place(prev.id) === place(p.id))) p.animate.run(c.rootRef.current, own ? p.motions : p.symbolMotions, 'icon');
   }
   function base(c) {
     const v = view(c), vis = look(c, v.state, v.status), a = vis.stateLayer || 0;

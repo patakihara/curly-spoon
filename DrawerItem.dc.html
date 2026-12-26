@@ -19,7 +19,11 @@ class Component extends DCLogic {
   rootRef = React.createRef();
   componentDidMount() { this.moved(); }
   componentDidUpdate() { this.moved(); }
-  moved() { if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions); }
+  moved() {
+    const a = this.props.animate; if (!a) return;
+    a.change(this.rootRef.current, this.props.motions);
+    a.change(this.rootRef.current, this.props.symbolMotions);   // its glyph fills as it is selected
+  }
   renderVals() {
     const p = this.props, v = p.visuals || {}, c = !!p.collapsed;
     const ix = { id: p.id, label: p.label, dim: p.dim, resolve: p.resolve, look: p.look, activate: p.activate, motions: p.motions, animate: p.animate };

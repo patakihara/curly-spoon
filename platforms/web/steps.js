@@ -114,7 +114,7 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
 //   press   an input's tweens, and the release's after them
 //   loop    tweens that go on while the DC says so
 // the style property each prop of a tween is, and how a step's own value is written there
-const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', rotate: 'transform', background: 'backgroundColor', fontSize: 'fontSize', maxWidth: 'maxWidth', borderColor: 'borderBottomColor' };
+const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', rotate: 'transform', background: 'backgroundColor', fontSize: 'fontSize', maxWidth: 'maxWidth', borderColor: 'borderBottomColor', fill: 'fontVariationSettings' };
 const written = (prop, v) => prop === 'scale' ? 'scale(' + v + ')' : prop === 'rotate' ? 'rotate(' + v + 'deg)' : v;
 const LEVELS = [9301, 49297, 233280];   // a fixed pseudo-random sequence, the same for a piece every time
 
