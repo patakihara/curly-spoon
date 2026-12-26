@@ -58,9 +58,12 @@ A player does itself, whenever the server is out of reach or slow to answer:
 - keeps its commands in a log, each with an id and the time it happened, until an answer names it;
   a batch sent twice applies once;
 - moves its own copy of the queue as each command will: where an added item lands (`placement`), what
-  gives way to it (`replaces`), under which ids (`entryIds`, `groupId`), what plays after what across
-  the two queues, and what a jump, Back, a removal, a move, Clear or a round of repeat does. The rules are
+  gives way to it (`replaces`), what it cuts short in the middle and brings back, under which ids
+  (`entryIds`, `groupId`), what plays after what across the two queues, and what a jump, a seek to another
+  chapter, Back, a removal, a move, Clear or a round of repeat does. The rules are
   at the top of `server/src/queues/engine.ts`, and the cases below hold a player to them;
+- tells a seek into another chapter of the book that plays as `started` going forward, and as a `position`
+  with `backTo` going back, whatever is queued in between: what was put next stays next;
 - loops the one song that repeats.
 
 A list longer than `QUEUE_SHOWN` is cut, and `more` counts what follows. A player adds to that count
@@ -95,6 +98,10 @@ To run a case: load the start, apply the command, and compare every field of `af
 - of a cut list, compare the entries as far as the player has them, and how many there are in all: those
   it has and its `more`, against those of the case and its `more`. `upcoming` is compared so too;
 - the `group` of an entry Back brought back is the server's to know.
+
+A case has no positions, so nothing in it is as good as over: a chapter or an episode of a list that a play
+cuts short always comes back. By the position it told last, a player leaves out one within 30 seconds of its
+end.
 
 Those that are not for a player to get right alone (`player` is `false`) say what the server's answer
 will change: the order it shuffles in, songs played before repeat was turned on, a cut list that gives way

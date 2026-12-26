@@ -120,14 +120,13 @@ import { applyCommand, type CommandDeps, type QueueCommand, type Whole } from '.
 import {
   add,
   type AddDeps,
-  aheadOfWalk,
   type EngineDeps,
   goOnWith,
   idsFor,
   isShuffled,
   lineLength,
   listsOf,
-  lowestWalk,
+  movedBack,
   queued,
   resumeSaved,
   setQueueStyle,
@@ -187,7 +186,7 @@ export interface HeldPlan {
   entries: readonly PlanEntry[];
 }
 
-/** How near its end, in seconds, a saved queue's current item counts as finished. */
+/** How near its end, in seconds, a saved queue's current item, or one a play cuts short, counts as finished. */
 export const FINISHED_WITHIN_S = 30;
 
 /** How long a Jellyfin track read for what plays next is kept; a changed one is read again. */
@@ -462,6 +461,10 @@ export class Sessions {
     random: Math.random,
     now: () => this.options.now(),
     listed: (list, ref) => onList(this.options.db, list, ref),
+    isOver: (entry, ms) => {
+      const end = this.options.lookup.endOf(entry);
+      return end !== null && ms >= (end - FINISHED_WITHIN_S) * 1000;
+    },
   };
 
   /** Those of an add: with which albums and lists the person keeps shuffled. */
@@ -1069,7 +1072,7 @@ export class Sessions {
         came = 'play';
         return added === null || show === null
           ? added
-          : goOnWith(added, { source: 'abs', id: show }, { page: true });
+          : goOnWith(added, { source: 'abs', id: show }, { page: true, keeps: true });
       };
       const stepped = holding === undefined ? this.advancedTo(value, ref, heldBefore) : null;
       const advanced =
@@ -1439,7 +1442,8 @@ export class Sessions {
       } else if (placed > at && queue === s.active) {
         // Decision (M1.sessions): a seek is not a play. The session moves back to the entry the
         // position falls in and keeps the position there; nothing is recorded or removed.
-        const back = this.movedBack(valueOf(s), queue, plan.entries, at, placed);
+        const entries = plan.entries.map(({ entry }) => entry);
+        const back = movedBack(valueOf(s), queue, entries, at, placed, this.deps);
         back.queues[queue].position = position(target?.entry, target?.start ?? 0);
         back.queues[queue].current!.heard = reported;
         this.save(caller, s, back);
@@ -1470,87 +1474,16 @@ export class Sessions {
     if (lookup.chapters(ref) === null) return null;
     const { index } = lookup.at(ref, ms);
     if (index > chapter) return null;
-    const chapters = (lookup.expand(ref)?.entries ?? []).map((entry) => ({ entry, start: 0 }));
+    const chapters = lookup.expand(ref)?.entries ?? [];
     const session =
       index === chapter
         ? structuredClone(s)
-        : this.movedBack(s, queue, chapters, index, chapter, { beforeWalk: true });
+        : movedBack(s, queue, chapters, index, chapter, this.deps, { beforeWalk: true });
     const { current } = session.queues[queue];
     const [id] = idsFor(session, [backTo], this.deps);
     const now = { ...current!, itemId: id! };
     session.queues[queue].current = now;
     return { session, queue, item: now };
-  }
-
-  /**
-   * `s` with `queue`'s current entry, plan entry `from`, moved back to plan entry `to`. The
-   * entries in between, and the one it leaves, wait again in the list the plan's item is in, ahead of
-   * the rest of it, each with the group and the digest of the one left: in what the queue plays from,
-   * else at the front of your queue, behind a Back walk's entries, or `beforeWalk`. One queued still,
-   * or taken out by hand, is not among them. The entry moved to follows the play its last play
-   * followed, so Back from it returns there. History is left as it is.
-   */
-  private movedBack(
-    s: SessionValue,
-    queue: QueueType,
-    entries: readonly PlanEntry[],
-    to: number,
-    from: number,
-    { beforeWalk = false } = {},
-  ): SessionValue {
-    const t = structuredClone(s);
-    const q = t.queues[queue];
-    const left = q.current!;
-    const target = entries[to]!.entry;
-    const { group, list } = left;
-    const whole = q.groups.find(({ id }) => id === group);
-    const its = {
-      ...(group === undefined ? {} : { group }),
-      ...(list === undefined ? {} : { list }),
-    };
-    const elsewhere = (entry: QueueEntry): boolean =>
-      whole !== undefined &&
-      (queued(q).some(
-        (i) =>
-          (i.group === undefined || i.group === group) &&
-          i.again === undefined &&
-          sameEntry(i, entry),
-      ) ||
-        (whole.out ?? []).some((gone) => sameEntry(gone, entry)));
-    const waiting: SessionItem[] = [
-      ...entries
-        .slice(to + 1, from)
-        .filter(({ entry }) => !elsewhere(entry))
-        .map(({ entry }): SessionItem => ({ ...entry, itemId: this.deps.newId(), ...its })),
-      { ...entryOf(left), itemId: left.itemId, ...its },
-    ];
-    // Cleared, a queue plays from nothing till there is more of its item again.
-    if (q.context === null && whole !== undefined && s.queueStyle !== 'youtube') {
-      q.context = { group: whole.id, from: whole.from, items: [] };
-    }
-    const following = entries[from + 1]?.entry;
-    const inContext =
-      q.context !== null &&
-      s.queueStyle !== 'youtube' &&
-      (group === undefined
-        ? following !== undefined && q.context.items.some((i) => sameEntry(i, following))
-        : group === q.context.group);
-    const lowest = beforeWalk ? lowestWalk(s) : null;
-    if (lowest !== null) q.user.unshift(...aheadOfWalk(waiting, lowest));
-    else if (inContext) q.context!.items.unshift(...waiting);
-    else {
-      const at = q.user.findIndex((i) => i.walk === undefined);
-      q.user.splice(at === -1 ? q.user.length : at, 0, ...waiting);
-    }
-    const last = t.history.findLast((h) => h.queue === queue && sameEntry(h, target));
-    const after = last === undefined ? (left.replayOf ?? left.after) : last.after;
-    q.current = {
-      ...target,
-      itemId: this.deps.newId(),
-      ...its,
-      ...(after === undefined ? {} : { after }),
-    };
-    return t;
   }
 
   /**

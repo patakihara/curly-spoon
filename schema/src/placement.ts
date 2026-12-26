@@ -58,7 +58,8 @@ const TABLE: Record<QueueStyle, Table> = {
 /**
  * Where an item lands: a whole thing (an album, a playlist, a book, or several loose songs or episodes
  * added at once) or a single one. With `now` its first entry plays, and this is where the rest of it
- * goes; a single thing has no rest, so nothing moves.
+ * goes; a single thing has no rest, so nothing moves. An episode played now from its show's page is a
+ * `whole` in this: it has no rest, and `replaces` is about what it takes the place of.
  */
 export const placement = (style: QueueStyle, how: AddedWith, whole: boolean): Placement =>
   TABLE[style][how][whole ? 'whole' : 'single'];

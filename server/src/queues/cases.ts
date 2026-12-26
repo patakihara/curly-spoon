@@ -231,6 +231,13 @@ const jump = (name: string) => (id: (name: string) => string) => ({
   type: 'jump' as const,
   itemId: id(name),
 });
+/** The player went to this chapter of the book by itself, which it names as it is queued. */
+const went = (chapter: number) => (id: (name: string) => string) => ({
+  type: 'started' as const,
+  itemId: id(`book ${chapter}`),
+  ref: spoken('book'),
+  chapter,
+});
 const remove =
   (...names: string[]) =>
   (id: (name: string) => string) => ({
@@ -274,6 +281,12 @@ const MUSIC: Step[] = [add('albumA'), add('s1', 'next'), add('s2', 'end')];
 /** The same with an album lined up last. */
 const MUSIC_LONG: Step[] = [...MUSIC, add('albumB', 'end')];
 const SPOKEN: Step[] = [add('e1'), add('e2', 'next'), add('f1', 'end')];
+/** A book in its second chapter. */
+const BOOK: Step[] = [
+  add('book', 'now', { from: CHAPTER_MS }),
+  add('e1', 'next'),
+  add('e2', 'end'),
+];
 /** An album playing, the spoken queue paused on an episode with one behind it. */
 const BOTH: Step[] = [add('e1'), add('e2', 'end'), add('albumA')];
 /** The same, an episode having played to its end before the one it is paused on. */
@@ -510,6 +523,121 @@ const CASES: CaseOf[] = [
     name: 'Play on a book after several episodes',
     first: [add('e1 f1 e2')],
     then: add('book'),
+  },
+
+  { name: 'Play on an episode in the middle of a book', first: BOOK, then: add('f2') },
+  {
+    name: 'Play on an episode in the middle of several',
+    first: [add('e1 f1 e2')],
+    then: add('e3'),
+  },
+  {
+    name: 'Play on an episode of the playlist that plays, from elsewhere',
+    first: [add('', 'now', { on: 'commute' })],
+    then: add('e1'),
+  },
+  {
+    name: 'Play on an episode in the last chapter of a book',
+    first: [add('book', 'now', { from: 2 * CHAPTER_MS }), add('f1', 'end')],
+    then: add('f2'),
+  },
+  {
+    name: 'Play on an episode with the book paused behind music',
+    first: [...BOOK, add('s1')],
+    then: add('f2'),
+  },
+  {
+    name: 'Play on an episode with the book paused behind an episode put next',
+    first: [add('book'), add('s1'), add('e3', 'next'), next],
+    then: add('f2'),
+  },
+  {
+    name: 'Play on a playlist of episodes in the middle of a book',
+    first: BOOK,
+    then: add('', 'now', { on: 'commute' }),
+  },
+  {
+    name: 'Play on an episode after a Back in a book',
+    first: [add('book'), next, back],
+    then: add('f2'),
+  },
+  {
+    name: 'Play on an episode after a Back from a book to what played before it',
+    first: [add('e1'), add('book'), back],
+    then: add('f2'),
+  },
+  {
+    name: 'Back to the chapter an episode was played over',
+    first: [add('book'), add('f2')],
+    then: back,
+  },
+  {
+    name: 'Play on an episode on its show’s page over several, some added',
+    first: [add('e1 f1 e2'), add('f2', 'next'), add('book', 'end')],
+    then: add('e3', 'now', { on: 'showE' }),
+  },
+  {
+    name: 'Play on an episode on its show’s page over a book',
+    first: BOOK,
+    then: add('e3', 'now', { on: 'showE' }),
+  },
+  {
+    name: 'Play on the episode that plays, on its show’s page',
+    first: [add('e1 f1 e2')],
+    then: add('e1', 'now', { on: 'showE' }),
+  },
+  {
+    name: 'Play next on an episode on its show’s page, which plays at once as the music is over',
+    first: [add('book'), add('s1'), next],
+    then: add('e3', 'next', { on: 'showE' }),
+  },
+  {
+    name: 'Play last on a book, which plays at once as the music is over',
+    first: [add('e1 f1'), add('s1'), next],
+    then: add('book', 'end'),
+  },
+
+  { name: 'a seek on over a chapter', first: [add('book')], then: went(2) },
+  {
+    name: 'a seek on over a chapter and an episode put next',
+    first: [add('book'), add('e1', 'next'), add('e2', 'end')],
+    then: went(1),
+  },
+  {
+    name: 'a seek on to the last chapter over an episode put next',
+    first: [add('book'), add('e1', 'next'), add('e2', 'end')],
+    then: went(2),
+  },
+  {
+    name: 'a seek on in a book put next in a playlist of episodes',
+    first: [add('', 'now', { on: 'commute' }), add('book', 'next'), jump('book')],
+    then: went(2),
+    styles: ['youtube', 'spotify'],
+  },
+  {
+    name: 'Play on a later chapter of the book that plays, an episode put next',
+    first: [add('book'), add('e1', 'next'), add('e2', 'end')],
+    then: add('book', 'now', { from: CHAPTER_MS }),
+  },
+  {
+    name: 'Play on a later chapter of the book that plays, cleared, an episode put next',
+    first: [add('book'), clear('spoken'), add('e1', 'next')],
+    then: add('book', 'now', { from: CHAPTER_MS }),
+  },
+  {
+    name: 'Play on an earlier chapter of the book that plays, an episode put next',
+    first: [...BOOK, add('e1', 'next')],
+    then: add('book', 'now', { from: 0 }),
+  },
+  {
+    name: 'Play on an earlier chapter of the last one, an episode put next',
+    first: [add('book', 'now', { from: 2 * CHAPTER_MS }), add('e1', 'next'), add('e2', 'end')],
+    then: add('book', 'now', { from: 0 }),
+  },
+  {
+    name: 'Play on a later chapter of the book paused behind music, an episode put last',
+    first: [add('book'), add('s1'), add('e1', 'end')],
+    then: add('book', 'now', { from: CHAPTER_MS }),
   },
 
   { name: 'Next', first: MUSIC, then: next },
@@ -788,7 +916,9 @@ function run(
   const deps = depsOf();
   const idOf = (what: string) => {
     const all = [s.queues.music, s.queues.spoken].flatMap((q) => [q.current, ...queued(q)]);
-    const found = all.find((item) => item?.ref.id === what);
+    const found = all.find(
+      (item) => item?.ref.id === what || `${item?.ref.id} ${item?.chapter}` === what,
+    );
     if (!found) throw new Error(`${name}: ${what} is not queued`);
     return found.itemId;
   };

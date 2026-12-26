@@ -319,7 +319,7 @@ describe('[M2.layers/a] several songs or episodes added at once are one thing wi
     p.play('K', 4);
     p.play('e1');
     expect(p.queue.current!.group).toBeUndefined();
-    expect(p.lists().join('')).toBe('K5');
+    expect(p.lists().join('')).toBe('K4 K5');
   });
 
   it.each(STYLES)('episodes too, in the spoken queue, in %s style', (style) => {
@@ -330,7 +330,7 @@ describe('[M2.layers/a] several songs or episodes added at once are one thing wi
     p.play('M');
     const rest = p.lists().filter((list) => list !== '');
     expect(rest).toEqual(
-      { youtube: ['M2 M3 e9'], spotify: ['e9', 'M2 M3 e2 e3'], auralis: ['M2 M3', 'e9'] }[style],
+      { youtube: ['M2 M3 e9'], spotify: ['e9', 'M2 M3 e1 e2 e3'], auralis: ['M2 M3', 'e9'] }[style],
     );
   });
 
@@ -510,6 +510,28 @@ describe('[M2.layers/a] Play on a whole thing in YouTube Music style takes the p
       expect([p.playing(), list(p)]).toEqual(['C1', 'C2 B2 B3']);
     },
   );
+
+  it('Auralis style: only what is played from gives way, not another thing begun before', () => {
+    // An album begun, gone back from, and the style changed: the rest of it plays right after.
+    const p = player('youtube');
+    p.play('A', 9);
+    p.next('B');
+    p.steps(1);
+    p.steps(1, 'back');
+    p.change((s) => setQueueStyle(s, 'auralis'));
+    expect([p.playing(), ...p.lists()]).toEqual(['A9', 'B1 B2 B3', 'A10', '']);
+    p.play('C');
+    expect([p.playing(), ...p.lists()]).toEqual(['C1', 'B2 B3', 'C2', '']);
+
+    // A book paused, and lined up by one put next over it.
+    const q = player('auralis');
+    q.play('K', 3);
+    q.play('s');
+    q.next('M');
+    expect(q.steps(1)).toEqual(['M1']);
+    q.play(several('e1 e2'));
+    expect(q.lists()).toEqual(['', 'e2', 'K3 K4 K5']);
+  });
 
   it('music gives way to nothing in the other queue', () => {
     const p = player('youtube');

@@ -109,7 +109,7 @@ const EntryMarks = {
   paused: z.boolean().optional(),
   /**
    * Back went past it, so Next comes to it again. It is no part of what a person queued: an `add` that
-   * plays now in this queue takes it out.
+   * plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes.
    */
   back: z.boolean().optional(),
 };

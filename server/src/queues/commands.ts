@@ -35,6 +35,7 @@ import {
   queueFor,
   remove,
   renamed,
+  seekTo,
   setRepeat,
   shuffle,
   started,
@@ -160,12 +161,14 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
 /**
  * A lone book or episode played now, as its command says: from `from`, else where the person is in it.
  * One whose Play now brings back a queue put aside plays there. The entry its queue is on already plays
- * on, under the id it came with; else its chapters queued before give way to those played now. The show
- * of an episode keeps the queue going, as one Play was pressed on its `page` or elsewhere does.
+ * on, under the id it came with, and another chapter of that book is a seek (`seekTo`), unless it starts
+ * over; else its chapters queued before give way to those played now. The show of an episode keeps the queue
+ * going, as one Play was pressed on its `page` or elsewhere does. Put next or last, and playing now only as
+ * nothing else did, it takes the place of nothing.
  */
 function playFrom(
   session: SessionValue,
-  { id, from }: Pick<Extract<Command, { type: 'add' }>, 'id' | 'from'>,
+  { id, from, how }: Pick<Extract<Command, { type: 'add' }>, 'id' | 'from' | 'how'>,
   { ref, itemId }: AddedRef,
   expansion: Expansion,
   deps: CommandDeps,
@@ -180,10 +183,14 @@ function playFrom(
   const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, on));
   const wanted = expansion.entries.length === 1 ? itemId : undefined;
 
+  const keeps = how !== 'now';
+  const ids = idsOf(id, [{ itemId, expansion }]);
+
   let played: SessionValue;
-  if (index === on && place !== 'finished') {
+  if (on !== -1 && place !== 'finished') {
     played = switchTo(resumed, 'spoken', deps);
-    if (wanted !== undefined) played = renamed(played, { itemId: wanted });
+    if (index !== on) played = seekTo(played, expansion.entries, index, deps, ids)!;
+    else if (wanted !== undefined) played = renamed(played, { itemId: wanted });
   } else {
     const chapters = queued(resumed.queues.spoken).filter(
       (item) => mine(item) && item.chapter !== undefined,
@@ -193,13 +200,15 @@ function playFrom(
     const added = addEntries(line, expansion, 'now', deps, {
       start: index,
       within: true,
-      ids: idsOf(id, [{ itemId, expansion }]),
+      ids,
       groupIds: (n) => groupId(id, n),
+      keeps,
     });
     if (added === null) throw new Error('invariant: an item found has entries');
     played = added;
   }
-  if (expansion.from?.kind === 'show') played = goOnWith(played, expansion.from.ref, { page });
+  if (expansion.from?.kind === 'show')
+    played = goOnWith(played, expansion.from.ref, { page, keeps });
   const { spoken } = played.queues;
   const position =
     spot === null ? spoken.position : { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };

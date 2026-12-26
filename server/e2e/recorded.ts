@@ -86,6 +86,11 @@ export interface RecordedServerOptions {
   music?: MusicSource;
   /** The recorded album as one whose every track is a kept song, so its page offers its copy. */
   keptAlbum?: boolean;
+  /**
+   * The four-file book's files as long as they were recorded, 21 to 62 s, each the tone over and over.
+   * Default: one 5 s tone each, so that a test hears a file end, but every chapter is as good as over.
+   */
+  wholeBook?: boolean;
   /** Spotify playlist import over the recorded All Out 80s and its searches; needs `music`. */
   spotify?: boolean;
   /**
@@ -109,7 +114,7 @@ export interface RecordedServer {
   user: { username: string; groups: string[] };
   /** The recorded item that plays: one file. */
   playable: MediaRef;
-  /** The recorded book of four files, played directly, timed by its 5 s stand-in tones. */
+  /** The recorded book of four files, played directly, timed everywhere by its stand-in tones. */
   multiFile: MediaRef;
   /** The recorded Jellyfin track that plays, its file the 5 s FLAC stand-in tone. */
   music: MediaRef;
@@ -165,27 +170,58 @@ export function mp3Seconds(bytes: Uint8Array): number {
   return (frames * 1152) / rate;
 }
 
+/** The recordings of the four-file book's files, each answered with the one stand-in tone. */
+const FILE_CALL = /^multi-file-(\d+)$/;
+
+/** How many times each of the four-file book's files plays the tone: once, or to its recorded length. */
+function tonesOf(play: Recording, toneSeconds: number, whole: boolean): number[] {
+  const { audioTracks } = jsonOf<{ audioTracks: { duration: number }[] }>(play);
+  return audioTracks.map(({ duration }) => (whole ? Math.round(duration / toneSeconds) : 1));
+}
+
+interface Timed {
+  duration?: number;
+  currentTime?: number;
+  progress?: number;
+  audioTracks?: { duration: number; startOffset: number }[];
+  tracks?: { duration: number; startOffset: number }[];
+  audioFiles?: { duration: number }[];
+  chapters?: { start: number; end: number }[];
+}
+
 /**
- * [recorded], a play session of a book whose files are all the stand-in [tone], timed by that
- * tone: each track as long as it, starting where the last ends, and each file one chapter under its
- * recorded title. The recordings keep the real timings, which the adapter tests read.
+ * `recorded` with the book `id` timed by files of these `lengths` in seconds, wherever the answer has it:
+ * a play session, its item, a library page, or how far its person is, who is as far through as recorded.
+ * Each file starts where the last ends, and is one chapter under its recorded title. The recordings keep
+ * the real timings, which the adapter tests read.
  */
-function timedByStandIns(recorded: Recording, tone: string): Recording {
-  const seconds = mp3Seconds(readFileSync(join(ADAPTERS, 'audiobookshelf', 'recordings', tone)));
+function timedByStandIns(recorded: Recording, id: string, lengths: number[]): Recording {
+  const { body } = recorded.response;
+  if (body === null || !('json' in body)) return recorded;
+  const starts = lengths.map((_, i) => lengths.slice(0, i).reduce((sum, s) => sum + s, 0));
+  const total = lengths.reduce((sum, s) => sum + s, 0);
+  const time = (timed: Timed) => {
+    if (timed.duration !== undefined) timed.duration = total;
+    if (timed.progress !== undefined) timed.currentTime = timed.progress * total;
+    timed.audioFiles?.forEach((file, i) => (file.duration = lengths[i]!));
+    for (const track of [timed.audioTracks, timed.tracks]) {
+      track?.forEach((t, i) => Object.assign(t, { startOffset: starts[i], duration: lengths[i] }));
+    }
+    timed.chapters?.forEach((chapter, i) => {
+      Object.assign(chapter, { start: starts[i], end: starts[i]! + lengths[i]! });
+    });
+  };
+  const visit = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    const its = value as { id?: unknown; libraryItemId?: unknown; media?: Timed };
+    if (its.id === id || its.libraryItemId === id) {
+      time(value as Timed);
+      if (its.media) time(its.media);
+    }
+    Object.values(value).forEach(visit);
+  };
   const timed = structuredClone(recorded);
-  const session = jsonOf<{
-    duration: number;
-    audioTracks: { duration: number; startOffset: number }[];
-    chapters: { start: number; end: number }[];
-  }>(timed);
-  session.audioTracks.forEach((track, i) => {
-    track.startOffset = i * seconds;
-    track.duration = seconds;
-  });
-  session.chapters = session.chapters
-    .slice(0, session.audioTracks.length)
-    .map((chapter, i) => ({ ...chapter, start: i * seconds, end: (i + 1) * seconds }));
-  session.duration = session.audioTracks.length * seconds;
+  visit(jsonOf(timed));
   return timed;
 }
 
@@ -492,7 +528,7 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
   // cut, and its bookmark's delete twice, present and gone. The server replays M1.play's direct
   // play, the cut segment and the delete that finds the bookmark; the transcode's plan is
   // exercised in server/src/play.test.ts. M1.progress's sync answers for each session it plans.
-  // Its files are all one 5 s stand-in tone, so the book is served timed by that tone.
+  // Its files are all one 5 s stand-in tone, so all that is told of the book is timed by that tone.
   const notReplayed = new Set([
     'hls-play',
     'hls-segment-pending',
@@ -506,12 +542,25 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
   const replayed = absRecorded.filter((r) => !notReplayed.has(r.call));
   const sync = call(absRecorded, 'progress-sync');
   const person = (r: Recording) => (options.nothingPlayed ? asNothingPlayed(r) : r);
+  const multiPlay = call(replayed, 'multi-play');
+  const multiFileId = multiPlay.request.path.split('/')[3] ?? '';
+  const standIns = standInsBeside(ADAPTERS)!;
+  const toneSeconds = mp3Seconds(standIns(call(replayed, 'multi-file-1'), 'multi-file.mp3'));
+  const tones = tonesOf(multiPlay, toneSeconds, options.wholeBook === true);
+  const lengths = tones.map((n) => n * toneSeconds);
   const abs = [
-    ...replayed.map((r) => (r.call === 'multi-play' ? timedByStandIns(r, 'multi-file.mp3') : r)),
+    ...replayed.map((r) => timedByStandIns(r, multiFileId, lengths)),
     ...['item-play', 'multi-play'].map((name) => syncFor(call(replayed, name), sync)),
   ].map(person);
   const jellyfin = recordingsOf('jellyfin').map(person);
-  const absFetch = replayFetch(abs, { readBytes: standInsBeside(ADAPTERS) });
+  const absFetch = replayFetch(abs, {
+    readBytes: (recording, name) => {
+      const bytes = standIns(recording, name);
+      const file = FILE_CALL.exec(recording.call)?.[1];
+      if (file === undefined) return bytes;
+      return Buffer.concat(Array<Uint8Array>(tones[Number(file) - 1]!).fill(bytes));
+    },
+  });
   const jellyfinFetch = replayFetch(jellyfin, { readBytes: standInsBeside(ADAPTERS) });
   mkdirSync(config.dataDir, { recursive: true });
   const database = join(config.dataDir, 'auralis.sqlite');
@@ -519,7 +568,6 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
     abs: { recordings: abs, fetch: absFetch },
     jellyfin: { recordings: jellyfin, fetch: jellyfinFetch },
   });
-  const multiFileId = call(abs, 'multi-play').request.path.split('/')[3] ?? '';
   const albumId = call(jellyfin, 'jf-album').request.path.split('/')[2] ?? '';
   if (options.keptAlbum === true) keepEveryTrack(database, { source: 'jellyfin', id: albumId });
   const deepInertia = fileURLToPath(

@@ -556,10 +556,12 @@ describe('[M2.layers/a] a position in an earlier chapter, with other things queu
     },
   );
 
-  it('puts them in front of the one list in YouTube Music style', async () => {
-    const s = await playing('youtube', last);
-    await to(s, 0);
-    expect(lists(s)).toEqual([[...chaptersFrom(1), 'episode', 'episode'], [], []]);
+  it('puts them in front of the one list in YouTube Music style, behind what was put next', async () => {
+    for (const at of [last - 1, last]) {
+      const s = await playing('youtube', at);
+      await to(s, 0);
+      expect(lists(s)).toEqual([['episode', ...chaptersFrom(1), 'episode'], [], []]);
+    }
   });
 
   it.each(['spotify', 'auralis'])(

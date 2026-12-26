@@ -835,7 +835,7 @@ describe('[M2.layers] where an add lands', () => {
     // A single episode leaves what the queue plays from alone, its show no reason to change it.
     if (style === 'youtube') return;
     p.play('e2');
-    expect(p.lists()).toEqual(lists);
+    expect(p.lists()).toEqual(lists.map((list) => list.replace('K2', 'K1 K2')));
     expect(p.queue.context?.from).toEqual({ kind: 'book', ref: ref('K') });
   });
 

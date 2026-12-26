@@ -10,6 +10,7 @@
  * AURALIS_E2E_BOOK_SOURCE is how Search's source of books the library lacks behaves;
  * AURALIS_E2E_MUSIC is how a stand-in YouTube Music behaves, with none when unset;
  * AURALIS_E2E_KEPT_ALBUM=1 makes every track of the album it lists a song kept from YouTube Music;
+ * AURALIS_E2E_WHOLE_BOOK=1 serves the four-file book's files as long as they were recorded, not 5 s each;
  * AURALIS_E2E_SPOTIFY=1 imports Spotify playlists from the recorded one, with YouTube Music on.
  * AURALIS_E2E_SHOWS=1 finds shows in iTunes' recorded searches, and a show asked for arrives.
  */
@@ -26,6 +27,7 @@ const env = z
     AURALIS_E2E_BOOK_SOURCE: z.enum(['answers', 'slow', 'failing']).default('answers'),
     AURALIS_E2E_MUSIC: z.enum(['answers', 'unavailable']).optional(),
     AURALIS_E2E_KEPT_ALBUM: z.literal('1').optional(),
+    AURALIS_E2E_WHOLE_BOOK: z.literal('1').optional(),
     AURALIS_E2E_SPOTIFY: z.literal('1').optional(),
     AURALIS_E2E_SHOWS: z.literal('1').optional(),
   })
@@ -39,6 +41,7 @@ const server = await recordedServer({
   nothingPlayed: env.AURALIS_E2E_NOTHING_PLAYED === '1',
   bookSource: env.AURALIS_E2E_BOOK_SOURCE,
   keptAlbum: env.AURALIS_E2E_KEPT_ALBUM === '1',
+  wholeBook: env.AURALIS_E2E_WHOLE_BOOK === '1',
   spotify: env.AURALIS_E2E_SPOTIFY === '1',
   shows: env.AURALIS_E2E_SHOWS === '1',
   ...(env.AURALIS_E2E_MUSIC === undefined ? {} : { music: env.AURALIS_E2E_MUSIC }),

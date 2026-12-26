@@ -99,7 +99,13 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * each item is its own.
  *
  * Play on a whole thing takes the place of what the queue played from, in all but Spotify style: what is
- * left of that goes, and what was added stays.
+ * left of that goes, and what was added stays. So does Play on a show, or on an episode on its show's page;
+ * an episode from elsewhere takes the place of nothing.
+ *
+ * What of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the
+ * id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list
+ * or a digest. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by
+ * the last `position` told, does not, and neither does a song.
  *
  * With `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the
  * thing itself says too:
@@ -137,7 +143,8 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * its start (past its end, a book's last chapter starts); finished before, it starts over. A book then
  * enters from the chapter that falls in: those before it neither played nor were skipped, and are
  * reached by a `position` with `backTo`, by `started`, or by this again with another `from`. One the
- * spoken queue is on already plays on there, as the same play. Any other `add` ignores `from`.
+ * spoken queue is on already plays on there, as the same play; in another of its chapters that is a seek,
+ * as `started` has it, and what was put next stays right after it. Any other `add` ignores `from`.
  */
 export const AddCommand = z
   .object({
@@ -183,6 +190,11 @@ export type JumpCommand = z.infer<typeof JumpCommand>;
  * The player moved on by itself to this entry. An id the session does not know is looked for by
  * `ref` and `chapter`, and plays now when it is not in line: what really played always counts.
  *
+ * Another chapter of the book that plays is where a seek went, and a seek is no play. Forward, the chapter
+ * left is over; those passed over leave the queue, neither played nor skipped, and all else stays, so what
+ * was put next is right after the chapter come to. That has the id it is queued under. With nothing of the
+ * book queued any more, what follows in it is queued again. Back, it does as `backTo` of `position` says.
+ *
  * While music's whole queue repeats, an entry comes round under the same id. `again` is the entry's
  * own, as `upcoming` lists it, or one more each round for a player offline, and tells the rounds apart:
  * the current entry started with a greater `again` than it has is a new play of it, and with the same, or
@@ -207,7 +219,8 @@ export type StartedCommand = z.infer<typeof StartedCommand>;
  * `backTo` says the device went back to before the chapter its queue is on (`itemId`, a chapter of a
  * book), and is the id, made by the player, that the chapter `ms` falls in goes under from now on; the
  * next `position` names it so. A seek is no play: the queue moves back there, history is left alone, and
- * the chapters gone back over are queued after it again, in order, the one left under the id it had.
+ * the chapters gone back over are queued after it again, in order, the one left under the id it had, in
+ * front of the rest of the book and behind what was put next.
  * With `ms` in that same chapter it only takes the new id. It is ignored anywhere else, and on a position
  * older than one told already. Without it a position moves no queue; going forward is `started`.
  */

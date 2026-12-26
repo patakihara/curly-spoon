@@ -18,7 +18,17 @@
  * Play on a whole thing makes it what the queue plays from. In Auralis and in YouTube Music style it
  * takes the place of what that was: the unplayed rest of it goes, what a person added stays. In Spotify
  * style the old rest plays after the new one. In YouTube Music style, whose one list holds all, an album
- * put next or last was played from too once it is reached.
+ * put next or last was played from too once it is reached. An episode played from its show's page counts
+ * as a whole thing in this, though no more than the one episode goes in (`goOnWith`).
+ *
+ * What of the spoken queue a play cuts short in the middle is not lost: a chapter, or an episode of a list,
+ * goes back to the front of the rest of what it came with, at its position, as long as that rest stays
+ * queued. That it was heard so far is in history all the same, and Back to it takes it up where it was left.
+ * Where the rest gives way it goes too, and its run keeps the place (`runs.ts`). One as good as over does not
+ * come back, nor does anything a jump leaves, nor a song.
+ *
+ * To another chapter of the book its queue is on is a seek, not a play (`seekTo`): what was put next stays
+ * right after what plays.
  *
  * What is put next in the paused queue plays when the current item ends, and that queue's paused item
  * right after it (`switchAfterCurrent`). What is put last there waits at that queue's end, `called`:
@@ -131,6 +141,8 @@ export interface EngineDeps {
     session: SessionValue,
     ended: QueueEntry | null,
   ): (QueueEntry & { itemId?: string }) | null;
+  /** Whether `ms` into its item an entry is as good as over; not given, it never is. */
+  isOver?(entry: QueueEntry, ms: number): boolean;
   /** Whether a person's list holds a song still; not given, it does. */
   listed?(list: string, ref: MediaRef): boolean;
   newId(): string;
@@ -249,7 +261,7 @@ export function addEntries(
   expansion: Expansion,
   how: How | 'default',
   deps: AddDeps,
-  { start: startAt, within = false, ids = [], groupIds, goesOn = false, keeps = false }: Block = {},
+  { start: startAt, within = false, ids = [], groupIds, goesOn, keeps }: Block = {},
 ): SessionValue | null {
   if (expansion.entries.length === 0) return null;
   const s = structuredClone(session);
@@ -325,6 +337,7 @@ export function addEntries(
     swapSpoken(s, null, after, deps);
   }
   const plays = queue.current?.group;
+  const cutShort = type === 'spoken' && !goesOn ? cutShortIn(s.queues.spoken, deps) : [];
   // What played immediately before it: the item the controls leave, ended or paused.
   const left = s.queues[s.active].current;
   const ended = retire(s, type, deps);
@@ -343,7 +356,8 @@ export function addEntries(
     into.user = into.user.filter(({ again }) => again === undefined);
   }
   if (replaces) giveWay(into, playedFrom(s.queueStyle, into, plays));
-  notePlayingFrom(into, expansion.from, groups, whole, items, goesOn, nextGroup);
+  comeBack(into, cutShort);
+  notePlayingFrom(into, expansion.from, groups, whole, items, goesOn === true, nextGroup);
 
   const tapped = startAt === undefined ? null : items[Math.min(startAt, items.length - 1)]!;
   const on = tapped === null ? 0 : things.findIndex((thing) => thing.items.includes(tapped));
@@ -365,6 +379,39 @@ export function addEntries(
   if (s.switchAfterCurrent === type) s.switchAfterCurrent = null;
   uncall(into);
   return s;
+}
+
+/** Whether `one` came with the same thing as `item`: its group, its digest, or the book it is a chapter of. */
+const isWith = (item: Brought, one: SessionItem): boolean => {
+  if (item.group !== undefined) return one.group === item.group;
+  if (item.list !== undefined) return one.list === item.list;
+  const areChapters = item.chapter !== undefined && one.chapter !== undefined;
+  return areChapters && one.group === undefined && isSame(item.ref, one.ref);
+};
+type Brought = QueueEntry & Pick<SessionItem, 'group' | 'list'>;
+
+/**
+ * What a play now cuts short in `queue`, as it is to wait: its current item, and after a Back all that was
+ * gone back past, in the order they play; none that is as good as over.
+ */
+function cutShortIn(queue: SessionQueue, deps: EngineDeps): SessionItem[] {
+  const { current, position } = queue;
+  const on = current === null ? [] : [{ ...current, ...(position === null ? {} : { position }) }];
+  return [...on, ...queue.user.filter(isWalked)]
+    .filter((item) => !(item.position && deps.isOver?.(item, item.position.ms)))
+    .map(({ after: _after, walk: _walk, replayOf: _replayOf, ...item }) => item);
+}
+
+/** Puts each of `items` whose thing has more in `queue` back in front of that. */
+function comeBack(queue: SessionQueue, items: readonly SessionItem[]): void {
+  for (const item of items.toReversed()) {
+    const rest = listsOf(queue).find((list) => list.some((one) => isWith(item, one)));
+    rest?.splice(
+      rest.findIndex((one) => isWith(item, one)),
+      0,
+      item,
+    );
+  }
 }
 
 /**
@@ -403,23 +450,22 @@ const goingWith = (s: SessionValue, show: MediaRef): Going | null =>
 
 /**
  * An episode of `show` was played now. From its `page`, the show keeps the queue going from then on, and
- * what it played from gives way; from elsewhere, only where nothing keeps going yet. A digest's queue
- * holds only its own.
+ * what it played from gives way, as `addEntries` has it, also when the episode played already; `keeps` is
+ * as there. From elsewhere it keeps going only where nothing does yet. A digest's queue holds only its own.
  */
 export function goOnWith(
   session: SessionValue,
   show: MediaRef,
-  { page }: { page: boolean },
+  { page, keeps = false }: { page: boolean; keeps?: boolean },
 ): SessionValue {
   if (session.spokenDigest !== null) return session;
   const s = structuredClone(session);
   const queue = s.queues.spoken;
-  if (s.queueStyle !== 'auralis' || page || queue.going === null) {
-    queue.going = goingWith(s, show);
-  }
-  if (page && s.queueStyle === 'auralis' && queue.context !== null) {
-    giveWay(queue, new Set([queue.context.group]));
-    queue.context = null;
+  const isAuralis = s.queueStyle === 'auralis';
+  if (!isAuralis || page || queue.going === null) queue.going = goingWith(s, show);
+  if (page && (isAuralis || (s.queueStyle === 'youtube' && !keeps))) {
+    giveWay(queue, playedFrom(s.queueStyle, queue, queue.current?.group));
+    if (isAuralis) queue.context = null;
   }
   return s;
 }
@@ -690,6 +736,155 @@ function uncall(queue: SessionQueue): void {
 }
 
 /**
+ * The spoken queue, which plays the book of `chapters`, gone to its chapter `to`. A seek is no play: the
+ * chapters passed over neither play nor count as skipped, and nothing put next or added moves. Forward, the
+ * one left is over, and with nothing of the book queued any more, as after a Clear, what follows in it is
+ * queued again. Back, as `movedBack` says. What is queued keeps its id, and all else has that of `ids`.
+ * Null when the queue is on no other chapter of the book.
+ */
+export function seekTo(
+  session: SessionValue,
+  chapters: readonly QueueEntry[],
+  to: number,
+  deps: EngineDeps,
+  ids: readonly (string | undefined)[] = [],
+): SessionValue | null {
+  const left = session.queues.spoken.current;
+  const target = chapters[to];
+  if (session.active !== 'spoken' || left?.chapter === undefined || target === undefined)
+    return null;
+  const from = chapters.findIndex((chapter) => sameEntry(chapter, left));
+  if (from === -1 || from === to) return null;
+  const idOf = (at: number, s: SessionValue) => idsFor(s, [ids[at]], deps)[0]!;
+  if (to < from) {
+    return movedBack(session, 'spoken', chapters, to, from, deps, { beforeWalk: true, ids });
+  }
+  const s = structuredClone(session);
+  const queue = s.queues.spoken;
+  const after = retire(s, 'spoken', deps);
+  const its = queued(queue).filter((item) => isWith(left, item) && isSame(item.ref, left.ref));
+  const passed = chapters.slice(from + 1, to + 1);
+  const gone = its.filter((item) => passed.some((chapter) => sameEntry(chapter, item)));
+  const found = gone.find((item) => sameEntry(item, target));
+  takeOut(s, 'spoken', (item) => gone.includes(item) && item !== found, deps);
+  keepOnly(queue, (item) => item !== found);
+  const came = cameWith(left);
+  start(queue, found ?? { ...target, itemId: idOf(to, s), ...came }, after);
+  queue.position = null;
+  if (its.length === 0) {
+    const rest = chapters.slice(to + 1).flatMap((chapter, n): SessionItem[] => {
+      if (isElsewhere(queue, left, chapter)) return [];
+      return [{ ...chapter, itemId: idOf(to + 1 + n, s), ...came }];
+    });
+    putRest(s, queue, left, chapters, rest);
+  }
+  settle(s);
+  return s;
+}
+
+/** What an entry brings of the thing it came with. */
+const cameWith = ({ group, list }: SessionItem): Pick<SessionItem, 'group' | 'list'> => ({
+  ...(group === undefined ? {} : { group }),
+  ...(list === undefined ? {} : { list }),
+});
+
+/** Whether `entry`, of the thing `left` came with, is queued still, or was taken out of it by hand. */
+function isElsewhere(queue: SessionQueue, left: SessionItem, entry: QueueEntry): boolean {
+  const whole = queue.groups.find(({ id }) => id === left.group);
+  if (whole === undefined) return false;
+  const isQueued = queued(queue).some(
+    ({ group, again, ...item }) =>
+      (group === undefined || group === whole.id) && again === undefined && sameEntry(item, entry),
+  );
+  return isQueued || isTakenOut(whole, entry);
+}
+
+/**
+ * Puts `rest`, of the thing of `entries` that `left` came with, back in front of what is queued of it: in
+ * what the queue plays from when that is it, else in your queue, behind a walk. With nothing of it there it
+ * follows what was put next.
+ */
+function putRest(
+  s: SessionValue,
+  queue: SessionQueue,
+  left: SessionItem,
+  entries: readonly QueueEntry[],
+  rest: readonly SessionItem[],
+): void {
+  if (rest.length === 0) return;
+  const whole = queue.groups.find(({ id }) => id === left.group);
+  const isYoutube = s.queueStyle === 'youtube';
+  // Cleared, a queue plays from nothing till there is more of its item again.
+  if (queue.context === null && whole !== undefined && !isYoutube) {
+    queue.context = { group: whole.id, from: whole.from, items: [] };
+  }
+  // Not what repeat brings round again.
+  const isIts = (item: SessionItem) =>
+    item.again === undefined &&
+    (left.group === undefined
+      ? entries.some((entry) => sameEntry(entry, item))
+      : item.group === left.group);
+  const { context } = queue;
+  if (context !== null && !isYoutube) {
+    const isFrom =
+      left.group === undefined ? context.items.some(isIts) : context.group === left.group;
+    if (isFrom) return void context.items.unshift(...rest);
+  }
+  const { user } = queue;
+  const first = user.findIndex((item) => item.walk === undefined && isIts(item));
+  const behind = user.findIndex(({ walk, asked }) => walk === undefined && asked !== 'next');
+  user.splice(first !== -1 ? first : behind !== -1 ? behind : user.length, 0, ...rest);
+}
+
+/**
+ * `session` with `type`'s current entry, that of `entries` at `from`, moved back to the one at `to`: a
+ * seek back in an album or a book. The entries in between, and the one it leaves, wait again ahead of the
+ * rest of what they came with, with the group and the digest of the one left, and behind what was put next;
+ * after a Back they wait ahead of its walk with `beforeWalk`, else behind it. One queued still, or taken out
+ * by hand, is not among them. Each has that of `ids` at its place in `entries`. The entry moved to follows
+ * the play its last play followed, so Back from it returns there. History is left as it is.
+ */
+export function movedBack(
+  session: SessionValue,
+  type: QueueType,
+  entries: readonly QueueEntry[],
+  to: number,
+  from: number,
+  deps: EngineDeps,
+  {
+    beforeWalk = false,
+    ids = [],
+  }: { beforeWalk?: boolean; ids?: readonly (string | undefined)[] } = {},
+): SessionValue {
+  const s = structuredClone(session);
+  const queue = s.queues[type];
+  const left = queue.current!;
+  const target = entries[to]!;
+  const came = cameWith(left);
+  const idFor = (entry: QueueEntry) => idsFor(s, [ids[entries.indexOf(entry)]], deps)[0]!;
+  const waiting: SessionItem[] = [
+    ...entries
+      .slice(to + 1, from)
+      .filter((entry) => !isElsewhere(queue, left, entry))
+      .map((entry) => ({ ...entry, itemId: idFor(entry), ...came })),
+    { ...entryOf(left), itemId: left.itemId, ...came },
+  ];
+  const lowest = beforeWalk ? lowestWalk(s) : null;
+  if (lowest === null) putRest(s, queue, left, entries, waiting);
+  else {
+    // What was put next since the Back stays right after what plays.
+    const isNext = ({ walk, asked }: SessionItem) => walk !== undefined && asked === 'next';
+    const rest = queue.user.findIndex((item) => !isNext(item));
+    const next = queue.user.splice(0, rest === -1 ? queue.user.length : rest);
+    queue.user.unshift(...aheadOfWalk([...next, ...waiting], lowestWalk(s) ?? lowest));
+  }
+  const last = s.history.findLast((h) => h.queue === type && sameEntry(h, target));
+  const after = last === undefined ? (left.replayOf ?? left.after) : last.after;
+  start(queue, { ...target, itemId: idFor(target), ...came }, after);
+  return s;
+}
+
+/**
  * Jump: the entry `itemId` plays, and those a Next would have played on the way are passed over. It
  * may be queued, one of autoplay's picks once the queue has run out, or the paused queue's current
  * item, which resumes. Unchanged when it is what plays, unless its queue repeats and `again` says a
@@ -817,6 +1012,8 @@ export function started(
   deps: AddDeps,
   elsewhere: (session: SessionValue) => SessionValue | null = () => null,
 ): SessionValue | null {
+  const sought = seekStarted(session, entry, deps);
+  if (sought !== null) return renamed(sought, entry);
   const reached = reach(session, entry, deps);
   if (reached !== null) return reached;
   const found = elsewhere(session);
@@ -839,6 +1036,38 @@ export function started(
     played.queues.music.current!.group = from.id;
   }
   return played;
+}
+
+/**
+ * The session once a player went by itself to `entry`, another chapter of the book it plays, which is a
+ * seek; null for anything else, for an entry of another thing that is queued, and for a book that plays
+ * alone.
+ */
+function seekStarted(
+  session: SessionValue,
+  entry: QueueItem,
+  deps: EngineDeps,
+): SessionValue | null {
+  const { current } = session.queues.spoken;
+  if (current === null || entry.chapter === undefined || !isSame(current.ref, entry.ref))
+    return null;
+  const named = QUEUES.flatMap((type) => queued(session.queues[type])).find(
+    ({ itemId }) => itemId === entry.itemId,
+  );
+  if (named !== undefined && !isWith(current, named)) return null;
+  // Of a book that plays alone, as one autoplay picked, what follows is autoplay's, a chapter at a time.
+  const waiting = queued(session.queues.spoken);
+  const alone = waiting.length === 0 || current.group === undefined;
+  if (alone && !waiting.some((item) => isWith(current, item))) return null;
+  const chapters = deps.expand(entry.ref)?.entries ?? [];
+  const to = chapters.findIndex((chapter) => sameEntry(chapter, entry));
+  return seekTo(
+    session,
+    chapters,
+    to,
+    deps,
+    chapters.map((_, n) => (n === to ? entry.itemId : undefined)),
+  );
 }
 
 /** Whether `again` names a later round of what plays than the one playing. */
@@ -1188,6 +1417,16 @@ function stepBack(session: SessionValue, deps: EngineDeps): SessionValue {
   const earlier = session.history.find((h) => h.seq === back);
   if (earlier === undefined) return session;
   const s = structuredClone(session);
+  // Cut short, it waits with the rest of what it came with, and goes on where it was left.
+  const home = s.queues[earlier.queue];
+  const waits = queued(home).find(
+    (item) =>
+      item.walk === undefined &&
+      (item.chapter !== undefined || item.position !== undefined) &&
+      isWith(earlier, item) &&
+      sameEntry(item, earlier),
+  );
+  if (waits !== undefined && !waits.paused) keepOnly(home, (item) => item !== waits);
   const left = s.queues[s.active];
   if (left.current !== null) {
     const lowest = lowestWalk(s);
@@ -1203,6 +1442,7 @@ function stepBack(session: SessionValue, deps: EngineDeps): SessionValue {
       ...entryOf(earlier),
       ...(holdsOf(s.queues[earlier.queue], earlier.group) ? { group: earlier.group! } : {}),
       replayOf: earlier.seq,
+      ...(waits?.position === undefined || waits.paused ? {} : { position: waits.position }),
     },
     undefined,
   );
@@ -1684,10 +1924,10 @@ function endWalk(s: SessionValue, deps: EngineDeps, into: QueueType | null): num
   return record(s, into, left, deps, { after: playedOrder(s).at(-1) });
 }
 
+const isSame = (a: MediaRef, b: MediaRef) => a.source === b.source && a.id === b.id;
+
 export const sameEntry = (a: QueueEntry, b: QueueEntry) =>
-  a.ref.source === b.ref.source &&
-  a.ref.id === b.ref.id &&
-  (a.chapter ?? null) === (b.chapter ?? null);
+  isSame(a.ref, b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
 
 export const entryOf = (e: QueueEntry): QueueEntry => ({
   ref: e.ref,

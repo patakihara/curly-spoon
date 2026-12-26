@@ -3,13 +3,20 @@
  * sign-in through the stand-in sign-on, the code swapped for a bearer, then a plan and a range
  * request on its track. Everything answers from the committed recordings, in-process.
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { type ItemDetail, type LibraryList, type PlaybackPlan } from '@auralis/schema';
+import {
+  type ItemDetail,
+  type LibraryList,
+  mediaRefKey,
+  type PlaybackPlan,
+  type SessionView,
+} from '@auralis/schema';
 import { afterEach, describe, expect, it } from 'vitest';
+import { topLevelOfKind } from '../src/libraryIndex/store.js';
 import { openDatabase } from '../src/store/connection.js';
-import { type RecordedServer, recordedServer } from './recorded.js';
+import { mp3Seconds, type RecordedServer, recordedServer } from './recorded.js';
 
 const tone = readFileSync(
   fileURLToPath(
@@ -251,6 +258,64 @@ describe('the recorded-upstreams server', () => {
     });
     // The titles are the recording's own.
     expect(chapters[1]!.title).toBe('Ars Lunga');
+  });
+
+  it.each([
+    ['its 5 s tones', false, [5, 5, 5, 5]],
+    ['its files as long as recorded', true, [21, 62, 41, 44]],
+  ] as const)('times the four-file book alike everywhere, by %s', async (_, wholeBook, lengths) => {
+    const server = await boot({ wholeBook });
+    const headers = { authorization: `Bearer ${await bearerFor(server)}` };
+    const post = (url: string, payload: object) =>
+      server.app.inject({ method: 'POST', url, headers, payload });
+    const plan = (await post('/api/play', { ref: server.multiFile })).json<PlaybackPlan>();
+    lengths.forEach((length, i) => {
+      expect(Math.abs(plan.tracks[i]!.duration - length)).toBeLessThan(3);
+    });
+    const file = await server.app.inject({ url: plan.tracks[1]!.url, headers });
+    expect(mp3Seconds(file.rawPayload)).toBeCloseTo(plan.tracks[1]!.duration, 6);
+
+    const total = plan.chapters.at(-1)!.end;
+    const key = mediaRefKey(server.multiFile);
+    const read = async <T>(url: string) => (await server.app.inject({ url, headers })).json<T>();
+    const item = await read<ItemDetail>(`/api/items/${key}`);
+    expect(item.chapters).toEqual(plan.chapters);
+    expect(item.duration).toBeCloseTo(total, 6);
+    // As the library page that was indexed has it too.
+    const db = openDatabase(server.database);
+    const indexed = topLevelOfKind(db, 'book').find(({ id }) => id === server.multiFile.id);
+    db.close();
+    expect(indexed!.duration).toBeCloseTo(total, 6);
+    // As far through as the recorded person was, 20 s of 168.
+    expect(item.progress).toBeCloseTo(0.119, 3);
+
+    // The queue has a chapter an entry, each as long.
+    const told = await server.app.inject({
+      method: 'POST',
+      url: '/api/sessions/this/commands',
+      headers,
+      payload: {
+        sentAt: Date.now(),
+        commands: [
+          {
+            type: 'add',
+            id: randomUUID(),
+            at: Date.now(),
+            how: 'now',
+            refs: [{ ref: server.multiFile }],
+            from: 0,
+          },
+        ],
+      },
+    });
+    expect(told.statusCode, told.body).toBe(200);
+    const { queues } = await read<SessionView>('/api/sessions/this');
+    const { current, user, context } = queues.spoken;
+    const entries = [current!, ...user, ...(context?.items ?? [])];
+    expect(entries.map(({ title }) => title)).toEqual(plan.chapters.map(({ title }) => title));
+    entries.forEach((entry, i) => {
+      expect(entry.duration).toBeCloseTo(plan.tracks[i]!.duration, 6);
+    });
   });
 
   it('plans the recorded Jellyfin track, and its track answers a range request with 206 FLAC', async () => {
