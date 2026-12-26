@@ -31,19 +31,48 @@
     },
     "scrollThumbRadius": {
       "default": 2
-    },
-    "scrollThumbInMs": {
-      "default": 120
-    },
-    "scrollThumbOutMs": {
-      "default": 400
-    },
-    "scrollThumbHoldMs": {
-      "default": 700
     }
   },
   "parts": {
     "frame": null,
-    "rows": null
+    "rows": null,
+    "thumb": null
+  },
+  "motion": {
+    "scrollThumb": [
+      {
+        "do": "tween",
+        "piece": "appBarPage.thumb",
+        "props": {
+          "opacity": {
+            "from": "current",
+            "to": 1
+          }
+        },
+        "clock": {
+          "clock": "time",
+          "ms": 120,
+          "easing": "ease"
+        },
+        "reduced": true
+      },
+      {
+        "do": "tween",
+        "piece": "appBarPage.thumb",
+        "props": {
+          "opacity": {
+            "from": 1,
+            "to": 0
+          }
+        },
+        "clock": {
+          "clock": "time",
+          "ms": 400,
+          "easing": "ease",
+          "delay": 700
+        },
+        "reduced": true
+      }
+    ]
   }
 }

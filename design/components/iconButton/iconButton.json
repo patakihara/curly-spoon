@@ -107,28 +107,70 @@
   "motion": {
     "rotation": [
       {
-        "do": "kind",
-        "kind": "rotate",
-        "ms": {
-          "token": "motion.duration.medium"
+        "do": "tween",
+        "piece": "iconButton.glyph",
+        "props": {
+          "rotate": {}
         },
-        "easing": {
-          "token": "motion.easing.standard"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
         }
       }
     ],
     "icon": [
       {
-        "do": "kind",
-        "kind": "symbolMorph",
-        "ms": {
-          "token": "motion.duration.medium"
+        "do": "tween",
+        "piece": "iconButton.glyph",
+        "props": {
+          "scale": {
+            "from": 0.4,
+            "to": 1
+          },
+          "rotate": {
+            "from": -90,
+            "to": 0
+          }
         },
-        "easing": {
-          "token": "motion.easing.emphasized"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
         }
+      },
+      {
+        "do": "tween",
+        "piece": "iconButton.glyph",
+        "props": {
+          "opacity": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        },
+        "reduced": true
       }
     ]
   },
-  "extends": "interactive"
+  "extends": "interactive",
+  "parts": {
+    "glyph": null
+  }
 }

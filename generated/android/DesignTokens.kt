@@ -228,9 +228,6 @@ object FrontLayerTokens {
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
     val ScrollThumbRadius = 2f
-    val ScrollThumbInMs = 120f
-    val ScrollThumbOutMs = 400f
-    val ScrollThumbHoldMs = 700f
     val FabEndPad = 6f
 }
 
@@ -1408,9 +1405,6 @@ object AppBarPageTokens {
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
     val ScrollThumbRadius = 2f
-    val ScrollThumbInMs = 120f
-    val ScrollThumbOutMs = 400f
-    val ScrollThumbHoldMs = 700f
 }
 
 object PlayerPageTokens {
@@ -1421,9 +1415,6 @@ object PlayerPageTokens {
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
     val ScrollThumbRadius = 2f
-    val ScrollThumbInMs = 120f
-    val ScrollThumbOutMs = 400f
-    val ScrollThumbHoldMs = 700f
     val ControlsDirection = "ltr"
     val HeaderTitle = false
     val HeaderDivider = "transparent"

@@ -22,14 +22,44 @@
   "motion": {
     "placeholder": [
       {
-        "do": "kind",
-        "kind": "pulse",
+        "do": "tween",
+        "piece": "filterChips",
         "trigger": "loop",
-        "ms": {
-          "token": "motion.duration.pulse"
+        "props": {
+          "opacity": {
+            "keys": [
+              {
+                "at": 0,
+                "value": 1
+              },
+              {
+                "at": 0.5,
+                "value": 0.45
+              },
+              {
+                "at": 1,
+                "value": 1
+              }
+            ]
+          }
         },
-        "easing": {
-          "token": "motion.easing.smooth"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.pulse"
+          },
+          "easing": {
+            "token": "motion.easing.smooth"
+          }
+        },
+        "loop": {
+          "count": "forever"
+        },
+        "stagger": {
+          "each": {
+            "token": "motion.duration.short"
+          },
+          "order": "startFirst"
         }
       }
     ]

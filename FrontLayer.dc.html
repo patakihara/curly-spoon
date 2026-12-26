@@ -22,7 +22,7 @@
 
   </div>
   <sc-for list="{{ index }}" as="ai" hint-placeholder-count="0"><div data-piece="index" style="position:absolute;inset-inline-end:0;top:{{ ai.top }}px;bottom:{{ ai.visuals.insetBottom }}px;width:{{ ai.visuals.slotWidth }}px;z-index:3;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ ai.visuals.gap }}px"><dc-import name="AlphaIndex" keys="{{ ai.keys }}" visuals="{{ ai.visuals }}" style="height:100%" hint-size="20px,100%"></dc-import></div></sc-for>
-  <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
+  <div ref="{{ thumbRef }}" data-piece="thumb" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
   <div style="position:absolute;inset:0;pointer-events:none"><dc-import name="Scrim" visuals="{{ scrimVis }}" shown="{{ scrim }}" on-click="{{ onScrim }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div>
 </div>
 </x-dc>
@@ -78,7 +78,7 @@ class Component extends DCLogic {
       refs: p.refs || {}, v, top: p.top || 0, opacity: p.covered ? 0 : 1,
       header: H.header, fab: H.fab, content: sl.content || [], bottom: p.bottom || 0,
       index: C.index && p.position !== 'partial' ? [{ keys: (C.groups || []).map(g => ({ key: g.key, go: () => this.go(g.key) })), visuals: AV, top: (+v.headerHeight || 0) + (+AV.offsetTop || 0) }] : [],
-      thumbRef: this.thumbRef, onScroll: e => { const el = e.currentTarget; if (p.scrolled && p.scrolled(el)) p.thumb(el, this.thumbRef.current, v); },
+      thumbRef: this.thumbRef, onScroll: e => { const el = e.currentTarget; const t = this.thumbRef.current; if (p.scrolled && p.scrolled(el) && p.thumb(el, t, v) && p.animate) p.animate.run(t.parentElement, p.motions, 'scrollThumb'); },
       scrim: p.position === 'partial', scrimVis: parts.scrim || {}, onScrim: () => { if (H.press) H.press(); }
     };
   }

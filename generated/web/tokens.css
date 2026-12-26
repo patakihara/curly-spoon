@@ -208,9 +208,6 @@
   --frontLayer-scrollThumbMin: 24;
   --frontLayer-scrollThumbInset: 2;
   --frontLayer-scrollThumbRadius: 2;
-  --frontLayer-scrollThumbInMs: 120;
-  --frontLayer-scrollThumbOutMs: 400;
-  --frontLayer-scrollThumbHoldMs: 700;
   --frontLayer-fabEndPad: 6;
   --backLayer-radius: var(--radius-full);
   --backLayer-focusRing-keyboardFocus: [object Object];
@@ -1202,9 +1199,6 @@
   --appBarPage-scrollThumbMin: 24;
   --appBarPage-scrollThumbInset: 2;
   --appBarPage-scrollThumbRadius: 2;
-  --appBarPage-scrollThumbInMs: 120;
-  --appBarPage-scrollThumbOutMs: 400;
-  --appBarPage-scrollThumbHoldMs: 700;
   --playerPage-bodyPadding: 32px 24px;
   --playerPage-bodyGap: 12;
   --playerPage-scrollThumb: rgba(0,0,0,.35);
@@ -1212,9 +1206,6 @@
   --playerPage-scrollThumbMin: 24;
   --playerPage-scrollThumbInset: 2;
   --playerPage-scrollThumbRadius: 2;
-  --playerPage-scrollThumbInMs: 120;
-  --playerPage-scrollThumbOutMs: 400;
-  --playerPage-scrollThumbHoldMs: 700;
   --playerPage-controlsDirection: ltr;
   --playerPage-headerTitle: false;
   --playerPage-headerDivider: transparent;

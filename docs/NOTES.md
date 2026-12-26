@@ -880,9 +880,7 @@ fields, not nodes · 6 verify ✓ (screens above).
     names. The shell hands every event the engine sends to the player; one played without a commit plays no swap and nothing
     for components a running commit moves. The default reduced motion is no steps.
 82. Now playing opens and closes by the same kind of tweens, as does the floating peek card (2026-12-25); nothing drags the
-    sheet. The only CSS transition string left in the shell's hands is the settings reveal's clip. The move, containerMorph
-    and fade kinds are used by no rule now, only by component motions (morph, navRail, tabBar, splash, interactive, symbol),
-    which go when those are ported.
+    sheet. The only CSS transition string left in the shell's hands is the settings reveal's clip.
 83. Settings is a circle reveal step (2026-12-26): `reveal` with `shape: { circle, else }`, `reverse` on closing. The layer
     DC draws a layer in its place or below the frame and knows no motion; the player stands a revealed piece in its place
     while the circle grows. The circle is centred on the control from the first frame (the old first opening drifted
@@ -909,7 +907,11 @@ fields, not nodes · 6 verify ✓ (screens above).
     drawer item's own. The header's moves (items, row height, divider, the front header's title) are its own steps too:
     the visuals `moveMs`, `moveEasing` and `titleMs` are gone, they follow slow motion and reduced motion (only the fades
     play), and a step may name a component's slot. MotionProps `maxWidth` · `borderColor` added. The state layer now fades as design says: the old CSS transition of a `currentcolor` mix never
-    moved, it appeared at once when its time was over. `symbol.fill` is declared as steps and nothing plays it, as before.
+    moved, it appeared at once when its time was over. `symbol.fill` is declared as steps and nothing plays it, as before; so is `symbol.icon`.
+    Rotation, a new glyph turning in, the scroll thumb's flash, placeholders' pulse and the logo's level meter are the same:
+    a named motion whose tracks say where they start runs when the DC asks, `loop` tweens go on while it says so
+    (`Loop.period` may be a list, one per piece in turn). Every placeholder drawn now pulses; the shell's old one only
+    reached those drawn when the shell itself rendered. The unused `revealFromItem` motion is gone.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -956,7 +958,7 @@ the motion player).
 - [x] Revealing the back layer, a More and an app-bar page's sheet move by choreography steps; the shell only hands the
   step player the events of a change.
 - [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
-- [ ] syncPulse finds loading placeholders through data-ph and reads their pulse from design.
+- [x] Placeholders pulse by their own component's loop steps: the shell looks for none.
 - [ ] back() reads history to choose the motion; up() checks an open More itself. Core would have to say what a back or
       up will change before it changes it.
 - [ ] Tapping the deck closes an auto side sheet: a behaviour the shell decides. No contract node has an event for it,

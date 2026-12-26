@@ -27,7 +27,7 @@
         </sc-for>
       </div>
     </div>
-    <div ref="{{ thumbRef }}" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
+    <div ref="{{ thumbRef }}" data-piece="thumb" style="position:absolute;z-index:2;inset-inline-end:{{ v.scrollThumbInset }}px;top:0;width:{{ v.scrollThumbWidth }}px;height:0;border-radius:{{ v.scrollThumbRadius }}px;background:{{ v.scrollThumb }};opacity:0;pointer-events:none"></div>
   </div>
   <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div data-piece="header" style="position:absolute;left:0;right:0;top:0;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,208px"></dc-import></div></sc-for>
 </div>
@@ -121,7 +121,7 @@ class Component extends DCLogic {
       width: p.width ? p.width + 'px' : '100%', v, header: H ? [H] : [], content: sl.content || [],
       barTop: H ? H.top : 0, sheetH, fill: HV.fill || 'transparent', sheetFill: HV.sheetFill || 'transparent',
       scroller: (p.refs || {}).scroller || null, thumbRef: this.thumbRef,
-      onScroll: e => { const el = e.currentTarget; if (p.scrolled && p.scrolled(el)) p.thumb(el, this.thumbRef.current, v, sheetH); }
+      onScroll: e => { const el = e.currentTarget; const t = this.thumbRef.current; if (p.scrolled && p.scrolled(el) && p.thumb(el, t, v, sheetH) && p.animate) p.animate.run(t.parentElement, p.motions, 'scrollThumb'); }
     };
   }
 }

@@ -18,7 +18,7 @@
   </div>
 </div>
 </sc-if>
-<sc-if value="{{ isPlaceholder }}" hint-placeholder-val="{{ false }}"><div data-ph="{{ component }}" style="display:flex;flex-direction:column;gap:{{ gap }}px">
+<sc-if value="{{ isPlaceholder }}" hint-placeholder-val="{{ false }}"><div ref="{{ phRef }}" style="display:flex;flex-direction:column;gap:{{ gap }}px">
   <div style="height:{{ hh }}px;display:flex;flex-direction:column;justify-content:center;gap:{{ ph.gap }}px;padding:0 {{ inset }}px">
     <div style="height:{{ ph.lineHeight }}px;width:{{ headW }}%;background:{{ ph.barStrong }};border-radius:{{ ph.barRadius }}px"></div>
     <div style="height:{{ ph.line2Height }}px;width:{{ ph.line2Width }}%;background:{{ ph.bar }};border-radius:{{ ph.barRadius }}px"></div>
@@ -36,10 +36,15 @@
 // entries [{ id, title, art, shape, ix }], visuals (resolved carousel visuals). While placeholder (the content is loading):
 // placeholderVisuals and placeholderIndex draw its placeholder form, a heading and a row of entries. No values of its own.
 class Component extends DCLogic {
+  phRef = React.createRef();
+  componentDidMount() { this.moved(); }
+  componentDidUpdate() { this.moved(); }
+  // its placeholder form pulses (motion placeholder)
+  moved() { if (this.props.animate && this.phRef.current) this.props.animate.loop(this.phRef.current, this.props.motions, 'placeholder', true); }
   renderVals() {
     const v = this.props.visuals || {}, pad = +(v.itemPadding ?? 10), inset = +(v.inset ?? 16);
     const ph = this.props.placeholderVisuals || {}, W = ph.lineWidths || [];
-    return { isItem: !this.props.placeholder, isPlaceholder: !!this.props.placeholder, component: this.props.component || '', ph,
+    return { phRef: this.phRef, isItem: !this.props.placeholder, isPlaceholder: !!this.props.placeholder, ph,
       headW: W[(+this.props.placeholderIndex || 0) % (W.length || 1)], phEntries: Array.from({ length: +ph.entries || 0 }, (_, i) => i), artR: +(v.entryArtRadius ?? 6),
       id: this.props.id || '', title: this.props.title || '', sub: this.props.sub || '', ix: this.props.ix || {},
       gap: +v.gap || 0, hh: +v.headingHeight || 44, hg: +v.headingGap || 0, inset, ts: +v.titleSize || 17, tw: v.titleWeight || 500, sf: v.subFont || 'inherit', ss: +v.subSize || 11, sc: v.subColor || 'inherit',

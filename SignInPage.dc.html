@@ -10,7 +10,7 @@
 <div data-piece="signInPage" dir="{{ dir }}" style="position:absolute;inset:0;z-index:4;pointer-events:{{ ev }};transform:scale(1)">
   <div data-piece="fill" style="position:absolute;inset:0;background:{{ v.fill }}"></div>
   <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ v.gap }}px;padding:{{ v.padding }}px;text-align:center;color:{{ v.ink }}">
-    <div style="display:flex;color:{{ v.logo }}"><dc-import name="Logo" size="{{ v.logoSize }}" playing="{{ false }}" visuals="{{ logoVis }}" motion="{{ logoMotion }}" label="" hint-size="42px,64px"></dc-import></div>
+    <div style="display:flex;color:{{ v.logo }}"><dc-import name="Logo" size="{{ v.logoSize }}" playing="{{ false }}" visuals="{{ logoVis }}" motions="{{ logoMotions }}" animate="{{ animate }}" label="" hint-size="42px,64px"></dc-import></div>
     <div data-piece="text" style="display:flex;flex-direction:column;align-items:center;gap:{{ v.gap }}px">
       <div style="font-size:{{ v.titleSize }}px;font-weight:{{ v.titleWeight }}">{{ title }}</div>
       <div style="font-size:{{ v.textSize }}px;color:{{ v.textInk }};max-width:{{ v.textMaxWidth }}px">{{ text }}</div>
@@ -30,7 +30,7 @@ class Component extends DCLogic {
     const head = ((((((sl.header || [])[0] || {}).props || {}).slots || {}).title || [])[0] || {}).props || {}, button = of('button');
     return { v: p.visuals || {}, title: head.text || '', text: of('text').text || '', button: button.text || '', ix: p.leaving ? {} : button,
       dir: p.dir, ev: p.leaving ? 'none' : 'auto',
-      logoVis: (p.partVisuals || {}).logo || null, logoMotion: ((p.partMotions || {}).logo || {}).levels || null };
+      logoVis: (p.partVisuals || {}).logo || null, logoMotions: (p.partMotions || {}).logo || null, animate: p.animate };
   }
 }
 </script>

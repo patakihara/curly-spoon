@@ -79,14 +79,47 @@
   "motion": {
     "icon": [
       {
-        "do": "kind",
-        "kind": "symbolMorph",
-        "ms": {
-          "token": "motion.duration.medium"
+        "do": "tween",
+        "piece": "symbol.glyph",
+        "props": {
+          "scale": {
+            "from": 0.4,
+            "to": 1
+          },
+          "rotate": {
+            "from": -90,
+            "to": 0
+          }
         },
-        "easing": {
-          "token": "motion.easing.emphasized"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
         }
+      },
+      {
+        "do": "tween",
+        "piece": "symbol.glyph",
+        "props": {
+          "opacity": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        },
+        "reduced": true
       }
     ],
     "fill": [

@@ -5,7 +5,6 @@
 // Props from the shell: id (slot path), label, resolve(input) → InteractionView (core §20), look(state, status) →
 // visuals (design), activate(event), dim, motions (design's, by name), animate (the player of a component's own motion).
 (function () {
-  const motion = (c, k) => ((c.props.motions || {})[k]) || {};
   const set = (c, p) => c.setState(s => ({ input: { ...(s.input || {}), ...p } }));
   const view = c => { const r = c.props.resolve; return r ? r((c.state && c.state.input) || {}) : { state: 'disabled', enabled: false, activatable: false, flags: {}, status: [] }; };
   const look = (c, st, status) => c.props.look ? c.props.look(st, status || []) || {} : {};
@@ -37,18 +36,16 @@
     c._offUp = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); c._offUp = null; };
   }
   // what the instance's own motion follows: called once it is drawn
-  function drawn(c) { if (c.props.animate) c.props.animate.change(c.rootRef.current, c.props.motions); }
-  // symbolMorph (design motion): the old glyph shrinks and turns out, the new one grows and turns in
-  function morphSymbol(el, m) {
-    if (!el || !el.animate || m.kind === 'instant') return;
-    const ms = m.ms || 250, ease = m.easing || 'ease';
-    if (m.kind === 'fade') { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: ease }); return; }
-    el.animate([{ transform: 'scale(.4) rotate(-90deg)', opacity: 0 }, { transform: 'scale(1) rotate(0)', opacity: 1 }], { duration: ms, easing: ease });
+  function drawn(c) {
+    const a = c.props.animate; if (!a) return;
+    a.change(c.rootRef.current, c.props.motions);
+    if (c.phRef && c.phRef.current) a.loop(c.phRef.current, c.props.motions, 'placeholder', true);   // the placeholder form's
   }
   function update(c, prev) {
     drawn(c);
     if (prev.id !== c.props.id) { drop(c); if (Object.keys((c.state && c.state.input) || {}).length) c.setState({ input: {} }); }
-    if (prev.id === c.props.id && prev.icon && c.props.icon && prev.icon !== c.props.icon && c.iconRef) morphSymbol(c.iconRef.current, motion(c, 'icon'));
+    // another glyph in the same control turns in
+    if (prev.id === c.props.id && prev.icon && c.props.icon && prev.icon !== c.props.icon && c.props.animate) c.props.animate.run(c.rootRef.current, c.props.motions, 'icon');
   }
   function base(c) {
     const v = view(c), vis = look(c, v.state, v.status), a = vis.stateLayer || 0;
@@ -71,6 +68,6 @@
   }
   // before the script loads: inert values (a component re-renders on 'dc-interactive-ready')
   const pending = c => ({ vis: {}, rootRef: c.rootRef, status: '', busy: false, disabled: true, tab: -1, label: c.props.label || '', layerShadow: 'none', pressScale: 1, outline: 'none', radius: '0px', op: 1, cur: 'default', onClick: () => {}, onKeyDown: () => {}, onPointerEnter: () => {}, onPointerLeave: () => {}, onPointerDown: () => {}, onFocus: () => {}, onBlur: () => {} });
-  window.DCInteractive = { base, update, drawn, drop, pending, morphSymbol };
+  window.DCInteractive = { base, update, drawn, drop, pending };
   window.dispatchEvent(new Event('dc-interactive-ready'));
 })();

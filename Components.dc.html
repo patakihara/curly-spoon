@@ -104,8 +104,8 @@
                   <sc-if value="{{ d.isNavBar }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="NavBar" slots="{{ d.slots }}" visuals="{{ d.vis }}" hint-size="100%,56px"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isNavRail }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><div style="height:{{ d.h }}px;display:flex"><dc-import name="NavRail" expanded="{{ d.expanded }}" slots="{{ d.slots }}" visuals="{{ d.vis }}" hint-size="80px,100%"></dc-import></div></div></sc-if>
                   <sc-if value="{{ d.isDrawer }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><div style="height:{{ d.h }}px;width:280px"><dc-import name="Drawer" dc-props="{{ d.node }}" hint-size="100%,260px"></dc-import></div></div></sc-if>
-                  <sc-if value="{{ d.isSplash }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Splash" label="Loading" visuals="{{ d.vis }}" state-visuals="{{ d.stateVis }}" part-visuals="{{ d.partVis }}" part-motions="{{ d.partMo }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isSignIn }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="SignInPage" slots="{{ d.slots }}" part-visuals="{{ d.partVis }}" part-motions="{{ d.partMo }}" visuals="{{ d.vis }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
+                  <sc-if value="{{ d.isSplash }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Splash" animate="{{ d.animate }}" label="Loading" visuals="{{ d.vis }}" state-visuals="{{ d.stateVis }}" part-visuals="{{ d.partVis }}" part-motions="{{ d.partMo }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
+                  <sc-if value="{{ d.isSignIn }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="SignInPage" animate="{{ d.animate }}" slots="{{ d.slots }}" part-visuals="{{ d.partVis }}" part-motions="{{ d.partMo }}" visuals="{{ d.vis }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isSideSheet }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;height:{{ d.h }}px;overflow:hidden"><dc-import name="SheetLayer" dc-props="{{ d.layer }}" style="display:contents" hint-size="0px,0px"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isPhList }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="ListRow" dc-props="{{ d.ph }}" hint-size="100%,77px"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isPhGrid }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="GridCard" dc-props="{{ d.ph }}" aspect="0.75" hint-size="100%,200px"></dc-import></div></sc-if>
@@ -200,10 +200,10 @@ class Component extends DCLogic {
       this.setState({ specs, raw, notes, hired, contracts: CT.SCHEMAS, owners });
     } catch (e) { this.setState({ error: e.message }); }
   }
-  // a component's motions by name: its steps (a hand-built kind: its descriptor)
+  // a component's motions by name: their steps
   motionsOf(id) {
     const sp = this.state.specs, M = (sp.components[id] || {}).motion || {};
-    return Object.fromEntries(Object.keys(M).map(k => [k, M[k].some(s => s.do === 'kind') ? this.P.motionFor(sp, id, k, {}) : this.P.componentSteps(sp, id, k, {})]));
+    return Object.fromEntries(Object.keys(M).map(k => [k, this.P.componentSteps(sp, id, k, {})]));
   }
   forced(id, st, o = {}) {
     const sp = this.state.specs, P = this.P, surface = o.surface || SURF[id] || 'frontLayer', variant = o.variant || {}, status = o.status || [];
@@ -260,7 +260,7 @@ class Component extends DCLogic {
       const options = labels.map((l, k) => ({ value: l.toLowerCase(), label: l, selected: sel.includes(k) }));
       return { component: cid, options, value: null, on: {}, slots: {}, visuals: V(cid, { surface, variant }), symbolVisuals: V('symbol', { surface }), motions: this.motionsOf(cid), animate: this.own,
         optionProps: options.map(o => ({ ...F(opt, 'enabled', { status: o.selected ? ['selected'] : [], label: o.label, surface }), visuals: V(opt, { surface, status: o.selected ? ['selected'] : [] }) })) }; };
-    const logoVis = V('logo'), logoMo = this.P.motionFor(sp, 'logo', 'levels', {});
+    const logoVis = V('logo'), logoMo = this.motionsOf('logo');
     switch (id) {
       // a param control's node, drawn (platforms/web/draw.js): options, each option's interaction + visuals as its option component
       case 'tabBar': return [m({ isTabBar: true, node: ctl('tabBar', ['Albums', 'Songs', 'Similar'], [0], 'backLayer', { tone: 'back' }), ...onBack, caption: 'tone back' }), m({ isTabBar: true, node: ctl('tabBar', ['Albums', 'Songs', 'Similar'], [0], 'bottomSheet', { tone: 'surface' }), bg: '#fff', caption: 'tone surface (Now playing sheet)' })];
@@ -316,9 +316,9 @@ class Component extends DCLogic {
       case 'drawer': { const header = [{ props: { slots: { title: [{ props: { component: 'title', text: 'Menu', visuals: V('title', { surface: 'appBar' }) } }] } } }];
         return [m({ isDrawer: true, node: { open: true, form: 'modal', visuals: V('drawer'), slots: { page: [{ props: { slots: { header, body: drawerRows } } }] } }, h: 260, pad: '0', bg: '#ecebe8' })]; }
       case 'splash': { const sv = { ...V('splash'), logoSize: 64 };
-        return [m({ isSplash: true, vis: sv, stateVis: { entering: sv }, partVis: { logo: logoVis }, partMo: { logo: { levels: logoMo } }, h: 160, pad: '0' })]; }
+        return [m({ isSplash: true, vis: sv, stateVis: { entering: sv }, partVis: { logo: logoVis }, partMo: { logo: logoMo }, animate: this.own, h: 160, pad: '0' })]; }
       case 'signInPage': { const slots = { header: [{ props: { slots: { title: [{ props: { text: 'Welcome' } }] } } }], body: [{ contract: 'text', props: { text: 'Sign in to sync your library across devices.' } }, { contract: 'button', props: { ...F('button', 'enabled', { variant: { emphasis: 'filled' }, label: 'Sign in' }), text: 'Sign in' } }] };
-        return [m({ isSignIn: true, slots, partVis: { logo: logoVis }, partMo: { logo: { levels: logoMo } }, vis: V('signInPage', { surface: 'signInPage' }), h: 320, pad: '0' })]; }
+        return [m({ isSignIn: true, slots, partVis: { logo: logoVis }, partMo: { logo: logoMo }, animate: this.own, vis: V('signInPage', { surface: 'signInPage' }), h: 320, pad: '0' })]; }
       case 'sideSheet': return [m({ isSideSheet: true, h: 120, pad: '0', layer: { form: 'sideSheet', side: 'auto', open: false, on: {}, slots: {}, imageCss: x => x, ixFor: () => ({}), partVisuals: { side: V('sideSheet') }, symbolVisuals: V('symbol') }, caption: 'part handle (auto mode, closed): pointing at it or tapping it opens the sheet' })];
     }
     return null;

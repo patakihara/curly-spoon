@@ -88,11 +88,16 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
 }
 
 // ── a component's own motion (design ComponentDef.motion): tweens on one instance's pieces, which are the component itself and
-// the parts it draws ('<component>.<part>'). Its DC draws how it looks now; nothing runs, and nothing is measured, unless a
-// property that a step names is drawn with another value.
+// the parts it draws ('<component>.<part>'), or a slot it fills. Its DC draws how it looks now and says when:
+//   change  after each render: tracks that give no value go from what the property was drawn with to what it is drawn with;
+//           nothing runs, and nothing is measured, unless it is drawn with another value
+//   run     a motion by name, whose tracks say where they start (a new glyph turning in, a flash)
+//   press   an input's tweens, and the release's after them
+//   loop    tweens that go on while the DC says so
 // the style property each prop of a tween is, and how a step's own value is written there
-const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', background: 'backgroundColor', fontSize: 'fontSize', maxWidth: 'maxWidth', borderColor: 'borderBottomColor' };
-const written = (prop, v) => prop === 'scale' ? 'scale(' + v + ')' : v;
+const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', rotate: 'transform', background: 'backgroundColor', fontSize: 'fontSize', maxWidth: 'maxWidth', borderColor: 'borderBottomColor' };
+const written = (prop, v) => prop === 'scale' ? 'scale(' + v + ')' : prop === 'rotate' ? 'rotate(' + v + 'deg)' : v;
+const LEVELS = [9301, 49297, 233280];   // a fixed pseudo-random sequence, the same for a piece every time
 
 export function createOwn({ slow }) {
   const drawnWith = new WeakMap();   // element → per style property: the value it was last drawn with, and what moves it
@@ -100,6 +105,7 @@ export function createOwn({ slow }) {
   const piecesIn = (root, ref) => ref.split('.').slice(1).reduce((els, part) => els.flatMap(el => [...el.querySelectorAll('[data-piece="' + part + '"]')]), [root]);
   const cssOf = prop => OWN[prop] || todo('a component tweening ' + prop);
   const timing = (clock, fill) => ({ duration: clock.ms * slow(), delay: (clock.delay || 0) * slow(), easing: clock.easing, fill });
+  const giving = t => t.from !== undefined || t.keys;   // a track that says where it goes, not only that it goes
   const holdsFor = (when, event) => !when || (when.event ? String(event[when.event]) === String(when.equals) : todo('the condition ' + JSON.stringify(when)));
 
   // called once the instance is drawn: each change tween goes from what the piece was drawn with (while it moves: from where it
@@ -108,7 +114,7 @@ export function createOwn({ slow }) {
   function change(root, motions) {
     if (!root) return;
     const tracks = [];
-    tweensOf(motions, 'change').forEach(s => piecesIn(root, s.piece).forEach(el => Object.keys(s.props).forEach(prop => {
+    tweensOf(motions, 'change').filter(s => !Object.values(s.props).some(giving)).forEach(s => piecesIn(root, s.piece).forEach(el => Object.keys(s.props).forEach(prop => {
       const css = cssOf(prop), t = tracks.find(x => x.el === el && x.css === css);
       if (t) t.steps.push(s); else tracks.push({ el, css, steps: [s] });
     })));
@@ -145,7 +151,76 @@ export function createOwn({ slow }) {
     down.forEach(s => ran.set(s.id, runStep(s)));
     return () => Promise.all(up.map(s => done((s.clock.at && ran.get(s.clock.at.step)) || []).then(() => done(runStep(s)))));
   }
-  return { change, press };
+  // the named motion, now: every tween of it, each track from its own start (current: as it looks) to its end (none: as
+  // drawn). What it moved rests as drawn once all have ended; a run of the same name still going is ended first
+  const running = new WeakMap();   // root → per name: its animations
+  function run(root, motions, name) {
+    if (!root || !motions) return;
+    let mine = running.get(root);
+    if (!mine) running.set(root, mine = {});
+    const starts = [];
+    tweensOf({ [name]: motions[name] }, 'change').forEach(s => piecesIn(root, s.piece).forEach(el => {
+      const of = {};   // style property → its two ends; scale and rotate share the transform
+      Object.entries(s.props).forEach(([prop, t]) => {
+        const css = cssOf(prop), value = v => v === undefined ? el.style[css] : v === 'current' ? getComputedStyle(el)[css] : written(prop, v);
+        const ends = of[css] || (of[css] = [[], []]);
+        ends[0].push(value(t.from)); ends[1].push(value(t.to));
+      });
+      starts.push([el, Object.entries(of).reduce((f, [css, ends]) => { f[0][css] = ends[0].join(' '); f[1][css] = ends[1].join(' '); return f; }, [{}, {}]), s.clock]);
+    }));
+    (mine[name] || []).forEach(a => a.cancel());
+    const anims = mine[name] = starts.map(([el, frames, clock]) => el.animate(frames, timing(clock, 'forwards')));
+    Promise.all(anims.map(a => a.finished)).then(() => anims.forEach(a => a.cancel()), () => {});
+  }
+
+  // loop tweens while on. One with a loop goes on for ever, a stagger setting each instance that starts after the others still
+  // looping; a track with keys goes through them, one to { between } wanders: a new level every clock.ms, loop.period long
+  // before it comes round (a list: per piece, in turn). One without a loop runs once, into what is anchored on it: to the
+  // first level. unit: px per level. Turned off, what it moved goes back by the property's change tween
+  const loops = new WeakMap(), live = {};
+  const levels = (k, [lo, hi], count) => { let s = (k + 1) * LEVELS[0] + LEVELS[1]; const all = Array.from({ length: count }, () => Math.round(lo + (s = (s * LEVELS[0] + LEVELS[1]) % LEVELS[2]) / LEVELS[2] * (hi - lo))); return [...all, all[0]]; };
+  function loop(root, motions, name, on, { unit = 1 } = {}) {
+    if (!root) return;
+    const steps = tweensOf({ [name]: (motions || {})[name] }, 'loop'), was = loops.get(root);
+    const what = on && steps.length ? JSON.stringify([steps, unit, slow()]) : '';
+    if ((was ? was.what : '') === what) return;
+    const from = new Map();   // where each piece is, before what moved it is let go
+    if (was) was.anims.forEach(([el, css, a]) => { from.set(el, { ...from.get(el), [css]: getComputedStyle(el)[css] }); a.cancel(); });
+    if (!what) {
+      loops.delete(root);
+      tweensOf(motions, 'change').forEach(s => piecesIn(root, s.piece).forEach(el => Object.keys(s.props).forEach(prop => {
+        const css = cssOf(prop), at = (from.get(el) || {})[css];
+        if (at !== undefined) el.animate([{ [css]: at }, { [css]: el.style[css] }], timing(s.clock));
+      })));
+      return;
+    }
+    const peers = live[name] = (live[name] || []).filter(x => x !== root && x.isConnected);
+    const index = peers.push(root) - 1, anims = [], ends = new Map(), going = steps.filter(s => s.loop);
+    const first = going.find(s => Object.values(s.props).some(t => t.to && t.to.between));
+    const sequence = (s, prop, k) => {
+      const period = [].concat(s.loop.period || s.clock.ms), count = Math.round(period[0] / s.clock.ms);
+      return { period: period[k % period.length], values: levels(k, s.props[prop].to.between, count).map(v => v * unit + 'px') };
+    };
+    steps.filter(s => !s.loop).forEach(s => piecesIn(root, s.piece).forEach((el, k) => Object.keys(s.props).forEach(prop => {
+      const css = cssOf(prop), to = sequence(first, prop, k).values[0];
+      anims.push([el, css, el.animate([{ [css]: (from.get(el) || {})[css] || getComputedStyle(el)[css] }, { [css]: to }], timing(s.clock, 'forwards'))]);
+      ends.set(s.id, timing(s.clock).duration);
+    })));
+    going.forEach(s => piecesIn(root, s.piece).forEach((el, k) => Object.entries(s.props).forEach(([prop, t]) => {
+      const css = cssOf(prop), o = { ...timing(s.clock), iterations: Infinity };
+      o.delay += ((s.clock.at && ends.get(s.clock.at.step)) || 0) + (s.stagger ? index * s.stagger.each * slow() : 0);
+      let frames;
+      if (t.keys) frames = t.keys.map(x => ({ offset: x.at, [css]: written(prop, x.value) }));
+      else {
+        const seq = sequence(s, prop, k);
+        frames = seq.values.map(v => ({ [css]: v, easing: s.clock.easing }));
+        o.duration = seq.period * slow(); o.easing = 'linear';
+      }
+      anims.push([el, css, el.animate(frames, o)]);
+    })));
+    loops.set(root, { what, anims });
+  }
+  return { change, press, run, loop };
 }
 
 const CSS_ = globalThis.CSS;   // `CSS` below is the player's own table of tweened properties

@@ -18,7 +18,7 @@
   <sc-if value="{{ hasTrailing }}" hint-placeholder-val="{{ false }}"><span class="ms" data-mirror="{{ mirrorTrailing }}" style="font-size:20px;color:#999">{{ trailing }}</span></sc-if>
 </div>
 </sc-if>
-<sc-if value="{{ isPlaceholder }}" hint-placeholder-val="{{ false }}"><div data-ph="{{ component }}" style="display:flex;align-items:center;gap:{{ ph.gap }}px;padding:{{ ph.padY }}px {{ ph.padX }}px;border-bottom:1px solid {{ ph.divider }}">
+<sc-if value="{{ isPlaceholder }}" hint-placeholder-val="{{ false }}"><div ref="{{ phRef }}" style="display:flex;align-items:center;gap:{{ ph.gap }}px;padding:{{ ph.padY }}px {{ ph.padX }}px;border-bottom:1px solid {{ ph.divider }}">
   <div style="width:{{ ph.thumb }}px;height:{{ ph.thumb }}px;border-radius:{{ ph.thumbRadius }}px;background:{{ ph.barStrong }};flex:none"></div>
   <div style="flex:1;display:flex;flex-direction:column;gap:8px">
     <div style="height:{{ ph.lineHeight }}px;width:{{ w }}%;background:{{ ph.barStrong }};border-radius:{{ ph.barRadius }}px"></div>
@@ -40,15 +40,15 @@
 // none), thumb 0 for a row with no art.
 class Component extends DCLogic {
   state = { input: {} };
-  rootRef = React.createRef(); iconRef = React.createRef();
+  rootRef = React.createRef(); phRef = React.createRef();
   componentDidMount() { if (!window.DCInteractive) { this._ready = () => this.forceUpdate(); window.addEventListener('dc-interactive-ready', this._ready); } else window.DCInteractive.drawn(this); }
   componentDidUpdate(prev) { if (window.DCInteractive) window.DCInteractive.update(this, prev); }
   componentWillUnmount() { if (this._ready) window.removeEventListener('dc-interactive-ready', this._ready); if (window.DCInteractive) window.DCInteractive.drop(this); }
   // shared helper (interactive.js); inert until it has loaded
   base() { const I = window.DCInteractive; if (I) return I.base(this); const no = () => {}; return { vis: {}, rootRef: this.rootRef, status: '', busy: false, disabled: true, tab: -1, label: this.props.label || '', layerShadow: 'none', pressScale: 1, outline: 'none', radius: '0px', op: 1, cur: 'default', onClick: no, onKeyDown: no, onPointerEnter: no, onPointerLeave: no, onPointerDown: no, onFocus: no, onBlur: no }; }
-  // a placeholder item (the content is loading): the form design's placeholder visuals give; its pulse finds it by data-ph
+  // a placeholder item (the content is loading): the form design's placeholder visuals give; it pulses (motion placeholder)
   placeholderVals() { const p = this.props, ph = { ...p.placeholderVisuals, thumb: p.thumb || (p.visuals || {}).thumb }, W = ph.lineWidths || [];
-    return { isItem: !p.placeholder, isPlaceholder: !!p.placeholder, component: p.component || '', ph, w: W[(+p.placeholderIndex || 0) % (W.length || 1)], line2: ph[ph.line2Bar] || ph.bar }; }
+    return { phRef: this.phRef, isItem: !p.placeholder, isPlaceholder: !!p.placeholder, ph, w: W[(+p.placeholderIndex || 0) % (W.length || 1)], line2: ph[ph.line2Bar] || ph.bar }; }
   renderVals() { const p = this.props; const b = this.base(), v = p.visuals || {}, padY = p.padY != null ? p.padY : v.padY, trailing = p.trailing || v.handle || (p.navigable && v.trailing) || '', thumb = p.thumb != null ? p.thumb : v.thumb; return { ...b, ...this.placeholderVals(), padY: padY != null ? +padY : 12, divider: (p.divider || v.divider) === 'none' ? '0' : '1px solid #efeeea', fill: (p.current && v.currentFill) || 'transparent', ink: b.vis.color || 'inherit', itemId: p.itemId, text: p.text || '', sub: p.sub || '', subIcon: p.subIcon || '', hasSubIcon: !!p.subIcon, mirrorSub: ((p.symbolVisuals || {}).mirrored || []).includes(p.subIcon), trailing, mirrorTrailing: ((p.symbolVisuals || {}).mirrored || []).includes(trailing), hasTrailing: !!trailing, thumb, hasThumb: thumb !== 0, art: p.art || '#ecebe7' }; }
 }
 </script>

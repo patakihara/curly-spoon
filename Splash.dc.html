@@ -10,7 +10,7 @@
 <div ref="{{ rootRef }}" data-piece="splash" dir="{{ dir }}" role="status" aria-busy="{{ busy }}" aria-label="{{ label }}" style="position:absolute;inset:0;z-index:5;pointer-events:{{ ev }}">
   <div data-piece="fill" style="position:absolute;inset:0;background:{{ fill }}"></div>
   <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
-    <div style="display:flex;color:{{ logo }}"><div data-piece="mark" style="display:flex;opacity:{{ op }};transform:scale({{ sc }})"><dc-import name="Logo" size="{{ size }}" playing="{{ playing }}" visuals="{{ logoVis }}" motion="{{ logoMotion }}" label="" hint-size="73px,112px"></dc-import></div></div>
+    <div style="display:flex;color:{{ logo }}"><div data-piece="mark" style="display:flex;opacity:{{ op }};transform:scale({{ sc }})"><dc-import name="Logo" size="{{ size }}" playing="{{ playing }}" visuals="{{ logoVis }}" motions="{{ logoMotions }}" animate="{{ animate }}" label="" hint-size="73px,112px"></dc-import></div></div>
   </div>
 </div>
 </x-dc>
@@ -31,7 +31,7 @@ class Component extends DCLogic {
     const p = this.props, v = (this.state.in ? p.visuals : (p.stateVisuals || {}).entering) || {};
     return { rootRef: this.rootRef, dir: p.dir, busy: !p.leaving, label: p.label || '', ev: p.leaving ? 'none' : 'auto', fill: p.fill || v.fill || 'transparent',
       op: v.logoOpacity ?? 1, sc: v.logoScale ?? 1, logo: v.logo || 'currentColor', size: v.logoSize, playing: !p.leaving,
-      logoVis: (p.partVisuals || {}).logo || null, logoMotion: ((p.partMotions || {}).logo || {}).levels || null };
+      logoVis: (p.partVisuals || {}).logo || null, logoMotions: (p.partMotions || {}).logo || null, animate: p.animate };
   }
 }
 </script>

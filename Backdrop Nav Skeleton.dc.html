@@ -197,7 +197,7 @@ class Component extends DCLogic {
   async componentDidMount() {
     const { M, S, Pl, P, IX, O, DL, MO, CP, K, DR, SC, ST, web, comp, specs, fileSpecs } = await loadModules();
     this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.fileComp = comp; this.comp = this.patchedComp(); 
-    this.mo = MO.createMotions({ fallbackEasing: () => this.specs && this.specs.tokens['motion.easing.standard'] });
+    this.mo = MO.createMotions();
     this.steps = ST.createSteps({ easing: this.mo.easing, rectIn: this.mo.rectIn, slow: MO.slowFactor, components: () => this.specs.components });
     this.places = DR.senderPlaces(this.mo.rectIn);
     this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.specs = specs; this.fileSpecs = fileSpecs;
@@ -249,15 +249,8 @@ class Component extends DCLogic {
     this.log('restart · restored snapshot');
     this.scheduleLaunch();
   }
-  // placeholder forms pulse while shown (design: <item>.motion.placeholder), staggered down the rows
-  syncPulse() {
-    const root = this.screenRef.current; if (!root || !this.mo) return;
-    const els = [...root.querySelectorAll('[data-ph]')];
-    if (els.length) this.mo.pulse(els, this.P.motionFor(this.specs, els[0].dataset.ph, 'placeholder', this.ms.prefs));
-  }
   componentDidUpdate() { this.didUpdate(); if (this.steps) this.steps.drawn(); }
   didUpdate() {
-    this.syncPulse();
     if (!this.model) return;
     { const ov = this.ovScrollRef.current, ap = this.model.query.currentPage(this.ms);
       if (ov && ap && ap.config.kind === 'appBar') { this.SC.bind(ov, { state: () => this.surfaceState('scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) }); this.mo.restoreScroll(ov, Math.min(this.P.contentOffset(ap, this.look()), Math.max(0, ov.scrollHeight - ov.clientHeight))); } }
@@ -318,8 +311,6 @@ class Component extends DCLogic {
     this.model.dispatch(intent);
     cancelAnimationFrame(this.cfRaf); this.cfRaf = requestAnimationFrame(() => this.forceUpdate());
   }
-  // a scroll thumb (platforms/web/scroll.js) from frontLayer visuals V, flashed by the motion player
-  thumb(key, el, t, V, clipTop) { this.SC.showThumb(el, t, V, clipTop, d => this.mo.flash(key, t, d)); }
   // a fade through of the screen: a deck switch, or a back that lands on another deck
   // the deck changes (a switch, or back to another deck): leaving an app-bar page is its own rule
   deckChange(intent, label) {
@@ -408,10 +399,10 @@ class Component extends DCLogic {
       motions: this.motionsOf(comp), animate: this.steps.own
     };
   }
-  // a component's motions by name: its steps (a hand-built kind: its descriptor)
+  // a component's motions by name: their steps
   motionsOf(comp) {
     const M = (this.specs.components[comp] || {}).motion || {}, prefs = this.model ? this.ms.prefs : {};
-    return Object.fromEntries(Object.keys(M).map(k => [k, M[k].some(s => s.do === 'kind') ? this.P.motionFor(this.specs, comp, k, prefs) : this.P.componentSteps(this.specs, comp, k, prefs)]));
+    return Object.fromEntries(Object.keys(M).map(k => [k, this.P.componentSteps(this.specs, comp, k, prefs)]));
   }
   // ── contract nodes (core/contracts.js): the action a node's event sends, its interactive props
   actOf(n, ev = 'press', payload) { const f = n && n.events && n.events[ev], i = f ? f(payload) : null; return !i ? null : i.action ? i.action : { nav: i }; }
@@ -469,14 +460,14 @@ class Component extends DCLogic {
     return { props: { ...d.props, visuals: this.frontLayerView(ps).visual,   // its visuals in the state of its position (Layout)
       refs: { scroller: this.scrollRef }, covered, bottom,
       reduced: this.reduced,
-      scrolled: el => this.frontScrolled(ps, el), thumb: (el, t, V) => this.thumb('thumb', el, t, V, 0) } };
+      scrolled: el => this.frontScrolled(ps, el), thumb: (el, t, V) => this.SC.showThumb(el, t, V, 0) } };
   }
   // an app-bar page: its node, drawn by AppBarPage, plus what only the platform has: the content's scroll surface, the
   // screen's width and the content's scroll
   appPageVals(page) {
     const d = this.drawn(this.pageNode(page), 'frontLayer');
     return { props: { ...d.props, refs: { scroller: this.ovScrollRef }, width: this.G.CW,
-      scrolled: el => this.appPageScrolled(page, el), thumb: (el, t, V, clipTop) => this.thumb('thumb2', el, t, V, clipTop) } };
+      scrolled: el => this.appPageScrolled(page, el), thumb: (el, t, V, clipTop) => this.SC.showThumb(el, t, V, clipTop) } };
   }
   // an app-bar page's native scroll: collapse-first scroll dispatch, drawn again while the bar collapses; true: show the thumb
   appPageScrolled(page, el) {

@@ -49,19 +49,73 @@
   "motion": {
     "levels": [
       {
-        "do": "kind",
-        "kind": "levels",
+        "do": "tween",
+        "id": "enter",
+        "piece": "logo.bars",
         "trigger": "loop",
-        "ms": {
-          "token": "motion.duration.long"
+        "props": {
+          "height": {}
         },
-        "easing": {
-          "token": "motion.easing.smooth"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.smooth"
+          }
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "logo.bars",
+        "trigger": "loop",
+        "props": {
+          "height": {
+            "to": {
+              "between": [
+                1,
+                13
+              ]
+            }
+          }
         },
-        "min": 1,
-        "max": 13,
-        "settleMs": {
-          "token": "motion.duration.long"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.long"
+          },
+          "easing": {
+            "token": "motion.easing.smooth"
+          },
+          "at": {
+            "step": "enter",
+            "point": "end"
+          }
+        },
+        "loop": {
+          "count": "forever",
+          "period": [
+            2400,
+            2760,
+            3120
+          ]
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "logo.bars",
+        "props": {
+          "height": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.long"
+          },
+          "easing": {
+            "token": "motion.easing.smooth"
+          }
         }
       }
     ]

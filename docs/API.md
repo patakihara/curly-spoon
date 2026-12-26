@@ -260,7 +260,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 ## 6.0 — motion is design
 - The API only fixes the shape: `{ kind, …params }`. **Motion kinds** are declared in `design/motions/<id>.json` (params + defaults + reduced form); platforms list the kinds they implement (`platforms/web.json`).
 - **Event motion**: `choreography.json` maps state changes (`ChoreoPattern`) to steps (`stepsFor`).
-- **Component motion**: a component's `motion` is steps on its own pieces (the component and its parts), by visual or trigger name: a `change` tween says how what is drawn gets there, `press` / `release` what an input runs — `componentSteps`; under reduced motion only steps marked `reduced` play. Rotation, symbol morph, pulse and levels are still KindSteps (`motionFor`, temporary).
+- **Component motion**: a component's `motion` is steps on its own pieces (the component and its parts), by visual or trigger name: a `change` tween says how what is drawn gets there, `press` / `release` what an input runs — `componentSteps`; under reduced motion only steps marked `reduced` play. A tween with `from` or `keys` runs when the component asks for the motion by name; `loop` tweens go on while it says so.
 - Adding a motion or a parameter (e.g. `scaleIn`) is a design change, not an API release.
 
 ## 7.0 — launch, texts, placeholders ✅

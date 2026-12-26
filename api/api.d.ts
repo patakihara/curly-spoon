@@ -1597,7 +1597,7 @@ export type ProgressSource = 'bar' | 'scroll' | 'contentOffset';
 export interface ProgressClock { clock: 'progress'; of: ProgressSource; from: number; to: number; easing?: MotionValue }   // input-driven: applied directly
 export type Clock = TimeClock | ProgressClock;
 export interface Stagger { each: MotionValue; order: 'startFirst' | 'endFirst' }
-export interface Loop { count: number | 'forever'; phase?: MotionValue; period?: MotionValue }   // per item (lists): phase = share of the period; period = its own length
+export interface Loop { count: number | 'forever'; phase?: MotionValue; period?: MotionValue | MotionValue[] }   // per item (lists): phase = share of the period; period = its own length (a list: in turn)
 export interface EventIs { event: string; equals: unknown }                       // a field of the event
 export interface PieceShown { shown: PieceRef }
 export type MotionCondition = Condition | EventIs | PieceShown | { not: MotionCondition } | { all: MotionCondition[] };

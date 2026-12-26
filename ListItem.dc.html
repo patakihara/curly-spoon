@@ -19,7 +19,7 @@
 // activate(event), dim, motions (design's, by name), animate (the player of a component's own motion); plus the component's own content props.
 class Component extends DCLogic {
   state = { input: {} };
-  rootRef = React.createRef(); iconRef = React.createRef();
+  rootRef = React.createRef();
   componentDidMount() { if (!window.DCInteractive) { this._ready = () => this.forceUpdate(); window.addEventListener('dc-interactive-ready', this._ready); } else window.DCInteractive.drawn(this); }
   componentDidUpdate(prev) { if (window.DCInteractive) window.DCInteractive.update(this, prev); }
   componentWillUnmount() { if (this._ready) window.removeEventListener('dc-interactive-ready', this._ready); if (window.DCInteractive) window.DCInteractive.drop(this); }
