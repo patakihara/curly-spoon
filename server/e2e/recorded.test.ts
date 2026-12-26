@@ -281,7 +281,7 @@ describe('the recorded-upstreams server', () => {
     const item = await read<ItemDetail>(`/api/items/${key}`);
     expect(item.chapters).toEqual(plan.chapters);
     expect(item.duration).toBeCloseTo(total, 6);
-    // As the library page that was indexed has it too.
+    // As the index has it too.
     const db = openDatabase(server.database);
     const indexed = topLevelOfKind(db, 'book').find(({ id }) => id === server.multiFile.id);
     db.close();

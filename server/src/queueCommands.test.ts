@@ -377,6 +377,17 @@ describe('[M2.layers/a] a play that says nothing of a list, as the released appâ
     await k.add('now', [], { of: ofAlbum });
     expect(k.lists()).toBe(`a1 | ${a(2)} 9 |  | `);
   });
+
+  it('leaves the episodes behind one it opens too, which a command from its showâ€™s page does not', async () => {
+    const play = structuredClone(abs('episode-play'));
+    play.request.path = `/api/items/${X}/play/${ep(5).id}`;
+    const k = await people('youtube', 1, [play]);
+    await k.add('now', eps(1, 2, 3));
+    await k.ok(k.call(PHONE, 'POST', '/api/play', { ref: ep(5) }));
+    expect(k.lists('spoken')).toBe('5 | 1 2 3 |  | ');
+    await k.add('now', [ep(6)], { of: ofShow });
+    expect(k.lists('spoken')).toBe('6 |  |  | ');
+  });
 });
 
 describe('[M2.layers/a] the ids and the once-only of a whole thing', () => {

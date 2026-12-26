@@ -635,6 +635,16 @@ const CASES: CaseOf[] = [
     then: add('book', 'now', { from: 0 }),
   },
   {
+    name: 'Play on an earlier chapter after a Back in the book, an episode put next since',
+    first: [add('book'), next, next, back, add('e1', 'next')],
+    then: add('book', 'now', { from: 0 }),
+  },
+  {
+    name: 'Play on an earlier chapter with one after it moved to the end',
+    first: [add('book'), move('book 1', null), next],
+    then: add('book', 'now', { from: 0 }),
+  },
+  {
     name: 'Play on a later chapter of the book paused behind music, an episode put last',
     first: [add('book'), add('s1'), add('e1', 'end')],
     then: add('book', 'now', { from: CHAPTER_MS }),
