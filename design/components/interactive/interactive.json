@@ -65,63 +65,122 @@
   "motion": {
     "stateLayer": [
       {
-        "do": "kind",
-        "kind": "fade",
-        "ms": {
-          "token": "motion.duration.short"
+        "do": "tween",
+        "piece": "interactive",
+        "props": {
+          "shadow": {}
         },
-        "easing": {
-          "token": "motion.easing.standard"
-        }
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        },
+        "reduced": true
       }
     ],
     "press": [
       {
-        "do": "kind",
-        "kind": "ripple",
-        "trigger": "press",
-        "ms": {
-          "token": "motion.ripple.duration"
+        "do": "tween",
+        "id": "grow",
+        "piece": "interactive.ripple",
+        "props": {
+          "scale": {
+            "from": 0.15,
+            "to": 1
+          }
         },
-        "easing": {
-          "token": "motion.easing.standard"
-        }
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.ripple.duration"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        },
+        "trigger": "press"
+      },
+      {
+        "do": "tween",
+        "piece": "interactive.ripple",
+        "props": {
+          "opacity": {
+            "to": 0
+          }
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.ripple.fade"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          },
+          "at": {
+            "step": "grow",
+            "point": "end"
+          }
+        },
+        "trigger": "release"
       }
     ],
     "focusRing": [
       {
-        "do": "kind",
-        "kind": "fade",
-        "ms": {
-          "token": "motion.duration.short"
+        "do": "tween",
+        "piece": "interactive",
+        "props": {
+          "outlineColor": {}
         },
-        "easing": {
-          "token": "motion.easing.standard"
-        }
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        },
+        "reduced": true
       }
     ],
     "contentOpacity": [
       {
-        "do": "kind",
-        "kind": "fade",
-        "ms": {
-          "token": "motion.duration.short"
+        "do": "tween",
+        "piece": "interactive",
+        "props": {
+          "opacity": {}
         },
-        "easing": {
-          "token": "motion.easing.standard"
-        }
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        },
+        "reduced": true
       }
     ],
     "scale": [
       {
-        "do": "kind",
-        "kind": "move",
-        "property": "scale",
-        "ms": {
-          "token": "motion.duration.short"
+        "do": "tween",
+        "piece": "interactive",
+        "props": {
+          "scale": {}
         },
-        "easing": {
-          "token": "motion.easing.standard"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
         }
       }
     ]
@@ -131,5 +190,8 @@
       "name": "press",
       "payload": null
     }
-  ]
+  ],
+  "parts": {
+    "ripple": null
+  }
 }

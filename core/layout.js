@@ -179,9 +179,11 @@ export function stepsFor(event, specs, prefs) {
   if (prefs && prefs.reducedMotion) { const r = ruleFor(event, specs); return resolveSteps(specs, (r && r.reduced) || specs.choreography.reduced, event); }
   const r = ruleFor(event, specs); return r ? resolveSteps(specs, r.steps, event) : [];
 }
+// under reduced motion only the steps marked reduced play
 export function componentSteps(specs, componentId, key, prefs) {
   const C = specs.components[componentId], steps = C && C.motion && C.motion[key];
-  return steps ? resolveSteps(specs, steps, null) : [];
+  if (!steps) return [];
+  return resolveSteps(specs, prefs && prefs.reducedMotion ? steps.filter(s => s.reduced) : steps, null);
 }
 // TEMPORARY (17.0): the hand-built kinds, played through a component motion's first KindStep
 const kindOf = steps => (steps || []).find(s => s.do === 'kind');

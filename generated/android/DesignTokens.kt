@@ -56,6 +56,9 @@ object DesignTokens {
     val MotionFadeThroughEasingIn = CubicBezierEasing(0f, 0f, .2f, 1f)
     val MotionFadeThroughScaleIn = 1f
     val MotionRippleDuration = 450
+    val MotionRippleFade = 225f
+    val MotionMorphFade = 195f
+    val MotionMorphFadeDelay = 105f
     val MotionSharedAxisDistance = 30f
     val RadiusFrontLayer = 16.dp
     val RadiusFull = 999.dp
@@ -254,6 +257,8 @@ object BackLayerTokens {
 }
 
 object HeaderTokens {
+    val MoveMs = DesignTokens.MotionDurationMedium
+    val MoveEasing = DesignTokens.MotionEasingStandard
     val Height = 64f
     val Padding = "0 4px"
     val Fill = "transparent"
@@ -794,6 +799,8 @@ object AppBarTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val MoveMs = DesignTokens.MotionDurationMedium
+    val MoveEasing = DesignTokens.MotionEasingStandard
     val Height = {"variant":"form","cases":{"page":208,"layer":56}}
     val ExpandedHeight = {"variant":"form","cases":{"page":268,"layer":{"token":"size.appBar.expandedHeight"}}}
     val Row = {"variant":"form","cases":{"page":64,"layer":56}}
@@ -1366,6 +1373,8 @@ object DrawerItemTokens {
 }
 
 object FrontHeaderTokens {
+    val MoveMs = DesignTokens.MotionDurationMedium
+    val MoveEasing = DesignTokens.MotionEasingStandard
     val Height = DesignTokens.SizeFrontHeaderHeight
     val Padding = "0 6px 0 4px"
     val Fill = "transparent"

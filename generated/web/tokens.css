@@ -50,6 +50,9 @@
   --motion-fadeThrough-easingIn: cubic-bezier(0,0,.2,1);
   --motion-fadeThrough-scaleIn: 1;
   --motion-ripple-duration: 450ms;
+  --motion-ripple-fade: 225;
+  --motion-morph-fade: 195;
+  --motion-morph-fadeDelay: 105;
   --motion-sharedAxis-distance: 30;
   --radius-frontLayer: 16px;
   --radius-full: 999px;
@@ -228,6 +231,8 @@
   --backLayer-panelGap: 12;
   --backLayer-basicHeight: 60;
   --backLayer-actionsHeight: 56;
+  --header-moveMs: var(--motion-duration-medium);
+  --header-moveEasing: var(--motion-easing-standard);
   --header-height: 64;
   --header-padding: 0 4px;
   --header-fill: transparent;
@@ -687,6 +692,8 @@
   --appBar-scale-pressed: 1;
   --appBar-cursor: default;
   --appBar-cursor-disabled: default;
+  --appBar-moveMs: var(--motion-duration-medium);
+  --appBar-moveEasing: var(--motion-easing-standard);
   --appBar-height: [object Object];
   --appBar-expandedHeight: [object Object];
   --appBar-row: [object Object];
@@ -1166,6 +1173,8 @@
   --drawerItem-width: 100%;
   --drawerItem-gap: 12;
   --drawerItem-fontWeight: 500;
+  --frontHeader-moveMs: var(--motion-duration-medium);
+  --frontHeader-moveEasing: var(--motion-easing-standard);
   --frontHeader-height: var(--size-frontHeader-height);
   --frontHeader-padding: 0 6px 0 4px;
   --frontHeader-fill: transparent;

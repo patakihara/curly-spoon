@@ -9,7 +9,7 @@
 <x-dc>
 <helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style><style>[data-mirror="true"]:dir(rtl){display:inline-block;scale:-1 1}</style></helmet>
 <sc-if value="{{ isItem }}" hint-placeholder-val="{{ true }}">
-<div ref="{{ rootRef }}" onClick="{{ onClick }}" onKeyDown="{{ onKeyDown }}" onPointerEnter="{{ onPointerEnter }}" onPointerLeave="{{ onPointerLeave }}" onPointerDown="{{ onPointerDown }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" tabIndex="{{ tab }}" aria-label="{{ label }}" aria-busy="{{ busy }}" data-status="{{ status }}" role="button" aria-disabled="{{ disabled }}" data-item-id="{{ itemId }}" style="position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:{{ padY }}px 16px;border-bottom:{{ divider }};background-color:{{ fill }};color:{{ ink }};border-radius:{{ radius }};box-shadow:{{ layerShadow }};transition:{{ ixTrans }};transform:scale({{ pressScale }});outline:{{ outline }};outline-offset:-2px;cursor:{{ cur }};opacity:{{ op }}">
+<div ref="{{ rootRef }}" onClick="{{ onClick }}" onKeyDown="{{ onKeyDown }}" onPointerEnter="{{ onPointerEnter }}" onPointerLeave="{{ onPointerLeave }}" onPointerDown="{{ onPointerDown }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" tabIndex="{{ tab }}" aria-label="{{ label }}" aria-busy="{{ busy }}" data-status="{{ status }}" role="button" aria-disabled="{{ disabled }}" data-item-id="{{ itemId }}" style="position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:{{ padY }}px 16px;border-bottom:{{ divider }};background-color:{{ fill }};color:{{ ink }};border-radius:{{ radius }};box-shadow:{{ layerShadow }};transform:scale({{ pressScale }});outline:{{ outline }};outline-offset:-2px;cursor:{{ cur }};opacity:{{ op }}">
   <sc-if value="{{ hasThumb }}" hint-placeholder-val="{{ true }}"><div data-piece="image" style="width:{{ thumb }}px;height:{{ thumb }}px;border-radius:{{ vis.thumbRadius }}px;background:{{ art }};flex:none"></div></sc-if>
   <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
     <div dir="auto" style="font-size:14px">{{ text }}</div>
@@ -32,7 +32,7 @@
 // hover / press / focus and its ripples; it is identified by props.id (its slot path). When the slot path
 // changes (the instance is reused for another place), all of that is dropped.
 // Props from the shell: id, label, resolve(input) → InteractionView (core), look(state) → visuals (design),
-// activate(event), dim, motion (press: ripple descriptor), motions (per visual: stateLayer, rotation…; design §15); plus the component's own content props.
+// activate(event), dim, motions (design's, by name), animate (the player of a component's own motion); plus the component's own content props.
 // While placeholder: placeholderVisuals and placeholderIndex (which of the design's line widths) draw its placeholder form instead.
 // The thumbnail's size (both forms): thumb, else visuals thumb. The icon at the end: trailing, else visuals trailing on a row that
 // opens something.
@@ -41,11 +41,11 @@
 class Component extends DCLogic {
   state = { input: {} };
   rootRef = React.createRef(); iconRef = React.createRef();
-  componentDidMount() { if (!window.DCInteractive) { this._ready = () => this.forceUpdate(); window.addEventListener('dc-interactive-ready', this._ready); } }
+  componentDidMount() { if (!window.DCInteractive) { this._ready = () => this.forceUpdate(); window.addEventListener('dc-interactive-ready', this._ready); } else window.DCInteractive.drawn(this); }
   componentDidUpdate(prev) { if (window.DCInteractive) window.DCInteractive.update(this, prev); }
   componentWillUnmount() { if (this._ready) window.removeEventListener('dc-interactive-ready', this._ready); if (window.DCInteractive) window.DCInteractive.drop(this); }
   // shared helper (interactive.js); inert until it has loaded
-  base() { const I = window.DCInteractive; if (I) return I.base(this); const no = () => {}; return { vis: {}, rootRef: this.rootRef, status: '', busy: false, disabled: true, tab: -1, label: this.props.label || '', layerShadow: 'none', ixTrans: 'none', pressScale: 1, outline: 'none', radius: '0px', op: 1, cur: 'default', onClick: no, onKeyDown: no, onPointerEnter: no, onPointerLeave: no, onPointerDown: no, onFocus: no, onBlur: no }; }
+  base() { const I = window.DCInteractive; if (I) return I.base(this); const no = () => {}; return { vis: {}, rootRef: this.rootRef, status: '', busy: false, disabled: true, tab: -1, label: this.props.label || '', layerShadow: 'none', pressScale: 1, outline: 'none', radius: '0px', op: 1, cur: 'default', onClick: no, onKeyDown: no, onPointerEnter: no, onPointerLeave: no, onPointerDown: no, onFocus: no, onBlur: no }; }
   // a placeholder item (the content is loading): the form design's placeholder visuals give; its pulse finds it by data-ph
   placeholderVals() { const p = this.props, ph = { ...p.placeholderVisuals, thumb: p.thumb || (p.visuals || {}).thumb }, W = ph.lineWidths || [];
     return { isItem: !p.placeholder, isPlaceholder: !!p.placeholder, component: p.component || '', ph, w: W[(+p.placeholderIndex || 0) % (W.length || 1)], line2: ph[ph.line2Bar] || ph.bar }; }

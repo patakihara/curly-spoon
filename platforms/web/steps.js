@@ -42,6 +42,7 @@
 // reveal by a circle: the piece stands in its place (whatever its own transform) and is cut to a circle that grows from a
 // point until it covers it; reverse: the same circle back. The point is kept, so a reverse closes onto where it opened, and
 // an interrupted one goes on from the radius it got to.
+// A component's own motion (its DC's instance alone) is createOwn's, below.
 // Built so far: tween (translateX · translateY · top · left (from the start side) · width · height · radius · opacity · shadow ·
 // visibility; keys, also at { passes }; stagger), travel (arc,
 // joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge; circle; rects), swap (out, commit, in; with or without commit;
@@ -86,9 +87,71 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
   return { root, run, anims };
 }
 
+// ── a component's own motion (design ComponentDef.motion): tweens on one instance's pieces, which are the component itself and
+// the parts it draws ('<component>.<part>'). Its DC draws how it looks now; nothing runs, and nothing is measured, unless a
+// property that a step names is drawn with another value.
+// the style property each prop of a tween is, and how a step's own value is written there
+const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', background: 'backgroundColor', fontSize: 'fontSize' };
+const written = (prop, v) => prop === 'scale' ? 'scale(' + v + ')' : v;
+
+export function createOwn({ slow }) {
+  const drawnWith = new WeakMap();   // element → per style property: the value it was last drawn with, and what moves it
+  const tweensOf = (motions, trigger) => Object.values(motions || {}).filter(Array.isArray).flat().filter(s => s.do === 'tween' && (s.trigger || 'change') === trigger);
+  const piecesIn = (root, ref) => ref.split('.').slice(1).reduce((els, part) => els.flatMap(el => [...el.querySelectorAll('[data-piece="' + part + '"]')]), [root]);
+  const cssOf = prop => OWN[prop] || todo('a component tweening ' + prop);
+  const timing = (clock, fill) => ({ duration: clock.ms * slow(), delay: (clock.delay || 0) * slow(), easing: clock.easing, fill });
+  const holdsFor = (when, event) => !when || (when.event ? String(event[when.event]) === String(when.equals) : todo('the condition ' + JSON.stringify(when)));
+
+  // called once the instance is drawn: each change tween goes from what the piece was drawn with (while it moves: from where it
+  // is) to what it is drawn with; of several steps for one property, the first whose condition holds for that change. The
+  // values are as drawn (a percentage follows what it is a share of); a mix with currentcolor only moves smoothly as computed
+  function change(root, motions) {
+    if (!root) return;
+    const tracks = [];
+    tweensOf(motions, 'change').forEach(s => piecesIn(root, s.piece).forEach(el => Object.keys(s.props).forEach(prop => {
+      const css = cssOf(prop), t = tracks.find(x => x.el === el && x.css === css);
+      if (t) t.steps.push(s); else tracks.push({ el, css, steps: [s] });
+    })));
+    tracks.forEach(({ el, css, steps }) => {
+      let mine = drawnWith.get(el);
+      if (!mine) drawnWith.set(el, mine = {});
+      const was = mine[css], to = el.style[css];
+      if (was && was.value === to) return;
+      const now = mine[css] = { value: to };
+      if (!was || !was.value || !to) return;
+      let from = was.anim && was.anim.playState === 'running' ? getComputedStyle(el)[css] : was.value, end = to;
+      if (was.anim) was.anim.cancel();
+      const step = steps.find(s => holdsFor(s.when, { from: was.value, to }));
+      if (!step) return;
+      if ((from + to).includes('currentcolor')) {
+        const computed = getComputedStyle(el);
+        end = computed[css];
+        if (from === was.value) { el.style[css] = from; from = computed[css]; el.style[css] = to; }
+      }
+      now.anim = el.animate([{ [css]: from }, { [css]: end }], timing(step.clock, 'backwards'));
+    });
+  }
+
+  // a press: its press tweens run now, on what root holds; → release(): the release tweens, each after the step it is anchored
+  // on has ended → done. null: nothing moves on a press
+  function press(root, motions) {
+    const down = tweensOf(motions, 'press'), up = tweensOf(motions, 'release'), ran = new Map();
+    if (!down.length) return null;
+    const runStep = s => piecesIn(root, s.piece).flatMap(el => Object.entries(s.props).map(([prop, t]) => {
+      const css = cssOf(prop), value = v => v === undefined ? el.style[css] : written(prop, v);
+      return el.animate([{ [css]: value(t.from) }, { [css]: value(t.to) }], timing(s.clock, 'forwards'));
+    }));
+    const done = anims => Promise.all(anims.map(a => a.finished));
+    down.forEach(s => ran.set(s.id, runStep(s)));
+    return () => Promise.all(up.map(s => done((s.clock.at && ran.get(s.clock.at.step)) || []).then(() => done(runStep(s)))));
+  }
+  return { change, press };
+}
+
 const CSS_ = globalThis.CSS;   // `CSS` below is the player's own table of tweened properties
 
 export function createSteps({ easing, rectIn, slow, components }) {
+  const own = createOwn({ slow });
   const plays = new Set();
   const centres = new WeakMap();   // where each piece's circle reveal is centred
 
@@ -786,5 +849,5 @@ export function createSteps({ easing, rectIn, slow, components }) {
   }
   // ends every play: the app starts over
   const end = () => [...plays].forEach(stop);
-  return { play, drawn, end };
+  return { play, drawn, end, own };
 }

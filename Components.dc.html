@@ -186,11 +186,12 @@ class Component extends DCLogic {
     try {
       const get = p => fetch(new URL(p, location.href).href, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.text(); });
       const imp = async p => import(URL.createObjectURL(new Blob([await get(p)], { type: 'text/javascript' })));
-      const [DL, P, K, CT, B] = await Promise.all([imp('./design/load.js'), imp('./core/layout.js'), imp('./app/load-app.js').then(m => m.loadComposition(p => get('./' + p))), imp('./api/contracts.js'), imp('./design/build.js')]);
+      const [DL, P, K, CT, B, ST] = await Promise.all([imp('./design/load.js'), imp('./core/layout.js'), imp('./app/load-app.js').then(m => m.loadComposition(p => get('./' + p))), imp('./api/contracts.js'), imp('./design/build.js'), imp('./platforms/web/steps.js')]);
       const read = p => get('./design/' + p);
       const raw = await DL.loadDesignRaw(read), specs = DL.resolveExtends(raw);
       const notes = await DL.loadNotes(read, Object.keys(specs.components));
       this.P = P;
+      this.own = ST.createOwn({ slow: () => 1 });
       const hired = {}; K.hires.forEach(h => { (hired[h.hires] = hired[h.hires] || new Set()).add(h.contract); });   // composition: which contracts each component is hired for
       // every level's tokens (as the Tokens page), keyed by owner: a component's own rows show on its card
       const tree = B.buildTokenTree(JSON.parse(await read('tokens.json')), raw, specs, K.hires), owners = {};
@@ -199,14 +200,18 @@ class Component extends DCLogic {
       this.setState({ specs, raw, notes, hired, contracts: CT.SCHEMAS, owners });
     } catch (e) { this.setState({ error: e.message }); }
   }
+  // a component's motions by name: its steps (a hand-built kind: its descriptor)
+  motionsOf(id) {
+    const sp = this.state.specs, M = (sp.components[id] || {}).motion || {};
+    return Object.fromEntries(Object.keys(M).map(k => [k, M[k].some(s => s.do === 'kind') ? this.P.motionFor(sp, id, k, {}) : this.P.componentSteps(sp, id, k, {})]));
+  }
   forced(id, st, o = {}) {
     const sp = this.state.specs, P = this.P, surface = o.surface || SURF[id] || 'frontLayer', variant = o.variant || {}, status = o.status || [];
     const flags = { hover: st === 'hover', pressed: st === 'pressed', focus: st === 'focus', keyboardFocus: st === 'keyboardFocus' };
-    const mo = k => P.motionFor(sp, id, k, {});
     return { id: 'preview/' + id + '/' + st, label: o.label || id,
       resolve: () => ({ state: st, enabled: st !== 'disabled', flags, status, activatable: st !== 'disabled' }),
       look: () => P.resolveVisuals(sp, id, st, { surface, variant, status }),
-      activate: () => {}, motion: mo('press'), motions: { stateLayer: mo('stateLayer'), rotation: mo('rotation'), levels: mo('levels'), icon: mo('icon'), scale: mo('scale'), focusRing: mo('focusRing') } };
+      activate: () => {}, motions: this.motionsOf(id), animate: this.own };
   }
   ixStates(id, C) {
     const T = this.state.specs.tokens, kind = DC[id];
@@ -233,8 +238,8 @@ class Component extends DCLogic {
     switch (id) {
       case 'symbol': return [m({ isSymbol: true, icons: ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings'], vis: V('symbol', { surface: 'frontLayer' }), caption: 'Material Symbols Rounded' }), m({ isSymbol: true, icons: ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings'], vis: V('symbol', { surface: 'backLayer', status: ['selected'] }), bg: back, fg: on, caption: 'selected → fill 1, on the back layer' })];
       case 'label': return [m({ isLabel: true, text: '2 filters', vis: V('label', { surface: 'frontLayer' }) })];
-      case 'morph': case 'localSearch': { const mo = this.P.motionFor(sp, 'morph', 'morphed', {});   // the morph's node, drawn: from = the search icon button, to = the field
-        const morph = morphed => ({ component: 'morph', morphed, width: 240, light: '1', motions: { morphed: mo }, on: {}, slots: { from: [{ props: { component: 'iconButton', icon: 'search', visuals: V('iconButton'), on: {}, slots: {} } }], to: [{ props: { component: 'localSearch', value: '', placeholder: 'Search albums', visuals: V('localSearch'), on: {}, slots: { end: [] } } }] } });
+      case 'morph': case 'localSearch': {   // the morph's node, drawn: from = the search icon button, to = the field
+        const morph = morphed => ({ component: 'morph', morphed, width: 240, light: '1', motions: this.motionsOf('morph'), animate: this.own, on: {}, slots: { from: [{ props: { component: 'iconButton', icon: 'search', visuals: V('iconButton'), on: {}, slots: {} } }], to: [{ props: { component: 'localSearch', value: '', placeholder: 'Search albums', visuals: V('localSearch'), on: {}, slots: { end: [] } } }] } });
         return [m({ isMorph: true, morph: morph(false), caption: 'morphed false — the search icon' }), m({ isMorph: true, morph: morph(true), caption: 'morphed true — the field (containerMorph)' })]; }
       case 'fab': return ['enabled', 'hover', 'pressed'].map(st => m({ isFab: true, text: 'play_arrow', vis: this.P.resolveVisuals(sp, 'fab', st, {}), ix: this.forced('fab', st, { variant: { size: 'md' } }), caption: st }));
       case 'detailHeader': return [m({ isDetail: true, h: 210, title: 'Maren Holt', sub: 'Artist · Pop', meta: '2 collections · 9 tracks', img: art('Maren Holt'), vis: V('detailHeader', { surface: 'backLayer', variant: { shape: 'circle', layout: 'column' } }), bg: back, fg: on, pad: '0', caption: 'shape circle · layout column (backdrop pages)' }),
@@ -253,7 +258,7 @@ class Component extends DCLogic {
     // a param control's node as draw.js feeds it: options (label, selected), optionProps (interaction + visuals of the design's option component)
     const ctl = (cid, labels, sel, surface, variant = {}) => { const opt = (this.state.specs.components[cid] || {}).option || ((this.state.specs.components[(this.state.specs.components[cid] || {}).extends] || {}).option);
       const options = labels.map((l, k) => ({ value: l.toLowerCase(), label: l, selected: sel.includes(k) }));
-      return { component: cid, options, value: null, on: {}, slots: {}, visuals: V(cid, { surface, variant }), symbolVisuals: V('symbol', { surface }), motions: { indicator: this.P.motionFor(sp, cid, 'indicator', {}) },
+      return { component: cid, options, value: null, on: {}, slots: {}, visuals: V(cid, { surface, variant }), symbolVisuals: V('symbol', { surface }), motions: this.motionsOf(cid), animate: this.own,
         optionProps: options.map(o => ({ ...F(opt, 'enabled', { status: o.selected ? ['selected'] : [], label: o.label, surface }), visuals: V(opt, { surface, status: o.selected ? ['selected'] : [] }) })) }; };
     const logoVis = V('logo'), logoMo = this.P.motionFor(sp, 'logo', 'levels', {});
     switch (id) {

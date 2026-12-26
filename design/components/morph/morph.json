@@ -24,15 +24,89 @@
   "motion": {
     "morphed": [
       {
-        "do": "kind",
-        "kind": "containerMorph",
-        "ms": {
-          "token": "motion.duration.long"
+        "do": "tween",
+        "piece": "morph.box",
+        "props": {
+          "width": {},
+          "height": {},
+          "radius": {},
+          "background": {}
         },
-        "easing": {
-          "token": "motion.easing.emphasized"
-        }
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.long"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        },
+        "reduced": true
+      },
+      {
+        "do": "tween",
+        "piece": "morph.icon",
+        "props": {
+          "width": {},
+          "fontSize": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.long"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        },
+        "reduced": true
+      },
+      {
+        "do": "tween",
+        "piece": "morph.field",
+        "props": {
+          "opacity": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.morph.fade"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          },
+          "delay": {
+            "token": "motion.morph.fadeDelay"
+          }
+        },
+        "when": {
+          "event": "to",
+          "equals": 1
+        },
+        "reduced": true
+      },
+      {
+        "do": "tween",
+        "piece": "morph.field",
+        "props": {
+          "opacity": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.morph.fade"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        },
+        "reduced": true
       }
     ]
+  },
+  "parts": {
+    "box": null,
+    "icon": null,
+    "field": null
   }
 }

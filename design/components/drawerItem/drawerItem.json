@@ -88,5 +88,41 @@
       ],
       "default": "drawer"
     }
+  },
+  "motion": {
+    "width": [
+      {
+        "do": "tween",
+        "piece": "drawerItem",
+        "props": {
+          "width": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.long"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "drawerItem.label",
+        "props": {
+          "opacity": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.long"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        }
+      }
+    ]
   }
 }

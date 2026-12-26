@@ -6,14 +6,19 @@
   "motion": {
     "indicator": [
       {
-        "do": "kind",
-        "kind": "move",
-        "property": "left",
-        "ms": {
-          "token": "motion.duration.long"
+        "do": "tween",
+        "piece": "tabBar.indicator",
+        "props": {
+          "left": {}
         },
-        "easing": {
-          "token": "motion.easing.standard"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.long"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
         }
       }
     ],
@@ -87,5 +92,8 @@
       "from": "option"
     }
   ],
-  "option": "tab"
+  "option": "tab",
+  "parts": {
+    "indicator": null
+  }
 }

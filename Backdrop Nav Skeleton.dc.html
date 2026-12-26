@@ -403,11 +403,15 @@ class Component extends DCLogic {
     return {
       id, label: o.label || '', dim: o.op ?? 1,
       resolve: input => this.IX.resolveInteraction(action, input, { model: this.model, player: this.player, shellActions: SHELL_ACTIONS }, o.facts),
-      look: (st, status) => { const v = this.P.resolveVisuals(this.specs, comp, st, { surface, variant, over: o.over, env: this.lenv(), status, page: o.page || null }); if (this.reduced) v.ripple = null; return v; },
+      look: (st, status) => this.P.resolveVisuals(this.specs, comp, st, { surface, variant, over: o.over, env: this.lenv(), status, page: o.page || null }),
       activate: run || undefined,
-      motion: this.P.motionFor(this.specs, comp, 'press', this.model ? this.ms.prefs : {}),
-      motions: Object.fromEntries(['stateLayer', 'rotation', 'levels'].map(k => [k, this.P.motionFor(this.specs, comp, k, this.model ? this.ms.prefs : {})]))
+      motions: this.motionsOf(comp), animate: this.steps.own
     };
+  }
+  // a component's motions by name: its steps (a hand-built kind: its descriptor)
+  motionsOf(comp) {
+    const M = (this.specs.components[comp] || {}).motion || {}, prefs = this.model ? this.ms.prefs : {};
+    return Object.fromEntries(Object.keys(M).map(k => [k, M[k].some(s => s.do === 'kind') ? this.P.motionFor(this.specs, comp, k, prefs) : this.P.componentSteps(this.specs, comp, k, prefs)]));
   }
   // ── contract nodes (core/contracts.js): the action a node's event sends, its interactive props
   actOf(n, ev = 'press', payload) { const f = n && n.events && n.events[ev], i = f ? f(payload) : null; return !i ? null : i.action ? i.action : { nav: i }; }
@@ -418,7 +422,7 @@ class Component extends DCLogic {
   }
   // a node drawn by its DC (platforms/web/draw.js): props, visuals, interaction, events and slots, on the given surface
   drawn(n, surface, inert) { return this.DR.drawNode(n, { specs: this.specs, implemented: this.web.implements, visuals: (x, sf, extra) => this.vis(x, { surface: sf, ...(extra || {}) }), ix: (x, sf, piece) => this.nix(x, { surface: sf, ...(inert && x.contract === 'item' ? { run: () => {} } : {}), ...(piece || {}) }),
-    motions: x => Object.fromEntries(Object.keys((this.specs.components[x.component] || {}).motion || {}).map(k => [k, this.P.motionFor(this.specs, x.component, k, this.ms.prefs)])), emit: (x, ev, payload, e) => this.runAction(this.actOf(x, ev, payload), e),
+    motions: x => this.motionsOf(x.component), animate: this.steps.own, emit: (x, ev, payload, e) => this.runAction(this.actOf(x, ev, payload), e),
     measure: (x, name, px) => this.measure(x, name, px), image: this.S.imageCss, rectOf: k => this.places.rectOf(k, this.phoneRef.current), scroller: x => this.scrollerFor(x) }, surface); }
   // a size a DC reports that the engine's layout needs (the back layer's panel height): kept per page, drawn again when it changes
   measure(n, name, px) { const id = n.page && n.page.config.id; if (!id) return; const m = this.measured[id] || {}; if (m[name] === px) return; this.measured = { ...this.measured, [id]: { ...m, [name]: px } }; this.forceUpdate(); }

@@ -16,7 +16,7 @@
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {};
-    const ix = { id: p.id, label: p.label, dim: p.dim, resolve: p.resolve, look: p.look, activate: p.activate, motion: p.motion, motions: p.motions };
+    const ix = { id: p.id, label: p.label, dim: p.dim, resolve: p.resolve, look: p.look, activate: p.activate, motions: p.motions, animate: p.animate };
     return { v, ix, icon: p.icon || '', text: p.text || '', ink: v.ink || 'inherit', iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize || 22, color: v.iconColor, padEnd: 0 } };
   }
 }

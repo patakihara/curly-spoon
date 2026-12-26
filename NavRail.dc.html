@@ -16,27 +16,26 @@
     <sc-if value="{{ n.is.DrawerItem }}" hint-placeholder-val="{{ false }}"><div style="flex:none;display:flex;flex-direction:column;padding:0 {{ padX }}px"><dc-import name="DrawerItem" dc-props="{{ n.props }}" filled="{{ n.fill }}" bg="{{ n.bg }}" width="100%" hint-size="100%,48px"></dc-import></div></sc-if>
   </sc-for>
   <div style="flex:1"></div>
-  <sc-for list="{{ bottom }}" as="rb" hint-placeholder-count="2"><div style="flex:none;display:flex;flex-direction:column;padding:0 {{ padX }}px"><dc-import name="DrawerItem" dc-props="{{ rb.props }}" collapsed="{{ collapsed }}" width="100%" width-motion="{{ widthMotion }}" hint-size="48px,48px"></dc-import></div></sc-for>
+  <sc-for list="{{ bottom }}" as="rb" hint-placeholder-count="2"><div style="flex:none;display:flex;flex-direction:column;padding:0 {{ padX }}px"><dc-import name="DrawerItem" dc-props="{{ rb.props }}" collapsed="{{ collapsed }}" width="100%" hint-size="48px,48px"></dc-import></div></sc-for>
 </div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:240,&quot;height&quot;:600},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ top: object[]; destinations: object[]; bottom: object[] }&quot;},&quot;expanded&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;},&quot;rootRef&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;}}">
 // Web implementation of design component navRail (navigation contract, wide), drawn from its node (platforms/web/draw.js): a
 // column at the start side with its top items (IconButton), its destinations (NavItem; a DrawerItem while expanded, filled on its
 // indicator when selected) and its bottom items (DrawerItem). Expanded (the node's, a rail-form drawer is open) it is as wide
-// as expandedWidth, with the items inset and its shadow; the choreography moves the width; its items
-// move by its motion `width`. Props from the node: expanded,
-// slots { top, destinations, bottom }, visuals, motions.
+// as expandedWidth, with the items inset and its shadow; the choreography moves the width (each drawer item
+// moves its own). Props from the node: expanded, slots { top, destinations, bottom }, visuals.
 // Its shadow is written for the
 // left side: in RTL the column is flipped, and each thing in it flipped back (data-flip). No values of its own.
 class Component extends DCLogic {
   renderVals() {
-    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, ex = !!p.expanded, m = (p.motions || {}).width || {};
-    const ms = m.ms || 0, ease = m.easing || 'ease', shown = k => (sl[k] || []).filter(n => n.shown);
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, ex = !!p.expanded;
+    const shown = k => (sl[k] || []).filter(n => n.shown);
     const nav = (sl.destinations || []).map(n => {
       const q = n.props, status = q.resolve ? q.resolve({}).status : [], on = status.includes('selected');
       return { ...n, fill: on ? 1 : 0, bg: on && q.look ? q.look('enabled', status).indicator : 'transparent' };
     });
-    return { top: shown('top'), nav, bottom: shown('bottom'), collapsed: !ex, widthMotion: { ms, ease },
+    return { top: shown('top'), nav, bottom: shown('bottom'), collapsed: !ex,
       w: (ex ? +v.expandedWidth : +v.width) || 0, align: ex ? 'stretch' : 'center', padX: ex ? +v.itemInset || 0 : 0, shadow: ex ? v.expandedShadow || 'none' : 'none',
       padY: +v.padY || 0, gap: +v.gap || 0, groupGap: +v.groupGap || 0, fill: v.fill || 'transparent', ink: v.ink || 'inherit' };
   }

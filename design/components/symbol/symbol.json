@@ -91,14 +91,21 @@
     ],
     "fill": [
       {
-        "do": "kind",
-        "kind": "fade",
-        "ms": {
-          "token": "motion.duration.short"
+        "do": "tween",
+        "piece": "symbol.glyph",
+        "props": {
+          "fill": {}
         },
-        "easing": {
-          "token": "motion.easing.standard"
-        }
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        },
+        "reduced": true
       }
     ]
   },

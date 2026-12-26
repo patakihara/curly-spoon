@@ -15,6 +15,8 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
 - Plan, decisions to review and what is open: docs/NOTES.md "Component contracts, from scratch".
+- Component motions as steps, additive: `TweenStep.reduced`; MotionProp + `background`, `outlineColor`, `fontSize`;
+  `componentSteps` drops the steps not marked `reduced` under reduced motion. New parts and tokens: NOTES decision 86.
 - Motion steps, additive: `Anchor.of` (the first / last piece of a staggered step), keys at `PassingAt` `{ passes, plus }`,
   `EdgeShape.overshoot` / `shade`. Design: nowPlaying and detailHeader declare parts; the
   player.queue rules are steps (sequence `throwIntoPeek`); motion kind `dropIntoPeek` removed. Web: platforms/web/steps.js.

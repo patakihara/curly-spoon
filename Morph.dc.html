@@ -8,25 +8,30 @@
 <body>
 <x-dc>
 <helmet><style>input::placeholder{color:var(--placeholder-ink)}</style><style>[data-mirror="true"]:dir(rtl){display:inline-block;scale:-1 1}</style></helmet>
-<div style="--placeholder-ink:{{ hintInk }};display:flex;align-items:center;padding:0 {{ padX }}px"><div onClick="{{ onOpen }}" role="{{ role }}" aria-label="{{ hint }}" style="position:relative;height:{{ ch }}px;width:{{ cw }}px;box-sizing:border-box;display:flex;align-items:center;overflow:hidden;border-radius:{{ cr }};background:{{ bg }};cursor:{{ cur }};transition:width {{ ms }}ms {{ ease }}, height {{ ms }}ms {{ ease }}, border-radius {{ ms }}ms {{ ease }}, background-color {{ ms }}ms {{ ease }}"><span data-mirror="{{ mirror }}" style="font-family:'Material Symbols Rounded';font-feature-settings:'liga';line-height:1;flex:none;width:{{ iw }}px;text-align:center;font-size:{{ is }}px;opacity:{{ io }};transition:width {{ ms }}ms {{ ease }}, font-size {{ ms }}ms {{ ease }}">{{ glyph }}</span><input value="{{ value }}" onChange="{{ onInput }}" placeholder="{{ hint }}" tabIndex="{{ tab }}" style="flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;font-size:{{ fs }}px;color:inherit;opacity:{{ fo }};transition:opacity {{ fms }}ms {{ ease }} {{ fdelay }}ms"></input><sc-if value="{{ hasEnd }}" hint-placeholder-val="{{ false }}"><div onClick="{{ stop }}" style="flex:none;display:flex;align-items:center;margin-inline-start:{{ endGap }}px"><dc-import name="IconButton" dc-props="{{ endProps }}" hint-size="28px,28px"></dc-import></div></sc-if></div></div>
+<div ref="{{ rootRef }}" style="--placeholder-ink:{{ hintInk }};display:flex;align-items:center;padding:0 {{ padX }}px"><div data-piece="box" onClick="{{ onOpen }}" role="{{ role }}" aria-label="{{ hint }}" style="position:relative;height:{{ ch }}px;width:{{ cw }}px;box-sizing:border-box;display:flex;align-items:center;overflow:hidden;border-radius:{{ cr }};background:{{ bg }};cursor:{{ cur }}"><span data-piece="icon" data-mirror="{{ mirror }}" style="font-family:'Material Symbols Rounded';font-feature-settings:'liga';line-height:1;flex:none;width:{{ iw }}px;text-align:center;font-size:{{ is }}px;opacity:{{ io }}">{{ glyph }}</span><input data-piece="field" value="{{ value }}" onChange="{{ onInput }}" placeholder="{{ hint }}" tabIndex="{{ tab }}" style="flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;font-size:{{ fs }}px;color:inherit;opacity:{{ fo }}"></input><sc-if value="{{ hasEnd }}" hint-placeholder-val="{{ false }}"><div onClick="{{ stop }}" style="flex:none;display:flex;align-items:center;margin-inline-start:{{ endGap }}px"><dc-import name="IconButton" dc-props="{{ endProps }}" hint-size="28px,28px"></dc-import></div></sc-if></div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:320,&quot;height&quot;:48},&quot;open&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;hint&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Search albums&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;},&quot;motion&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component morph: one control that morphs between its `from` slot (closed) and its `to` slot
 // (morphed). Props: morphed, slots { from: [drawn node], to: [drawn node] } (platforms/web/draw.js) — the glyph and the
 // open action come from `from`, the field (value, placeholder, change, its end slot) and its visuals from `to` — plus the
-// arrangement of the bar it sits in: width (the open field's width), light (placeholder ink on light surfaces); motions.morphed (draw.js).
+// arrangement of the bar it sits in: width (the open field's width), light (placeholder ink on light surfaces); motions and
+// animate (the morph between the two, design's steps on parts box, icon and field).
 class Component extends DCLogic {
+  rootRef = React.createRef();
+  componentDidMount() { this.moved(); }
+  componentDidUpdate() { this.moved(); }
+  moved() { if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions); }
   renderVals() {
     const p = this.props, sl = p.slots || {}, F = (sl.from || [])[0], T = (sl.to || [])[0], E = T && ((T.props.slots || {}).end || [])[0];
-    const v = (T && T.props.visuals) || {}, m = (p.motions || {}).morphed || {}, open = !!p.morphed, bs = (F && +F.props.visuals.size) || 40;
-    const ms = m.kind === 'instant' ? 0 : +m.ms || 0, split = m.fadeSplit ?? 0.35, on = k => (T && T.props.on[k]) || (() => {});
+    const v = (T && T.props.visuals) || {}, box = ((p.motions || {}).morphed || []).find(s => s.piece === 'morph.box'), open = !!p.morphed, bs = (F && +F.props.visuals.size) || 40;
+    const ms = box ? box.clock.ms : 0, on = k => (T && T.props.on[k]) || (() => {});
     const onOpen = e => { if (open) return; if (F && F.props.on.press) F.props.on.press(undefined, e); const inp = e.currentTarget.querySelector('input'); if (inp) setTimeout(() => inp.focus(), ms); };
-    return { hasEnd: open && !!E, endProps: E ? E.props : {}, endGap: +v.endGap || 0, stop: e => e.stopPropagation(), open, glyph: (F && F.props.icon) || '', mirror: ((p.symbolVisuals || {}).mirrored || []).includes(F && F.props.icon), value: (T && T.props.value) || '', hint: (T && T.props.placeholder) || '', onOpen, onInput: e => on('change')(e.target.value), hintInk: (p.light ? v.placeholderInkLight : v.placeholderInk) || 'inherit', padX: +v.padX || 0,
-      role: open ? 'search' : 'button', cur: open ? 'text' : 'pointer', tab: open ? 0 : -1, ms, ease: m.easing || 'ease',
+    return { rootRef: this.rootRef, hasEnd: open && !!E, endProps: E ? E.props : {}, endGap: +v.endGap || 0, stop: e => e.stopPropagation(), open, glyph: (F && F.props.icon) || '', mirror: ((p.symbolVisuals || {}).mirrored || []).includes(F && F.props.icon), value: (T && T.props.value) || '', hint: (T && T.props.placeholder) || '', onOpen, onInput: e => on('change')(e.target.value), hintInk: (p.light ? v.placeholderInkLight : v.placeholderInk) || 'inherit', padX: +v.padX || 0,
+      role: open ? 'search' : 'button', cur: open ? 'text' : 'pointer', tab: open ? 0 : -1,
       ch: open ? Math.min(+v.height || 32, bs) : bs, cw: open ? +p.width || 168 : bs, cr: open ? (+v.radius || 6) + 'px' : bs / 2 + 'px',
       bg: open ? v.fill || 'transparent' : v.fillClosed || 'transparent', iw: open ? +v.iconBoxOpen || 30 : bs,
       is: open ? +v.iconSizeOpen || 18 : (bs < 40 ? +v.iconSizeClosedSmall || 20 : +v.iconSizeClosed || 22), io: open ? v.iconOpacityOpen ?? .7 : 1,
-      fs: +v.fontSize || 13, fo: open ? 1 : 0, fms: Math.round(ms * (1 - split)), fdelay: open ? Math.round(ms * split) : 0 };
+      fs: +v.fontSize || 13, fo: open ? 1 : 0 };
   }
 }
 </script>

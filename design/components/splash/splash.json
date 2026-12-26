@@ -32,33 +32,45 @@
   "motion": {
     "logoOpacity": [
       {
-        "do": "kind",
-        "kind": "fade",
-        "trigger": "change",
-        "ms": {
-          "token": "motion.duration.extraLong2"
+        "do": "tween",
+        "piece": "splash.mark",
+        "props": {
+          "opacity": {}
         },
-        "easing": {
-          "token": "motion.easing.decelerate"
-        }
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.extraLong2"
+          },
+          "easing": {
+            "token": "motion.easing.decelerate"
+          }
+        },
+        "reduced": true
       }
     ],
     "logoScale": [
       {
-        "do": "kind",
-        "kind": "move",
-        "trigger": "change",
-        "ms": {
-          "token": "motion.duration.extraLong2"
+        "do": "tween",
+        "piece": "splash.mark",
+        "props": {
+          "scale": {}
         },
-        "easing": {
-          "token": "motion.easing.decelerate"
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.extraLong2"
+          },
+          "easing": {
+            "token": "motion.easing.decelerate"
+          }
         }
       }
     ]
   },
   "parts": {
     "fill": null,
-    "logo": "logo"
+    "logo": "logo",
+    "mark": null
   }
 }

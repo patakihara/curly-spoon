@@ -901,6 +901,15 @@ fields, not nodes · 6 verify ✓ (screens above).
     each other, so no value adds two tokens), and a straight `travel` of the whole logo (`props: { color }`). A step's
     `when` (`shown`, `not`, `all`) picks between launching signed in and signed out, so the shell asks no query. A change
     that takes a cover away without a swap keeps the cover drawn until the play is over: that is all the shell does.
+86. A component's own motions are steps, played on the instance's pieces (2026-12-26): the DC draws how it looks now and
+    calls the player after each render; a `tween` (trigger change) then goes from what a property was drawn with (while it
+    moves: from where it is) to what it is drawn with. Nothing is measured unless a drawn value changed. A press runs its
+    `press` steps at once and its `release` steps after the ones they are anchored on; the ripple is a disc the control
+    draws (part `ripple`). Under reduced motion only steps marked `reduced` play. Added: `TweenStep.reduced`, MotionProps
+    `background` · `outlineColor` · `fontSize`; parts interactive.ripple, tabBar.indicator, morph.box / icon / field,
+    splash.mark; tokens motion.ripple.fade, motion.morph.fade / fadeDelay. The rail's width motion for its items is the
+    drawer item's own. The state layer now fades as design says: the old CSS transition of a `currentcolor` mix never
+    moved, it appeared at once when its time was over. `symbol.fill` is declared as steps and nothing plays it, as before.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.

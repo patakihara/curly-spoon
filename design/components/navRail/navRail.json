@@ -53,20 +53,5 @@
         "role": "content"
       }
     }
-  },
-  "motion": {
-    "width": [
-      {
-        "do": "kind",
-        "kind": "move",
-        "property": "width",
-        "ms": {
-          "token": "motion.duration.long"
-        },
-        "easing": {
-          "token": "motion.easing.emphasized"
-        }
-      }
-    ]
   }
 }
