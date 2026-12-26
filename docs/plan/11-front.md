@@ -9,7 +9,7 @@ part: How it's built
 Everything in the app starts as a Sonora component, and every page starts on the canvas.
 :::
 
-This is M5's work; until then the frontend is M1.shell's minimal shell.
+This is M5's work; until then, M1.shell's minimal shell.
 
 ### How you work on the design
 
@@ -78,7 +78,7 @@ Your rule: Sonora, then the canvas, then code:
    - each page's screenshot on both platforms is checked against the design's render;
    - the "Published artifacts are current" job, and the Stop hook, fail while either artifact, or the code building it, differs from its recorded publish, or the canvas installs another Sonora;
    - the `auralis/no-hand-ui` lint refuses HTML elements, `style` and `className` in `web/src` outside `generated/`, and a test refuses `@Composable` functions outside Android's `generated` and `ui/sonora` packages, each with a documented allowlist.
-6. **The frontend build starts with navigation.** Both apps navigate the full generated map with placeholder data, compared against the design (M0.canvas), before any screen gets real content; without a household sign-on (`/api/health` says), placeholders stay.
+6. **The frontend build starts with navigation** (M0.canvas), before any screen gets real content; without a household sign-on (`/api/health` says), placeholders stay.
 
 - **Mantine** is optional, only inside a component needing a behaviour primitive (menus, focus traps), never as the visual layer.
 - **The app frame** is Sonora's backdrop shell (per `SPEC-backdrop.md`), a real Material 2 backdrop as Sonora Prime draws it.

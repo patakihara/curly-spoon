@@ -13,7 +13,6 @@ part: How it's built
 ### Keep the artifacts current
 
 - **Every artifact says what it was built from.** Its footer shows the repo commit, and `design/published.json` records the commit and artifact version of each publish.
-- **Unpublished design changes block the merge**, and a repo hook stops a session finishing with one.
 - **Your side is read first.** Before touching `design/`, the session reads your edits and comments since the recorded version.
 
 ### Keep the plan clean and the progress true
