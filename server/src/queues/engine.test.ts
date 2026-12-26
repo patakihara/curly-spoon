@@ -1177,6 +1177,37 @@ describe('[M2.layers] where an add lands', () => {
     });
   });
 
+  describe('[M2.layers/a] The switch to a queue with something put next in it', () => {
+    it.each(STYLES)(
+      'brings it back as it was left, its paused item first and in its place, in %s style',
+      (style) => {
+        const p = across(style);
+        p.next('e7');
+        p.next('M');
+        p.last('e8');
+        p.change((s, d) => switchTo(s, 'spoken', d));
+        expect(p.playing()).toBe('K3');
+        expect(p.queue).toMatchObject(paused);
+        expect(p.queue.current).not.toHaveProperty('paused');
+        const next = style === 'auralis' ? ['e7', 'M1', 'M2', 'M3'] : ['M1', 'M2', 'M3', 'e7'];
+        expect(p.steps(4)).toEqual(next);
+        const rest =
+          style === 'spotify' ? ['e1', 'e2', 'e8', 'K4', 'K5'] : ['e1', 'K4', 'K5', 'e2', 'e8'];
+        expect(p.steps(5)).toEqual(rest);
+        expect(p.session.history.filter((h) => h.skipped)).toEqual([]);
+      },
+    );
+
+    it('has it play once the current item ends no more, and music waits where it was', () => {
+      const p = across('auralis');
+      p.next('e7');
+      p.change((s, d) => switchTo(s, 'spoken', d));
+      expect(p.session.switchAfterCurrent).toBeNull();
+      p.change((s, d) => switchTo(s, 'music', d));
+      expect([p.playing(), p.steps(2)]).toEqual(['A9', ['A10', null]]);
+    });
+  });
+
   describe('[M2.layers/a] Play last on the other queue’s item', () => {
     it.each(STYLES)(
       'plays once this queue has only autoplay left, the paused item right behind, in %s style',

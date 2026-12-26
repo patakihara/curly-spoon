@@ -1004,7 +1004,7 @@ function passOver(
  * `elsewhere` finds it in, else it plays now, a book from that chapter on. It is under the
  * player's id from then on, so what the player says of it next finds it. Unchanged when it is what
  * plays, unless its queue repeats and `again` says it came round; null when it is not in line and
- * the index does not hold it.
+ * the index does not hold it. Right after a Back, it is what the player went back to (`backFurther`).
  */
 export function started(
   session: SessionValue,
@@ -1014,6 +1014,8 @@ export function started(
 ): SessionValue | null {
   const sought = seekStarted(session, entry, deps);
   if (sought !== null) return renamed(sought, entry);
+  const back = backFurther(session, entry, deps);
+  if (back !== null) return renamed(back, entry);
   const reached = reach(session, entry, deps);
   if (reached !== null) return reached;
   const found = elsewhere(session);
@@ -1036,6 +1038,37 @@ export function started(
     played.queues.music.current!.group = from.id;
   }
   return played;
+}
+
+/**
+ * The session gone back further, to the newest play of `entry`, when a player started that right after a
+ * Back that led to something else. A song passed over before it sounded is in history here, and the player,
+ * which knows it was never heard, goes back past it: so it is in no walk either. Null for an entry in the
+ * session by its id, and once what Back led to was heard.
+ */
+function backFurther(
+  session: SessionValue,
+  entry: QueueItem,
+  deps: EngineDeps,
+): SessionValue | null {
+  const { current, position } = session.queues[session.active];
+  if (current?.replayOf === undefined || position !== null || sameEntry(current, entry))
+    return null;
+  if (heldIds(session).has(entry.itemId)) return null;
+  const plays = playedOrder(session);
+  const earlier = plays.slice(0, plays.indexOf(current.replayOf));
+  const bySeq = new Map(session.history.map((h) => [h.seq, h]));
+  if (!earlier.some((seq) => sameEntry(bySeq.get(seq)!, entry))) return null;
+  const passed = new Set<string>();
+  let s = session;
+  for (;;) {
+    const at = s.queues[s.active].current!;
+    if (sameEntry(at, entry)) break;
+    passed.add(at.itemId);
+    s = stepBack(s, deps);
+  }
+  for (const type of QUEUES) keepOnly(s.queues[type], ({ itemId }) => !passed.has(itemId));
+  return s;
 }
 
 /**
@@ -1452,8 +1485,9 @@ function stepBack(session: SessionValue, deps: EngineDeps): SessionValue {
 
 /**
  * The meta-queue switch: the controls drive `queue` from now on. The other queue is paused with
- * its current item kept; a queue with no current item starts on its next one, or on autoplay's
- * pick when it has none. A walk Back started ends here.
+ * its current item kept. `queue` comes back as it was left: on the item it was paused on, what was put next
+ * there since right after that. One with no such item starts on its next one, or on autoplay's pick when it
+ * has none. A walk Back started ends here.
  */
 export function switchTo(session: SessionValue, queue: QueueType, deps: EngineDeps): SessionValue {
   if (queue === session.active) return session;
@@ -1461,6 +1495,12 @@ export function switchTo(session: SessionValue, queue: QueueType, deps: EngineDe
   const after = followed(s, s.queues[s.active].current);
   endWalk(s, deps, null);
   s.switchAfterCurrent = null;
+  const to = s.queues[queue];
+  const waits = to.current === null ? queued(to).find(({ paused }) => paused) : undefined;
+  if (waits !== undefined) {
+    keepOnly(to, (item) => item !== waits);
+    start(to, waits, after);
+  }
   play(s, queue, deps, after, null);
   return s;
 }

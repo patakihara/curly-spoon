@@ -190,6 +190,9 @@ export type JumpCommand = z.infer<typeof JumpCommand>;
  * The player moved on by itself to this entry. An id the session does not know is looked for by
  * `ref` and `chapter`, and plays now when it is not in line: what really played always counts.
  *
+ * Right after a `back`, it is what the player went back to. When `back` led to something else, that was
+ * passed over before it was ever heard, and the queue goes back further, to the newest play of `ref`.
+ *
  * Another chapter of the book that plays is where a seek went, and a seek is no play. Forward, the chapter
  * left is over; those passed over leave the queue, neither played nor skipped, and all else stays, so what
  * was put next is right after the chapter come to. That has the id it is queued under. With nothing of the
@@ -267,7 +270,10 @@ export const ClearCommand = z
   .openapi('ClearCommand');
 export type ClearCommand = z.infer<typeof ClearCommand>;
 
-/** The meta-queue switch: the queue the controls drive from now on. */
+/**
+ * The meta-queue switch: the queue the controls drive from now on. It comes back as it was left, on the item
+ * it was `paused` on; what was put next there meanwhile plays right after that.
+ */
 export const SwitchCommand = z
   .object({ ...Made, type: z.literal('switch'), queue: QueueType })
   .openapi('SwitchCommand');

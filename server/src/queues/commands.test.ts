@@ -1039,6 +1039,58 @@ describe('a jump to the round of what plays', () => {
   });
 });
 
+describe('[M2.layers/a] started right after Back, when Back led to a song that never sounded', () => {
+  const started = (id: string) =>
+    ({ type: 'started', itemId: randomUUID(), ref: song(id) }) as const;
+  /** `a` was heard, `b` and `c` pressed past before they sounded, and `d` plays, with `a` queued again further down. */
+  const passed = () => {
+    const d = device();
+    d.add(['a', 'b', 'c', 'd', 'e', 'a', 'f']);
+    d.steps('next', 3);
+    return d;
+  };
+
+  it('goes back to the song heard before, and what is queued stays', () => {
+    const d = passed();
+    d.tell({ type: 'back' });
+    const command = started('a');
+    expect(d.tell(command)).toEqual(APPLIED);
+    expect([d.playing(), d.line()]).toEqual(['a', ['d', 'e', 'a', 'f']]);
+    expect(d.session.queues.music.current).toMatchObject({ itemId: command.itemId, replayOf: 0 });
+    expect(d.history()).toEqual(['a', 'b', 'c']);
+    expect(d.steps('next', 4)).toEqual(['d', 'e', 'a', 'f']);
+    expect(d.history()).toEqual(['a', 'b', 'c', 'd', 'e', 'a']);
+  });
+
+  it('is what Back led to when that is the song', () => {
+    const d = passed();
+    d.tell({ type: 'back' });
+    d.tell(started('c'));
+    expect([d.playing(), d.line()]).toEqual(['c', ['d', 'e', 'a', 'f']]);
+  });
+
+  it('plays what is queued once that song was heard, or when it never played', () => {
+    const d = passed();
+    d.tell({ type: 'back' });
+    const { queues } = d.session;
+    const music = { ...queues.music, position: { ms: 5000, takenAt: NOW } };
+    d.session = { ...d.session, queues: { ...queues, music } };
+    d.tell(started('a'));
+    expect([d.playing(), d.line()]).toEqual(['a', ['f']]);
+    const other = passed();
+    other.tell({ type: 'back' });
+    other.tell(started('f'));
+    expect([other.playing(), other.line()]).toEqual(['f', []]);
+  });
+
+  it('is the entry that it names', () => {
+    const d = passed();
+    d.tell({ type: 'back' });
+    d.tell({ ...started('a'), itemId: d.id('a') });
+    expect([d.playing(), d.line()]).toEqual(['a', ['f']]);
+  });
+});
+
 describe('a chapter autoplay picked, started before its picks are worked out', () => {
   const started = (chapter: number, ref = book) =>
     ({ type: 'started', itemId: randomUUID(), ref, chapter }) as const;
