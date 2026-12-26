@@ -85,7 +85,7 @@ Each takes `?refresh` (pull to refresh)
 ::: card
 #### Settings
 
-`GET/PUT /settings` (theme, autoplay rules, queue style, first-run setup, artist-page catalogue, show everyone's library)\
+`GET/PUT /settings` (theme, autoplay switches, queue style, first-run setup, artist-page catalogue, show everyone's library)\
 `PUT/DELETE /settings/youtube-account` (connect or disconnect YouTube sync) · `GET /settings/youtube-account` (status, last sync, expired)\
 `GET/PUT /shows/{ref}/youtube` (SponsorBlock categories, Shorts and livestreams)
 :::

@@ -22,7 +22,7 @@ The rule: **the server works out how to play something; the clients just play th
 
 **Queue style** is a per-user setting:
 
-- **YouTube Music style, the default**: one list. An album goes in whole; Play next inserts after the current item, Play last after everything. Play on a second album drops the first's unplayed rest, never what you added.
+- **YouTube Music style, the default**: one list. An album goes in whole; Play next inserts after the current item, Play last after everything. Play on a second album drops the first's unplayed rest, never additions not yet reached.
 - **Spotify style**: what you add plays before the rest of the album or playlist. Play on a second album puts the first's unplayed rest after it.
 - **Auralis style**: four layers. What plays next is the first thing in the first layer that isn't empty.
 
@@ -39,8 +39,6 @@ Several songs played or added together, such as a filtered list's, count as one 
 
 - **Play next** puts a single thing in layer 1, a whole one in 3; **Play last** puts either at the end of 3. With nothing playing, both play.
 - **Play** starts now. An album, playlist or book, whole or from a song or chapter on its page, replaces layer 2; a podcast or radio, likewise, replaces 4 and empties 2. A single thing from elsewhere replaces neither. What you added stays.
-- **Jumping** to an entry in the queue skips those before it. **Clear** empties what follows the current item. **A seek is not a play**: seeking back a chapter queues those after it again, unrecorded.
-- The default button plays when nothing does. While music plays, a **song → Play next**, an **album → Play last**; while a podcast or book plays, either → **Play**. An episode or book → **Play next**, and tapping one opens its page. Buttons never move, and name their action.
 :::
 
 ::: card
@@ -52,6 +50,8 @@ Several songs played or added together, such as a filtered list's, count as one 
 - **Shuffle** is saved with each album or playlist; **repeat** covers what you're playing from, or one song.
 - Editing a playlist changes the queue playing from it; editing a queue never changes the playlist.
 - **Back walks what really played**, across both queues, changing neither; Forward retraces it.
+- **Jumping** to an entry in the queue skips those before it. **Clear** keeps only the current item and autoplay. **A seek is not a play**: seeking back a chapter queues those after it again, unrecorded.
+- The default button plays when nothing does. While music plays, a **song → Play next**, an **album → Play last**; while a podcast or book plays, either → **Play**. An episode or book → **Play next**, and tapping one opens its page. Buttons never move, and name their action.
 - **Autoplay**, last in every style, has a switch per queue, on all your devices.
 :::
 :::
@@ -60,7 +60,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 |---|---|
 | Music | Similar music you own (Jellyfin's Instant Mix); from M3, YouTube Music's radio for the last track (not personalised) joins it. Then Discovery's algorithm takes over. Without a Jellyfin account, Instant Mix uses Auralis's own. When no source has anything, music stops and says why. |
 | Podcast | The run's next episode, towards newer ones if any are unplayed, keeping the filter it started with; then the run before it, from where it stopped; then the first unplayed from the top of the page as sorted (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
-| Book | The top of your listening list, else the next in the series. A book played for 10 minutes joins the top by itself; a podcast never does. |
+| Book | Your oldest listening list's top, else the next in the series. A book 10 minutes into a run joins the top by itself; a podcast never does. |
 
 **The server decides, the player plays ahead.** Each session answer lists what is current and the next entries, autoplay's included, ready to play. Offline the player goes down that list as far as it holds the audio, and sends each change on reconnecting, applied through the same queue rules. What played always counts, what plays is never interrupted, and a command applies once.
 

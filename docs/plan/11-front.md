@@ -112,7 +112,7 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 | Now Playing · mini-player · queue · lyrics | `POST /play`, `GET /sessions/this`, `GET /lyrics/{ref}` | plan (with transport variant and direct or transcoded quality), per-type queues, synced lyrics, about cards | <span class="pill t-lib">Sonora</span> S33–S43 |
 | Requests | `GET /requests` | status, %, source, size, retry | <span class="pill t-req">mock only</span> |
 | Downloads (Android) | local, plus `GET /items/{ref}` | what's on the device, size, remove | <span class="pill t-req">parts</span> DownloadButton, no screen |
-| Settings · onboarding | `GET/PUT /settings`, `/setup`, `/auth` | theme, autoplay rules, services, providers, requests | <span class="pill t-lib">Sonora</span> UI kit settings screen |
+| Settings · onboarding | `GET/PUT /settings`, `/setup`, `/auth` | theme, autoplay switches, services, providers, requests | <span class="pill t-lib">Sonora</span> UI kit settings screen |
 
 ::: callout warn
 **Still to design on the Auralis canvas, before their milestone:** the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen. Everything else has a Sonora component and reference screen.
