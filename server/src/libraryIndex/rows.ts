@@ -3,9 +3,11 @@
  * row per book, show, episode, album or track, keyed like a `MediaRef`: its source and its id
  * there. `ids` holds the external ids matching needs later (ASIN, feed URL, MusicBrainz ids).
  */
+import { basename, extname } from 'node:path';
 import type { BookSummary, ItemSummary, ShowSummary } from '../adapters/audiobookshelf/schemas.js';
-import type { EpisodeOrder, Feed } from '../adapters/feed/client.js';
+import type { EpisodeOrder, Feed, FeedEpisode } from '../adapters/feed/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
+import { searchTokens } from '../text/fold.js';
 
 export type IndexSource = 'abs' | 'jellyfin';
 export type IndexKind = 'book' | 'show' | 'episode' | 'album' | 'track';
@@ -75,25 +77,45 @@ export const DEFAULT_EPISODE_ORDER: EpisodeOrder = 'episodic';
 export interface ShowOrdering {
   order: ShowEpisodeOrder;
   publishedAt: ReadonlyMap<string, number>;
+  /** The audio address the feed gives each episode Audiobookshelf holds none for. */
+  enclosureUrl?: ReadonlyMap<string, string>;
 }
 
-/** Matches each of the show's episodes to its feed item, by enclosure URL, else by guid. */
+/** A title's letters and digits: what is left of it in the name of the file made for it. */
+const nameKey = (title: string): string => searchTokens(title).join('');
+
+const fileName = (path: string | undefined): string | undefined =>
+  path === undefined ? undefined : basename(path, extname(path));
+
+/**
+ * Matches each of the show's episodes to its feed item, by enclosure URL, else by guid. One that
+ * Audiobookshelf found as a file has neither until something fills them in: it is the one feed
+ * item whose title its file is named after, or its own title says.
+ */
 export function orderingFromFeed(item: ShowSummary, feed: Feed): ShowOrdering {
-  const byUrl = new Map<string, number>();
-  const byGuid = new Map<string, number>();
+  const byUrl = new Map<string, FeedEpisode>();
+  const byGuid = new Map<string, FeedEpisode>();
+  const byName = new Map<string, FeedEpisode | null>();
   for (const e of feed.episodes) {
-    if (e.publishedAt === null) continue;
-    if (e.enclosureUrl !== null) byUrl.set(e.enclosureUrl, e.publishedAt);
-    if (e.guid !== null) byGuid.set(e.guid, e.publishedAt);
+    if (e.enclosureUrl !== null) byUrl.set(e.enclosureUrl, e);
+    if (e.guid !== null) byGuid.set(e.guid, e);
+    const name = nameKey(e.title);
+    if (name !== '') byName.set(name, byName.has(name) ? null : e);
   }
   const publishedAt = new Map<string, number>();
+  const enclosureUrl = new Map<string, string>();
   for (const e of item.media.episodes) {
     const url = e.enclosure?.url;
-    const at =
-      (url ? byUrl.get(url) : undefined) ?? (present(e.guid) ? byGuid.get(e.guid) : undefined);
-    if (at !== undefined) publishedAt.set(e.id, at);
+    const bare = !present(url) && !present(e.guid);
+    const named = (name: string | undefined) => byName.get(nameKey(name ?? '')) ?? undefined;
+    const found = bare
+      ? (named(fileName(e.audioFile?.metadata?.path)) ?? named(e.title))
+      : ((url ? byUrl.get(url) : undefined) ?? (present(e.guid) ? byGuid.get(e.guid) : undefined));
+    if (found === undefined) continue;
+    if (found.publishedAt !== null) publishedAt.set(e.id, found.publishedAt);
+    if (bare && found.enclosureUrl !== null) enclosureUrl.set(e.id, found.enclosureUrl);
   }
-  return { order: feed.order ?? DEFAULT_EPISODE_ORDER, publishedAt };
+  return { order: feed.order ?? DEFAULT_EPISODE_ORDER, publishedAt, enclosureUrl };
 }
 
 /** A top-level item and everything under it, as one upstream answer gives them. */
@@ -203,7 +225,7 @@ function showTree(item: ShowSummary, ordering: ShowOrdering | undefined): IndexT
       upstreamVersion: String(e.updatedAt),
       ids: idsOf([
         ['guid', e.guid],
-        ['enclosure_url', e.enclosure?.url],
+        ['enclosure_url', e.enclosure?.url || ordering?.enclosureUrl?.get(e.id)],
       ]),
     })),
   };

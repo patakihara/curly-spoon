@@ -395,9 +395,17 @@ export function storedOrdering(db: Db, showId: string): ShowOrdering | undefined
        WHERE source = 'abs' AND parent_id = ? AND published_at IS NOT NULL`,
     )
     .all(showId) as { upstream_id: string; published_at: number }[];
+  const addresses = db
+    .prepare(
+      `SELECT i.upstream_id, i.value FROM index_ids i
+       JOIN index_items e ON e.source = i.source AND e.upstream_id = i.upstream_id
+       WHERE i.source = 'abs' AND i.scheme = 'enclosure_url' AND e.parent_id = ?`,
+    )
+    .all(showId) as { upstream_id: string; value: string }[];
   return {
     order: show.episode_order,
     publishedAt: new Map(episodes.map((e) => [e.upstream_id, e.published_at])),
+    enclosureUrl: new Map(addresses.map((a) => [a.upstream_id, a.value])),
   };
 }
 

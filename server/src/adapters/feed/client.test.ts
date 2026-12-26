@@ -71,7 +71,9 @@ describe('reading a show’s feed', () => {
 
   it('keeps an item with no date, guid or enclosure, with each left unknown', () => {
     const feed = parseFeed(rss('<item><title>Only a title</title><pubDate>soon</pubDate></item>'));
-    expect(feed.episodes).toEqual([{ guid: null, enclosureUrl: null, publishedAt: null }]);
+    expect(feed.episodes).toEqual([
+      { title: 'Only a title', guid: null, enclosureUrl: null, publishedAt: null },
+    ]);
   });
 
   it('takes the first guid and the first enclosure of an item that has two', () => {
@@ -84,6 +86,7 @@ describe('reading a show’s feed', () => {
     );
     expect(feed.episodes).toEqual([
       {
+        title: '',
         guid: 'first',
         enclosureUrl: 'https://a.invalid/1.mp3',
         publishedAt: Date.parse('2023-09-08T04:00:00Z'),
@@ -98,7 +101,12 @@ describe('reading a show’s feed', () => {
         title: null,
         order: 'serial',
         episodes: [
-          { guid: 'g', enclosureUrl: null, publishedAt: Date.parse('2023-09-08T04:00:00Z') },
+          {
+            title: '',
+            guid: 'g',
+            enclosureUrl: null,
+            publishedAt: Date.parse('2023-09-08T04:00:00Z'),
+          },
         ],
       });
     }

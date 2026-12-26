@@ -1403,6 +1403,18 @@ export const migrations: readonly Migration[] = [
         ) STRICT;
       `),
   },
+  {
+    id: 54,
+    name: 'undated_shows_read_again',
+    // Episodes can now be dated by the name of their file (libraryIndex/rows.ts), so every show
+    // holding an undated one is read again on the next run, not when its day is over.
+    up: (db) =>
+      db.exec(`
+        DELETE FROM index_sync WHERE source = 'abs' AND upstream_id IN
+          (SELECT parent_id FROM index_items
+           WHERE source = 'abs' AND kind = 'episode' AND published_at IS NULL);
+      `),
+  },
 ];
 
 /**

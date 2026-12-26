@@ -3,14 +3,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AbsClient } from '../adapters/audiobookshelf/client.js';
-import { readFeed } from '../adapters/feed/client.js';
+import type { ShowSummary } from '../adapters/audiobookshelf/schemas.js';
+import { parseFeed, readFeed } from '../adapters/feed/client.js';
 import { type FetchLike } from '../adapters/http/fetch.js';
 import { type Recording, recordingSchema } from '../adapters/http/recording.js';
 import { replayFetch } from '../adapters/http/replay.js';
 import { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { openDatabase, type Db } from '../store/connection.js';
 import { runIndex } from './job.js';
-import { albumTree } from './rows.js';
+import { absTree, albumTree, orderingFromFeed } from './rows.js';
 import {
   booksInSeries,
   episodesInOrder,
@@ -710,6 +711,48 @@ describe("episode order from each show's feed", () => {
     const partOne = episodesInOrder(db, serial.id)[0];
     // Audiobookshelf dates part one 1 January 2023; its feed item says 5 September.
     expect(partOne?.publishedAt).toBe(Date.parse('Tue, 05 Sep 2023 04:00:00 +0000'));
+  });
+
+  it('dates an episode Audiobookshelf only found as a file by the feed item its file is named after, and keeps its audio address', async () => {
+    const audio = (n: number) => `https://feeds.invalid/${n}.webm`;
+    const item = (n: number, title: string) =>
+      `<item><title>${title}</title><guid>g${n}</guid><pubDate>${n} Dec 2026 12:00:00 GMT</pubDate>` +
+      `<enclosure url="${audio(n)}" length="1" type="audio/webm"/></item>`;
+    const feed = parseFeed(
+      `<rss version="2.0"><channel><title>t</title>${[
+        item(4, 'Dune Was Right: The Mahdi, Explained?'),
+        item(3, 'Q&amp;A'),
+        item(2, 'Q &amp; A'),
+        item(1, 'AC/DC'),
+      ].join('')}</channel></rss>`,
+    );
+    const found = (id: string, title: string, file: string) => ({
+      id,
+      title,
+      updatedAt: 1,
+      audioFile: { metadata: { path: `/podcasts/t/${file}` } },
+    });
+    const recordedShow = body<ShowSummary>(recorded().abs['index-show-1']);
+    const show: ShowSummary = {
+      ...recordedShow,
+      media: {
+        ...recordedShow.media,
+        episodes: [
+          found('dune', 'a master name', 'Dune Was Right The Mahdi, Explained.webm'),
+          found('acdc', 'ACDC', 'ACDC.webm'),
+          found('qa', 'Q&A', 'Q&A.webm'),
+          found('other', 'Not in the feed', 'Not in the feed.webm'),
+        ],
+      },
+    };
+    const tree = absTree(show, orderingFromFeed(show, feed));
+    expect(tree.children.map((e) => [e.id, e.publishedAt, e.ids.enclosure_url])).toEqual([
+      ['dune', Date.UTC(2026, 11, 4, 12), audio(4)],
+      ['acdc', Date.UTC(2026, 11, 1, 12), audio(1)],
+      // Two feed items have this name, so neither is taken for it.
+      ['qa', null, undefined],
+      ['other', null, undefined],
+    ]);
   });
 
   it("leaves a show whose feed names no order episodic, Apple's default, newest first", async () => {
