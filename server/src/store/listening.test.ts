@@ -270,6 +270,30 @@ describe('a listening session in the store', () => {
     ]);
   });
 
+  it('keeps a thing with no name, played from or lined up, live or put aside', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const digest = createList(db, user.id, { kind: 'digest', name: 'Science' });
+    const queue: SessionQueue = {
+      ...emptyQueue(),
+      context: { group: 'g', from: null, items: [{ ...entry(song), group: 'g' }] },
+      line: [{ ...entry(album), group: 'later', asked: 'last' }],
+      groups: [
+        { id: 'later', from: null, shuffled: true, out: [{ ref: song }] },
+        { id: 'g', from: null, shuffled: false },
+      ],
+    };
+    const written: SessionValue = {
+      ...value(start),
+      queues: { music: queue, spoken: emptyQueue() },
+      saved: [{ owner: digest.id, queue, autoplay: null, savedAt: 1 }],
+    };
+    saveSession(db, user.id, phone.id, start.rev, written);
+    const { queues, saved } = openSession(db, user.id, phone.id)!;
+    expect(queues.music).toEqual(queue);
+    expect(saved[0]!.queue).toEqual(queue);
+  });
+
   it.each(['user', 'context', 'line'] as const)(
     'keeps everything an entry carries in %s, live or put aside',
     (list) => {

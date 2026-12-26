@@ -62,6 +62,16 @@ export const playlist = (n: number): Expansion => ({
   entries: songs('P', n),
   from: { kind: 'list', list: 'P' },
 });
+/** Several loose songs or episodes added as one, as an artist's songs are: `s t`. */
+export const several = (ids: string): Expansion => {
+  const parts = ids.split(' ').map(what);
+  return {
+    kind: parts[0]!.kind,
+    entries: parts.flatMap(({ entries }) => entries),
+    from: null,
+    parts,
+  };
+};
 export function what(id: string): Expansion {
   if (id === 'P') return playlist(6);
   const n = lengths[id];

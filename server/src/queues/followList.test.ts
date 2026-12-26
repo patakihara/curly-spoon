@@ -496,7 +496,7 @@ describe('[M2.layers/e] a playlist deleted while it plays', () => {
     expect([p.playing(), rest(p)]).toEqual(['P2', before]);
     expect(queued(p.queue).map(({ itemId }) => itemId)).toEqual(ids);
     expect(p.queue.context).toBeNull();
-    expect(p.queue.groups.map(({ from }) => from.kind)).toEqual(['album']);
+    expect(p.queue.groups.map(({ from }) => from?.kind)).toEqual(['album']);
     expect(p.queue.current!.group).toBeUndefined();
     expect(
       queued(p.queue)
@@ -551,7 +551,7 @@ describe('[M2.layers/e] edits and queue commands in any order', () => {
       s.repeat === 'queue'
         ? []
         : s.queues.music.groups
-            .filter(({ from, shuffled }) => from.kind === 'list' && !shuffled)
+            .filter(({ from, shuffled }) => from?.kind === 'list' && !shuffled)
             .map(({ id }) =>
               queued(s.queues.music)
                 .filter((i) => i.group === id && !i.moved && !i.paused && i.walk === undefined)
@@ -563,7 +563,7 @@ describe('[M2.layers/e] edits and queue commands in any order', () => {
     const isP = (item: SessionItem) =>
       (['music', 'spoken'] as const).some((type) =>
         p.session.queues[type].groups.some(
-          ({ id, from }) => id === item.group && from.kind === 'list',
+          ({ id, from }) => id === item.group && from?.kind === 'list',
         ),
       );
     p.play('P');

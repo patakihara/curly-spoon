@@ -1752,6 +1752,37 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 59,
+    name: 'unnamed_groups',
+    up: (db) => {
+      // Several loose songs or episodes added at once are a group too, of no kind.
+      db.exec(`
+        CREATE TABLE queue_groups_new (
+          device_id   TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue       TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          group_id    TEXT NOT NULL,
+          kind        TEXT CHECK (kind IN ('album', 'playlist', 'show', 'book', 'list')),
+          source      TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT,
+          list_id     TEXT,
+          shuffled    INTEGER NOT NULL DEFAULT 0 CHECK (shuffled IN (0, 1)),
+          playing     INTEGER NOT NULL DEFAULT 0 CHECK (playing IN (0, 1)),
+          taken_out   TEXT,
+          PRIMARY KEY (device_id, queue, group_id),
+          CHECK ((kind IS 'list') = (list_id IS NOT NULL)),
+          CHECK ((kind IS NULL OR kind = 'list') = (source IS NULL)),
+          CHECK ((source IS NULL) = (upstream_id IS NULL))
+        );
+        INSERT INTO queue_groups_new SELECT device_id, queue, group_id, kind, source, upstream_id,
+          list_id, shuffled, playing, taken_out FROM queue_groups ORDER BY rowid;
+        DROP TABLE queue_groups;
+        ALTER TABLE queue_groups_new RENAME TO queue_groups;
+        CREATE UNIQUE INDEX idx_queue_groups_playing ON queue_groups (device_id, queue)
+          WHERE playing = 1;
+      `);
+    },
+  },
 ];
 
 /**

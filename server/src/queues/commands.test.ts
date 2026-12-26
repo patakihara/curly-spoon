@@ -706,11 +706,11 @@ describe('[M1.queue/a] shuffle', () => {
     });
 
     expect(d.playing()).toBe('c');
-    expect(d.line()).toEqual(['b', 'd', 'a', 'y']);
+    expect(d.line()).toEqual(['b', 'd', 'a']);
     expect(d.history()).toEqual(['x']);
 
     d.tell({ type: 'shuffle', on: false });
-    expect(d.line()).toEqual(['a', 'b', 'd', 'y']);
+    expect(d.line()).toEqual(['a', 'b', 'd']);
   });
 
   it('[M1.queue/a] starts an album played now on a song chance picks, in either queue style', () => {

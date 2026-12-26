@@ -13,7 +13,12 @@
  * what it plays from; and `line`, what is lined up. The session's queue style decides only which of
  * them an added item lands in (`placement` in the schema). A whole thing (an album, a list, a book)
  * goes in as a group its entries name; one reached becomes what the queue plays from, so nothing added
- * later lands inside it.
+ * later lands inside it. Several loose songs or episodes added at once are a whole thing with no name.
+ *
+ * Play on a whole thing makes it what the queue plays from. In Auralis and in YouTube Music style it
+ * takes the place of what that was: the unplayed rest of it goes, what a person added stays. In Spotify
+ * style the old rest plays after the new one. In YouTube Music style, whose one list holds all, an album
+ * put next or last was played from too once it is reached.
  *
  * What is put next in the paused queue plays when the current item ends, and that queue's paused item
  * right after it (`switchAfterCurrent`). What is put last there waits at that queue's end, `called`:
@@ -43,12 +48,12 @@
  *
  * Shuffle belongs to each album and each list, as the person keeps it (`shuffled` in the deps), and a
  * group is shuffled from the moment it goes in, however it is put there: what plays next is the same on
- * every read. The switch is that of what music plays from, else the session's own. On, it reorders what
- * follows music's current item, a walk left in front, and notes each entry's `place`; off puts those
- * back in their order, in the slots they hold, so an entry added or moved meanwhile stays where it was
- * put. In YouTube Music and Spotify style it takes all of your queue and of playing-from, each within
- * itself, and loose songs added at the end go in shuffled among themselves; put next, they keep their
- * order. In Auralis style it takes what music plays from alone, what a person added keeping its order.
+ * every read. The switch is that of what music plays from, else the session's own. Loose songs added at
+ * once have that one too: played or added at the end, they go in shuffled while it is on; put next, and
+ * in Auralis style added at the end, they keep their order. On, it reorders what follows music's current
+ * item, a walk left in front, and notes each entry's `place`; off puts those back in their order, in the
+ * slots they hold, so an entry added or moved meanwhile stays where it was put. In YouTube Music and Spotify style it takes all of your queue and of playing-from, each within
+ * itself. In Auralis style it takes what music plays from alone, what a person added keeping its order.
  *
  * Repeat brings back what music plays from, never autoplay, nor what is lined up or called over: each
  * entry that ends, or is passed over, joins the rest of it again, under the same id with `again`
@@ -97,15 +102,20 @@ export interface Expansion {
   kind: ItemKind;
   /** An album's tracks, a book's chapters, or the one track or episode. */
   entries: QueueEntry[];
-  /** What playing it plays from: its album, its book, its list, an episode's show; null for none. */
+  /** What it is: its album, its book, its list, an episode's show; null for a song, or several items. */
   from: GroupFrom | null;
   /** Several items added as one: each of them, their entries together being `entries`. */
   parts?: readonly Expansion[];
 }
 
-/** Whether an item is a whole thing, whose entries go in as a group: an album, a book or a list. */
-const isWhole = ({ kind, from }: Expansion): boolean =>
-  from !== null && (from.kind === 'list' || kind === 'album' || kind === 'book');
+/**
+ * Whether an item is a whole thing, whose entries go in as a group: an album, a book, a list, or several
+ * loose songs or episodes. With a whole thing among them, several items are each their own.
+ */
+const isWhole = ({ kind, entries, from, parts = [] }: Expansion): boolean =>
+  from === null
+    ? entries.length > 1 && !parts.some(isWhole)
+    : from.kind === 'list' || kind === 'album' || kind === 'book';
 
 export interface EngineDeps {
   /** The index lookup; null for an item the index does not hold. */
@@ -178,9 +188,10 @@ export function add(
   ref: MediaRef,
   how: How | 'default',
   deps: AddDeps,
+  block: Block = {},
 ): SessionValue | null {
   const expansion = deps.expand(ref);
-  return expansion === null ? null : addEntries(session, expansion, how, deps);
+  return expansion === null ? null : addEntries(session, expansion, how, deps, block);
 }
 
 /** How entries added at once differ from one item's. */
@@ -204,6 +215,11 @@ export interface Block {
    * and nothing queued gives way.
    */
   goesOn?: boolean;
+  /**
+   * Played now by a player that says nothing of the list it plays: in YouTube Music style, what the queue
+   * played from stays behind it.
+   */
+  keeps?: boolean;
 }
 
 /**
@@ -233,7 +249,7 @@ export function addEntries(
   expansion: Expansion,
   how: How | 'default',
   deps: AddDeps,
-  { start: startAt, within = false, ids = [], groupIds, goesOn = false }: Block = {},
+  { start: startAt, within = false, ids = [], groupIds, goesOn = false, keeps = false }: Block = {},
 ): SessionValue | null {
   if (expansion.entries.length === 0) return null;
   const s = structuredClone(session);
@@ -247,7 +263,8 @@ export function addEntries(
     expansion.entries.map((_, n) => ids[n]),
     deps,
   );
-  const parts = expansion.parts ?? [expansion];
+  const whole = isWhole(expansion);
+  const parts = whole ? [expansion] : (expansion.parts ?? [expansion]);
   const groups: QueueGroup[] = [];
   const nextGroup = (): string => {
     const id = groupIds?.(groups.length);
@@ -255,8 +272,9 @@ export function addEntries(
   };
   const groupOf = parts.map((part) => {
     if (!isWhole(part)) return undefined;
-    const from = part.from!;
-    const group = { id: nextGroup(), from, shuffled: type === 'music' && deps.shuffled(from) };
+    const { from } = part;
+    const mixed = from === null ? isLooseShuffled(s, action) : deps.shuffled(from);
+    const group = { id: nextGroup(), from, shuffled: type === 'music' && mixed };
     groups.push(group);
     return group;
   });
@@ -285,21 +303,11 @@ export function addEntries(
     if (group !== undefined) for (const item of its) item.group = group.id;
     return { items: its, mixed: group?.shuffled ?? false };
   });
-  /** What goes in, each thing shuffled within itself; loose songs together are one when `mixed`. */
-  const together = (mixed: boolean): Thing[] =>
-    mixed && groups.length === 0 ? [{ items, mixed }] : things;
 
   if (action !== 'now') {
     queue.groups.push(...groups);
     const to = placement(s.queueStyle, action, groups.length > 0);
-    // What a person added keeps its order in Auralis style; one list, or two, shuffle whole.
-    const loose =
-      type === 'music' &&
-      items.length > 1 &&
-      action === 'end' &&
-      s.queueStyle !== 'auralis' &&
-      isShuffled(s);
-    const laid = laidOut(together(loose), deps);
+    const laid = laidOut(things, deps);
     if (action === 'next' && (type !== s.active || to.list === 'user')) putNext(s, type, laid);
     else {
       const list = listIn(queue, to.list);
@@ -316,6 +324,7 @@ export function addEntries(
     endWalk(s, deps, null);
     swapSpoken(s, null, after, deps);
   }
+  const plays = queue.current?.group;
   // What played immediately before it: the item the controls leave, ended or paused.
   const left = s.queues[s.active].current;
   const ended = retire(s, type, deps);
@@ -324,34 +333,31 @@ export function addEntries(
   const recorded = endWalk(s, deps, type);
   if (type === 'music' && !goesOn) s.musicFrom = nextSeq(s);
   const into = s.queues[type];
-  const replaced = into.context?.group;
-  notePlayingFrom(into, expansion.from, groups, items, goesOn, nextGroup);
-
-  const playing = together(type === 'music' && isShuffled(s));
-  const tapped = startAt === undefined ? null : items[Math.min(startAt, items.length - 1)]!;
-  const on = tapped === null ? 0 : playing.findIndex((thing) => thing.items.includes(tapped));
-  const { items: its, mixed } = playing[on]!;
-  const at =
-    tapped !== null ? its.indexOf(tapped) : mixed ? Math.floor(deps.random() * its.length) : 0;
-  start(into, its[at]!, recorded ?? after);
-  const to = placement(s.queueStyle, 'now', isWhole(expansion));
-  const list = listIn(into, to.list);
-  if (to.list === 'context' && !goesOn) {
+  const to = placement(s.queueStyle, 'now', whole);
+  // In YouTube Music style only a Play that says all it plays does: not one put next or last, playing now
+  // as nothing else did.
+  const stays = goesOn || (s.queueStyle === 'youtube' && (keeps || how !== 'now'));
+  const replaces = to.replaces && !stays;
+  if (replaces || (to.list === 'context' && !goesOn)) {
     // What only repeat brought back there is no part of what plays now.
     into.user = into.user.filter(({ again }) => again === undefined);
   }
-  if (to.replaces && !goesOn) {
-    // What was moved in among it was added, so it stays; its item that was paused, waiting behind what
-    // was put next there, goes with it.
-    giveWay(into, list, replaced);
-  }
+  if (replaces) giveWay(into, playedFrom(s.queueStyle, into, plays));
+  notePlayingFrom(into, expansion.from, groups, whole, items, goesOn, nextGroup);
+
+  const tapped = startAt === undefined ? null : items[Math.min(startAt, items.length - 1)]!;
+  const on = tapped === null ? 0 : things.findIndex((thing) => thing.items.includes(tapped));
+  const { items: its, mixed } = things[on]!;
+  const at =
+    tapped !== null ? its.indexOf(tapped) : mixed ? Math.floor(deps.random() * its.length) : 0;
+  start(into, its[at]!, recorded ?? after);
   const rest = [
     { items: mixed ? its.toSpliced(at, 1) : its.slice(at + 1), mixed },
-    ...playing.slice(on + 1),
+    ...things.slice(on + 1),
   ];
-  putIn(list, 0, laidOut(rest, deps));
+  putIn(listIn(into, to.list), 0, laidOut(rest, deps));
   if (!within) {
-    const before = [...playing.slice(0, on).flatMap((thing) => thing.items)];
+    const before = [...things.slice(0, on).flatMap((thing) => thing.items)];
     if (!mixed) before.push(...its.slice(0, at));
     for (const passed of before) record(s, type, passed, deps, { skipped: true });
   }
@@ -362,14 +368,33 @@ export function addEntries(
 }
 
 /**
- * Empties `list` of what came with the group `replaced`, wherever in `queue` it waits; what a person
- * moved in among it plays right after.
+ * Takes what came with the groups `gone` out of `queue`, wherever it waits, one that was paused behind
+ * what was put next there too. What a person moved in among what it plays from plays right after.
  */
-function giveWay(queue: SessionQueue, list: SessionItem[], replaced: string | undefined): void {
-  const added = list.filter(({ group }) => group === undefined || group !== replaced);
-  queue.user = queue.user.filter(({ group }) => group === undefined || group !== replaced);
-  joinOn(queue.user, added);
-  list.length = 0;
+function giveWay(queue: SessionQueue, gone: ReadonlySet<string>): void {
+  const stays = ({ group }: SessionItem) => group === undefined || !gone.has(group);
+  queue.user = queue.user.filter(stays);
+  if (queue.context === null) return;
+  joinOn(queue.user, queue.context.items.filter(stays));
+  queue.context.items = [];
+}
+
+/**
+ * The groups `queue` was playing from, which give way to a new one: what it plays from, and in YouTube
+ * Music style that of its last item, `plays`, and any other it has reached, none of whose entries waits
+ * as `asked` for.
+ */
+function playedFrom(
+  style: QueueStyle,
+  queue: SessionQueue,
+  plays: string | undefined,
+): Set<string> {
+  const from = [queue.context?.group];
+  if (style === 'youtube') {
+    const waits = new Set(queue.user.flatMap(({ group, asked }) => (asked ? [group] : [])));
+    from.push(plays, ...queue.user.map(({ group }) => group).filter((group) => !waits.has(group)));
+  }
+  return new Set(from.flatMap((group) => group ?? []));
 }
 
 /** What keeps a queue going once an episode of `show` plays; the two older styles have no such layer. */
@@ -393,7 +418,7 @@ export function goOnWith(
     queue.going = goingWith(s, show);
   }
   if (page && s.queueStyle === 'auralis' && queue.context !== null) {
-    giveWay(queue, queue.context.items, queue.context.group);
+    giveWay(queue, new Set([queue.context.group]));
     queue.context = null;
   }
   return s;
@@ -438,38 +463,42 @@ const placesOf = (list: readonly SessionItem[]): number =>
   1 + Math.max(-1, ...list.map((item) => item.place ?? -1));
 
 /**
- * Notes what a play now plays `from`, and the `groups` its `items` came as. A single thing changes that
- * only once nothing of it is left, and several loose songs then play from nothing. A player that moves
- * on by itself to more of what the queue plays from goes on in the same group.
+ * Notes what a play now plays `from`, and the `groups` its `items` came as: the one, when they are a
+ * `whole` thing. A single thing changes that only once nothing of it is left. A player that moves on by
+ * itself to more of what the queue plays from goes on in the same group.
  */
 function notePlayingFrom(
   queue: SessionQueue,
   from: GroupFrom | null,
   groups: readonly QueueGroup[],
+  whole: boolean,
   items: readonly SessionItem[],
   goesOn: boolean,
   nextGroup: () => string,
 ): void {
   const { context } = queue;
   const left = context?.items ?? [];
-  const [whole] = from === null ? [] : groups;
-  if (whole !== undefined && goesOn && context !== null && sameFrom(context.from, whole.from)) {
+  const [own] = whole ? groups : [];
+  if (own !== undefined && goesOn && context !== null && sameFrom(context.from, own.from)) {
     for (const item of items) item.group = context.group;
     return;
   }
   queue.groups.push(...groups);
   const over = left.length === 0 && !queued(queue).some(({ group }) => group === context?.group);
-  if (from === null && !goesOn && over) queue.context = null;
-  if (from === null || (whole === undefined && left.length > 0)) return;
-  const group = whole ?? { id: nextGroup(), from, shuffled: false };
-  if (whole === undefined) queue.groups.push(group);
+  const isLoose = own === undefined && from === null;
+  if (isLoose && !goesOn && over) queue.context = null;
+  if (isLoose || (own === undefined && left.length > 0)) return;
+  const group = own ?? { id: nextGroup(), from, shuffled: false };
+  if (own === undefined) queue.groups.push(group);
   queue.context = { group: group.id, from, items: left };
 }
 
-const sameFrom = (a: GroupFrom, b: GroupFrom): boolean =>
-  a.kind === 'list'
-    ? b.kind === 'list' && a.list === b.list
-    : b.kind === a.kind && a.ref.source === b.ref.source && a.ref.id === b.ref.id;
+const sameFrom = (a: GroupFrom | null, b: GroupFrom | null): boolean =>
+  a === null || b === null
+    ? false
+    : a.kind === 'list'
+      ? b.kind === 'list' && a.list === b.list
+      : b.kind === a.kind && a.ref.source === b.ref.source && a.ref.id === b.ref.id;
 
 /**
  * Puts `items` next in `type`, right after what plays. In Auralis style they follow those put next
@@ -932,7 +961,8 @@ export function takeOut(
 /**
  * Moves an entry to right before another of its queue, or to the end of the last of its queue's lists
  * that holds anything when `before` is null. It joins the list it is dropped in, with all it carries,
- * asked for as what it stands before was: put next there, it plays ahead of a later Play next too.
+ * asked for as what it stands before was: put next there, it plays ahead of a later Play next too. One
+ * still among a thing put next or last that is not reached yet stays asked for with that.
  * Dropped outside the whole thing it came with, it is a single thing from then on. In a shuffled queue
  * it stays there once shuffle is off. Null when its queue does not hold both.
  */
@@ -959,8 +989,6 @@ export function move(
   delete item.place;
   const at = before === null ? into.length : into.findIndex((other) => other.itemId === before);
   const beside = before === null ? into.at(-1) : into[at]!;
-  delete item.asked;
-  if (beside?.asked !== undefined) item.asked = beside.asked;
   // Among what waits to be called over, it is called over with it.
   if (before !== null && beside?.called) item.called = true;
   // Forward plays a walk from the front of your queue: one moved on past the rest has left it.
@@ -975,6 +1003,8 @@ export function move(
     item.walk = next - 1;
   }
   if (!amongItsOwn(s.queueStyle, queue, into, at, item.group)) delete item.group;
+  if (beside?.asked !== undefined) item.asked = beside.asked;
+  else if (item.group === undefined) delete item.asked;
   // An edit of its list leaves it where it is put.
   if (item.group === undefined) delete item.moved;
   else item.moved = true;
@@ -1006,8 +1036,15 @@ function musicGroup({ queues: { music } }: SessionValue): QueueGroup | undefined
   return music.groups.find(({ id }) => id === (current?.group ?? context?.group));
 }
 
-/** What music's shuffle is kept with: the album or list it plays from; null for none. */
+/** What music's shuffle is kept with: the album or list it plays from; null for none, or songs of no name. */
 export const shuffleKeptWith = (s: SessionValue): GroupFrom | null => musicGroup(s)?.from ?? null;
+
+/**
+ * Whether several loose songs go in shuffled: by the session's own switch, but for those put next, or in
+ * Auralis style last, which keep the order a person gave them.
+ */
+const isLooseShuffled = ({ shuffle, queueStyle }: SessionValue, how: How): boolean =>
+  shuffle && (how === 'now' || (how === 'end' && queueStyle !== 'auralis'));
 
 /** Whether music is shuffled: as what it plays from is, else as the session is. */
 export const isShuffled = (s: SessionValue): boolean => musicGroup(s)?.shuffled ?? s.shuffle;
@@ -1044,7 +1081,7 @@ export function shuffle(
     if (on) outOfPlace(list, moves, order, deps);
   }
   for (const group of music.groups) if (groups.has(group.id)) group.shuffled = on;
-  if (from === undefined) s.shuffle = on;
+  if (from === undefined || from.from === null) s.shuffle = on;
   return s;
 }
 
@@ -1135,7 +1172,7 @@ export const isTakenOut = ({ out = [] }: QueueGroup, entry: QueueEntry): boolean
 
 /** Whether what `group` came from holds `entry` still; only a list can lose one. */
 const isListed = ({ from }: QueueGroup, { ref }: QueueEntry, deps: EngineDeps): boolean =>
-  from.kind !== 'list' || (deps.listed?.(from.list, ref) ?? true);
+  from?.kind !== 'list' || (deps.listed?.(from.list, ref) ?? true);
 
 /** Whether `queue` plays from `group`, or anything it plays or holds came with it. */
 const holdsOf = (queue: SessionQueue, group: string | undefined): boolean =>

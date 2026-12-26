@@ -242,7 +242,14 @@
             "type": "string"
           },
           "from": {
-            "$ref": "#/components/schemas/QueueFrom"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "items": {
             "type": "array",
@@ -837,7 +844,14 @@
             "type": "string"
           },
           "from": {
-            "$ref": "#/components/schemas/QueueFrom"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "items": {
             "type": "array",
@@ -1876,7 +1890,14 @@
             "type": "string"
           },
           "from": {
-            "$ref": "#/components/schemas/QueueFrom"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "shuffled": {
             "type": "boolean"
@@ -2330,7 +2351,7 @@
             "items": {
               "$ref": "#/components/schemas/AddedRef"
             },
-            "maxItems": 200
+            "maxItems": 500
           },
           "how": {
             "$ref": "#/components/schemas/QueueHow"

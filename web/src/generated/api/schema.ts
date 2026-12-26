@@ -1122,7 +1122,7 @@ export interface components {
         };
         QueueViewContext: {
             group: string;
-            from: components["schemas"]["QueueFrom"];
+            from: components["schemas"]["QueueFrom"] | null;
             items: components["schemas"]["QueueViewItem"][];
         };
         QueueViewAutoplay: {
@@ -1254,7 +1254,7 @@ export interface components {
         };
         QueueContext: {
             group: string;
-            from: components["schemas"]["QueueFrom"];
+            from: components["schemas"]["QueueFrom"] | null;
             items: components["schemas"]["QueuedItem"][];
         };
         SpotifyFileTrack: {
@@ -1486,7 +1486,7 @@ export interface components {
         RepeatMode: "off" | "queue" | "one";
         QueueGroup: {
             id: string;
-            from: components["schemas"]["QueueFrom"];
+            from: components["schemas"]["QueueFrom"] | null;
             shuffled: boolean;
         };
         QueueMore: {

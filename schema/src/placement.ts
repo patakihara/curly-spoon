@@ -22,7 +22,7 @@ export type QueueSpot = 'first' | 'afterNext' | 'end';
 export interface Placement {
   list: QueueList;
   at: QueueSpot;
-  /** What the list held gives way to it. */
+  /** What the queue played from, as far as it has not played, gives way to it; what was added stays. */
   replaces?: true;
 }
 
@@ -36,7 +36,7 @@ const LAST: Placement = { list: 'user', at: 'end' };
 
 const TABLE: Record<QueueStyle, Table> = {
   youtube: {
-    now: { single: FIRST, whole: FIRST },
+    now: { single: FIRST, whole: { ...FIRST, replaces: true } },
     next: { single: FIRST, whole: FIRST },
     end: { single: LAST, whole: LAST },
   },
@@ -56,9 +56,9 @@ const TABLE: Record<QueueStyle, Table> = {
 };
 
 /**
- * Where an item lands: a whole thing (an album, a playlist, a book) or a single one. With `now` its
- * first entry plays, and this is where the rest of it goes; a single thing has no rest, so nothing
- * moves, but several loose songs played at once do.
+ * Where an item lands: a whole thing (an album, a playlist, a book, or several loose songs or episodes
+ * added at once) or a single one. With `now` its first entry plays, and this is where the rest of it
+ * goes; a single thing has no rest, so nothing moves.
  */
 export const placement = (style: QueueStyle, how: AddedWith, whole: boolean): Placement =>
   TABLE[style][how][whole ? 'whole' : 'single'];

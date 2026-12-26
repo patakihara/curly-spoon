@@ -69,7 +69,7 @@ const heldBy = (s: SessionValue): Held[] => [
   })),
 ];
 
-const isOf = ({ from }: QueueGroup, list: string) => from.kind === 'list' && from.list === list;
+const isOf = ({ from }: QueueGroup, list: string) => from?.kind === 'list' && from.list === list;
 const holdsAny = (s: SessionValue, list: string) =>
   heldBy(s).some(({ queue }) => queue.groups.some((group) => isOf(group, list)));
 

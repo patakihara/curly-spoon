@@ -69,10 +69,14 @@ export function shownQueue(
     context:
       context === null
         ? null
-        : { group: context.group, from: named(context.from), items: shown(context.items) },
+        : {
+            group: context.group,
+            from: context.from && named(context.from),
+            items: shown(context.items),
+          },
     line: shown(line),
     going: going === null ? null : named(going),
-    groups: groups.map(({ id, from, shuffled }) => ({ id, from: named(from), shuffled })),
+    groups: groups.map(({ id, from, shuffled }) => ({ id, from: from && named(from), shuffled })),
     more: { user: after(user), context: after(context?.items ?? []), line: after(line) },
     digest: type === 'spoken' ? s.spokenDigest : null,
     rev,

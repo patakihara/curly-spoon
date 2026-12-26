@@ -711,7 +711,8 @@ describe('[M1.queue/f] the autoplay switches', () => {
 describe('[M1.queue/c] commands kept offline end where they would have ended live', () => {
   const queued = songs(...tracks.slice(0, 6));
   const [first, second, , fourth, fifth] = queued.map((q) => q.itemId);
-  const start: Told = { type: 'add', refs: queued, how: 'now' };
+  // Under one id, so that the songs' group has one id on every server.
+  const start = { id: randomUUID(), type: 'add', refs: queued, how: 'now' } as const;
 
   /** What a player did in the quarter of an hour it was offline. */
   const offline = () => {

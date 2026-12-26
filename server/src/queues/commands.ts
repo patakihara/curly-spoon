@@ -399,8 +399,8 @@ function addNamed(
 
 /**
  * Several items as one: songs together are still songs to their button, and anything with an album
- * among them is an album to it. Together they are nothing to play from, though each album among them
- * keeps its own group.
+ * among them is an album to it. Songs together are one thing to play from, which has no name; an album
+ * among them is its own, and the songs with it are single ones.
  */
 function blockOf(items: readonly Expansion[]): Expansion {
   if (items.length === 1) return items[0]!;

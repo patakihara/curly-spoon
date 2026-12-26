@@ -803,7 +803,7 @@ describe('[M2.layers] where an add lands', () => {
     ['youtube', 'last', 's', 'A9', ['x A10 y s', '', '']],
     ['youtube', 'last', 'B', 'A9', ['x A10 y B1 B2 B3', '', '']],
     ['youtube', 'play', 's', 's', ['x A10 y', '', '']],
-    ['youtube', 'play', 'B', 'B1', ['B2 B3 x A10 y', '', '']],
+    ['youtube', 'play', 'B', 'B1', ['B2 B3 x y', '', '']],
     ['spotify', 'next', 's', 'A9', ['s x y', 'A10', '']],
     ['spotify', 'next', 'B', 'A9', ['B1 B2 B3 x y', 'A10', '']],
     ['spotify', 'last', 's', 'A9', ['x y s', 'A10', '']],
@@ -955,12 +955,12 @@ describe('[M2.layers] where an add lands', () => {
     },
   );
 
-  it('several loose songs played at once have nothing to play from, and play before what you added', () => {
+  it('several loose songs played at once are what it plays from, in the place of the album before', () => {
     const p = player('auralis');
     p.play('A', 9);
     p.next('x');
     p.play({ kind: 'track', entries: ['s', 't'].map((id) => ({ ref: ref(id) })), from: null });
-    expect(p.lists()).toEqual(['t x', 'A10', '']);
+    expect(p.lists()).toEqual(['x', 't', '']);
   });
 
   it('a jump into a lined-up album plays from it, in the queue that plays or the paused one', () => {
@@ -1067,7 +1067,7 @@ describe('[M2.layers] where an add lands', () => {
     const { current, user, context, line, groups } = p.queue;
     expect(current?.group).toBe(context?.group);
     expect(user.map(({ group, asked }) => [group, asked])).toEqual([[undefined, 'next']]);
-    const b = groups.find(({ from }) => from.kind === 'album' && from.ref.id === 'B')!;
+    const b = groups.find(({ from }) => from?.kind === 'album' && from.ref.id === 'B')!;
     expect(line.map(({ group, asked }) => [group, asked])).toEqual([
       ...[1, 2, 3].map(() => [b.id, 'next']),
       [undefined, 'last'],
@@ -1448,10 +1448,10 @@ describe('[M2.layers] where an add lands', () => {
       p.next('x');
       p.last('C');
       p.change((s) => setQueueStyle(s, 'auralis'));
-      expect(p.lists()).toEqual(['x', 'B2 B3', 'A9 A10 C1 C2']);
+      expect(p.lists()).toEqual(['x', 'B2 B3', 'C1 C2']);
       expect(p.queue.context?.group).toBe(p.queue.current?.group);
       p.play('D');
-      expect(p.lists()).toEqual(['x', '', 'A9 A10 C1 C2']);
+      expect(p.lists()).toEqual(['x', '', 'C1 C2']);
 
       const q = player('spotify');
       q.play('A', 8);
@@ -1489,10 +1489,10 @@ describe('[M2.layers] where an add lands', () => {
       p.play('B');
       p.next('x');
       p.change((s) => setQueueStyle(s, 'auralis'));
-      expect(p.lists()).toEqual(['x', 'B2 B3', 'w A10']);
+      expect(p.lists()).toEqual(['x', 'B2 B3', 'w']);
       p.next('z');
       p.next('C');
-      expect(p.lists()).toEqual(['x z', 'B2 B3', 'w C1 C2 A10']);
+      expect(p.lists()).toEqual(['x z', 'B2 B3', 'w C1 C2']);
 
       const q = player('youtube');
       q.play('t');
@@ -1500,7 +1500,7 @@ describe('[M2.layers] where an add lands', () => {
       q.play({ kind: 'track', entries: ['s', 'v'].map((id) => ({ ref: ref(id) })), from: null });
       q.change((s) => setQueueStyle(s, 'auralis'));
       q.next('z');
-      expect(q.lists()).toEqual(['z v w', '', '']);
+      expect(q.lists()).toEqual(['z', 'v', 'w']);
     });
 
     it('in the middle of a walk leaves the walk in front', () => {

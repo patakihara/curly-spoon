@@ -386,6 +386,102 @@ const CASES: CaseOf[] = [
     player: false,
   },
 
+  {
+    name: 'Play on an album after several songs, a song put next',
+    first: [add('s1 s2 s3'), add('s4', 'next')],
+    then: add('albumB'),
+  },
+  {
+    name: 'Play on the same album from another song',
+    first: [add('a1', 'now', { on: 'albumA' }), add('s1', 'end')],
+    then: add('a2', 'now', { on: 'albumA' }),
+  },
+  {
+    name: 'Play on a playlist, songs and an album added before',
+    first: [...MUSIC, add('albumB', 'end'), add('s3 s4', 'end')],
+    then: add('', 'now', { on: 'mix' }),
+  },
+  {
+    name: 'Play on a playlist once an album put last is played from',
+    first: [...MUSIC_LONG, add('s3', 'end'), jump('b1')],
+    then: add('', 'now', { on: 'mix' }),
+  },
+  {
+    name: 'Play on a playlist once an album put next is played from, the one before it waiting',
+    first: [add('albumA'), add('albumB', 'next'), jump('b1')],
+    then: add('', 'now', { on: 'mix' }),
+  },
+  {
+    name: 'Play on a playlist after a song that left an album put last waiting',
+    first: [...MUSIC_LONG, jump('b1'), add('s3')],
+    then: add('', 'now', { on: 'mix' }),
+  },
+  {
+    name: 'Play on a playlist, one song left of an album put next, moved to its end',
+    first: [
+      add('albumA'),
+      add('albumB', 'next'),
+      (id) => ({ type: 'move', itemId: id('b1'), before: id('a2') }),
+      remove('b2', 'b3'),
+    ],
+    then: add('', 'now', { on: 'mix' }),
+    styles: ['youtube', 'spotify'],
+  },
+  {
+    name: 'a move to the end of an album put next',
+    first: [add('albumA'), add('albumB', 'next')],
+    then: move('b1', 'a2'),
+    styles: ['youtube', 'spotify'],
+  },
+  {
+    name: 'Play last on an album, which plays at once as the spoken queue is over',
+    first: [add('albumB'), add('e1'), next],
+    then: add('albumA', 'end'),
+  },
+  {
+    name: 'Play on an album while the queue repeats',
+    first: [...MUSIC, repeat('queue'), next, next],
+    then: add('albumB'),
+  },
+  {
+    name: 'Play on several songs while music is shuffled by its own switch',
+    first: [add('s1'), { type: 'shuffle', on: true }],
+    then: add('s2 s3 s4', 'now', { start: 0 }),
+    player: false,
+  },
+  {
+    name: 'Play on several songs after a shuffled album',
+    first: [add('albumA', 'now', { shuffle: true })],
+    then: add('s2 s3 s4'),
+  },
+  {
+    name: 'several songs put last go round once they are played from',
+    first: [add('s1'), add('s2 s3', 'end'), next, repeat('queue')],
+    then: next,
+  },
+  { name: 'Next into several songs put last', first: [add('s1'), add('s2 s3', 'end')], then: next },
+  {
+    name: 'Play on a book over a playlist of episodes, one added',
+    first: [add('', 'now', { on: 'commute' }), add('e3', 'end')],
+    then: add('book'),
+  },
+  {
+    name: 'Play on a playlist of episodes over a book paused behind an episode put next',
+    first: [add('book'), add('s1'), add('e3', 'next')],
+    then: add('', 'now', { on: 'commute' }),
+  },
+  {
+    name: 'Play on a book over an episode paused behind one put next',
+    first: [add('e2'), add('s1'), add('e3', 'next')],
+    then: add('book'),
+  },
+  { name: 'Play on several episodes over a book', first: [add('book')], then: add('e1 f1') },
+  {
+    name: 'Play on a book after several episodes',
+    first: [add('e1 f1 e2')],
+    then: add('book'),
+  },
+
   { name: 'Next', first: MUSIC, then: next },
   { name: 'Next into the album', first: [...MUSIC, next], then: next },
   { name: 'Next into the album lined up', first: [...MUSIC_LONG, jump('s2')], then: next },
@@ -602,7 +698,6 @@ const CASES: CaseOf[] = [
       ['Play last on a song', add('s3', 'end')],
       ['Play last on an album', add('', 'end', { on: 'mix' })],
       ['Play next on a song', add('s3', 'next')],
-      ['Play on an album', add('albumA')],
       ['Next', next],
       ['a jump', jump('a2')],
       ['Remove', remove('s1', 'a2')],
@@ -614,6 +709,15 @@ const CASES: CaseOf[] = [
     first: MUSIC_LONG,
     then,
     most: 2,
+  })),
+  ...STYLES.map((on): CaseOf => ({
+    name: 'Play on an album, each list showing two',
+    first: MUSIC_LONG,
+    then: add('albumA'),
+    most: 2,
+    styles: [on],
+    // Of one list, only the server knows how much past the entries shown gives way.
+    player: on !== 'youtube',
   })),
   {
     name: 'Next into an album lined up in a cut list',

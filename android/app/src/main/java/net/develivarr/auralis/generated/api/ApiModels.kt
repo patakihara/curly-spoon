@@ -1141,7 +1141,7 @@ data class Queue(
 @Serializable
 data class QueueContext(
     val group: String,
-    val from: QueueFrom,
+    val from: QueueFrom?,
     val items: List<QueuedItem>,
 )
 
@@ -1162,7 +1162,7 @@ data class QueueFrom(
 @Serializable
 data class QueueGroup(
     val id: String,
-    val from: QueueFrom,
+    val from: QueueFrom?,
     val shuffled: Boolean,
 )
 
@@ -1247,7 +1247,7 @@ data class QueueViewAutoplay(
 @Serializable
 data class QueueViewContext(
     val group: String,
-    val from: QueueFrom,
+    val from: QueueFrom?,
     val items: List<QueueViewItem>,
 )
 

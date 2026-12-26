@@ -643,7 +643,9 @@ export class Sessions {
         if (command.type === 'add' && command.shuffle !== undefined) {
           const had = new Set(value.queues.music.groups.map((group) => group.id));
           for (const { id: group, from } of session.queues.music.groups) {
-            if (!had.has(group)) saveShuffle(db, caller.id, from, command.shuffle, then);
+            if (from !== null && !had.has(group)) {
+              saveShuffle(db, caller.id, from, command.shuffle, then);
+            }
           }
         }
         if (STEPS.has(command.type)) {
@@ -1061,7 +1063,8 @@ export class Sessions {
       const value = valueOf(s);
       const playNow = () => {
         // The plan plays an album in its own order, whatever they keep shuffled.
-        const added = add(value, ref, 'now', { ...this.deps, shuffled: () => false });
+        const inOrder = { ...this.deps, shuffled: () => false };
+        const added = add(value, ref, 'now', inOrder, { keeps: true });
         const show = this.showOf(ref);
         came = 'play';
         return added === null || show === null

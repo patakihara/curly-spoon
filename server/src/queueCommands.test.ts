@@ -316,6 +316,69 @@ describe('[M2.layers/a] one command plays a whole thing, or from what was tapped
   });
 });
 
+describe('[M2.layers/a] several songs in one command', () => {
+  it.each([
+    ['youtube', '4 | 5 6 9 |  | '],
+    ['spotify', '4 | 9 | 5 6 2 3 | '],
+    ['auralis', '4 |  | 5 6 | 9'],
+  ] as const)(
+    'are one thing with no name, which a list played after them takes the place of, in %s style',
+    async (style, then) => {
+      const k = await people(style);
+      const list = await k.make('music', songs(4, 5, 6));
+      const id = randomUUID();
+      const refs = songs(1, 2, 3).map((ref) => ({ ref }));
+      const { session } = await k.send({ id, type: 'add', how: 'now', refs });
+      const { current, context, groups } = session.queues.music;
+      expect(groups).toEqual([{ id: groupId(id), from: null, shuffled: false }]);
+      expect(context).toMatchObject({ group: groupId(id), from: null });
+      expect(current?.group).toBe(groupId(id));
+
+      await k.add('end', [song(9)]);
+      await k.add('now', [], { of: ofList(list) });
+      expect(k.lists()).toBe(then);
+    },
+  );
+
+  it('keep no shuffle but the session’s', async () => {
+    const k = await people('youtube');
+    await k.add('now', songs(1, 2, 3));
+    const { session } = await k.send({ type: 'shuffle', on: true });
+    expect(session.shuffle).toBe(true);
+    await k.add('now', songs(4, 5), { shuffle: false });
+    expect(k.stored(PHONE).shuffle).toBe(true);
+    expect(k.db.prepare('SELECT * FROM saved_shuffles').all()).toEqual([]);
+  });
+
+  it('may be five hundred', async () => {
+    const k = await people('auralis', 500);
+    const all = Array.from({ length: 500 }, (_, n) => song(n + 1));
+    const { session } = await k.add('now', all);
+    expect(session.queues.music.context!.items.length + session.queues.music.more.context).toBe(
+      499,
+    );
+    const refs = [...all, song(1)].map((ref) => ({ ref }));
+    const commands = [{ id: randomUUID(), at: k.clock.now, type: 'add', how: 'now', refs }];
+    const more = await k.call(PHONE, 'POST', '/api/sessions/this/commands', {
+      sentAt: k.clock.now,
+      commands,
+    });
+    expect(more.statusCode).toBe(400);
+  });
+});
+
+describe('[M2.layers/a] a play that says nothing of a list, as the released app’s', () => {
+  it('leaves what was played from behind it in YouTube Music style, which a command does not', async () => {
+    const k = await people('youtube');
+    await k.add('now', songs(1, 2));
+    await k.add('end', [song(9)]);
+    await k.ok(k.call(PHONE, 'POST', '/api/play', { ref: album }));
+    expect(k.lists()).toBe(`a1 | ${a(2)} 2 9 |  | `);
+    await k.add('now', [], { of: ofAlbum });
+    expect(k.lists()).toBe(`a1 | ${a(2)} 9 |  | `);
+  });
+});
+
 describe('[M2.layers/a] the ids and the once-only of a whole thing', () => {
   it('its entries and its group go under ids a player works out, but for the tapped one’s own', async () => {
     const k = await people();
@@ -469,7 +532,7 @@ describe('[M2.layers/a] what the session answers', () => {
 
     const { music } = session.queues;
     const [mine, theirs] = ['playlist', 'album'].map((kind) =>
-      music.groups.find(({ from }) => from.kind === kind),
+      music.groups.find(({ from }) => from?.kind === kind),
     );
     expect(session.style).toBe('auralis');
     expect(mine).toEqual({

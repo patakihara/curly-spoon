@@ -48,17 +48,19 @@ The server decides:
   or books is left out as played already;
 - where a book or an episode goes on, unless `from` says;
 - autoplay's picks, and the order a shuffle puts entries in, unless `order` says;
-- what moves in a queue when somebody changes a playlist it plays from.
+- what moves in a queue when somebody changes a playlist it plays from;
+- in YouTube Music style, how many of the entries past those shown give way to a whole thing played now. A
+  player leaves `more` as it is till the answer.
 
 A player does itself, whenever the server is out of reach or slow to answer:
 
 - plays through `upcoming`, which has the files to play, and tells `started` as it goes on;
 - keeps its commands in a log, each with an id and the time it happened, until an answer names it;
   a batch sent twice applies once;
-- moves its own copy of the queue as each command will: where an added item lands (`placement`), under
-  which ids (`entryIds`, `groupId`), what plays after what across the two queues, and what a jump,
-  Back, a removal, a move, Clear or a round of repeat does. The rules are at the top of
-  `server/src/queues/engine.ts`, and the cases below hold a player to them;
+- moves its own copy of the queue as each command will: where an added item lands (`placement`), what
+  gives way to it (`replaces`), under which ids (`entryIds`, `groupId`), what plays after what across
+  the two queues, and what a jump, Back, a removal, a move, Clear or a round of repeat does. The rules are
+  at the top of `server/src/queues/engine.ts`, and the cases below hold a player to them;
 - loops the one song that repeats.
 
 A list longer than `QUEUE_SHOWN` is cut, and `more` counts what follows. A player adds to that count
@@ -95,5 +97,6 @@ To run a case: load the start, apply the command, and compare every field of `af
 - the `group` of an entry Back brought back is the server's to know.
 
 Those that are not for a player to get right alone (`player` is `false`) say what the server's answer
-will change: the order it shuffles in, songs played before repeat was turned on, a second Back in a row,
-which goes by plays an answer does not tie together, and a change of style, which only a server takes.
+will change: the order it shuffles in, songs played before repeat was turned on, a cut list that gives way
+in YouTube Music style, a second Back in a row, which goes by plays an answer does not tie together, and a
+change of style, which only a server takes.

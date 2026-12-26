@@ -1284,6 +1284,37 @@ describe('the queue layers migration', () => {
     db.close();
   });
 
+  it('[M2.layers/a] things with no name: every group stays as it was, and one of no kind goes in', () => {
+    const db = version53();
+    runMigrations(
+      db,
+      migrations.filter((m) => m.id <= 58),
+    );
+    db.exec(`UPDATE queue_groups SET taken_out = '[]' WHERE device_id = 'phone';`);
+    const add = `INSERT INTO queue_groups (device_id, queue, group_id, kind, source, upstream_id, list_id)
+      VALUES ('phone', 'music', ?, ?, ?, ?, ?)`;
+    db.prepare(add).run('of a list', 'list', null, null, 'news');
+    const groups = 'SELECT * FROM queue_groups ORDER BY rowid';
+    const before = rows(db, groups);
+    expect(before.length).toBeGreaterThan(2);
+
+    runMigrations(db);
+
+    expect(rows(db, groups)).toEqual(before);
+    db.prepare(add).run('of none', null, null, null, null);
+    for (const [kind, source, id, list] of [
+      ['list', null, null, null],
+      [null, 'jellyfin', 'a', null],
+      [null, null, null, 'news'],
+      ['album', null, null, null],
+    ]) {
+      expect(() => db.prepare(add).run('odd', kind, source, id, list)).toThrow(/CHECK/);
+    }
+    const twice = db.prepare(`UPDATE queue_groups SET playing = 1 WHERE queue = 'music'`);
+    expect(() => twice.run()).toThrow(/UNIQUE/);
+    db.close();
+  });
+
   it('[M2.layers/c] the runs: each show goes on where its newest play left it, the way it went', () => {
     const db = version53();
     runMigrations(

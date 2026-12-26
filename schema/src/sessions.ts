@@ -20,7 +20,8 @@ export type QueueType = z.infer<typeof QueueType>;
 /**
  * Where what is added lands, as `placement` has it for each style. YouTube Music style: one list after
  * the current item. Spotify style: what you add first, then the rest of what is playing from. Auralis
- * style: what plays right after, what the queue plays from, what is lined up, then what keeps going.
+ * style: what plays right after, what the queue plays from, what is lined up, then what keeps going. In
+ * all but Spotify style, Play on a whole thing takes the place of what the queue played from.
  */
 export const QueueStyle = z.enum(['youtube', 'spotify', 'auralis']).openapi('QueueStyle');
 export type QueueStyle = z.infer<typeof QueueStyle>;
@@ -76,12 +77,13 @@ export type QueueFrom = z.infer<typeof QueueFrom>;
 
 /**
  * What a queue's entries came with, which each names by `group`: one play, or one add, of a whole thing.
- * The same album added twice makes two. `shuffled` is whether it went in shuffled: once it is what music
+ * The same album added twice makes two. Several loose songs or episodes one command adds, as an artist's
+ * songs are, came with a whole thing too, whose `from` is null: a thing with no name. `shuffled` is whether it went in shuffled: once it is what music
  * plays from, that is what the session's `shuffle` says. Its id is the command's that added it
  * (`groupId`); of several things one command added, the others' are worked out from that.
  */
 export const QueueGroup = z
-  .object({ id: z.string(), from: QueueFrom, shuffled: z.boolean() })
+  .object({ id: z.string(), from: QueueFrom.nullable(), shuffled: z.boolean() })
   .openapi('QueueGroup');
 export type QueueGroup = z.infer<typeof QueueGroup>;
 
@@ -117,17 +119,22 @@ export const QueuedItem = z.object({ ...QueueItem.shape, ...EntryMarks }).openap
 export type QueuedItem = z.infer<typeof QueuedItem>;
 
 /**
- * What a queue plays from: which of its `groups`, what that is, and what is left of it, in order. It is
- * kept once `items` runs out. In YouTube Music style `items` is always empty: the one list, `user`, holds
- * the rest too.
+ * What a queue plays from: which of its `groups`, what that is (null as in the group), and what is left of
+ * it, in order. It is kept once `items` runs out. In YouTube Music style `items` is always empty: the one
+ * list, `user`, holds the rest too.
  *
- * Play on a whole thing makes it what the queue plays from. One that was put next or last is that only
- * once it is reached: in Auralis style as its first entry plays, the rest of it then being `items` and
- * whatever waited behind it from the other lists being `line`; in Spotify style once nothing is left of
- * what the queue played from before; and in YouTube Music style never.
+ * Play on a whole thing makes it what the queue plays from. In Auralis and in YouTube Music style that is
+ * in the place of what it played from before; in Spotify style the rest of that plays after it. In YouTube
+ * Music style the queue played from any thing in `groups` it has reached too: the one its current item came
+ * with, and each with entries queued and none of them `asked`.
+ *
+ * What was put next or last becomes the `context` only once it is reached: in Auralis style as its first
+ * entry plays, the rest of it then being `items` and whatever waited behind it from the other lists being
+ * `line`; in Spotify style once nothing is left of what the queue played from before; and in YouTube Music
+ * style never.
  */
 export const QueueContext = z
-  .object({ group: z.string(), from: QueueFrom, items: z.array(QueuedItem) })
+  .object({ group: z.string(), from: QueueFrom.nullable(), items: z.array(QueuedItem) })
   .openapi('QueueContext');
 export type QueueContext = z.infer<typeof QueueContext>;
 
@@ -263,7 +270,7 @@ export type QueueViewItem = z.infer<typeof QueueViewItem>;
 
 /** What a queue plays from, as `QueueContext`, its entries labelled. */
 export const QueueViewContext = z
-  .object({ group: z.string(), from: QueueFrom, items: z.array(QueueViewItem) })
+  .object({ group: z.string(), from: QueueFrom.nullable(), items: z.array(QueueViewItem) })
   .openapi('QueueViewContext');
 export type QueueViewContext = z.infer<typeof QueueViewContext>;
 

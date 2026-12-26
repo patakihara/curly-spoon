@@ -106,12 +106,12 @@ export interface SessionPlay extends HistoryEntry {
 export type GroupFrom = PlayingFrom | { kind: 'list'; list: string };
 
 /**
- * A whole thing entries came with, whether it is shuffled, and what a person took `out` of it by hand,
- * absent for nothing. A queue keeps those its entries name and the one it plays from.
+ * A whole thing entries came with, what it is `from`, null for several loose songs or episodes added at
+ * once, whether it is shuffled, and what a person took `out` of it by hand, absent for nothing. A queue keeps those its entries name and the one it plays from.
  */
 export interface QueueGroup {
   id: string;
-  from: GroupFrom;
+  from: GroupFrom | null;
   shuffled: boolean;
   out?: QueueEntry[];
 }
@@ -128,7 +128,7 @@ export interface Going {
  */
 export interface SessionContext {
   group: string;
-  from: GroupFrom;
+  from: GroupFrom | null;
   items: SessionItem[];
 }
 
@@ -431,7 +431,7 @@ const SavedEntry = QueueItem.omit({ itemId: true });
 const SavedFrom = z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]);
 const SavedGroup = z.object({
   id: z.string(),
-  from: SavedFrom,
+  from: SavedFrom.nullable(),
   shuffled: z.boolean(),
   out: z.array(SavedEntry).optional(),
 });
@@ -446,7 +446,7 @@ const SavedQueueJson = z.object({
   context: z
     .object({
       group: z.string().default('playing-from'),
-      from: SavedFrom,
+      from: SavedFrom.nullable(),
       items: z.array(SavedItem),
     })
     .nullable(),
@@ -497,6 +497,7 @@ const GroupRow = z
     z.union([
       z.object({ kind: PlayingFromKind, source: MediaSource, upstream_id: z.string() }),
       z.object({ kind: z.literal('list'), list_id: z.string() }),
+      z.object({ kind: z.null() }),
     ]),
   );
 
@@ -539,10 +540,12 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
     );
   for (const { queue, group_id: id, shuffled, playing, taken_out: out, ...row } of groups) {
     const q = queues[queue];
-    const from: GroupFrom =
-      row.kind === 'list'
-        ? { kind: 'list', list: row.list_id }
-        : { kind: row.kind, ref: { source: row.source, id: row.upstream_id } };
+    const from: GroupFrom | null =
+      row.kind === null
+        ? null
+        : row.kind === 'list'
+          ? { kind: 'list', list: row.list_id }
+          : { kind: row.kind, ref: { source: row.source, id: row.upstream_id } };
     q.groups.push({ id, from, shuffled, ...(out === null ? {} : { out }) });
     if (playing) q.context = { group: id, from, items: [] };
   }
@@ -931,15 +934,15 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
         : [{ shuffled: false, ...playing, id: context.group, from: context.from }];
     const others = q.groups.filter((group) => group !== playing);
     for (const { id, from: of, shuffled, out } of [...others, ...from]) {
-      const ref = of.kind === 'list' ? null : of.ref;
+      const ref = of === null || of.kind === 'list' ? null : of.ref;
       insertGroup.run(
         deviceId,
         type,
         id,
-        of.kind,
+        of?.kind ?? null,
         ref?.source ?? null,
         ref?.id ?? null,
-        of.kind === 'list' ? of.list : null,
+        of?.kind === 'list' ? of.list : null,
         Number(shuffled),
         Number(id === context?.group),
         out === undefined ? null : JSON.stringify(out),

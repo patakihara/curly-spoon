@@ -21,8 +21,11 @@ import { z } from './zod.js';
 /** The most commands sent at once; a player with more waiting sends them in parts, in order. */
 export const COMMANDS_MAX = 200;
 
-/** The most items one `add` names; a whole thing it names by `of` may hold any number. */
-export const ADD_MAX = 200;
+/**
+ * The most items one `add` names. Those of a list Auralis does not hold go in one command, as only the
+ * items of one are one thing; a whole thing named by `of` may hold any number.
+ */
+export const ADD_MAX = 500;
 
 /** The most queued entries `upcoming` lists, ahead of autoplay's picks. */
 export const UPCOMING_QUEUED = 20;
@@ -91,6 +94,13 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * book or a list of them goes next. With nothing playing, all four play. Where each lands is
  * `placement`'s to say, by the queue's style.
  *
+ * Several songs, or several episodes, are one whole thing, as an album is, but with no name: an artist's
+ * songs, or a list Auralis does not hold. Its group is `from` null. With an album or a book among them,
+ * each item is its own.
+ *
+ * Play on a whole thing takes the place of what the queue played from, in all but Spotify style: what is
+ * left of that goes, and what was added stays.
+ *
  * With `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the
  * thing itself says too:
  *
@@ -114,9 +124,10 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * count as passed over, as `jump` passes them.
  *
  * While what is played, or added, is kept shuffled (`shuffle`), it goes in shuffled: `start`, or the
- * item tapped, plays first, else one picked by chance, and none is passed over. So do several loose songs
- * played now or added last while music is shuffled; put next they keep their order. An offline player
- * sends its own choice: this, then `shuffle` with its `order`.
+ * item tapped, plays first, else one picked by chance, and none is passed over. Several loose songs go by
+ * the session's own shuffle, which is what `shuffle` changes while music plays from no album and no list:
+ * while it is on, those played now go in shuffled, and those added last but in Auralis style. An offline
+ * player sends its own choice: this, then `shuffle` with its `order`.
  *
  * `shuffle` says how the albums and lists of songs added go in, shuffled or in their order, whatever they
  * were kept as, and they are kept so from then on: a page's Shuffle button plays the thing with it `true`.
@@ -225,9 +236,9 @@ export type RemoveCommand = z.infer<typeof RemoveCommand>;
 
 /**
  * An entry moved within its queue to right before another, or to the end when `before` is null: that is
- * the end of the last of its lists that holds anything. It joins the list it is dropped in, takes on the
- * `asked` of the entry it is put before (or, at the end, behind), and leaves its group when it is dropped
- * outside it.
+ * the end of the last of its lists that holds anything. It joins the list it is dropped in and
+ * leaves its group when it is dropped outside it. It takes on the `asked` of the entry it is put before
+ * (or, at the end, behind); beside one with none it loses its own, unless it is still in its group.
  */
 export const MoveCommand = z
   .object({ ...Made, type: z.literal('move'), itemId: EntryId, before: EntryId.nullable() })
@@ -251,8 +262,9 @@ export type SwitchCommand = z.infer<typeof SwitchCommand>;
 
 /**
  * Music's shuffle, on or off, kept for the album or list music plays from (its group), or for the session
- * with none. It moves what is left of that; in the two styles without a lined-up list, all that is
- * queued, each list within itself. Off puts the entries back in their own order.
+ * with none, or with several loose songs. It moves what is left of that; in the two styles without a
+ * lined-up list, all that is queued, each list within itself. Off puts the entries back in their own
+ * order.
  *
  * A player online leaves `order` out: the server picks the order. One that shuffled offline sends the
  * order it plays the entries it knows in. Those it leaves out, as the ones past what it was shown, come
