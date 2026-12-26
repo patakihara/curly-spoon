@@ -1,8 +1,10 @@
 // Builds the API page from the code. node docs/api-page/build.mjs <out.html>
-// What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app.json (the examples). The words: words.mjs.
+// What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app.json (the examples), design/ (the animations). The words: words.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolvedSchemas, SCHEMAS, UNIONS, INTENT_TS } from '../../api/contracts.js';
 import { GROUPS, OBJECTS, FILES } from './words.mjs';
+import { loadDesign } from '../../design/load.js';
+import { stepsFor } from '../../core/layout.js';
 
 const at = p => new URL('../../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8');
 const S = resolvedSchemas(), dts = read('api/api.d.ts'), app = JSON.parse(read('app/app.json')), style = readFileSync(new URL('./page.css', import.meta.url), 'utf8');
@@ -193,6 +195,22 @@ ${arrow('M180 54V88', 'in its own words', 188, 76)}
 ${box(10, 92, 340, 56, 'data handshake', 'where it is, what it asks for, what it gives', 'clay')}
 ${arrow('M180 148V182', 'in ours', 188, 170)}
 ${box(10, 186, 340, 52, 'data type', 'song: title, image, …')}</svg>`;
+// one choreography rule as a timeline: a row per piece named in `rows`, its times read from the rule
+const specs = await loadDesign(async f => read('design/' + f));
+const albumSteps = stepsFor({ changed: 'deck.stack', from: 1, to: 2, details: { page: 'backdrop' } }, specs, {});
+const timeline = (() => {
+  const pick = (block, piece) => { const s = albumSteps.find(x => x.do === block && [x.piece, ...(x.in || [])].includes(piece)); if (!s) throw new Error('no ' + block + ' of ' + piece + ' in the album rule'); return s; };
+  const rows = [
+    ['the page’s content', 'swap', pick('swap', 'frontLayer.content'), 'old fades out', 'new fades in'],
+    ['the front layer', 'tween', pick('tween', 'frontLayer'), 'slides to its new height'],
+    ['the cover', 'travel', pick('travel', 'source.image'), 'flies to its new place']];
+  const time = s => s.do === 'swap' ? s.ms : s.clock.ms, end = Math.max(...rows.map(r => time(r[2]))), X = ms => Math.round(10 + 340 * ms / end);
+  const bar = (a, b, y, t, cls) => `<rect class="box ${cls}" x="${X(a)}" y="${y}" width="${X(b) - X(a)}" height="30" rx="7"/><text class="bs in" x="${(X(a) + X(b)) / 2}" y="${y + 19}">${t}</text>`;
+  const row = ([name, block, s, t, t2], i) => { const y = 14 + i * 66, ms = time(s), mid = s.do === 'swap' ? ms * s.split : ms;
+    return `<text class="bt l" x="10" y="${y + 8}">${name}</text><text class="bs e" x="350" y="${y + 8}">${block}, ${ms} ms</text>` + (t2 ? bar(0, mid, y + 16, X(mid) - X(0) < 90 ? 'out' : t, 'in') + bar(mid, ms, y + 16, t2, 'clay') : bar(0, ms, y + 16, t, 'clay')); };
+  return `<svg class="big" viewBox="0 0 360 214" role="img" aria-label="Opening an album: the content swaps, the front layer tweens and the cover travels, all starting together">${rows.map(row).join('')}<text class="bs l" x="10" y="208">the tap</text><text class="bs e" x="350" y="208">${end} ms later</text></svg>`;
+})();
+const frontStep = specs.choreography.sequences.backFrame.steps.find(x => x.piece === 'frontLayer');
 const tree = `<div class="tree">${FILES.map(([d, t, w, fs]) => `<section><h3><code>${d}/</code> ${esc(t)}</h3><p>${esc(w)}</p><ul>${fs.map(([f, n]) => `<li><code>${f}</code><span>${esc(n)}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
 
 const n = Object.keys(S).length;
@@ -239,7 +257,12 @@ ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshak
 <p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up, in these same shapes.</p></section>
 <section id="motion"><h2>Animations</h2><p>Animations are in no contract. When the state changes, core says which field changed, from what to what, and which intent did it. <code>design/choreography.json</code> has a rule for the changes that move something.</p>
 <ul class="blocks"><li><b>Tween</b>a value goes from one to another</li><li><b>Travel</b>a piece moves to another place</li><li><b>Swap</b>one thing goes, another comes</li><li><b>Reveal</b>a shape opens over something</li></ul>
-<p>The plan is that every animation is made of these four. Until then, <code>design/motions/</code> holds hand-built ones. That folder is temporary.</p></section>
+<p>Every animation is made of these four. A rule is a list of them, called steps. These are the main steps of the rule for opening an album:</p><figure>${timeline}</figure>
+<p>A step names a <b>piece</b>: a contract's slot, or a part that a component says it draws. This is the front layer's step in the drawing. <code>$ms</code> is filled in by the rule that uses it.</p>
+${code(json(frontStep, 0), 'js')}
+<p><code>top</code> is empty on purpose. With no start given, a piece moves from where it is on screen. With no end, it goes to where the change puts it. So one step works both ways, and a move that gets cut short carries on from there.</p>
+<p>A component's own small animations, such as a button's ripple or the line under a tab, are steps too. They sit in the component's file in <code>design/components/</code>.</p>
+<p>The web has one player for all of this, <code>platforms/web/steps.js</code>. Another platform needs its own player, and can use the same rules.</p></section>
 <section id="judge"><h2>To judge</h2><p>Places where the shape works but could be wrong.</p><ul class="judge">
 <li><b>Needs get passed on.</b> A header hands its items the page's params even when none of them uses any. It is honest about where things come from, but it adds lines.</li>
 <li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li></ul></section>
