@@ -154,12 +154,12 @@ async function loadModules() {
   // plain ES modules via blob URLs; relative imports inside them are loaded the same way and rewritten
   const blobs = {}, blobOf = url => blobs[url] || (blobs[url] = (async () => { let src = await (await fetch(url, { cache: 'no-store' })).text(); for (const m of [...src.matchAll(/(from\s*|import\s*\(\s*)(['"])(\.\.?\/[^'"]+)\2/g)]) src = src.split(m[2] + m[3] + m[2]).join(m[2] + await blobOf(new URL(m[3], url).href) + m[2]); return URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); })());
   const load = async p => import(await blobOf(new URL(p, location.href).href));
-  const [M, SM, Pl, P, IX, O, DL, MO, CP, K, DR, SC, ST, web, comp, appCfg] = await Promise.all([load('./core/navigation.js'), load('./app/fake-backend.js'), load('./core/player.js'), load('./core/layout.js'), load('./core/interaction.js'), load('./design/overrides.js'), load('./design/load.js'), load('./platforms/web/motions.js'), load('./core/compose.js'), load('./core/contracts.js'), load('./platforms/web/draw.js'), load('./platforms/web/scroll.js'), load('./platforms/web/steps.js'), fetch(new URL('./platforms/web.json', location.href).href, { cache: 'no-store' }).then(r => r.json()), load('./app/load-app.js').then(m => m.loadComposition(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()))), import(URL.createObjectURL(new Blob([await (await fetch(new URL('./app/load-app.js', location.href).href, { cache: 'no-store' })).text()], { type: 'text/javascript' }))).then(m => m.loadApp(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text())))]);
+  const [M, SM, Pl, P, IX, O, DL, CP, K, DR, SC, ST, web, comp, appCfg] = await Promise.all([load('./core/navigation.js'), load('./app/fake-backend.js'), load('./core/player.js'), load('./core/layout.js'), load('./core/interaction.js'), load('./design/overrides.js'), load('./design/load.js'), load('./core/compose.js'), load('./core/contracts.js'), load('./platforms/web/draw.js'), load('./platforms/web/scroll.js'), load('./platforms/web/steps.js'), fetch(new URL('./platforms/web.json', location.href).href, { cache: 'no-store' }).then(r => r.json()), load('./app/load-app.js').then(m => m.loadComposition(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()))), import(URL.createObjectURL(new Blob([await (await fetch(new URL('./app/load-app.js', location.href).href, { cache: 'no-store' })).text()], { type: 'text/javascript' }))).then(m => m.loadApp(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text())))]);
   const S = { ...SM, ...SM.bind(appCfg) };
   const fileSpecs = await DL.loadDesignRaw(p => fetch(new URL('./design/' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()));   // raw design; edits patch it, then extends is resolved
   let specs = DL.resolveExtends(fileSpecs);
   try { specs = DL.resolveExtends(O.applySpecs(fileSpecs, JSON.parse(localStorage.getItem(O.PATCH_KEY) || 'null'))); } catch (e) {}
-  return { M, S, Pl, P, IX, O, DL, MO, CP, K, DR, SC, ST, web, comp, specs, fileSpecs };
+  return { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, web, comp, specs, fileSpecs };
 }
 
 class Component extends DCLogic {
@@ -195,11 +195,10 @@ class Component extends DCLogic {
   get reduced() { return !!(this.model && this.ms.prefs.reducedMotion); }
 
   async componentDidMount() {
-    const { M, S, Pl, P, IX, O, DL, MO, CP, K, DR, SC, ST, web, comp, specs, fileSpecs } = await loadModules();
+    const { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, web, comp, specs, fileSpecs } = await loadModules();
     this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.fileComp = comp; this.comp = this.patchedComp(); 
-    this.mo = MO.createMotions();
-    this.steps = ST.createSteps({ easing: this.mo.easing, rectIn: this.mo.rectIn, slow: MO.slowFactor, components: () => this.specs.components });
-    this.places = DR.senderPlaces(this.mo.rectIn);
+    this.steps = ST.createSteps({ slow: ST.slowFactor, components: () => this.specs.components });
+    this.places = DR.senderPlaces(ST.rectIn);
     this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.specs = specs; this.fileSpecs = fileSpecs;
     this.dataSrc = this.S.simulate(() => this.forceUpdate());
     this.player = Pl.createPlayer();
@@ -253,13 +252,13 @@ class Component extends DCLogic {
   didUpdate() {
     if (!this.model) return;
     { const ov = this.ovScrollRef.current, ap = this.model.query.currentPage(this.ms);
-      if (ov && ap && ap.config.kind === 'appBar') { this.SC.bind(ov, { state: () => this.surfaceState('scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) }); this.mo.restoreScroll(ov, Math.min(this.P.contentOffset(ap, this.look()), Math.max(0, ov.scrollHeight - ov.clientHeight))); } }
+      if (ov && ap && ap.config.kind === 'appBar') { this.SC.bind(ov, { state: () => this.surfaceState('scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) }); this.SC.restoreScroll(ov, Math.min(this.P.contentOffset(ap, this.look()), Math.max(0, ov.scrollHeight - ov.clientHeight))); } }
     const el = this.scrollRef.current;
     if (!el) return;
     this.SC.bind(el, { state: () => this.surfaceState('front.scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) });
     const want = Math.min(this.P.contentOffset(this.cur().ps, this.look()), Math.max(0, el.scrollHeight - el.clientHeight));   // 15.0: scroll is collapse-first; the content holds only what is past the collapse
     if (this.smoothScroll) { this.smoothScroll = false; if (Math.abs(el.scrollTop - want) > 1) el.scrollTo({ top: want, behavior: this.reduced ? 'auto' : 'smooth' }); }
-    else if (this.mo.restoreScroll(el, want)) this.quietScroll = true;
+    else if (this.SC.restoreScroll(el, want)) this.quietScroll = true;
   }
 
   // ── model access ───────────────────────────────────────
@@ -301,8 +300,8 @@ class Component extends DCLogic {
     return {
       bind: el => {
         this.panelEl = el;
-        this.SC.bind(el, { state: () => this.surfaceState('back.scroll'), send, native: top => { if (this.mo.userScrolled(el)) send(top); } });
-        this.mo.restoreScroll(el, Math.min(this.SC.offsetOf(this.surfaceState('back.scroll')), Math.max(0, el.scrollHeight - el.clientHeight)));
+        this.SC.bind(el, { state: () => this.surfaceState('back.scroll'), send, native: top => { if (this.SC.userScrolled(el)) send(top); } });
+        this.SC.restoreScroll(el, Math.min(this.SC.offsetOf(this.surfaceState('back.scroll')), Math.max(0, el.scrollHeight - el.clientHeight)));
       },
       forward: (el, to) => this.SC.forward(el, () => { if (to) return to.current; const a = this.actOf(n, 'scroll', 0); return a && a.nav && a.nav.surface === 'panel' ? this.panelEl : this.scrollRef.current; })
     };
@@ -471,7 +470,7 @@ class Component extends DCLogic {
   }
   // an app-bar page's native scroll: collapse-first scroll dispatch, drawn again while the bar collapses; true: show the thumb
   appPageScrolled(page, el) {
-    if (!this.mo.userScrolled(el)) return true;
+    if (!this.SC.userScrolled(el)) return true;
     const before = this.P.barView(page, this.look()).progress, s = this.surfaceState('scroll');
     this.model.dispatch({ type: 'scroll', top: (s.distance ? Math.min(s.top, s.distance) : 0) + el.scrollTop });
     const now = this.model.query.currentPage(this.ms);
@@ -480,7 +479,7 @@ class Component extends DCLogic {
   }
   // the content's native scroll: collapse-first scroll dispatch, header visibility; true: show the thumb
   frontScrolled(ps, el) {
-    const q = this.model.query, cfg = this.model.config, restored = !this.mo.userScrolled(el);
+    const q = this.model.query, cfg = this.model.config, restored = !this.SC.userScrolled(el);
     const before = q.derived(this.ms, cfg, 'scrolled', q.underPage(this.ms)), bv = this.P.barView(ps, this.look()), hx = bv.distance ? bv.height + bv.distance * bv.progress : 0;
     const s = this.surfaceState('front.scroll'), top = (s.distance ? Math.min(s.top, s.distance) : 0) + el.scrollTop, ev = this.model.dispatch({ type: 'scroll', top });
     if (before !== q.derived(this.ms, cfg, 'scrolled', q.underPage(this.ms)) || (hx && top < hx + 40)) {
@@ -537,7 +536,7 @@ class Component extends DCLogic {
     // side panel
     { const SK = 'backdrop-nav-slow-motion'; let st = 0; try { st = Math.max(0, Math.min(4, +localStorage.getItem(SK) || 0)); } catch (e) {}
       v.slowStep = st; v.slowLabel = Math.pow(2, st) + '×';
-      v.onSlow = e => { try { localStorage.setItem(SK, String(+e.target.value)); } catch (x) {} this.forceUpdate(); }; }   // motions.js scales every duration × 2^step
+      v.onSlow = e => { try { localStorage.setItem(SK, String(+e.target.value)); } catch (x) {} this.forceUpdate(); }; }   // steps.js scales every duration × 2^step
     v.layouts = Object.entries(DEVICES).map(([k, d]) => { const on = this.state.layout === k; return { label: d.label, bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', pick: () => { this.setState({ layout: k }); this.dispatch({ type: 'setDevice', device: { width: d.width, touch: d.touch } }, 'device · ' + d.label); } }; });
     v.layoutInfo = (this.G.touch ? 'touch' : 'pointer') + ' · ' + this.G.layout + ' · nowPlaying ' + (wide ? { beside: 'side sheet beside content', modal: 'modal side sheet', auto: 'auto-collapsing sidebar' }[this.G.side] : 'bottom sheet') + ' · back: ' + (this.G.touch ? 'Android = browser' : 'browser history');
     v.backBtn = () => this.back();

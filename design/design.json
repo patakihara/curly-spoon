@@ -75,15 +75,5 @@
     "playerPage",
     "sheetLayer",
     "fullscreenLayer"
-  ],
-  "motions": [
-    "fade",
-    "move",
-    "rotate",
-    "ripple",
-    "pulse",
-    "levels",
-    "symbolMorph",
-    "containerMorph"
   ]
 }

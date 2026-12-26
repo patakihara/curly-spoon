@@ -59,6 +59,25 @@ const todo = what => { throw new Error('[steps] not implemented: ' + what); };
 // an element without a box of its own (display: contents) is shown when something in it is
 const shown = el => { const c = getComputedStyle(el); return c.display === 'contents' ? [...el.children].some(shown) : el.getBoundingClientRect().height > 0 && c.visibility !== 'hidden'; };
 
+/* lint:off CSS spec keyword curves (not design values) */
+const KEYWORDS = { linear: [0, 0, 1, 1], ease: [.25, .1, .25, 1], 'ease-in': [.42, 0, 1, 1], 'ease-out': [0, 0, .58, 1], 'ease-in-out': [.42, 0, .58, 1] };
+/* lint:on */
+
+const SLOW_KEY = 'backdrop-nav-slow-motion';
+
+// demo slow motion (debug, not design): every duration × 2^step; step from localStorage SLOW_KEY (0 = real speed)
+export const slowFactor = () => { try { return Math.pow(2, Math.max(0, +localStorage.getItem(SLOW_KEY) || 0)); } catch (e) { return 1; } };
+
+// CSS easing string → progress function
+function easing(css) {
+  const m = /cubic-bezier\(([^)]+)\)/.exec(css || ''), [x1, y1, x2, y2] = m ? m[1].split(',').map(Number) : (KEYWORDS[css] || KEYWORDS.linear);
+  const B = (t, p1, p2) => 3 * (1 - t) * (1 - t) * t * p1 + 3 * (1 - t) * t * t * p2 + t * t * t;
+  return x => { let lo = 0, hi = 1, t = x; for (let i = 0; i < 24; i++) { t = (lo + hi) / 2; if (B(t, x1, x2) < x) lo = t; else hi = t; } return B(t, y1, y2); };
+}
+
+// an element's box inside base, in base's own px (base may be drawn scaled)
+export function rectIn(el, base) { const b = base.getBoundingClientRect(), r = el.getBoundingClientRect(), k = base.offsetWidth / (b.width || 1); return { top: (r.top - b.top) * k, left: (r.left - b.left) * k, w: r.width * k, h: r.height * k }; }
+
 // the travelling image of a straight travel: a copy resting at T's box, flown from S by transform (translate + scale); its top is
 // cut where something met it (cS at the start, cT at the end, px), the cut part of the image itself (it moves and scales with it,
 // never slides under anything). The cut: an overflow-hidden window moved down by the cut, the image in it moved back up by the
@@ -225,7 +244,7 @@ export function createOwn({ slow }) {
 
 const CSS_ = globalThis.CSS;   // `CSS` below is the player's own table of tweened properties
 
-export function createSteps({ easing, rectIn, slow, components }) {
+export function createSteps({ slow, components }) {
   const own = createOwn({ slow });
   const plays = new Set();
   const centres = new WeakMap();   // where each piece's circle reveal is centred
@@ -830,7 +849,6 @@ export function createSteps({ easing, rectIn, slow, components }) {
   function play(steps, { base, origin, commit: change, event, done }) {
     // where the control is now: the change may take it away
     const originBox = origin && origin.isConnected ? rectIn(origin, base) : null;
-    steps = steps.filter(s => s.do !== 'kind');
     if (!change) {
       if (steps.some(s => s.do === 'swap')) return;
       // nor a move of what left: it is gone already

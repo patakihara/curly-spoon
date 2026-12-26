@@ -3,7 +3,7 @@
 // Patches apply to the raw design (before extends is resolved), so a change to a parent reaches its children.
 // patch = { tokens?: {name: value}, components?: {id: {visuals?: {visual: {state: value | '$unset'}}}},
 //           hires?: {name: {visuals?: {visual: {state: value | '$unset'}}}} (a hire's visuals: app/hires; applyHires),
-//           choreography?: { rules?: {JSON(on): steps}, reduced?: steps } }
+//           choreography?: { rules?: {JSON(on): steps}, reduced?: steps, sequences?: {id: steps} } }
 
 export const PATCH_KEY = 'backdrop-nav-specs-patch';
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -37,6 +37,9 @@ export function diffSpecs(file, s) {
   const ch = {};
   if (Object.keys(rules).length) ch.rules = rules;
   if (!eq(s.choreography.reduced, file.choreography.reduced)) ch.reduced = s.choreography.reduced;
+  const sequences = {};
+  for (const id in s.choreography.sequences || {}) if (!eq(s.choreography.sequences[id].steps, (file.choreography.sequences[id] || {}).steps)) sequences[id] = s.choreography.sequences[id].steps;
+  if (Object.keys(sequences).length) ch.sequences = sequences;
   if (Object.keys(ch).length) p.choreography = ch;
   return p;
 }
@@ -56,7 +59,8 @@ export function applySpecs(file, p) {
     }
   }
   const ch = p.choreography || {};
-  s.choreography.rules.forEach(r => { const t = (ch.rules || {})[ruleKey(r)]; if (Array.isArray(t)) r.steps = clone(t); });   // pre-17.0 patches (single transitions) are ignored
+  s.choreography.rules.forEach(r => { const t = (ch.rules || {})[ruleKey(r)]; if (Array.isArray(t)) r.steps = clone(t); });
+  for (const id in ch.sequences || {}) if ((s.choreography.sequences || {})[id]) s.choreography.sequences[id].steps = clone(ch.sequences[id]);
   if (Array.isArray(ch.reduced)) s.choreography.reduced = clone(ch.reduced);
   return s;
 }

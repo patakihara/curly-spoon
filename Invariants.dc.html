@@ -64,7 +64,7 @@ class Component extends DCLogic {
         ...CR.runCompositionRules({ schemas: CT.SCHEMAS, unions: CT.UNIONS, config: appCfg, composition, components: raw, tokens, designTexts }).map(r => ({ ...r, name: 'composition · ' + r.name }))];
       const pass = results.filter(r => r.ok && !r.skipped).length, sk = results.filter(r => r.skipped).length;
       const LW = await load('./platforms/lint-web.js'), shell = await (await fetch(new URL('./Backdrop Nav Skeleton.dc.html', location.href).href, { cache: 'no-store' })).text();
-      this.setState({ results, summary: pass + ' pass · ' + sk + ' skipped · ' + (results.length - pass - sk) + ' fail', lint: [...LW.lintShell(shell).map(f => ({ ...f, rule: 'shell ' + f.rule })), ...LW.lintShell(await (await fetch(new URL('./platforms/web/motions.js', location.href).href, { cache: 'no-store' })).text(), true).map(f => ({ ...f, rule: 'motions ' + f.rule }))] });
+      this.setState({ results, summary: pass + ' pass · ' + sk + ' skipped · ' + (results.length - pass - sk) + ' fail', lint: [...LW.lintShell(shell).map(f => ({ ...f, rule: 'shell ' + f.rule })), ...LW.lintShell(await (await fetch(new URL('./platforms/web/steps.js', location.href).href, { cache: 'no-store' })).text(), true).map(f => ({ ...f, rule: 'motion ' + f.rule }))] });
     } catch (e) {
       this.setState({ results: [], summary: 'load failed: ' + e.message });
     }

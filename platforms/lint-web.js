@@ -3,7 +3,7 @@
 // and percentages), durations (NNms), easing curves (cubic-bezier, ease-in/out names) and numeric fallbacks after a design lookup (`|| 48`, `?? 300`).
 // Skipped: regions between `lint:off <reason>` and `lint:on` comments (debug side panel, simulated devices, fake-backend artwork),
 // hint-size placeholders (streaming only), elements marked data-harness="frame" and the data-harness="panel" side panel.
-// Shell only: motion code (element.animate, style.transition, literal transition lists) — motion players live in platforms/web/motions.js.
+// Shell only: motion code (element.animate, style.transition, literal transition lists) — the motion player is platforms/web/steps.js.
 // Not part of the API rules (api/invariants.js); run by Invariants.dc.html as a platform check.
 
 const RULES = [
@@ -15,7 +15,7 @@ const RULES = [
 ];
 
 const blank = m => m.replace(/[^\n]/g, ' ');
-// shell only: motion code belongs in platforms/web/motions.js
+// shell only: motion code belongs in platforms/web/steps.js
 const SHELL_RULES = [{ id: 'motion', re: /\.animate\(|style\.transition\s*=|transition:\s*(?!\{\{)[a-z]|'(?:opacity|transform|clip-path|top|left|width|height|border-radius) [^']*'\s*\+|cubicBezier|requestAnimationFrame\(\s*step/g }];
 function strip(src) {
   // blank out (keeping line numbers): lint:off … lint:on regions, streaming placeholders (hint-size), harness frame lines, the harness panel to the template's end

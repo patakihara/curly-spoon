@@ -64,15 +64,5 @@
     "checklist",
     "checkRow"
   ],
-  "motions": [
-    "fade",
-    "move",
-    "rotate",
-    "ripple",
-    "pulse",
-    "levels",
-    "symbolMorph",
-    "containerMorph"
-  ],
-  "motionRuntime": "platforms/web/motions.js"
+  "motionRuntime": "platforms/web/steps.js"
 }

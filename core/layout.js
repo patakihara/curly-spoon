@@ -133,20 +133,6 @@ export function frontLayer(page, g, look, ctx = {}, peek = 0) {
   return { top: Math.max(0, Math.min(raw, cap)), state: st, visual };
 }
 
-// motion (§14 / §15 motions): generic — a template names a declared motion; params resolve tokens and take the motion's defaults
-export function resolveMotion(specs, tpl, extra = {}) {
-  if (!tpl) return { kind: 'instant' };
-  const kind = tpl.kind || tpl.motion;
-  if (!kind || kind === 'instant') return { kind: 'instant' };
-  const M = (specs.motions || {})[kind]; if (!M) return { kind: 'instant' };
-  const tok = r => r && typeof r === 'object' && 'token' in r ? specs.tokens[r.token] : r;
-  const out = { kind };
-  for (const [p, d] of Object.entries(M.params || {})) {
-    const v = p in extra ? extra[p] : p in tpl ? tok(tpl[p]) : d.default;
-    if (v !== undefined) out[p] = v;
-  }
-  return out;
-}
 // every field a pattern gives must match the state change (to: an object matches by the fields the pattern names · grew: a
 // stack or a list got longer · motion: default 'default'); a platform command matches none
 const sizeOf = v => Array.isArray(v) ? v.length : +v;
@@ -184,17 +170,6 @@ export function componentSteps(specs, componentId, key, prefs) {
   const C = specs.components[componentId], steps = C && C.motion && C.motion[key];
   if (!steps) return [];
   return resolveSteps(specs, prefs && prefs.reducedMotion ? steps.filter(s => s.reduced) : steps, null);
-}
-// TEMPORARY (17.0): the hand-built kinds, played through a component motion's first KindStep
-const kindOf = steps => (steps || []).find(s => s.do === 'kind');
-export function motionFor(specs, componentId, key, prefs) {
-  const C = specs.components[componentId], tpl = C && C.motion && kindOf(C.motion[key]);
-  if (!tpl) return { kind: 'instant' };
-  if (prefs && prefs.reducedMotion) {
-    const M = (specs.motions || {})[tpl.kind], r = M ? M.reduced : 'instant';
-    return r === 'instant' ? { kind: 'instant' } : resolveMotion(specs, { ...tpl, kind: r });
-  }
-  return resolveMotion(specs, tpl);
 }
 
 // floating peek (wide): left counts from the start side (the platform maps it); centred on content; sits on the front layer's edge when fully collapsed

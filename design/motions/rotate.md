@@ -1,3 +1,0 @@
-# rotate
-
-Rotation changes smoothly.

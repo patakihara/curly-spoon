@@ -62,3 +62,9 @@ export function showThumb(el, t, V, clipTop) {
   t.style.height = th + 'px';
   return true;
 }
+
+// scroll-driven moves: a user's scroll moves bars directly (no transition); a scroll the shell sets (restoring a page's
+// position after a change) must not count as one, or it would cancel that change's motion
+const restoring = new WeakSet();
+export function restoreScroll(el, top) { if (Math.abs(el.scrollTop - top) <= 1) return false; restoring.add(el); el.scrollTop = top; return true; }
+export function userScrolled(el) { if (restoring.has(el)) { restoring.delete(el); return false; } return true; }

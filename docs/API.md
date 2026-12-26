@@ -241,7 +241,7 @@ Every visual of every component, child and hire is a token named after its owner
 - **Variants**: a component declares axes (`iconButton.variants.size: xs…xl`), a placement picks one (`"variant": { "size": "md" }`), visuals choose by it (`{ "variant": "size", "cases": { … } }`).
 - **Conditions in design**: `frontLayer.cornerTR` = `{ "if": { "env": "sheet", "equals": "beside" }, "then": 0, "else": "{radius.frontLayer}" }`.
 - **Navigation per layout class** is config: `"navigation": { "compact": { "component": "navBar" }, "wide": { "component": "navRail" } }`.
-- **Motion**: shells take every duration and easing from the choreography (`stepsFor`, `motionFor`). The mockup has no timings of its own.
+- **Motion**: shells take every duration and easing from the choreography (`stepsFor`, `componentSteps`). The mockup has no timings of its own.
 
 ## 3.1 — status states
 A control has an interaction state (enabled … keyboardFocus) **and** a set of statuses: `selected` (its action targets what is current — active deck, current tab, active filter), `busy` (its effect is in progress — blocks activation, not disabled), `error`, `checked` / `indeterminate` (`ComponentRef.checked`), `dragged`. Design visuals key on them: `chip.fill: { default: transparent, selected: { role: content } }`.
@@ -258,7 +258,6 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 - `panel.height: 'content'`: the shell measures the panel and passes `measured` to `regions` / `frontLayer`; the front layer stops where its own header would be covered.
 
 ## 6.0 — motion is design
-- The API only fixes the shape: `{ kind, …params }`. **Motion kinds** are declared in `design/motions/<id>.json` (params + defaults + reduced form); platforms list the kinds they implement (`platforms/web.json`).
 - **Event motion**: `choreography.json` maps state changes (`ChoreoPattern`) to steps (`stepsFor`).
 - **Component motion**: a component's `motion` is steps on its own pieces (the component and its parts), by visual or trigger name: a `change` tween says how what is drawn gets there, `press` / `release` what an input runs — `componentSteps`; under reduced motion only steps marked `reduced` play. A tween with `from` or `keys` runs when the component asks for the motion by name; `loop` tweens go on while it says so.
 - Adding a motion or a parameter (e.g. `scaleIn`) is a design change, not an API release.
@@ -308,7 +307,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 - `DrawerLayerConfig.wide?: 'modal' | 'rail'` — 'rail': on wide layouts the menu layer is the navigation rail expanding in place (not modal; pushes the content). Condition `LayerOpen { layer, open }`; BackAction `closeDrawer`.
 
 ## Web shell: one DC per design component
-The web shell (Backdrop Nav Skeleton) only arranges component instances; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion: `platforms/web/steps.js` plays choreography steps; `platforms/web/motions.js` holds the temporary players, one per motion kind. `platforms/lint-web.js` checks the shell and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").
+The web shell (Backdrop Nav Skeleton) only arranges component instances; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion: `platforms/web/steps.js` plays choreography and component steps. `platforms/lint-web.js` checks the shell and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").
 
 ## 14.2 — app bar bottom slot ✅
 - Role `appBar` gains slot `bottom` (optional, any roles): a row at the bottom edge of the bar that stays when it collapses. The sample album page puts its search (morph, span 'row') and play buttons (were FABs) there; start is ✕ (up).
@@ -328,9 +327,8 @@ The web shell (Backdrop Nav Skeleton) only arranges component instances; every d
 - `SlotContext.layer` for layer roles.
 - **One source for roles**: `api/roles.js` (data: supplies, emits, slots, parts, ts type names). core re-exports it; §M2 is generated from it (`api/gen-roles.js`). Edit roles there, then regenerate.
 
-## 17.0 — motion as steps (in progress)
+## 17.0 — motion as steps
 - A choreography rule is a list of steps: `tween` (a piece's properties), `travel` (a copy flies to another piece), `swap` (fade through around the state change, matching old / new pieces), `reveal` (shown through a moving shape); `use` runs a named sequence. Steps name pieces (contract slots / parts, component parts, source / target), measure geometry after the commit, pick values by event fields, and run on time (anchored to other steps) or on progress (bar collapse, scroll). Platforms implement the four blocks once.
-- Until every motion is ported, a `kind` step plays a hand-built motion kind (temporary).
 
 ## 18.0 — component contracts, from scratch
 - Config says what exists, as plain data (items, fixed back-layer regions, one header config, named presentations and overlay texts); no components, slots, sides, heights or widths.

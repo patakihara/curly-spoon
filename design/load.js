@@ -18,8 +18,7 @@ export async function loadDesignRaw(read) {
     read(man.choreography).then(JSON.parse),
     ...man.components.map(id => read('components/' + id + '/' + id + '.json').then(JSON.parse))
   ]);
-  const mids = man.motions || [], mots = await Promise.all(mids.map(id => read('motions/' + id + '.json').then(JSON.parse)));
-  return { contractVersion: man.contractVersion, tokens: flattenTokens(tokens), components: Object.fromEntries(man.components.map((id, i) => [id, comps[i]])), choreography, motions: Object.fromEntries(mids.map((id, i) => [id, mots[i]])) };
+  return { contractVersion: man.contractVersion, tokens: flattenTokens(tokens), components: Object.fromEntries(man.components.map((id, i) => [id, comps[i]])), choreography };
 }
 
 // extends: a child inherits its parent's optional props and statuses (union), props, variants and picks (merged), states (unless it lists its own)

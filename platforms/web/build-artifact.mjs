@@ -155,7 +155,7 @@ for (const name of Object.keys(PAGE_RULES)) if (!dcs[name + '.dc.html']) throw n
 const dataFiles = [
   ...list('design', f => f.endsWith('.json') || /^design\/components\/[^/]+\/[^/]+\.md$/.test(f)), // .md: the usage notes on Components
   ...list('app', f => f.endsWith('.json')),
-  'platforms/web.json', 'platforms/web/motions.js', SHELL
+  'platforms/web.json', SHELL
 ];
 const files = Object.fromEntries(dataFiles.map(f => [f, read(f)]));
 const MIME = { '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webp': 'image/webp' };

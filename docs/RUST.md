@@ -6,7 +6,7 @@
 DATA (edited by design / product)          app/app.json (config) · app/texts + design/texts (locales, merged by app/load-app.js) · design/ (tokens, components, choreography) · api/invariants.js (rules)
 CONTRACT (source of truth)                  api/api.d.ts
 CORE (logic, written once)                  core/*.js today → Rust crate later
-SHELLS (drawing + motion + audio)           web mockup today (Backdrop Nav Skeleton + component DCs + platforms/web/motions.js) → Compose (Android), web UI (web + Tauri desktop)
+SHELLS (drawing + motion + audio)           web mockup today (Backdrop Nav Skeleton + component DCs + platforms/web/steps.js) → Compose (Android), web UI (web + Tauri desktop)
 SERVER                                      backend; speaks the contract's data section (§3, §16)
 ```
 
@@ -28,7 +28,7 @@ Rules of thumb
 | 13 player             | core/player.js           | `player`                                | shells execute `PlayerCommand`s; report facts back |
 | 14 layout             | core/layout.js     | `layout`                          | shells pass measured rects in; sizes come through a Look (composition + design) |
 | contracts, composition | api/contracts.js (data) · core/compose.js · core/contracts.js | `compose` (placements, hires, look) · `contracts` (the contract tree) | contracts and composition.json are data (serde); the tree is a pure function of state + config + composition + design + data (`offline`; a loading page's placeholder items) |
-| 15 specs              | design/ (load.js assembles, resolves extends; motions/ = motion kinds) · generated/ (build.js) · platforms/*.json (manifests) | `specs` (serde + JSON Schema validation) | validated at startup / in CI; build.rs can emit the Kotlin/CSS tokens |
+| 15 specs              | design/ (load.js assembles, resolves extends) · generated/ (build.js) · platforms/*.json (manifests) | `specs` (serde + JSON Schema validation) | validated at startup / in CI; build.rs can emit the Kotlin/CSS tokens |
 | 16 data handshakes    | app/fake-backend.js (fake data; dataTypes and dataHandshakes in app/app.json via serde) | `data` (reqwest, cache, offline)      | shares data types with the backend if it's Rust |
 | rules                 | api/invariants.js · api/composition-rules.js | `tests/` + data-driven `rules.yaml` runner | same rules for every implementation |
 

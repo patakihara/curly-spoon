@@ -41,7 +41,6 @@ export type PageTemplateId = string;
 export type ItemId = string;
 export type SourceRef = string;         // the name of a data handshake (AppConfig.dataHandshakes)
 export type ComponentName = string;
-export type MotionId = string;
 export type GateId = string;
 export type LocaleId = string;           // BCP 47, e.g. 'en', 'fi', 'he'
 export type TextId = string;             // e.g. 'filters.summary'
@@ -668,7 +667,6 @@ export interface FrontLayerView { top: number; state: 'expanded' | 'partlyCollap
 //   (scroll − distance). Scrolling back: the content returns to its top first, then the bar expands. No expanded slot: distance 0.
 export interface BarView { height: number; progress: number; distance: number }   // a bar with an expanded slot: current height + collapse progress (0 … 1) + collapse distance
 export interface FrontLayerContext { measured?: Record<string, number> }
-export interface TransitionDescriptor { kind: MotionId | 'instant'; [param: string]: unknown }   // 17.0: a resolved KindStep (temporary, see §N)
 export type MotionTrigger = 'change' | 'press' | 'release' | 'loop';
 export interface Measurements { itemRect?: Rect; targetRect?: Rect; origin?: Point; shared?: Record<string, Rect> }   // shared: element rects that move between pages (e.g. { image })
 // Directions in motion params are logical (+1 = toward the end side). Shells mirror them in RTL.
@@ -1514,10 +1512,6 @@ export type TokenSet = Record<string, string | number>;
 export interface TokenRef { token: string }
 export type MotionParamType = 'duration' | 'easing' | 'number' | 'string' | 'boolean';
 export interface SurfaceRole { role: string }
-// 17.0 TEMPORARY (removed when every motion is steps): hand-built motion kinds, played through KindStep
-export interface MotionParam { type: MotionParamType; default?: unknown }
-export interface MotionDef { params: Record<string, MotionParam>; reduced: MotionId | 'instant' }
-export type MotionRegistry = Record<MotionId, MotionDef>;
 // recursive: refers to VariantCases, IfVisual (defined below)
 export type VisualValue = TokenRef | string | number | null | SurfaceRole | VariantCases | IfVisual;
 export interface IfVisual { if: Condition; then: VisualValue; else: VisualValue }
@@ -1628,8 +1622,7 @@ export interface EdgeShape { followEdge: EdgeOf; keep: 'before' | 'after'; overs
 export type RevealShape = CircleShape | RectShape | EdgeShape;
 export interface RevealStep { do: 'reveal'; id?: StepId; piece: PieceRef; shape: RevealShape; reverse?: boolean; clock: Clock; when?: MotionCondition; trigger?: StepTrigger }
 export interface UseStep { do: 'use'; sequence: SequenceId; with?: Record<string, MotionValue> }   // '$<param>' in the sequence's values
-export interface KindStep { do: 'kind'; kind: MotionId | 'instant'; trigger?: MotionTrigger; [param: string]: unknown }   // TEMPORARY: a hand-built kind
-export type Step = TweenStep | TravelStep | SwapStep | RevealStep | UseStep | KindStep;
+export type Step = TweenStep | TravelStep | SwapStep | RevealStep | UseStep;
 export interface Sequence { params?: Record<string, MotionParamType>; steps: Step[] }
 export interface ChoreoRule { on: ChoreoPattern; steps: Step[]; reduced?: Step[] }
 export interface Choreography { rules: ChoreoRule[]; reduced: Step[]; sequences?: Record<SequenceId, Sequence> }   // reduced: the default replacement
@@ -1637,10 +1630,9 @@ export interface Specs {
   tokens: TokenSet;
   components: ComponentRegistry;
   choreography: Choreography;
-  motions: MotionRegistry;              // TEMPORARY (KindStep)
 }
 export interface VisualContext { surface?: ComponentName; variant?: Record<string, string>; env?: LayoutEnv; page?: PageState | null; status?: StatusState[] }
-export interface PlatformManifest { platform: string; implements: ComponentName[]; motions?: MotionId[] }   // motions: TEMPORARY (kinds still hand-built)
+export interface PlatformManifest { platform: string; implements: ComponentName[] }
 // Rules: every component composition hires is registered and implemented by every platform (variants count where their parent is);
 // composition rules (api/composition-rules.js) check hires, clauses, placements and tokens against the contracts and design;
 // texts exist in every locale and parse; data components declare placeholders; every piece a step names is declared; anchors name steps;
@@ -1658,7 +1650,6 @@ export interface Layout {
   frontLayer(page: BackdropPageState, g: LayoutGeometry, look: Look, ctx?: FrontLayerContext, peek?: number): FrontLayerView;
   stepsFor(event: ModelEvent, specs: Specs, prefs: Prefs): Step[];                         // 17.0: the rule's steps, tokens / ByEvent / sequences resolved
   componentSteps(specs: Specs, component: ComponentName, key: string, prefs: Prefs): Step[];   // 17.0
-  motionFor(specs: Specs, component: ComponentName, key: string, prefs: Prefs): TransitionDescriptor;            // TEMPORARY
   peekPlacement(state: AppState, config: AppConfig, g: LayoutGeometry, frontTop: number, page: BackdropPageState | null, look: Look): Rect | null;
 }
 

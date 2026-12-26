@@ -957,35 +957,6 @@ export const INVARIANTS = [
       assert(JSON.stringify(got.map(x => [x.do, x.piece, x.out])) === JSON.stringify(want.steps.map(x => [x.do, x.piece, x.out])), 'signedIn ' + on + ' plays another rule');
     });
   }],
-  ['every motion used is declared, with declared params only; every platform implements it', f => {
-    const sp = need(f.specs, 'no specs'), M = need(sp.motions, 'no motions');
-    const used = [];
-    const kinds = (list, where) => (list || []).filter(x => x.do === 'kind').forEach(t => used.push({ t, where, key: 'kind' }));   // 17.0: temporary kinds only
-    sp.choreography.rules.forEach(r => { kinds(r.steps, 'rule ' + JSON.stringify(r.on)); kinds(r.reduced, 'rule ' + JSON.stringify(r.on) + ' reduced'); });
-    kinds(sp.choreography.reduced, 'reduced');
-    Object.entries(sp.components).forEach(([id, C]) => Object.entries(C.motion || {}).forEach(([k, t]) => kinds(t, id + '.motion.' + k)));
-    const ids = new Set();
-    used.forEach(({ t, where, key }) => {
-      const kind = t[key]; if (kind === 'instant') return;
-      const D = M[kind]; assert(D, where + ': motion ' + kind + ' not declared'); ids.add(kind);
-      Object.keys(t).filter(p => !['do', 'kind', 'motion', 'trigger'].includes(p)).forEach(p => assert(p in D.params, where + ': ' + kind + ' has no param ' + p));
-      assert(D.reduced === 'instant' || M[D.reduced], kind + ' reduces to undeclared ' + D.reduced);
-    });
-    (f.platforms || []).forEach(pl => ids.forEach(k => assert((pl.motions || []).includes(k), k + ' not implemented on ' + pl.platform)));
-  }],
-  ['component motion resolves from the design and reduces under reduced motion', f => {
-    const P = need(f.layout, 'no layout'), sp = need(f.specs, 'no specs');
-    const subjects = Object.entries(sp.components).filter(([, C]) => C.motion && Object.keys(C.motion).length);
-    need(subjects.length, 'no component motion');
-    subjects.forEach(([id, C]) => Object.entries(C.motion).forEach(([k, t]) => {
-      const K = (t || []).find(x => x.do === 'kind'); if (!K) return;
-      const d = P.motionFor(sp, id, k, { reducedMotion: false });
-      assert(d.kind === K.kind && typeof d.ms === 'number' && d.ms > 0, id + '.' + k + ' → ' + JSON.stringify(d));
-      const r = P.motionFor(sp, id, k, { reducedMotion: true }), want = sp.motions[K.kind].reduced;
-      assert(r.kind === want, id + '.' + k + ' reduced → ' + r.kind + ' (want ' + want + ')');
-    }));
-  }],
-
   // ── placement: surfaces, variants, navigation (§15 / §14)
   ['every surface a component is placed on provides every colour role the component uses', f => {
     skip('18.0: surfaces per contract node are not derived yet (the shell reads them from node keys)');
@@ -1354,7 +1325,6 @@ export const INVARIANTS = [
         if (Array.isArray(v.distance)) pieces.push(...v.distance);
         Object.values(v).forEach(walk); };
       (steps || []).forEach(s => {
-        if (s.do === 'kind') return;
         if (s.do === 'use') { const Q = (sp.choreography.sequences || {})[s.sequence]; assert(Q, where + ': unknown sequence ' + s.sequence); Object.keys(Q.params || {}).forEach(k => assert(s.with && k in s.with, where + ': ' + s.sequence + ' needs ' + k)); return; }
         if (typeof s.piece === 'string') pieces.push(s.piece);
         if (typeof s.to === 'string') pieces.push(s.to);
