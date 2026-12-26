@@ -59,6 +59,8 @@
     }
   },
   "parts": {
+    "fill": null,
+    "text": null,
     "logo": "logo"
   }
 }

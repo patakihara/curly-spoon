@@ -183,16 +183,8 @@ export function componentSteps(specs, componentId, key, prefs) {
   const C = specs.components[componentId], steps = C && C.motion && C.motion[key];
   return steps ? resolveSteps(specs, steps, null) : [];
 }
-// TEMPORARY (17.0): the hand-built kinds, played through a rule's first KindStep
+// TEMPORARY (17.0): the hand-built kinds, played through a component motion's first KindStep
 const kindOf = steps => (steps || []).find(s => s.do === 'kind');
-export function transitionFor(event, specs, prefs, measure = {}) {
-  if (event.command) return { kind: 'instant' };
-  const r = prefs && prefs.reducedMotion ? null : ruleFor(event, specs);
-  const k = prefs && prefs.reducedMotion ? kindOf((ruleFor(event, specs) || {}).reduced || specs.choreography.reduced) : r && kindOf(r.steps);
-  if (!k) return { kind: 'instant' };
-  const extra = { ...(event.details && 'direction' in event.details ? { direction: event.details.direction || 0 } : {}), ...measure };
-  return resolveMotion(specs, k, extra);
-}
 export function motionFor(specs, componentId, key, prefs) {
   const C = specs.components[componentId], tpl = C && C.motion && kindOf(C.motion[key]);
   if (!tpl) return { kind: 'instant' };

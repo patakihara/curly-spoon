@@ -610,7 +610,6 @@ export const INVARIANTS = [
     [{ changed: 'deck.stack', from: 1, to: 2, details: { page: 'backdrop' } }, { changed: 'layer.open', to: true }].forEach(e => {
       const steps = P.stepsFor(e, sp, { reducedMotion: true });
       assert(steps.every(s => s.do === 'tween' && Object.keys(s.props).join() === 'opacity'), e.changed + ' not reduced: ' + steps.map(s => s.do));
-      assert(P.transitionFor(e, sp, { reducedMotion: true }, {}).kind === 'instant', e.changed + ' not reduced');
     });
   }],
   ['front layer visuals come from the component spec state', f => {
@@ -954,9 +953,8 @@ export const INVARIANTS = [
     const pick = on => sp.choreography.rules.find(r => r.on.changed === 'app.session' && (r.on.to === undefined || r.on.to.signedIn === on));
     [true, false].forEach(on => {
       const want = pick(on); need(want, 'no app.session rule for signedIn ' + on);
-      if (!want.steps.some(x => x.do === 'kind')) return assert(P.stepsFor({ changed: 'app.session', to: { signedIn: on, onboarded: true, permissions: {} } }, sp, {}).some(s => s.do === 'swap' && s.out.join() === want.steps[0].out.join()), 'signedIn ' + on + ' plays another rule');
-      const got = P.transitionFor({ changed: 'app.session', to: { signedIn: on, onboarded: true, permissions: {} } }, sp, { reducedMotion: false }, {});
-      const wk = (want.steps.find(x => x.do === 'kind') || {}).kind; assert(got.kind === wk, 'signedIn ' + on + ' → ' + got.kind + ' (want ' + wk + ')');
+      const got = P.stepsFor({ changed: 'app.session', to: { signedIn: on, onboarded: true, permissions: {} } }, sp, {});
+      assert(JSON.stringify(got.map(x => [x.do, x.piece, x.out])) === JSON.stringify(want.steps.map(x => [x.do, x.piece, x.out])), 'signedIn ' + on + ' plays another rule');
     });
   }],
   ['every motion used is declared, with declared params only; every platform implements it', f => {

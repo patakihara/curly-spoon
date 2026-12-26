@@ -14,14 +14,14 @@
     <div data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1)">
     <div ref="{{ screenRef }}" data-piece="backdropPage" onPointerDownCapture="{{ focusDeck }}" style="position:absolute;inset-inline-start:{{ screenStart }}px;inset-inline-end:{{ screenEnd }}px;top:0;bottom:0;overflow:hidden;background:{{ backBg }}">
 
-      <div ref="{{ backRef }}" data-piece="backLayer" style="position:absolute;left:0;right:0;top:0;bottom:0;transform-origin:50% 0;transform:scale(1)">
+      <div data-piece="backLayer" style="position:absolute;left:0;right:0;top:0;bottom:0;transform-origin:50% 0;transform:scale(1)">
       <dc-import name="BackLayer" dc-props="{{ backLayer.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
       </div>
 
       <dc-import name="FrontLayer" dc-props="{{ front.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
 
       <sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}">
-      <div ref="{{ ovRef }}" data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:auto">
+      <div data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:auto">
         <dc-import name="AppBarPage" dc-props="{{ appPage.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
       </div></div>
       </sc-if>
@@ -164,36 +164,15 @@ async function loadModules() {
 
 class Component extends DCLogic {
   state = { ready: false, layout: 'phone', log: ['start'] };
-  ovScrollRef = React.createRef(); ovRef = React.createRef(); measured = {};
-  backRef = React.createRef(); railRef = React.createRef(); navBarRef = React.createRef(); nnRef = React.createRef(); nnCardRef = React.createRef();
-  splashBgRef = React.createRef(); splashLogoRef = React.createRef(); gateBgRef = React.createRef(); gateLogoRef = React.createRef(); gateTextRef = React.createRef();
-  // cover (splash / sign-in page) → app, choreography enterApp. The state changes at once; the cover stays drawn
-  // (state.entry) while its logo moves onto the app's logo and the layers come in: back, then front, then nav + peek.
-  // Any other rule of these events (to signed out, reduced motion) is played as its steps.
-  enterApp(ev, cover, mid) {
-    const d = this.tr(ev);
-    if (cover === 'app' || d.kind !== 'enterApp') return this.playChange(ev, mid);
-    this.cancelEntry();
-    this.setState({ entry: { cover, props: cover === 'gate' ? this.gateSnap : this.splashSnap } });
-    mid();
-    const logo = cover === 'splash' ? this.splashLogoRef : this.gateLogoRef;
-    this.afterCommit(() => this.runEntry(d, cover), () => !!logo.current);
-    // safety: never leave the cover up if the entry could not start
-    this.entryT = setTimeout(() => { this.pendingAnim = null; this.setState({ entry: null }, () => this.cancelEntry()); }, 1000);
-  }
-  runEntry(d, cover) {
-    clearTimeout(this.entryT);
-    const S = cover === 'splash', toGate = S && !!this.model.query.gate(this.ms, this.model.config);   // launched while signed out: splash → sign-in page
-    const shown = el => el && el.getBoundingClientRect().width > 0;
-    const target = toGate ? this.gateLogoRef.current : [...((this.screenRef.current && this.screenRef.current.querySelectorAll('[role="img"]')) || [])].find(shown);
-    const r = this.mo.enterApp('entry', d, { base: this.phoneRef.current, bg: (S ? this.splashBgRef : this.gateBgRef).current, text: S ? null : this.gateTextRef.current, logo: (S ? this.splashLogoRef : this.gateLogoRef).current, target, toGate,
-      back: this.backRef.current, front: [this.frontRef.current, this.ovRef.current], side: [this.railRef.current], bottom: [this.navBarRef.current], peek: [this.nnRef.current, this.nnCardRef.current] });
-    this.entryHidden = r.hidden;
-    this.entryT = setTimeout(() => this.setState({ entry: null }, () => this.cancelEntry()), r.total);
-  }
-  cancelEntry() {
-    clearTimeout(this.entryT); this.mo && this.mo.cancel('entry');
-    if (this.entryHidden) { this.entryHidden.style.visibility = ''; this.entryHidden = null; }
+  ovScrollRef = React.createRef(); measured = {};
+  // a change that takes a cover (splash, sign-in page) away without a swap: the cover stays drawn, leaving (state.entry),
+  // under the motion until that is over
+  leaveCover(event, cover, commit) {
+    const steps = this.P.stepsFor(event, this.specs, this.ms.prefs);
+    if (!steps.length || steps.some(s => s.do === 'swap')) return this.playChange(event, commit);
+    const entry = { cover, props: cover === 'gate' ? this.gateSnap : this.splashSnap };
+    this.setState({ entry });
+    this.playChange(event, commit, null, () => { if (this.state.entry === entry) this.setState({ entry: null }); });
   }
   // the steps of an event's choreography rule; commit makes the state change (a swap makes it midway)
   playChange(event, commit, origin, done) { this.steps.play(this.P.stepsFor(event, this.specs, this.model ? this.ms.prefs : {}), { base: this.phoneRef.current, origin, event, commit, done }); }
@@ -202,7 +181,7 @@ class Component extends DCLogic {
     clearTimeout(this.launchT);
     const L = this.model.config.launch, model = this.model;
     if (!L || this.ms.launch !== 'starting') return;
-    this.launchT = setTimeout(() => { if (this.model === model) this.enterApp({ changed: 'app.launch' }, 'splash', () => this.dispatch({ type: 'launched' }, 'launched')); }, L.minMs || 0);
+    this.launchT = setTimeout(() => { if (this.model === model) this.leaveCover({ changed: 'app.launch' }, 'splash', () => this.dispatch({ type: 'launched' }, 'launched')); }, L.minMs || 0);
   }
   // a cover's node drawn by its DC (the splash, a gate's page), with what only the platform has; kept while its entry runs
   coverVals(n, name, platform) {
@@ -211,13 +190,8 @@ class Component extends DCLogic {
     this[name + 'Snap'] = d ? d.props : null;
     return { show: !!props, props: props ? { ...props, ...platform, leaving } : null };
   }
-  // start element animations right after the commit that renders their end state, before it is painted
-  // (Web Animations on the real nodes — independent of how React batches the state changes)
-  afterCommit(run, ready) { this.pendingAnim = { run, ready }; }
   measuredFor(ps) { return this.measured[ps.config.id] || {}; }
-  screenRef = React.createRef(); scrollRef = React.createRef(); frontRef = React.createRef(); phoneRef = React.createRef();
-  // motion: every duration / easing comes from the design's choreography (layout.transitionFor)
-  tr(ev) { return this.P.transitionFor(ev, this.specs, this.model ? this.ms.prefs : {}, {}); }
+  screenRef = React.createRef(); scrollRef = React.createRef(); phoneRef = React.createRef();
   get reduced() { return !!(this.model && this.ms.prefs.reducedMotion); }
 
   async componentDidMount() {
@@ -239,7 +213,7 @@ class Component extends DCLogic {
     this.setState({ ready: true });
     this.scheduleLaunch();
   }
-  componentWillUnmount() { clearTimeout(this.launchT); this.cancelEntry(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
+  componentWillUnmount() { clearTimeout(this.launchT); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
 
   // ── side effects of model events (shell responsibilities) ──
   handleEvents(ev, origin) {
@@ -271,7 +245,7 @@ class Component extends DCLogic {
     this.model = this.newModel(d);
     this.model.dispatch({ type: 'restore', snapshot: JSON.parse(JSON.stringify(snap)) });
     this.setState({ entry: null });
-    this.cancelEntry();
+    this.steps.end();
     this.log('restart · restored snapshot');
     this.scheduleLaunch();
   }
@@ -284,7 +258,6 @@ class Component extends DCLogic {
   componentDidUpdate() { this.didUpdate(); if (this.steps) this.steps.drawn(); }
   didUpdate() {
     this.syncPulse();
-    if (this.pendingAnim && this.pendingAnim.ready()) { const p = this.pendingAnim; this.pendingAnim = null; p.run(); }
     if (!this.model) return;
     { const ov = this.ovScrollRef.current, ap = this.model.query.currentPage(this.ms);
       if (ov && ap && ap.config.kind === 'appBar') { this.SC.bind(ov, { state: () => this.surfaceState('scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) }); this.mo.restoreScroll(ov, Math.min(this.P.contentOffset(ap, this.look()), Math.max(0, ov.scrollHeight - ov.clientHeight))); } }
@@ -471,7 +444,7 @@ class Component extends DCLogic {
     if (i.type === 'open' && i.origin && i.origin.deck) return this.openItem(i, e);
     if (i.type === 'seek') return this.playerCmd(i);
     // a gate's action: the app comes in over its page (choreography app.session)
-    if (i.type === 'session' && this.model.query.gate(this.ms, this.model.config)) return this.enterApp({ changed: 'app.session', to: { signedIn: true } }, 'gate', () => this.dispatch(i, 'session · ' + i.event.type));
+    if (i.type === 'session' && this.model.query.gate(this.ms, this.model.config)) return this.leaveCover({ changed: 'app.session', to: { signedIn: true } }, 'gate', () => this.dispatch(i, 'session · ' + i.event.type));
     if (i.type === 'scroll') return this.collapseScroll(i);
     if (i.type === 'toggleExpanded') return this.dispatch(i, (this.cur().ps.back.expanded ? 'conceal' : 'expand') + ' · header button');
     if (i.type === 'openLayer') return this.openLayer(i.layer, i.sentBy);
@@ -490,7 +463,7 @@ class Component extends DCLogic {
   frontVals(ps, bottom, covered) {
     const d = this.drawn(this.pageNode(ps).given.slots.front, 'frontLayer', ps.back.expanded);
     return { props: { ...d.props, visuals: this.frontLayerView(ps).visual,   // its visuals in the state of its position (Layout)
-      refs: { front: this.frontRef, scroller: this.scrollRef }, covered, bottom,
+      refs: { scroller: this.scrollRef }, covered, bottom,
       reduced: this.reduced,
       scrolled: el => this.frontScrolled(ps, el), thumb: (el, t, V) => this.thumb('thumb', el, t, V, 0) } };
   }
@@ -537,8 +510,7 @@ class Component extends DCLogic {
     this.geometry();
     const ms = this.ms, cfg = this.model.config, q = this.model.query;
     const { stack, ui, ps, top } = this.cur();
-    const v = { backRef: this.backRef,
-      ovRef: this.ovRef, screenRef: this.screenRef, phoneRef: this.phoneRef };
+    const v = { screenRef: this.screenRef, phoneRef: this.phoneRef };
     v.phoneH = PHONE_H;
     v.backLayer = this.backVals(ps);
     // the phone's fill behind the screen is the back layer's
@@ -560,10 +532,10 @@ class Component extends DCLogic {
     // frame / nav
     v.pw = this.G.PW;
     v.screenStart = this.G.RAIL; v.screenEnd = this.G.PW - this.G.RAIL - this.G.CW; v.screenBottom = this.G.PH - this.G.H;
-    // the navigation: its node, drawn by NavBar or NavRail, plus the ref the motion player moves. An expanded rail is not
+    // the navigation: its node, drawn by NavBar or NavRail. An expanded rail is not
     // modal: it pushes the content aside, the screen moving with the rail's width
     const TR = this.tree(), NAV = this.drawn(TR.navigation, TR.navigation.component), NV = NAV.props;
-    v.navigation = { ...NAV, props: { ...NV, rootRef: NAV.is.NavRail ? this.railRef : this.navBarRef } };
+    v.navigation = { ...NAV, props: NV };
     if (NV.expanded && NAV.is.NavRail) v.screenStart = +NV.visuals.expandedWidth || 0;
 
     /* lint:off harness — debug side panel */
@@ -593,7 +565,7 @@ class Component extends DCLogic {
     // the Now playing layer: its node, drawn by SheetLayer, plus what only the platform has: the refs the motion player
     // moves, the frame and what covers its bottom, focus
     const SLN = TR.layers.find(n => n.contract === 'sheetLayer');
-    if (SLN) { const d = this.drawn(SLN, SLN.given.props.form); v.sheetLayer = { props: { ...d.props, refs: { sheet: this.nnRef, card: this.nnCardRef }, width: this.G.PW, height: this.G.PH, bottom: this.G.PH - this.G.H,
+    if (SLN) { const d = this.drawn(SLN, SLN.given.props.form); v.sheetLayer = { props: { ...d.props, width: this.G.PW, height: this.G.PH, bottom: this.G.PH - this.G.H,
       onFocus: () => this.focus('nowPlaying') } }; }
     // the other layers: each node drawn by its DC, plus the same platform props for all — which layer it is, the sides it leaves
     // free (the rail, a side sheet beside the content), the frame and focus
@@ -609,8 +581,8 @@ class Component extends DCLogic {
     v.locales = cfg.locales.supported.map(L => { const on = ms.prefs.locale === L.id; return { label: L.id + (L.dir === 'rtl' ? ' · rtl' : ''), bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', pick: () => this.dispatch({ type: 'setPrefs', prefs: { locale: L.id } }, 'prefs · locale ' + L.id) }; });
     /* lint:on */
     // the covers: launch splash (AppConfig.launch) and sign-in gate
-    v.splash = this.coverVals(TR.splash, 'splash', { dir: v.dir, bgRef: this.splashBgRef, logoRef: this.splashLogoRef, fill: alt ? v.backBg : null });
-    v.gate = this.coverVals(TR.gate, 'gate', { dir: v.dir, bgRef: this.gateBgRef, logoRef: this.gateLogoRef, textRef: this.gateTextRef });
+    v.splash = this.coverVals(TR.splash, 'splash', { dir: v.dir, fill: alt ? v.backBg : null });
+    v.gate = this.coverVals(TR.gate, 'gate', { dir: v.dir });
     // overlays
     const dlg = ms.overlays.find(o => o.spec.kind === 'dialog'), sn = ms.overlays.find(o => o.spec.kind === 'snackbar');
     const mn = ms.overlays.find(o => o.spec.kind === 'menu');
@@ -624,7 +596,7 @@ class Component extends DCLogic {
     // simulate toggles
     const tog = (label, on, fn) => ({ label, bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', toggle: fn });
     v.simToggles = [
-      tog('Signed in', ms.session.signedIn, () => { const e = ms.session.signedIn ? 'signedOut' : 'signedIn'; this.enterApp({ changed: 'app.session', to: { signedIn: e !== 'signedOut' } }, e === 'signedOut' ? 'app' : 'gate', () => this.dispatch({ type: 'session', event: { type: e } }, 'session · ' + e)); }),
+      tog('Signed in', ms.session.signedIn, () => { const e = ms.session.signedIn ? 'signedOut' : 'signedIn'; const ev = { changed: 'app.session', to: { signedIn: e !== 'signedOut' } }, go = () => this.dispatch({ type: 'session', event: { type: e } }, 'session · ' + e); if (e === 'signedOut') this.playChange(ev, go); else this.leaveCover(ev, 'gate', go); }),
       tog('Offline', this.sim.offline, () => { this.sim.offline = !this.sim.offline; this.log('sim · offline ' + this.sim.offline); this.forceUpdate(); }),
       tog('Slow data', this.sim.slow, () => { this.sim.slow = !this.sim.slow; this.dataSrc.reload(); this.log('sim · slow ' + this.sim.slow); this.forceUpdate(); }),
       tog('Failing data', this.sim.fail, () => { this.sim.fail = !this.sim.fail; this.log('sim · fail ' + this.sim.fail); this.forceUpdate(); }),
@@ -640,7 +612,7 @@ class Component extends DCLogic {
       if (e.key === 'Enter') { const u = this.state.urlDraft || ''; this.setState({ urlEditing: false }); this.dispatch({ type: 'navigateUrl', url: u }, 'navigateUrl · ' + u); }
       if (e.key === 'Escape') this.setState({ urlEditing: false });
     };
-    v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], entry: null }); this.cancelEntry(); this.scheduleLaunch(); };
+    v.reset = () => { const d = DEVICES[this.state.layout]; this.model = this.newModel(d); this.setState({ log: ['reset'], entry: null }); this.steps.end(); this.scheduleLaunch(); };
     /* lint:on */
     return v;
   }

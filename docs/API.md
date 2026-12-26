@@ -241,7 +241,7 @@ Every visual of every component, child and hire is a token named after its owner
 - **Variants**: a component declares axes (`iconButton.variants.size: xs…xl`), a placement picks one (`"variant": { "size": "md" }`), visuals choose by it (`{ "variant": "size", "cases": { … } }`).
 - **Conditions in design**: `frontLayer.cornerTR` = `{ "if": { "env": "sheet", "equals": "beside" }, "then": 0, "else": "{radius.frontLayer}" }`.
 - **Navigation per layout class** is config: `"navigation": { "compact": { "component": "navBar" }, "wide": { "component": "navRail" } }`.
-- **Motion**: shells take every duration and easing from `transitionFor` (choreography). The mockup has no timings of its own.
+- **Motion**: shells take every duration and easing from the choreography (`stepsFor`, `motionFor`). The mockup has no timings of its own.
 
 ## 3.1 — status states
 A control has an interaction state (enabled … keyboardFocus) **and** a set of statuses: `selected` (its action targets what is current — active deck, current tab, active filter), `busy` (its effect is in progress — blocks activation, not disabled), `error`, `checked` / `indeterminate` (`ComponentRef.checked`), `dragged`. Design visuals key on them: `chip.fill: { default: transparent, selected: { role: content } }`.
@@ -259,12 +259,12 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 
 ## 6.0 — motion is design
 - The API only fixes the shape: `{ kind, …params }`. **Motion kinds** are declared in `design/motions/<id>.json` (params + defaults + reduced form); platforms list the kinds they implement (`platforms/web.json`).
-- **Event motion**: `choreography.json` maps state changes (`ChoreoPattern`) to a motion + params (`transitionFor`).
+- **Event motion**: `choreography.json` maps state changes (`ChoreoPattern`) to steps (`stepsFor`).
 - **Component motion**: a component's `motion` says how a visual animates when it changes (`stateLayer: fade`, `rotation: rotate`) or what an input triggers (`press: ripple`) — `motionFor`.
 - Adding a motion or a parameter (e.g. `scaleIn`) is a design change, not an API release.
 
 ## 7.0 — launch, texts, placeholders ✅
-- **Launch**: with `AppConfig.launch` the app starts in `launch: 'starting'` on the splash component; the shell sends `launched` once state is restored and first data is in (not before `minMs`). The `app.launch` change's choreography (design motion `enterApp`) takes the splash to the app: the logo moves onto the app's logo, then back → front → navigation + peek come in. Sign-in / onboarding gates use `sessionChanged` the same way; leaving the app for a gate is a fade through. Since 7.1 a choreography rule can match `sessionChanged` by `signedIn` (the session after the change).
+- **Launch**: with `AppConfig.launch` the app starts in `launch: 'starting'` on the splash component; the shell sends `launched` once state is restored and first data is in (not before `minMs`). The `app.launch` change's choreography takes the splash to the app: the logo moves onto the app's logo, then back → front → navigation + peek come in. Sign-in / onboarding gates use `app.session` the same way; leaving the app for a gate is a fade through. Since 7.1 a choreography rule can match `sessionChanged` by `signedIn` (the session after the change).
 - **Texts**: every app-owned string is a `TextRef` (`{ text, args? }`, ICU subset). `Queries.text` resolves in `prefs.locale`, then the default locale, then the id. `Queries.dir` gives the locale's direction; it is also the `dir` env condition. Shells mirror logical motion directions and start / end geometry in RTL, and the glyphs design lists (`icon.mirrored`).
 - **Placeholders**: while content loads, `ContentView.placeholders` says how many items to draw in the item component's `placeholder` form (design). Data components (item, filterChips, tabBar) must declare one.
 - **Content index** (18.0): a content node's value `index` is true while the group spec in force asks for an index and more than one group has items shown.

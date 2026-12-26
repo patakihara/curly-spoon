@@ -8,10 +8,10 @@
 <body>
 <x-dc>
 <div data-piece="signInPage" dir="{{ dir }}" style="position:absolute;inset:0;z-index:4;pointer-events:{{ ev }};transform:scale(1)">
-  <div ref="{{ bgRef }}" style="position:absolute;inset:0;background:{{ v.fill }}"></div>
+  <div data-piece="fill" style="position:absolute;inset:0;background:{{ v.fill }}"></div>
   <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ v.gap }}px;padding:{{ v.padding }}px;text-align:center;color:{{ v.ink }}">
-    <div ref="{{ logoRef }}" style="display:flex;color:{{ v.logo }}"><dc-import name="Logo" size="{{ v.logoSize }}" playing="{{ false }}" visuals="{{ logoVis }}" motion="{{ logoMotion }}" label="" hint-size="42px,64px"></dc-import></div>
-    <div ref="{{ textRef }}" style="display:flex;flex-direction:column;align-items:center;gap:{{ v.gap }}px">
+    <div style="display:flex;color:{{ v.logo }}"><dc-import name="Logo" size="{{ v.logoSize }}" playing="{{ false }}" visuals="{{ logoVis }}" motion="{{ logoMotion }}" label="" hint-size="42px,64px"></dc-import></div>
+    <div data-piece="text" style="display:flex;flex-direction:column;align-items:center;gap:{{ v.gap }}px">
       <div style="font-size:{{ v.titleSize }}px;font-weight:{{ v.titleWeight }}">{{ title }}</div>
       <div style="font-size:{{ v.textSize }}px;color:{{ v.textInk }};max-width:{{ v.textMaxWidth }}px">{{ text }}</div>
       <dc-import name="Button" dc-props="{{ ix }}" text="{{ button }}" hint-size="120px,40px"></dc-import>
@@ -22,8 +22,7 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ header: object[]; body: object[] }&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;},&quot;leaving&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
 // Web implementation of design component signInPage (a session gate's page, appBarPage contract), drawn from its node
 // (platforms/web/draw.js): the logo, then the header's title, the body's text and its button. Props from the node: slots
-// { header, body }, visuals, partVisuals.logo, partMotions.logo. From the platform: dir, leaving (the app is coming in: the page takes no input), bgRef / logoRef / textRef (the motion player
-// measures and moves these). No values of its own.
+// { header, body }, visuals, partVisuals.logo, partMotions.logo. From the platform: dir, leaving (the app is coming in: the page takes no input). No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, sl = p.slots || {}, body = sl.body || [];
@@ -31,7 +30,7 @@ class Component extends DCLogic {
     const head = ((((((sl.header || [])[0] || {}).props || {}).slots || {}).title || [])[0] || {}).props || {}, button = of('button');
     return { v: p.visuals || {}, title: head.text || '', text: of('text').text || '', button: button.text || '', ix: p.leaving ? {} : button,
       dir: p.dir, ev: p.leaving ? 'none' : 'auto',
-      logoVis: (p.partVisuals || {}).logo || null, logoMotion: ((p.partMotions || {}).logo || {}).levels || null, bgRef: p.bgRef || null, logoRef: p.logoRef || null, textRef: p.textRef || null };
+      logoVis: (p.partVisuals || {}).logo || null, logoMotion: ((p.partMotions || {}).logo || {}).levels || null };
   }
 }
 </script>

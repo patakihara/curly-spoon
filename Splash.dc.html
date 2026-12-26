@@ -8,9 +8,9 @@
 <body>
 <x-dc>
 <div data-piece="splash" dir="{{ dir }}" role="status" aria-busy="{{ busy }}" aria-label="{{ label }}" style="position:absolute;inset:0;z-index:5;pointer-events:{{ ev }}">
-  <div ref="{{ bgRef }}" style="position:absolute;inset:0;background:{{ fill }}"></div>
+  <div data-piece="fill" style="position:absolute;inset:0;background:{{ fill }}"></div>
   <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
-    <div ref="{{ logoRef }}" style="display:flex;color:{{ logo }}"><div style="display:flex;opacity:{{ op }};transform:scale({{ sc }});transition:{{ tr }}"><dc-import name="Logo" size="{{ size }}" playing="{{ playing }}" visuals="{{ logoVis }}" motion="{{ logoMotion }}" label="" hint-size="73px,112px"></dc-import></div></div>
+    <div style="display:flex;color:{{ logo }}"><div style="display:flex;opacity:{{ op }};transform:scale({{ sc }});transition:{{ tr }}"><dc-import name="Logo" size="{{ size }}" playing="{{ playing }}" visuals="{{ logoVis }}" motion="{{ logoMotion }}" label="" hint-size="73px,112px"></dc-import></div></div>
   </div>
 </div>
 </x-dc>
@@ -18,8 +18,7 @@
 // Web implementation of design component splash, drawn from its node (platforms/web/draw.js): the logo in the middle of the fill,
 // its levels looping. It appears in state entering for one frame and then settles into enabled, by its motions logoOpacity and
 // logoScale. Props from the node: label, visuals, stateVisuals, motions, partVisuals.logo, partMotions.logo. From the platform:
-// dir, leaving (the app is coming in: still, and no longer taking input), bgRef /
-// logoRef (the motion player measures and moves these), fill (instead of the design's). No values of its own.
+// dir, leaving (the app is coming in: still, and no longer taking input), fill (instead of the design's). No values of its own.
 class Component extends DCLogic {
   state = { in: false };
   componentDidMount() { this.raf = requestAnimationFrame(() => { this.raf = requestAnimationFrame(() => this.setState({ in: true })); }); }
@@ -29,7 +28,7 @@ class Component extends DCLogic {
     const tr = [['opacity', m.logoOpacity], ['transform', m.logoScale]].filter(([, d]) => d && d.kind !== 'instant').map(([x, d]) => x + ' ' + d.ms + 'ms ' + d.easing).join(', ');
     return { dir: p.dir, busy: !p.leaving, label: p.label || '', ev: p.leaving ? 'none' : 'auto', fill: p.fill || v.fill || 'transparent',
       op: v.logoOpacity ?? 1, sc: v.logoScale ?? 1, tr: this.state.in && tr ? tr : 'none', logo: v.logo || 'currentColor', size: v.logoSize, playing: !p.leaving,
-      logoVis: (p.partVisuals || {}).logo || null, logoMotion: ((p.partMotions || {}).logo || {}).levels || null, bgRef: p.bgRef || null, logoRef: p.logoRef || null };
+      logoVis: (p.partVisuals || {}).logo || null, logoMotion: ((p.partMotions || {}).logo || {}).levels || null };
   }
 }
 </script>

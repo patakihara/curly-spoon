@@ -58,6 +58,7 @@
     ]
   },
   "parts": {
+    "fill": null,
     "logo": "logo"
   }
 }

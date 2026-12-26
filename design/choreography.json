@@ -1870,32 +1870,346 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "enterApp",
-          "ms": {
-            "token": "motion.duration.medium"
+          "do": "tween",
+          "id": "cover",
+          "piece": "signInPage.fill",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
           },
-          "easing": {
-            "token": "motion.easing.emphasizedDecelerate"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
           },
-          "easingOut": {
-            "token": "motion.easing.standard"
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "signInPage.text",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
           },
-          "logoMs": {
-            "token": "motion.duration.long"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
           },
-          "logoEasing": {
-            "token": "motion.easing.emphasized"
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "signInPage.logo",
+          "to": "backLayer.header.start.logo",
+          "path": "straight",
+          "end": "vanish",
+          "props": {
+            "color": {}
           },
-          "layerMs": {
-            "token": "motion.duration.extraLong"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
           },
-          "stagger": {
-            "token": "motion.duration.stagger"
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "signInPage.logo",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
           },
-          "distance": 40,
-          "peekStagger": {
-            "token": "motion.duration.staggerShort"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          },
+          "when": {
+            "all": [
+              {
+                "shown": "signInPage"
+              },
+              {
+                "not": {
+                  "shown": "backLayer.header.start.logo"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "do": "tween",
+          "id": "back",
+          "piece": "backLayer",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "cover",
+              "point": "end"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "id": "front",
+          "piece": "frontLayer",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "back",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.stagger"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "back",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.stagger"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "id": "side",
+          "piece": "navRail",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateX": {
+              "from": -40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "front",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.stagger"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "navBar",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "front",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.stagger"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "bottomSheet",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "side",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.staggerShort"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "sideSheet",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "side",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.staggerShort"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "peekCard",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "side",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.staggerShort"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
           }
         }
       ],
@@ -1964,34 +2278,6 @@
           ],
           "in": [
             "signInPage"
-          ],
-          "commit": true,
-          "ms": {
-            "token": "motion.duration.short"
-          },
-          "split": 0.5,
-          "easingOut": {
-            "token": "motion.easing.standard"
-          },
-          "easingIn": {
-            "token": "motion.easing.standard"
-          }
-        }
-      ]
-    },
-    {
-      "on": {
-        "changed": "app.launch"
-      },
-      "steps": [],
-      "reduced": [
-        {
-          "do": "swap",
-          "out": [
-            "splash"
-          ],
-          "in": [
-            "app"
           ],
           "commit": true,
           "ms": {
@@ -2432,32 +2718,386 @@
       },
       "steps": [
         {
-          "do": "kind",
-          "kind": "enterApp",
+          "do": "tween",
+          "id": "cover",
+          "piece": "splash.fill",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "splash.logo",
+          "to": "signInPage.logo",
+          "path": "straight",
+          "end": "vanish",
+          "props": {
+            "color": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          },
+          "when": {
+            "shown": "signInPage"
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "splash.logo",
+          "to": "backLayer.header.start.logo",
+          "path": "straight",
+          "end": "vanish",
+          "props": {
+            "color": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "splash.logo",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          },
+          "when": {
+            "all": [
+              {
+                "not": {
+                  "shown": "signInPage"
+                }
+              },
+              {
+                "not": {
+                  "shown": "backLayer.header.start.logo"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "do": "tween",
+          "id": "back",
+          "piece": "backLayer",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "cover",
+              "point": "end"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "id": "front",
+          "piece": "frontLayer",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "back",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.stagger"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "back",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.stagger"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "id": "side",
+          "piece": "navRail",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateX": {
+              "from": -40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "front",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.stagger"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "navBar",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "front",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.stagger"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "bottomSheet",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "side",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.staggerShort"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "sideSheet",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "side",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.staggerShort"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "peekCard",
+          "props": {
+            "opacity": {
+              "from": 0
+            },
+            "translateY": {
+              "from": 40
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasizedDecelerate"
+            },
+            "at": {
+              "step": "side",
+              "point": "start"
+            },
+            "delay": {
+              "token": "motion.duration.staggerShort"
+            }
+          },
+          "when": {
+            "not": {
+              "shown": "signInPage"
+            }
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "splash"
+          ],
+          "in": [
+            "app"
+          ],
+          "commit": true,
           "ms": {
-            "token": "motion.duration.medium"
+            "token": "motion.duration.short"
           },
-          "easing": {
-            "token": "motion.easing.emphasizedDecelerate"
-          },
+          "split": 0.5,
           "easingOut": {
             "token": "motion.easing.standard"
           },
-          "logoMs": {
-            "token": "motion.duration.long"
-          },
-          "logoEasing": {
-            "token": "motion.easing.emphasized"
-          },
-          "layerMs": {
-            "token": "motion.duration.extraLong"
-          },
-          "stagger": {
-            "token": "motion.duration.stagger"
-          },
-          "distance": 40,
-          "peekStagger": {
-            "token": "motion.duration.staggerShort"
+          "easingIn": {
+            "token": "motion.easing.standard"
           }
         }
       ]

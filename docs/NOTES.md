@@ -897,6 +897,11 @@ fields, not nodes · 6 verify ✓ (screens above).
     `backdropPage.surface`, seen only while revealed. The `layer.stack` app-bar rule played nothing and is gone. The old
     motion wrote screen px into the scaled preview frame (sheet and page edge 10–18 px low); measured in the frame now.
 
+85. Coming into the app is steps (2026-12-26): tweens on the cover's fill and text and on the layers that rise (anchored on
+    each other, so no value adds two tokens), and a straight `travel` of the whole logo (`props: { color }`). A step's
+    `when` (`shown`, `not`, `all`) picks between launching signed in and signed out, so the shell asks no query. A change
+    that takes a cover away without a swap keeps the cover drawn until the play is over: that is all the shell does.
+
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
 - [x] 1. Rename ComponentId → ComponentName (api.d.ts, docs).
@@ -936,7 +941,7 @@ the motion player).
 - [ ] paramChange works out the event: which param, its motion, the direction from the option order.
 - [ ] The boxes those motions move, which the shell draws around the components: the back layer's, and the app-bar
       page's (bottom offset, scale).
-- [ ] Cover → app entry: picks the target logo via [role="img"], hands elements to the player.
+- [x] Cover → app entry: steps on `app.launch` and `app.session`; the target logo is a piece.
 - [x] Clip shapes for the front layer and the app-bar sheet are `reveal` steps between the two rects.
 - [x] The settings reveal is a `reveal` step: no transition string goes to a layer's DC.
 - [x] Revealing the back layer, a More and an app-bar page's sheet move by choreography steps; the shell only hands the

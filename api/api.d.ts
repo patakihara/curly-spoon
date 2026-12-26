@@ -1600,7 +1600,7 @@ export interface Stagger { each: MotionValue; order: 'startFirst' | 'endFirst' }
 export interface Loop { count: number | 'forever'; phase?: MotionValue; period?: MotionValue }   // per item (lists): phase = share of the period; period = its own length
 export interface EventIs { event: string; equals: unknown }                       // a field of the event
 export interface PieceShown { shown: PieceRef }
-export type MotionCondition = Condition | EventIs | PieceShown;
+export type MotionCondition = Condition | EventIs | PieceShown | { not: MotionCondition } | { all: MotionCondition[] };
 export type StepTrigger = 'change' | 'press' | 'release' | 'loop';               // component motion: when it runs (default change)
 export interface TweenStep { do: 'tween'; id?: StepId; piece: PieceRef; props: PropTracks; clock: Clock; stagger?: Stagger; loop?: Loop; hold?: Anchor; when?: MotionCondition; trigger?: StepTrigger }
 export interface ArcPath { apex: 'start' | 'destination' | 'higher'; rise: MotionValue; minFall: MotionValue; msPerPx?: MotionValue }
@@ -1658,7 +1658,6 @@ export interface Layout {
   frontLayer(page: BackdropPageState, g: LayoutGeometry, look: Look, ctx?: FrontLayerContext, peek?: number): FrontLayerView;
   stepsFor(event: ModelEvent, specs: Specs, prefs: Prefs): Step[];                         // 17.0: the rule's steps, tokens / ByEvent / sequences resolved
   componentSteps(specs: Specs, component: ComponentName, key: string, prefs: Prefs): Step[];   // 17.0
-  transitionFor(event: ModelEvent, specs: Specs, prefs: Prefs, measure?: Measurements): TransitionDescriptor;   // TEMPORARY: the rule's first KindStep
   motionFor(specs: Specs, component: ComponentName, key: string, prefs: Prefs): TransitionDescriptor;            // TEMPORARY
   peekPlacement(state: AppState, config: AppConfig, g: LayoutGeometry, frontTop: number, page: BackdropPageState | null, look: Look): Rect | null;
 }

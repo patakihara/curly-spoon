@@ -14,6 +14,10 @@
 // moves every instance of a component it names; one that did not change is left alone.
 // A play starts once the app has drawn the change: the app calls drawn() after each render.
 // A new play on the same component ends the earlier one first: no copy and no animation of it stays.
+// when: a step runs only if it holds once the change is drawn, before anything moves: { shown: piece }, { not }, { all }.
+// travel, straight, from the whole piece: the piece itself moves and scales onto the other's box (props color: taking its
+// colour), and the other is hidden until the play is over. Not there: nothing moves.
+// A play with a done: the app is told first and removes what left; the play lets go once that is drawn.
 // reveal by rects: the piece is cut to the first rect's shape and grows or shrinks to the second's (open: 'bottom' — the top
 // edge and top corners of the rect, reaching to the piece's other edges; band: that much of the piece's top shows as well,
 // still, and the rest from the moving edge down). It is shown while it runs. A rect that is not there is the piece's own.
@@ -91,7 +95,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
   function checkSteps(steps) {
     steps.forEach(s => {
       if (!['tween', 'travel', 'reveal', 'swap'].includes(s.do)) todo(s.do);
-      ['when', 'loop', 'hold', 'trigger'].forEach(k => { if (s[k] !== undefined) todo(k); });
+      ['loop', 'hold', 'trigger'].forEach(k => { if (s[k] !== undefined) todo(k); });
       if (s.do === 'swap') {
         if (s.match && s.match !== 'slot+content') todo('match ' + s.match);
         if (s.match && !s.slide) throw new Error('[steps] a matching swap without a slide clock');
@@ -202,10 +206,12 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // ── tween
   // how far the piece's own transform has it from where it is laid out (px)
   const shiftOf = (el, part) => { const t = getComputedStyle(el).transform; return t === 'none' ? 0 : new DOMMatrixReadOnly(t)[part]; };
+  // a move along one axis keeps where the piece is drawn on the other
+  const move = (v, other, axis) => !other ? 'translate' + axis + '(' + v + 'px)' : 'translate(' + (axis === 'X' ? v + 'px,' + other : other + 'px,' + v) + 'px)';
   // rest: the value the piece is drawn with now
   const CSS = {
-    translateX: { name: 'transform', of: (v, ctx) => 'translateX(' + ctx.s * v + 'px)', rest: (el, ctx) => ctx.s * shiftOf(el, 'm41') },
-    translateY: { name: 'transform', of: v => 'translateY(' + v + 'px)', rest: el => shiftOf(el, 'm42') },
+    translateX: { name: 'transform', of: (v, ctx, el) => move(ctx.s * v, el && shiftOf(el, 'm42'), 'X'), rest: (el, ctx) => ctx.s * shiftOf(el, 'm41') },
+    translateY: { name: 'transform', of: (v, ctx, el) => move(v, el && shiftOf(el, 'm41'), 'Y'), rest: el => shiftOf(el, 'm42') },
     top: { name: 'top', of: v => v + 'px', rest: el => el.offsetTop },
     left: { name: 'insetInlineStart', of: v => v + 'px', rest: el => parseFloat(getComputedStyle(el).insetInlineStart) },
     width: { name: 'width', of: v => v + 'px', rest: el => el.offsetWidth },
@@ -232,7 +238,9 @@ export function createSteps({ easing, rectIn, slow, components }) {
   }
   function tween(play, step, ctx) {
     const els = find(step.piece, ctx, movesOnly(step)), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
-    if (!els.length || !time) return;
+    if (!time) return;
+    // a piece that is not there keeps the step's time, for what is timed by it
+    if (!els.length) { if (step.id) ctx.steps.set(step.id, { start: time.start, ms: time.ms, runs: [] }); return; }
     const n = els.length, each = step.stagger ? step.stagger.each * ctx.slow : 0;
     let end = 0;
     const runs = [];
@@ -255,7 +263,8 @@ export function createSteps({ easing, rectIn, slow, components }) {
           mine[prop] = { from, to, start: delay, ms: time.ms, easing: step.clock.easing };
           if (prop === 'translateX') moved = mine[prop];
         }
-        const animation = run(play, el, frames.map(f => ({ offset: f.offset, [css.name]: css.of(f.value, ctx) })),
+        // (read before its first frame applies)
+        const animation = run(play, el, frames.map(f => ({ offset: f.offset, [css.name]: css.of(f.value, ctx, el) })),
           { duration: time.ms, delay, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : 'forwards' });
         if (moved && prop === 'translateX') moved.animation = animation;
       });
@@ -299,7 +308,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
   const hide = (play, el) => { const was = el.style.visibility; el.style.visibility = 'hidden'; const show = () => { el.style.visibility = was; }; play.undo.push(show); return show; };
   function lift(play, step, ctx) {
     if (step.end !== 'vanish') todo('a straight travel ending ' + JSON.stringify(step.end));
-    if (step.from !== 'visible') todo('a straight travel from the whole piece');
+    if (step.from !== 'visible') return { step, whole: true };
     const src = one(step.piece, ctx);
     if (!src || !src.getBoundingClientRect().width) return null;
     const S = boxWithCorners(src, ctx), cs = hiddenOf(src, step.cutBy || [], ctx), bg = src.style.background || getComputedStyle(src).background;
@@ -307,7 +316,22 @@ export function createSteps({ easing, rectIn, slow, components }) {
     play.nodes.push(flight.copy.root);
     return flight;
   }
+  // from the whole piece: the piece itself goes there
+  function carry(play, step, ctx) {
+    const src = one(step.piece, ctx), to = one(step.to, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
+    if (!src || !to || !time || !shown(to) || !src.getBoundingClientRect().width) return;
+    const S = rectIn(src, ctx.base), T = rectIn(to, ctx.base), color = !!(step.props && step.props.color);
+    const was = src.style.transformOrigin;
+    src.style.transformOrigin = '0 0';
+    play.undo.push(() => { src.style.transformOrigin = was; });
+    const frames = [{ transform: 'none' }, { transform: 'translate(' + (T.left - S.left) + 'px,' + (T.top - S.top) + 'px) scale(' + T.w / S.w + ',' + T.h / S.h + ')' }];
+    if (color) frames.forEach((f, i) => { f.color = getComputedStyle(i ? to : src).color; });
+    hide(play, to);
+    run(play, src, frames, { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'both' });
+    ctx.end = Math.max(ctx.end, time.start + time.ms);
+  }
   function fly(play, flight, ctx) {
+    if (flight.whole) return carry(play, flight.step, ctx);
     const { step, src, S, cs, bg } = flight, to = typeof step.to === 'string' ? one(step.to, ctx) : todo('a straight travel to ' + JSON.stringify(step.to));
     const time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
     const land = () => { flight.copy.root.remove(); flight.show(); if (flight.shown) flight.shown(); };
@@ -487,6 +511,13 @@ export function createSteps({ easing, rectIn, slow, components }) {
   // a piece's box in the frame, as laid out (physical)
   const boxOfPiece = (ref, ctx) => { const el = one(ref, ctx); return el && rectIn(el, ctx.base); };
 
+  const holds = (c, ctx) => {
+    if (c.shown) return find(c.shown, ctx).slice(0, 1).some(shown);
+    if (c.not) return !holds(c.not, ctx);
+    if (c.all) return c.all.every(x => holds(x, ctx));
+    return todo('the condition ' + JSON.stringify(c));
+  };
+
   // ── swap: out → commit → in. Its two halves of one event run side by side and share one commit.
   const lookOf = el => { const c = getComputedStyle(el); return { opacity: c.opacity, transform: c.transform }; };
   const aside = (step, ctx) => step.axis ? ctx.s * (step.axis.distance || 0) * (step.axis.direction || 0) : 0;
@@ -656,7 +687,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
   const piecesOf = s => [s.piece, ...(s.cutBy || []), ...(s.end && s.end.join ? [s.end.join] : []), ...(s.out || []), ...(s.in || [])].filter(Boolean);
   // steps: of one event · event: that event (a page stack's: which way it goes, and the item a page was opened from) · base: the
   // app frame · origin: the control the user activated (may be null) · commit: makes the state change, for a swap that commits
-  // midway (without one it is made right away) · done: called once the play is over, however it ends. Call it before the change
+  // midway (without one it is made right away) · done: called once, when the play is over or cut short. Call it before the change
   // is drawn: what the pieces show now is kept for `from: 'previous'`; the motion starts once the change is drawn.
   function play(steps, { base, origin, commit: change, event, done }) {
     // where the control is now: the change may take it away
@@ -719,12 +750,21 @@ export function createSteps({ easing, rectIn, slow, components }) {
       const p = begun || begin();
       // over once both the swaps and what moves beside them are
       let waiting = midway && moves.length ? 2 : 1;
-      const over = () => { if (!--waiting) stop(p); };
+      const over = () => {
+        if (--waiting) return;
+        const done = p.done;
+        if (!done) return stop(p);
+        p.done = null;
+        whenDrawn(done, () => { if (plays.has(p)) stop(p); });
+      };
+      const holding = s => !s.when || holds(s.when, ctx);
       try {
-        if (!under) flights = straight.map(s => lift(p, s, ctx)).filter(Boolean);
+        if (!under) flights = straight.filter(holding).map(s => lift(p, s, ctx)).filter(Boolean);
         const move = () => {
+          // (all asked before anything moves or is hidden)
+          const runs = rest.filter(holding);
           flights.forEach(f => fly(p, f, ctx));
-          rest.forEach(s => ({ tween, travel, reveal })[s.do](p, s, ctx));
+          runs.forEach(s => ({ tween, travel, reveal })[s.do](p, s, ctx));
           if (moves.length && !under) after(p, ctx, ctx.end, over);
         };
         // (what moves first: a travel finds where it lands before that fades in from nothing)
@@ -744,5 +784,7 @@ export function createSteps({ easing, rectIn, slow, components }) {
       whenDrawn(() => making(steps, change), () => { if (plays.has(p)) start(p); });
     } else whenDrawn(() => { if (change) making(steps, change); }, () => start());
   }
-  return { play, drawn };
+  // ends every play: the app starts over
+  const end = () => [...plays].forEach(stop);
+  return { play, drawn, end };
 }
