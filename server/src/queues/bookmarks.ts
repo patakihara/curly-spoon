@@ -21,6 +21,7 @@ import type { AutoplayPicks, QueueEntry, SessionQueue, SessionValue } from '../s
 import { joinListeningList } from '../store/lists.js';
 import { type Finished, finishedTimes } from '../store/played.js';
 import { endedOn, endRuns, keepRun, openRuns, type StoredRun } from '../store/runs.js';
+import type { ShowPage } from './commands.js';
 import { queued } from './engine.js';
 import { ahead, isBehind, playOn, resume, type Run, type Show, type Went } from './runs.js';
 
@@ -46,7 +47,7 @@ function known(
   userId: string,
   showId: string,
   s: SessionValue | null,
-  { finished: also = [], without }: Beyond = {},
+  { finished: also = [], without, sort }: Beyond & Pick<ShowPage, 'sort'> = {},
 ): Known | null {
   const row = indexedRow(db, 'abs', showId);
   if (row?.kind !== 'show') return null;
@@ -71,7 +72,7 @@ function known(
     show: {
       oldest: episodes.map(({ id }) => id),
       newest: episodesInOrder(db, showId, 'newest').map(({ id }) => id),
-      sort: sortFor(db, userId, row),
+      sort: sort ?? sortFor(db, userId, row),
       finished,
       passed: new Map(
         (s?.history ?? [])
@@ -143,15 +144,19 @@ export function showAhead(
   return of === null ? [] : ahead(of.runs, null, of.show, most, now, { resumes: true });
 }
 
-/** The episode Play on a show plays on the device `s` is of; null for a show with none, or no show. */
+/**
+ * The episode Play on a show plays on the device `s` is of, on a page sorted as `page` says, else as the
+ * person has it; null for a show with none, or no show.
+ */
 export function showPlays(
   db: Db,
   userId: string,
   s: SessionValue,
   show: MediaRef,
   now: number,
+  { sort }: ShowPage = {},
 ): MediaRef | null {
-  const of = show.source === 'abs' ? known(db, userId, show.id, unheld(s), {}) : null;
+  const of = show.source === 'abs' ? known(db, userId, show.id, unheld(s), { sort }) : null;
   const went = of === null ? null : resume(of.runs, of.show, now);
   return went === null ? null : { source: 'abs', id: went.episode };
 }
@@ -178,8 +183,8 @@ export interface Spot {
 }
 
 /**
- * Notes in the person's runs that the device went from `before` to `after` at `at`. True when a run
- * changed.
+ * Notes in the person's runs that the device went from `before` to `after` at `at`. An episode played on
+ * its show's `page` starts a run that keeps to those unplayed when the page did. True when a run changed.
  */
 export function followPlay(
   db: Db,
@@ -189,6 +194,7 @@ export function followPlay(
   came: Came,
   at: number,
   spot?: Spot,
+  page: ShowPage = {},
 ): boolean {
   const { current: item, position } = after.queues.spoken;
   if (after.active !== 'spoken' || item === null || item.list !== undefined) return false;
@@ -207,7 +213,8 @@ export function followPlay(
     return false;
   }
   const s = { ...before, queues: { ...before.queues, spoken: left.queue } };
-  const of = known(db, userId, row.parentId, came === 'show' ? unheld(s) : s);
+  const { sort, unplayed = false } = page;
+  const of = known(db, userId, row.parentId, came === 'show' ? unheld(s) : s, { sort });
   if (of === null) return false;
   if (came === 'moved') {
     const found = movedTo(db, userId, s, left.picks, after, row, of, at);
@@ -217,6 +224,8 @@ export function followPlay(
   }
   const shown = came === 'show' ? resume(of.runs, of.show, at) : null;
   const went = shown?.episode === row.id ? shown : playOn(of.runs, row.id, of.show, at);
+  const [run, ...others] = went.runs;
+  if (unplayed && run!.id === null) went.runs = [{ ...run!, unplayedOnly: true }, ...others];
   keep(db, userId, row, { went, stored: of.stored }, ms, at);
   return true;
 }

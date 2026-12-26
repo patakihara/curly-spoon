@@ -1,4 +1,4 @@
-import { type SessionView } from '@auralis/schema';
+import { type QueueView, type SessionView } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
 import { queueOf, sessionOf, song } from './fakes';
 import {
@@ -26,6 +26,9 @@ const queued = (s: SessionView) => ids(restOf(s.queues.music));
 /** Music playing a, then b, c and d queued, then a pick. */
 const playing = (over: Partial<SessionView> = {}) =>
   sessionOf({ music: queueOf('music', a, [b, c, d]), upcoming: [b, c, d, pick], ...over });
+
+/** The same, its music queue `music`. */
+const playingFrom = (music: QueueView) => sessionOf({ music, upcoming: [b, c, d, pick] });
 
 describe('[M1.queue/e] the session the player holds', () => {
   it('moves on to the next entry, what it left played', () => {
@@ -216,5 +219,25 @@ describe('[M1.queue/e] the session the player holds', () => {
     expect(currentOf(s)?.itemId).toBe('new-a');
     expect(queued(s)[0]).toBe('new-b');
     expect(next(s)[0]).toBe('new-b');
+  });
+
+  it('[M2.layers] holds what is lined up after the rest: moved to, taken out of and cleared as the rest', () => {
+    const music = queueOf('music', a, [b]);
+    const s = playingFrom({ ...music, line: queueOf('music', null, [c, d]).user });
+    expect(queued(s)).toEqual(ids([b, c, d]));
+    const last = moved(s, b.itemId, null)!;
+    expect(ids(last.queues.music.line)).toEqual(ids([c, d, b]));
+    expect(ids(moved(s, b.itemId, d.itemId)!.queues.music.line)).toEqual(ids([c, b, d]));
+    expect(queued(removed(s, [c.itemId]))).toEqual(ids([b, d]));
+    expect(queued(cleared(s, 'music'))).toEqual([]);
+  });
+
+  it('[M2.layers] puts a row dropped on the last one shown of a longer queue before it, not last', () => {
+    const more = { user: 5, context: 0, line: 0 };
+    const s = playingFrom({ ...queueOf('music', a, [b, c, d]), more });
+    expect(droppedBefore(s, b.itemId, d.itemId)).toBe(d.itemId);
+    expect(droppedBefore(playing(), b.itemId, d.itemId)).toBeNull();
+    // What comes round follows entries that are not shown, so it is not listed as next.
+    expect(next(repeated(s, 'queue', a))).toEqual(ids([b, c, d, pick]));
   });
 });

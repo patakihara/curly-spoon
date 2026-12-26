@@ -77,7 +77,7 @@ test('[M3.spotify] a pasted playlist imports from Search, fills in order, lists 
   await advances(page);
   await expect.poll(() => titlePlaying(page)).toBe(list.items[0]!.title);
   const queue = (await sessionOf(page, recorded.origin)).queues.music;
-  expect(queue.user.length).toBe(144);
+  expect(queue.user.length + queue.more.user).toBe(144);
 
   await goWithin(page, '/music');
   await expect(page.getByText('Playlists', { exact: true })).toBeVisible();

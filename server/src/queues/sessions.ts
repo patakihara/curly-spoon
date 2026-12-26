@@ -50,15 +50,14 @@ import {
   type CommandResult,
   type CommandsBody,
   type ListeningSession,
+  type ListKind,
   type MediaRef,
   parseMediaRefKey,
   PLAYED_SHOWN,
-  type QueueContext,
-  type QueueItem,
   type QueuePosition,
   type QueueStyle,
+  type Queue,
   type QueueType,
-  type QueueView,
   type SessionView,
   type UpcomingEntry,
 } from '@auralis/schema';
@@ -67,7 +66,15 @@ import { AdapterError } from '../adapters/http/fetch.js';
 import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
 import { albumTracks, indexedRow, type StoredRow, topLevelOf } from '../libraryIndex/store.js';
 import { heldOf, heldProgressOf } from '../store/heldProgress.js';
-import { confirmMark, markPlayed, markRefused, playedMarks, sendingMark } from '../store/lists.js';
+import {
+  confirmMark,
+  getList,
+  markPlayed,
+  markRefused,
+  playedMarks,
+  sendingMark,
+  type StoredList,
+} from '../store/lists.js';
 import { Refusal } from '../route.js';
 import { artOf } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
@@ -85,12 +92,13 @@ import {
   type SavedQueue,
   type SessionItem,
   type SessionPlay,
-  type SessionQueue,
   type SessionValue,
   StaleRevision,
   type StoredSession,
 } from '../store/listening.js';
 import { asQueued, given, onList } from '../lists/import/state.js';
+import { listExpansion, type ListRun, listRun, type Tapped } from '../lists/play.js';
+import type { Reader } from '../lists/reader.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
@@ -107,7 +115,7 @@ import {
   storedAutoplay,
 } from './autoplay.js';
 import { type Came, followPlay, hearRun, placeLeft, showPlays, type Spot } from './bookmarks.js';
-import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
+import { applyCommand, type CommandDeps, type QueueCommand, type Whole } from './commands.js';
 import {
   add,
   type AddDeps,
@@ -132,6 +140,15 @@ import { type EntryLabel, labelled } from './labels.js';
 import type { Listens } from './listens.js';
 import type { ChapterSource, IndexLookup } from './lookup.js';
 import type { Positions, ToldPosition } from './positions.js';
+import {
+  labelledQueue,
+  type On,
+  onOf,
+  shownItem,
+  shownQueue,
+  switchAtEnd,
+  titleOf,
+} from './shown.js';
 import { type EntryTracks, tracksOf } from './tracks.js';
 import { type Reached, upcoming } from './upcoming.js';
 
@@ -222,29 +239,8 @@ const entryOf = ({ ref, chapter }: QueueEntry): QueueEntry => ({
   ...(chapter === undefined ? {} : { chapter }),
 });
 
-/** An entry as a client sees it, without what only the session keeps. */
-export const plain = (item: SessionItem): QueueItem => ({
-  itemId: item.itemId,
-  ref: item.ref,
-  ...(item.chapter === undefined ? {} : { chapter: item.chapter }),
-  ...(item.again === undefined ? {} : { again: item.again }),
-});
-
-/**
- * What a queue holds after its current item, as a client sees it: every entry, in the order it plays.
- * A client knows no lined-up list, so what is lined up ends the last list it does know, and no list of
- * a person's own as what a queue plays from, so that reads as your queue.
- */
-function shownLists({ user, context, line }: SessionQueue): {
-  user: QueueItem[];
-  context: QueueContext | null;
-} {
-  if (context === null || context.from.kind === 'list') {
-    return { user: [...user, ...(context?.items ?? []), ...line].map(plain), context: null };
-  }
-  const { from, items } = context;
-  return { user: user.map(plain), context: { from, items: [...items, ...line].map(plain) } };
-}
+/** The lists commands add from, by id, each as it was when they came, and who reads it. */
+type NamedLists = Map<string, { list: StoredList; reader: Reader }>;
 
 /** Where a person is in an item beyond this device; one finished is played anew from its start. */
 interface Standing extends QueuePosition {
@@ -313,7 +309,10 @@ const STEPS: ReadonlySet<Command['type']> = new Set<QueueCommand['type']>([
 /** The items a command names, whose books' chapters the engine needs. */
 const refsOf = (command: Command): MediaRef[] =>
   command.type === 'add'
-    ? command.refs.map(({ ref }) => ref)
+    ? [
+        ...command.refs.map(({ ref }) => ref),
+        ...(command.of?.ref === undefined ? [] : [command.of.ref]),
+      ]
     : command.type === 'started'
       ? [command.ref]
       : [];
@@ -441,6 +440,8 @@ export class Sessions {
        * that was opened no later than `before`; never fails.
        */
       closePlay?: (caller: Caller, ref: MediaRef, before: number) => Promise<void>;
+      /** What reads the person's lists as they stand, to play one of `kind`, and `named` on it. */
+      lists: (user: User, kind: ListKind, named: readonly MediaRef[]) => Promise<Reader>;
       /** YouTube Music's radio, when the server has it. */
       ytmusic?: AutoplayRadio;
       /** This device's queues just changed, and this is what a Next would play now; never fails. */
@@ -564,7 +565,8 @@ export class Sessions {
       ...commands.flatMap(refsOf),
       ...(goesBack && book !== null ? [book.ref] : []),
     ]);
-    const standings = await this.standingsOf(caller, commands);
+    const lists = await this.listsNamed(caller, commands);
+    const standings = await this.standingsOf(caller, commands, lists);
     if (commands.some(({ type }) => type === 'next')) await this.beforeNext(caller);
 
     const now = this.options.now();
@@ -576,13 +578,18 @@ export class Sessions {
       resume: (s, ref) => this.resumed(s, this.options.lookup.covered(ref)),
       place: (s, ref) => this.placeOf(caller, s, ref, standings.get(key(ref)) ?? null),
       at: (ref, ms) => this.options.lookup.at(ref, ms),
-      episodeOf: (s, ref) => showPlays(db, caller.id, s, ref, now),
+      episodeOf: (s, ref, page) => showPlays(db, caller.id, s, ref, now, page),
+      list: (id, tapped) => this.playOf(lists, id, tapped),
     };
     let ran = false;
     let reworks = false;
-    const { before, after, results, stepped } = db.transaction(() => {
+    const { before, after, results, stepped, followed } = db.transaction(() => {
+      if (rev !== undefined && rev !== this.open(caller).rev) {
+        throw new Refusal(409, 'stale_revision');
+      }
+      // The queues that play a list have all of it that is given before more of it is queued.
+      const followed = [...lists.values()].map(({ list }) => this.give(caller, list.id));
       const before = this.open(caller);
-      if (rev !== undefined && rev !== before.rev) throw new Refusal(409, 'stale_revision');
       const known = answeredCommands(
         db,
         caller.deviceId,
@@ -626,10 +633,11 @@ export class Sessions {
           const stands = positions.hold(caller, one) && newest;
           return { id, outcome: 'applied', ...(stands ? {} : { reason: 'superseded' }) };
         }
-        const { session: moved, came, ...result } = applyCommand(value, command, deps);
+        const { session: moved, came, page, ...result } = applyCommand(value, command, deps);
         const then = Math.min(command.at, now);
         const session = came === undefined ? this.whereLeft(caller, value, moved, then) : moved;
-        if (followPlay(db, caller.id, value, session, came ?? 'moved', then)) ran = true;
+        const how = came ?? 'moved';
+        if (followPlay(db, caller.id, value, session, how, then, undefined, page)) ran = true;
         if (command.type === 'shuffle') {
           const from = shuffleKeptWith(session);
           if (from !== null) saveShuffle(db, caller.id, from, command.on, then);
@@ -654,15 +662,18 @@ export class Sessions {
       });
       rememberCommands(db, caller.deviceId, fresh, now);
       // Where playback is moves no revision.
-      if (requeued) return { before, after: this.save(caller, before, value), results, stepped };
+      if (requeued) {
+        return { before, after: this.save(caller, before, value), results, stepped, followed };
+      }
       for (const itemId of placed) {
         const { queue, item, position } = placeOf(value, itemId)!;
         const at = [db, caller.id, caller.deviceId, queue, itemId] as const;
         if (position !== null) savePosition(...at, position);
         if (item.heard !== undefined) saveHeard(...at, item.heard);
       }
-      return { before, after: null, results, stepped };
+      return { before, after: null, results, stepped, followed };
     })();
+    for (const follow of followed) follow();
 
     if (after !== null) this.changed(caller, before, after, ran || reworks);
     else if (!reworks && told.length > 0 && !this.preparing.has(this.device(caller))) {
@@ -685,27 +696,71 @@ export class Sessions {
     return results.map(late);
   }
 
+  /** The person's lists that `commands` add from, by id, with who reads them; none a digest. */
+  private async listsNamed(caller: Caller, commands: readonly Command[]): Promise<NamedLists> {
+    const { db, lists } = this.options;
+    const named: NamedLists = new Map();
+    for (const command of commands) {
+      if (command.type !== 'add' || command.of?.list === undefined) continue;
+      const list = getList(db, caller.id, command.of.list);
+      if (list === null || list.kind === 'digest') continue;
+      const refs = command.refs.map(({ ref }) => ref);
+      const reader = await lists(caller, list.kind, refs);
+      named.set(list.id, { list, reader });
+      if (list.kind === 'music') continue;
+      const [ref] = refs;
+      const run = this.runOf(named, list.id, ref && { ref, at: command.of.at });
+      await this.load(caller, run?.refs ?? []);
+    }
+    return named;
+  }
+
+  /** What a play of the list `id` plays, from the one `tapped`, as the list is now; null for nothing. */
+  private runOf(lists: NamedLists, id: string, tapped: Tapped | undefined): ListRun | null {
+    const named = lists.get(id);
+    if (named === undefined) return null;
+    const list = { ...named.list, items: asQueued(this.options.db, id) };
+    const run = listRun(named.reader, list, tapped);
+    return run === 'gone' || run === 'empty' ? null : run;
+  }
+
+  /** That play, as what it puts in a queue. */
+  private playOf(lists: NamedLists, id: string, tapped: Tapped | undefined): Whole | null {
+    const run = this.runOf(lists, id, tapped);
+    if (run === null) return null;
+    const { refs, start, again } = run;
+    const expansion = listExpansion(id, refs, this.options.lookup.expand);
+    return expansion === null ? null : { expansion, start, again };
+  }
+
   /**
-   * Where the person's own account has them, now, in each lone item `commands` play now from there, by
-   * ref key; an account that does not say in time, or at all (logged), leaves it to what Auralis knows.
+   * Where the person's own account has them, now, in each lone item `commands` play now from there, or
+   * that a list played now begins with, by ref key; an account that does not say in time, or at all (logged), leaves it to what Auralis knows.
    */
   private async standingsOf(
     caller: Caller,
     commands: readonly Command[],
+    lists: NamedLists,
   ): Promise<ReadonlyMap<string, Standing>> {
     const found = new Map<string, Standing>();
     const idle = currentOf(this.open(caller)) === null;
     const asked = commands.flatMap((command) => {
       if (command.type !== 'add' || command.refs.length > 1 || command.from !== undefined)
         return [];
-      if (command.how !== 'now' && !(command.how === 'default' && idle)) return [];
-      return command.refs.map(async (one) => {
-        const { db, now } = this.options;
-        const s = valueOf(this.open(caller));
-        const ref = showPlays(db, caller.id, s, one.ref, now()) ?? one.ref;
-        const [, own] = await this.standingsIn(caller, ref, false);
-        if (own !== null) found.set(key(ref), own);
-      });
+      if (command.how !== 'now' && !idle) return [];
+      const { of } = command;
+      const [one] = command.refs;
+      const { db, now } = this.options;
+      const run = of?.list && this.runOf(lists, of.list, one && { ref: one.ref, at: of.at });
+      const first = run ? run.refs[run.start ?? 0] : (one?.ref ?? of?.ref);
+      return [first]
+        .flatMap((it) => it ?? [])
+        .map(async (it) => {
+          const s = valueOf(this.open(caller));
+          const ref = showPlays(db, caller.id, s, it, now(), of) ?? it;
+          const [, own] = await this.standingsIn(caller, ref, false);
+          if (own !== null) found.set(key(ref), own);
+        });
     });
     if (asked.length > 0) await this.within(Promise.all(asked));
     return found;
@@ -826,13 +881,17 @@ export class Sessions {
    * once that is all it finds. A play of the list calls it first, so what it queues is all that is given.
    */
   giveFound(user: User, list: string, { whole = false } = {}): void {
+    this.give(user, list, { whole })();
+  }
+
+  /** `giveFound`, as a part of what is being written: what it answers is to be called once that is. */
+  private give(user: User, list: string, { whole = false } = {}): () => void {
     const { db } = this.options;
-    const followed = db.transaction(() => {
+    return db.transaction(() => {
       const before = asQueued(db, list);
       given(db, list, { whole });
       return this.followList(user, { list, before, after: asQueued(db, list) });
     })();
-    followed();
   }
 
   /**
@@ -1451,7 +1510,7 @@ export class Sessions {
         .slice(to + 1, from)
         .filter(({ entry }) => !elsewhere(entry))
         .map(({ entry }): SessionItem => ({ ...entry, itemId: this.deps.newId(), ...its })),
-      { ...plain(left), ...its },
+      { ...entryOf(left), itemId: left.itemId, ...its },
     ];
     // Cleared, a queue plays from nothing till there is more of its item again.
     if (q.context === null && whole !== undefined && s.queueStyle !== 'youtube') {
@@ -1531,12 +1590,17 @@ export class Sessions {
     const played = s.history
       .slice(-PLAYED_SHOWN)
       .map(({ after: _after, group: _group, ...play }) => play);
+    const queues = { music: this.queueOf(s, 'music'), spoken: this.queueOf(s, 'spoken') };
+    const on = { music: onOf(s, 'music'), spoken: onOf(s, 'spoken') };
     const entries = [
-      ...QUEUES.flatMap((type) => [
-        ...(s.queues[type].current === null ? [] : [s.queues[type].current]),
-        ...queued(s.queues[type]),
-        ...pendingPicks(type, s).slice(0, 1),
-      ]),
+      ...QUEUES.flatMap((type) => {
+        const { user, context, line } = queues[type];
+        return [
+          ...(on[type] === null ? [] : [on[type].item]),
+          ...[...user, ...(context?.items ?? []), ...line],
+          ...pendingPicks(type, s).slice(0, 1),
+        ];
+      }),
       ...ahead.map(({ item }) => item),
       ...played,
     ];
@@ -1549,21 +1613,25 @@ export class Sessions {
     const [label, next, music, spoken] = await Promise.all([
       labelled({ db, lookup, jellyfin, abs, log }, entries),
       this.ready(caller, valueOf(s), ahead),
-      this.currentIn(caller, s, 'music', kept),
-      this.currentIn(caller, s, 'spoken', kept),
+      this.onIn(caller, s, 'music', on.music, kept),
+      this.onIn(caller, s, 'spoken', on.spoken, kept),
     ]);
     const named = (entry: Unlabelled): UpcomingEntry => ({ ...entry, ...label(entry) });
-    const { rev, active, switchAfterCurrent, repeat } = s;
+    const { rev, active, switchAfterCurrent, repeat, queueStyle } = s;
+    const view = (type: QueueType, position: QueuePosition | null) =>
+      labelledQueue({ ...queues[type], position }, pendingPicks(type, s)[0], played, label);
     return {
       person: caller.id,
       rev,
+      style: queueStyle,
       active,
       switchAfterCurrent,
+      switchAtEnd: switchAtEnd(s),
       shuffle: isShuffled(s),
       repeat,
       queues: {
-        music: this.queueView(s, 'music', music?.position ?? null, played, label),
-        spoken: this.queueView(s, 'spoken', spoken?.position ?? null, played, label),
+        music: view('music', music?.position ?? null),
+        spoken: view('spoken', spoken?.position ?? null),
       },
       currents: {
         music: music === null ? null : named(music.entry),
@@ -1574,48 +1642,27 @@ export class Sessions {
   }
 
   /**
-   * A queue's current entry, ready to play, and where the queue is in its item: the newer of this
-   * device's position and the upstream's. The entry starts there, as a play of it does; with no position
-   * kept here, a step to it starts it anew, and so does having finished it. Null on no entry.
+   * What a queue is `on`, ready to play, and where it is in that item: the newer of this device's position
+   * and the upstream's. The entry starts there, as a play of it does; with no position kept here, a step
+   * to it starts it anew, and so does having finished it. The position is null for one that waits, as the
+   * queue is not on it yet. Null on no entry.
    */
-  private async currentIn(
+  private async onIn(
     caller: Caller,
     s: StoredSession,
-    type: QueueType,
+    queue: QueueType,
+    on: On | null,
     kept: boolean,
   ): Promise<{ entry: Unlabelled; position: QueuePosition | null } | null> {
-    const { current, position: own } = s.queues[type];
-    if (current === null) return null;
-    const standings = await this.standingsIn(caller, current.ref, kept);
+    if (on === null) return null;
+    const { item, position: own } = on;
+    const standings = await this.standingsIn(caller, item.ref, kept);
     const position = newer(own, positionOf(standings));
-    const anew =
-      own === null && (this.stepTo(s, current) || newer(...standings)?.finished === true);
-    const reached = { queue: type, item: current, autoplay: false };
-    return { entry: await this.entryReady(caller, reached, anew ? null : position), position };
-  }
-
-  /** One queue as the queue page shows it, every entry labelled. */
-  private queueView(
-    s: StoredSession,
-    type: QueueType,
-    position: QueuePosition | null,
-    played: readonly Omit<SessionPlay, 'after'>[],
-    label: (entry: QueueEntry) => EntryLabel,
-  ): QueueView {
-    const shown = this.queueOf(s, type);
-    const [pick] = pendingPicks(type, s);
-    const view = <T extends QueueItem>(item: T) => ({ ...item, ...label(item) });
+    const anew = own === null && (this.stepTo(s, item) || newer(...standings)?.finished === true);
+    const reached = { queue, item, autoplay: false };
     return {
-      ...shown,
-      position,
-      current: shown.current === null ? null : view(shown.current),
-      user: shown.user.map(view),
-      context:
-        shown.context === null
-          ? null
-          : { from: shown.context.from, items: shown.context.items.map(view) },
-      autoplay: pick === undefined ? null : { ...entryOf(pick), ...label(pick) },
-      played: played.map((play) => ({ ...play, ...label(play) })),
+      entry: await this.entryReady(caller, reached, anew ? null : position),
+      position: item.paused ? null : position,
     };
   }
 
@@ -1653,7 +1700,7 @@ export class Sessions {
       streamed: (id: string) => this.options.streamed?.(id) ?? null,
     });
     return {
-      ...plain(item),
+      ...shownItem(item),
       queue,
       art: artOf(db, topLevelOf(db, item.ref)),
       autoplay,
@@ -1746,17 +1793,10 @@ export class Sessions {
     return position !== undefined && position >= following.start ? position : following.start;
   }
 
-  /** A queue of `s` as a client sees it. */
-  queueOf(s: StoredSession, type: QueueType) {
-    const q = s.queues[type];
-    return {
-      type,
-      current: q.current === null ? null : plain(q.current),
-      position: q.position,
-      ...shownLists(q),
-      digest: type === 'spoken' ? s.spokenDigest : null,
-      rev: s.rev,
-    };
+  /** A queue of `s` as a client sees it, short of its titles. */
+  queueOf(s: StoredSession, type: QueueType): Queue {
+    const { db } = this.options;
+    return shownQueue(s, type, s.rev, (from) => titleOf(db, s.userId, from));
   }
 
   /**

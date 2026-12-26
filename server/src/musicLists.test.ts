@@ -11,6 +11,7 @@ import {
   ListeningSessionList,
   type MediaRef,
   Queue,
+  QUEUE_SHOWN,
   type QueueItem,
   SessionView,
 } from '@auralis/schema';
@@ -105,7 +106,10 @@ async function server() {
 }
 type Server = Awaited<ReturnType<typeof server>>;
 
-const refsOf = (q: Queue) => [q.current!, ...q.user].map(({ ref }: QueueItem) => ref);
+const refsOf = (q: Queue) =>
+  [q.current!, ...q.user, ...(q.context?.items ?? []), ...q.line].map(({ ref }: QueueItem) => ref);
+/** How many entries a queue has after its current one, shown or not. */
+const waiting = (q: Queue) => refsOf(q).length - 1 + q.more.user + q.more.context + q.more.line;
 
 async function musicList(s: Server, refs: MediaRef[]) {
   const list = await s.create({ kind: 'music', name: 'All Out 80s' });
@@ -133,8 +137,10 @@ describe('[M3.spotify/b] an imported playlist plays in its original order', () =
 
     const queue = await play(s, list.id);
 
-    expect(refsOf(queue)).toEqual(songs);
-    expect(queue.context).toBeNull();
+    // The queue answers its first hundred, and how many follow.
+    expect(refsOf(queue)).toEqual(songs.slice(0, QUEUE_SHOWN + 1));
+    expect(waiting(queue)).toBe(songs.length - 1);
+    expect(queue.context?.from).toEqual({ kind: 'playlist', list: list.id, title: 'All Out 80s' });
     const session = s.ok(await s.call('GET', '/sessions'), ListeningSessionList).sessions[0]!;
     expect(session.active).toBe('music');
     expect(session.currents.spoken?.ref).toEqual(two);
@@ -149,7 +155,7 @@ describe('[M3.spotify/b] an imported playlist plays in its original order', () =
       const list = await musicList(s, songs.slice(0, 3));
       const queue = await play(s, list.id);
       expect(refsOf(queue)).toEqual(songs.slice(0, 3));
-      expect(queue.context).toBeNull();
+      expect(queue.context?.from).toMatchObject({ kind: 'playlist', list: list.id });
 
       // Added since, it plays before the rest of the playlist.
       await s.call(
@@ -194,7 +200,8 @@ describe('[M3.spotify/b] an imported playlist plays in its original order', () =
 
     const queue = await play(s, list.id, { start: songs[40] });
 
-    expect(refsOf(queue)).toEqual(songs.slice(40));
+    expect(refsOf(queue)).toEqual(songs.slice(40, 40 + QUEUE_SHOWN + 1));
+    expect(waiting(queue)).toBe(songs.length - 41);
     expect(await s.call('POST', `/lists/${list.id}/play`, { start: two })).toEqual(
       refused(404, 'not_found'),
     );

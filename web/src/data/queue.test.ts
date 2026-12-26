@@ -24,6 +24,10 @@ const view = (type: QueueType, over: Partial<QueueView>): QueueView =>
     position: null,
     user: [],
     context: null,
+    line: [],
+    going: null,
+    groups: [],
+    more: { user: 0, context: 0, line: 0 },
     digest: null,
     rev: 3,
     autoplay: null,
@@ -60,8 +64,10 @@ const session = ({
 }): SessionView => ({
   person: 'kara',
   rev: 3,
+  style: 'spotify',
   active: 'music',
   switchAfterCurrent: null,
+  switchAtEnd: null,
   shuffle: false,
   repeat: 'off',
   currents: { music: null, spoken: null },
@@ -81,7 +87,8 @@ describe('[M1.shell] the queue page from GET /api/sessions/this', () => {
           current: now,
           user: [entry('Red Wine Supernova', 193)],
           context: {
-            from: { kind: 'album', ref: { source: 'abs', id: 'album' } },
+            group: 'g1',
+            from: { kind: 'album', ref: { source: 'abs', id: 'album' }, title: 'An Album' },
             items: [entry('After Midnight', 254)],
           },
         },
@@ -99,6 +106,21 @@ describe('[M1.shell] the queue page from GET /api/sessions/this', () => {
     });
     expect(titles(data.items.slice(1))).toEqual(['Red Wine Supernova', 'After Midnight']);
     expect(data.context).toBe('Music queue · 2 songs, 7 min');
+  });
+
+  it('[M2.layers] shows what is lined up last, and counts what the answer leaves out, its length unknown', () => {
+    const data = queueData(
+      session({
+        music: {
+          current: entry('Femininomenon'),
+          user: [entry('Casual')],
+          line: [entry('Pink Pony Club')],
+          more: { user: 0, context: 0, line: 898 },
+        },
+      }),
+    );
+    expect(titles(data.items.slice(1))).toEqual(['Casual', 'Pink Pony Club']);
+    expect(data.context).toBe('Music queue · 900 songs');
   });
 
   it('runs up next on into the other queue when the session moves over after the current item', () => {

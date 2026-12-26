@@ -211,7 +211,7 @@ export const PutListItemsBody = z.object({ refs: Refs }).openapi('PutListItemsBo
 export type PutListItemsBody = z.infer<typeof PutListItemsBody>;
 
 /**
- * Play a listening list or playlist now, in its order: its unplayed entries from `start` (one of
+ * Play a list now, in its order. Of a listening list or playlist, its unplayed entries from `start` (one of
  * its entries, played from its beginning if finished; else the first unplayed) onwards. A music
  * list plays on the music queue, every song from `start` (else the first) onwards. `rev`, when
  * given, must be the session's revision, else 409.

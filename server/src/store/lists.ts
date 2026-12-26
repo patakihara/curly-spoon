@@ -167,6 +167,10 @@ export function getList(db: Db, userId: string, id: string): StoredList | null {
   return row === null ? null : stored(db, row);
 }
 
+/** The name of one of this person's lists; null when there is none of theirs by that id. */
+export const listName = (db: Db, userId: string, id: string): string | null =>
+  readRow(db, userId, id)?.name ?? null;
+
 /**
  * Renames a list, or changes a digest's order. Throws `FixedList` on renaming The Digest; null
  * when the list is not this person's.

@@ -1,6 +1,6 @@
 import { mediaRefKey, type QueueType, type QueueViewItem, type SessionView } from '@auralis/schema';
 import { type QueueData } from '../generated/pages/Queue';
-import { restOf } from '../player/line';
+import { restOf, unshown } from '../player/line';
 import { clock, span } from './format';
 
 /**
@@ -77,11 +77,14 @@ export function queueData(session: SessionView): QueueData {
   ];
   const upNext = [...other, ...own];
   const [one, many] = NOUN[active.type];
-  const total = upNext.reduce((sum, entry) => sum + (entry.duration ?? 0), 0);
+  const more = unshown(active) + (then === null ? 0 : unshown(then));
+  const count = upNext.length + more;
+  // How long the entries not shown last is not known.
+  const total = more > 0 ? 0 : upNext.reduce((sum, entry) => sum + (entry.duration ?? 0), 0);
   const context =
     upNext.length === 0
       ? `${labelOf(active.type)} queue`
-      : `${labelOf(active.type)} queue · ${upNext.length} ${upNext.length === 1 ? one : many}` +
+      : `${labelOf(active.type)} queue · ${count} ${count === 1 ? one : many}` +
         (total > 0 ? `, ${span(total)}` : '');
   return {
     context,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entryIds, type MediaRef } from '../src/index.js';
+import { entryIds, groupId, type MediaRef } from '../src/index.js';
 
 const COMMAND = '3f0c9c52-7a4e-4d0b-9b1e-0123456789ab';
 const song = (id: string): { ref: MediaRef } => ({ ref: { source: 'jellyfin', id } });
@@ -41,5 +41,20 @@ describe('[M2.layers/a] the ids a whole thing’s entries go under', () => {
     const ids = entryIds(COMMAND, songs);
     expect(new Set(ids).size).toBe(songs.length);
     expect(ids.every((id) => /^3f0c9c52-7a4e-4d0b-9b1e-[0-9a-f]{12}$/.test(id))).toBe(true);
+  });
+});
+
+describe('[M2.layers/a] the ids of the things a command brings', () => {
+  it('are the command’s own for the first, and others for the rest, no entry’s among them', () => {
+    expect(groupId(COMMAND.toUpperCase())).toBe(COMMAND);
+    // Recorded, as the entries' are.
+    expect([groupId(COMMAND, 1), groupId(COMMAND, 2)]).toMatchInlineSnapshot(`
+      [
+        "3f0c9c52-7a4e-4d0b-9b1e-767dd1f444b5",
+        "3f0c9c52-7a4e-4d0b-9b1e-8c22a803d16d",
+      ]
+    `);
+    const ids = [0, 1, 2].map((n) => groupId(COMMAND, n));
+    expect(new Set([...ids, ...entryIds(COMMAND, [song('a'), song('b')])]).size).toBe(5);
   });
 });

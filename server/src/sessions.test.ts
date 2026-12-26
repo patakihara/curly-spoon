@@ -110,8 +110,8 @@ describe('[M1.sessions/a] one listening session per device, through the API', ()
   });
 });
 
-describe('[M2.layers] a queue in Auralis style, to a client that knows no lined-up list', () => {
-  it('is whole and in order, what is lined up at its end, across a restart and a change of the autoplay switches', async () => {
+describe('[M2.layers] a queue in Auralis style, what is lined up a list of its own', () => {
+  it('is whole and in order, across a restart and a change of the autoplay switches', async () => {
     const s = await server();
     await s.ok(s.call('kara-phone', 'PUT', '/api/settings', { queueStyle: 'auralis' }));
     await s.ok(s.put('kara-phone', album, 'now'));
@@ -125,8 +125,9 @@ describe('[M2.layers] a queue in Auralis style, to a client that knows no lined-
 
     const { queues, upcoming } = await s.session('kara-phone');
     expect(refs(queues.music.user)).toEqual([mixed]);
-    expect(queues.music.context?.from).toEqual({ kind: 'album', ref: album });
-    expect(refs(queues.music.context!.items)).toEqual([...tracks.slice(1), lone]);
+    expect(queues.music.context?.from).toMatchObject({ kind: 'album', ref: album });
+    expect(refs(queues.music.context!.items)).toEqual(tracks.slice(1));
+    expect(refs(queues.music.line)).toEqual([lone]);
     expect(upcoming.map((entry) => entry.ref)).toEqual([mixed, ...tracks.slice(1), lone]);
   });
 
@@ -139,7 +140,7 @@ describe('[M2.layers] a queue in Auralis style, to a client that knows no lined-
       refs: [{ ref: lone }],
       how: 'end',
     });
-    const [second, last] = [queues.music.context!.items[0]!, queues.music.context!.items.at(-1)!];
+    const [second, last] = [queues.music.context!.items[0]!, queues.music.line[0]!];
     for (const { itemId } of [second, last]) {
       await s.tell('kara-phone', { type: 'position', itemId, ms: 7000, listened: 0, paused: true });
     }
@@ -160,7 +161,7 @@ describe('[M2.settings] the queue style, one per person in PUT /api/settings', (
       const q = await s.queue(who, 'music');
       expect(q.current?.ref, who).toEqual(tracks[0]);
       expect(q.user, who).toEqual([]);
-      expect(q.context?.from, who).toEqual({ kind: 'album', ref: album });
+      expect(q.context?.from, who).toMatchObject({ kind: 'album', ref: album });
       expect(s.stored(who).queueStyle, who).toBe('spotify');
     }
     expect(s.stored('otto-phone').queueStyle).toBe('youtube');
@@ -188,7 +189,7 @@ describe('[M2.settings] the queue style, one per person in PUT /api/settings', (
     refreshes.mockRestore();
 
     const phone = await s.queue('kara-phone', 'music');
-    expect(phone.context).toEqual({ from: { kind: 'album', ref: album }, items: [] });
+    expect(phone.context).toMatchObject({ from: { kind: 'album', ref: album }, items: [] });
     expect(phone.user.map((e) => e.ref)).toEqual([lone, ...tracks.slice(1)]);
     expect(phone.rev).toBe(before.phone.rev + 1);
     const laptop = await s.queue('kara-laptop', 'music');

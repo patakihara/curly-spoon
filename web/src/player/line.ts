@@ -22,8 +22,15 @@ const QUEUES: readonly QueueType[] = ['music', 'spoken'];
 /** The current item of the queue the controls drive. */
 export const currentOf = (s: SessionView): QueueViewItem | null => s.queues[s.active].current;
 
-/** What a queue holds after its current item: your queue, then what is left of playing-from. */
-export const restOf = (q: QueueView): QueueViewItem[] => [...q.user, ...(q.context?.items ?? [])];
+/** What a queue shows after its current item: your queue, what is left of playing-from, what is lined up. */
+export const restOf = (q: QueueView): QueueViewItem[] => [
+  ...q.user,
+  ...(q.context?.items ?? []),
+  ...q.line,
+];
+
+/** How many entries a queue holds after those it shows. */
+export const unshown = ({ more }: QueueView): number => more.user + more.context + more.line;
 
 /** The entry alone, as a command or a row names it. */
 export const itemOf = ({ itemId, ref, chapter, again }: QueueItem): QueueItem => ({
@@ -55,7 +62,7 @@ const eachQueue = (s: SessionView, change: (q: QueueView) => QueueView): Session
   queues: { music: change(s.queues.music), spoken: change(s.queues.spoken) },
 });
 
-/** `q` with each of its two lists changed alike. */
+/** `q` with each of its lists changed alike. */
 const eachList = (
   q: QueueView,
   change: (items: QueueViewItem[]) => QueueViewItem[],
@@ -63,6 +70,7 @@ const eachList = (
   ...q,
   user: change(q.user),
   context: q.context === null ? null : { ...q.context, items: change(q.context.items) },
+  line: change(q.line),
 });
 
 const without = (q: QueueView, ids: ReadonlySet<string>) =>
@@ -75,7 +83,8 @@ const lists = (s: SessionView, itemId: string | undefined) =>
   s.upcoming.some((entry) => entry.itemId === itemId);
 
 /** Whether `upcoming` lists all the music that waits, so that what comes round follows its end. */
-const listsAll = (s: SessionView) => restOf(s.queues.music).every(({ itemId }) => lists(s, itemId));
+const listsAll = (s: SessionView) =>
+  unshown(s.queues.music) === 0 && restOf(s.queues.music).every(({ itemId }) => lists(s, itemId));
 
 /** Whether repeat has put the same song back already, as when a Back plays it once more. */
 const isBack = (s: SessionView, item: QueueItem) =>
@@ -174,9 +183,18 @@ export const removed = (s: SessionView, ids: readonly string[]): SessionView => 
   return relisted(eachQueue(s, (q) => without(q, gone)));
 };
 
+/** `q` with nothing after its current item. */
+const emptied = (q: QueueView): QueueView => ({
+  ...q,
+  user: [],
+  context: null,
+  line: [],
+  more: { user: 0, context: 0, line: 0 },
+});
+
 /** The session with nothing after `type`'s current item. */
 export const cleared = (s: SessionView, type: QueueType): SessionView =>
-  relisted(eachQueue(s, (q) => (q.type === type ? { ...q, user: [], context: null } : q)));
+  relisted(eachQueue(s, (q) => (q.type === type ? emptied(q) : q)));
 
 /** The entry `itemId` put right before `before` in its queue, or last with null; null when it cannot be. */
 export function moved(s: SessionView, itemId: string, before: string | null): SessionView | null {
@@ -190,9 +208,7 @@ export function moved(s: SessionView, itemId: string, before: string | null): Se
   const put = (q: QueueView): QueueView => {
     const kept = without(q, new Set([itemId]));
     if (before === null) {
-      return kept.context === null || kept.context.items.length === 0
-        ? { ...kept, user: [...kept.user, item] }
-        : { ...kept, context: { ...kept.context, items: [...kept.context.items, item] } };
+      return kept.line.length > 0 ? { ...kept, line: [...kept.line, item] } : joined(kept, [item]);
     }
     return eachList(kept, (items) => items.flatMap((i) => (i.itemId === before ? [item, i] : [i])));
   };
@@ -201,7 +217,8 @@ export function moved(s: SessionView, itemId: string, before: string | null): Se
 
 /**
  * Where the entry `itemId` goes when it is dropped onto `onto`: the entry it then stands right
- * before, or last with null; undefined when `onto` is no entry of its queue it can stand beside.
+ * before, or last with null; undefined when `onto` is no entry of its queue it can stand beside. The
+ * last one shown of a longer queue is not its end, so there it stands before that one.
  */
 export function droppedBefore(
   s: SessionView,
@@ -209,17 +226,18 @@ export function droppedBefore(
   onto: string,
 ): string | null | undefined {
   for (const queue of QUEUES) {
-    const ids = restOf(s.queues[queue]).map((item) => item.itemId);
+    const q = s.queues[queue];
+    const ids = restOf(q).map((item) => item.itemId);
     const from = ids.indexOf(itemId);
     const to = ids.indexOf(onto);
     if (from === -1) continue;
     if (to === -1 || to === from) return undefined;
-    return to < from ? onto : (ids[to + 1] ?? null);
+    return to < from ? onto : (ids[to + 1] ?? (unshown(q) > 0 ? onto : null));
   }
   return undefined;
 }
 
-/** Music's shuffle on or off, its two lists each in the order `order` has them, the rest after. */
+/** Music's shuffle on or off, its lists each in the order `order` has them, the rest after. */
 export function shuffled(s: SessionView, on: boolean, order: readonly string[]): SessionView {
   const places = new Map(order.map((itemId, at) => [itemId, at]));
   const place = ({ itemId }: QueueViewItem) => places.get(itemId) ?? order.length;

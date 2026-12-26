@@ -30,7 +30,7 @@ import { libraryRoutes } from './routes/library.js';
 import { type ListImports, listRoutes } from './routes/lists.js';
 import type { Clock } from './adapters/musicbrainz/client.js';
 import type { YtSong } from './adapters/ytmusic/client.js';
-import { jellyfinOpens, type ListsContext } from './lists/reader.js';
+import { jellyfinOpens, type ListsContext, readerFor } from './lists/reader.js';
 import { getUserById } from './store/users.js';
 import { ImportJob, type SpotifyReader } from './lists/import/job.js';
 import { lyricsRoutes } from './routes/lyrics.js';
@@ -295,8 +295,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     now: options.now ?? Date.now,
     log: app.log,
   });
+  const lists: ListsContext = { db, upstreams, now: options.now ?? Date.now };
   const sessions = new Sessions({
     db,
+    lists: (user, kind, named) => readerFor(lists, user, named, kind),
     positions,
     listens,
     streamed: (id) => options.music?.mimeAhead(id) ?? null,
@@ -376,7 +378,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     sessions,
     now: options.now ?? Date.now,
   });
-  const lists: ListsContext = { db, upstreams, now: options.now ?? Date.now };
   const imports = listImports(options, app, lists, sessions);
   listRoutes(app, { ...lists, sessions, imports });
   browseRoutes(app, { db, now: options.now ?? Date.now });

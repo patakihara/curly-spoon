@@ -999,7 +999,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Play a list now, in its order, on this device's spoken queue */
+        /** Play a list now, in its order, on this device's queue of its kind */
         post: operations["playList"];
         delete?: never;
         options?: never;
@@ -1090,29 +1090,39 @@ export interface components {
             chapter?: number;
             again?: number;
         };
-        QueueViewItem: {
-            /** Format: uuid */
-            itemId: string;
-            ref: components["schemas"]["MediaRef"];
-            chapter?: number;
-            again?: number;
-            title: string;
-            sub: string | null;
-            duration: number | null;
-            youtube?: boolean;
-        };
         QueuePosition: {
             ms: number;
             takenAt: number;
         };
         /** @enum {string} */
         PlayingFromKind: "album" | "playlist" | "show" | "book";
-        PlayingFrom: {
+        QueueFrom: {
             kind: components["schemas"]["PlayingFromKind"];
+            ref?: components["schemas"]["MediaRef"];
+            list?: string;
+            title: string | null;
+        };
+        /** @enum {string} */
+        Asked: "next" | "last";
+        QueueViewItem: {
+            /** Format: uuid */
+            itemId: string;
             ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            again?: number;
+            group?: string;
+            asked?: components["schemas"]["Asked"];
+            called?: boolean;
+            paused?: boolean;
+            back?: boolean;
+            title: string;
+            sub: string | null;
+            duration: number | null;
+            youtube?: boolean;
         };
         QueueViewContext: {
-            from: components["schemas"]["PlayingFrom"];
+            group: string;
+            from: components["schemas"]["QueueFrom"];
             items: components["schemas"]["QueueViewItem"][];
         };
         QueueViewAutoplay: {
@@ -1137,6 +1147,11 @@ export interface components {
             ref: components["schemas"]["MediaRef"];
             chapter?: number;
             again?: number;
+            group?: string;
+            asked?: components["schemas"]["Asked"];
+            called?: boolean;
+            paused?: boolean;
+            back?: boolean;
             title: string;
             sub: string | null;
             duration: number | null;
@@ -1225,9 +1240,22 @@ export interface components {
             stopped: components["schemas"]["ListImportStop"] | null;
             importedAt: number;
         };
+        QueuedItem: {
+            /** Format: uuid */
+            itemId: string;
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            again?: number;
+            group?: string;
+            asked?: components["schemas"]["Asked"];
+            called?: boolean;
+            paused?: boolean;
+            back?: boolean;
+        };
         QueueContext: {
-            from: components["schemas"]["PlayingFrom"];
-            items: components["schemas"]["QueueItem"][];
+            group: string;
+            from: components["schemas"]["QueueFrom"];
+            items: components["schemas"]["QueuedItem"][];
         };
         SpotifyFileTrack: {
             trackName?: string | null;
@@ -1453,7 +1481,19 @@ export interface components {
             sessions: components["schemas"]["ListeningSession"][];
         };
         /** @enum {string} */
+        QueueStyle: "youtube" | "spotify" | "auralis";
+        /** @enum {string} */
         RepeatMode: "off" | "queue" | "one";
+        QueueGroup: {
+            id: string;
+            from: components["schemas"]["QueueFrom"];
+            shuffled: boolean;
+        };
+        QueueMore: {
+            user: number;
+            context: number;
+            line: number;
+        };
         QueueViewPlayed: {
             seq: number;
             queue: components["schemas"]["QueueType"];
@@ -1468,12 +1508,16 @@ export interface components {
         };
         QueueView: {
             type: components["schemas"]["QueueType"];
-            current: components["schemas"]["QueueViewItem"] | null;
             position: components["schemas"]["QueuePosition"] | null;
-            user: components["schemas"]["QueueViewItem"][];
-            context: components["schemas"]["QueueViewContext"] | null;
+            going: components["schemas"]["QueueFrom"] | null;
+            groups: components["schemas"]["QueueGroup"][];
+            more: components["schemas"]["QueueMore"];
             digest: string | null;
             rev: number;
+            current: components["schemas"]["QueueViewItem"] | null;
+            user: components["schemas"]["QueueViewItem"][];
+            context: components["schemas"]["QueueViewContext"] | null;
+            line: components["schemas"]["QueueViewItem"][];
             autoplay: components["schemas"]["QueueViewAutoplay"] | null;
             played: components["schemas"]["QueueViewPlayed"][];
         };
@@ -1488,8 +1532,10 @@ export interface components {
         SessionView: {
             person: string;
             rev: number;
+            style: components["schemas"]["QueueStyle"];
             active: components["schemas"]["QueueType"];
             switchAfterCurrent: components["schemas"]["QueueType"] | null;
+            switchAtEnd: components["schemas"]["QueueType"] | null;
             shuffle: boolean;
             repeat: components["schemas"]["RepeatMode"];
             queues: components["schemas"]["QueueViews"];
@@ -1518,6 +1564,16 @@ export interface components {
         };
         /** @enum {string} */
         QueueHow: "now" | "next" | "end" | "default";
+        /** @enum {string} */
+        AddedOfKind: "album" | "book" | "show" | "list";
+        AddedOf: {
+            kind: components["schemas"]["AddedOfKind"];
+            ref?: components["schemas"]["MediaRef"];
+            list?: string;
+            at?: number;
+            sort?: components["schemas"]["EpisodeOrder"];
+            unplayed?: boolean;
+        };
         AddCommand: {
             /** Format: uuid */
             id: string;
@@ -1531,6 +1587,7 @@ export interface components {
             how: components["schemas"]["QueueHow"];
             start?: number;
             from?: number;
+            of?: components["schemas"]["AddedOf"];
         };
         NextCommand: {
             /** Format: uuid */
@@ -1680,8 +1737,6 @@ export interface components {
             music: boolean;
             spoken: boolean;
         };
-        /** @enum {string} */
-        QueueStyle: "youtube" | "spotify" | "auralis";
         Settings: {
             theme: components["schemas"]["Theme"];
             autoplay: components["schemas"]["AutoplaySwitches"];
@@ -2143,12 +2198,16 @@ export interface components {
         };
         Queue: {
             type: components["schemas"]["QueueType"];
-            current: components["schemas"]["QueueItem"] | null;
             position: components["schemas"]["QueuePosition"] | null;
-            user: components["schemas"]["QueueItem"][];
-            context: components["schemas"]["QueueContext"] | null;
+            going: components["schemas"]["QueueFrom"] | null;
+            groups: components["schemas"]["QueueGroup"][];
+            more: components["schemas"]["QueueMore"];
             digest: string | null;
             rev: number;
+            current: components["schemas"]["QueuedItem"] | null;
+            user: components["schemas"]["QueuedItem"][];
+            context: components["schemas"]["QueueContext"] | null;
+            line: components["schemas"]["QueuedItem"][];
         };
         PlayListBody: {
             start?: components["schemas"]["MediaRef"];
@@ -3742,7 +3801,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The session, each queue's position the newer of where this device was and where the upstream says. */
+            /** @description The session, each queue's position the newer of where this device was and where the upstream says. Each of a queue's lists shows its first hundred entries, and `more` how many follow. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3784,7 +3843,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in. */
+            /** @description The session after them, as `getSession` answers it, and what became of each, by its id: one sent again applies once. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5821,7 +5880,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The spoken queue: a listening list's or playlist's unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes, the first current and no playing-from; a finished `start` plays from its beginning. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`. */
+            /** @description The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list but a digest can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`. */
             200: {
                 headers: {
                     [name: string]: unknown;

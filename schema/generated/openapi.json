@@ -118,6 +118,62 @@
           "ref"
         ]
       },
+      "QueuePosition": {
+        "type": "object",
+        "properties": {
+          "ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "takenAt": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ms",
+          "takenAt"
+        ]
+      },
+      "PlayingFromKind": {
+        "type": "string",
+        "enum": [
+          "album",
+          "playlist",
+          "show",
+          "book"
+        ]
+      },
+      "QueueFrom": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PlayingFromKind"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "list": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ]
+      },
+      "Asked": {
+        "type": "string",
+        "enum": [
+          "next",
+          "last"
+        ]
+      },
       "QueueViewItem": {
         "type": "object",
         "properties": {
@@ -135,6 +191,21 @@
           "again": {
             "type": "integer",
             "exclusiveMinimum": 0
+          },
+          "group": {
+            "type": "string"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/Asked"
+          },
+          "called": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -164,51 +235,14 @@
           "duration"
         ]
       },
-      "QueuePosition": {
-        "type": "object",
-        "properties": {
-          "ms": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "takenAt": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "ms",
-          "takenAt"
-        ]
-      },
-      "PlayingFromKind": {
-        "type": "string",
-        "enum": [
-          "album",
-          "playlist",
-          "show",
-          "book"
-        ]
-      },
-      "PlayingFrom": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/PlayingFromKind"
-          },
-          "ref": {
-            "$ref": "#/components/schemas/MediaRef"
-          }
-        },
-        "required": [
-          "kind",
-          "ref"
-        ]
-      },
       "QueueViewContext": {
         "type": "object",
         "properties": {
+          "group": {
+            "type": "string"
+          },
           "from": {
-            "$ref": "#/components/schemas/PlayingFrom"
+            "$ref": "#/components/schemas/QueueFrom"
           },
           "items": {
             "type": "array",
@@ -218,6 +252,7 @@
           }
         },
         "required": [
+          "group",
           "from",
           "items"
         ]
@@ -307,6 +342,21 @@
           "again": {
             "type": "integer",
             "exclusiveMinimum": 0
+          },
+          "group": {
+            "type": "string"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/Asked"
+          },
+          "called": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -741,20 +791,63 @@
           "importedAt"
         ]
       },
+      "QueuedItem": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "group": {
+            "type": "string"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/Asked"
+          },
+          "called": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "itemId",
+          "ref"
+        ]
+      },
       "QueueContext": {
         "type": "object",
         "properties": {
+          "group": {
+            "type": "string"
+          },
           "from": {
-            "$ref": "#/components/schemas/PlayingFrom"
+            "$ref": "#/components/schemas/QueueFrom"
           },
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/QueueItem"
+              "$ref": "#/components/schemas/QueuedItem"
             }
           }
         },
         "required": [
+          "group",
           "from",
           "items"
         ]
@@ -1760,12 +1853,61 @@
           "sessions"
         ]
       },
+      "QueueStyle": {
+        "type": "string",
+        "enum": [
+          "youtube",
+          "spotify",
+          "auralis"
+        ]
+      },
       "RepeatMode": {
         "type": "string",
         "enum": [
           "off",
           "queue",
           "one"
+        ]
+      },
+      "QueueGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/QueueFrom"
+          },
+          "shuffled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "shuffled"
+        ]
+      },
+      "QueueMore": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "context": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "user",
+          "context",
+          "line"
         ]
       },
       "QueueViewPlayed": {
@@ -1827,20 +1969,49 @@
           "type": {
             "$ref": "#/components/schemas/QueueType"
           },
-          "current": {
+          "position": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QueueViewItem"
+                "$ref": "#/components/schemas/QueuePosition"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "position": {
+          "going": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QueuePosition"
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueGroup"
+            }
+          },
+          "more": {
+            "$ref": "#/components/schemas/QueueMore"
+          },
+          "digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueViewItem"
               },
               {
                 "type": "null"
@@ -1863,15 +2034,11 @@
               }
             ]
           },
-          "digest": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "rev": {
-            "type": "integer",
-            "minimum": 0
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueViewItem"
+            }
           },
           "autoplay": {
             "anyOf": [
@@ -1893,12 +2060,16 @@
         },
         "required": [
           "type",
-          "current",
           "position",
-          "user",
-          "context",
+          "going",
+          "groups",
+          "more",
           "digest",
           "rev",
+          "current",
+          "user",
+          "context",
+          "line",
           "autoplay",
           "played"
         ]
@@ -1957,10 +2128,23 @@
             "type": "integer",
             "minimum": 0
           },
+          "style": {
+            "$ref": "#/components/schemas/QueueStyle"
+          },
           "active": {
             "$ref": "#/components/schemas/QueueType"
           },
           "switchAfterCurrent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "switchAtEnd": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/QueueType"
@@ -1993,8 +2177,10 @@
         "required": [
           "person",
           "rev",
+          "style",
           "active",
           "switchAfterCurrent",
+          "switchAtEnd",
           "shuffle",
           "repeat",
           "queues",
@@ -2086,6 +2272,42 @@
           "default"
         ]
       },
+      "AddedOfKind": {
+        "type": "string",
+        "enum": [
+          "album",
+          "book",
+          "show",
+          "list"
+        ]
+      },
+      "AddedOf": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AddedOfKind"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "list": {
+            "type": "string"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sort": {
+            "$ref": "#/components/schemas/EpisodeOrder"
+          },
+          "unplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
       "AddCommand": {
         "type": "object",
         "properties": {
@@ -2108,7 +2330,6 @@
             "items": {
               "$ref": "#/components/schemas/AddedRef"
             },
-            "minItems": 1,
             "maxItems": 200
           },
           "how": {
@@ -2121,6 +2342,9 @@
           "from": {
             "type": "integer",
             "minimum": 0
+          },
+          "of": {
+            "$ref": "#/components/schemas/AddedOf"
           }
         },
         "required": [
@@ -2595,14 +2819,6 @@
         "required": [
           "music",
           "spoken"
-        ]
-      },
-      "QueueStyle": {
-        "type": "string",
-        "enum": [
-          "youtube",
-          "spotify",
-          "auralis"
         ]
       },
       "Settings": {
@@ -5000,16 +5216,6 @@
           "type": {
             "$ref": "#/components/schemas/QueueType"
           },
-          "current": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueueItem"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "position": {
             "anyOf": [
               {
@@ -5020,10 +5226,49 @@
               }
             ]
           },
+          "going": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueGroup"
+            }
+          },
+          "more": {
+            "$ref": "#/components/schemas/QueueMore"
+          },
+          "digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueuedItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "user": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/QueueItem"
+              "$ref": "#/components/schemas/QueuedItem"
             }
           },
           "context": {
@@ -5036,25 +5281,25 @@
               }
             ]
           },
-          "digest": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "rev": {
-            "type": "integer",
-            "minimum": 0
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueuedItem"
+            }
           }
         },
         "required": [
           "type",
-          "current",
           "position",
+          "going",
+          "groups",
+          "more",
+          "digest",
+          "rev",
+          "current",
           "user",
           "context",
-          "digest",
-          "rev"
+          "line"
         ]
       },
       "PlayListBody": {
@@ -7268,7 +7513,7 @@
         "operationId": "getSession",
         "responses": {
           "200": {
-            "description": "The session, each queue's position the newer of where this device was and where the upstream says.",
+            "description": "The session, each queue's position the newer of where this device was and where the upstream says. Each of a queue's lists shows its first hundred entries, and `more` how many follow.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7323,7 +7568,7 @@
         },
         "responses": {
           "200": {
-            "description": "The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.",
+            "description": "The session after them, as `getSession` answers it, and what became of each, by its id: one sent again applies once. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10079,7 +10324,7 @@
     },
     "/api/lists/{id}/play": {
       "post": {
-        "summary": "Play a list now, in its order, on this device's spoken queue",
+        "summary": "Play a list now, in its order, on this device's queue of its kind",
         "security": [
           {
             "session": []
@@ -10112,7 +10357,7 @@
         },
         "responses": {
           "200": {
-            "description": "The spoken queue: a listening list's or playlist's unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes, the first current and no playing-from; a finished `start` plays from its beginning. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.",
+            "description": "The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list but a digest can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.",
             "content": {
               "application/json": {
                 "schema": {

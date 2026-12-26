@@ -482,7 +482,7 @@ export const getSession = {
   operationId: 'getSession',
   summary: "This device's session: both queues as the queue page shows them, and what plays next",
   responseDescription:
-    "The session, each queue's position the newer of where this device was and where the upstream says.",
+    "The session, each queue's position the newer of where this device was and where the upstream says. Each of a queue's lists shows its first hundred entries, and `more` how many follow.",
   response: SessionView,
   access: 'member',
 } as const satisfies Route;
@@ -493,7 +493,7 @@ export const sendCommands = {
   operationId: 'sendCommands',
   summary: "Change this device's session: every change to a queue, live or made offline, in order",
   responseDescription:
-    'The session after them, and what became of each. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.',
+    'The session after them, as `getSession` answers it, and what became of each, by its id: one sent again applies once. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.',
   response: CommandsAnswer,
   access: 'member',
   body: CommandsBody,
@@ -938,9 +938,9 @@ export const playList = {
   method: 'POST',
   path: '/api/lists/{id}/play',
   operationId: 'playList',
-  summary: "Play a list now, in its order, on this device's spoken queue",
+  summary: "Play a list now, in its order, on this device's queue of its kind",
   responseDescription:
-    "The spoken queue: a listening list's or playlist's unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes, the first current and no playing-from; a finished `start` plays from its beginning. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.",
+    'The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list but a digest can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.',
   response: Queue,
   access: 'member',
   params: ListParams,

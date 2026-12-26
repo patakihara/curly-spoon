@@ -106,15 +106,18 @@ const holdsJellyfin = (db: Db, userId: string): boolean =>
 
 /**
  * A reader for `user`, now; their The Digest is made if they have none. `named`, the entries a
- * change names, asks their Jellyfin when one is a Jellyfin track.
+ * change names, asks their Jellyfin when one is a Jellyfin track. To play a list of one `kind`, only what
+ * holds its entries is asked, so songs play while Audiobookshelf is away.
  */
 export async function readerFor(
   context: ListsContext,
   user: User,
   named: readonly MediaRef[] = [],
+  kind?: ListKind,
 ): Promise<Reader> {
   const { db, upstreams } = context;
-  const abs = upstreams === null ? null : upstreamFor({ db, ...upstreams }, user).abs;
+  const abs =
+    upstreams === null || kind === 'music' ? null : upstreamFor({ db, ...upstreams }, user).abs;
   let own: AbsAccess | null = null;
   if (abs !== null) {
     try {
@@ -132,7 +135,9 @@ export async function readerFor(
   }
   store.ensureTheDigest(db, user.id, now);
   const access = withHeld(db, user.id, own, (upstreams?.household?.abs ?? null) !== null);
-  const asksJellyfin = named.some((ref) => ref.source === 'jellyfin') || holdsJellyfin(db, user.id);
+  const asksJellyfin =
+    (kind === undefined || kind === 'music') &&
+    (named.some((ref) => ref.source === 'jellyfin') || holdsJellyfin(db, user.id));
   const views = asksJellyfin ? await viewsOf(context, user) : null;
   return { db, userId: user.id, access, marks: store.playedMarks(db, user.id), views, now };
 }

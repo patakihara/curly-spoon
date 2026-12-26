@@ -576,7 +576,7 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
     expect(queue.position).toEqual({ ms: 0, takenAt: s.clock.now });
   });
 
-  it('plays from no item: a list play sets no playing-from, over the one before it too', async () => {
+  it('plays from the list, over what played before it', async () => {
     const s = await server();
     await s.call(
       'POST',
@@ -588,7 +588,9 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
 
     const queue = await played(s, list.id);
 
-    expect(queue.context).toBeNull();
+    expect(queue.context).toMatchObject({
+      from: { kind: 'playlist', list: list.id, title: 'Road trip' },
+    });
   });
 
   it('reads the chapters of only the books that will play', async () => {

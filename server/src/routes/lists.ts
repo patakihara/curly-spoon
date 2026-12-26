@@ -27,12 +27,13 @@
  * entries stay queued on their own. A queue never changes a list.
  *
  * Playing a listening list or playlist (lists/play.ts) plays it now on this device's spoken
- * queue, a music list on its music queue: while its import runs again, what that found and then the rest
+ * queue, a music list on its music queue, as the command `add` of the list does: while its import runs again, what that found and then the rest
  * of what it had. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
  * queue was left: the spoken queue it replaces is saved, and comes back when its current item, or
  * its next once that finished, is played. Deleting a digest leaves its queue playing as your own,
  * so autoplay is worked out again for each of the person's devices.
  */
+import { randomUUID } from 'node:crypto';
 import {
   addListItem,
   createList,
@@ -80,8 +81,8 @@ import {
   requeueImport,
   running,
 } from '../lists/import/state.js';
-import { listExpansion, listRun, nothingToPlay, plays } from '../lists/play.js';
-import { addEntries, enterDigest, queueFor } from '../queues/engine.js';
+import { listRun, nothingToPlay, plays } from '../lists/play.js';
+import { enterDigest } from '../queues/engine.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve } from '../route.js';
 import * as store from '../store/lists.js';
@@ -323,25 +324,26 @@ export function listRoutes(
       return sessions.queueOf(saved, 'spoken');
     }
     if (list.kind === 'music') sessions.giveFound(caller, list.id);
-    const run = listRun(r, { ...list, items: asQueued(db, list.id) }, body.start);
-    await sessions.load(caller, run.refs);
-    const expansion = listExpansion(list.id, run, sessions.deps.expand);
-    const type = queueFor(expansion.kind);
-    const saved = sessions.change(caller, body.rev, (s) => {
-      const played = addEntries(
-        s,
-        expansion,
-        'now',
-        sessions.adding(caller),
-        // Asked to start on one, it does, shuffled or not.
-        body.start === undefined ? {} : { start: 0 },
-      );
-      if (played === null) throw new Error('invariant: a list play has entries');
-      // Started over a finished entry, it plays from its beginning, not its upstream end.
-      if (run.again) played.queues[type].position = { ms: 0, takenAt: r.now };
-      return played;
+    const tapped = body.start === undefined ? undefined : { ref: body.start };
+    const run = listRun(r, { ...list, items: asQueued(db, list.id) }, tapped);
+    if (run === 'gone') throw notFound();
+    if (run === 'empty') throw nothingToPlay();
+    const [played] = await sessions.apply(caller, {
+      ...(body.rev === undefined ? {} : { rev: body.rev }),
+      sentAt: r.now,
+      commands: [
+        {
+          id: randomUUID(),
+          at: r.now,
+          type: 'add',
+          refs: tapped === undefined ? [] : [tapped],
+          how: 'now',
+          of: { kind: 'list', list: list.id },
+        },
+      ],
     });
-    return sessions.queueOf(saved, type);
+    if (played?.outcome !== 'applied') throw nothingToPlay();
+    return sessions.queueOf(sessions.open(caller), list.kind === 'music' ? 'music' : 'spoken');
   });
 
   /** Import is on only while YouTube Music streaming is: 409 `medium_unavailable` otherwise. */

@@ -57,8 +57,10 @@ async function showEpisodes(page: Page) {
 
 /** The spoken queue's items, from what is current on, as their refs' keys. */
 async function spokenQueue(page: Page) {
-  const { current, user } = (await sessionOf(page, recorded.origin)).queues.spoken;
-  return [current, ...user].flatMap((item) => (item === null ? [] : [keyOf(item.ref)]));
+  const { current, user, context } = (await sessionOf(page, recorded.origin)).queues.spoken;
+  return [current, ...user, ...(context?.items ?? [])].flatMap((item) =>
+    item === null ? [] : [keyOf(item.ref)],
+  );
 }
 
 test.describe('[M2.lists] a playlist in the shell', () => {
@@ -87,7 +89,7 @@ test.describe('[M2.lists] a playlist in the shell', () => {
 
     const { current, context } = (await sessionOf(page, recorded.origin)).queues.spoken;
     expect(current && keyOf(current.ref)).toBe(keyOf(recorded.episode));
-    expect(context).toBeNull();
+    expect(context?.from).toEqual({ kind: 'playlist', list: id, title: 'Commute test' });
   });
 
   test("plays an episode from the list's own row through the list", async ({ page }) => {

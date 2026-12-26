@@ -361,10 +361,12 @@ describe('[M3.spotify] importing a public Spotify playlist', { timeout: 30_000 }
 
   it('[M2.layers/e] a queue is given the songs found before a restart too, and those found before a stop', async () => {
     const first = await server();
-    first.u.holdAfter(30);
+    first.u.holdAfter(6);
     const { id } = first.ok(await importIt(first), ListDetail);
-    await handled(first, id, 3);
+    await handled(first, id, 5);
     await play(first, id);
+    first.u.release();
+    first.u.holdAfter(30);
     await handled(first, id, 25);
     const closing = first.app.close();
     await new Promise((resolve) => setTimeout(resolve, 20));

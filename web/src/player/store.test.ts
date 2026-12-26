@@ -70,6 +70,9 @@ const commandsIn = (sent: Sent[]) =>
     .filter(({ path }) => path === '/api/sessions/this/commands')
     .flatMap(({ body }) => body!.commands as Command[]);
 
+/** What a queue says of what is lined up, and of the things its entries came with: nothing. */
+const NO_LISTS = { line: [], going: null, groups: [], more: { user: 0, context: 0, line: 0 } };
+
 /** This device's session with `current` in the queue its controls drive, and nothing after it. */
 const sessionOf = (
   active: 'music' | 'spoken',
@@ -84,6 +87,7 @@ const sessionOf = (
     position: null,
     user: [],
     context: null,
+    ...NO_LISTS,
     digest: null,
     rev: 1,
     autoplay: null,
@@ -92,8 +96,10 @@ const sessionOf = (
   return {
     person: 'kara',
     rev: 1,
+    style: 'youtube',
     active,
     switchAfterCurrent: null,
+    switchAtEnd: null,
     shuffle: false,
     repeat: 'off',
     queues: { music: queue('music'), spoken: queue('spoken') },
@@ -209,6 +215,7 @@ function rig(
           position: null,
           user: [],
           context: null,
+          ...NO_LISTS,
           digest: null,
           rev: 2,
         });

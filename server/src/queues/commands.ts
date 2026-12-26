@@ -5,15 +5,19 @@
  * before. A `position` is no change to what is queued, so it is not among them.
  */
 import {
+  type AddedOf,
   type AddedRef,
   type Command,
   type CommandReason,
   entryIds,
+  type EpisodeOrder,
+  groupId,
   type MediaRef,
   mediaRefKey,
   type QueueItem,
   type QueuePosition,
 } from '@auralis/schema';
+import { type Tapped, tappedIn } from '../lists/play.js';
 import type { SessionItem, SessionValue } from '../store/listening.js';
 import { bookPicked } from './autoplay.js';
 import type { Came } from './bookmarks.js';
@@ -46,10 +50,26 @@ export interface CommandDeps extends AddDeps {
   resume(session: SessionValue, ref: MediaRef): SessionValue | null;
   /** Where the person is in a book or an episode; null when nothing says, or its queue was stepped to it. */
   place(session: SessionValue, ref: MediaRef): QueuePosition | 'finished' | null;
-  /** The episode Play on a show plays; null for one with none, or anything else. */
-  episodeOf(session: SessionValue, ref: MediaRef): MediaRef | null;
+  /** The episode Play on a show plays, its page being as `page` says; null for one with none, or anything else. */
+  episodeOf(session: SessionValue, ref: MediaRef, page: ShowPage): MediaRef | null;
+  /**
+   * What a list of the person's puts in a queue, from the one `tapped` when there is one; null for a list
+   * not theirs, a digest, one with nothing left to play, or one that no longer holds what was tapped and
+   * nothing says where it was.
+   */
+  list(list: string, tapped: Tapped | undefined): Whole | null;
   /** Which of the item's entries a place in it falls in, and the place kept within the item. */
   at(ref: MediaRef, ms: number): { index: number; ms: number };
+}
+
+/** How the page of a show has its episodes: in which order, and whether only those unplayed. */
+export type ShowPage = { sort?: EpisodeOrder | undefined; unplayed?: boolean | undefined };
+
+/** A whole thing going in, which of its entries was tapped, and whether that was played before. */
+export interface Whole {
+  expansion: Expansion;
+  start?: number | undefined;
+  again?: boolean;
 }
 
 /**
@@ -63,6 +83,8 @@ export interface Applied {
   entries?: QueueItem[];
   /** How what plays now came to, when an `add` plays something now. */
   came?: Came;
+  /** The page of the show it was played on. */
+  page?: ShowPage;
 }
 
 /** Applies `command` to `session`, as of when it happened; a time still to come counts as now. */
@@ -80,8 +102,12 @@ export function applyCommand(
     case 'add':
       return addAll(session, command, then);
     case 'next':
-    case 'back':
-      return applied(step(session, command.type, then));
+      return applied(step(session, 'next', then));
+    case 'back': {
+      // The play it brings back goes under the command's own id, which its player knows.
+      const ids = [command.id];
+      return applied(step(session, 'back', { ...then, newId: () => ids.pop() ?? deps.newId() }));
+    }
     case 'jump':
       return applied(jump(session, command.itemId, then, command.again));
     case 'started': {
@@ -137,7 +163,7 @@ function playFrom(
   { ref, itemId }: AddedRef,
   expansion: Expansion,
   deps: CommandDeps,
-  page: boolean,
+  { page, came }: { page: boolean; came: Came },
 ): Applied {
   const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
   const resumed = deps.resume(session, ref) ?? session;
@@ -162,6 +188,7 @@ function playFrom(
       start: index,
       within: true,
       ids: idsOf(id, [{ itemId, expansion }]),
+      groupIds: (n) => groupId(id, n),
     });
     if (added === null) throw new Error('invariant: an item found has entries');
     played = added;
@@ -176,7 +203,7 @@ function playFrom(
     entries: [spoken.current!, ...queued(spoken)]
       .filter((item) => mine(item) && (item === spoken.current || item.chapter !== undefined))
       .map(named),
-    came: page ? 'show' : from === undefined ? 'play' : 'from',
+    came,
   };
 }
 
@@ -203,20 +230,116 @@ const idsOf = (
   });
 };
 
+const isSame = (a: MediaRef, b: MediaRef) => mediaRefKey(a) === mediaRefKey(b);
+
+type Add = Extract<Command, { type: 'add' }>;
+
+/**
+ * What an `add` puts in: the items it names, or the thing it is `of`, whole or, as Play on one of its
+ * entries, from there. An entry it no longer holds plays on its own when nothing says where it was.
+ */
+function addAll(session: SessionValue, command: Add, deps: CommandDeps): Applied {
+  const { of } = command;
+  if (of === undefined) return addNamed(session, command, deps);
+  const [first] = command.refs;
+  const tapped = of.ref !== undefined && first && isSame(first.ref, of.ref) ? undefined : first;
+  const itself = of.ref === undefined ? [] : [{ ...first, ref: of.ref }];
+  const refs = tapped === undefined ? itself : command.refs;
+  if (of.kind === 'show') return addNamed(session, { ...command, refs }, deps, of);
+  if (of.kind === 'book') return addNamed(session, { ...command, refs }, deps);
+  if (tapped !== undefined) {
+    const kind = deps.expand(tapped.ref)?.kind ?? 'episode';
+    // Put next or last, it is a single thing, wherever it was tapped.
+    if (actionOf(session, command.how, kind) !== 'now') return addNamed(session, command, deps);
+  }
+  const whole = wholeOf(of, tapped, deps);
+  if (whole !== null) return addWhole(session, command, whole, tapped, deps);
+  if (tapped === undefined) return { session, outcome: 'dropped', reason: 'not_found' };
+  const alone = addNamed(session, command, deps);
+  return alone.outcome === 'dropped' ? alone : { ...alone, reason: 'gone' };
+}
+
+/** The album or list an `add` is `of`, from the entry `tapped`; null for none that can go in so. */
+function wholeOf(of: AddedOf, tapped: AddedRef | undefined, deps: CommandDeps): Whole | null {
+  const at = tapped && { ref: tapped.ref, at: of.at };
+  if (of.kind === 'list') return deps.list(of.list!, at);
+  const album = deps.expand(of.ref!);
+  if (album === null || album.kind !== 'album' || album.entries.length === 0) return null;
+  if (at === undefined) return { expansion: album };
+  const found = tappedIn(
+    album.entries,
+    at,
+    (entry) => entry.ref,
+    () => ({ ref: at.ref }),
+  );
+  return found && { expansion: { ...album, entries: [...found.things] }, start: found.index };
+}
+
+/** Puts in an album or a list whole, or plays it from the entry `tapped`. */
+function addWhole(
+  session: SessionValue,
+  command: Add,
+  { expansion, again = false, ...whole }: Whole,
+  tapped: AddedRef | undefined,
+  deps: CommandDeps,
+): Applied {
+  const type = queueFor(expansion.kind);
+  // A list of songs is to its button what an album is.
+  const kind = type === 'music' ? 'album' : expansion.kind;
+  const how = tapped === undefined ? actionOf(session, command.how, kind) : 'now';
+  const wanted = idsOf(command.id, [{ expansion }]);
+  const single = tapped !== undefined && deps.expand(tapped.ref)?.entries.length === 1;
+  if (single && tapped.itemId !== undefined) wanted[whole.start!] = tapped.itemId;
+  const ids = idsFor(session, wanted, deps);
+  let { start } = whole;
+  let position = again ? { ms: 0, takenAt: deps.now() } : null;
+  const first = expansion.entries[start ?? 0]!;
+  if (how === 'now' && first.chapter !== undefined && !again) {
+    // A book goes on where the person is in it.
+    const place = deps.place(session, first.ref);
+    const spot = place === null ? null : deps.at(first.ref, place === 'finished' ? 0 : place.ms);
+    if (spot !== null) {
+      start = (start ?? 0) + spot.index;
+      const takenAt = place === 'finished' ? deps.now() : place!.takenAt;
+      position = { ms: spot.ms, takenAt };
+    }
+  }
+  const added = addEntries(session, expansion, how, deps, {
+    ...(start === undefined ? {} : { start }),
+    within: true,
+    ids,
+    groupIds: (n) => groupId(command.id, n),
+  });
+  if (added === null) throw new Error('invariant: a whole thing has entries');
+  const queue = added.queues[type];
+  if (how === 'now' && position !== null) queue.position = position;
+  const playing = how === 'now' ? queue.current!.itemId : null;
+  return {
+    session: added,
+    outcome: 'applied',
+    entries: expansion.entries
+      .map((entry, n) => named({ ...entry, itemId: ids[n]! }))
+      .filter(({ itemId }, n) => itemId === playing || itemId !== wanted[n]),
+    ...(how === 'now' ? { came: 'several' } : {}),
+  };
+}
+
 /**
  * Puts the items an `add` names in their queue as one block, leaving out any the index lacks. A show on
- * its own played now is the episode its run goes on with.
+ * its own played now is the episode its run goes on with. `of` is the show whose page it was played on.
  */
-function addAll(
+function addNamed(
   session: SessionValue,
-  command: Extract<Command, { type: 'add' }>,
+  command: Add,
   deps: CommandDeps,
+  of: AddedOf | null = null,
 ): Applied {
   const { how, start } = command;
   const [only] = command.refs;
+  const page: ShowPage = of === null ? {} : { sort: of.sort, unplayed: of.unplayed };
   const plays =
     command.refs.length === 1 && actionOf(session, how, 'episode') === 'now'
-      ? deps.episodeOf(session, only!.ref)
+      ? deps.episodeOf(session, only!.ref, page)
       : null;
   const refs = plays === null ? command.refs : [{ ...only!, ref: plays }];
   const found = refs.flatMap(({ ref, itemId }, at) => {
@@ -234,7 +357,14 @@ function addAll(
   const part = found.length < refs.length ? { reason: 'not_found' as const } : {};
   const lone = type === 'spoken' && refs.length === 1;
   if (lone && actionOf(session, how, first.expansion.kind) === 'now') {
-    return playFrom(session, command, first, first.expansion, deps, plays !== null);
+    const { from } = first.expansion;
+    const onPage = of?.ref !== undefined && from?.kind === 'show' && isSame(from.ref, of.ref);
+    const came = plays !== null ? 'show' : command.from === undefined ? 'play' : 'from';
+    const played = playFrom(session, command, first, first.expansion, deps, {
+      page: plays !== null || onPage,
+      came,
+    });
+    return plays !== null || onPage ? { ...played, page } : played;
   }
 
   // The one to start on, or the next one there is after it.
@@ -247,6 +377,7 @@ function addAll(
       ? {}
       : { start: before.reduce((sum, { expansion }) => sum + expansion.entries.length, 0) }),
     ids,
+    groupIds: (n) => groupId(command.id, n),
   });
   if (added === null) throw new Error('invariant: a block has entries');
   const entries = block.entries.map((entry, n) => named({ ...entry, itemId: ids[n]! }));

@@ -77,6 +77,7 @@ function device(session = empty(), change: Partial<CommandDeps> = {}) {
     now: () => NOW,
     resume: () => null,
     episodeOf: () => null,
+    list: () => null,
     place: () => null,
     // Each chapter is a minute long.
     at: ({ id }, ms) => ({ index: /^book/.test(id) ? Math.floor(ms / MINUTE) : 0, ms }),
@@ -666,15 +667,17 @@ describe('[M1.queue/a] shuffle', () => {
     expect(d.line()).toEqual(['x', 'y', 'z', 't2', 't3', 't4', 't5']);
   });
 
-  it('[M1.queue/a] takes the order an offline player used, what it leaves out following', () => {
+  it('[M1.queue/a] takes the order an offline player used, what it leaves out following by chance', () => {
     const d = device();
     d.add(['a', 'b', 'c', 'd', 'e']);
     const order = [d.id('d'), randomUUID(), d.id('b')];
 
     d.tell({ type: 'shuffle', on: true, order });
-    expect(d.line()).toEqual(['d', 'b', 'c', 'e']);
+    expect(d.line().slice(0, 2)).toEqual(['d', 'b']);
+    expect(d.line().slice(2).sort()).toEqual(['c', 'e']);
     d.tell({ type: 'shuffle', on: true, order: [d.id('e')] });
-    expect(d.line()).toEqual(['e', 'b', 'c', 'd']);
+    expect(d.line()[0]).toBe('e');
+    expect(d.line().slice(1).sort()).toEqual(['b', 'c', 'd']);
     d.tell({ type: 'shuffle', on: false });
     expect(d.line()).toEqual(['b', 'c', 'd', 'e']);
   });
@@ -1097,6 +1100,7 @@ describe('[M2.layers/a] the ids of a whole thing’s entries', () => {
     now: () => NOW,
     resume: () => null,
     episodeOf: () => null,
+    list: () => null,
     place: () => ({ ms: 2 * MINUTE, takenAt: 5 }),
     at: (_, ms) => ({ index: Math.floor(ms / MINUTE), ms }),
   };

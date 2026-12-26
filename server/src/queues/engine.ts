@@ -197,6 +197,8 @@ export interface Block {
   within?: boolean;
   /** The id of each entry, by its index, for those that come with one. */
   ids?: readonly (string | undefined)[];
+  /** The id of the `n`th whole thing among them, from 0; also that of what a single one plays from. */
+  groupIds?: (n: number) => string;
   /**
    * Played now by a player moving on by itself: music plays on, so its repeat keeps what it played,
    * and nothing queued gives way.
@@ -231,7 +233,7 @@ export function addEntries(
   expansion: Expansion,
   how: How | 'default',
   deps: AddDeps,
-  { start: startAt, within = false, ids = [], goesOn = false }: Block = {},
+  { start: startAt, within = false, ids = [], groupIds, goesOn = false }: Block = {},
 ): SessionValue | null {
   if (expansion.entries.length === 0) return null;
   const s = structuredClone(session);
@@ -247,10 +249,14 @@ export function addEntries(
   );
   const parts = expansion.parts ?? [expansion];
   const groups: QueueGroup[] = [];
+  const nextGroup = (): string => {
+    const id = groupIds?.(groups.length);
+    return id === undefined || queue.groups.some((group) => group.id === id) ? deps.newId() : id;
+  };
   const groupOf = parts.map((part) => {
     if (!isWhole(part)) return undefined;
     const from = part.from!;
-    const group = { id: deps.newId(), from, shuffled: type === 'music' && deps.shuffled(from) };
+    const group = { id: nextGroup(), from, shuffled: type === 'music' && deps.shuffled(from) };
     groups.push(group);
     return group;
   });
@@ -319,7 +325,7 @@ export function addEntries(
   if (type === 'music' && !goesOn) s.musicFrom = nextSeq(s);
   const into = s.queues[type];
   const replaced = into.context?.group;
-  notePlayingFrom(into, expansion.from, groups, items, goesOn, deps);
+  notePlayingFrom(into, expansion.from, groups, items, goesOn, nextGroup);
 
   const playing = together(type === 'music' && isShuffled(s));
   const tapped = startAt === undefined ? null : items[Math.min(startAt, items.length - 1)]!;
@@ -442,7 +448,7 @@ function notePlayingFrom(
   groups: readonly QueueGroup[],
   items: readonly SessionItem[],
   goesOn: boolean,
-  deps: EngineDeps,
+  nextGroup: () => string,
 ): void {
   const { context } = queue;
   const left = context?.items ?? [];
@@ -455,7 +461,7 @@ function notePlayingFrom(
   const over = left.length === 0 && !queued(queue).some(({ group }) => group === context?.group);
   if (from === null && !goesOn && over) queue.context = null;
   if (from === null || (whole === undefined && left.length > 0)) return;
-  const group = whole ?? { id: deps.newId(), from, shuffled: false };
+  const group = whole ?? { id: nextGroup(), from, shuffled: false };
   if (whole === undefined) queue.groups.push(group);
   queue.context = { group: group.id, from, items: left };
 }
@@ -583,10 +589,15 @@ export function step(
 
 function stepNext(session: SessionValue, deps: EngineDeps): SessionValue {
   const s = structuredClone(session);
+  goNext(s, deps);
+  return s;
+}
+
+/** Next, on `s` itself: for whoever steps through a copy of a session many times over. */
+export function goNext(s: SessionValue, deps: EngineDeps): void {
   const ended = s.queues[s.active].current;
   advance(s, deps, retire(s, s.active, deps), ended);
   settle(s);
-  return s;
 }
 
 /**
@@ -1003,8 +1014,9 @@ export const isShuffled = (s: SessionValue): boolean => musicGroup(s)?.shuffled 
 
 /**
  * Music's shuffle, on or off, as the top of this file says. `order`, the ids in the order a player
- * that shuffled offline plays them, is taken instead of chance: the entries it leaves out follow, in
- * the order they had, and shuffled already, the queue is put back in order and shuffled so.
+ * that shuffled offline plays them, is taken instead of chance for the entries it names: a player knows
+ * only those it was shown. The rest follow as chance has them, and shuffled already, the queue is put back
+ * in order and shuffled so.
  */
 export function shuffle(
   session: SessionValue,
@@ -1061,8 +1073,8 @@ function outOfPlace(
   const slots = list.flatMap((item, at) => (item.walk === undefined && moves(item) ? [at] : []));
   const entries = slots.map((at) => list[at]!);
   entries.forEach((item, place) => (item.place = place));
-  if (order === undefined) byChance(entries, deps);
-  else {
+  byChance(entries, deps);
+  if (order !== undefined) {
     const asked = new Map(order.map((itemId, at) => [itemId, at]));
     const place = (item: SessionItem) => asked.get(item.itemId) ?? order.length;
     entries.sort((a, b) => place(a) - place(b));
@@ -1421,6 +1433,10 @@ export const lineLength = (s: SessionValue): number =>
 
 /** The item Back first left: it was playing, and is not in history until it ends. */
 const firstLeft = (item: SessionItem): boolean => item.walk === 0 && item.replayOf === undefined;
+
+/** Whether an entry waits only for Forward: Back went past it, and a new play in its queue ends that. */
+export const isWalked = (item: SessionItem): boolean =>
+  firstLeft(item) || (item.walk !== undefined && item.replayOf !== undefined);
 
 /**
  * The play that comes next after `item` stops being current without ending: the one it replays,

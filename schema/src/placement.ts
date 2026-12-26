@@ -81,15 +81,27 @@ export function entryIds(
   commandId: string,
   entries: readonly { ref: MediaRef; chapter?: number | undefined }[],
 ): string[] {
-  const id = commandId.toLowerCase();
   const seen = new Map<string, number>();
   return entries.map(({ ref, chapter }) => {
     const what = `${ref.source}:${ref.id}:${chapter ?? ''}`;
     const before = seen.get(what) ?? 0;
     seen.set(what, before + 1);
-    const [high, low] = hash(`${what}:${before}`);
-    return id.slice(0, 24) + hex(parseInt(id.slice(24, 28), 16) ^ high, 4) + hex(tail(id) ^ low, 8);
+    return changedBy(commandId, `${what}:${before}`);
   });
+}
+
+/**
+ * The id of the `n`th group a command brings, from 0: the command's own for the first, which is all an
+ * `add` of one thing has, and for the others that changed by a hash of `group:<n>`, as an entry's is.
+ */
+export const groupId = (commandId: string, n = 0): string =>
+  n === 0 ? commandId.toLowerCase() : changedBy(commandId, `group:${n}`);
+
+/** `commandId` with its last 48 bits changed by a hash of `text`. */
+function changedBy(commandId: string, text: string): string {
+  const id = commandId.toLowerCase();
+  const [high, low] = hash(text);
+  return id.slice(0, 24) + hex(parseInt(id.slice(24, 28), 16) ^ high, 4) + hex(tail(id) ^ low, 8);
 }
 
 const tail = (id: string) => parseInt(id.slice(28), 16);

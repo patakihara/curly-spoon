@@ -5,7 +5,7 @@
 import { type QueueType, UPCOMING_QUEUED } from '@auralis/schema';
 import type { SessionItem, SessionValue } from '../store/listening.js';
 import { pendingPicks } from './autoplay.js';
-import { type EngineDeps, step } from './engine.js';
+import { type EngineDeps, goNext } from './engine.js';
 
 /** An entry that plays later, with the session as it is once a Next has reached it. */
 export interface Reached {
@@ -30,10 +30,11 @@ export function upcoming(session: SessionValue, deps: EngineDeps): Reached[] {
   const reached: Reached[] = [];
   const seen = new Set<string>();
   const queuedOnly: EngineDeps = { ...deps, autoplay: () => null };
-  let s = session;
+  // One copy, gone through step by step: a session may hold thousands of entries.
+  const s = structuredClone(session);
   while (reached.length < UPCOMING_QUEUED) {
     const before = s.queues[s.active].current;
-    s = step(s, 'next', queuedOnly);
+    goNext(s, queuedOnly);
     const { current: item, position } = s.queues[s.active];
     if (item === null) {
       return [...reached, ...picksAfter(session, s.active, reached)];
@@ -41,11 +42,11 @@ export function upcoming(session: SessionValue, deps: EngineDeps): Reached[] {
     if (seen.has(item.itemId)) return reached;
     seen.add(item.itemId);
     const anew = item.replayOf !== undefined || (before !== null && sameItem(before, item));
-    reached.push({ queue: s.active, item, autoplay: false, position, anew });
+    reached.push({ queue: s.active, item: { ...item }, autoplay: false, position, anew });
   }
-  const after = step(s, 'next', queuedOnly);
-  return after.queues[after.active].current === null
-    ? [...reached, ...picksAfter(session, after.active, reached)]
+  goNext(s, queuedOnly);
+  return s.queues[s.active].current === null
+    ? [...reached, ...picksAfter(session, s.active, reached)]
     : reached;
 }
 

@@ -21,12 +21,35 @@ data class AddCommand(
     val how: QueueHow,
     val start: Long? = null,
     val from: Long? = null,
+    val of: AddedOf? = null,
 ) : Command
 
 @Serializable
 data class AddListItemBody(
     val ref: MediaRef,
 )
+
+@Serializable
+data class AddedOf(
+    val kind: AddedOfKind,
+    val ref: MediaRef? = null,
+    val list: String? = null,
+    val at: Long? = null,
+    val sort: EpisodeOrder? = null,
+    val unplayed: Boolean? = null,
+)
+
+@Serializable
+enum class AddedOfKind {
+    @SerialName("album")
+    ALBUM,
+    @SerialName("book")
+    BOOK,
+    @SerialName("show")
+    SHOW,
+    @SerialName("list")
+    LIST,
+}
 
 @Serializable
 data class AddedRef(
@@ -80,6 +103,14 @@ data class ArtistPicture(
 data class ArtistPictures(
     val artists: List<ArtistPicture>,
 )
+
+@Serializable
+enum class Asked {
+    @SerialName("next")
+    NEXT,
+    @SerialName("last")
+    LAST,
+}
 
 @Serializable
 data class AutoplaySwitches(
@@ -1034,12 +1065,6 @@ enum class PlaybackVariant {
 }
 
 @Serializable
-data class PlayingFrom(
-    val kind: PlayingFromKind,
-    val ref: MediaRef,
-)
-
-@Serializable
 enum class PlayingFromKind {
     @SerialName("album")
     ALBUM,
@@ -1100,24 +1125,44 @@ data class PutListItemsBody(
 @Serializable
 data class Queue(
     val type: QueueType,
-    val current: QueueItem?,
     val position: QueuePosition?,
-    val user: List<QueueItem>,
-    val context: QueueContext?,
+    val going: QueueFrom?,
+    val groups: List<QueueGroup>,
+    val more: QueueMore,
     val digest: String?,
     val rev: Long,
+    val current: QueuedItem?,
+    val user: List<QueuedItem>,
+    val context: QueueContext?,
+    val line: List<QueuedItem>,
 )
 
 @Serializable
 data class QueueContext(
-    val from: PlayingFrom,
-    val items: List<QueueItem>,
+    val group: String,
+    val from: QueueFrom,
+    val items: List<QueuedItem>,
 )
 
 @Serializable
 data class QueueCurrents(
     val music: QueueItem?,
     val spoken: QueueItem?,
+)
+
+@Serializable
+data class QueueFrom(
+    val kind: PlayingFromKind,
+    val ref: MediaRef? = null,
+    val list: String? = null,
+    val title: String?,
+)
+
+@Serializable
+data class QueueGroup(
+    val id: String,
+    val from: QueueFrom,
+    val shuffled: Boolean,
 )
 
 @Serializable
@@ -1138,6 +1183,13 @@ data class QueueItem(
     val ref: MediaRef,
     val chapter: Long? = null,
     val again: Long? = null,
+)
+
+@Serializable
+data class QueueMore(
+    val user: Long,
+    val context: Long,
+    val line: Long,
 )
 
 @Serializable
@@ -1167,12 +1219,16 @@ enum class QueueType {
 @Serializable
 data class QueueView(
     val type: QueueType,
-    val current: QueueViewItem?,
     val position: QueuePosition?,
-    val user: List<QueueViewItem>,
-    val context: QueueViewContext?,
+    val going: QueueFrom?,
+    val groups: List<QueueGroup>,
+    val more: QueueMore,
     val digest: String?,
     val rev: Long,
+    val current: QueueViewItem?,
+    val user: List<QueueViewItem>,
+    val context: QueueViewContext?,
+    val line: List<QueueViewItem>,
     val autoplay: QueueViewAutoplay?,
     val played: List<QueueViewPlayed>,
 )
@@ -1189,7 +1245,8 @@ data class QueueViewAutoplay(
 
 @Serializable
 data class QueueViewContext(
-    val from: PlayingFrom,
+    val group: String,
+    val from: QueueFrom,
     val items: List<QueueViewItem>,
 )
 
@@ -1199,6 +1256,11 @@ data class QueueViewItem(
     val ref: MediaRef,
     val chapter: Long? = null,
     val again: Long? = null,
+    val group: String? = null,
+    val asked: Asked? = null,
+    val called: Boolean? = null,
+    val paused: Boolean? = null,
+    val back: Boolean? = null,
     val title: String,
     val sub: String?,
     val duration: Double?,
@@ -1223,6 +1285,19 @@ data class QueueViewPlayed(
 data class QueueViews(
     val music: QueueView,
     val spoken: QueueView,
+)
+
+@Serializable
+data class QueuedItem(
+    val itemId: String,
+    val ref: MediaRef,
+    val chapter: Long? = null,
+    val again: Long? = null,
+    val group: String? = null,
+    val asked: Asked? = null,
+    val called: Boolean? = null,
+    val paused: Boolean? = null,
+    val back: Boolean? = null,
 )
 
 @Serializable
@@ -1578,8 +1653,10 @@ enum class Service {
 data class SessionView(
     val person: String,
     val rev: Long,
+    val style: QueueStyle,
     val active: QueueType,
     val switchAfterCurrent: QueueType?,
+    val switchAtEnd: QueueType?,
     val shuffle: Boolean,
     val repeat: RepeatMode,
     val queues: QueueViews,
@@ -1821,6 +1898,11 @@ data class UpcomingEntry(
     val ref: MediaRef,
     val chapter: Long? = null,
     val again: Long? = null,
+    val group: String? = null,
+    val asked: Asked? = null,
+    val called: Boolean? = null,
+    val paused: Boolean? = null,
+    val back: Boolean? = null,
     val title: String,
     val sub: String?,
     val duration: Double?,
