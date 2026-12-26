@@ -5,16 +5,19 @@
  *
  * - the library's album of that title holds at least half the songs played of each of them;
  * - or the songs streamed have the same cover;
- * - or such songs were played one right after another, at least twice over, and the library has no album
- *   that either is of. Once can be chance: many an artist has a "Greatest Hits".
+ * - or such songs were played one right after another, at least twice over and in a third of the plays each
+ *   has of the title. Fewer can be chance: many an artist has a "Greatest Hits".
+ *
+ * Two albums the library has stay two.
  */
 import { z } from 'zod';
 import { discTitle } from '../adapters/jellyfin/discs.js';
 import type { Db } from '../store/connection.js';
 import { searchFold, titleKey } from '../text/fold.js';
 
-/** How often songs of a title must follow one another, and within how long, to be of one album. */
+/** How often songs of a title must follow one another, in what share of each's plays, and within how long. */
 const FOLLOWED_LEAST = 2;
+const FOLLOWED_SHARE = 1 / 3;
 const FOLLOWED_MS = 30 * 60_000;
 
 /** An album, or a song, by its title and an artist, whichever edition it is. */
@@ -55,12 +58,76 @@ export function libraryAlbums(db: Db): Map<string, HeldAlbum[]> {
 
 const songRow = z.object({ album: z.string(), artist: z.string(), title: z.string() });
 const coverRow = z.object({ album: z.string(), artist: z.string(), art: z.string() });
-const followedRow = z.object({
-  album: z.string(),
+const playRow = z.object({
+  source: z.string(),
+  album: z.string().nullable(),
   artist: z.string(),
-  before: z.string(),
-  times: z.number(),
+  at: z.number(),
 });
+
+/** Pairs of artists whose songs of one title followed one another often enough to be of one album. */
+function followed(db: Db, userId: string): [string, string][] {
+  const plays = z
+    .array(playRow)
+    .parse(
+      db
+        .prepare(
+          'SELECT source, album, artist, at FROM imported_plays WHERE user_id = ? ORDER BY source, at',
+        )
+        .all(userId),
+    );
+  type Play = (typeof plays)[number];
+  const follows = (play: Play, before: Play | undefined) =>
+    before !== undefined &&
+    play.album !== null &&
+    before.source === play.source &&
+    before.album === play.album &&
+    before.artist !== play.artist &&
+    play.at - before.at <= FOLLOWED_MS;
+  const of = new Map<string, { plays: number; beside: number }>();
+  const pairs = new Map<string, { of: [string, string]; times: number }>();
+  for (const [i, play] of plays.entries()) {
+    if (play.album === null) continue;
+    const id = `${play.album}\n${play.artist}`;
+    const before = plays[i - 1];
+    const next = plays[i + 1];
+    const after = follows(play, before);
+    const held = of.get(id) ?? { plays: 0, beside: 0 };
+    held.plays += 1;
+    if (after || (next !== undefined && follows(next, play))) held.beside += 1;
+    of.set(id, held);
+    if (!after) continue;
+    const other = `${play.album}\n${before!.artist}`;
+    const pair = pairs.get(`${id}\n${other}`) ?? { of: [id, other], times: 0 };
+    pair.times += 1;
+    pairs.set(`${id}\n${other}`, pair);
+  }
+  const often = (id: string) => of.get(id)!.beside >= of.get(id)!.plays * FOLLOWED_SHARE;
+  const kept = [...pairs.values()].filter((pair) => pair.of.every(often));
+  // Those joined to one another, by the first of them.
+  const group = new Map<string, string>();
+  const first = (id: string): string => {
+    const to = group.get(id);
+    return to === undefined ? id : first(to);
+  };
+  for (const {
+    of: [one, other],
+  } of kept) {
+    if (first(one) !== first(other)) group.set(first(one), first(other));
+  }
+  const times = new Map<string, number>();
+  for (const pair of kept) {
+    const id = first(pair.of[0]);
+    times.set(id, (times.get(id) ?? 0) + pair.times);
+  }
+  const key = (id: string) => {
+    const cut = id.lastIndexOf('\n');
+    return keyOf(id.slice(0, cut), id.slice(cut + 1));
+  };
+  return kept
+    .filter((pair) => times.get(first(pair.of[0]))! >= FOLLOWED_LEAST)
+    .map((pair) => [key(pair.of[0]), key(pair.of[1])]);
+}
 
 export interface AlbumName {
   /** One album, whichever artist and edition of it a play names. */
@@ -71,8 +138,34 @@ export interface AlbumName {
 
 export type AlbumNames = (title: string, artist: string) => AlbumName;
 
-/** Says which album a person's play is of, by the album title and the artist it names. */
+/** How long names worked out are kept, at most: they change little, and cost a read of every play. */
+const NAMES_KEPT_MS = 10 * 60_000;
+const kept = new WeakMap<Db, Map<string, { of: string; at: number; names: AlbumNames }>>();
+
+/**
+ * Says which album a person's play is of, by the album title and the artist it names. Worked out anew once
+ * their plays, or how many songs or library items are known, have changed, and every ten minutes.
+ */
 export function albumNames(db: Db, userId: string): AlbumNames {
+  const of = z.string().parse(
+    db
+      .prepare(
+        `SELECT (SELECT count(*) || ' ' || count(album) || ' ' || total(played_ms) FROM imported_plays WHERE user_id = ?) || ' ' ||
+           (SELECT count(*) FROM streamed_tracks) || ' ' || (SELECT count(*) FROM index_items)`,
+      )
+      .pluck()
+      .get(userId),
+  );
+  const users = kept.get(db) ?? new Map<string, { of: string; at: number; names: AlbumNames }>();
+  kept.set(db, users);
+  const held = users.get(userId);
+  if (held?.of === of && Date.now() - held.at < NAMES_KEPT_MS) return held.names;
+  const names = workOut(db, userId);
+  users.set(userId, { of, at: Date.now(), names });
+  return names;
+}
+
+function workOut(db: Db, userId: string): AlbumNames {
   const library = libraryAlbums(db);
   const joined = new Map<string, string>();
   const find = (key: string): string => {
@@ -153,25 +246,7 @@ export function albumNames(db: Db, userId: string): AlbumNames {
     else join(first, key);
   }
 
-  const followed = z.array(followedRow).parse(
-    db
-      .prepare(
-        `SELECT album, artist, before, count(*) AS times FROM (
-           SELECT album, artist, at, lag(album) OVER played AS album_before,
-             lag(artist) OVER played AS before, lag(at) OVER played AS at_before
-           FROM imported_plays WHERE user_id = ? WINDOW played AS (PARTITION BY source ORDER BY at)
-         ) WHERE album = album_before AND artist != before AND at - at_before <= ?
-         GROUP BY album, artist, before`,
-      )
-      .all(userId, FOLLOWED_MS),
-  );
-  const times = new Map<string, number>();
-  for (const { album, times: n } of followed) times.set(album, (times.get(album) ?? 0) + n);
-  for (const { album, artist, before } of followed) {
-    const [one, other] = [keyOf(album, artist), keyOf(album, before)];
-    if (times.get(album)! < FOLLOWED_LEAST) continue;
-    if (!library.has(find(one)) && !library.has(find(other))) join(one, other);
-  }
+  for (const [one, other] of followed(db, userId)) join(one, other);
 
   return (title, artist) => {
     const key = find(keyOf(title, artist));

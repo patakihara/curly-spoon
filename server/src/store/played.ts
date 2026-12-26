@@ -3,7 +3,7 @@
  * finished as soon as it is played again, so Auralis notes each finished one it reads there or
  * holds itself, and a replay shows as both finished before and under way. Marking an episode
  * unplayed is the only thing that takes the note away. When it was last finished is noted too
- * (migration 56), so a run (`runs.ts`) knows what was heard since it began.
+ * (migration 57), so a run (`runs.ts`) knows what was heard since it began.
  */
 import type { MediaRef } from '@auralis/schema';
 import { z } from 'zod';

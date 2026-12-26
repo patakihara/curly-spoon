@@ -442,13 +442,29 @@ describe('[M4.reco] what was played most', () => {
       by('A Band', 'Other Hit', 'Greatest Hits', 203),
       by('B Band', 'Tune', 'Greatest Hits', 206),
       by('B Band', 'Other Tune', 'Greatest Hits', 300),
+      // Two more of that title, which once did too.
+      by('C Band', 'Air', 'Greatest Hits', 400),
+      by('D Band', 'Song', 'Greatest Hits', 403),
+      by('D Band', 'Other Song', 'Greatest Hits', 500),
+      by('D Band', 'Last Song', 'Greatest Hits', 600),
+      by('C Band', 'Other Air', 'Greatest Hits', 700),
+      by('C Band', 'Last Air', 'Greatest Hits', 800),
+      // Twice among many plays apart.
+      by('E Band', 'Ode', 'Live', 900),
+      by('F Band', 'Psalm', 'Live', 903),
+      ...Array.from({ length: 9 }, (_, i) => by('E Band', `Ode ${i}`, 'Live', 1000 + i)),
+      by('F Band', 'Other Psalm', 'Live', 1009),
     ]);
     const { albums } = topPlayed(db, userId, 'halfYear', NOW);
-    expect(albums.map(({ title, artist, plays: n }) => [title, artist, n])).toEqual([
-      ['Record', 'Someone', 7],
-      ['Musical', 'Various Artists', 3],
+    expect(albums.map(({ title, artist, plays: n }) => [title, artist, n]).sort()).toEqual([
       ['Greatest Hits', 'A Band', 2],
       ['Greatest Hits', 'B Band', 2],
+      ['Greatest Hits', 'C Band', 3],
+      ['Greatest Hits', 'D Band', 3],
+      ['Live', 'E Band', 10],
+      ['Live', 'F Band', 2],
+      ['Musical', 'Various Artists', 3],
+      ['Record', 'Someone', 7],
     ]);
   });
 

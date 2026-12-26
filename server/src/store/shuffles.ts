@@ -1,5 +1,5 @@
 /**
- * Whether a person keeps an album or a list shuffled (migration 55): it goes in shuffled whenever any of
+ * Whether a person keeps an album or a list shuffled (migration 56): it goes in shuffled whenever any of
  * their devices plays or adds it. What a device has queued already is its own.
  */
 import type { Db } from './connection.js';

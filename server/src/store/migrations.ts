@@ -1502,6 +1502,18 @@ export const migrations: readonly Migration[] = [
   },
   {
     id: 54,
+    name: 'undated_shows_read_again',
+    // Episodes can now be dated by the name of their file (libraryIndex/rows.ts), so every show
+    // holding an undated one is read again on the next run, not when its day is over.
+    up: (db) =>
+      db.exec(`
+        DELETE FROM index_sync WHERE source = 'abs' AND upstream_id IN
+          (SELECT parent_id FROM index_items
+           WHERE source = 'abs' AND kind = 'episode' AND published_at IS NULL);
+      `),
+  },
+  {
+    id: 55,
     name: 'queue_layers',
     up: (db) => {
       // A queue is three lists: user, what plays right after the current item; context, what it plays
@@ -1621,7 +1633,7 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
-    id: 55,
+    id: 56,
     name: 'saved_shuffles',
     up: (db) => {
       // Whether each person keeps an album or a list shuffled (store/shuffles.ts), and when they said
@@ -1656,7 +1668,7 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
-    id: 56,
+    id: 57,
     name: 'runs',
     up: (db) => {
       // A bookmark for each listen of a show or a book (store/runs.ts): the episode or chapter it is
@@ -1728,7 +1740,7 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
-    id: 57,
+    id: 58,
     name: 'runs_listed',
     up: (db) => {
       // Whether a run of a book has had its place on the listening list: it joined, or was taken off by
@@ -1739,7 +1751,7 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
-    id: 58,
+    id: 59,
     name: 'queues_follow_lists',
     up: (db) => {
       // moved marks an entry a person moved within what it came with: an edit of its list leaves it. Of
@@ -1753,7 +1765,7 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
-    id: 59,
+    id: 60,
     name: 'unnamed_groups',
     up: (db) => {
       // Several loose songs or episodes added at once are a group too, of no kind.
