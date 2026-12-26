@@ -907,7 +907,7 @@ fields, not nodes · 6 verify ✓ (screens above).
     drawer item's own. The header's moves (items, row height, divider, the front header's title) are its own steps too:
     the visuals `moveMs`, `moveEasing` and `titleMs` are gone, they follow slow motion and reduced motion (only the fades
     play), and a step may name a component's slot. MotionProps `maxWidth` · `borderColor` added. The state layer now fades as design says: the old CSS transition of a `currentcolor` mix never
-    moved, it appeared at once when its time was over. `symbol.fill` is declared as steps and nothing plays it, as before; so is `symbol.icon`.
+    moved, it appeared at once when its time was over.
     Rotation, a new glyph turning in, the scroll thumb's flash, placeholders' pulse and the logo's level meter are the same:
     a named motion whose tracks say where they start runs when the DC asks, `loop` tweens go on while it says so
     (`Loop.period` may be a list, one per piece in turn). Every placeholder drawn now pulses; the shell's old one only
