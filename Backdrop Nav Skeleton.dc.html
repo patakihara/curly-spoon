@@ -146,7 +146,6 @@ const DEVICES = {
 /* lint:on */
 const underIndex = st => { for (let i = st.length - 1; i >= 0; i--) if (st[i].page.config.kind === 'backdrop') return i; return 0; };
 const SHELL_ACTIONS = ['copyLink'];   // shell actions this mockup implements (§20)
-// the changes a page motion is timed by before the model has made them (choreography reads the page kind)
 const INERT = {};   // not a control: an instance without resolve renders disabled
 const STUB_LISTS = ['simToggles', 'layouts', 'stackInfo', 'historyList', 'log', 'layers'];
 
@@ -165,15 +164,6 @@ async function loadModules() {
 class Component extends DCLogic {
   state = { ready: false, layout: 'phone', log: ['start'] };
   ovScrollRef = React.createRef(); measured = {};
-  // a change that takes a cover (splash, sign-in page) away without a swap: the cover stays drawn, leaving (state.entry),
-  // under the motion until that is over
-  leaveCover(event, cover, commit) {
-    const steps = this.P.stepsFor(event, this.specs, this.ms.prefs);
-    if (!steps.length || steps.some(s => s.do === 'swap')) return this.playChange(event, commit);
-    const entry = { cover, props: cover === 'gate' ? this.gateSnap : this.splashSnap };
-    this.setState({ entry });
-    this.playChange(event, commit, null, () => { if (this.state.entry === entry) this.setState({ entry: null }); });
-  }
   // the steps of an event's choreography rule; commit makes the state change (a swap makes it midway)
   playChange(event, commit, origin, done) { this.steps.play(this.P.stepsFor(event, this.specs, this.model ? this.ms.prefs : {}), { base: this.phoneRef.current, origin, event, commit, done }); }
   // AppConfig.launch: the shell reports 'launched' once state is restored and first data is in, after minMs
@@ -181,7 +171,7 @@ class Component extends DCLogic {
     clearTimeout(this.launchT);
     const L = this.model.config.launch, model = this.model;
     if (!L || this.ms.launch !== 'starting') return;
-    this.launchT = setTimeout(() => { if (this.model === model) this.leaveCover({ changed: 'app.launch' }, 'splash', () => this.dispatch({ type: 'launched' }, 'launched')); }, L.minMs || 0);
+    this.launchT = setTimeout(() => { if (this.model === model) this.send({ type: 'launched' }); }, L.minMs || 0);
   }
   // a cover's node drawn by its DC (the splash, a gate's page), with what only the platform has; kept while its entry runs
   coverVals(n, name, platform) {
@@ -215,11 +205,11 @@ class Component extends DCLogic {
   componentWillUnmount() { clearTimeout(this.launchT); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
 
   // ── side effects of model events (shell responsibilities) ──
-  handleEvents(ev, origin) {
+  handleEvents(ev, origin, played) {
     ev.forEach(e => {
       if (e.command === 'loadAgain') { this.dataSrc.forget(e.dataSource, e.params); }
       if (e.command === 'focus' && e.element) this.places.focus(e.element);
-      if (e.changed) this.playChange(e, undefined, origin);   // the change is not drawn yet
+      if (e.changed && !(played && e.changed === played.changed && e.id === played.id)) this.playChange(e, undefined, origin);   // the change is not drawn yet
       if (e.changed === 'app.overlays' && e.to > e.from) {
         const o = this.ms.overlays.find(x => x.spec.id === e.id);
         if (o && o.spec.timeoutMs) setTimeout(() => { if (this.ms.overlays.some(x => x.spec.id === e.id)) this.dispatch({ type: 'closeOverlay', id: e.id }, 'snackbar timeout'); }, o.spec.timeoutMs);
@@ -234,10 +224,7 @@ class Component extends DCLogic {
     const i = this.model.query.intentForShortcut(this.ms, this.model.config, keys);
     if (!i) return;
     e.preventDefault();
-    if (i.type === 'back') this.back();
-    else if (i.type === 'switchDeck') this.switchDeck(i.deck);
-    else if (i.type === 'openLayer') this.openLayer(i.layer);
-    else this.dispatch(i, 'shortcut · ' + keys);
+    this.runAction({ nav: i });
   }
   restart() {
     const snap = this.model.query.snapshot(this.ms, this.model.config), d = DEVICES[this.state.layout];
@@ -276,7 +263,45 @@ class Component extends DCLogic {
     return { s, stack, ui, ps: stack[ui].page, top: stack[stack.length - 1] };
   }
   log(msg) { this.setState(st => ({ log: [msg, ...st.log].slice(0, 12) })); }
-  dispatch(intent, msg, origin) { const ev = this.model.dispatch(intent); if (msg) this.log(msg); this.handleEvents(ev, origin); this.forceUpdate(); return ev; }
+  // played: the event whose motion is already running (its commit is this dispatch)
+  dispatch(intent, msg, origin, played) { const ev = this.model.dispatch(intent); if (msg) this.log(msg); this.handleEvents(ev, origin, played); this.forceUpdate(); return ev; }
+  // an intent's one path: core says what the intent would change (preview), and one of those events is played with the
+  // dispatch as its commit: the one whose steps swap around the change, else the first with steps. The others are played as
+  // the dispatch reports them. origin: the control that was used
+  send(intent, origin) {
+    const events = this.model.preview(intent), steps = events.map(e => this.P.stepsFor(e, this.specs, this.ms.prefs));
+    const msg = this.logLine(intent, events);
+    // reselecting that pops nothing: the content scrolls smoothly to where the page's reaction puts it
+    if ((intent.type === 'reselectDeck' || intent.type === 'switchDeck') && !events.some(e => e.changed === 'app.activeDeck' || e.changed === 'deck.stack')) this.smoothScroll = true;
+    const swapping = steps.findIndex(l => l.some(s => s.do === 'swap')), k = swapping < 0 ? steps.findIndex(l => l.length) : swapping;
+    if (k < 0) return this.dispatch(intent, msg, origin);
+    // the splash on launch, a session gate's page: taken away without a swap, it stays drawn and leaves under the motion
+    const e = events[k], cover = swapping >= 0 ? null : e.changed === 'app.launch' ? 'splash' : e.changed === 'app.session' && this.model.query.gate(this.ms, this.model.config) ? 'gate' : null;
+    let done;
+    if (cover) {
+      const entry = { cover, props: cover === 'gate' ? this.gateSnap : this.splashSnap };
+      this.setState({ entry });
+      done = () => { if (this.state.entry === entry) this.setState({ entry: null }); };
+    }
+    this.playChange(e, () => this.dispatch(intent, msg, undefined, e), origin, done);
+  }
+  /* lint:off harness — the debug log's line for an intent */
+  logLine(i, events) {
+    const has = field => events.find(e => e.changed === field);
+    switch (i.type) {
+      case 'open': return 'open' + (this.ms.prefs.reducedMotion ? ' (reduced motion)' : has('deck.stack') ? ' [' + has('deck.stack').details.page + ']' : '') + ' → ' + (i.item.title || i.item.id);
+      case 'back': return 'back · ' + this.model.query.backAction(this.ms, this.model.config);
+      case 'up': { const layer = this.ms.layers[this.ms.focus]; return layer && layer.open && !i.target ? i.type : has('backLayer.openMore') ? 'up · close More' : 'up · ' + this.ms.activeDeck; }
+      case 'switchDeck': if (has('app.activeDeck')) return 'switchDeck → ' + i.deck;
+      case 'reselectDeck': return 'reselect · ' + i.deck + (has('deck.stack') ? '' : ' (at base → policy)');
+      case 'openLayer': return i.type + ' · ' + i.layer;
+      case 'openMore': case 'closeMore': return i.type + (i.name ? ' · ' + i.name : '');
+      case 'toggleExpanded': return (this.cur().ps.back.expanded ? 'conceal' : 'expand') + ' · header button';
+      case 'session': return 'session · ' + i.event.type;
+      default: return i.type;
+    }
+  }
+  /* lint:on */
 
   // ── geometry (view) ────────────────────────────────────
   // sizes come from layout (config + design tokens); the shell keeps none of its own
@@ -310,81 +335,6 @@ class Component extends DCLogic {
     this.model.dispatch(intent);
     cancelAnimationFrame(this.cfRaf); this.cfRaf = requestAnimationFrame(() => this.forceUpdate());
   }
-  // a fade through of the screen: a deck switch, or a back that lands on another deck
-  // the deck changes (a switch, or back to another deck): leaving an app-bar page is its own rule
-  deckChange(intent, label) {
-    const { top } = this.cur(), details = top.page.config.kind === 'appBar' ? { page: 'appBar', openedFrom: top.openedFrom } : {};
-    this.playChange({ changed: 'app.activeDeck', details }, () => this.dispatch(intent, label));
-  }
-
-  // a param change, with the motion its param names (choreography: page.params · motion)
-  paramChange(ps, intent, label) {
-    const go = () => this.dispatch(intent, label || 'params');
-    if (!ps) return go();
-    const name = intent.name || (intent.names || [])[0] || Object.keys(intent.values || {})[0], S = (ps.config.params || {})[name] || {};
-    if (S.apply === 'onApply' && intent.type !== 'applyParams' && !intent.apply) return go();   // a pending change: the content stays
-    let dir = 0;
-    if (S.axis && intent.type === 'setParams') { const o = this.model.query.paramOptions(this.ms, this.model.config, ps, name).map(x => x.value); dir = Math.sign(o.indexOf(intent.values[name]) - o.indexOf(this.M.getField(ps, 'params.' + name))); }
-    this.playChange({ changed: 'page.params', details: { name, motion: S.motion || 'default', direction: dir } }, go);
-  }
-
-  // the page template an item opens (AppConfig.pages)
-  tplOf(it) { return it && it.opens && it.opens.template ? (this.model.config.pages || {})[it.opens.template] || null : null; }
-  // ── intents with motion ────────────────────────────────
-  openItem({ item, sentBy }, e) {
-    const intent = { type: 'open', item, origin: { deck: this.ms.activeDeck }, sentBy };
-    if (this.reduced) return this.dispatch(intent, 'open (reduced motion) → ' + (item.title || item.id));
-    const TP = this.tplOf(item), page = TP && TP.kind === 'backdrop' ? 'backdrop' : 'appBar';
-    this.stackChange(1, page, item.id, intent, 'open [' + page + '] → ' + (item.title || item.id), e && e.currentTarget);
-  }
-  // pop the active deck with motion; intent = { type: 'back' } or { type: 'up', target }
-  popDeck(intent, label) {
-    const { top } = this.cur();
-    if (this.reduced) return this.dispatch(intent, label);
-    this.stackChange(-1, top.page.config.kind, top.openedFrom, intent, label);
-  }
-  // a page (its kind) pushed (by 1) or popped (-1) on the active deck: the choreography's steps play it, and make the change
-  stackChange(by, page, openedFrom, intent, label, origin) {
-    const depth = this.ms.decks[this.ms.activeDeck].stack.length;
-    this.playChange({ changed: 'deck.stack', from: depth, to: depth + by, details: { page, openedFrom } },
-      () => this.dispatch(intent, label), origin);
-  }
-  back() {
-    const a = this.model.query.backAction(this.ms, this.model.config);
-    const label = 'back · ' + a;
-    if (a === 'pop') return this.popDeck({ type: 'back' }, label);
-    if (a === 'startDeck') return this.deckChange({ type: 'back' }, label);
-    if (a === 'undoRecord') {
-      // peek the record the model will undo, to pick the matching motion
-      const s = this.ms, r = (() => {
-        for (let k = s.history.length - 1; k >= 0; k--) {
-          const x = s.history[k];
-          if (x.kind === 'push' && s.decks[x.deck].stack.length < 2) continue;
-          if (x.kind === 'layerOpen' && !s.layers[x.layer].open) continue;
-          if (x.kind === 'layerPush' && s.layers[x.layer].stack.length < 2) continue;
-          return x;
-        }
-      })();
-      if (r && r.kind === 'push' && r.deck === s.activeDeck && r.prevDeck === r.deck) return this.popDeck({ type: 'back' }, label + ' · pop');
-      if (r && (r.kind === 'deckSwitch' || (r.kind === 'push' && r.prevDeck !== r.deck))) return this.deckChange({ type: 'back' }, label + ' · ' + r.kind);
-    }
-    this.dispatch({ type: 'back' }, label);
-  }
-  up() {
-    const deck = this.ms.activeDeck, tp = this.ms.decks[deck].stack.slice(-1)[0].page;
-    if (tp.config.kind === 'backdrop' && (tp.back.openMore || []).length) { return this.dispatch({ type: 'up', target: { deck } }, 'up · close More'); }   // core: an open More closes before the page
-    this.popDeck({ type: 'up', target: { deck } }, 'up · ' + deck);
-  }
-  switchDeck(id) {
-    if (id === this.ms.activeDeck) {
-      if (this.ms.decks[id].stack.length > 1) return this.popDeck({ type: 'reselectDeck', deck: id }, 'reselect · ' + id);
-      this.smoothScroll = true;
-      return this.dispatch({ type: 'reselectDeck', deck: id }, 'reselect · ' + id + ' (at base → policy)');
-    }
-    this.deckChange({ type: 'switchDeck', deck: id }, 'switchDeck → ' + id);
-  }
-  openLayer(id, sentBy) { this.dispatch({ type: 'openLayer', layer: id, ...(sentBy ? { sentBy } : {}) }, 'openLayer · ' + id, this.places.elementOf(sentBy)); }
-  closeLayer(id) { this.dispatch({ type: 'closeLayer', layer: id }, 'closeLayer · ' + id); }
   focus(target) { if (this.ms.focus !== target) this.dispatch({ type: 'focus', target }); }
 
   // ── §20 interactive components: props for one placed instance (state lives in the instance, keyed by id = node key)
@@ -434,19 +384,11 @@ class Component extends DCLogic {
       return this.closeMenu();
     }
     const i = a.nav; if (!i) return;
-    if (i.type === 'up' && !i.target && !(this.ms.layers[this.ms.focus] && this.ms.layers[this.ms.focus].open)) return this.up();
-    if (i.type === 'open' && i.origin && i.origin.deck) return this.openItem(i, e);
     if (i.type === 'seek') return this.playerCmd(i);
-    // a gate's action: the app comes in over its page (choreography app.session)
-    if (i.type === 'session' && this.model.query.gate(this.ms, this.model.config)) return this.leaveCover({ changed: 'app.session', to: { signedIn: true } }, 'gate', () => this.dispatch(i, 'session · ' + i.event.type));
     if (i.type === 'scroll') return this.collapseScroll(i);
-    if (i.type === 'toggleExpanded') return this.dispatch(i, (this.cur().ps.back.expanded ? 'conceal' : 'expand') + ' · header button');
-    if (i.type === 'openLayer') return this.openLayer(i.layer, i.sentBy);
-    if (i.type === 'switchDeck' || i.type === 'reselectDeck') return this.switchDeck(i.deck);
-    if (i.type === 'back') return this.back();
-    if (i.type === 'openMore' || i.type === 'closeMore') { return this.dispatch(i, i.type + (i.name ? ' · ' + i.name : '')); }
-    if (['setParams', 'toggleParam', 'resetParams', 'applyParams'].includes(i.type)) return this.paramChange(this.model.query.paramTarget(this.ms, i), i, i.type);
-    this.dispatch(i, i.type);
+    // opening from a layer, and a session change away from a gate, are made at once: no swap plays for them
+    if ((i.type === 'open' && i.origin && !i.origin.deck) || (i.type === 'session' && !this.model.query.gate(this.ms, this.model.config))) return this.dispatch(i, i.type);
+    this.send(i, i.type === 'open' ? e && e.currentTarget : i.type === 'openLayer' ? this.places.elementOf(i.sentBy) : undefined);
   }
   closeMenu() { if (this.ms.overlays.some(o => o.spec.kind === 'menu')) this.dispatch({ type: 'closeOverlay', id: this.ms.overlays.find(o => o.spec.kind === 'menu').spec.id }, 'menu · close'); }
   // ── view values ────────────────────────────────────────
@@ -521,7 +463,7 @@ class Component extends DCLogic {
     // layers
     const wide = this.G.layout === 'wide';
     const auto = wide && this.G.side === 'auto';
-    v.focusDeck = () => { if (auto && this.ms.layers.nowPlaying.open) this.closeLayer('nowPlaying'); this.focus(this.ms.activeDeck); };
+    v.focusDeck = () => { if (auto && this.ms.layers.nowPlaying.open) this.send({ type: 'closeLayer', layer: 'nowPlaying' }); this.focus(this.ms.activeDeck); };
 
     // frame / nav
     v.pw = this.G.PW;
@@ -539,7 +481,7 @@ class Component extends DCLogic {
       v.onSlow = e => { try { localStorage.setItem(SK, String(+e.target.value)); } catch (x) {} this.forceUpdate(); }; }   // steps.js scales every duration × 2^step
     v.layouts = Object.entries(DEVICES).map(([k, d]) => { const on = this.state.layout === k; return { label: d.label, bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', pick: () => { this.setState({ layout: k }); this.dispatch({ type: 'setDevice', device: { width: d.width, touch: d.touch } }, 'device · ' + d.label); } }; });
     v.layoutInfo = (this.G.touch ? 'touch' : 'pointer') + ' · ' + this.G.layout + ' · nowPlaying ' + (wide ? { beside: 'side sheet beside content', modal: 'modal side sheet', auto: 'auto-collapsing sidebar' }[this.G.side] : 'bottom sheet') + ' · back: ' + (this.G.touch ? 'Android = browser' : 'browser history');
-    v.backBtn = () => this.back();
+    v.backBtn = () => this.send({ type: 'back' });
     v.backLabel = this.G.touch ? 'Back · Android = browser' : 'Browser back';
     v.showAndroidBack = false; v.androidBack = () => {};
     v.historyCaption = this.G.touch ? 'touch · entries derived from state (newest first)' : 'pointer · recorded history (newest first)';
@@ -590,7 +532,7 @@ class Component extends DCLogic {
     // simulate toggles
     const tog = (label, on, fn) => ({ label, bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', toggle: fn });
     v.simToggles = [
-      tog('Signed in', ms.session.signedIn, () => { const e = ms.session.signedIn ? 'signedOut' : 'signedIn'; const ev = { changed: 'app.session', to: { signedIn: e !== 'signedOut' } }, go = () => this.dispatch({ type: 'session', event: { type: e } }, 'session · ' + e); if (e === 'signedOut') this.playChange(ev, go); else this.leaveCover(ev, 'gate', go); }),
+      tog('Signed in', ms.session.signedIn, () => this.send({ type: 'session', event: { type: ms.session.signedIn ? 'signedOut' : 'signedIn' } })),
       tog('Offline', this.sim.offline, () => { this.sim.offline = !this.sim.offline; this.log('sim · offline ' + this.sim.offline); this.forceUpdate(); }),
       tog('Slow data', this.sim.slow, () => { this.sim.slow = !this.sim.slow; this.dataSrc.reload(); this.log('sim · slow ' + this.sim.slow); this.forceUpdate(); }),
       tog('Failing data', this.sim.fail, () => { this.sim.fail = !this.sim.fail; this.log('sim · fail ' + this.sim.fail); this.forceUpdate(); }),

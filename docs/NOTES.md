@@ -954,7 +954,7 @@ the motion player).
       control and the commit.
 - [x] Fades through (deck switch, param changes, covers) are choreography steps: the shell only hands the step player
       the event and the commit.
-- [ ] paramChange works out the event: which param, its motion, the direction from the option order.
+- [x] The shell works out no event: core says what an intent would change (preview).
 - [ ] The boxes those motions move, which the shell draws around the components: the back layer's, and the app-bar
       page's (bottom offset, scale).
 - [x] Cover → app entry: steps on `app.launch` and `app.session`; the target logo is a piece.
@@ -964,8 +964,10 @@ the motion player).
   step player the events of a change.
 - [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
 - [x] Placeholders pulse by their own component's loop steps: the shell looks for none.
-- [ ] back() reads history to choose the motion; up() checks an open More itself. Core would have to say what a back or
-      up will change before it changes it.
+- [x] back, up, a deck switch and a reselect take their motion from what core says they would change.
+- [ ] Two intents are dispatched at once, so that no swap plays for them: opening from a layer, and a session change away
+      from a gate (Account's Sign out: the choreography has a fade for it that the app does not play; the harness's
+      Signed in switch does). Open: should they play?
 - [ ] Tapping the deck closes an auto side sheet: a behaviour the shell decides. No contract node has an event for it,
       so it needs an API change (not proposed yet).
 
@@ -1039,3 +1041,8 @@ the motion player).
 - Add no more rules to api/invariants.js: the API's types should say these things themselves.
 - **Open**: renaming app/app.json (Sofia: "app_config.json"; suggested: app-config.json) · contracts as interfaces that say
   what a kind needs, instead of lists of allowed kinds (parked) · `needs` makes things pass on what they don't use.
+87. Core says what an intent would change before it changes it (2026-12-26): `Model.preview(intent)`, the events of
+    `dispatch` with nothing changed. The shell has one path: it previews, plays one event's steps with the dispatch as
+    their commit (the one that swaps, else the first with steps) and leaves the rest to the dispatch. `app.activeDeck`
+    says when an app-bar page is left; `switchDeck` to the active deck is `reselectDeck`; the step player commits an
+    overlay's change like any other.

@@ -819,7 +819,7 @@ export function createSteps({ slow, components }) {
   }
 
   // ── a change to the overlays: tweens on what it brings in or takes away. Called before the change is drawn.
-  function overlays(steps, { base, event, done }) {
+  function overlays(steps, { base, event, commit, done }) {
     const ctx = { base, slow: slow() }, comes = event.to > event.from;
     const all = step => [...base.querySelectorAll('[data-piece="' + step.piece + '"]')];
     const before = steps.map(step => all(step).map(el => ({ el, copy: comes ? null : stillOf(el, ctx), opacity: getComputedStyle(el).opacity })));
@@ -842,6 +842,7 @@ export function createSteps({ slow, components }) {
       Promise.allSettled(p.anims.map(a => a.finished)).then(() => { if (plays.has(p)) stop(p); });
     };
     watch.observe(base, { childList: true, subtree: true });
+    if (commit) making(steps, commit);
     // nothing to fade (the same element keeps being drawn): the play ends
     let waited = 0;
     const wait = () => { if (!plays.has(p) || p.anims.length) return; if (waited++ < DRAW_WAIT) return requestAnimationFrame(wait); watch.disconnect(); stop(p); };
@@ -865,7 +866,7 @@ export function createSteps({ slow, components }) {
     checkSteps(steps);
     if (event && event.changed === 'app.overlays') {
       if (steps.some(s => s.do !== 'tween' || Object.keys(s.props).join() !== 'opacity')) todo('other than a fade on the overlays');
-      return overlays(steps, { base, event, done });
+      return overlays(steps, { base, event, commit: change, done });
     }
     const swaps = steps.filter(s => s.do === 'swap'), moves = steps.filter(s => s.do !== 'swap'), field = event && event.changed;
     // a change made at once, under the motion; else a swap makes it midway
