@@ -444,6 +444,36 @@ const CASES: CaseOf[] = [
     then: add('albumB'),
   },
   {
+    name: 'Play on an album among songs, after another',
+    first: [add('albumB'), add('s4', 'end')],
+    then: add('s1 albumA s2'),
+  },
+  {
+    name: 'Play on an album over songs that came round',
+    first: [add('s1'), add('s2', 'end'), repeat('queue'), next],
+    then: add('albumB'),
+  },
+  {
+    name: 'Play on an album over one put last, a song of it moved to before one put next',
+    first: [add('s1'), add('albumB', 'end'), next, add('s2', 'next'), move('b3', 's2')],
+    then: add('albumA'),
+  },
+  {
+    name: 'Play on an album over one a song was moved into',
+    first: [add('albumA'), add('s1', 'end'), move('s1', 'a3')],
+    then: add('albumB'),
+  },
+  {
+    name: 'Play next on several songs while music is shuffled by its own switch',
+    first: [add('s1'), { type: 'shuffle', on: true }],
+    then: add('s2 s3 s4', 'next'),
+  },
+  {
+    name: 'Play on several episodes while music is shuffled by its own switch',
+    first: [add('s1'), { type: 'shuffle', on: true }],
+    then: add('e1 e2 f1'),
+  },
+  {
     name: 'Play on several songs while music is shuffled by its own switch',
     first: [add('s1'), { type: 'shuffle', on: true }],
     then: add('s2 s3 s4', 'now', { start: 0 }),
@@ -710,6 +740,13 @@ const CASES: CaseOf[] = [
     then,
     most: 2,
   })),
+  {
+    name: 'Play on an album over four songs, each list showing two',
+    first: [add('s1 s2 s3 s4')],
+    then: add('albumB'),
+    most: 2,
+    styles: ['spotify', 'auralis'],
+  },
   ...STYLES.map((on): CaseOf => ({
     name: 'Play on an album, each list showing two',
     first: MUSIC_LONG,
