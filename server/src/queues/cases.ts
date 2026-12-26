@@ -22,7 +22,7 @@ import { tappedIn } from '../lists/play.js';
 import { emptyQueue, type GroupFrom, keptQueue, type SessionValue } from '../store/listening.js';
 import { storedAutoplay } from './autoplay.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
-import { type Expansion, type ItemKind, queued, setQueueStyle } from './engine.js';
+import { type Expansion, isShuffled, type ItemKind, queued, setQueueStyle } from './engine.js';
 import { shownQueue, switchAtEnd } from './shown.js';
 import { upcoming } from './upcoming.js';
 
@@ -201,7 +201,10 @@ type Step = Change | ((id: (name: string) => string) => Change);
 const add = (
   names: string,
   how: 'now' | 'next' | 'end' | 'default' = 'now',
-  { on, ...more }: { on?: string; at?: number; start?: number; from?: number } = {},
+  {
+    on,
+    ...more
+  }: { on?: string; at?: number; start?: number; from?: number; shuffle?: boolean } = {},
 ): Told => {
   const { at, ...rest } = more;
   const named = names === '' ? [] : names.split(' ').map((name) => THINGS[name]!);
@@ -369,6 +372,17 @@ const CASES: CaseOf[] = [
     name: 'Play last on an album the person keeps shuffled',
     first: MUSIC,
     then: add('albumK', 'end'),
+    player: false,
+  },
+  {
+    name: 'Play in order on an album the person keeps shuffled',
+    first: MUSIC,
+    then: add('albumK', 'now', { shuffle: false }),
+  },
+  {
+    name: 'Shuffle on an album',
+    first: MUSIC,
+    then: add('albumB', 'now', { shuffle: true }),
     player: false,
   },
 
@@ -601,6 +615,12 @@ const CASES: CaseOf[] = [
     then,
     most: 2,
   })),
+  {
+    name: 'Next into an album lined up in a cut list',
+    first: [...MUSIC_LONG, jump('s2')],
+    then: next,
+    most: 2,
+  },
 ];
 
 /** Runs one case in one style. */
@@ -743,7 +763,7 @@ const sessionOf = (s: SessionValue, deps: CommandDeps): CaseSession => ({
   active: s.active,
   switchAfterCurrent: s.switchAfterCurrent,
   switchAtEnd: switchAtEnd(s),
-  shuffle: s.shuffle,
+  shuffle: isShuffled(s),
   repeat: s.repeat,
   upcoming: upcoming(s, deps).flatMap(({ item, autoplay }) => (autoplay ? [] : [item.itemId])),
 });

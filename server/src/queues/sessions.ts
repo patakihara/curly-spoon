@@ -640,6 +640,12 @@ export class Sessions {
           const from = shuffleKeptWith(session);
           if (from !== null) saveShuffle(db, caller.id, from, command.on, then);
         }
+        if (command.type === 'add' && command.shuffle !== undefined) {
+          const had = new Set(value.queues.music.groups.map((group) => group.id));
+          for (const { id: group, from } of session.queues.music.groups) {
+            if (!had.has(group)) saveShuffle(db, caller.id, from, command.shuffle, then);
+          }
+        }
         if (STEPS.has(command.type)) {
           stepped = true;
           left.push(...leftDigest(value, session));

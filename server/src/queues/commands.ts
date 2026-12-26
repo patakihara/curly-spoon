@@ -99,8 +99,14 @@ export function applyCommand(
     s === null ? dropped(otherwise) : { session: s, outcome: 'applied' };
 
   switch (command.type) {
-    case 'add':
-      return addAll(session, command, then);
+    case 'add': {
+      const { shuffle: mixed } = command;
+      return addAll(
+        session,
+        command,
+        mixed === undefined ? then : { ...then, shuffled: () => mixed },
+      );
+    }
     case 'next':
       return applied(step(session, 'next', then));
     case 'back': {

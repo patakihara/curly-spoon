@@ -20,6 +20,7 @@ describe('a command', () => {
     { type: 'add', refs: [{ ref: song, itemId: uuid(2) }, { ref: song }], how: 'now', start: 1 },
     { type: 'add', refs: [{ ref: { source: 'abs', id: 'a-book' } }], how: 'now', from: 90_000 },
     { type: 'add', refs: [{ ref: song }], how: 'now', of: { kind: 'list', list: 'l1', at: 3 } },
+    { type: 'add', refs: [{ ref: album }], how: 'now', shuffle: true },
     { type: 'next' },
     { type: 'back' },
     { type: 'jump', itemId: uuid(2), again: 1 },

@@ -1588,6 +1588,7 @@ export interface components {
             start?: number;
             from?: number;
             of?: components["schemas"]["AddedOf"];
+            shuffle?: boolean;
         };
         NextCommand: {
             /** Format: uuid */

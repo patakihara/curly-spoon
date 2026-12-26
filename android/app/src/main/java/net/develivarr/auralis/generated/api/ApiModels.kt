@@ -22,6 +22,7 @@ data class AddCommand(
     val start: Long? = null,
     val from: Long? = null,
     val of: AddedOf? = null,
+    val shuffle: Boolean? = null,
 ) : Command
 
 @Serializable

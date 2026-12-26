@@ -2345,6 +2345,9 @@
           },
           "of": {
             "$ref": "#/components/schemas/AddedOf"
+          },
+          "shuffle": {
+            "type": "boolean"
           }
         },
         "required": [

@@ -264,6 +264,28 @@ describe('[M2.layers/a] one command plays a whole thing, or from what was tapped
     ]);
   });
 
+  it('an add says to shuffle a thing, or to play it in order, and it is kept so', async () => {
+    const k = await people();
+    const id = await k.make('music', songs(1, 2, 3, 4, 5, 6));
+    const all = ['1', '2', '3', '4', '5', '6'];
+    const plays = ({ session: { queues, shuffle } }: Awaited<ReturnType<typeof k.add>>) => ({
+      shuffle,
+      order: [queues.music.current, ...queues.music.context!.items].map(k.short),
+    });
+
+    const shuffled = plays(await k.add('now', [song(4)], { of: ofList(id), shuffle: true }));
+    expect(shuffled.shuffle).toBe(true);
+    expect(shuffled.order[0]).toBe('4');
+    expect(shuffled.order).not.toEqual(['4', '5', '6']);
+    expect(shuffled.order.toSorted()).toEqual(all);
+    const again = plays(await k.add('now', [], { of: ofList(id) }));
+    expect([again.shuffle, again.order.toSorted()]).toEqual([true, all]);
+
+    const inOrder = { shuffle: false, order: all };
+    expect(plays(await k.add('now', [], { of: ofList(id), shuffle: false }))).toEqual(inOrder);
+    expect(plays(await k.add('now', [], { of: ofList(id) }))).toEqual(inOrder);
+  });
+
   it('what cannot be played is dropped: a digest, a list of someone else’s, one with nothing left', async () => {
     const k = await people();
     const theirs = await k.make('music', songs(1), 'otto-phone');

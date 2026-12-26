@@ -118,6 +118,10 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * played now or added last while music is shuffled; put next they keep their order. An offline player
  * sends its own choice: this, then `shuffle` with its `order`.
  *
+ * `shuffle` says how the albums and lists of songs added go in, shuffled or in their order, whatever they
+ * were kept as, and they are kept so from then on: a page's Shuffle button plays the thing with it `true`.
+ * It says nothing of loose songs, a book or a show.
+ *
  * A lone book or episode played now starts where the person is in it, or at `from`, in milliseconds from
  * its start (past its end, a book's last chapter starts); finished before, it starts over. A book then
  * enters from the chapter that falls in: those before it neither played nor were skipped, and are
@@ -133,6 +137,7 @@ export const AddCommand = z
     start: z.number().int().nonnegative().optional(),
     from: z.number().int().nonnegative().optional(),
     of: AddedOf.optional(),
+    shuffle: z.boolean().optional(),
   })
   .openapi('AddCommand');
 export type AddCommand = z.infer<typeof AddCommand>;

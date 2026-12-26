@@ -57,12 +57,15 @@ A player does itself, whenever the server is out of reach or slow to answer:
   a batch sent twice applies once;
 - moves its own copy of the queue as each command will: where an added item lands (`placement`), under
   which ids (`entryIds`, `groupId`), what plays after what across the two queues, and what a jump,
-  Back, a removal, a move, Clear or a round of repeat does;
+  Back, a removal, a move, Clear or a round of repeat does. The rules are at the top of
+  `server/src/queues/engine.ts`, and the cases below hold a player to them;
 - loops the one song that repeats.
 
 A list longer than `QUEUE_SHOWN` is cut, and `more` counts what follows. A player adds to that count
 what lands past what it was shown. Once it has played all it was shown of a cut list, only the server
-knows what is next.
+knows what is next. When it reaches a whole thing in a cut `line`, and has that thing's entries up to
+where the list is cut, what `more` counts there goes along to what the queue plays from: the server alone
+knows how much of it is of that thing.
 
 ### `cases/queue.json`
 
@@ -85,7 +88,8 @@ holds only the queues that changed.
 To run a case: load the start, apply the command, and compare every field of `after`, but:
 
 - an id that begins with `eeeeeeee` was made by the server, and any id will do in its place;
-- `groups` are in no order;
+- `groups` are in no order, and of a cut queue only those count that an entry shown names, or that it plays
+  from: what came with an entry not shown is not for a player to know;
 - of a cut list, compare the entries as far as the player has them, and how many there are in all: those
   it has and its `more`, against those of the case and its `more`. `upcoming` is compared so too;
 - the `group` of an entry Back brought back is the server's to know.
