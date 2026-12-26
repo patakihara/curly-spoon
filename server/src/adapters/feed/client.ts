@@ -4,7 +4,7 @@
  *
  * - `order`: the channel's `itunes:type`, `serial` or `episodic`; null when the feed names
  *   neither, and the reader picks the default.
- * - Each item's date, guid and enclosure URL, in feed order, so an episode Audiobookshelf holds
+ * - Each item's title, date, guid and enclosure URL, in feed order, so an episode Audiobookshelf holds
  *   can be matched to its item. Audiobookshelf's own dates can be wrong (recorded: show 1's first
  *   part is dated by its year alone, 1 January), so the feed's are the ones that order.
  */
@@ -22,6 +22,8 @@ export const FEED_TIMEOUT_MS = 15_000;
 export type EpisodeOrder = 'serial' | 'episodic';
 
 export interface FeedEpisode {
+  /** Empty when it has none. */
+  title: string;
   guid: string | null;
   enclosureUrl: string | null;
   /** Milliseconds since the epoch, from `pubDate`. */
@@ -61,6 +63,7 @@ export const present = (v: string | undefined): string | null =>
 
 const itemSchema = z
   .object({
+    title: textOf,
     guid: textOf,
     pubDate: textOf,
     enclosure: z.preprocess(firstOf, z.object({ '@_url': z.string() }).optional()).catch(undefined),
@@ -68,6 +71,7 @@ const itemSchema = z
   .transform((item): FeedEpisode => {
     const at = item.pubDate === undefined ? NaN : Date.parse(item.pubDate);
     return {
+      title: item.title ?? '',
       guid: present(item.guid),
       enclosureUrl: present(item.enclosure?.['@_url'].trim()),
       publishedAt: Number.isNaN(at) ? null : at,

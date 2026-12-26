@@ -402,14 +402,23 @@ export function storedOrdering(db: Db, showId: string): ShowOrdering | undefined
        WHERE source = 'abs' AND parent_id = ? AND published_at IS NOT NULL`,
     )
     .all(showId) as { upstream_id: string; published_at: number }[];
+  const addresses = db
+    .prepare(
+      `SELECT i.upstream_id, i.value FROM index_ids i
+       JOIN index_items e ON e.source = i.source AND e.upstream_id = i.upstream_id
+       WHERE i.source = 'abs' AND i.scheme = 'enclosure_url' AND e.parent_id = ?`,
+    )
+    .all(showId) as { upstream_id: string; value: string }[];
   return {
     order: show.episode_order,
     publishedAt: new Map(episodes.map((e) => [e.upstream_id, e.published_at])),
+    enclosureUrl: new Map(addresses.map((a) => [a.upstream_id, a.value])),
   };
 }
 
 function ids(db: Db, rows: RawRow[]): StoredRow[] {
-  const read = db.prepare(
+  const read = statement(
+    db,
     'SELECT scheme, value FROM index_ids WHERE source = ? AND upstream_id = ?',
   );
   return rows.map((raw) => {
@@ -420,10 +429,8 @@ function ids(db: Db, rows: RawRow[]): StoredRow[] {
 
 /** One indexed row by its source and upstream id, or undefined when the index does not hold it. */
 export function indexedRow(db: Db, source: MediaSource, id: string): StoredRow | undefined {
-  const raw = db
-    .prepare('SELECT * FROM index_items WHERE source = ? AND upstream_id = ?')
-    .all(source, id) as RawRow[];
-  return ids(db, raw)[0];
+  const read = statement(db, 'SELECT * FROM index_items WHERE source = ? AND upstream_id = ?');
+  return ids(db, read.all(source, id) as RawRow[])[0];
 }
 
 /**

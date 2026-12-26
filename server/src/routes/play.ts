@@ -409,10 +409,12 @@ export function playRoutes(
   const videoOf = (
     episode: ShowSummary['media']['episodes'][number] | undefined,
   ): string | null => {
-    if (!options.youtube) return null;
-    const video = videoOfAudio(episode?.enclosure?.url ?? '')?.videoId ?? null;
+    if (!options.youtube || episode === undefined) return null;
+    // Audiobookshelf holds no address for an episode it found as a file; the index has its feed's.
+    const address = episode.enclosure?.url || indexedRow(db, 'abs', episode.id)?.ids.enclosure_url;
+    const video = videoOfAudio(address ?? '')?.videoId ?? null;
     if (video === null) return null;
-    return isStub(options.youtube.mediaDir, episode?.audioFile?.metadata?.path) ? video : null;
+    return isStub(options.youtube.mediaDir, episode.audioFile?.metadata?.path) ? video : null;
   };
   const episodeOf = async (abs: AbsClient, show: string, id: string) => {
     const summary = await abs.getItemSummary(show).catch(refusalFor);
