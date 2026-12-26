@@ -16,6 +16,7 @@ const Row = z
     kind: z.enum(['show', 'book']),
     title_id: z.string(),
     episode_id: z.string().nullable(),
+    published_at: z.number().nullable(),
     began_on: z.string().nullable(),
     chapter: z.number().nullable(),
     position_ms: z.number(),
@@ -34,6 +35,8 @@ const Row = z
     title: row.title_id,
     /** The episode a show's is on; null in a book. */
     episode: row.episode_id,
+    /** When that came out, its place in the show should its server no longer have it; null if unknown. */
+    published: row.published_at,
     /** The episode a show's began on; null in a book. */
     began: row.began_on,
     /** The chapter a book's is in; null in a show, and in a book of no chapters. */
@@ -68,6 +71,17 @@ export function openRuns(db: Db, userId: string, title: string): StoredRun[] {
   );
 }
 
+/** The person's run heard last of those on `episode` that have not ended; null for none. */
+export function openRunOn(db: Db, userId: string, episode: string): StoredRun | null {
+  const rows = db
+    .prepare(
+      `SELECT * FROM runs WHERE user_id = ? AND episode_id = ? AND ended_at IS NULL
+       ORDER BY heard_at DESC, rowid DESC LIMIT 1`,
+    )
+    .all(userId, episode);
+  return read(rows)[0] ?? null;
+}
+
 /** The person's run that ended last on `episode`, no earlier than `since`; null for none. */
 export function endedOn(db: Db, userId: string, episode: string, since: number): StoredRun | null {
   const rows = db
@@ -87,11 +101,12 @@ export function keepRun(
 ): string {
   const id = run.id ?? randomUUID();
   db.prepare(
-    `INSERT INTO runs (id, user_id, kind, title_id, episode_id, began_on, chapter, position_ms, direction,
+    `INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, chapter, position_ms, direction,
        unplayed_only, listened, listed, started_at, heard_at, ended_at)
-     VALUES (@id, @userId, @kind, @title, @episode, @began, @chapter, @ms, @direction, @unplayedOnly, @listened,
+     VALUES (@id, @userId, @kind, @title, @episode, @published, @began, @chapter, @ms, @direction, @unplayedOnly, @listened,
        @listed, @startedAt, @heardAt, @endedAt)
-     ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id, chapter = excluded.chapter,
+     ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id,
+       published_at = excluded.published_at, chapter = excluded.chapter,
        position_ms = excluded.position_ms, listened = excluded.listened, listed = excluded.listed,
        started_at = excluded.started_at, heard_at = excluded.heard_at, ended_at = excluded.ended_at`,
   ).run({

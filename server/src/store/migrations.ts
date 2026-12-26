@@ -1672,11 +1672,17 @@ export const migrations: readonly Migration[] = [
     name: 'runs',
     up: (db) => {
       // A bookmark for each listen of a show or a book (store/runs.ts): the episode or chapter it is
-      // on, and for a show the episode it began on and which way it goes. And when each thing was last finished, 0 while not
-      // known, so a run knows what was heard since it began; and when a queued episode was put there. Ids are Audiobookshelf's.
+      // on, and for a show when that came out, which is its place there should its server drop it, the
+      // episode it began on and which way it goes. And when each thing was last finished, 0 while not
+      // known, so a run knows what was heard since it began; and when a queued episode was put there. Ids
+      // are Audiobookshelf's.
       //
       // Each person's shows go on where their newest play of each left them: the way they went when the
-      // episode heard before it says so, else towards newer ones.
+      // episode heard before it says so, else towards newer ones. As autoplay did till now, those runs
+      // pass over whatever was finished before, whose times are not known yet. History says when a play
+      // ended, which is after its episode was finished: with no place held, such a run was last heard as
+      // that play began, right after the person's play before it, a digest's mark on that one included.
+      // So one finished in that play is over once Audiobookshelf tells, and one that was not goes on.
       db.exec(`
         CREATE TABLE runs (
           id            TEXT PRIMARY KEY,
@@ -1684,6 +1690,7 @@ export const migrations: readonly Migration[] = [
           kind          TEXT NOT NULL CHECK (kind IN ('show', 'book')),
           title_id      TEXT NOT NULL,
           episode_id    TEXT,
+          published_at  INTEGER,
           began_on      TEXT,
           chapter       INTEGER CHECK (chapter >= 0),
           position_ms   INTEGER NOT NULL DEFAULT 0 CHECK (position_ms >= 0),
@@ -1695,6 +1702,7 @@ export const migrations: readonly Migration[] = [
           ended_at      INTEGER,
           CHECK ((kind = 'show') = (episode_id IS NOT NULL)),
           CHECK ((kind = 'show') = (began_on IS NOT NULL)),
+          CHECK (kind = 'show' OR published_at IS NULL),
           CHECK ((kind = 'show') = (direction IS NOT NULL)),
           CHECK (kind = 'book' OR chapter IS NULL)
         ) STRICT;
@@ -1702,14 +1710,14 @@ export const migrations: readonly Migration[] = [
         ALTER TABLE played_items ADD COLUMN finished_at INTEGER NOT NULL DEFAULT 0;
         ALTER TABLE queue_items ADD COLUMN added_at INTEGER;
 
-        INSERT INTO runs (id, user_id, kind, title_id, episode_id, began_on, position_ms, direction,
-            started_at, heard_at)
+        INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, position_ms,
+            direction, unplayed_only, started_at, heard_at)
           WITH heard AS (
-            SELECT user_id, upstream_id, played_at AS at, NULL AS ms
+            SELECT user_id, upstream_id, played_at AS at, NULL AS ms, 0 AS plays
               FROM play_history JOIN listening_sessions USING (device_id)
               WHERE queue = 'spoken' AND source = 'abs' AND list_id IS NULL AND skipped = 0
             UNION ALL
-            SELECT user_id, upstream_id, COALESCE(position_at, updated_at), position_ms
+            SELECT user_id, upstream_id, COALESCE(position_at, updated_at), position_ms, 1
               FROM queue_items JOIN listening_sessions USING (device_id)
               WHERE queue = 'spoken' AND source = 'abs' AND segment = 'current' AND list_id IS NULL
           ), spoken AS (
@@ -1718,7 +1726,7 @@ export const migrations: readonly Migration[] = [
                 ON index_items.source = 'abs' AND index_items.upstream_id = heard.upstream_id
               WHERE kind = 'episode' AND parent_id IS NOT NULL
           ), episodes AS (
-            SELECT user_id, show, upstream_id AS episode, published_at, MAX(at) AS at, ms
+            SELECT user_id, show, upstream_id AS episode, published_at, MAX(at) AS at, ms, plays
               FROM spoken GROUP BY user_id, show, upstream_id
           ), latest AS (
             SELECT *, LAG(published_at) OVER one AS before,
@@ -1726,15 +1734,21 @@ export const migrations: readonly Migration[] = [
               FROM episodes
               WINDOW one AS (PARTITION BY user_id, show ORDER BY at, episode)
           )
-          SELECT lower(hex(randomblob(16))), user_id, 'show', show, episode,
+          SELECT lower(hex(randomblob(16))), user_id, 'show', show, episode, published_at,
               (SELECT upstream_id FROM spoken
                 WHERE spoken.user_id = latest.user_id AND spoken.show = latest.show
                 ORDER BY at, upstream_id LIMIT 1),
               COALESCE(ms, 0),
               CASE WHEN before > published_at THEN 'older' ELSE 'newer' END,
+              1,
               (SELECT MIN(at) FROM spoken
                 WHERE spoken.user_id = latest.user_id AND spoken.show = latest.show),
-              at
+              CASE WHEN ms IS NOT NULL THEN at ELSE
+                MIN(at, 1000 + COALESCE((SELECT MAX(played_at)
+                  FROM play_history JOIN listening_sessions USING (device_id)
+                  WHERE listening_sessions.user_id = latest.user_id AND queue = 'spoken'
+                    AND played_at < at + plays), -1000))
+              END
             FROM latest WHERE n = 1;
       `);
     },

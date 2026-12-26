@@ -33,7 +33,7 @@ import {
   mediaRefKey,
   UP_NEXT_MAX,
 } from '@auralis/schema';
-import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { type EpisodeSpan, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { listAhead } from '../lists/listening.js';
 import { opens, played, type Reader } from '../lists/reader.js';
 import { autoplaysNothing, isOwnPlay } from '../queues/autoplay.js';
@@ -121,9 +121,12 @@ export function* ranked(
   }
 }
 
+/** Whether the person took a book or an episode off Continue Listening. */
+const isHidden = (r: Reader, id: string) => r.access?.hidden(id) === true;
+
 /** Whether a row is no card: played, in a library the person may not open, or hidden. */
 const done = (r: Reader) => (row: StoredRow) =>
-  played(r, row) || !opens(r, row) || r.access?.hidden(row.id) === true;
+  played(r, row) || !opens(r, row) || isHidden(r, row.id);
 
 /** The next `most` episodes that play by themselves after `episode`, on the device `s` is of. */
 function ahead(
@@ -131,11 +134,11 @@ function ahead(
   s: SessionValue | null,
   episode: StoredRow,
   most: number,
-  without: (row: StoredRow) => boolean,
+  without?: (episode: EpisodeSpan) => boolean,
 ): StoredRow[] {
-  const finished = r.access?.finished ?? [];
   const after: MediaRef = { source: episode.source, id: episode.id };
-  const found = episodesAhead(r.db, r.userId, s, after, most, r.now, { finished, without });
+  const beyond = without === undefined ? {} : { without };
+  const found = episodesAhead(r.reads, s, after, most, r.now, beyond);
   return (found?.steps ?? []).flatMap((step) => indexedRow(r.db, 'abs', step.episode) ?? []);
 }
 
@@ -143,7 +146,9 @@ function ahead(
 export async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null> {
   if (!done(r)(heard.row)) return heard.row;
   if (heard.kind === 'show') {
-    const [next] = ahead(r, null, heard.row, 1, done(r));
+    // Its episodes are all in the library it is in, which they may open.
+    if (!opens(r, heard.row)) return null;
+    const [next] = ahead(r, null, heard.row, 1, (e) => played(r, e) || isHidden(r, e.id));
     return next ?? null;
   }
   const series = heard.row.series.filter((x) => r.access?.seriesHidden(x.id) !== true);
@@ -159,10 +164,10 @@ export async function followingOf(r: Reader, row: StoredRow, s: SessionValue): P
   if (row.kind !== 'book' && row.kind !== 'episode') return [];
   const playing = s.queues.spoken.current?.ref.id === row.id;
   if (playing && autoplaysNothing('spoken', s)) return [];
-  const episodes = ahead(r, s, row, FOLLOWING_MAX, () => false);
+  const episodes = ahead(r, s, row, FOLLOWING_MAX);
   if (row.kind === 'episode' || episodes.length > 0) return episodes.map((e) => cardOf(r, e));
   const ended: MediaRef = { source: row.source, id: row.id };
-  const listed = listAhead(r.db, r.userId, s, ended, FOLLOWING_MAX, r.now, {
+  const listed = listAhead(r.reads, s, ended, FOLLOWING_MAX, r.now, {
     plays: (one) => opens(r, one),
     stands: (book) => {
       const { progress, finished, updatedAt } = r.access?.standing(book.id) ?? {};
@@ -170,7 +175,6 @@ export async function followingOf(r: Reader, row: StoredRow, s: SessionValue): P
       const ms = (progress ?? 0) * (book.duration ?? 0) * 1000;
       return { ms, takenAt: updatedAt, finished: finished === true };
     },
-    beyond: { finished: r.access?.finished ?? [] },
   });
   if (listed !== null) {
     const rows =

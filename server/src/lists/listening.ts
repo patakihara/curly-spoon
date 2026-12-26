@@ -7,7 +7,7 @@
  */
 import type { MediaRef } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { type Beyond, isDone, showAhead } from '../queues/bookmarks.js';
+import { isDone, type Reads, showAhead } from '../queues/bookmarks.js';
 import { queued } from '../queues/engine.js';
 import type { Db } from '../store/connection.js';
 import { FINISHED_WITHIN_S, heldOf } from '../store/heldProgress.js';
@@ -31,8 +31,6 @@ export interface Knows {
   plays(row: StoredRow): boolean;
   /** Where their account has them in this book; null when it says nothing. */
   stands(book: StoredRow): Stand | null;
-  /** What else is known of a show's episodes. */
-  beyond?: Beyond;
 }
 
 /**
@@ -64,21 +62,21 @@ function placeIn(db: Db, userId: string, book: StoredRow, account: Stand | null)
  * nothing on it is left. What that queue holds already is passed over.
  */
 export function listAhead(
-  db: Db,
-  userId: string,
+  reads: Reads,
   s: SessionValue,
   ended: MediaRef,
   most: number,
   now: number,
-  { plays, stands, beyond }: Knows,
+  { plays, stands }: Knows,
 ): Listed | null {
+  const { db, userId } = reads;
   const { spoken } = s.queues;
   const held = new Set([ended.id, ...[spoken.current, ...queued(spoken)].map((i) => i?.ref.id)]);
   for (const { source, id } of listeningList(db, userId)?.items ?? []) {
     const row = indexedRow(db, source, id);
     if (row === undefined || held.has(id) || !plays(row)) continue;
     if (row.kind === 'show') {
-      const steps = showAhead(db, userId, s, id, most, now, beyond);
+      const steps = showAhead(reads, s, id, most, now);
       if (steps.length > 0) return { episodes: steps.map(({ episode }) => episode) };
     } else if (row.kind === 'book') {
       const ms = placeIn(db, userId, row, stands(row));

@@ -45,7 +45,7 @@ import type { AutoplayPicks, QueueEntry, SessionPlay, SessionValue } from '../st
 import type { Expansion } from './engine.js';
 import { queued } from './engine.js';
 import { laterInSeries } from './next.js';
-import { episodesAhead } from './bookmarks.js';
+import { episodesAhead, Reads } from './bookmarks.js';
 import { listeningList } from '../store/lists.js';
 import { keepPlayed } from '../store/played.js';
 import { finishedIn } from '../upstream/reach.js';
@@ -265,11 +265,13 @@ async function spokenPicks(
   const { db, userId } = deps;
   const row = indexedRow(db, after.ref.source, after.ref.id);
   const goes = s.queueStyle === 'auralis' && s.queues.spoken.going !== null;
-  if (row?.kind === 'episode' || goes) {
+  // An episode its server no longer has may still be where a run of its show is.
+  const isGone = row === undefined && after.ref.source === 'abs';
+  if (row?.kind === 'episode' || isGone || goes) {
     const { mediaProgress } = await deps.abs.getMe();
     // Noted, so that a run moved by the pick later goes the way it was picked.
     keepPlayed(db, userId, 'abs', finishedIn(mediaProgress));
-    const ahead = episodesAhead(db, userId, s, after.ref, UPCOMING_PICKS, deps.now());
+    const ahead = episodesAhead(new Reads(db, userId), s, after.ref, UPCOMING_PICKS, deps.now());
     if (ahead !== null) {
       return ahead.steps.map(({ episode }) => ({ ref: { source: 'abs', id: episode } }));
     }
@@ -292,8 +294,9 @@ async function listPicks(
   if (listeningList(db, userId) === null) return null;
   const me = await deps.abs.getMe();
   const access = libraryAccessSchema.safeParse(me).data;
-  const beyond = { finished: finishedIn(me.mediaProgress) };
-  const listed = listAhead(db, userId, s, ended, UPCOMING_PICKS, deps.now(), {
+  const finished = finishedIn(me.mediaProgress);
+  const reads = new Reads(db, userId, finished);
+  const listed = listAhead(reads, s, ended, UPCOMING_PICKS, deps.now(), {
     plays: ({ libraryId }) =>
       deps.household === true ||
       access === undefined ||
@@ -305,11 +308,10 @@ async function listPicks(
       const { currentTime, lastUpdate = 0, isFinished } = own;
       return { ms: Math.round(currentTime * 1000), takenAt: lastUpdate, finished: isFinished };
     },
-    beyond,
   });
   if (listed === null) return null;
   // Noted, so that a run moved by the pick later goes the way it was picked.
-  keepPlayed(db, userId, 'abs', beyond.finished);
+  keepPlayed(db, userId, 'abs', finished);
   if ('episodes' in listed) return listed.episodes.map((id) => ({ ref: { source: 'abs', id } }));
   const ref: MediaRef = { source: listed.book.source, id: listed.book.id };
   const at = await deps.entryAt(ref, listed.ms);

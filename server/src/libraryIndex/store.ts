@@ -471,26 +471,44 @@ export function albumTracks(db: Db, albumId: string): StoredRow[] {
  * instead: the same keys turned round, undated and unnumbered episodes still last.
  */
 export function episodesInOrder(db: Db, showId: string, order?: EpisodeOrder): StoredRow[] {
+  return ids(db, ordered<RawRow>(db, showId, order, 'index_items.*'));
+}
+
+/** An episode as what follows it is worked out: its length in seconds, and when it came out. */
+export type EpisodeSpan = Pick<StoredRow, 'source' | 'id' | 'duration' | 'publishedAt'>;
+
+/** A show's episodes in both orders of `episodesInOrder`, with no more read of each than that takes. */
+export function episodeSpans(db: Db, showId: string): Record<EpisodeOrder, EpisodeSpan[]> {
+  const read = (order: EpisodeOrder) =>
+    ordered<EpisodeSpan>(
+      db,
+      showId,
+      order,
+      'source, upstream_id AS id, duration, published_at AS publishedAt',
+    );
+  return { oldest: read('oldest'), newest: read('newest') };
+}
+
+/** `columns` of each of a show's episodes, in its order or in `order`. */
+function ordered<T>(db: Db, showId: string, order: EpisodeOrder | undefined, columns: string): T[] {
   const show = db
     .prepare(`SELECT episode_order FROM index_items WHERE source = 'abs' AND upstream_id = ?`)
     .get(showId) as { episode_order: ShowEpisodeOrder | null } | undefined;
   const oldest = (order ?? (show?.episode_order === 'serial' ? 'oldest' : 'newest')) === 'oldest';
   const direction = oldest ? 'ASC' : 'DESC';
-  const rows = db
-    .prepare(
-      `WITH only_season AS (
+  return statement(
+    db,
+    `WITH only_season AS (
          SELECT CASE WHEN COUNT(DISTINCT disc) = 1 THEN MIN(disc) END AS disc
          FROM index_items WHERE source = 'abs' AND parent_id = @show AND kind = 'episode'
        )
-       SELECT index_items.* FROM index_items, only_season
+       SELECT ${columns} FROM index_items, only_season
        WHERE source = 'abs' AND parent_id = @show AND kind = 'episode'
        ORDER BY published_at IS NULL, published_at ${direction},
          COALESCE(index_items.disc, only_season.disc) IS NULL,
          COALESCE(index_items.disc, only_season.disc) ${direction},
          position IS NULL, position ${direction}, upstream_id`,
-    )
-    .all({ show: showId }) as RawRow[];
-  return ids(db, rows);
+  ).all({ show: showId }) as T[];
 }
 
 /** A sequence as a number where it is one (`2`, `2.5`); others sort after, as text. */

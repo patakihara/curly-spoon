@@ -12,15 +12,20 @@
  *
  * Whose it is counts, not on which device: only what is queued and what played there is a device's own.
  */
-import type { MediaRef, QueuePosition } from '@auralis/schema';
-import { episodesInOrder, indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import type { EpisodeOrder, MediaRef, QueuePosition } from '@auralis/schema';
+import {
+  type EpisodeSpan,
+  episodeSpans,
+  indexedRow,
+  type StoredRow,
+} from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { sortFor } from '../store/episodeSorts.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
 import type { AutoplayPicks, QueueEntry, SessionQueue, SessionValue } from '../store/listening.js';
 import { joinListeningList } from '../store/lists.js';
 import { type Finished, finishedTimes } from '../store/played.js';
-import { endedOn, endRuns, keepRun, openRuns, type StoredRun } from '../store/runs.js';
+import { endedOn, endRuns, keepRun, openRunOn, openRuns, type StoredRun } from '../store/runs.js';
 import type { ShowPage } from './commands.js';
 import { queued } from './engine.js';
 import { ahead, isBehind, playOn, resume, type Run, type Show, type Went } from './runs.js';
@@ -39,39 +44,111 @@ export const isDone = (run: StoredRun, length: number | null, finishedAt = 0): b
   finishedAt > run.heardAt || (length !== null && run.ms >= (length - FINISHED_WITHIN_S) * 1000);
 
 /**
- * What is known of a show for a person, on the device `s` is of. `finished` is what an upstream says
- * besides, and none of `without` is ever picked. Null for a show the index lacks.
+ * What the rules below read of the store for a person, each thing once: made anew for one answer, or for
+ * a batch of commands applied in one go. `also` is what an upstream says is finished besides.
+ */
+export class Reads {
+  private times: ReadonlyMap<string, number> | null = null;
+  private readonly shows = new Map<string, ReturnType<typeof episodeSpans>>();
+
+  constructor(
+    readonly db: Db,
+    readonly userId: string,
+    private readonly also: readonly Finished[] = [],
+  ) {}
+
+  /** When they last finished each thing they ever did, 0 where nothing says. */
+  finished(): ReadonlyMap<string, number> {
+    if (this.times === null) {
+      const times = finishedTimes(this.db, this.userId);
+      for (const { id, at } of this.also) times.set(id, Math.max(at, times.get(id) ?? 0));
+      this.times = times;
+    }
+    return this.times;
+  }
+
+  /** Something may have been finished since. */
+  finishedMore(): void {
+    this.times = null;
+  }
+
+  /** A show's episodes, in both orders. */
+  episodes(showId: string): Readonly<Record<EpisodeOrder, readonly EpisodeSpan[]>> {
+    const read = this.shows.get(showId) ?? episodeSpans(this.db, showId);
+    this.shows.set(showId, read);
+    return read;
+  }
+}
+
+/**
+ * `episodes`, in `order`, with the one `run` is on where it stood, by when it came out: after any of that
+ * date once it was heard to its end `done`, as one of them may be it, put there anew.
+ */
+function withGone(
+  episodes: readonly string[],
+  dates: ReadonlyMap<string, number | null>,
+  order: EpisodeOrder,
+  run: Pick<Run, 'at' | 'done'>,
+  published: number,
+): string[] {
+  const at = episodes.findIndex((id) => {
+    const date = dates.get(id) ?? null;
+    if (date === null) return true;
+    if (date === published) return !run.done;
+    return order === 'oldest' ? date > published : date < published;
+  });
+  return episodes.toSpliced(at === -1 ? episodes.length : at, 0, run.at);
+}
+
+/**
+ * What is known of a show for a person, on the device `s` is of; none of `without` is ever picked. An
+ * episode a run is on that the show no longer has keeps its place among the others, and is never picked.
+ * Null for a show the index lacks.
  */
 function known(
-  db: Db,
-  userId: string,
+  reads: Reads,
   showId: string,
   s: SessionValue | null,
-  { finished: also = [], without, sort }: Beyond & Pick<ShowPage, 'sort'> = {},
+  { without, sort }: Beyond & Pick<ShowPage, 'sort'> = {},
 ): Known | null {
+  const { db, userId } = reads;
   const row = indexedRow(db, 'abs', showId);
   if (row?.kind !== 'show') return null;
-  const episodes = episodesInOrder(db, showId, 'oldest');
-  const lengths = new Map(episodes.map(({ id, duration }) => [id, duration]));
-  const finished = finishedTimes(db, userId);
-  for (const { id, at } of also) finished.set(id, Math.max(at, finished.get(id) ?? 0));
+  const spans = reads.episodes(showId);
+  const lengths = new Map(spans.oldest.map(({ id, duration }) => [id, duration]));
+  const finished = reads.finished();
   const spoken = s?.queues.spoken;
   const held = spoken === undefined ? [] : [spoken.current, ...queued(spoken)];
   const stored = openRuns(db, userId, showId);
+  const runs = stored.map((run) => ({
+    id: run.id,
+    at: run.episode!,
+    direction: run.direction!,
+    unplayedOnly: run.unplayedOnly,
+    startedAt: run.startedAt,
+    began: run.began!,
+    done: isDone(run, lengths.get(run.episode!) ?? null, finished.get(run.episode!)),
+  }));
+  let [oldest, newest] = [spans.oldest, spans.newest].map((all) => all.map(({ id }) => id)) as [
+    string[],
+    string[],
+  ];
+  const dates = new Map(spans.oldest.map(({ id, publishedAt }) => [id, publishedAt]));
+  const gone = new Set<string>();
+  for (const [n, run] of runs.entries()) {
+    const { published } = stored[n]!;
+    if (lengths.has(run.at) || gone.has(run.at) || published === null) continue;
+    gone.add(run.at);
+    oldest = withGone(oldest, dates, 'oldest', run, published);
+    newest = withGone(newest, dates, 'newest', run, published);
+    dates.set(run.at, published);
+  }
   return {
     stored,
-    runs: stored.map((run) => ({
-      id: run.id,
-      at: run.episode!,
-      direction: run.direction!,
-      unplayedOnly: run.unplayedOnly,
-      startedAt: run.startedAt,
-      began: run.began!,
-      done: isDone(run, lengths.get(run.episode!) ?? null, finished.get(run.episode!)),
-    })),
+    runs,
     show: {
-      oldest: episodes.map(({ id }) => id),
-      newest: episodesInOrder(db, showId, 'newest').map(({ id }) => id),
+      oldest,
+      newest,
       sort: sort ?? sortFor(db, userId, row),
       finished,
       passed: new Map(
@@ -81,7 +158,8 @@ function known(
       ),
       held: new Set([
         ...held.flatMap((item) => item?.ref.id ?? []),
-        ...(without === undefined ? [] : episodes.filter(without).map(({ id }) => id)),
+        ...gone,
+        ...(without === undefined ? [] : spans.oldest.filter(without).map(({ id }) => id)),
       ]),
     },
   };
@@ -89,34 +167,38 @@ function known(
 
 /** What a reader knows beyond the store. */
 export interface Beyond {
-  finished?: readonly Finished[];
-  without?: (episode: StoredRow) => boolean;
+  without?: (episode: EpisodeSpan) => boolean;
 }
 
 /**
  * The next `most` episodes that play by themselves after `after` on the device `s` is of, with the runs
- * as each plays: those of the show its queue keeps going with, else of the show `after` is of. Null
- * when no episode follows.
+ * as each plays: those of the show its queue keeps going with, else of the show `after` is of, or was
+ * while its server had it. Null when no episode follows.
  */
 export function episodesAhead(
-  db: Db,
-  userId: string,
+  reads: Reads,
   s: SessionValue | null,
   after: MediaRef,
   most: number,
   now: number,
   beyond: Beyond = {},
 ): { show: string; steps: Went[] } | null {
+  const { db, userId } = reads;
   const row = indexedRow(db, after.source, after.id);
   const spoken = s?.queues.spoken;
-  const own = row?.kind === 'episode' ? row.parentId : null;
+  const isGone = row === undefined && after.source === 'abs';
+  const own = isGone
+    ? (openRunOn(db, userId, after.id)?.title ?? null)
+    : row?.kind === 'episode'
+      ? row.parentId
+      : null;
   // One queued starts its run as it is put there: what is marked played meanwhile is passed over.
   const since = [...(spoken === undefined ? [] : queued(spoken)), spoken?.current].findLast(
     (item) => item != null && same(item.ref, after),
   )?.addedAt;
   const going = s?.queueStyle === 'auralis' ? s.queues.spoken.going : null;
   for (const show of new Set([going?.ref.id ?? null, own])) {
-    const of = show === null ? null : known(db, userId, show, s, beyond);
+    const of = show === null ? null : known(reads, show, s, beyond);
     if (of === null) continue;
     const steps = ahead(of.runs, show === own ? after.id : null, of.show, most, now, {
       keepsGoing: show === going?.ref.id,
@@ -132,15 +214,14 @@ export function episodesAhead(
  * is of: the one it is on while that is unfinished, then its next. None for one with nothing to play.
  */
 export function showAhead(
-  db: Db,
-  userId: string,
+  reads: Reads,
   s: SessionValue | null,
   showId: string,
   most: number,
   now: number,
   beyond: Beyond = {},
 ): Went[] {
-  const of = known(db, userId, showId, s, beyond);
+  const of = known(reads, showId, s, beyond);
   return of === null ? [] : ahead(of.runs, null, of.show, most, now, { resumes: true });
 }
 
@@ -149,14 +230,13 @@ export function showAhead(
  * person has it; null for a show with none, or no show.
  */
 export function showPlays(
-  db: Db,
-  userId: string,
+  reads: Reads,
   s: SessionValue,
   show: MediaRef,
   now: number,
   { sort }: ShowPage = {},
 ): MediaRef | null {
-  const of = show.source === 'abs' ? known(db, userId, show.id, unheld(s), { sort }) : null;
+  const of = show.source === 'abs' ? known(reads, show.id, unheld(s), { sort }) : null;
   const went = of === null ? null : resume(of.runs, of.show, now);
   return went === null ? null : { source: 'abs', id: went.episode };
 }
@@ -187,8 +267,7 @@ export interface Spot {
  * its show's `page` starts a run that keeps to those unplayed when the page did. True when a run changed.
  */
 export function followPlay(
-  db: Db,
-  userId: string,
+  reads: Reads,
   before: SessionValue,
   after: SessionValue,
   came: Came,
@@ -196,6 +275,7 @@ export function followPlay(
   spot?: Spot,
   page: ShowPage = {},
 ): boolean {
+  const { db } = reads;
   const { current: item, position } = after.queues.spoken;
   if (after.active !== 'spoken' || item === null || item.list !== undefined) return false;
   if (came === 'several') return false;
@@ -204,7 +284,7 @@ export function followPlay(
   const ms = spot?.ms ?? position?.ms ?? null;
   if (row?.kind === 'book') {
     const chapter = spot === undefined ? (item.chapter ?? null) : spot.chapter;
-    return followBook(db, userId, row, left.queue.current, { chapter, ms: ms ?? 0 }, came, at, {
+    return followBook(reads, row, left.queue.current, { chapter, ms: ms ?? 0 }, came, at, {
       atStart: (chapter ?? 0) === 0 && item.replayOf === undefined,
     });
   }
@@ -214,19 +294,19 @@ export function followPlay(
   }
   const s = { ...before, queues: { ...before.queues, spoken: left.queue } };
   const { sort, unplayed = false } = page;
-  const of = known(db, userId, row.parentId, came === 'show' ? unheld(s) : s, { sort });
+  const of = known(reads, row.parentId, came === 'show' ? unheld(s) : s, { sort });
   if (of === null) return false;
   if (came === 'moved') {
-    const found = movedTo(db, userId, s, left.picks, after, row, of, at);
+    const found = movedTo(reads, s, left.picks, after, row, of, at);
     if (found === null) return false;
-    keep(db, userId, row, found, ms, at);
+    keep(reads, row, found, ms, at);
     return true;
   }
   const shown = came === 'show' ? resume(of.runs, of.show, at) : null;
   const went = shown?.episode === row.id ? shown : playOn(of.runs, row.id, of.show, at);
   const [run, ...others] = went.runs;
   if (unplayed && run!.id === null) went.runs = [{ ...run!, unplayedOnly: true }, ...others];
-  keep(db, userId, row, { went, stored: of.stored }, ms, at);
+  keep(reads, row, { went, stored: of.stored }, ms, at);
   return true;
 }
 
@@ -255,8 +335,7 @@ function leftIn(
  * none: it was queued, and is where no run is and none goes next.
  */
 function movedTo(
-  db: Db,
-  userId: string,
+  reads: Reads,
   s: SessionValue,
   picks: AutoplayPicks | null,
   after: SessionValue,
@@ -282,8 +361,8 @@ function movedTo(
     // book is of a show on the listening list.
     const from = picks?.after.ref ?? left?.ref;
     const most = 1 + (picks?.picks.length ?? 0);
-    const found = from === undefined ? null : episodesAhead(db, userId, s, from, most, at);
-    const steps = found?.steps ?? showAhead(db, userId, s, episode.parentId!, most, at);
+    const found = from === undefined ? null : episodesAhead(reads, s, from, most, at);
+    const steps = found?.steps ?? showAhead(reads, s, episode.parentId!, most, at);
     const went = steps.find((step) => step.episode === episode.id);
     if (went !== undefined) return { went, stored };
   }
@@ -293,7 +372,8 @@ function movedTo(
   if (item.replayOf !== undefined || was?.walk !== undefined) {
     // Back to where a run ended as another went on, that one is taken up again.
     const played = s.history.find(({ seq }) => seq === item.replayOf);
-    const ended = played === undefined ? null : endedOn(db, userId, episode.id, played.playedAt);
+    const ended =
+      played === undefined ? null : endedOn(reads.db, reads.userId, episode.id, played.playedAt);
     if (ended !== null) {
       const { id, direction, unplayedOnly, startedAt, began } = ended;
       const run = { id, direction: direction!, unplayedOnly, startedAt, began: began! };
@@ -314,16 +394,16 @@ function movedTo(
  * there does not stand. Null for an episode no such run is on, and one played from its start.
  */
 export function placeLeft(
-  db: Db,
-  userId: string,
+  reads: Reads,
   s: SessionValue,
   { source, id }: MediaRef,
   now: number,
 ): QueuePosition | null {
+  const { db, userId } = reads;
   const row = source === 'abs' ? indexedRow(db, source, id) : undefined;
   if (row?.kind !== 'episode' || row.parentId === null) return null;
   const at = openRuns(db, userId, row.parentId).findIndex(({ episode }) => episode === id);
-  const of = at < 1 ? null : known(db, userId, row.parentId, s);
+  const of = at < 1 ? null : known(reads, row.parentId, s);
   if (of === null || of.runs[at]!.done) return null;
   const { ms, heardAt } = of.stored[at]!;
   const isPassed = of.runs.slice(0, at).some((run) => isBehind(run, id, of.show));
@@ -334,8 +414,7 @@ export function placeLeft(
 
 /** Keeps the run that went on, now on `episode` at `ms`, and ends those that ended. */
 function keep(
-  db: Db,
-  userId: string,
+  { db, userId }: Reads,
   episode: StoredRow,
   { went, stored }: Found,
   ms: number | null,
@@ -344,14 +423,17 @@ function keep(
   const [run] = went.runs;
   const was = stored.find(({ id }) => id === run!.id);
   const stays = was?.episode === episode.id && !run!.done;
+  // One heard further on another device since stays there.
+  const place = stays && at < was.heardAt ? was.ms : ms;
   keepRun(db, userId, {
     id: run!.id,
     kind: 'show',
     title: episode.parentId!,
     episode: episode.id,
+    published: episode.publishedAt,
     began: run!.began,
     chapter: null,
-    ms: ms ?? (stays ? was.ms : 0),
+    ms: place ?? (stays ? was.ms : 0),
     direction: run!.direction,
     unplayedOnly: run!.unplayedOnly,
     listened: was?.listened ?? 0,
@@ -375,8 +457,7 @@ function latestOf(
 }
 
 function followBook(
-  db: Db,
-  userId: string,
+  reads: Reads,
   book: StoredRow,
   left: QueueEntry | null,
   { chapter, ms }: Spot,
@@ -384,12 +465,12 @@ function followBook(
   at: number,
   { atStart }: { atStart: boolean },
 ): boolean {
+  const { db, userId } = reads;
   const stored = openRuns(db, userId, book.id);
   const [latest] = stored;
   const inIt = left !== null && left.ref.source === book.source && left.ref.id === book.id;
   if (came === 'moved' && inIt && (left.chapter ?? null) === chapter) return false;
-  const done =
-    latest !== undefined && isDone(latest, book.duration, finishedTimes(db, userId).get(book.id));
+  const done = latest !== undefined && isDone(latest, book.duration, reads.finished().get(book.id));
   /** Whether what plays now goes on with the latest run. */
   const goes = (run: StoredRun): boolean => {
     if (came === 'moved' && inIt) return true;
@@ -405,9 +486,12 @@ function followBook(
     kind: 'book',
     title: book.id,
     episode: null,
+    published: null,
     began: null,
-    chapter,
-    ms,
+    // One heard further on another device since stays there.
+    ...(run !== undefined && at < run.heardAt
+      ? { chapter: run.chapter, ms: run.ms }
+      : { chapter, ms }),
     direction: null,
     unplayedOnly: false,
     listened: run?.listened ?? 0,
@@ -417,7 +501,7 @@ function followBook(
     heardAt: latestOf(stored, run?.id ?? null, run, at),
     endedAt: null,
   });
-  if (done && run === undefined) endRuns(db, userId, [latest.id], at);
+  if (done && run === undefined && at >= latest.heardAt) endRuns(db, userId, [latest.id], at);
   return true;
 }
 

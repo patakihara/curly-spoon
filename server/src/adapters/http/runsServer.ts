@@ -47,6 +47,8 @@ export interface Setup {
   style?: 'youtube' | 'spotify' | 'auralis';
   recordings?: Recording[];
   household?: boolean;
+  slow?: Record<string, number>;
+  autoplayWaitMs?: number;
 }
 
 /** kara with show X, its page sorted `sort` and `heard` finished a day ago, and show Y of ten. */
@@ -58,8 +60,9 @@ export async function kara(setup: Setup = {}) {
     style = 'youtube',
     recordings = [],
     household = false,
+    ...rest
   } = setup;
-  const s = await server({ recordings, household });
+  const s = await server({ recordings, household, ...rest });
   const { db, clock } = s;
   const release = (n: number) =>
     applyTree(db, numbered(X, n, sort === 'oldest' ? 'serial' : 'episodic'), n, emptyCounts());

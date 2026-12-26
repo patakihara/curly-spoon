@@ -1355,7 +1355,7 @@ describe('the queue layers migration', () => {
       migrations.filter((m) => m.id <= 57),
     );
 
-    const run = { kind: 'show', chapter: null, unplayed_only: 0, listened: 0, ended_at: null };
+    const run = { kind: 'show', chapter: null, unplayed_only: 1, listened: 0, ended_at: null };
     expect(rows(db, 'SELECT * FROM runs ORDER BY title_id, user_id')).toEqual([
       {
         ...run,
@@ -1363,6 +1363,7 @@ describe('the queue layers migration', () => {
         user_id: 'kara',
         title_id: 'back',
         episode_id: 'b2',
+        published_at: 2,
         began_on: 'b4',
         position_ms: 7000,
         direction: 'older',
@@ -1375,6 +1376,7 @@ describe('the queue layers migration', () => {
         user_id: 'kara',
         title_id: 'on',
         episode_id: 'o4',
+        published_at: 4,
         began_on: 'o4',
         position_ms: 0,
         direction: 'newer',
@@ -1387,6 +1389,7 @@ describe('the queue layers migration', () => {
         user_id: 'otto',
         title_id: 'on',
         episode_id: 'o3',
+        published_at: 3,
         began_on: 'o1',
         position_ms: 0,
         direction: 'newer',

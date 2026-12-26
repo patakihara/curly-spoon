@@ -32,6 +32,7 @@ import { openDatabase, type Db } from '../store/connection.js';
 import type { PlayedMark } from '../store/lists.js';
 import type { UserPlay } from '../store/listening.js';
 import type { FeedShelf } from '@auralis/schema';
+import { Reads } from '../queues/bookmarks.js';
 import { composeFeed, DIGEST_SYNC_MS } from './upNext.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
@@ -126,7 +127,9 @@ async function reader(
       { at, confirmed: false, sentAt: null, failures: 0 },
     ]),
   );
-  return { db, userId: 'kara', access: await absAccess(abs), marks, now: SEPT_15 };
+  const access = await absAccess(abs);
+  const reads = new Reads(db, 'kara', access.finished);
+  return { db, userId: 'kara', access, marks, reads, now: SEPT_15 };
 }
 
 const MINUTE = 60_000;

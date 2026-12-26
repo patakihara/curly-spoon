@@ -42,7 +42,7 @@ export interface Show {
   finished: ReadonlyMap<string, number>;
   /** Those that played on this device, each with when its last play ended. */
   passed: ReadonlyMap<string, number>;
-  /** Those never to be picked, as they are queued already. */
+  /** Those never to be picked: queued already, or gone from the show, which a run is still on. */
   held: ReadonlySet<string>;
 }
 
@@ -201,12 +201,12 @@ export function ahead(
  */
 export function resume(runs: readonly Run[], show: Show, now: number): Went | null {
   const [latest] = runs;
-  if (latest !== undefined && !latest.done && show.oldest.includes(latest.at)) {
+  if (latest !== undefined && isLeft(latest, show)) {
     return { episode: latest.at, runs, ended: [] };
   }
   const next = goOn(runs, show, now);
   if (next !== null) return next;
-  const [top] = show[show.sort];
+  const top = show[show.sort].find((id) => !show.held.has(id));
   if (top === undefined) return null;
   return { episode: top, runs: [starting(top, wayOf(show.sort), now)], ended: idsOf(runs) };
 }

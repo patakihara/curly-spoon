@@ -17,6 +17,8 @@ import {
 } from './adapters/http/sessionsServer.js';
 import { DAY, ep, kara, LENGTH, range, shows, X, Y } from './adapters/http/runsServer.js';
 import { ensureTheDigest } from './store/lists.js';
+import { keepHeld } from './store/heldProgress.js';
+import { migrations } from './store/migrations.js';
 import { keepPlayed } from './store/played.js';
 import { openRuns } from './store/runs.js';
 
@@ -443,6 +445,118 @@ describe('[M2.layers/c] a run is the person’s, on whichever device', () => {
   });
 });
 
+describe('[M2.layers/c] a show heard with the release before', () => {
+  type Kara = Awaited<ReturnType<typeof kara>>;
+
+  /** kara's phone as that release left it: the last of `plays` ended just now, each before it a day earlier. */
+  const upgraded = (k: Kara, ...plays: number[]) => {
+    const { deviceId } = k.stored('kara-phone');
+    const note = k.db.prepare(
+      `INSERT INTO play_history (device_id, seq, queue, source, upstream_id, played_at)
+       VALUES (?, ?, 'spoken', 'abs', ?, ?)`,
+    );
+    const ended = k.clock.now;
+    for (const [seq, n] of plays.entries()) {
+      note.run(deviceId, seq, ep(n).id, ended - (plays.length - 1 - seq) * DAY);
+    }
+    k.db.exec(`
+      DROP TABLE runs;
+      UPDATE played_items SET finished_at = 0;
+      ALTER TABLE played_items DROP COLUMN finished_at;
+      ALTER TABLE queue_items DROP COLUMN added_at;
+    `);
+    for (const id of [57, 58]) migrations.find((m) => m.id === id)!.up(k.db);
+    k.clock.now += 60_000;
+    return ended;
+  };
+  const show = ref('abs', X);
+
+  it.each([[[5]], [[3, 4, 5]]])(
+    'goes on past the one heard last, of %j, once Audiobookshelf says it was finished then',
+    async (plays) => {
+      const k = await kara({ heard: [1, 2, 3, 4] });
+      const ended = upgraded(k, ...plays);
+      keepPlayed(k.db, k.userId, 'abs', [{ id: ep(5).id, at: ended - 3000 }]);
+      expect(await k.press(show)).toBe(6);
+    },
+  );
+
+  it.each([
+    ['never finished', null],
+    ['finished once, a play before', 1.5 * DAY],
+  ])('goes on with the one heard last when it was not: %s', async (_, ago) => {
+    const k = await kara({ heard: [1, 2, 3, 4] });
+    const ended = upgraded(k, 5, 4, 5);
+    keepHeld(k.db, k.userId, ep(5), { position: 600, duration: LENGTH }, ended);
+    if (ago !== null) keepPlayed(k.db, k.userId, 'abs', [{ id: ep(5).id, at: ended - ago }]);
+    expect(await k.press(show)).toBe(5);
+    expect(k.stored('kara-phone').queues.spoken.position?.ms).toBe(600_000);
+  });
+
+  it('passes over what was finished before, towards newer ones after a single play', async () => {
+    const k = await kara({ sort: 'newest', heard: range(15, 19) });
+    upgraded(k, 14);
+    expect(k.runs()).toEqual([[14, 'newer']]);
+    // Before Audiobookshelf has said when, and after.
+    expect((await k.following(ep(14)))[0]).toBe(20);
+    keepPlayed(
+      k.db,
+      k.userId,
+      'abs',
+      range(15, 19).map((n) => ({ id: ep(n).id, at: k.clock.now - 30 * DAY })),
+    );
+    expect((await k.following(ep(14)))[0]).toBe(20);
+  });
+
+  it('passes over it too the way two plays went', async () => {
+    const k = await kara({ sort: 'newest', heard: range(10, 13) });
+    upgraded(k, 15, 14);
+    expect(k.runs()).toEqual([[14, 'older']]);
+    expect((await k.following(ep(14)))[0]).toBe(9);
+  });
+});
+
+describe('[M2.layers/c] an episode its server no longer has', () => {
+  const show = ref('abs', X);
+  const without = (k: Awaited<ReturnType<typeof kara>>, n: number) =>
+    k.db.prepare('DELETE FROM index_items WHERE upstream_id = ?').run(ep(n).id);
+
+  it.each(['youtube', 'auralis'] as const)(
+    'leaves the run on it where it stood, in %s style',
+    async (style) => {
+      const k = await kara({ style, sort: 'newest' });
+      await k.press(show);
+      await k.press(7);
+      await k.hear(600);
+      without(k, 7);
+      expect((await k.picks()).slice(0, 2)).toEqual([8, 9]);
+      await k.press(lone);
+      expect(await k.press(show)).toBe(8);
+      expect(k.runs()[0]).toEqual([8, 'newer']);
+    },
+  );
+
+  it('leaves it there while it plays, for what follows', async () => {
+    const k = await kara({ sort: 'newest' });
+    await k.press(7);
+    await k.hear(600);
+    without(k, 7);
+    k.clock.now += DAY;
+    await k.hear(700);
+    await vi.waitFor(async () => expect((await k.picks()).slice(0, 2)).toEqual([8, 9]));
+    expect(await k.next()).toBe(8);
+    expect(k.runs()).toEqual([[8, 'newer']]);
+  });
+
+  it('is never played as all of the show is, and begins it over', async () => {
+    const k = await kara({ heard: range(2, 20) });
+    await k.press(1);
+    await k.hear(LENGTH - 1);
+    without(k, 1);
+    expect(await k.press(show)).toBe(2);
+  });
+});
+
 describe('[M2.layers/c] what keeps going, in Auralis style', () => {
   const going = (k: Awaited<ReturnType<typeof kara>>) =>
     k.stored('kara-phone').queues.spoken.going?.ref.id ?? null;
@@ -534,6 +648,52 @@ describe('[M2.layers/c] a book’s run', () => {
     await k.press(bookRef);
     expect(k.on()).toMatchObject({ chapter: 3 });
     expect(k.all(bookRef.id)).toEqual({ n: 2 });
+  });
+
+  it.each(['next', 'started'] as const)(
+    'keeps its place over a %s told late, from before it was heard further elsewhere',
+    async (type) => {
+      const k = await kara();
+      await k.press(bookRef);
+      const [next] = k.stored('kara-phone').queues.spoken.user;
+      const { itemId, ref: item, chapter } = next!;
+      const at = k.clock.now + 1000;
+      k.clock.now += 600_000;
+      await k.press(bookRef, 'laptop');
+      const ms = start(0) + 5000;
+      const on = k.on('laptop')!;
+      await k.does('laptop', {
+        type: 'position',
+        itemId: on.itemId,
+        ms,
+        listened: 5,
+        paused: true,
+      });
+      expect(kept(k)).toEqual([[0, ms]]);
+      await k.does(
+        'phone',
+        type === 'next' ? { type, at } : { type, itemId, ref: item, chapter: chapter!, at },
+      );
+      expect(kept(k)).toEqual([[0, ms]]);
+      expect(k.on()).toMatchObject({ chapter: 1 });
+    },
+  );
+
+  it('is not ended by a play from before it was finished elsewhere', async () => {
+    const k = await kara();
+    const at = k.clock.now;
+    k.clock.now += DAY;
+    await k.press(bookRef, 'laptop');
+    k.clock.now += 1000;
+    keepPlayed(k.db, k.userId, 'abs', [{ id: bookRef.id, at: k.clock.now + DAY }]);
+    await k.does('phone', {
+      type: 'add',
+      refs: [{ ref: bookRef }],
+      how: 'now',
+      from: start(2),
+      at,
+    });
+    expect(kept(k).map(([chapter]) => chapter)).toEqual([0, 2]);
   });
 
   it('starts again once finished', async () => {

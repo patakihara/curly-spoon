@@ -3,10 +3,10 @@ import { index, one, show1, show2, three, two } from '../adapters/http/listsServ
 import { episodesInOrder } from '../libraryIndex/store.js';
 import { type Db, openDatabase } from '../store/connection.js';
 import { chooseSort } from '../store/episodeSorts.js';
-import { dropPlayed, finishedTimes, keepPlayed } from '../store/played.js';
+import { dropPlayed, type Finished, finishedTimes, keepPlayed } from '../store/played.js';
 import { endRuns, endedOn, keepRun, openRuns, restartOn, type StoredRun } from '../store/runs.js';
 import { upsertUser } from '../store/users.js';
-import { episodesAhead } from './bookmarks.js';
+import { type Beyond, episodesAhead, Reads } from './bookmarks.js';
 
 let db: Db;
 let kara: string;
@@ -22,8 +22,9 @@ afterEach(() => db.close());
 
 const NOW = 1000;
 const abs = (id: string) => ({ source: 'abs', id }) as const;
-const next = (user: string, after: string, beyond = {}) =>
-  episodesAhead(db, user, null, abs(after), 1, NOW, beyond)?.steps[0]?.episode ?? null;
+const next = (user: string, after: string, beyond: Beyond = {}, finished: Finished[] = []) =>
+  episodesAhead(new Reads(db, user, finished), null, abs(after), 1, NOW, beyond)?.steps[0]
+    ?.episode ?? null;
 
 describe('[M2.sorting] the episode after one in its show', () => {
   it('is the next newer one, serial or episodic', () => {
@@ -45,7 +46,7 @@ describe('[M2.sorting] the episode after one in its show', () => {
     const without = ({ id }: { id: string }) => id === two.id;
     expect(next(kara, one.id, { without })).toBe(three.id);
     const finished = [{ id: order[1]!.id, at: 5 }];
-    expect(next(kara, order[0]!.id, { finished })).toBe(order[2]!.id);
+    expect(next(kara, order[0]!.id, {}, finished)).toBe(order[2]!.id);
     expect(next(kara, one.id, { without: () => true })).toBeNull();
   });
 
@@ -61,6 +62,7 @@ describe('[M2.layers/c] the runs a person has', () => {
     kind: 'show' as const,
     title: show1.id,
     episode: one.id,
+    published: null,
     began: one.id,
     chapter: null,
     ms: 5,

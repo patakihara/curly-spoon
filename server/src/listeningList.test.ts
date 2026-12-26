@@ -13,6 +13,7 @@ import { applyTree, emptyCounts } from './libraryIndex/store.js';
 import { listAhead } from './lists/listening.js';
 import { dropHeld, keepHeld } from './store/heldProgress.js';
 import { LISTENING_LIST_NAME } from './store/lists.js';
+import { Reads } from './queues/bookmarks.js';
 import { keepPlayed } from './store/played.js';
 
 const [first, second] = (['series-book-1', 'series-book-2'] as const).map(abs) as [
@@ -576,7 +577,7 @@ describe('[M2.layers/d] what counts as listened', () => {
 describe('[M2.layers/d] where a person is in a book on the list', () => {
   /** What the list plays, with the copy on it and an account that has them `ms` into it at `takenAt`. */
   const plays = (k: Books, ms: number, takenAt: number, finished = false) =>
-    listAhead(k.db, k.userId, k.stored('kara-laptop'), one, 5, k.clock.now, {
+    listAhead(new Reads(k.db, k.userId), k.stored('kara-laptop'), one, 5, k.clock.now, {
       plays: () => true,
       stands: () => ({ ms, takenAt, finished }),
     });
