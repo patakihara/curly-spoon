@@ -667,7 +667,6 @@ export interface FrontLayerView { top: number; state: 'expanded' | 'partlyCollap
 //   (scroll − distance). Scrolling back: the content returns to its top first, then the bar expands. No expanded slot: distance 0.
 export interface BarView { height: number; progress: number; distance: number }   // a bar with an expanded slot: current height + collapse progress (0 … 1) + collapse distance
 export interface FrontLayerContext { measured?: Record<string, number> }
-export type MotionTrigger = 'change' | 'press' | 'release' | 'loop';
 export interface Measurements { itemRect?: Rect; targetRect?: Rect; origin?: Point; shared?: Record<string, Rect> }   // shared: element rects that move between pages (e.g. { image })
 // Directions in motion params are logical (+1 = toward the end side). Shells mirror them in RTL.
 

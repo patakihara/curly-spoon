@@ -20,7 +20,7 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   `scrollThumbOutMs`, `scrollThumbHoldMs` and the motion `revealFromItem` are gone.
 - **Breaking:** the temporary motion types are gone, every motion being steps: `KindStep`, `MotionId`, `MotionDef`,
   `MotionParam`, `MotionRegistry`, `TransitionDescriptor`, `Specs.motions`, `PlatformManifest.motions`,
-  `Layout.motionFor`; with them `design/motions/` and `platforms/web/motions.js` (the player is steps.js).
+  `MotionTrigger` (StepTrigger is it), `Layout.motionFor`; with them `design/motions/` and `platforms/web/motions.js` (the player is steps.js).
 - Motion steps, additive: `Anchor.of` (the first / last piece of a staggered step), keys at `PassingAt` `{ passes, plus }`,
   `EdgeShape.overshoot` / `shade`. Design: nowPlaying and detailHeader declare parts; the
   player.queue rules are steps (sequence `throwIntoPeek`); motion kind `dropIntoPeek` removed. Web: platforms/web/steps.js.
