@@ -8,7 +8,19 @@
   const set = (c, p) => c.setState(s => ({ input: { ...(s.input || {}), ...p } }));
   const view = c => { const r = c.props.resolve; return r ? r((c.state && c.state.input) || {}) : { state: 'disabled', enabled: false, activatable: false, flags: {}, status: [] }; };
   const look = (c, st, status) => c.props.look ? c.props.look(st, status || []) || {} : {};
-  function drop(c) { if (c._offUp) c._offUp(); (c._rips || []).forEach(b => b.remove()); c._rips = []; c._endRipple = null; }
+  // what scrolls under a still pointer is not hovered: an enter where the pointer last moved, after a scroll, is the
+  // content's move. Such a control is hovered once the pointer moves on it
+  let at = null, scrolled = false;
+  const passed = new Set();
+  addEventListener('scroll', () => { scrolled = true; }, { capture: true, passive: true });
+  addEventListener('pointermove', e => {
+    at = [e.clientX, e.clientY]; scrolled = false;
+    passed.forEach(c => { if (c.rootRef.current && c.rootRef.current.contains(e.target)) set(c, { hovered: true }); });
+    passed.clear();
+  }, { capture: true, passive: true });
+  function enter(c, e) { if (scrolled && at && e.clientX === at[0] && e.clientY === at[1]) passed.add(c); else set(c, { hovered: true }); }
+  function leave(c) { passed.delete(c); if (c.state && c.state.input && c.state.input.hovered) set(c, { hovered: false }); }
+  function drop(c) { passed.delete(c); if (c._offUp) c._offUp(); (c._rips || []).forEach(b => b.remove()); c._rips = []; c._endRipple = null; }
   // a press's disc, drawn whole where it was pressed (part ripple), moved by the press and release steps
   function ripple(c, e, strength) {
     const el = c.rootRef.current; if (!el || !strength || !c.props.animate) return;
@@ -60,7 +72,7 @@
       radius: (vis.radius ?? 0) + 'px', op: (vis.contentOpacity ?? 1) * (+(c.props.dim ?? 1)), cur: vis.cursor || 'default',
       onClick: e => { e.stopPropagation(); fire(e); },
       onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fire(e); } },
-      onPointerEnter: () => set(c, { hovered: true }), onPointerLeave: () => set(c, { hovered: false }),
+      onPointerEnter: e => enter(c, e), onPointerLeave: () => leave(c),
       onPointerDown: e => down(c, e),
       onFocus: e => { if (e.target === e.currentTarget) set(c, { focused: true, focusVisible: !!(e.target.matches && e.target.matches(':focus-visible')) }); },
       onBlur: e => { if (e.target === e.currentTarget) set(c, { focused: false, focusVisible: false }); }

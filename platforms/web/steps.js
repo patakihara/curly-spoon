@@ -171,24 +171,31 @@ export function createOwn({ slow }) {
     return () => Promise.all(up.map(s => done((s.clock.at && ran.get(s.clock.at.step)) || []).then(() => done(runStep(s)))));
   }
   // the named motion, now: every tween of it, each track from its own start (current: as it looks) to its end (none: as
-  // drawn). What it moved rests as drawn once all have ended; a run of the same name still going is ended first
-  const running = new WeakMap();   // root → per name: its animations
+  // drawn). What it moved rests as drawn once all have ended; a run of the same name still going is ended first, except that
+  // the same play asked for again before its delayed tweens begin (it holds) is not begun anew: their delay starts over
+  const running = new WeakMap();   // root → per name: its last play
   function run(root, motions, name) {
     if (!root || !motions) return;
     let mine = running.get(root);
     if (!mine) running.set(root, mine = {});
-    const starts = [];
-    tweensOf({ [name]: motions[name] }, 'change').forEach(s => piecesIn(root, s.piece).forEach(el => {
+    const targets = tweensOf({ [name]: motions[name] }, 'change').flatMap(s => piecesIn(root, s.piece).map(el => [el, s]));
+    const what = JSON.stringify([targets.map(([, s]) => s), slow()]), was = mine[name];
+    if (was && was.what === what && was.targets.every(([el], i) => targets[i][0] === el)) {
+      const delayed = was.anims.filter(a => a.effect.getTiming().delay > 0);
+      if (delayed.length && delayed.every(a => a.playState === 'running' && a.currentTime < a.effect.getTiming().delay)) { delayed.forEach(a => { a.currentTime = 0; }); return; }
+    }
+    const starts = targets.map(([el, s]) => {
       const of = {};   // style property → its two ends; scale and rotate share the transform
       Object.entries(s.props).forEach(([prop, t]) => {
         const css = cssOf(prop), value = v => v === undefined ? el.style[css] : v === 'current' ? getComputedStyle(el)[css] : written(prop, v);
         const ends = of[css] || (of[css] = [[], []]);
         ends[0].push(value(t.from)); ends[1].push(value(t.to));
       });
-      starts.push([el, Object.entries(of).reduce((f, [css, ends]) => { f[0][css] = ends[0].join(' '); f[1][css] = ends[1].join(' '); return f; }, [{}, {}]), s.clock]);
-    }));
-    (mine[name] || []).forEach(a => a.cancel());
-    const anims = mine[name] = starts.map(([el, frames, clock]) => el.animate(frames, timing(clock, 'forwards')));
+      return [el, Object.entries(of).reduce((f, [css, ends]) => { f[0][css] = ends[0].join(' '); f[1][css] = ends[1].join(' '); return f; }, [{}, {}]), s.clock];
+    });
+    if (was) was.anims.forEach(a => a.cancel());
+    const anims = starts.map(([el, frames, clock]) => el.animate(frames, timing(clock, 'forwards')));
+    mine[name] = { what, targets, anims };
     Promise.all(anims.map(a => a.finished)).then(() => anims.forEach(a => a.cancel()), () => {});
   }
 

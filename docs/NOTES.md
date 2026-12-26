@@ -912,6 +912,8 @@ fields, not nodes · 6 verify ✓ (screens above).
     a named motion whose tracks say where they start runs when the DC asks, `loop` tweens go on while it says so
     (`Loop.period` may be a list, one per piece in turn). Every placeholder drawn now pulses; the shell's old one only
     reached those drawn when the shell itself rendered. The unused `revealFromItem` motion is gone.
+    A play asked for again while it holds only starts its hold over (the scroll thumb); rows that scroll under a still pointer
+    are not hovered.
     With every motion a step, the hand-built kinds are gone: their types, `design/motions/` and `motions.js` (what was
     left of it is in steps.js and scroll.js). The Specs Editor lists each rule's and sequence's steps and edits their
     timing; its patch holds `sequences` too.
