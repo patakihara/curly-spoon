@@ -366,8 +366,8 @@ describe('[M3.spotify] importing a public Spotify playlist', { timeout: 30_000 }
     await handled(first, id, 5);
     await play(first, id);
     first.u.release();
-    first.u.holdAfter(30);
-    await handled(first, id, 25);
+    first.u.holdAfter(36);
+    await handled(first, id, 30);
     const closing = first.app.close();
     await new Promise((resolve) => setTimeout(resolve, 20));
     first.u.release();

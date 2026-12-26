@@ -45,6 +45,7 @@
  * sends the mark as any other. Play now of anything else, and the switch, mark nothing.
  */
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import {
   type Command,
   type CommandResult,
@@ -559,12 +560,9 @@ export class Sessions {
     const { db, positions, listens } = this.options;
     const arrived = this.options.now();
     const commands = body.commands.map((c) => ({ ...c, at: atHere(c.at, sentAt, arrived) }));
-    const book = this.open(caller).queues.spoken.current;
     const goesBack = commands.some((c) => c.type === 'position' && c.backTo !== undefined);
-    await this.load(caller, [
-      ...commands.flatMap(refsOf),
-      ...(goesBack && book !== null ? [book.ref] : []),
-    ]);
+    const book = goesBack ? this.open(caller).queues.spoken.current : null;
+    await this.load(caller, [...commands.flatMap(refsOf), ...(book === null ? [] : [book.ref])]);
     const lists = await this.listsNamed(caller, commands);
     const standings = await this.standingsOf(caller, commands, lists);
     if (commands.some(({ type }) => type === 'next')) await this.beforeNext(caller);
@@ -735,7 +733,8 @@ export class Sessions {
 
   /**
    * Where the person's own account has them, now, in each lone item `commands` play now from there, or
-   * that a list played now begins with, by ref key; an account that does not say in time, or at all (logged), leaves it to what Auralis knows.
+   * that a list played now begins with, by ref key; an account that does not say in time, or at all
+   * (logged), leaves it to what Auralis knows. A song has no place to go on from.
    */
   private async standingsOf(
     caller: Caller,
@@ -743,12 +742,14 @@ export class Sessions {
     lists: NamedLists,
   ): Promise<ReadonlyMap<string, Standing>> {
     const found = new Map<string, Standing>();
-    const idle = currentOf(this.open(caller)) === null;
+    let idle: boolean | undefined;
+    const isIdle = () => (idle ??= currentOf(this.open(caller)) === null);
     const asked = commands.flatMap((command) => {
       if (command.type !== 'add' || command.refs.length > 1 || command.from !== undefined)
         return [];
-      if (command.how !== 'now' && !idle) return [];
+      if (command.how !== 'now' && !isIdle()) return [];
       const { of } = command;
+      if (of?.list !== undefined && lists.get(of.list)?.list.kind === 'music') return [];
       const [one] = command.refs;
       const { db, now } = this.options;
       const run = of?.list && this.runOf(lists, of.list, one && { ref: one.ref, at: of.at });
@@ -890,7 +891,9 @@ export class Sessions {
     return db.transaction(() => {
       const before = asQueued(db, list);
       given(db, list, { whole });
-      return this.followList(user, { list, before, after: asQueued(db, list) });
+      const after = asQueued(db, list);
+      if (isDeepStrictEqual(after, before)) return () => undefined;
+      return this.followList(user, { list, before, after });
     })();
   }
 

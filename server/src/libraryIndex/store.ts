@@ -409,7 +409,8 @@ export function storedOrdering(db: Db, showId: string): ShowOrdering | undefined
 }
 
 function ids(db: Db, rows: RawRow[]): StoredRow[] {
-  const read = db.prepare(
+  const read = statement(
+    db,
     'SELECT scheme, value FROM index_ids WHERE source = ? AND upstream_id = ?',
   );
   return rows.map((raw) => {
@@ -420,9 +421,10 @@ function ids(db: Db, rows: RawRow[]): StoredRow[] {
 
 /** One indexed row by its source and upstream id, or undefined when the index does not hold it. */
 export function indexedRow(db: Db, source: MediaSource, id: string): StoredRow | undefined {
-  const raw = db
-    .prepare('SELECT * FROM index_items WHERE source = ? AND upstream_id = ?')
-    .all(source, id) as RawRow[];
+  const raw = statement(db, 'SELECT * FROM index_items WHERE source = ? AND upstream_id = ?').all(
+    source,
+    id,
+  ) as RawRow[];
   return ids(db, raw)[0];
 }
 

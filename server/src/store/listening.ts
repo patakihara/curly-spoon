@@ -1029,7 +1029,7 @@ function kept(item: SessionItem, current: boolean): SessionItem {
  * A queue as the store keeps it, live or saved: its entries, and only the groups they name and the one
  * it plays from. Refuses a position with no current item.
  */
-function keptQueue(deviceId: string, type: QueueType, q: SessionQueue): SessionQueue {
+export function keptQueue(deviceId: string, type: QueueType, q: SessionQueue): SessionQueue {
   if (q.current === null && q.position !== null) throw new PositionWithoutItem(deviceId, type);
   const list = (items: readonly SessionItem[]) => items.map((item) => kept(item, false));
   const named = new Set([

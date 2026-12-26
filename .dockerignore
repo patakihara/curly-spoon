@@ -31,6 +31,9 @@ server/src/**/*.recorded.snap
 server/src/adapters/*/recordings
 server/src/**/fixtures
 server/src/adapters/oidc
+server/src/queues/cases.ts
+server/src/queues/writeCases.ts
+schema/cases
 server/src/adapters/record-*.ts
 server/src/adapters/http/*
 !server/src/adapters/http/entities.ts

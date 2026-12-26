@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import type { Db } from './connection.js';
+import { statement } from './statements.js';
 
 export interface StreamedTrack {
   id: string;
@@ -31,7 +32,7 @@ const trackOf = (row: unknown): StreamedTrack => {
 };
 
 export function streamedTrack(db: Db, id: string): StreamedTrack | undefined {
-  const row = db.prepare('SELECT * FROM streamed_tracks WHERE id = ?').get(id);
+  const row = statement(db, 'SELECT * FROM streamed_tracks WHERE id = ?').get(id);
   return row === undefined ? undefined : trackOf(row);
 }
 

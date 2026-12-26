@@ -20,6 +20,7 @@ import type { JobLog } from '../jobs/schedule.js';
 import { onRoute, type RequestState, type WorkingStatus } from '../requests/machine.js';
 import { DownloadHandle, Release } from '../requests/steps.js';
 import type { Db } from './connection.js';
+import { statement } from './statements.js';
 
 /** A request as stored: its target, where it stands, and what its medium's steps keep. */
 export interface StoredRequest {
@@ -305,13 +306,12 @@ export function requestOf(db: Db, id: string, userId: string, log?: JobLog): Sto
 export function arrivedRequests(db: Db, ref: RequestRef, log?: JobLog): StoredRequest[] {
   const keys = catalogueKeys(ref);
   return readableRows(
-    db
-      .prepare(
-        `SELECT DISTINCT ${COLUMNS} FROM arrived_keys k JOIN requests r ON r.id = k.request_id
-         WHERE k.medium = ? AND k.key IN (${keys.map(() => '?').join(', ')})
-         ORDER BY r.updated_at DESC, r.id`,
-      )
-      .all(ref.medium, ...keys) as unknown[],
+    statement(
+      db,
+      `SELECT DISTINCT ${COLUMNS} FROM arrived_keys k JOIN requests r ON r.id = k.request_id
+       WHERE k.medium = ? AND k.key IN (${keys.map(() => '?').join(', ')})
+       ORDER BY r.updated_at DESC, r.id`,
+    ).all(ref.medium, ...keys) as unknown[],
     log,
   );
 }
