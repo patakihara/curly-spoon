@@ -257,8 +257,6 @@ object BackLayerTokens {
 }
 
 object HeaderTokens {
-    val MoveMs = DesignTokens.MotionDurationMedium
-    val MoveEasing = DesignTokens.MotionEasingStandard
     val Height = 64f
     val Padding = "0 4px"
     val Fill = "transparent"
@@ -799,8 +797,6 @@ object AppBarTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
-    val MoveMs = DesignTokens.MotionDurationMedium
-    val MoveEasing = DesignTokens.MotionEasingStandard
     val Height = {"variant":"form","cases":{"page":208,"layer":56}}
     val ExpandedHeight = {"variant":"form","cases":{"page":268,"layer":{"token":"size.appBar.expandedHeight"}}}
     val Row = {"variant":"form","cases":{"page":64,"layer":56}}
@@ -1373,14 +1369,11 @@ object DrawerItemTokens {
 }
 
 object FrontHeaderTokens {
-    val MoveMs = DesignTokens.MotionDurationMedium
-    val MoveEasing = DesignTokens.MotionEasingStandard
     val Height = DesignTokens.SizeFrontHeaderHeight
     val Padding = "0 6px 0 4px"
     val Fill = "transparent"
     val Ink = "inherit"
     val Align = "flex-start"
-    val TitleMs = 150f
     val SpanInset = 38f
     val SpanKeepsStart = true
     val LightField = true

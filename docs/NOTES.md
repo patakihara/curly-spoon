@@ -878,9 +878,7 @@ fields, not nodes · 6 verify ✓ (screens above).
 81. Layers move by steps (2026-12-25): the drawer, the account page, the bar, the rail and what gives way to them are tweens
     from where they were. A tween that only moves from where a piece was to where it is moves every instance of a component it
     names. The shell hands every event the engine sends to the player; one played without a commit plays no swap and nothing
-    for components a running commit moves. Header items, row height and divider keep a CSS transition, timed by the header's
-    own visuals (`moveMs`, `moveEasing`): most of what changes them sends no event. They no longer slow with the slow-motion
-    slider, and with reduced motion take the same time. The default reduced motion is no steps.
+    for components a running commit moves. The default reduced motion is no steps.
 82. Now playing opens and closes by the same kind of tweens, as does the floating peek card (2026-12-25); nothing drags the
     sheet. The only CSS transition string left in the shell's hands is the settings reveal's clip. The move, containerMorph
     and fade kinds are used by no rule now, only by component motions (morph, navRail, tabBar, splash, interactive, symbol),
@@ -908,7 +906,9 @@ fields, not nodes · 6 verify ✓ (screens above).
     draws (part `ripple`). Under reduced motion only steps marked `reduced` play. Added: `TweenStep.reduced`, MotionProps
     `background` · `outlineColor` · `fontSize`; parts interactive.ripple, tabBar.indicator, morph.box / icon / field,
     splash.mark; tokens motion.ripple.fade, motion.morph.fade / fadeDelay. The rail's width motion for its items is the
-    drawer item's own. The state layer now fades as design says: the old CSS transition of a `currentcolor` mix never
+    drawer item's own. The header's moves (items, row height, divider, the front header's title) are its own steps too:
+    the visuals `moveMs`, `moveEasing` and `titleMs` are gone, they follow slow motion and reduced motion (only the fades
+    play), and a step may name a component's slot. MotionProps `maxWidth` · `borderColor` added. The state layer now fades as design says: the old CSS transition of a `currentcolor` mix never
     moved, it appeared at once when its time was over. `symbol.fill` is declared as steps and nothing plays it, as before.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)

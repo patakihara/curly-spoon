@@ -5,3 +5,5 @@ A bar: start items, a title, end items (role `bar`, also `peek`). With an `expan
 Dragging or wheeling on its expanded part (the detail) sends `scroll` with the new offset: the detail is a scroll surface, like the content below it.
 
 Sizes Layout reads: `expandedHeight` (the bar with its detail; 0: no taller form, a hire with a detail sets it) and `maxWidth` (the peek card's widest; 0: none, the peek hire sets it).
+
+What changes in it moves there (motion): items open and close in width and fade, the row's height and divider change over. Under reduced motion only the fades play.

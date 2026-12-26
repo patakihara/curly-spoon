@@ -21,16 +21,6 @@
     }
   },
   "visuals": {
-    "moveMs": {
-      "default": {
-        "token": "motion.duration.medium"
-      }
-    },
-    "moveEasing": {
-      "default": {
-        "token": "motion.easing.standard"
-      }
-    },
     "height": {
       "default": {
         "variant": "form",
@@ -226,5 +216,142 @@
       "name": "scroll",
       "payload": "number"
     }
-  ]
+  ],
+  "parts": {
+    "row": null
+  },
+  "motion": {
+    "itemWidth": [
+      {
+        "do": "tween",
+        "piece": "appBar.start",
+        "props": {
+          "maxWidth": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "appBar.end",
+        "props": {
+          "maxWidth": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "appBar.bottom",
+        "props": {
+          "maxWidth": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      }
+    ],
+    "itemOpacity": [
+      {
+        "do": "tween",
+        "piece": "appBar.start",
+        "props": {
+          "opacity": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": "ease"
+        },
+        "reduced": true
+      },
+      {
+        "do": "tween",
+        "piece": "appBar.end",
+        "props": {
+          "opacity": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": "ease"
+        },
+        "reduced": true
+      },
+      {
+        "do": "tween",
+        "piece": "appBar.bottom",
+        "props": {
+          "opacity": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": "ease"
+        },
+        "reduced": true
+      }
+    ],
+    "rowHeight": [
+      {
+        "do": "tween",
+        "piece": "appBar.row",
+        "props": {
+          "height": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      }
+    ],
+    "divider": [
+      {
+        "do": "tween",
+        "piece": "appBar.row",
+        "props": {
+          "borderColor": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": "ease"
+        },
+        "reduced": true
+      }
+    ]
+  }
 }

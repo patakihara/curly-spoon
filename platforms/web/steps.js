@@ -91,7 +91,7 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
 // the parts it draws ('<component>.<part>'). Its DC draws how it looks now; nothing runs, and nothing is measured, unless a
 // property that a step names is drawn with another value.
 // the style property each prop of a tween is, and how a step's own value is written there
-const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', background: 'backgroundColor', fontSize: 'fontSize' };
+const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', background: 'backgroundColor', fontSize: 'fontSize', maxWidth: 'maxWidth', borderColor: 'borderBottomColor' };
 const written = (prop, v) => prop === 'scale' ? 'scale(' + v + ')' : v;
 
 export function createOwn({ slow }) {

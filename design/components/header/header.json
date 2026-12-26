@@ -7,16 +7,6 @@
     "progress": "number"
   },
   "visuals": {
-    "moveMs": {
-      "default": {
-        "token": "motion.duration.medium"
-      }
-    },
-    "moveEasing": {
-      "default": {
-        "token": "motion.easing.standard"
-      }
-    },
     "height": {
       "default": 64
     },
@@ -72,5 +62,108 @@
       "name": "scroll",
       "payload": "number"
     }
-  ]
+  ],
+  "motion": {
+    "itemWidth": [
+      {
+        "do": "tween",
+        "piece": "header.start",
+        "props": {
+          "maxWidth": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "header.end",
+        "props": {
+          "maxWidth": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      }
+    ],
+    "itemOpacity": [
+      {
+        "do": "tween",
+        "piece": "header.start",
+        "props": {
+          "opacity": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": "ease"
+        },
+        "reduced": true
+      },
+      {
+        "do": "tween",
+        "piece": "header.end",
+        "props": {
+          "opacity": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": "ease"
+        },
+        "reduced": true
+      }
+    ],
+    "rowHeight": [
+      {
+        "do": "tween",
+        "piece": "header.row",
+        "props": {
+          "height": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      }
+    ],
+    "divider": [
+      {
+        "do": "tween",
+        "piece": "header.row",
+        "props": {
+          "borderColor": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": "ease"
+        },
+        "reduced": true
+      }
+    ]
+  }
 }
