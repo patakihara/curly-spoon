@@ -706,11 +706,13 @@ export function createSteps({ slow, components }) {
   function keepStill(play, component, ctx) {
     const el = ofEvent(rootsOf(ctx.base, component), ctx.id)[0];
     if (!el) return;
-    const g = el.cloneNode(true), r = rectIn(el, el.parentElement);
+    // it goes into the box that places the piece, beside what holds the piece there, so that it outlasts the piece
+    const box = el.offsetParent, g = el.cloneNode(true), r = rectIn(el, box);
+    let held = el; while (held.parentElement !== box) held = held.parentElement;
     Object.assign(g.style, { position: 'absolute', inset: 'auto', left: r.left + 'px', top: r.top + 'px', width: r.w + 'px', height: r.h + 'px', margin: '0', pointerEvents: 'none', transition: 'none' });
     g.dataset.still = '';
     g.inert = true;
-    el.parentElement.insertBefore(g, el.nextSibling);
+    box.insertBefore(g, held.nextSibling);
     const was = [el, ...el.querySelectorAll('*')], copies = [g, ...g.querySelectorAll('*')];
     was.forEach((x, i) => { ctx.twins.set(x, copies[i]); if (x.scrollTop) copies[i].scrollTop = x.scrollTop; if (x.scrollLeft) copies[i].scrollLeft = x.scrollLeft; });
     play.nodes.push(g);

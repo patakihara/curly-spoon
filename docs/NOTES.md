@@ -955,8 +955,8 @@ the motion player).
 - [x] Fades through (deck switch, param changes, covers) are choreography steps: the shell only hands the step player
       the event and the commit.
 - [x] The shell works out no event: core says what an intent would change (preview).
-- [ ] The boxes those motions move, which the shell draws around the components: the back layer's, and the app-bar
-      page's (bottom offset, scale).
+- [x] The boxes those motions move are drawn by their components: BackLayer's own root, and AppBarPage's on a deck
+      (its bottom offset and scale). The shell places the DCs.
 - [x] Cover → app entry: steps on `app.launch` and `app.session`; the target logo is a piece.
 - [x] Clip shapes for the front layer and the app-bar sheet are `reveal` steps between the two rects.
 - [x] The settings reveal is a `reveal` step: no transition string goes to a layer's DC.
@@ -1045,4 +1045,5 @@ the motion player).
     `dispatch` with nothing changed. The shell has one path: it previews, plays one event's steps with the dispatch as
     their commit (the one that swaps, else the first with steps) and leaves the rest to the dispatch. `app.activeDeck`
     says when an app-bar page is left; `switchDeck` to the active deck is `reselectDeck`; the step player commits an
-    overlay's change like any other.
+    overlay's change like any other. The boxes the motions move are the
+    components' own (BackLayer, AppBarPage), so a still copy (`@before`) goes into the box that places the piece.

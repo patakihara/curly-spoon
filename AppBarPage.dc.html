@@ -8,6 +8,7 @@
 <body>
 <x-dc>
 <sc-if value="{{ onDeck }}" hint-placeholder-val="{{ true }}">
+<div data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ bottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:auto">
 <div data-piece="frame" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ width }};overflow:hidden;clip-path:inset(0px)">
   <div style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }}">
     <div ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
@@ -31,6 +32,7 @@
   </div>
   <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div data-piece="header" style="position:absolute;left:0;right:0;top:0;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,208px"></dc-import></div></sc-for>
 </div>
+</div></div>
 </sc-if>
 <sc-if value="{{ inLayer }}" hint-placeholder-val="{{ false }}">
 <div data-piece="{{ piece }}" style="height:100%;display:flex;flex-direction:column">
@@ -76,7 +78,7 @@
 // While the sheet is expanded the header (unseen, in its place) and body give way to the peek row (part row: NowPlaying, the body detail's art and
 // text with the layer's peek controls) and the sheet starts below it.
 // Props from the node: slots { header, content }, visuals. From the platform (the shell): refs { scroller } (the
-// content's scroll surface), width (px of the screen's content), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). From
+// content's scroll surface), width (px of the screen's content), bottom (px of the screen the navigation covers), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). From
 // the sheet layer holding it: titleIx (a tap on the title), mini
 // { controls, visuals } (the peek's). No values of its own.
 class Component extends DCLogic {
@@ -118,7 +120,7 @@ class Component extends DCLogic {
     const plain = !(sl.sheet || []).length && !!(sl.body || []).length;
     return {
       onDeck: true, inLayer: false, plain, blocks: plain ? sl.body.filter(d => d.shown).map(d => ({ is: d.is, props: d.props })) : [],
-      width: p.width ? p.width + 'px' : '100%', v, header: H ? [H] : [], content: sl.content || [],
+      width: p.width ? p.width + 'px' : '100%', bottom: p.bottom || 0, v, header: H ? [H] : [], content: sl.content || [],
       barTop: H ? H.top : 0, sheetH, fill: HV.fill || 'transparent', sheetFill: HV.sheetFill || 'transparent',
       scroller: (p.refs || {}).scroller || null, thumbRef: this.thumbRef,
       onScroll: e => { const el = e.currentTarget; const t = this.thumbRef.current; if (p.scrolled && p.scrolled(el) && p.thumb(el, t, v, sheetH) && p.animate) p.animate.run(t.parentElement, p.motions, 'scrollThumb'); }

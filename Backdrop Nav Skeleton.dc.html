@@ -14,16 +14,12 @@
     <div data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1)">
     <div ref="{{ screenRef }}" data-piece="backdropPage" onPointerDownCapture="{{ focusDeck }}" style="position:absolute;inset-inline-start:{{ screenStart }}px;inset-inline-end:{{ screenEnd }}px;top:0;bottom:0;overflow:hidden;background:{{ backBg }}">
 
-      <div data-piece="backLayer" style="position:absolute;left:0;right:0;top:0;bottom:0;transform-origin:50% 0;transform:scale(1)">
-      <dc-import name="BackLayer" dc-props="{{ backLayer.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
-      </div>
+      <dc-import name="BackLayer" dc-props="{{ backLayer.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
 
       <dc-import name="FrontLayer" dc-props="{{ front.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
 
       <sc-if value="{{ showOverlay }}" hint-placeholder-val="{{ false }}">
-      <div data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ screenBottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:auto">
-        <dc-import name="AppBarPage" dc-props="{{ appPage.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
-      </div></div>
+      <dc-import name="AppBarPage" dc-props="{{ appPage.props }}" style="display:contents" hint-size="0px,0px"></dc-import>
       </sc-if>
     </div>
 
@@ -405,9 +401,9 @@ class Component extends DCLogic {
   }
   // an app-bar page: its node, drawn by AppBarPage, plus what only the platform has: the content's scroll surface, the
   // screen's width and the content's scroll
-  appPageVals(page) {
+  appPageVals(page, bottom) {
     const d = this.drawn(this.pageNode(page), 'frontLayer');
-    return { props: { ...d.props, refs: { scroller: this.ovScrollRef }, width: this.G.CW,
+    return { props: { ...d.props, refs: { scroller: this.ovScrollRef }, width: this.G.CW, bottom,
       scrolled: el => this.appPageScrolled(page, el), thumb: (el, t, V, clipTop) => this.SC.showThumb(el, t, V, clipTop) } };
   }
   // an app-bar page's native scroll: collapse-first scroll dispatch, drawn again while the bar collapses; true: show the thumb
@@ -434,7 +430,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     if (!this.model) {
-      const v = { pw: DEVICES.phone.width, screenBottom: 0, screenStart: 0, screenEnd: 0, backBg: 'transparent', phoneH: PHONE_H, appPage: { props: {} },  };
+      const v = { pw: DEVICES.phone.width, screenStart: 0, screenEnd: 0, backBg: 'transparent', phoneH: PHONE_H, appPage: { props: {} },  };
       STUB_LISTS.forEach(k => { v[k] = []; });
       v.backLayer = v.front = { props: {} }; v.navigation = { is: {} }; 
       v.gate = { show: false, props: null }; v.dialog = { show: false, props: null }; v.snack = { show: false, props: null }; v.menu = { show: false, props: null }; v.sheetLayer = { props: {} }; v.urlDraft = '';
@@ -458,7 +454,7 @@ class Component extends DCLogic {
     // in-backdrop expansion + app bar page reveal
     v.showOverlay = top.page.config.kind === 'appBar';
     v.front = this.frontVals(ps, this.G.PH - this.G.H, v.showOverlay);
-    v.appPage = v.showOverlay ? this.appPageVals(top.page) : { props: {} };
+    v.appPage = v.showOverlay ? this.appPageVals(top.page, this.G.PH - this.G.H) : { props: {} };
 
     // layers
     const wide = this.G.layout === 'wide';
@@ -467,7 +463,7 @@ class Component extends DCLogic {
 
     // frame / nav
     v.pw = this.G.PW;
-    v.screenStart = this.G.RAIL; v.screenEnd = this.G.PW - this.G.RAIL - this.G.CW; v.screenBottom = this.G.PH - this.G.H;
+    v.screenStart = this.G.RAIL; v.screenEnd = this.G.PW - this.G.RAIL - this.G.CW;
     // the navigation: its node, drawn by NavBar or NavRail. An expanded rail is not
     // modal: it pushes the content aside, the screen moving with the rail's width
     const TR = this.tree(), NAV = this.drawn(TR.navigation, TR.navigation.component), NV = NAV.props;

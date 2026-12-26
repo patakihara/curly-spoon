@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div onClick="{{ onTap }}" style="position:absolute;inset:0;color:{{ ink }}">
+<div data-piece="backLayer" onClick="{{ onTap }}" style="position:absolute;inset:0;transform-origin:50% 0;transform:scale(1);color:{{ ink }}">
   <sc-for list="{{ header }}" as="r" hint-placeholder-count="1"><div data-piece="header" style="position:absolute;left:0;right:0;top:{{ r.top }}px;height:{{ r.height }}px;opacity:{{ r.op }};pointer-events:{{ r.ev }}">
     <sc-for list="{{ headerNodes }}" as="n" hint-placeholder-count="1"><dc-import name="Header" dc-props="{{ n.props }}" style="height:100%" hint-size="100%,64px"></dc-import></sc-for>
   </div></sc-for>
@@ -33,7 +33,7 @@
 // the actions region its buttons, centred; the panel its panel rows, or an open More in their place (morePanel; its padding and
 // divider then). The panel is a scroll surface (collapse-first, its scroll event: the engine's panel scroll) and reports its
 // content's height (measure 'panel': Layout needs it). Tapping the layer outside any control sends tap. Each region is a piece
-// for motion, under its slot's name (header · controls · actions · panel). Props: regions, slots { header, actions, controls,
+// for motion, under its slot's name (header · controls · actions · panel), the whole layer as backLayer. Props: regions, slots { header, actions, controls,
 // panel, more }, visuals, on, measure, scroller. No values of its own.
 class Component extends DCLogic {
   scrollRef = React.createRef();
