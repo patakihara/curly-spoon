@@ -269,7 +269,9 @@ class Component extends DCLogic {
     const msg = this.logLine(intent, events);
     // reselecting that pops nothing: the content scrolls smoothly to where the page's reaction puts it
     if ((intent.type === 'reselectDeck' || intent.type === 'switchDeck') && !events.some(e => e.changed === 'app.activeDeck' || e.changed === 'deck.stack')) this.smoothScroll = true;
-    const swapping = steps.findIndex(l => l.some(s => s.do === 'swap')), k = swapping < 0 ? steps.findIndex(l => l.length) : swapping;
+    // of two that swap, a pushed page's is the one: it is seen over the deck changing beneath it
+    const swaps = l => l.some(s => s.do === 'swap'), pushed = steps.findIndex((l, i) => swaps(l) && events[i].changed === 'deck.stack' && events[i].to > events[i].from);
+    const swapping = pushed >= 0 ? pushed : steps.findIndex(swaps), k = swapping < 0 ? steps.findIndex(l => l.length) : swapping;
     if (k < 0) return this.dispatch(intent, msg, origin);
     // the splash on launch, a session gate's page: taken away without a swap, it stays drawn and leaves under the motion
     const e = events[k], cover = swapping >= 0 ? null : e.changed === 'app.launch' ? 'splash' : e.changed === 'app.session' && this.model.query.gate(this.ms, this.model.config) ? 'gate' : null;
@@ -382,8 +384,6 @@ class Component extends DCLogic {
     const i = a.nav; if (!i) return;
     if (i.type === 'seek') return this.playerCmd(i);
     if (i.type === 'scroll') return this.collapseScroll(i);
-    // opening from a layer, and a session change away from a gate, are made at once: no swap plays for them
-    if ((i.type === 'open' && i.origin && !i.origin.deck) || (i.type === 'session' && !this.model.query.gate(this.ms, this.model.config))) return this.dispatch(i, i.type);
     this.send(i, i.type === 'open' ? e && e.currentTarget : i.type === 'openLayer' ? this.places.elementOf(i.sentBy) : undefined);
   }
   closeMenu() { if (this.ms.overlays.some(o => o.spec.kind === 'menu')) this.dispatch({ type: 'closeOverlay', id: this.ms.overlays.find(o => o.spec.kind === 'menu').spec.id }, 'menu · close'); }

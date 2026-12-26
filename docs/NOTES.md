@@ -965,9 +965,6 @@ the motion player).
 - [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
 - [x] Placeholders pulse by their own component's loop steps: the shell looks for none.
 - [x] back, up, a deck switch and a reselect take their motion from what core says they would change.
-- [ ] Two intents are dispatched at once, so that no swap plays for them: opening from a layer, and a session change away
-      from a gate (Account's Sign out: the choreography has a fade for it that the app does not play; the harness's
-      Signed in switch does). Open: should they play?
 - [ ] Tapping the deck closes an auto side sheet: a behaviour the shell decides. No contract node has an event for it,
       so it needs an API change (not proposed yet).
 
@@ -1043,7 +1040,7 @@ the motion player).
   what a kind needs, instead of lists of allowed kinds (parked) · `needs` makes things pass on what they don't use.
 87. Core says what an intent would change before it changes it (2026-12-26): `Model.preview(intent)`, the events of
     `dispatch` with nothing changed. The shell has one path: it previews, plays one event's steps with the dispatch as
-    their commit (the one that swaps, else the first with steps) and leaves the rest to the dispatch. `app.activeDeck`
+    their commit (the one that swaps, a pushed page's before a deck's; else the first with steps) and leaves the rest to the dispatch. `app.activeDeck`
     says when an app-bar page is left; `switchDeck` to the active deck is `reselectDeck`; the step player commits an
     overlay's change like any other. The boxes the motions move are the
     components' own (BackLayer, AppBarPage), so a still copy (`@before`) goes into the box that places the piece.
