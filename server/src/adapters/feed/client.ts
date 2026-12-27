@@ -25,6 +25,7 @@ export interface FeedEpisode {
   /** The item's own title, which names its file (stubs/filename.ts). Empty when it has none. */
   title: string;
   guid: string | null;
+  /** The item's notes; its `itunes:summary` when it has no description. */
   description: string | null;
   enclosureUrl: string | null;
   /** The enclosure's declared `length` in bytes; null when absent or not a number. */
@@ -85,6 +86,7 @@ const itemSchema = z
     description: textOf,
     pubDate: textOf,
     'itunes:duration': textOf,
+    'itunes:summary': textOf,
     enclosure: z
       .preprocess(
         firstOf,
@@ -98,7 +100,7 @@ const itemSchema = z
     return {
       title: item.title ?? '',
       guid: present(item.guid),
-      description: present(item.description),
+      description: present(item.description) ?? present(item['itunes:summary']),
       enclosureUrl: present(item.enclosure?.['@_url'].trim()),
       enclosureLength: Number.isSafeInteger(length) && length > 0 ? length : null,
       enclosureType: present(item.enclosure?.['@_type']?.trim()),

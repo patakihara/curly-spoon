@@ -1,0 +1,131 @@
+/**
+ * Fills in what Audiobookshelf cannot know of an episode it found as a file: its title, notes, date
+ * and address, from its show's feed, ported from the old reconciler (stub_reconcile.py
+ * `backfill_episode_metadata`). Two kinds of episode need it:
+ *
+ * - one with no enclosure, which Audiobookshelf never matched to the feed;
+ * - one whose title is its file's own tag: Audiobookshelf writes the tags over the episode again
+ *   whenever the file's times move, which each hydration and dehydration do.
+ *
+ * An episode is matched to its feed item by file name, which is made from the item's title. A title
+ * edited by hand is neither kind, so it is never touched. Opens no file: attributes only.
+ */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { EpisodeFill, HeldEpisode } from '../adapters/audiobookshelf/provision.js';
+import type { FeedEpisode } from '../adapters/feed/client.js';
+import { episodeFilenames } from './filename.js';
+import { readStubState } from './format.js';
+import { describe, type ReadShow } from './job.js';
+import { isPreviewOf, normTitle, stem, withoutMarker } from './premium.js';
+
+/** Whether an episode is one of the two kinds above. */
+export const needsFill = (episode: HeldEpisode): boolean =>
+  episode.enclosureUrl === null || (episode.title !== null && episode.title === episode.tagTitle);
+
+const withoutQuery = (url: string): string => url.split('?')[0]!;
+
+/** Feed items by a key, with null where two share one. */
+function byKey(
+  episodes: readonly FeedEpisode[],
+  keysOf: (episode: FeedEpisode) => readonly string[],
+): Map<string, FeedEpisode | null> {
+  const found = new Map<string, FeedEpisode | null>();
+  for (const episode of episodes) {
+    for (const key of new Set(keysOf(episode))) found.set(key, found.has(key) ? null : episode);
+  }
+  return found;
+}
+
+function fillFrom(episode: FeedEpisode): EpisodeFill {
+  return {
+    title: episode.title.trim(),
+    enclosure: {
+      url: episode.enclosureUrl!,
+      type: episode.enclosureType,
+      length: episode.enclosureLength,
+    },
+    ...(episode.description === null ? {} : { description: episode.description }),
+    ...(episode.publishedAt === null
+      ? {}
+      : {
+          pubDate: new Date(episode.publishedAt).toUTCString(),
+          publishedAt: episode.publishedAt,
+        }),
+  };
+}
+
+export interface Fill {
+  episode: HeldEpisode;
+  fill: EpisodeFill;
+}
+
+/** What to write to which of a show's episodes, in the order Audiobookshelf lists them. */
+export function fillsFor(
+  held: readonly HeldEpisode[],
+  feed: readonly FeedEpisode[],
+  folder: string,
+): Fill[] {
+  const items = feed.filter((episode) => episode.enclosureUrl !== null);
+  const named = byKey(items, (e) => episodeFilenames(e.title, e.enclosureUrl!));
+  const titled = byKey(items, (e) => [normTitle(e.title)]);
+  const addressed = new Map(items.map((e) => [withoutQuery(e.enclosureUrl!), e]));
+
+  /** Which of the items sharing a file name this file was written from, by its own attributes. */
+  const byAddress = (filename: string): FeedEpisode | null => {
+    const path = join(folder, filename);
+    // Audiobookshelf may still list a file that is gone.
+    if (!existsSync(path)) return null;
+    const state = readStubState(path);
+    const url =
+      state.kind === 'stub' ? state.url : state.kind === 'hydrated' ? state.origUrl : null;
+    return url === null ? null : (addressed.get(withoutQuery(url)) ?? null);
+  };
+
+  return held.filter(needsFill).flatMap((episode): Fill[] => {
+    const { filename } = episode;
+    if (filename === null) return [];
+    const item = named.get(filename);
+    if (item === undefined) {
+      // A file from the show's earlier feed, now listed under a marked title: its title alone.
+      const again = titled.get(normTitle(stem(filename)));
+      if (again == null || isPreviewOf(episode, again)) return [];
+      const title = withoutMarker(again.title).trim();
+      return title === '' || title === episode.title?.trim() ? [] : [{ episode, fill: { title } }];
+    }
+    const source = item ?? byAddress(filename);
+    if (source === null || source.title.trim() === '') return [];
+    if (episode.enclosureUrl !== null && source.title.trim() === episode.title?.trim()) return [];
+    return [{ episode, fill: fillFrom(source) }];
+  });
+}
+
+export interface FillAbs {
+  showEpisodes(itemId: string): Promise<HeldEpisode[]>;
+  fillEpisode(showId: string, episodeId: string, fill: EpisodeFill): Promise<void>;
+}
+
+/** Fills in the episodes of every show the pass before could read; answers how many. */
+export async function fillEpisodes(
+  shows: readonly ReadShow[],
+  { abs, log }: { abs: FillAbs; log: (line: string) => void },
+): Promise<number> {
+  let filled = 0;
+  for (const { show, folder, episodes } of shows) {
+    const name = show.title ?? show.id;
+    try {
+      for (const { episode, fill } of fillsFor(await abs.showEpisodes(show.id), episodes, folder)) {
+        try {
+          await abs.fillEpisode(show.id, episode.id, fill);
+          filled += 1;
+          log(`stubs job: ${name}: filled in ${JSON.stringify(fill.title)}`);
+        } catch (error) {
+          log(`stubs job: ${name}: filling in ${episode.id} failed: ${describe(error)}`);
+        }
+      }
+    } catch (error) {
+      log(`stubs job: ${name}: its episodes could not be read: ${describe(error)}`);
+    }
+  }
+  return filled;
+}

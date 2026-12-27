@@ -14,7 +14,8 @@ import { type Recording, recordingSchema } from '../adapters/http/recording.js';
 import { replayFetch } from '../adapters/http/replay.js';
 import { episodeFilenames } from './filename.js';
 import { isStub, type RangeAnswer, readStubState, writeStub } from './format.js';
-import { type JobOptions, premiumDuplicates, runStubJob } from './job.js';
+import { type JobOptions, runStubJob } from './job.js';
+import { premiumDuplicates } from './premium.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
 const recording = (upstream: string, call: string): Recording =>
@@ -238,7 +239,10 @@ describe('[M3.stubs/a] a Patreon feed’s reposts are not stubbed twice', () => 
     publishedAt: at(day),
   });
   const held = (title: string, day: string, duration: number): HeldEpisode => ({
+    id: title,
     title,
+    tagTitle: null,
+    enclosureUrl: null,
     pubDate: new Date(at(day)).toUTCString(),
     duration,
     filename: `${title}.mp3`,

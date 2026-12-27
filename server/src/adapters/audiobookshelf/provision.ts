@@ -161,12 +161,15 @@ export const absShowEpisodesSchema = z.object({
     episodes: z.array(
       z
         .object({
+          id: z.string(),
           title: text,
           pubDate: text,
+          enclosure: z.object({ url: text }).passthrough().nullish().catch(null),
           audioFile: z
             .object({
               duration: z.number().nullish().catch(null),
               metadata: z.object({ filename: z.string() }).passthrough(),
+              metaTags: z.object({ tagTitle: text }).passthrough().nullish().catch(null),
             })
             .passthrough()
             .nullish()
@@ -177,13 +180,29 @@ export const absShowEpisodesSchema = z.object({
   }),
 });
 
-/** An episode ABS already holds, as the Patreon duplicate rule compares it. */
+/** An episode ABS already holds, as the stubs compare it with its show's feed. */
 export interface HeldEpisode {
+  id: string;
   title: string | null;
+  /** The title in its file's own tags. */
+  tagTitle: string | null;
+  /** Its address in the feed; null when ABS never matched it to one. */
+  enclosureUrl: string | null;
   pubDate: string | null;
   /** Seconds. */
   duration: number | null;
   filename: string | null;
+}
+
+/** What `PATCH /api/podcasts/{show}/episode/{id}` writes over an episode; what is absent stays. */
+export interface EpisodeFill {
+  title: string;
+  description?: string;
+  /** As RFC 822 writes a date. */
+  pubDate?: string;
+  /** Milliseconds since the epoch; ABS drops anything but a number. */
+  publishedAt?: number;
+  enclosure?: { url: string; type: string | null; length: number | null };
 }
 
 export interface AbsProvisionerOptions {
@@ -364,7 +383,10 @@ export class AbsProvisioner {
       absShowEpisodesSchema,
     );
     return media.episodes.map((episode) => ({
+      id: episode.id,
       title: episode.title ?? null,
+      tagTitle: episode.audioFile?.metaTags?.tagTitle ?? null,
+      enclosureUrl: episode.enclosure?.url || null,
       pubDate: episode.pubDate ?? null,
       duration: episode.audioFile?.duration ?? null,
       filename: episode.audioFile?.metadata.filename ?? null,
@@ -380,6 +402,18 @@ export class AbsProvisioner {
       this.opts.fetch,
       this.url(`api/items/${encodeURIComponent(itemId)}/scan`),
       { method: 'POST', headers: this.headers },
+      z.unknown(),
+    );
+  }
+
+  /** Writes over what ABS says of one episode of a show. */
+  async fillEpisode(showId: string, episodeId: string, fill: EpisodeFill): Promise<void> {
+    await requestJson(
+      this.opts.fetch,
+      this.url(
+        `api/podcasts/${encodeURIComponent(showId)}/episode/${encodeURIComponent(episodeId)}`,
+      ),
+      { method: 'PATCH', headers: this.headers, json: fill },
       z.unknown(),
     );
   }

@@ -85,6 +85,14 @@ describe('reading a show’s feed', () => {
     ]);
   });
 
+  it('takes the summary as the notes of an item with no description', () => {
+    const summary = '<itunes:summary>Short</itunes:summary>';
+    const feed = parseFeed(
+      rss(`<item>${summary}</item><item><description>Long</description>${summary}</item>`),
+    );
+    expect(feed.episodes.map((e) => e.description)).toEqual(['Short', 'Long']);
+  });
+
   it('takes the first guid and the first enclosure of an item that has two', () => {
     const feed = parseFeed(
       rss(
