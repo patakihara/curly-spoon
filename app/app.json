@@ -4541,14 +4541,6 @@
           "type": "up"
          }
         }
-       },
-       {
-        "kind": "button",
-        "name": "more",
-        "label": {
-         "text": "action.more"
-        },
-        "action": null
        }
       ]
      },
@@ -4607,14 +4599,6 @@
           "type": "up"
          }
         }
-       },
-       {
-        "kind": "button",
-        "name": "more",
-        "label": {
-         "text": "action.more"
-        },
-        "action": null
        }
       ]
      },
