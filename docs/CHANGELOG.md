@@ -14,6 +14,14 @@ _Unreleased (no contract change):_ shared image: plain morph from the source as 
 _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLayer, AppBarPage, NowPlayingSheet, UpNextSheet, PeekCard, DededeLayer, AccountLayer DCs; content runs under the peek / nav bar; one fade through for detail / app-bar push and pop; app-bar push: only the sheet moves (revealBand); dropIntoPeek semicircle path. Design: motion params fadeMs (expandFromItem), revealBand (expandSurface), msPerPx / riseHeight / cutOverlap (dropIntoPeek). API comment header version fixed (15.0.0). Design checks (design/checks.js): motion params all valued; component parts (design) + manifest parts (platform). Player keyframe positions / order → dropIntoPeek / fade params.
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
+- Every button is a button object (NOTES decision 93). **Breaking:** `AppConfig.buttons` (`AppButtons`: `retry`,
+  `disclosure`, `openFind`, `closeFind`, `openMore`, `closeMore`) is required, its binds reading `$here`. A dialog's
+  `confirm` / `cancel` and a snackbar's `action` are `ButtonConfig`s on `OverlaySpec`, not texts in `OverlayTexts`;
+  each closes the overlay by its action, and one that is not written is not drawn. The contracts gain slots (overlay
+  `confirm` · `cancel` · `action`, contentState `retry`, frontHeader `disclosure`, find `openFind` · `closeFind`,
+  paramControl `more`, paramControlMore `close`) and lose the props and intents only those buttons used; `ContentNotice`
+  `retry` is `ButtonConfig | null`. The front header's `toggleExpanded` is now only its row's press. The sign-in and
+  onboarding headers lose their More, which did nothing.
 - A contract says nothing twice (NOTES decision 91). **Breaking:** an item's data arrives complete (`ItemData.subtitle`,
   `image`, `shape`, `current` are required) and `PageLink` has `kind: 'page'`; the item contract reads them from the data,
   `opens` is the kind of what it opens (null: nothing) and the prop `navigable` is gone (component prop: `opens`).

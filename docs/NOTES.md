@@ -987,7 +987,7 @@ the motion player).
   Chip, SuggestionList → SuggestionRow, Checklist → CheckRow); a different design option would need the platform to map
   it.
 - 18.0: More (decision 44): the More chip no longer shows when every option fits but the More has rows of its own
-  (more.paramControls): the node's `more` value is only a flag, so FilterChips can't see it. No config has such a More.
+  (more.paramControls): FilterChips only counts the options. No config has such a More.
 - 18.0: More (decision 44): only chip rows show a More chip (tab bars, dropdowns and the rest have no More event). A
   selected option past moreAfter is not shown in the row (only in the More). No URL or snapshot keeps which More is open.
 - 18.0: the free-component merge tree is proposed, not applied.
@@ -1066,3 +1066,14 @@ the motion player).
     layer's return went (core). Where the control to return to is gone once the screen settles (it left with its page, or
     its drawer closed), the platform puts focus on the first control on top where it was: Back on a new page, the drawer's
     opener after Settings. The harness's sample snackbar says "Link copied".
+93. Every button is a button object (Sofia, 2026-12-27). Whatever is pressed and drawn as a button is a `ButtonConfig`
+    in a slot, with its own name, label and action; composition hires what draws it, and no contract passes a button as a
+    label, a yes / no or an intent of its holder. One that belongs to one object is written with it; one that is the same
+    everywhere is written once (app.json `buttons`), and core puts it where it applies, its binds reading `$here` (page ·
+    dataSource · param · placeholder). The buttons: a dialog's `confirm` and `cancel`, a snackbar's `action`, a
+    content's `retry`, a front header's `disclosure`, find's `openFind` and `closeFind`, a param control's `more`
+    (`openMore`) and the More's `close` (`closeMore`), besides those that already were (header items, actions, navigation,
+    menu items, the sign-in page's). Not buttons: a control's options, destinations and items; clearing a text field (part
+    of the field); a press on a row, card, handle or scrim that is the object's own (the front header's row, the peek
+    card, the sheet's title and handle, a dialog's scrim), whose words (`openLabel` / `closeLabel`) only say what the
+    press does.

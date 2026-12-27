@@ -1,7 +1,7 @@
 // Generated from morePanel.json by design/build.js — edit the .json, not this file.
 export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
 
-/** A control's More, in the back layer's panel: a bar with a close button (✕) and the title (its param's label), over its content (the More's control rows). Pressing ✕ sends `close`. While its rows scroll the bar stays at the top (`pinned`), on its own `fill`. */
+/** A control's More, in the back layer's panel: a bar with its close button (slot `close`, ✕) and the title (its param's label), over its content (the More's control rows). The button's action closes the More. While its rows scroll the bar stays at the top (`pinned`), on its own `fill`. */
 export interface MorePanelProps {
   title: string;
   close: Slot;
