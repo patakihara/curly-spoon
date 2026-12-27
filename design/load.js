@@ -18,7 +18,7 @@ export async function loadDesignRaw(read) {
     read(man.choreography).then(JSON.parse),
     ...man.components.map(id => read('components/' + id + '/' + id + '.json').then(JSON.parse))
   ]);
-  return { contractVersion: man.contractVersion, tokens: flattenTokens(tokens), components: Object.fromEntries(man.components.map((id, i) => [id, comps[i]])), choreography };
+  return { contractVersion: man.contractVersion, tokens: flattenTokens(tokens), themes: tokens.$themes || {}, textSizes: man.textSizes || [], components: Object.fromEntries(man.components.map((id, i) => [id, comps[i]])), choreography };
 }
 
 // extends: a child inherits its parent's optional props and statuses (union), props, variants and picks (merged), states (unless it lists its own)
@@ -54,6 +54,16 @@ export function resolveExtends(raw) {
     return (done[id] = m);
   };
   return { ...raw, components: Object.fromEntries(Object.keys(raw.components).map(id => [id, res(id, [])])) };
+}
+
+// the design as the preferences want it: the theme's colours over the tokens ('system': the device's, dark or light) and
+// the text size, which the resolved sizes in textSizes are multiplied by (core/layout.js resolveVisuals)
+const forms = new WeakMap();
+export function forPrefs(specs, prefs, deviceDark) {
+  const theme = prefs.theme === 'system' ? (deviceDark ? 'dark' : 'light') : prefs.theme, scale = prefs.textScale, key = theme + ' ' + scale;
+  const made = forms.get(specs) || forms.set(specs, new Map()).get(specs);
+  if (!made.has(key)) made.set(key, { ...specs, tokens: { ...specs.tokens, ...specs.themes[theme] }, textScale: scale });
+  return made.get(key);
 }
 
 export async function loadDesign(read) { return resolveExtends(await loadDesignRaw(read)); }

@@ -64,6 +64,7 @@
   "signInPage",
   "gateButton",
   "bodyText",
+  "switchRow",
   "summary",
   "viewSwitch",
   "find",
@@ -203,6 +204,24 @@
   {
    "contract": "paramControlMore",
    "hire": "more"
+  },
+  {
+   "contract": "paramControl",
+   "within": "paramControlRow",
+   "param": { "type": "flag" },
+   "hire": "switchRow"
+  },
+  {
+   "contract": "paramControl",
+   "within": ["paramControlRow", "appBarPage"],
+   "param": { "name": "textScale" },
+   "hire": "checklistOne"
+  },
+  {
+   "contract": "paramControl",
+   "within": ["paramControlRow", "appBarPage"],
+   "param": { "type": "choice" },
+   "hire": "checklistOne"
   },
   {
    "contract": "paramControl",

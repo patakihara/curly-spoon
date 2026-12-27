@@ -1,0 +1,49 @@
+{
+  "props": {
+    "value": "value",
+    "label": "string"
+  },
+  "events": [
+    {
+      "name": "change",
+      "payload": "value",
+      "from": "row"
+    }
+  ],
+  "parts": {
+    "row": "listItem",
+    "track": null,
+    "thumb": null
+  },
+  "visuals": {
+    "height": { "default": 44 },
+    "gap": { "default": 12 },
+    "fontSize": { "default": 15 },
+    "padX": { "default": 8 },
+    "radius": { "default": { "token": "radius.sm" } },
+    "trackWidth": { "default": 36 },
+    "trackHeight": { "default": 20 },
+    "trackRadius": { "default": { "token": "radius.full" } },
+    "trackOff": { "default": { "token": "color.handle" } },
+    "trackOn": { "default": { "role": "content" } },
+    "thumbSize": { "default": 16 },
+    "thumbInset": { "default": 2 },
+    "thumbFill": { "default": { "token": "color.surfaceRaised" } }
+  },
+  "motion": {
+    "thumb": [
+      {
+        "do": "tween",
+        "piece": "toggleSwitch.thumb",
+        "props": { "left": {} },
+        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } }
+      },
+      {
+        "do": "tween",
+        "piece": "toggleSwitch.track",
+        "props": { "background": {} },
+        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } }
+      }
+    ]
+  }
+}

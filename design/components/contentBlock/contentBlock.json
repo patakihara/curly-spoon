@@ -28,7 +28,7 @@
       "default": 8
     },
     "artFill": {
-      "default": "#ecebe7"
+      "default": { "token": "color.artFill" }
     },
     "artInk": {
       "default": "rgba(255,255,255,.85)"

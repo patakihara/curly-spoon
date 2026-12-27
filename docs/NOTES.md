@@ -342,7 +342,7 @@
   7. queued missing from ChoreoPattern (14.3); core matches() ignores position, so all three queued rules resolve to the first; the invariant's event list lacks queued.
   8. Two ways config names a component: refs vs bare ComponentId (splash, contentStates, OverlaySpec.component) — 13.0 made refs the rule and left these three.
   9. Token audit (design only, no API change): component visuals hold literals that duplicate tokens (bottomSheet / peekCard fill "#fff" = color.surfaceRaised; peekCard radius 12 = radius.md; backLayer panelDivider rgba(255,255,255,.15) vs color.backLayerDivider .2; header height 64 repeated in config; appBar page-form heights 208 / 268 not tokens) and whole categories have no tokens (shadows ≈15 literal strings, type sizes, most opacities). Earlier passes moved values from DCs into visuals as literals. Plan: list duplicates → point them at tokens; propose shadow + type-scale tokens.
-- Also found, not decided: OverlaySpec kind 'actionSheet' and FullscreenPresentation have no design component; Specs.screens / Prefs.theme unused; nowPlaying (design) claims to be the peek but implements no role and config doesn't use it; signInPage, trackedTitle, revealFromItem unused.
+- Also found, not decided: FullscreenPresentation has no design component; Specs.screens unused; nowPlaying (design) claims to be the peek but implements no role and config doesn't use it; signInPage, trackedTitle, revealFromItem unused.
 
 ## Component DCs rebuild (agreed, starting)
 - The existing DCs' look is what the user has been reviewing (keep it); their DOM / structure is not trusted (rebuild). Order: leaves → bars → surfaces → pages. A new DC takes its design component's name; the old one is deleted when the shell switches to it. DCs without a design component (Bar, EdgeHandle, Scrim, Placeholder, AppBarSheet, UpNextSheet, NowPlayingSheet, DededeLayer, AccountLayer, PeekCard, SignIn, NowPlaying) go once their real counterparts exist. User OK'd shell edits for the switch.
@@ -1059,8 +1059,7 @@ the motion player).
 90. What a review of the API found is fixed (2026-12-27): a content's retry asks for that content; a menu closes once an
     item's action has run (core); a stack's and a layer's `open` policy are honoured like any state policy; core asks for
     a timed overlay's close; `seek` is a player action; config and types that nothing read are gone (CHANGELOG 18.0.0).
-    Left for Sofia: prefs `theme` / `tokenOverrides` / `textScale`, param types `flag` / `date`, overlay kind
-    `actionSheet`, `discardParams`, `resetParams`.
+    Left for Sofia: param types `flag` / `date`, `discardParams`, `resetParams`.
 91. A contract says nothing twice (2026-12-27): a slot holds another drawn object, one with its own schema; a prop is a
     plain value about the object itself. Nothing crosses twice, not as a prop and a slot, not in a parent's prop and again
     in its child's. `computed` is only for what is written nowhere, neither config nor data. An item's data therefore
@@ -1096,4 +1095,8 @@ the motion player).
     where it decides that the piece is hidden (a closed layer, a region that takes no input, a covered page); App marks what
     is under a gate, the splash, a dialog, a menu, a drawer, a fullscreen layer, an open sheet. What is leaving counts as
     closed. Escape sends `back` with `dismiss`: a dialog or menu, a drawer, an open More, an opened find box, an expanded
-    sheet or a layer closes; else a pointer device goes back in history and a touch device does nothing.
+    sheet or a layer closes (a layer's opened page first); else a pointer device goes back in history and a touch device does nothing.
+98. Every pref is real, and settings are pages of controls (Sofia, 2026-12-27). Config gives each pref a ParamSpec and a
+    default; a param control binds a pref as it binds a param. A theme is a set of token overrides and text size a factor on
+    the visuals design lists (`textSizes`), both resolved before anything draws, so no component knows either. Lines that
+    grow past one wrap where the visual set says `enlarged`. `tokenOverrides` and overlay kind `actionSheet` are removed.

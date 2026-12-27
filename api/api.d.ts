@@ -132,13 +132,18 @@ export type Params = Record<ParamName, ParamSpec>;
 // D. DOMAINS USED BY ACTIONS
 // ═════════════════════════════════════════════════════════════
 // ── D1. Prefs
+export type Theme = 'light' | 'dark' | 'system';   // system: what the device asks for
 export interface Prefs {
   reducedMotion: boolean;
-  theme: string;
-  tokenOverrides: Record<string, string | number>;
-  textScale: number;
+  theme: Theme;
+  textScale: number;                     // multiplies every font size and line height; what holds text grows with it
   locale: LocaleId;
 }
+// the settings as params (AppConfig.prefs): their type, label, options, min / max / step and default. A param control binds
+// one (ParamControlConfig.pref) and its choice sends setPrefs; a value the spec does not allow is left out
+export interface PrefSpec extends ParamSpec { default: ParamValue }
+export type PrefName = keyof Prefs;
+export interface PrefSpecs { reducedMotion: PrefSpec; theme: PrefSpec; textScale: PrefSpec; locale: PrefSpec }
 // ── D2. Session (§10) — gates before the app
 export interface PermissionMissing { permissionMissing: string }
 export type SessionPredicate = 'signedOut' | 'onboardingPending' | PermissionMissing;
@@ -201,7 +206,7 @@ export interface PlayerModel {
 }
 export declare const PLAYER_INTENT_TYPES: readonly PlayerIntent['type'][];
 // ── D5. Overlay (§9) — transient UI above everything; back closes the topmost blocking one first
-export type OverlayKind = 'dialog' | 'menu' | 'actionSheet' | 'snackbar';
+export type OverlayKind = 'dialog' | 'menu' | 'snackbar';
 export type OverlayHistory = 'transient' | 'ignore';
 export interface OverlayTexts { title?: PropValue<string>; body?: PropValue<string>; text?: PropValue<string> }   // a dialog's title and body · a snackbar's text
 // recursive: refers to ButtonConfig (§F) — a menu's items
@@ -325,7 +330,8 @@ export interface HeaderConfig { items: HeaderItemConfig[]; detail?: DetailConfig
 //   How many options a control shows before "More" is design's choice; their order is config's.
 // recursive: refers to ParamControlMoreConfig (defined below)
 export interface ParamControlConfig {
-  bind: ParamName;                       // the page param it shows and changes
+  bind?: ParamName;                      // the page param it shows and changes · exactly one of bind and pref
+  pref?: PrefName;                       // the preference it shows and changes (AppConfig.prefs)
   options?: Source<ParamOption[]>;       // the choices this control shows; default: the param's own (search suggestions, a popular subset)
   when?: Condition;                      // shown only while this holds
   more?: ParamControlMoreConfig;         // offers "More"; at most one control per page param has one
@@ -428,6 +434,7 @@ export interface AppBarPageConfig {
   params?: Params;
   content?: ContentConfig;               // scrolling content — or a fixed body; at most one (neither: the page is its header)
   body?: BodyItemConfig[];
+  controls?: ParamControlRowConfig[];    // param-control rows under the header, scrolling (a settings page)
   statePolicy: AppBarPageStatePolicy;
 }
 export interface PlayerPageConfig extends AppBarPageConfig {   // kind 'appBar' too: the engine treats it as an app-bar page; its sheet tells it apart
@@ -511,6 +518,7 @@ export interface AppConfig {
   shortcuts?: Shortcut[];
   launch?: LaunchConfig;
   locales: LocaleConfig;
+  prefs: PrefSpecs;
   texts: Record<LocaleId, Record<TextId, string>>;   // OPEN: still Records
   dataTypes: Record<DataTypeName, DataTypeConfig>;
   dataHandshakes: Record<SourceRef, DataHandshakeConfig>;
@@ -963,7 +971,7 @@ export interface ParamControlSchema {
 }
 export interface ParamControlContract extends ContractOf<ParamControlSchema> {}
 
-// paramControlRow: its controls whose when holds · label: its first control's (design decides whether the row draws it)
+// paramControlRow: its controls whose when holds · label: its first control's (design decides whether the row draws it; none for a flag, whose switch says it)
 export interface ParamControlRowSchema {
   needs: {
     params: PageParams
@@ -1238,6 +1246,7 @@ export interface AppBarPageSchema {
       header: Slot<HeaderContract, 'config.header', { title: 'config.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
       content: Slot<ContentContract | null, 'config.content', { params: 'computed.params' }>
       body: Slot<BodyItemContract[], 'config.body'>
+      controls: Slot<ParamControlRowContract[] | null, 'config.controls', { params: 'computed.params' }>
     }
     intents: ScrollIntent
   }
@@ -1261,6 +1270,7 @@ export interface PlayerPageSchema {
       header: Slot<HeaderContract, 'config.header', { title: 'config.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
       content: Slot<ContentContract | null, 'config.content', { params: 'computed.params' }>
       body: Slot<BodyItemContract[], 'config.body'>
+      controls: Slot<ParamControlRowContract[] | null, 'config.controls', { params: 'computed.params' }>
       sheet: Slot<PageSheetContract, 'config.sheet', { params: 'computed.params' }>
     }
     intents: ScrollIntent
@@ -1649,6 +1659,9 @@ export interface ChoreoRule { on: ChoreoPattern; steps: Step[]; reduced?: Step[]
 export interface Choreography { rules: ChoreoRule[]; reduced: Step[]; sequences?: Record<SequenceId, Sequence> }   // reduced: the default replacement
 export interface Specs {
   tokens: TokenSet;
+  themes: Partial<Record<Theme, TokenSet>>;   // tokens a theme writes over the base ones (design/tokens.json $themes; none: light)
+  textSizes: string[];                   // the visuals Prefs.textScale multiplies: a visual's name, or '<component>.<visual>'
+  textScale?: number;                    // the scale in force (design/load.js forPrefs)
   components: ComponentRegistry;
   choreography: Choreography;
 }

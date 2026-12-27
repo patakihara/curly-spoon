@@ -35,6 +35,11 @@ object DesignTokens {
     val ColorPlaceholderStrong = Color(0xFFDCDBD6)
     val ColorAccent = Color(0xFFE8590C)
     val ColorOnAccent = Color(0xFFFFFFFF)
+    val ColorScrollThumb = Color(0, 0, 0, 89)
+    val ColorArtFill = Color(0xFFECEBE7)
+    val ColorSubtitleInk = Color(0xFF888888)
+    val ColorFieldFill = Color(0, 0, 0, 15)
+    val ColorFieldPlaceholder = Color(0, 0, 0, 115)
     val MotionDurationLong = 300
     val MotionDurationMedium = 250
     val MotionDurationShort = 150
@@ -152,6 +157,15 @@ object DesignTokens {
     val IconSearch = "search"
     val IconLink = "link"
     val IconChevronRight = "chevron_right"
+    val ShadowBottomSheet = "0 -1px 0 #e3e2de, 0 -6px 16px rgba(0,0,0,.06)"
+    val ShadowSideBeside = "-1px 0 0 #e3e2de"
+    val Scheme = "light"
+}
+
+object AppTokens {
+    val Ink = DesignTokens.ColorOnSurface
+    val FontSize = 16f
+    val Scheme = DesignTokens.Scheme
 }
 
 object InteractiveTokens {
@@ -233,7 +247,7 @@ object FrontLayerTokens {
     val CornerTR = {"if":{"env":"sheet","equals":"beside"},"then":0,"else":{"token":"radius.frontLayer"}}
     val HeaderHeight = DesignTokens.SizeFrontHeaderHeight
     val Fill = DesignTokens.ColorSurface
-    val ScrollThumb = Color(0, 0, 0, 89)
+    val ScrollThumb = DesignTokens.ColorScrollThumb
     val ScrollThumbWidth = 4f
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
@@ -335,8 +349,8 @@ object BottomSheetTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val CornerTop = DesignTokens.RadiusFrontLayer
-    val Fill = "#fff"
-    val Shadow = "0 -1px 0 #e3e2de, 0 -6px 16px rgba(0,0,0,.06)"
+    val Fill = DesignTokens.ColorSurfaceRaised
+    val Shadow = DesignTokens.ShadowBottomSheet
     val Clip = true
     val HandleTop = 10f
     val HandleGap = 6f
@@ -373,7 +387,7 @@ object SideSheetTokens {
     val HandleIconSize = 18f
     val Scrim = DesignTokens.ColorScrim
     val Fill = DesignTokens.ColorSurfaceRaised
-    val ShadowBeside = "-1px 0 0 #e3e2de"
+    val ShadowBeside = DesignTokens.ShadowSideBeside
     val ShadowOver = "-8px 0 24px rgba(0,0,0,.12)"
     val ClosedGap = 16f
     val HandleCursor = "pointer"
@@ -395,7 +409,7 @@ object PeekCardTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Fill = "#fff"
+    val Fill = DesignTokens.ColorSurfaceRaised
     val Shadow = "0 2px 6px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.10)"
 }
 
@@ -429,12 +443,12 @@ object ListRowTokens {
     val SubGap = 6f
     val SubFont = DesignTokens.FontSubtitleFamily
     val SubSize = DesignTokens.FontSubtitleSize
-    val SubColor = Color(0xFF888888)
+    val SubColor = DesignTokens.ColorSubtitleInk
     val SubIconSize = 14f
     val TrailingSize = 20f
     val TrailingColor = DesignTokens.ColorOnSurfaceFaint
     val DividerColor = DesignTokens.ColorSurfaceVariant
-    val ArtFill = Color(0xFFECEBE7)
+    val ArtFill = DesignTokens.ColorArtFill
 }
 
 object DialogTokens {
@@ -733,7 +747,7 @@ object SearchFieldTokens {
     val PadX = 12f
     val Gap = 10f
     val PlaceholderInk = Color(255, 255, 255, 140)
-    val PlaceholderInkLight = Color(0, 0, 0, 115)
+    val PlaceholderInkLight = DesignTokens.ColorFieldPlaceholder
     val FontSize = 15f
     val Icon = "search"
     val IconSize = 20f
@@ -763,7 +777,7 @@ object GridCardTokens {
     val ArtRadiusCircle = 999f
     val Width = {"variant":"size","cases":{"grid":"100%","carousel":{"token":"grid.column.max"}}}
     val ArtInsetCircle = "12px 12px 0"
-    val ArtFill = Color(0xFFECEBE7)
+    val ArtFill = DesignTokens.ColorArtFill
     val TextAlignCircle = "center"
     val BodyPad = "8px 12px 12px"
     val BodyGap = 4f
@@ -795,7 +809,7 @@ object ContentBlockTokens {
     val Gap = 10f
     val ArtHeight = 160f
     val ArtPad = 8f
-    val ArtFill = Color(0xFFECEBE7)
+    val ArtFill = DesignTokens.ColorArtFill
     val ArtInk = Color(255, 255, 255, 217)
     val IconSize = 18f
     val BodyGap = 2f
@@ -1083,6 +1097,22 @@ object CheckRowTokens {
     val IconOpacitySelected = 1f
 }
 
+object ToggleSwitchTokens {
+    val Height = 44f
+    val Gap = 12f
+    val FontSize = 15f
+    val PadX = 8f
+    val Radius = DesignTokens.RadiusSm
+    val TrackWidth = 36f
+    val TrackHeight = 20f
+    val TrackRadius = DesignTokens.RadiusFull
+    val TrackOff = DesignTokens.ColorHandle
+    val TrackOn = {"role":"content"}
+    val ThumbSize = 16f
+    val ThumbInset = 2f
+    val ThumbFill = DesignTokens.ColorSurfaceRaised
+}
+
 object MenuTokens {
     val Radius = {"if":{"env":"layout","equals":"wide"},"then":"8px","else":"16px 16px 0 0"}
     val FocusRingKeyboardFocus = {"role":"focusRing"}
@@ -1184,12 +1214,12 @@ object LocalSearchTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Height = 32f
-    val Fill = Color(0, 0, 0, 15)
+    val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
     val PadX = 4f
     val Gap = 10f
     val PlaceholderInk = Color(255, 255, 255, 140)
-    val PlaceholderInkLight = Color(0, 0, 0, 115)
+    val PlaceholderInkLight = DesignTokens.ColorFieldPlaceholder
     val FontSize = 13f
     val Icon = "search"
     val IconSize = 20f
@@ -1451,12 +1481,12 @@ object QueueRowTokens {
     val SubGap = 6f
     val SubFont = DesignTokens.FontSubtitleFamily
     val SubSize = DesignTokens.FontSubtitleSize
-    val SubColor = Color(0xFF888888)
+    val SubColor = DesignTokens.ColorSubtitleInk
     val SubIconSize = 14f
     val TrailingSize = 20f
     val TrailingColor = DesignTokens.ColorOnSurfaceFaint
     val DividerColor = DesignTokens.ColorSurfaceVariant
-    val ArtFill = Color(0xFFECEBE7)
+    val ArtFill = DesignTokens.ColorArtFill
     val Fill = "transparent"
     val Handle = "drag_handle"
     val CurrentFill = DesignTokens.ColorSurfaceVariant
@@ -1535,8 +1565,10 @@ object DrawerTokens {
 object AppBarPageTokens {
     val Surface = "frontLayer"
     val BodyPadding = "32px 24px"
+    val ControlsPadding = "16px 24px"
+    val ControlsGap = 24f
     val BodyGap = 12f
-    val ScrollThumb = Color(0, 0, 0, 89)
+    val ScrollThumb = DesignTokens.ColorScrollThumb
     val ScrollThumbWidth = 4f
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
@@ -1546,8 +1578,10 @@ object AppBarPageTokens {
 object PlayerPageTokens {
     val Surface = "frontLayer"
     val BodyPadding = "32px 24px"
+    val ControlsPadding = "16px 24px"
+    val ControlsGap = 24f
     val BodyGap = 12f
-    val ScrollThumb = Color(0, 0, 0, 89)
+    val ScrollThumb = DesignTokens.ColorScrollThumb
     val ScrollThumbWidth = 4f
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f

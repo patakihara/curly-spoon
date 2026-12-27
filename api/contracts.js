@@ -145,7 +145,7 @@ export const SCHEMAS = {
     },
   },
   paramControlRow: {
-    note: "its controls whose when holds · label: its first control's (design decides whether the row draws it)",
+    note: "its controls whose when holds · label: its first control's (design decides whether the row draws it; none for a flag, whose switch says it)",
     needs: { params: 'PageParams' },
     entity: {
       config: 'ParamControlRowConfig',
@@ -315,6 +315,7 @@ export const SCHEMAS = {
         header: slot('header', 'config.header', { title: 'config.title', progress: 'computed.headerProgress', params: 'computed.params', findOpen: 'computed.findOpen' }),
         content: maybe(slot('content', 'config.content', { params: 'computed.params' })),
         body: slots('bodyItem', 'config.body'),
+        controls: maybe(slots('paramControlRow', 'config.controls', { params: 'computed.params' })),
       },
       intents: ['scroll'],
     },

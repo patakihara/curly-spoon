@@ -92,5 +92,13 @@
   "more.close": "Sulje",
   "common.ok": "OK",
   "common.cancel": "Peruuta",
-  "common.dismiss": "Sulje"
+  "common.dismiss": "Sulje",
+  "settings.display": "Näyttö",
+  "pref.theme": "Teema",
+  "pref.textScale": "Tekstin koko",
+  "pref.reducedMotion": "Vähennä liikettä",
+  "pref.locale": "Kieli",
+  "theme.light": "Vaalea",
+  "theme.dark": "Tumma",
+  "theme.system": "Laitteen mukaan"
 }

@@ -29,7 +29,7 @@
       "default": "12px 12px 0"
     },
     "artFill": {
-      "default": "#ecebe7"
+      "default": { "token": "color.artFill" }
     },
     "textAlignCircle": {
       "default": "center"

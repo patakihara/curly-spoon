@@ -120,7 +120,11 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   const deckState = d => ({ stack: [{ page: newPageState(d.page), openedFrom: null }] });
   const layerState = L => ({ open: L.statePolicy.open.default, stack: [{ page: newPageState(L.pages.set[L.pages.base]), openedFrom: null }] });
 
-  const DEFAULT_PREFS = { reducedMotion: false, theme: 'default', tokenOverrides: {}, textScale: 1, locale: (config.locales && config.locales.default) || 'en' };
+  const DEFAULT_PREFS = Object.fromEntries(Object.entries(config.prefs).map(([k, S]) => [k, S.default]));
+  // the values of a setPrefs its specs allow
+  const allowed = (S, v) => S.type === 'flag' ? typeof v === 'boolean'
+    : S.type === 'number' ? Number.isFinite(v) && (S.min == null || v >= S.min) && (S.max == null || v <= S.max) && (!S.step || Math.abs((v - (S.min || 0)) / S.step - Math.round((v - (S.min || 0)) / S.step)) < 1e-6)
+    : (S.options || []).some(o => o.value === v);
   const DEFAULT_SESSION = { signedIn: true, onboarded: true, permissions: {} };
   let state = {
     launch: config.launch ? 'starting' : 'ready',
@@ -669,7 +673,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   }
 
   // what a dismissing back closes, as the intent that closes it (the find box: 'closeFind'): the topmost blocking overlay,
-  // a drawer, an open More, an opened find box, an expanded sheet, a layer at its base page. null: nothing is open
+  // a drawer, an open More, an opened find box, an expanded sheet, a layer (its opened page first). null: nothing is open
   function dismissal(s) {
     const over = s.overlays.filter(o => o.spec.blocking).pop(); if (over) return { type: 'closeOverlay', id: over.spec.id };
     const drawer = config.layers.find(L => L.kind === 'drawer' && s.layers[L.id].open); if (drawer) return { type: 'closeLayer', layer: drawer.id };
@@ -679,7 +683,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     const F = app ? page.find : page.front.find, item = (app ? page.config : page.config.front).header.items.find(x => x.kind === 'find');
     if (item && F && (F.opened || String(paramValue(page, item.param) || ''))) return 'closeFind';
     if (page.sheet && page.sheet.expanded) return { type: 'setExpanded', expanded: false };
-    return layer && layer.stack.length < 2 ? { type: 'closeLayer', layer: s.focus } : null;
+    if (!layer) return null;
+    return layer.stack.length > 1 ? { type: 'up', target: { layer: s.focus } } : { type: 'closeLayer', layer: s.focus };
   }
 
   // ── reducer ──────────────────────────────────────────────
@@ -921,7 +926,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (ref) ev.push({ command: 'loadAgain', dataSource: ref, params: query.contentParams(page, cc) });
         break;
       }
-      case 'setPrefs': s = { ...s, prefs: { ...s.prefs, ...intent.prefs } }; break;
+      case 'setPrefs': s = { ...s, prefs: { ...s.prefs, ...Object.fromEntries(Object.entries(intent.prefs || {}).filter(([k, v]) => config.prefs[k] && allowed(config.prefs[k], v))) } }; break;
       case 'openOverlay': {
         if (s.overlays.some(o => o.spec.id === intent.overlay.id)) break;
         const from = currentSurface(s);

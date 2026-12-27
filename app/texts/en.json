@@ -92,5 +92,13 @@
   "more.close": "Close",
   "common.ok": "OK",
   "common.cancel": "Cancel",
-  "common.dismiss": "Dismiss"
+  "common.dismiss": "Dismiss",
+  "settings.display": "Display",
+  "pref.theme": "Theme",
+  "pref.textScale": "Text size",
+  "pref.reducedMotion": "Reduce motion",
+  "pref.locale": "Language",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "theme.system": "Like the device"
 }

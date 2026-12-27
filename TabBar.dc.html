@@ -7,10 +7,10 @@
 </head>
 <body>
 <x-dc>
-<div ref="{{ rootRef }}" style="position:relative;display:flex;border-bottom:1px solid {{ divider }}">
-  <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><div style="flex:1;min-width:0;display:flex"><dc-import name="Tab" dc-props="{{ t.ix }}" text="{{ t.label }}" style="width:100%;height:{{ h }}px" hint-size="100%,48px"></dc-import></div></sc-for>
+<div style="overflow-x:auto"><div ref="{{ rootRef }}" style="position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:max-content;min-width:100%;border-bottom:1px solid {{ divider }}">
+  <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><div style="display:flex"><dc-import name="Tab" dc-props="{{ t.ix }}" text="{{ t.label }}" style="width:100%;height:{{ h }}px" hint-size="100%,48px"></dc-import></div></sc-for>
   <div data-piece="indicator" style="position:absolute;bottom:-1px;height:{{ ih }}px;background:{{ ic }};inset-inline-start:{{ left }}%;width:{{ w }}%;pointer-events:none"></div>
-</div>
+</div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:60},&quot;tabs&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ ix: object; label: string }[]&quot;},&quot;selected&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:0,&quot;tsType&quot;:&quot;number&quot;},&quot;motion&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ ms: number; ease: string }&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component tabBar, drawn from its node (platforms/web/draw.js). Props: options [{ value, label,
@@ -20,7 +20,12 @@ class Component extends DCLogic {
   rootRef = React.createRef();
   componentDidMount() { this.moved(); }
   componentDidUpdate() { this.moved(); }
-  moved() { if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions); }
+  moved() {
+    if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions);
+    // tabs wider than the bar (large text) scroll: a newly selected one is brought into it
+    const bar = this.rootRef.current, sel = Math.max(0, (this.props.options || []).findIndex(o => o.selected)), el = bar && bar.children[sel];
+    if (el && sel !== this.sel) { this.sel = sel; const s = bar.parentElement, a = el.getBoundingClientRect(), b = s.getBoundingClientRect(); if (a.left < b.left) s.scrollLeft -= b.left - a.left; else if (a.right > b.right) s.scrollLeft += a.right - b.right; }
+  }
   renderVals() {
     const p = this.props, v = p.visuals || {}, opts = p.options || [], ox = p.optionProps || [], n = Math.max(1, opts.length);
     const tabs = opts.map((o, i) => ({ label: o.label, ix: ox[i] || {} })), sel = Math.max(0, opts.findIndex(o => o.selected));

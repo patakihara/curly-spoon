@@ -9,7 +9,7 @@
       "default": 32
     },
     "fill": {
-      "default": "rgba(0,0,0,.06)"
+      "default": { "token": "color.fieldFill" }
     },
     "fillClosed": {
       "default": "rgba(0,0,0,0)"

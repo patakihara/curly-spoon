@@ -106,6 +106,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       case 'setParams': {
         if (n.contract === 'switch') return computed.next == null ? null : { type: 'setParams', values: { [config.param]: computed.next }, page: pid };
         if (n.contract === 'find') return { type: 'setParams', values: { [config.param]: payload }, page: pid };
+        if (n.contract === 'paramControl' && config.pref) return { type: 'setPrefs', prefs: { [config.pref]: c.prefs[config.pref].type === 'number' ? +payload : payload } };
         const b = n.contract === 'paramControl' ? config.bind : null; if (!b) return null;
         return { type: 'setParams', values: { [b]: payload }, page: pid, ...(cl.apply ? { apply: true } : {}) };
       }
@@ -183,6 +184,7 @@ export function contractTree(model, specs, composition, opts = {}) {
 
   // a control whose options come from data that could not be had (offline with nothing saved, or failed) is left out
   const unavailable = (cfg, page) => {
+    if (cfg.pref) return false;
     const src = cfg.options || ((page.config.params || {})[cfg.bind] || {}).options;
     if (!src || !src.dataSource) return false;
     const d = data.get(src.dataSource, Object.fromEntries(Object.entries(src.params || {}).map(([n, v]) => [n, val(v, page)])));
@@ -200,14 +202,16 @@ export function contractTree(model, specs, composition, opts = {}) {
 
   // ── param controls: one control for one page param; rows of them (only those whose when holds)
   const textOf = (l, fallback) => typeof l === 'object' && l ? text(l) : l == null ? fallback : String(l);
-  const labelOf = (page, name) => { const spec = (page.config.params || {})[name] || {}; return spec.label != null ? String(val(spec.label, page) ?? '') : null; };
+  // what a control shows: a page param (bind) or a preference (pref): its spec and its name
+  const specOf = (page, cfg) => cfg.pref ? c.prefs[cfg.pref] : (page.config.params || {})[cfg.bind] || {};
+  const labelOf = (page, cfg) => { const spec = specOf(page, cfg); return spec.label != null ? String(val(spec.label, page) ?? '') : null; };
   function paramControlNode(cfg, key, ctx, gifts) {
-    const page = ctx.page, name = cfg.bind, spec = (page.config.params || {})[name] || {};
-    const value = val({ bind: 'pending.' + name }, page) ?? null, many = spec.type === 'choices';
+    const page = ctx.page, name = cfg.pref || cfg.bind, spec = specOf(page, cfg);
+    const value = cfg.pref ? s.prefs[name] : val({ bind: 'pending.' + name }, page) ?? null, many = spec.type === 'choices';
     const fetched = cfg.options ? sourceItems(cfg.options, page) : null;
-    const raw = fetched ? fetched.map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
-    const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : value === o.value }));
-    const computed = { value, options, pending: !!(page.pending && name in page.pending), label: labelOf(page, name), placeholder: spec.placeholder != null ? String(val(spec.placeholder, page) ?? '') : null, min: spec.min ?? null, max: spec.max ?? null, step: spec.step ?? null, more: cfg.more ? c.buttons.openMore : null };
+    const raw = fetched ? fetched.map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : cfg.pref ? (spec.options || []).map(o => ({ value: o.value, label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
+    const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : String(value) === String(o.value) }));
+    const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending), label: labelOf(page, cfg), placeholder: spec.placeholder != null ? String(val(spec.placeholder, page) ?? '') : null, min: spec.min ?? null, max: spec.max ?? null, step: spec.step ?? null, more: cfg.more ? c.buttons.openMore : null };
     const entity = { config: cfg, computed };
     return node('paramControl', key, ctx, gifts, entity, () => ({ more: buttonNode(computed.more, key + '.more', inside(ctx, 'paramControl'), { param: name }) }), { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
   }
@@ -215,7 +219,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   function moreNode(B, page, key, ctx, gifts) {
     const name = (gifts.openMore || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
     const rows = x.more.rows || [{ controls: [{ bind: name }] }];
-    return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, name), rows } },
+    return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, { bind: name }), rows } },
       give => ({ close: buttonNode(c.buttons.closeMore, key + '.close', inside(ctx, 'paramControlMore')), rows: paramControlRows(rows, key + '.rows', inside(ctx, 'paramControlMore'), give('rows')) }));
   }
   // group: the back layer's group the rows sit in ('controls' · 'panel'; a More's rows have none) — placements match it as the row's name
@@ -224,7 +228,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     return (rows || []).map((r, j) => [r, j]).filter(([r]) => holds(r, page)).map(([r, j]) => {
       const held = r.controls.map((x, i) => [x, i]).filter(([x]) => holds(x, page)), controls = held.filter(([x]) => !unavailable(x, page));
       if (held.length && !controls.length) return null;
-      return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed: { label: controls.length ? labelOf(page, controls[0][0].bind) : null } },
+      return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed: { label: controls.length && specOf(page, controls[0][0]).type !== 'flag' ? labelOf(page, controls[0][0]) : null } },
         give => ({ controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls'))) }),
         group ? { at: { name: group } } : {});
     }).filter(Boolean);
@@ -306,6 +310,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       header: headerNode(cfg.header, key + '.header', w, give('header')),
       content: cfg.content ? contentNode(cfg.content, key + '.content', w, give('content'), origin) : null,
       body: items(cfg.body, key + '.body', w, give('body')),
+      controls: paramControlRows(cfg.controls, key + '.controls', w, give('controls')),
       sheet: cfg.sheet ? sheetNode(cfg.sheet, key + '.sheet', give('sheet')) : null,
     }), { on: page });
   }

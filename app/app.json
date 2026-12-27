@@ -34,7 +34,8 @@
   {
    "keys": "Escape",
    "intent": {
-    "type": "back", "dismiss": true
+    "type": "back",
+    "dismiss": true
    }
   },
   {
@@ -373,6 +374,99 @@
     "dir": "rtl"
    }
   ]
+ },
+ "prefs": {
+  "reducedMotion": {
+   "type": "flag",
+   "label": {
+    "text": "pref.reducedMotion"
+   },
+   "default": false
+  },
+  "theme": {
+   "type": "choice",
+   "label": {
+    "text": "pref.theme"
+   },
+   "options": [
+    {
+     "value": "light",
+     "label": {
+      "text": "theme.light"
+     }
+    },
+    {
+     "value": "dark",
+     "label": {
+      "text": "theme.dark"
+     }
+    },
+    {
+     "value": "system",
+     "label": {
+      "text": "theme.system"
+     }
+    }
+   ],
+   "default": "light"
+  },
+  "textScale": {
+   "type": "number",
+   "label": {
+    "text": "pref.textScale"
+   },
+   "min": 1,
+   "max": 1.5,
+   "step": 0.05,
+   "options": [
+    {
+     "value": "1",
+     "label": "100%"
+    },
+    {
+     "value": "1.15",
+     "label": "115%"
+    },
+    {
+     "value": "1.3",
+     "label": "130%"
+    },
+    {
+     "value": "1.5",
+     "label": "150%"
+    }
+   ],
+   "default": 1
+  },
+  "locale": {
+   "type": "choice",
+   "label": {
+    "text": "pref.locale"
+   },
+   "options": [
+    {
+     "value": "en",
+     "label": "English"
+    },
+    {
+     "value": "fi",
+     "label": "Suomi"
+    },
+    {
+     "value": "de",
+     "label": "Deutsch"
+    },
+    {
+     "value": "pt",
+     "label": "Português"
+    },
+    {
+     "value": "he",
+     "label": "עברית"
+    }
+   ],
+   "default": "en"
+  }
  },
  "decks": [
   {
@@ -2969,6 +3063,66 @@
          ],
          "scope": null
         }
+       }
+      }
+     },
+     "display": {
+      "id": "display",
+      "kind": "appBar",
+      "title": {
+       "text": "settings.display"
+      },
+      "header": {
+       "items": [
+        {
+         "kind": "button",
+         "name": "up",
+         "label": {
+          "text": "action.back"
+         },
+         "action": {
+          "nav": {
+           "type": "up"
+          }
+         }
+        }
+       ]
+      },
+      "controls": [
+       {
+        "controls": [
+         {
+          "pref": "theme"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "textScale"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "reducedMotion"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "locale"
+         }
+        ]
+       }
+      ],
+      "statePolicy": {
+       "scroll": {
+        "default": 0,
+        "reactions": [],
+        "scope": null
        }
       }
      }

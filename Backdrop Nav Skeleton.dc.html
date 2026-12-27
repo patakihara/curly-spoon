@@ -127,9 +127,9 @@ async function loadModules() {
   const [M, SM, Pl, P, IX, O, DL, CP, K, DR, SC, ST, web, comp, appCfg] = await Promise.all([load('./core/navigation.js'), load('./app/fake-backend.js'), load('./core/player.js'), load('./core/layout.js'), load('./core/interaction.js'), load('./design/overrides.js'), load('./design/load.js'), load('./core/compose.js'), load('./core/contracts.js'), load('./platforms/web/draw.js'), load('./platforms/web/scroll.js'), load('./platforms/web/steps.js'), fetch(new URL('./platforms/web.json', location.href).href, { cache: 'no-store' }).then(r => r.json()), load('./app/load-app.js').then(m => m.loadComposition(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()))), import(URL.createObjectURL(new Blob([await (await fetch(new URL('./app/load-app.js', location.href).href, { cache: 'no-store' })).text()], { type: 'text/javascript' }))).then(m => m.loadApp(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text())))]);
   const S = { ...SM, ...SM.bind(appCfg) };
   const fileSpecs = await DL.loadDesignRaw(p => fetch(new URL('./design/' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()));   // raw design; edits patch it, then extends is resolved
-  let specs = DL.resolveExtends(fileSpecs);
-  try { specs = DL.resolveExtends(O.applySpecs(fileSpecs, JSON.parse(localStorage.getItem(O.PATCH_KEY) || 'null'))); } catch (e) {}
-  return { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, web, comp, specs, fileSpecs };
+  let design = DL.resolveExtends(fileSpecs);
+  try { design = DL.resolveExtends(O.applySpecs(fileSpecs, JSON.parse(localStorage.getItem(O.PATCH_KEY) || 'null'))); } catch (e) {}
+  return { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, web, comp, design, fileSpecs };
 }
 
 class Component extends DCLogic {
@@ -154,14 +154,17 @@ class Component extends DCLogic {
   put(n, props) { return { ...n, props: { ...n.props, ...props } }; }
   measuredFor(ps) { return this.measured[ps.config.id] || {}; }
   scrollRef = React.createRef(); phoneRef = React.createRef();
+  // the design under the preferences (theme, text size)
+  get specs() { return this.model ? this.DL.forPrefs(this.design, this.model.getState().prefs, this.darkDevice.matches) : this.design; }
   get reduced() { return !!(this.model && this.ms.prefs.reducedMotion); }
 
   async componentDidMount() {
-    const { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, web, comp, specs, fileSpecs } = await loadModules();
+    const { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, web, comp, design, fileSpecs } = await loadModules();
     this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.fileComp = comp; this.comp = this.patchedComp(); 
+    this.darkDevice = matchMedia('(prefers-color-scheme: dark)'); this.onScheme = () => this.forceUpdate(); this.darkDevice.addEventListener('change', this.onScheme);
     this.steps = ST.createSteps({ slow: ST.slowFactor, components: () => this.specs.components });
     this.places = DR.senderPlaces(ST.rectIn);
-    this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.specs = specs; this.fileSpecs = fileSpecs;
+    this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.design = design; this.fileSpecs = fileSpecs;
     this.dataSrc = this.S.simulate(() => this.forceUpdate());
     this.player = Pl.createPlayer();
     this.model = this.newModel(DEVICES.phone);
@@ -169,12 +172,12 @@ class Component extends DCLogic {
     this.audio = this.S.simulateAudio(this.player, () => this.forceUpdate());
     this.onKey = e => this.handleKey(e);
     window.addEventListener('keydown', this.onKey);
-    this.onStorage = e => { if (e.key === this.O.PATCH_KEY) { try { this.specs = this.DL.resolveExtends(this.O.applySpecs(this.fileSpecs, e.newValue ? JSON.parse(e.newValue) : null)); this.comp = this.patchedComp(); } catch (x) {} this.forceUpdate(); } };
+    this.onStorage = e => { if (e.key === this.O.PATCH_KEY) { try { this.design = this.DL.resolveExtends(this.O.applySpecs(this.fileSpecs, e.newValue ? JSON.parse(e.newValue) : null)); this.comp = this.patchedComp(); } catch (x) {} this.forceUpdate(); } };
     window.addEventListener('storage', this.onStorage);
     this.setState({ ready: true });
     this.scheduleLaunch();
   }
-  componentWillUnmount() { clearTimeout(this.launchT); Object.values(this.closeT).forEach(clearTimeout); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
+  componentWillUnmount() { clearTimeout(this.launchT); Object.values(this.closeT).forEach(clearTimeout); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); this.darkDevice && this.darkDevice.removeEventListener('change', this.onScheme); window.removeEventListener('storage', this.onStorage); }
 
   // ── side effects of model events (shell responsibilities) ──
   handleEvents(ev, origin, played) {

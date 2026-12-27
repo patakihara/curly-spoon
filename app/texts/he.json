@@ -92,5 +92,13 @@
   "more.close": "סגירה",
   "common.ok": "אישור",
   "common.cancel": "ביטול",
-  "common.dismiss": "סגירה"
+  "common.dismiss": "סגירה",
+  "settings.display": "תצוגה",
+  "pref.theme": "ערכת נושא",
+  "pref.textScale": "גודל טקסט",
+  "pref.reducedMotion": "הפחתת תנועה",
+  "pref.locale": "שפה",
+  "theme.light": "בהירה",
+  "theme.dark": "כהה",
+  "theme.system": "לפי המכשיר"
 }

@@ -39,6 +39,7 @@ DERIVED computed, never stored
 AppConfig {
   decks:  DeckConfig[]      // nav bar / rail: browse, library, search
   layers: AnyLayerConfig[]  // parallel layers: nowPlaying (sheet), Dedede (settings, circular reveal), menu (drawer), account
+  prefs: PrefSpecs          // what each of Prefs may be: PrefName → ParamSpec + default (see Prefs)
 }
 
 DeckConfig  { id, label, icon, page: BackdropPageConfig, statePolicy: { stack: { reactions: [{ on, set: 'default' }] } } }   // default: the base page
@@ -50,6 +51,12 @@ LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ign
 // Dedede (Settings): history 'record' (both system back and browser back pop its screens; opening it is recorded)
 // e.g. nowPlaying: stack { reactions: [{ on: { type: 'layerOpen' }, set: 'default' }] }
 ```
+
+### Prefs ✅
+`Prefs { reducedMotion, theme: 'light'|'dark'|'system', textScale, locale }`. `AppConfig.prefs` gives each a spec (type, options, min / max / step, default); `setPrefs` drops a value its spec does not allow. A param control binds one with `pref` in place of `bind`: its choice sends `setPrefs`.
+- **Theme**: `design/tokens.json` `$themes` overrides colour (and shadow) tokens per theme; `system` follows the device. No component names a theme.
+- **Text size**: `textScale` multiplies the visuals listed in `design.json` `textSizes` (font sizes, and the heights and widths that hold text). Above 1 a resolved visual set carries `enlarged`, and lines that would be cut off wrap.
+- A platform reads specs through `forPrefs(design, prefs, deviceDark)` (design/load.js).
 
 ### Routing ⏳
 Where a tapped item opens depends only on **where the tap happened** + **current app state** — never on item/content type.
@@ -84,7 +91,7 @@ ParamSpec { type: 'choice'|'choices'|'text'|'flag'|'number'|'date', options?: So
 // default + reactions live in statePolicy.params.<name>: { default, reactions, scope? }
 // state: page.params.<name> (applied), page.pending.<name> · paths: 'params.<name>', 'pending.<name>' · data: contentParams(page) = params with data ≠ false
 ```
-- **Param controls** (18.0): a control binds a page param (`{ bind: 'genre', options?, when? }`); rows hold one or more (`{ controls, when? }`); the back layer has two lists of rows, `controls` (concealed and revealed) and `panel` (revealed only; it scrolls when taller than the room above the front layer's header). Its `paramControl` contract gives value, options (each with `selected`), pending, label / placeholder (the param's) and min / max / step, and sends setParams / toggleParam / applyParams / discardParams; composition places a component by the param's spec (and `options: true` when the control brings its own choices: search suggestions). `apply: 'onApply'` keeps changes in the page's `pending` until applyParams.
+- **Param controls** (18.0): a control binds a page param (`{ bind: 'genre', options?, when? }`) or a pref (`{ pref: 'theme' }`), never both; an app-bar page holds rows of them in `controls`; rows hold one or more (`{ controls, when? }`); the back layer has two lists of rows, `controls` (concealed and revealed) and `panel` (revealed only; it scrolls when taller than the room above the front layer's header). Its `paramControl` contract gives value, options (each with `selected`), pending, label / placeholder (the param's) and min / max / step, and sends setParams / toggleParam / applyParams / discardParams; composition places a component by the param's spec (and `options: true` when the control brings its own choices: search suggestions). `apply: 'onApply'` keeps changes in the page's `pending` until applyParams.
 - **More**: a control may offer More (`{ bind: 'genre', more: {} }`; `more.rows` shows other rows instead of the default: a control for the same param with all its options). `openMore { name }` opens it (and reveals the back layer), `closeMore` closes the newest (each sent by a button: `buttons.openMore` / `buttons.closeMore`); back and up close it first; concealing closes them all. State `back.openMore` (params, newest last); it reports a change of `backLayer.openMore` naming the param. The open More is the whole back layer: Layout shows the panel alone, at the top, holding it (contract `paramControlMore`: title, its rows); every other region fades out. How many options show before "More" is design's choice. At most one control per page param has a More.
 - **Repeats**: `{ repeat: Source<unknown[]> | { options: 'f' }, as: 's', ref }` — one ref per element, `$s` usable in its props / action.
 - **Intents**: `setParams { values, page?, apply? }` · `toggleParam { name, option }` · `resetParams { names? }` · `applyParams { names? }` · `discardParams { names? }`. An applied change reports `page.params` with the param's name, motion and direction.
@@ -211,6 +218,10 @@ back (wide):
 player). A platform asks it before it dispatches, to play a change's motion around the dispatch.
 
 Note: Chrome skips history entries created without user activation, so the trick creates each entry at tap time.
+
+`dismiss` (`{ type: 'back', dismiss: true }`, Escape): what is open closes first, on touch devices too: find, then what back would close (More, a menu, a layer, its opened page first). With nothing open it is back on pointer devices and does nothing on touch.
+
+**Inert**: what is concealed or closed, and what is animating out, is out of tab order and hidden from screen readers. The component that shows a piece marks it `inert`; no control decides for itself.
 
 ## Open questions
 - (resolved) Nonono became the Now playing layer: an app-bar page with an inner sheet; its ⋮ opens Recently played / Saved.

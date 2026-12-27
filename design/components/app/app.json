@@ -8,5 +8,16 @@
     "splash": "slot",
     "gate": "slot",
     "dir": "string"
+  },
+  "visuals": {
+    "ink": {
+      "default": { "token": "color.onSurface" }
+    },
+    "fontSize": {
+      "default": 16
+    },
+    "scheme": {
+      "default": { "token": "scheme" }
+    }
   }
 }

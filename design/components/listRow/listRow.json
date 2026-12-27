@@ -57,7 +57,7 @@
       }
     },
     "subColor": {
-      "default": "#888888"
+      "default": { "token": "color.subtitleInk" }
     },
     "subIconSize": {
       "default": 14
@@ -76,7 +76,7 @@
       }
     },
     "artFill": {
-      "default": "#ecebe7"
+      "default": { "token": "color.artFill" }
     }
   },
   "placeholder": {

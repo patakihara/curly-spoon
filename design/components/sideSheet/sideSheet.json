@@ -52,7 +52,7 @@
       }
     },
     "shadowBeside": {
-      "default": "-1px 0 0 #e3e2de"
+      "default": { "token": "shadow.sideBeside" }
     },
     "shadowOver": {
       "default": "-8px 0 24px rgba(0,0,0,.12)"

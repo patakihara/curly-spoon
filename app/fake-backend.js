@@ -164,7 +164,7 @@ const LYRICS = ['(instrumental intro)', 'Paper boats on a silver line', 'Countin
 const LAYER = {
   'layer:nowPlaying:recent': id => [C.collections[3], C.collections[12], C.people[8]].map(toItem),
   'layer:nowPlaying:saved': id => [C.collections[0], C.collections[16], C.people[0]].map(toItem),
-  'layer:Dedede:home': () => DEDEDE.map(n => toPage(n, n)),
+  'layer:Dedede:home': () => [toPage('Display', 'display'), ...DEDEDE.map(n => toPage(n, n))],
   ...Object.fromEntries(['Fliboo', 'Granto', 'Pesquil', 'Wumbel', 'Zorrit', 'Quimbo'].map(n => ['layer:Dedede:' + n, () => ['Brimble', 'Snorf', 'Twaddle', 'Quonk'].map(x => ({ id: x, title: x, image: 'mock:' + x, opens: null }))]))
 };
 const DEDEDE = ['Fliboo', 'Granto', 'Pesquil', 'Wumbel', 'Zorrit', 'Quimbo'];

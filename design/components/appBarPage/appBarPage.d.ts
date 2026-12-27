@@ -6,4 +6,5 @@ export interface AppBarPageProps {
   header: Slot;
   content: Slot;
   body: Slot;
+  controls: Slot;
 }

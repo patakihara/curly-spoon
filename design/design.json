@@ -3,6 +3,7 @@
   "contractVersion": "18.0.0",
   "tokens": "tokens.json",
   "choreography": "choreography.json",
+  "textSizes": ["fontSize", "titleSize", "subSize", "bodySize", "metaSize", "textSize", "entryFontSize", "timeSize", "height", "expandedHeight", "row", "topHeight", "headerHeight", "headingHeight", "bottomRowHeight", "basicHeight", "actionsHeight", "peekHeight", "titleHeight", "minHeight", "rangeField.width", "localSearch.width", "localSearch.minWidth", "navRail.width", "navRail.expandedWidth", "label.slotWidth", "label.slotMaxWidth"],
   "components": [
     "app",
     "interactive",
@@ -52,6 +53,7 @@
     "morePanel",
     "checklist",
     "checkRow",
+    "toggleSwitch",
     "menu",
     "menuItem",
     "nowPlaying",

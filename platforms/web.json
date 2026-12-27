@@ -63,7 +63,8 @@
     "suggestionList",
     "morePanel",
     "checklist",
-    "checkRow"
+    "checkRow",
+    "toggleSwitch"
   ],
   "motionRuntime": "platforms/web/steps.js"
 }

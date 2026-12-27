@@ -12,7 +12,7 @@
   <div data-piece="image" style="width:{{ art }};height:{{ artH }};aspect-ratio:1;border-radius:{{ rad }};background:{{ image }};box-shadow:{{ shadow }};flex:none"></div>
   <div style="flex:{{ textFlex }};min-width:0;display:flex;flex-direction:column;align-items:{{ itemsAlign }};gap:{{ textGap }}px;text-align:{{ align }};max-width:100%">
     <div dir="auto" style="max-width:100%;font-size:{{ titleSize }}px;font-weight:{{ titleWeight }};line-height:{{ titleLh }};text-wrap:pretty;white-space:{{ titleWs }};overflow:{{ titleOv }};text-overflow:ellipsis">{{ title }}</div>
-    <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="max-width:100%;font-family:{{ subFamily }};font-size:{{ subSize }}px;opacity:{{ subOp }};color:{{ subColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ subtitle }}</div></sc-if>
+    <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="max-width:100%;font-family:{{ subFamily }};font-size:{{ subSize }}px;opacity:{{ subOp }};color:{{ subColor }};white-space:{{ subWs }};overflow:hidden;text-overflow:ellipsis">{{ subtitle }}</div></sc-if>
     <sc-if value="{{ hasMeta }}" hint-placeholder-val="{{ false }}"><div dir="auto" style="font-family:{{ subFamily }};font-size:{{ metaSize }}px;opacity:{{ metaOp }}">{{ meta }}</div></sc-if>
   </div>
 </div>
@@ -29,7 +29,7 @@ class Component extends DCLogic {
     const fills = v.artMin != null, art = fills ? 'max(' + v.artMin + 'px, min(100%, ' + v.artMax + 'px))' : +v.artSize + 'px', one = +v.titleLines === 1;
     return { title: p.title || '', subtitle: p.subtitle || '', hasSub: !!p.subtitle || !!v.keepSub, meta: p.meta || '', hasMeta: !!p.meta, image: (p.image && (p.imageCss ? p.imageCss(p.image) : p.image)) || v.artEmpty || 'transparent',
       dir: row ? 'row' : 'column', align: v.align, itemsAlign: row ? 'flex-start' : 'center', textFlex: row ? '1' : 'none',
-      art, artH: fills ? 'auto' : art, shadow: v.artShadow || 'none', titleWs: one ? 'nowrap' : 'normal', titleOv: one ? 'hidden' : 'visible', rad: v.artRadius + 'px', gap: +v.gap, textGap: +v.textGap, padX: +v.padX || 0, padTop: +v.padTop || 0, padBottom: +v.padBottom || 0,
+      subWs: v.enlarged ? 'normal' : 'nowrap', art, artH: fills ? 'auto' : art, shadow: v.artShadow || 'none', titleWs: one ? 'nowrap' : 'normal', titleOv: one ? 'hidden' : 'visible', rad: v.artRadius + 'px', gap: +v.gap, textGap: +v.textGap, padX: +v.padX || 0, padTop: +v.padTop || 0, padBottom: +v.padBottom || 0,
       titleSize: +v.titleSize, titleWeight: v.titleWeight, titleLh: v.titleLineHeight,
       subFamily: v.subFamily || 'inherit', subSize: +v.subSize, subOp: v.subOpacity, subColor: v.subColor || 'inherit', metaSize: +v.metaSize, metaOp: v.metaOpacity };
   }

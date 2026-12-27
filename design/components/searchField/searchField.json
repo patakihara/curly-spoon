@@ -38,7 +38,7 @@
       "default": "rgba(255,255,255,.55)"
     },
     "placeholderInkLight": {
-      "default": "rgba(0,0,0,.45)"
+      "default": { "token": "color.fieldPlaceholder" }
     },
     "fontSize": {
       "default": 15

@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1)">
+<div data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1);color:{{ v.ink }};font-size:{{ v.fontSize }}px;color-scheme:{{ v.scheme }}">
   <div inert="{{ pageInert }}" style="display:contents">
   <sc-for list="{{ backdrop }}" as="b" hint-placeholder-count="0"><dc-import name="BackdropPage" dc-props="{{ b.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   <sc-for list="{{ rail }}" as="n" hint-placeholder-count="0"><dc-import name="NavRail" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
@@ -37,7 +37,7 @@
 // before the sheet layer, NavBar after it), the other layers, and one overlay of each kind (Dialog, Menu, Snackbar), all in the
 // app's reading direction; over them the covers, a gate's page (SignInPage) and the splash. An expanded rail is not modal: it
 // pushes the page aside, the page's box moving with the rail's width.
-// Props from the node: dir, slots { navigation, deck, under, layers, overlays, splash, gate }, each node already holding what
+// Props from the node: dir, visuals, slots { navigation, deck, under, layers, overlays, splash, gate }, each node already holding what
 // only the platform has for it. From the platform (the shell): insets { start, end } (px of the frame's sides the page leaves
 // free: the rail, a side sheet). No values of its own.
 class Component extends DCLogic {
@@ -54,7 +54,7 @@ class Component extends DCLogic {
     const veiled = up(sl.gate) || up(sl.splash) || !!(overlay('Dialog').length || overlay('Menu').length), drawer = open('drawerLayer', x => x.form !== 'rail');
     const full = veiled || drawer || open('fullscreenLayer'), sheeted = full || open('sheetLayer', x => x.form === 'bottomSheet' || x.side === 'modal');
     return {
-      pageInert: sheeted ? '' : undefined, sheetInert: full ? '' : undefined, layerInert: veiled ? '' : undefined, dir, rail, bar: nav.filter(n => n.is.NavBar),
+      v: p.visuals || {}, pageInert: sheeted ? '' : undefined, sheetInert: full ? '' : undefined, layerInert: veiled ? '' : undefined, dir, rail, bar: nav.filter(n => n.is.NavBar),
       backdrop: page ? [{ props: { ...page.props, start: pushed ?? (at.start || 0), end: at.end || 0, over: under ? deck.props : null } }] : [],
       sheets: layers.filter(n => n.contract === 'sheetLayer'), layers: layers.filter(n => n.contract !== 'sheetLayer'),
       dialog: overlay('Dialog'), menu: overlay('Menu'), snackbar: overlay('Snackbar'),

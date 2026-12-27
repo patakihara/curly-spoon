@@ -2,7 +2,8 @@
   "props": {
     "header": "slot",
     "content": "slot",
-    "body": "slot"
+    "body": "slot",
+    "controls": "slot"
   },
   "events": [
     {
@@ -17,11 +18,13 @@
     "bodyPadding": {
       "default": "32px 24px"
     },
+    "controlsPadding": { "default": "16px 24px" },
+    "controlsGap": { "default": 24 },
     "bodyGap": {
       "default": 12
     },
     "scrollThumb": {
-      "default": "rgba(0,0,0,.35)"
+      "default": { "token": "color.scrollThumb" }
     },
     "scrollThumbWidth": {
       "default": 4

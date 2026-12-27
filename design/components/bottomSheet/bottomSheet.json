@@ -18,10 +18,10 @@
       }
     },
     "fill": {
-      "default": "#fff"
+      "default": { "token": "color.surfaceRaised" }
     },
     "shadow": {
-      "default": "0 -1px 0 #e3e2de, 0 -6px 16px rgba(0,0,0,.06)"
+      "default": { "token": "shadow.bottomSheet" }
     },
     "clip": {
       "default": true

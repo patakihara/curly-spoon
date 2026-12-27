@@ -13,7 +13,7 @@
   <div data-item-id="{{ id }}" style="position:relative;height:{{ hh }}px;display:flex;align-items:center;gap:{{ hg }}px;padding:0 {{ inset }}px"><dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div dir="auto" style="font-size:{{ ts }}px;font-weight:{{ tw }}">{{ title }}</div><div dir="auto" style="font-family:{{ sf }};font-size:{{ ss }}px;color:{{ sc }}">{{ sub }}</div></div><dc-import name="Symbol" icon="{{ chev }}" visuals="{{ chevVis }}" hint-size="22px,22px"></dc-import></div>
   <div style="display:flex;overflow-x:auto;padding:0 {{ rowPad }}px;scroll-snap-type:x mandatory;scroll-padding:0 {{ rowPad }}px">
     <sc-for list="{{ entries }}" as="en" hint-placeholder-count="4">
-      <div data-item-id="{{ en.id }}" style="position:relative;flex:none;width:{{ w }}px;display:flex;flex-direction:column;gap:{{ eg }}px;padding:{{ pad }}px;scroll-snap-align:{{ snap }};border-radius:{{ ir }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ en.ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="width:{{ w }}px;height:{{ w }}px;border-radius:{{ en.rad }}px;background:{{ en.art }}"></div><div dir="auto" style="font-size:{{ efs }}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:{{ en.align }}">{{ en.title }}</div></div>
+      <div data-item-id="{{ en.id }}" style="position:relative;flex:none;width:{{ w }}px;display:flex;flex-direction:column;gap:{{ eg }}px;padding:{{ pad }}px;scroll-snap-align:{{ snap }};border-radius:{{ ir }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ en.ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="width:{{ w }}px;height:{{ w }}px;border-radius:{{ en.rad }}px;background:{{ en.art }}"></div><div dir="auto" style="font-size:{{ efs }}px;white-space:{{ ews }};overflow-wrap:anywhere;overflow:hidden;text-overflow:ellipsis;text-align:{{ en.align }}">{{ en.title }}</div></div>
     </sc-for>
   </div>
 </div>
@@ -49,7 +49,7 @@ class Component extends DCLogic {
       id: this.props.id || '', title: this.props.title || '', sub: this.props.sub || '', ix: this.props.ix || {},
       gap: +v.gap || 0, hh: +v.headingHeight, hg: +v.headingGap || 0, inset, ts: +v.titleSize, tw: v.titleWeight, sf: v.subFont || 'inherit', ss: +v.subSize, sc: v.subColor || 'inherit',
       chev: v.chevron || '', chevVis: { ...(this.props.symbolVisuals || {}), size: +v.chevronSize, color: v.chevronColor, padEnd: 0 },
-      rowPad: Math.max(0, inset - pad), w: +v.entrySize, pad, ir: +v.itemRadius || 0, eg: +v.entryGap || 0, efs: +v.entryFontSize, snap: v.snap,
+      rowPad: Math.max(0, inset - pad), w: +v.entrySize, pad, ir: +v.itemRadius || 0, eg: +v.entryGap || 0, efs: +v.entryFontSize, ews: v.enlarged ? 'normal' : 'nowrap', snap: v.snap,
       entries: (this.props.entries || []).map(e => ({ ...e, rad: e.shape === 'circle' ? +v.entryArtRadiusCircle : +v.entryArtRadius || 0, align: e.shape === 'circle' ? v.entryAlignCircle : '' })) };
   }
 }

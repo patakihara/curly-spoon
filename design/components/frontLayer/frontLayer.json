@@ -46,7 +46,7 @@
       }
     },
     "scrollThumb": {
-      "default": "rgba(0,0,0,.35)"
+      "default": { "token": "color.scrollThumb" }
     },
     "scrollThumbWidth": {
       "default": 4

@@ -92,5 +92,13 @@
   "more.close": "Schließen",
   "common.ok": "OK",
   "common.cancel": "Abbrechen",
-  "common.dismiss": "Schließen"
+  "common.dismiss": "Schließen",
+  "settings.display": "Anzeige",
+  "pref.theme": "Design",
+  "pref.textScale": "Textgröße",
+  "pref.reducedMotion": "Bewegung reduzieren",
+  "pref.locale": "Sprache",
+  "theme.light": "Hell",
+  "theme.dark": "Dunkel",
+  "theme.system": "Wie das Gerät"
 }

@@ -120,7 +120,10 @@ export function resolveVisuals(specs, componentId, stateName, ctx = {}) {
     const row = V[v], st = (ctx.status || []).find(x => row[x] !== undefined);
     const val = row[stateName] !== undefined ? row[stateName] : st !== undefined ? row[st] : row.default;
     out[v] = resolveValue(specs, componentId, val, ctx);
+    // text size (Prefs.textScale): font sizes, and the boxes that hold text grow with them
+    if (specs.textScale > 1 && typeof out[v] === 'number' && (specs.textSizes.includes(v) || specs.textSizes.includes(componentId + '.' + v))) out[v] = Math.round(out[v] * specs.textScale);
   }
+  if (specs.textScale > 1) out.enlarged = true;   // text that would be cut off may take another line
   return out;
 }
 

@@ -92,5 +92,13 @@
   "more.close": "Fechar",
   "common.ok": "OK",
   "common.cancel": "Cancelar",
-  "common.dismiss": "Dispensar"
+  "common.dismiss": "Dispensar",
+  "settings.display": "Ecrã",
+  "pref.theme": "Tema",
+  "pref.textScale": "Tamanho do texto",
+  "pref.reducedMotion": "Reduzir movimento",
+  "pref.locale": "Idioma",
+  "theme.light": "Claro",
+  "theme.dark": "Escuro",
+  "theme.system": "Como o dispositivo"
 }
