@@ -1675,8 +1675,8 @@ export class Sessions {
   /**
    * What a queue is `on`, ready to play, and where it is in that item: the newer of this device's position
    * and the upstream's. The entry starts there, as a play of it does; with no position kept here, a step
-   * to it starts it anew, and so does having finished it. The position is null for one that waits, as the
-   * queue is not on it yet. Null on no entry.
+   * to it starts it anew, and so does having finished it, which puts it at 0 as of then. The position is
+   * null for one that waits, as the queue is not on it yet. Null on no entry.
    */
   private async onIn(
     caller: Caller,
@@ -1688,8 +1688,12 @@ export class Sessions {
     if (on === null) return null;
     const { item, position: own } = on;
     const standings = await this.standingsIn(caller, item.ref, kept);
-    const position = newer(own, positionOf(standings));
-    const anew = own === null && (this.stepTo(s, item) || newer(...standings)?.finished === true);
+    const newest = newer(...standings);
+    // A device that kept an older place of its own goes by this one.
+    const over =
+      own === null && newest?.finished === true ? { ms: 0, takenAt: newest.takenAt } : null;
+    const position = over ?? newer(own, positionOf(standings));
+    const anew = over !== null || (own === null && this.stepTo(s, item));
     const reached = { queue, item, autoplay: false };
     return {
       entry: await this.entryReady(caller, reached, anew ? null : position),
