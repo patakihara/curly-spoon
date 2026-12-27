@@ -179,7 +179,7 @@
             "role": "contentVariant"
           },
           "player": {
-            "token": "color.onSurfaceMuted"
+            "token": "color.onSurfaceVariant"
           }
         }
       }

@@ -607,8 +607,9 @@
           },
           "clock": {
             "clock": "time",
+            "delay": 120,
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.short"
             },
             "easing": {
               "token": "motion.easing.standard"
@@ -3548,7 +3549,7 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.short"
             },
             "easing": {
               "token": "motion.easing.standard"
@@ -3579,8 +3580,32 @@
           }
         },
         {
-          "do": "use",
-          "sequence": "appBarRowMoves"
+          "do": "travel",
+          "piece": [
+            "appBarPage.header.middle",
+            "searchField",
+            "backLayer.header.middle"
+          ],
+          "to": [
+            "appBarPage.header.middle",
+            "searchField",
+            "backLayer.header.middle"
+          ],
+          "path": "straight",
+          "end": "vanish",
+          "props": {
+            "size": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            },
+            "delay": 120
+          }
         }
       ]
     },

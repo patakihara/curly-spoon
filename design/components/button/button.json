@@ -19,7 +19,7 @@
             "variant": "tone",
             "cases": {
               "default": {
-                "token": "color.onBackLayer"
+                "token": "color.onAccent"
               },
               "inverse": {
                 "token": "color.backLayer"
@@ -39,10 +39,10 @@
             "variant": "tone",
             "cases": {
               "default": {
-                "token": "color.backLayer"
+                "token": "color.accent"
               },
               "inverse": {
-                "token": "color.onBackLayer"
+                "token": "color.onSurface"
               }
             }
           }

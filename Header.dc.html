@@ -58,8 +58,8 @@
 // circles (gap apart from the middle), and two at the end form a split pair (pairGap apart, inner corners pairRadius).
 // Items: each drawn by its node's DC, in a row; a hidden one (when fails) takes no room; a find field spanning the bar (variant
 // span header | row) takes its width less the inset and the other start items (in the sheet's bottom row: that row's width), and
-// hides the other end items, the title and (unless visuals spanKeepsStart) the other start items; visuals lightField: the field
-// sits on a light surface. Its pieces, for motion: row, find (the sheet's find field), sheet, expanded, and each item under its slot's
+// hides the other end items, the title and (unless visuals spanKeepsStart) the other start items.
+// Its pieces, for motion: row, find (the sheet's find field), sheet, expanded, and each item under its slot's
 // name (start, middle, title, end, bottom). Props: progress, slots { start, title, end, expanded, bottom, middle }, visuals, motions and animate (how its items, height, divider and title get where they
 // are drawn: design's steps on its row and slots), scroller; from a surface
 // holding the header: height (px of the whole bar, with a sheet), divider (over visuals
@@ -96,7 +96,7 @@ class Component extends DCLogic {
         const open = !!d.props.morphed, wide = ['header', 'row'].includes((d.variants || {}).span);
         const room = slot === 'bottom' ? Math.max(0, this.state.field - 2 * (+fv.padX || 0)) : span;
         const w = open ? (wide ? Math.max(+fv.minWidth || 0, room) : +fv.width || 0) : 0, bs = F ? +(F.props.visuals || {}).size || 0 : 0;
-        x.props = { ...d.props, width: w, ...(v.lightField ? { light: '1' } : {}) };
+        x.props = { ...d.props, width: w };
         x.spans = open && wide; if (x.spans) spans = true;
         x.maxW = (open ? w : bs) + 2 * (+fv.padX || 0) + (+fv.slotPad || 0);
       }

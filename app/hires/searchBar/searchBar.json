@@ -12,12 +12,12 @@
     },
     "fill": {
       "default": {
-        "token": "color.backLayerFill"
+        "token": "color.fieldFill"
       }
     },
     "ink": {
       "default": {
-        "token": "color.onBackLayerHint"
+        "token": "color.onSurfaceVariant"
       }
     },
     "stretch": {
@@ -43,7 +43,7 @@
     },
     "focusRing": {
       "keyboardFocus": {
-        "token": "color.onBackLayer"
+        "token": "color.onSurface"
       }
     }
   },

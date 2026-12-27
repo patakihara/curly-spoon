@@ -5,13 +5,13 @@
       "token": "color.surfaceRaised"
     },
     "content": {
-      "token": "color.onBackLayer"
+      "token": "color.onSurface"
     },
     "contentVariant": {
-      "token": "color.onBackLayerMuted"
+      "token": "color.onSurfaceVariant"
     },
     "focusRing": {
-      "token": "color.onBackLayer"
+      "token": "color.onSurface"
     }
   },
   "props": {

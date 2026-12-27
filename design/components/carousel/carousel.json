@@ -54,7 +54,7 @@
     },
     "subColor": {
       "default": {
-        "token": "color.onSurfaceMuted"
+        "token": "color.onSurfaceVariant"
       }
     },
     "chevron": {
@@ -65,7 +65,7 @@
     },
     "chevronColor": {
       "default": {
-        "token": "color.onSurfaceMuted"
+        "token": "color.onSurfaceVariant"
       }
     },
     "entryGap": {

@@ -18,7 +18,7 @@
       "token": "color.onSurfaceVariant"
     },
     "focusRing": {
-      "token": "color.focusRing"
+      "token": "color.onSurface"
     }
   },
   "visuals": {
@@ -58,7 +58,7 @@
           "env": "layout",
           "equals": "wide"
         },
-        "then": "0 4px 16px rgba(0,0,0,.18)",
+        "then": "0 0 0 1px rgba(255,255,255,.1), 0 4px 16px rgba(0,0,0,.4)",
         "else": "0 -8px 24px rgba(0,0,0,.16)"
       }
     },
@@ -70,7 +70,7 @@
         },
         "then": "transparent",
         "else": {
-          "token": "color.scrimLight"
+          "token": "color.scrim"
         }
       }
     },

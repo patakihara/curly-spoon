@@ -19,9 +19,7 @@
       }
     },
     "fill": {
-      "default": {
-        "role": "content"
-      }
+      "default": {"token": "color.play"}
     },
     "thumb": {
       "default": 12
@@ -31,7 +29,7 @@
     },
     "timeColor": {
       "default": {
-        "token": "color.onSurfaceMuted"
+        "token": "color.onSurfaceVariant"
       }
     },
     "gap": {

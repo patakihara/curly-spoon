@@ -15,7 +15,7 @@
       "token": "color.snackbarAction"
     },
     "focusRing": {
-      "token": "color.onBackLayer"
+      "token": "color.onSurface"
     }
   },
   "visuals": {

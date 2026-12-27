@@ -6,12 +6,12 @@
   "visuals": {
     "fill": {
       "default": {
-        "token": "color.surfaceVariant"
+        "token": "color.surfaceRaised"
       }
     },
     "ink": {
       "default": {
-        "token": "color.onSurfaceSubtle"
+        "token": "color.onSurfaceVariant"
       }
     },
     "fontSize": {

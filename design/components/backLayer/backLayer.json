@@ -17,13 +17,13 @@
       "token": "color.backLayer"
     },
     "content": {
-      "token": "color.onBackLayer"
+      "token": "color.onSurface"
     },
     "contentVariant": {
-      "token": "color.onBackLayer"
+      "token": "color.onSurface"
     },
     "focusRing": {
-      "token": "color.onBackLayer"
+      "token": "color.onSurface"
     }
   },
   "visuals": {
@@ -34,7 +34,7 @@
     },
     "ink": {
       "default": {
-        "token": "color.onBackLayer"
+        "token": "color.onSurface"
       }
     },
     "basicPadding": {
@@ -44,7 +44,7 @@
       "default": "12px 16px 16px"
     },
     "panelDivider": {
-      "default": "rgba(255,255,255,.15)"
+      "default": {"token": "color.divider"}
     },
     "morePadding": {
       "default": "8px 16px 16px"

@@ -233,14 +233,14 @@ class Component extends DCLogic {
   }
   // components with their own web DC: preview the real DC, fed its resolved visuals (same as the shell)
   dcPreview(id) {
-    const sp = this.state.specs, T = sp.tokens, V = (cid, ctx = {}) => this.P.resolveVisuals(sp, cid, 'enabled', ctx), back = T['color.backLayer'], on = T['color.onBackLayer'];
+    const sp = this.state.specs, T = sp.tokens, V = (cid, ctx = {}) => this.P.resolveVisuals(sp, cid, 'enabled', ctx), back = T['color.backLayer'], on = T['color.onSurface'];
     const base = { symVis: V('symbol'), pad: '12px', bg: '#fafaf8', fg: '#1c1c1c', caption: '', isSymbol: false, isLabel: false, isPanelRow: false, isMorph: false, isFab: false, isDetail: false, isNowPlaying: false, icons: [], text: '', vis: {} };
     const m = o => ({ ...base, ...o });
     switch (id) {
       case 'symbol': return [m({ isSymbol: true, icons: ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings'], vis: V('symbol', { surface: 'frontLayer' }), caption: 'Material Symbols Rounded' }), m({ isSymbol: true, icons: ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings'], vis: V('symbol', { surface: 'backLayer', status: ['selected'] }), bg: back, fg: on, caption: 'selected → fill 1, on the back layer' })];
       case 'label': return [m({ isLabel: true, text: '2 filters', vis: V('label', { surface: 'frontLayer' }) })];
       case 'morph': case 'localSearch': {   // the morph's node, drawn: from = the search icon button, to = the field
-        const morph = morphed => ({ component: 'morph', morphed, width: 240, light: '1', motions: this.motionsOf('morph'), animate: this.own, on: {}, slots: { from: [{ props: { component: 'iconButton', icon: 'search', visuals: V('iconButton'), on: {}, slots: {} } }], to: [{ props: { component: 'localSearch', value: '', placeholder: 'Search albums', visuals: V('localSearch'), on: {}, slots: { end: [] } } }] } });
+        const morph = morphed => ({ component: 'morph', morphed, width: 240, motions: this.motionsOf('morph'), animate: this.own, on: {}, slots: { from: [{ props: { component: 'iconButton', icon: 'search', visuals: V('iconButton'), on: {}, slots: {} } }], to: [{ props: { component: 'localSearch', value: '', placeholder: 'Search albums', visuals: V('localSearch'), on: {}, slots: { end: [] } } }] } });
         return [m({ isMorph: true, morph: morph(false), caption: 'morphed false — the search icon' }), m({ isMorph: true, morph: morph(true), caption: 'morphed true — the field (containerMorph)' })]; }
       case 'fab': return ['enabled', 'hover', 'pressed'].map(st => m({ isFab: true, text: 'play_arrow', vis: this.P.resolveVisuals(sp, 'fab', st, {}), ix: this.forced('fab', st, { variant: { size: 'md' } }), caption: st }));
       case 'detailHeader': return [m({ isDetail: true, h: 210, title: 'Maren Holt', sub: 'Artist · Pop', meta: '2 collections · 9 tracks', img: art('Maren Holt'), vis: V('detailHeader', { surface: 'backLayer', variant: { shape: 'circle', layout: 'column' } }), bg: back, fg: on, pad: '0', caption: 'shape circle · layout column (backdrop pages)' }),
@@ -250,7 +250,7 @@ class Component extends DCLogic {
     }
   }
   dcPreview2(id) {
-    const sp = this.state.specs, T = sp.tokens, V = (cid, ctx = {}, st = 'enabled') => this.P.resolveVisuals(sp, cid, st, ctx), back = T['color.backLayer'], on = T['color.onBackLayer'], surf = T['color.surface'];
+    const sp = this.state.specs, T = sp.tokens, V = (cid, ctx = {}, st = 'enabled') => this.P.resolveVisuals(sp, cid, st, ctx), back = T['color.backLayer'], on = T['color.onSurface'], surf = T['color.surface'];
     const m = o => ({ node: {}, symVis: V('symbol'), pad: '12px', bg: surf, fg: T['color.onSurface'], caption: '', h: 48, icons: [], text: '', vis: {}, ...o });
     const F = (cid, st = 'enabled', o = {}) => this.forced(cid, st, o), onBack = { bg: back, fg: on };
     const btn = (text, variant, surface) => ({ ...F('button', 'enabled', { variant, surface, label: text }), component: 'button', text });   // a button as its DC takes it
@@ -328,7 +328,7 @@ class Component extends DCLogic {
   }
   preview(id, C) {
     const sp = this.state.specs, T = sp.tokens, V = (st = 'enabled', ctx = {}) => this.P.resolveVisuals(sp, id, st, ctx);
-    const back = T['color.backLayer'], on = T['color.onBackLayer'], surf = T['color.surface'], acc = T['color.accent'];
+    const back = T['color.backLayer'], on = T['color.onSurface'], surf = T['color.surface'], acc = T['color.accent'];
     const chips = (labels, sel) => labels.map((l, k) => box({ h: 32, r: 999, pad: '0 12px', text: l, border: sel.includes(k) ? '0' : '1px solid ' + T['color.chipOutline'], bg: sel.includes(k) ? on : 'transparent', fg: sel.includes(k) ? back : on }));
     const D = { bg: back, fg: on, border: '0' };
     switch (id) {
@@ -399,7 +399,7 @@ class Component extends DCLogic {
         lineage: C.extends ? (C.variant ? 'Variant of ' : 'Extends ') + C.extends : '',
         lineageNote: C.extends ? (C.variant ? 'Drawn by ' + C.extends + '\'s implementation; no code of its own.' : 'Own implementation; inherits props, states and visuals.') + ' Own: ' + (ownKeys.length ? ownKeys.join(', ') : 'nothing') + '.' : '',
         kidsText: kids.length ? 'Extended by ' + kids.map(k => k + (sp.components[k].variant ? ' (variant)' : '')).join(', ') : '',
-        hasIx, states: hasIx ? this.ixStates(id, C) : [], ixBg: ON_BACK[id] ? T['color.backLayer'] : '#fafaf8', ixFg: ON_BACK[id] ? T['color.onBackLayer'] : '#1c1c1c',
+        hasIx, states: hasIx ? this.ixStates(id, C) : [], ixBg: ON_BACK[id] ? T['color.backLayer'] : '#fafaf8', ixFg: ON_BACK[id] ? T['color.onSurface'] : '#1c1c1c',
         hasPv: !!frames, frames: frames || [], hasDc: !!dcs, dcs: dcs || [],
         hasValues: values.length > 0, values
       };

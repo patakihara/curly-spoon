@@ -411,7 +411,7 @@
      }
     }
    ],
-   "default": "light"
+   "default": "dark"
   },
   "textScale": {
    "type": "number",

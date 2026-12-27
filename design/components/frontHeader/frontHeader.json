@@ -34,9 +34,6 @@
     },
     "spanKeepsStart": {
       "default": true
-    },
-    "lightField": {
-      "default": true
     }
   },
   "parts": {

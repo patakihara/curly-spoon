@@ -430,7 +430,7 @@ export function createSteps({ slow, components }) {
         }
         // (read before its first frame applies)
         const animation = run(play, el, frames.map(f => ({ offset: f.offset, [css.name]: css.of(f.value, ctx, el) })),
-          { duration: time.ms, delay, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : 'forwards' });
+          { duration: time.ms, delay, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : step.clock.delay ? 'both' : 'forwards' });
         if (moved && prop === 'translateX') moved.animation = animation;
       });
       runs.push({ start: delay, ms: time.ms });

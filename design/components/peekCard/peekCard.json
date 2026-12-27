@@ -15,12 +15,12 @@
       "token": "color.onSurface"
     },
     "focusRing": {
-      "token": "color.focusRing"
+      "token": "color.onSurface"
     }
   },
   "visuals": {
     "fill": {
-      "default": { "token": "color.surfaceRaised" }
+      "default": {"token": "color.miniPlayer"}
     },
     "radius": {
       "default": 12

@@ -7,7 +7,7 @@
   "visuals": {
     "focusRing": {
       "keyboardFocus": {
-        "token": "color.onBackLayer"
+        "token": "color.onSurface"
       }
     }
   },

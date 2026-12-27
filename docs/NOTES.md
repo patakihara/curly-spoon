@@ -836,7 +836,7 @@ fields, not nodes · 6 verify ✓ (screens above).
     DCs: the DC runtime loads a component's file only for a written dc-import, so it stays in the shell, with no props
     (2026-12-25).
 73. The last plumbing is out of the shell: the phone's fill is the back layer's, the search field's placeholder ink is
-    design's (searchField placeholderInk, and placeholderInkLight on light surfaces), heights and side insets come from layout's geometry, and the tracked title,
+    design's (searchField placeholderInk), heights and side insets come from layout's geometry, and the tracked title,
     which nothing showed, is gone. What the shell conversion list still holds is motion (2026-12-25).
 74. Older bugs (2026-12-25). Core's focus command reaches the control that sent the intent (the platform's sender
     places). RTL mirrors the drawer's sheet, and texts from data are laid out by their own language (`dir="auto"`, aligned
@@ -1140,3 +1140,10 @@ the motion player).
      The front layer's position is `FrontPosition` ('expanded' | 'partial' | 'full') in queries, layout and design. A
      layer's pages are a list, found by id. `Point` and `DataLayer` are gone: `DataSource.offline?` says there is no
      network, loading is in `ContentData`, loading again is `LoadAgainCommand`.
+107. The colours are Sonora's (Sofia, 2026-12-28; colours only, type and shapes later). `design/tokens.json` is dark and
+    `$themes.light` the other theme, and the theme preference starts at dark. The token list stays ours: tokens that now mean
+    the same are one (one ink and one muted ink on both layers), and the new ones are `color.play`, the rose of playback
+    (play button of the player, seek bar; the queue's playing row is a rose tint), and `color.miniPlayer`, the mini player's
+    surface. Violet is `color.accent` everywhere else, a shade deeper than Sonora's so that white text on it reads at 4.5:1.
+    Filled buttons are violet. On desktop the old header row is gone before the search bar crosses its buttons' place,
+    and the new one fades in after it has left.

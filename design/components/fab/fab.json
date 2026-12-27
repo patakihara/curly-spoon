@@ -47,7 +47,7 @@
             "token": "color.accent"
           },
           "ink": {
-            "token": "color.onSurface"
+            "token": "color.play"
           }
         }
       }
@@ -60,7 +60,7 @@
             "token": "color.onAccent"
           },
           "ink": {
-            "token": "color.onInverseSurface"
+            "token": "color.onAccent"
           }
         }
       }

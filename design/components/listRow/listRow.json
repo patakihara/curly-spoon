@@ -57,7 +57,7 @@
       }
     },
     "subColor": {
-      "default": { "token": "color.subtitleInk" }
+      "default": { "token": "color.onSurfaceVariant" }
     },
     "subIconSize": {
       "default": 14
@@ -67,16 +67,16 @@
     },
     "trailingColor": {
       "default": {
-        "token": "color.onSurfaceFaint"
+        "token": "color.onSurfaceVariant"
       }
     },
     "dividerColor": {
       "default": {
-        "token": "color.surfaceVariant"
+        "token": "color.divider"
       }
     },
     "artFill": {
-      "default": { "token": "color.artFill" }
+      "default": { "token": "color.placeholder" }
     }
   },
   "placeholder": {
@@ -126,7 +126,7 @@
       },
       "divider": {
         "default": {
-          "token": "color.surfaceVariant"
+          "token": "color.divider"
         }
       },
       "line2Bar": {

@@ -20,7 +20,7 @@
     },
     "edge": {
       "default": {
-        "token": "color.frontEdge"
+        "token": "color.divider"
       }
     },
     "cornerTL": {
@@ -80,7 +80,7 @@
       "token": "color.onSurfaceVariant"
     },
     "focusRing": {
-      "token": "color.focusRing"
+      "token": "color.onSurface"
     }
   },
   "props": {

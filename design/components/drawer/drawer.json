@@ -11,7 +11,7 @@
       "token": "color.onSurfaceVariant"
     },
     "focusRing": {
-      "token": "color.focusRing"
+      "token": "color.onSurface"
     }
   },
   "visuals": {

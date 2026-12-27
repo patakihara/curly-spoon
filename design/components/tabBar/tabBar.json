@@ -89,7 +89,7 @@
         "variant": "tone",
         "cases": {
           "back": {
-            "token": "color.backLayerDivider"
+            "token": "color.divider"
           },
           "surface": {
             "token": "color.divider"

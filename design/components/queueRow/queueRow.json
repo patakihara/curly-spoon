@@ -12,9 +12,7 @@
       "default": "drag_handle"
     },
     "currentFill": {
-      "default": {
-        "token": "color.surfaceVariant"
-      }
+      "default": "rgba(244,72,98,.18)"
     },
     "thumb": {
       "default": 40

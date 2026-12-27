@@ -9,17 +9,17 @@
         "variant": "size",
         "cases": {
           "md": {
-            "token": "color.onSurfaceMuted"
+            "token": "color.onSurfaceVariant"
           },
           "sm": {
-            "token": "color.onSurfaceMuted"
+            "token": "color.onSurfaceVariant"
           }
         }
       }
     },
     "iconColor": {
       "default": {
-        "token": "color.onSurfaceFaint"
+        "token": "color.onSurfaceVariant"
       }
     },
     "iconSize": {

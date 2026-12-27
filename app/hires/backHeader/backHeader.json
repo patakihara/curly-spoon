@@ -85,7 +85,7 @@
     },
     "buttonFill": {
       "default": {
-        "token": "color.backLayerFill"
+        "token": "color.fieldFill"
       }
     }
   }

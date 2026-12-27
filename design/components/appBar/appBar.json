@@ -20,7 +20,7 @@
       "token": "color.onSurface"
     },
     "focusRing": {
-      "token": "color.focusRing"
+      "token": "color.onSurface"
     }
   },
   "visuals": {
@@ -80,7 +80,7 @@
         "variant": "form",
         "cases": {
           "page": {
-            "token": "color.onBackLayer"
+            "token": "color.onSurface"
           },
           "layer": {
             "role": "content"
@@ -198,9 +198,6 @@
         "token": "color.onSurface"
       }
     },
-    "lightField": {
-      "default": true
-    },
     "spanKeepsStart": {
       "default": true
     },
@@ -218,7 +215,7 @@
         "variant": "form",
         "cases": {
           "page": {
-            "token": "color.backLayerFill"
+            "token": "color.fieldFill"
           },
           "layer": "transparent"
         }

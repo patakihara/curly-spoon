@@ -14,7 +14,7 @@
 // Web implementation of design component morph: one control that morphs between its `from` slot (closed) and its `to` slot
 // (morphed). Props: morphed, slots { from: [drawn node], to: [drawn node] } (platforms/web/draw.js) — the glyph and the
 // open action come from `from`, the field (value, placeholder, change, its end slot) and its visuals from `to` — plus the
-// arrangement of the bar it sits in: width (the open field's width), light (placeholder ink on light surfaces); motions and
+// arrangement of the bar it sits in: width (the open field's width); motions and
 // animate (the morph between the two, design's steps on parts box, icon and field). Closed, the box is a button for the
 // keyboard too.
 class Component extends DCLogic {
@@ -41,7 +41,7 @@ class Component extends DCLogic {
     const onKey = e => { if (can && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); onOpen(e); } };
     const onFocus = e => { if (e.target === e.currentTarget && e.target.matches(':focus-visible')) this.setState({ ring: true }); };
     const onBlur = e => { if (e.target === e.currentTarget) this.setState({ ring: false }); };
-    return { onKey, onFocus, onBlur, boxTab: can ? 0 : undefined, outline: ring && ring.focusRing ? ring.focusRingWidth + 'px solid ' + ring.focusRing : 'none', ringOffset: ring ? ring.focusRingOffset + 'px' : '0px', rootRef: this.rootRef, hasEnd: open && !!E, endProps: E ? E.props : {}, endGap: +v.endGap || 0, stop: e => e.stopPropagation(), open, glyph: (F && F.props.icon) || '', mirror: ((p.symbolVisuals || {}).mirrored || []).includes(F && F.props.icon), value: (T && T.props.value) || '', hint: (T && T.props.placeholder) || '', onOpen, onInput: e => on('change')(e.target.value), hintInk: (p.light ? v.placeholderInkLight : v.placeholderInk) || 'inherit', padX: +v.padX || 0,
+    return { onKey, onFocus, onBlur, boxTab: can ? 0 : undefined, outline: ring && ring.focusRing ? ring.focusRingWidth + 'px solid ' + ring.focusRing : 'none', ringOffset: ring ? ring.focusRingOffset + 'px' : '0px', rootRef: this.rootRef, hasEnd: open && !!E, endProps: E ? E.props : {}, endGap: +v.endGap || 0, stop: e => e.stopPropagation(), open, glyph: (F && F.props.icon) || '', mirror: ((p.symbolVisuals || {}).mirrored || []).includes(F && F.props.icon), value: (T && T.props.value) || '', hint: (T && T.props.placeholder) || '', onOpen, onInput: e => on('change')(e.target.value), hintInk: v.placeholderInk || 'inherit', padX: +v.padX || 0,
       role: open ? 'search' : 'button', cur: open ? 'text' : 'pointer', tab: open ? 0 : -1,
       ch: open ? Math.min(+v.height, bs) : bs, cw: open ? +p.width || +v.width : bs, cr: open ? +v.radius + 'px' : bs / 2 + 'px',
       bg: open ? v.fill || 'transparent' : v.fillClosed || 'transparent', iw: open ? +v.iconBoxOpen : bs,

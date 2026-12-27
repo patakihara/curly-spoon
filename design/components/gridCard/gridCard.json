@@ -29,7 +29,7 @@
       "default": "12px 12px 0"
     },
     "artFill": {
-      "default": { "token": "color.artFill" }
+      "default": { "token": "color.placeholder" }
     },
     "textAlignCircle": {
       "default": "center"
@@ -55,7 +55,7 @@
     },
     "subColor": {
       "default": {
-        "token": "color.onSurfaceMuted"
+        "token": "color.onSurfaceVariant"
       }
     }
   },

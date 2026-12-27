@@ -15,7 +15,7 @@
       "token": "color.onSurface"
     },
     "focusRing": {
-      "token": "color.focusRing"
+      "token": "color.onSurface"
     }
   },
   "visuals": {
@@ -54,7 +54,7 @@
     },
     "textInk": {
       "default": {
-        "token": "color.onSurfaceSubtle"
+        "token": "color.onSurfaceVariant"
       }
     },
     "textMaxWidth": {

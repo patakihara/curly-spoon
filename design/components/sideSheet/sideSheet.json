@@ -14,7 +14,7 @@
       "token": "color.onSurface"
     },
     "focusRing": {
-      "token": "color.focusRing"
+      "token": "color.onSurface"
     }
   },
   "visuals": {
@@ -33,7 +33,7 @@
       }
     },
     "handleInk": {
-      "default": "rgba(255,255,255,.8)"
+      "default": {"token": "color.onSurfaceVariant"}
     },
     "handleShadow": {
       "default": "-2px 0 8px rgba(0,0,0,.12)"

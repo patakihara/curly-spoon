@@ -14,13 +14,18 @@
       "token": "color.onSurface"
     },
     "contentVariant": {
-      "token": "color.onSurfaceVariant"
+      "token": "color.onSurface"
     },
     "focusRing": {
-      "token": "color.focusRing"
+      "token": "color.onSurface"
     }
   },
   "visuals": {
+    "fill": {
+      "default": {
+        "token": "color.miniPlayer"
+      }
+    },
     "controlsDirection": {
       "default": "ltr"
     },
