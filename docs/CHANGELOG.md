@@ -150,6 +150,8 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   `ContentValues.index`, with its rule. Design: component washScrim; frontLayer parts `index` / `scrim`; frontHeader
   visuals `spanKeepsStart` / `lightField`; iconButton loses variant `edge` (the back header's menu button was half off
   the screen; it now sits on the 16 px margin); hire railMenu merged into menuButton.
+- A content's Retry asks for that content again, wherever it sits (the Now playing sheet's tabs too). Additive:
+  `RetryIntent.page`; the node's retry names its content's `dataSource` and its page.
 
 ### Moving over to 18.0.0
 - Contract tree nodes: `children` → `given.slots`; `values.x` → `given.props.x` or, for the thing drawn, `entity.computed.x` / `entity.data` / `entity.state`;

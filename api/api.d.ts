@@ -257,7 +257,7 @@ export interface SetDeviceIntent extends AsksToChange<'app.device'> { type: 'set
 export interface SetPrefsIntent extends AsksToChange<'app.prefs'> { type: 'setPrefs'; prefs: Partial<Prefs> }
 export interface OpenOverlayIntent extends AsksToChange<'app.overlays'> { type: 'openOverlay'; overlay: OverlaySpec }   // sentBy: what it opens from, and where focus returns
 export interface CloseOverlayIntent extends AsksToChange<'app.overlays'> { type: 'closeOverlay'; id?: string; result?: unknown }
-export interface RetryIntent extends AsksToChange<never> { type: 'retry'; dataSource?: SourceRef }
+export interface RetryIntent extends AsksToChange<never> { type: 'retry'; dataSource?: SourceRef; page?: PageId }   // loads again the content with that source on the page (default: the current page's own content)
 export interface SessionIntent extends AsksToChange<'app.session'> { type: 'session'; event: SessionEvent }
 export interface NavigateUrlIntent extends AsksToChange<StateField> { type: 'navigateUrl'; url: string }
 export interface RestoreIntent extends AsksToChange<StateField> { type: 'restore'; snapshot: Snapshot }

@@ -855,9 +855,12 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       }
       case 'setDevice': s = { ...s, device: { ...intent.device } }; break;
       case 'retry': {
-        const cur = query.currentPage(s), cc = cur.config.kind === 'backdrop' ? cur.config.front.content : cur.config.content;
+        // the content named by its source (the page's own when none is named), asked for again with that content's params
+        const page = intent.page ? findPage(s, intent.page).page : query.currentPage(s); if (!page) break;
+        const cfg = page.config, held = [cfg.front && cfg.front.content, cfg.content, cfg.sheet && cfg.sheet.content].filter(Boolean);
+        const cc = intent.dataSource ? held.find(x => x.dataSource === intent.dataSource) : contentOf(cfg);
         const ref = intent.dataSource || (cc && cc.dataSource);
-        if (ref) ev.push({ command: 'loadAgain', dataSource: ref, params: query.contentParams(cur) });
+        if (ref) ev.push({ command: 'loadAgain', dataSource: ref, params: query.contentParams(page, cc) });
         break;
       }
       case 'setPrefs': s = { ...s, prefs: { ...s.prefs, ...intent.prefs } }; break;

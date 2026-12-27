@@ -19,8 +19,8 @@ export function statusOf(actions, env, facts = {}) {
       if (p && i.type === 'toggleParam' && Array.isArray(cur(i.name)) && cur(i.name).includes(i.option)) out.push('selected');
     }
     if (i.type === 'retry' && m.data) {
-      const cur = q.currentPage(s), cc = cur.config.kind === 'backdrop' ? cur.config.front.content : cur.config.content;
-      const d = cc ? m.data.get(i.dataSource || cc.dataSource, q.contentParams(cur)) : null;
+      const load = m.preview(i).find(e => e.command === 'loadAgain');
+      const d = load ? m.data.get(load.dataSource, load.params) : null;
       if (d && d.status === 'loading') out.push('busy');
     }
   }

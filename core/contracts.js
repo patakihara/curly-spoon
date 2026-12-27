@@ -121,7 +121,7 @@ export function contractTree(model, specs, composition, opts = {}) {
         const panel = n.contract === 'backLayer' || n.contract === 'header' && page && page.config.kind === 'backdrop' && page.back.expanded && ((page.config.back.panel || []).length || (page.back.openMore || []).length);
         return { type: 'scroll', top: Math.max(0, +payload || 0), ...(panel ? { surface: 'panel' } : {}) };
       }
-      case 'retry': return { type: 'retry' };
+      case 'retry': return { type: 'retry', dataSource: extra.source, page: pid };
       case 'openFind': return { type: 'openFind' };
       case 'closeFind': return { type: 'closeFind' };
       case 'openLayer': return { type: 'openLayer', layer: config.id };
@@ -251,8 +251,8 @@ export function contractTree(model, specs, composition, opts = {}) {
         ...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx, give('items'))),
         ...standIns.map((it, j) => itemNodeOf(it, key + '.items:placeholder:' + j, itemCtx, give('items'), true)),
       ],
-      state: st ? node('contentState', key + '.state', w, give('state'), { computed: {} }, undefined, { at: { state: st } }) : null,
-      banner: view.banner ? node('contentState', key + '.banner', w, give('banner'), { computed: {} }, undefined, { at: { state: 'offlineStale' } }) : null,
+      state: st ? node('contentState', key + '.state', w, give('state'), { computed: {} }, undefined, { at: { state: st }, source: C.dataSource }) : null,
+      banner: view.banner ? node('contentState', key + '.banner', w, give('banner'), { computed: {} }, undefined, { at: { state: 'offlineStale' }, source: C.dataSource }) : null,
     }), { at: { presentation: P.key } });
   }
 
