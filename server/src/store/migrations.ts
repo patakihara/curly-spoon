@@ -2018,7 +2018,7 @@ export const migrations: readonly Migration[] = [
           WHERE kind = 'show' AND ended_at IS NULL AND NOT EXISTS (
             SELECT 1 FROM played_items p
               WHERE p.user_id = runs.user_id AND p.source = 'abs' AND p.item_id = runs.began_on
-                AND p.finished_at BETWEEN 1 AND runs.started_at);
+                AND p.finished_at <= runs.started_at);
       `),
   },
 ];

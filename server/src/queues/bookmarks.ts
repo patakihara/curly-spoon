@@ -63,6 +63,9 @@ interface Known {
 export const isDone = (run: StoredRun, length: number | null, finishedAt = 0): boolean =>
   finishedAt > run.heardAt || (length !== null && run.ms >= (length - FINISHED_WITHIN_S) * 1000);
 
+/** A place this near the end, in seconds, played to it: Play then starts over, and does not go on. */
+export const ENDED_WITHIN_S = 2;
+
 /** A show's run as `runs.ts` takes it, the episode it is on heard to its end when `done`. */
 const asRun = (run: StoredRun, done: boolean): Run => ({
   id: run.id,
@@ -397,8 +400,18 @@ export function followPlay(
     keep(reads, row, found, ms, at);
     return true;
   }
+  const length = row.duration ?? Infinity;
+  const isSamePlay =
+    left.queue.current?.itemId === item.itemId &&
+    after.history.length === before.history.length &&
+    ms !== null &&
+    ms > 0 &&
+    ms < (length - ENDED_WITHIN_S) * 1000;
   const shown = came === 'show' ? resume(of.runs, of.show, at) : null;
-  const went = shown?.episode === row.id ? shown : playOn(of.runs, row.id, of.show, at);
+  const went =
+    shown?.episode === row.id
+      ? shown
+      : playOn(of.runs, row.id, of.show, at, { goesOn: isSamePlay });
   // The one gone on with may be a run before the latest.
   if (sort !== undefined) went.runs = turned(went.runs, of.show);
   keep(reads, row, { went, stored: of.stored }, ms, at);

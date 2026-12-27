@@ -149,17 +149,18 @@ function goOn(runs: readonly Run[], show: Show, now: number): Went | null {
 /**
  * Play on `episode`: the latest run goes on when it is on it, not heard to its end, or it comes next; else one
  * starts there. Past
- * the latest run's own end, what comes next counts only once its episode was heard to the end.
+ * the latest run's own end, what comes next counts only once its episode was heard to the end. A play that
+ * only `goesOn`, in its last seconds, starts none.
  */
 export function playOn(
   runs: readonly Run[],
   episode: string,
   show: Show,
   now: number,
-  { since = now } = {},
+  { since = now, goesOn = false } = {},
 ): Went {
   const [latest] = runs;
-  if (latest?.at === episode && !latest.done) return { episode, runs, ended: [] };
+  if (latest?.at === episode && (goesOn || !latest.done)) return { episode, runs, ended: [] };
   // Queued, it is held, and still what comes next once it plays.
   const held = new Set([...show.held].filter((id) => id !== episode));
   const next = latest === undefined ? null : goOn(runs, { ...show, held }, now);

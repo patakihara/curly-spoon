@@ -135,6 +135,7 @@ import {
   storedAutoplay,
 } from './autoplay.js';
 import {
+  ENDED_WITHIN_S,
   type Came,
   followPlay,
   hearRun,
@@ -247,7 +248,6 @@ export const CLOCK_SLACK_MS = 5_000;
  * instead of being another play of it, unless they told of it to within `ENDED_WITHIN_S` of its end.
  */
 export const CARRIES_ON_MS = 10 * 60_000;
-const ENDED_WITHIN_S = 2;
 
 /** What is logged when Audiobookshelf did not take an episode marked played in a digest. */
 export const MARK_FAILED =
