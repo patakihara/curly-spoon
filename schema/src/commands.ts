@@ -106,8 +106,8 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * an episode from elsewhere takes the place of nothing.
  *
  * What of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the
- * id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list
- * or a digest. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by
+ * id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list.
+ * After a Back so does all that was gone back past in it. One within 30 seconds of its end, by
  * the last `position` told, does not, and neither does a song.
  *
  * With `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the
@@ -130,7 +130,8 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title
  * tapped, and keeps the queue going from then on; its coming turns are autoplay's. In the two older styles
  * Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not
- * found. A digest is played by `POST /lists/{id}/play` alone; named here, it is not found.
+ * found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the
+ * spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back.
  *
  * `start` is for several refs played now: the index of the one that becomes current; those before it
  * count as passed over, as `jump` passes them.

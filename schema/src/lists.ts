@@ -1,10 +1,9 @@
 /**
  * Lists that aren't queues: listening lists of books and shows you tick through, mixes of books and
- * shows that alternate between them, podcast
- * playlists of episodes you pick, music lists of songs in your order, and digests, a rule over
- * shows. The Digest covers every
- * subscription; a custom digest covers the shows you name. A digest holds its shows' unplayed
- * episodes of the last 14 days, oldest or newest first; a playlist leaves out the episodes you
+ * shows that alternate between them, podcast playlists of episodes you pick, music lists of songs in your
+ * order, and digests, mixes made by a rule over shows. The Digest covers every subscription; a custom
+ * digest covers the shows you name. A digest holds its shows' unplayed episodes of the last 14 days, one
+ * of each show in turn, a show's oldest or newest first; a playlist leaves out the episodes you
  * played; a listening list crosses off what you finished but keeps it.
  */
 import { EpisodeOrder, LibraryEntry } from './library.js';
@@ -161,7 +160,7 @@ export type ListImport = z.infer<typeof ListImport>;
 /**
  * One list opened: its summary, then a digest's shows (every subscribed show for The Digest, by
  * title; a custom digest's in the order named; none on any other list), and its entries in
- * order. Entries the index no longer holds, or in a library you may no longer open, are left
+ * order, a digest's as a play of it from here takes them. Entries the index no longer holds, or in a library you may no longer open, are left
  * out. A list imported from Spotify says where its import stands (`import`; null on any other).
  */
 export const ListDetail = z
@@ -216,8 +215,8 @@ export type PutListItemsBody = z.infer<typeof PutListItemsBody>;
 /**
  * Play a list now, in its order. Of a listening list or playlist, its unplayed entries from `start` (one of
  * its entries, played from its beginning if finished; else the first unplayed) onwards. A music
- * list plays on the music queue, every song from `start` (else the first) onwards. A mix has nothing to
- * play. `rev`, when
+ * list plays on the music queue, every song from `start` (else the first) onwards. A mix or a digest plays
+ * the turn that is next, or that of `start`, a title of the mix or an episode of the digest. `rev`, when
  * given, must be the session's revision, else 409.
  */
 export const PlayListBody = z
