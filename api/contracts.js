@@ -21,8 +21,11 @@
 // one that is offered sometimes is held by computed. In its binds,
 // $here is where the button sits: page · dataSource · param · params · placeholder.
 
+// A base schema (base: true) is never drawn itself: nothing hires it and no node has it. It holds what the schemas that
+// extend it share, and a slot that holds it takes any of them.
+//
 // slot(holds, from, gives?): one drawn object · slots(…): a list of them · maybe(slot): may be empty
-// holds: a schema, or a named union of them (UNIONS) · from: a path, or several that decide it together · gives: its need → my path
+// holds: a schema, a base schema, or a named union of schemas (UNIONS) · from: a path, or several that decide it together · gives: its need → my path
 const slot = (holds, from, gives = {}) => ({ holds, from: [].concat(from), gives });
 const slots = (holds, from, gives) => ({ ...slot(holds, from, gives), list: true });
 const maybe = s => ({ ...s, optional: true });
@@ -32,12 +35,10 @@ const computed = (...names) => Object.fromEntries(names.map(n => [n, 'computed.'
 export const UNIONS = {
   headerItem: ['button', 'logo', 'text', 'switch', 'find'],
   bodyItem: ['button', 'text', 'detail', 'seek'],
-  page: ['backdropPage', 'appBarPage', 'playerPage'],
-  layer: ['sheetLayer', 'drawerLayer', 'fullscreenLayer'],
 };
 
-// extends: another schema plus more (its needs, entity and contract added to the other's); placements within the other also
-// hold within it (core/compose.js)
+// extends: another schema plus more. Its needs, entity, computed, props, slots and intents are added to the other's; it may
+// narrow a type, never remove or change what the other means. Placements within the other also hold within it (core/compose.js)
 export const SCHEMAS = {
   // ── items
   button: {
@@ -193,7 +194,7 @@ export const SCHEMAS = {
     },
   },
   contentState: {
-    note: "empty · error · offline · offlineStale (the banner) · text: the list's own words; null: design's · retry: null where none is offered",
+    note: "what a list shows when it is empty, failed or offline, and the stale banner (offlineStale) · text: the list's own words; null: design's · retry: null where none is offered",
     needs: { retry: 'ButtonConfig | null', text: 'string | null' },
     entity: {},
     contract: {
@@ -219,7 +220,7 @@ export const SCHEMAS = {
     },
   },
 
-  // ── backdrop page
+  // ── a page's two layers
   backLayer: {
     note: "scroll: its panel scrolled · more: the newest open More",
     needs: { title: 'string', params: 'PageParams' },
@@ -274,22 +275,7 @@ export const SCHEMAS = {
       intents: ['scroll'],
     },
   },
-  backdropPage: {
-    entity: {
-      config: 'BackdropPageConfig',
-      state: 'BackdropPageState',
-      statePolicy: 'BackdropPageStatePolicy',
-      computed: { params: 'PageParams' },
-    },
-    contract: {
-      slots: {
-        back: slot('backLayer', 'config.back', { title: 'config.title', params: 'computed.params' }),
-        front: slot('frontLayer', 'config.front', { expanded: 'state.back.expanded', params: 'computed.params' }),
-      },
-    },
-  },
-
-  // ── app-bar page
+  // ── an app-bar page's inner sheet
   pageSheet: {
     needs: { params: 'PageParams' },
     entity: {
@@ -306,12 +292,39 @@ export const SCHEMAS = {
       intents: ['toggleExpanded'],
     },
   },
+  // ── pages
+  page: {
+    base: true,
+    entity: {
+      config: 'PageConfigBase',
+      state: 'PageStateBase<PageConfigBase>',
+      statePolicy: 'PageStatePolicyBase',
+      computed: { params: 'PageParams' },
+    },
+    contract: {},
+  },
+  backdropPage: {
+    extends: 'page',
+    entity: {
+      config: 'BackdropPageConfig',
+      state: 'BackdropPageState',
+      statePolicy: 'BackdropPageStatePolicy',
+    },
+    contract: {
+      slots: {
+        back: slot('backLayer', 'config.back', { title: 'config.title', params: 'computed.params' }),
+        front: slot('frontLayer', 'config.front', { expanded: 'state.back.expanded', params: 'computed.params' }),
+      },
+    },
+  },
+
   appBarPage: {
+    extends: 'page',
     entity: {
       config: 'AppBarPageConfig',
       state: 'AppBarPageState',
       statePolicy: 'AppBarPageStatePolicy',
-      computed: { params: 'PageParams', headerProgress: 'number', findOpen: 'boolean' },
+      computed: { headerProgress: 'number', findOpen: 'boolean' },
     },
     contract: {
       slots: {
@@ -339,40 +352,10 @@ export const SCHEMAS = {
   },
 
   // ── layers: each draws the newest page of its stack
-  sheetLayer: {
-    note: 'openLayer: the peek was tapped · peekPlace: where the peek sits (Layout.peekPlacement)',
+  layer: {
+    base: true,
     entity: {
-      config: 'SheetLayerConfig',
-      state: 'LayerState',
-      statePolicy: 'LayerStatePolicy',
-      computed: { form: 'SheetForm', side: 'SideMode | null', peekPlace: 'Rect | null', params: 'PageParams' },   // params: its open page's
-    },
-    contract: {
-      props: { open: 'state.open', form: 'computed.form', side: 'computed.side', peekPlace: 'computed.peekPlace' },
-      slots: {
-        peek: slot('header', ['config.compact.peek', 'config.wide.peek'], { params: 'computed.params' }),
-        page: slot('page', 'state.stack'),
-      },
-      intents: ['openLayer', 'closeLayer'],
-    },
-  },
-  drawerLayer: {
-    note: 'closeLayer: the scrim was tapped',
-    entity: {
-      config: 'DrawerLayerConfig',
-      state: 'LayerState',
-      statePolicy: 'LayerStatePolicy',
-      computed: { form: 'DrawerForm' },
-    },
-    contract: {
-      props: { open: 'state.open', form: 'computed.form' },
-      slots: { page: slot('page', 'state.stack') },
-      intents: ['closeLayer'],
-    },
-  },
-  fullscreenLayer: {
-    entity: {
-      config: 'FullscreenLayerConfig',
+      config: 'LayerConfig',
       state: 'LayerState',
       statePolicy: 'LayerStatePolicy',
     },
@@ -380,6 +363,40 @@ export const SCHEMAS = {
       props: { open: 'state.open' },
       slots: { page: slot('page', 'state.stack') },
     },
+  },
+  sheetLayer: {
+    extends: 'layer',
+    note: 'openLayer: the peek was tapped · peekPlace: where the peek sits (Layout.peekPlacement)',
+    entity: {
+      config: 'SheetLayerConfig',
+      computed: { form: 'SheetForm', side: 'SideMode | null', peekPlace: 'Rect | null', params: 'PageParams' },   // params: its open page's
+    },
+    contract: {
+      props: { form: 'computed.form', side: 'computed.side', peekPlace: 'computed.peekPlace' },
+      slots: {
+        peek: slot('header', ['config.compact.peek', 'config.wide.peek'], { params: 'computed.params' }),
+      },
+      intents: ['openLayer', 'closeLayer'],
+    },
+  },
+  drawerLayer: {
+    extends: 'layer',
+    note: 'closeLayer: the scrim was tapped',
+    entity: {
+      config: 'DrawerLayerConfig',
+      computed: { form: 'DrawerForm' },
+    },
+    contract: {
+      props: { form: 'computed.form' },
+      intents: ['closeLayer'],
+    },
+  },
+  fullscreenLayer: {
+    extends: 'layer',
+    entity: {
+      config: 'FullscreenLayerConfig',
+    },
+    contract: {},
   },
 
   // ── app: core gives these what they need
@@ -456,23 +473,24 @@ export const SCHEMAS = {
   },
 };
 
-// every schema whole: the parts it leaves out are empty, and what it extends is merged in
-export const resolvedSchemas = (defs = SCHEMAS) => {
-  const whole = S => ({
-    ...S, needs: S.needs || {}, entity: { ...S.entity, computed: (S.entity || {}).computed || {} },
-    contract: { props: S.contract.props || {}, slots: S.contract.slots || {}, intents: S.contract.intents || [] },
-  });
-  return Object.fromEntries(Object.entries(defs).map(([id, S]) => {
-    const W = whole(S); if (!S.extends) return [id, W];
-    const B = whole(defs[S.extends]);
-    return [id, {
-      ...W, needs: { ...B.needs, ...W.needs }, entity: { ...B.entity, ...W.entity, computed: { ...B.entity.computed, ...W.entity.computed } },
-      contract: { props: { ...B.contract.props, ...W.contract.props }, slots: { ...B.contract.slots, ...W.contract.slots }, intents: [...B.contract.intents, ...W.contract.intents] },
-    }];
-  }));
-};
 // id is base, or extends it (directly or further up)
 export const contractIs = (id, base) => { for (let c = id; c; c = (SCHEMAS[c] || {}).extends) if (c === base) return true; return false; };
+// every drawn schema that extends a base: what a slot holding the base takes
+Object.assign(UNIONS, Object.fromEntries(Object.keys(SCHEMAS).filter(b => SCHEMAS[b].base)
+  .map(b => [b, Object.keys(SCHEMAS).filter(id => !SCHEMAS[id].base && contractIs(id, b))])));
+
+// every drawn schema whole: what it extends is merged in, however far up, and the parts it has none of are empty
+export const resolvedSchemas = (defs = SCHEMAS) => {
+  const NONE = { needs: {}, entity: { computed: {} }, contract: { props: {}, slots: {}, intents: [] } };
+  const whole = id => {
+    const S = defs[id], B = S.extends ? whole(S.extends) : NONE, E = S.entity, C = S.contract;
+    return {
+      ...S, needs: { ...B.needs, ...S.needs }, entity: { ...B.entity, ...E, computed: { ...B.entity.computed, ...E.computed } },
+      contract: { props: { ...B.contract.props, ...C.props }, slots: { ...B.contract.slots, ...C.slots }, intents: [...new Set([...B.contract.intents, ...(C.intents || [])])] },
+    };
+  };
+  return Object.fromEntries(Object.keys(defs).filter(id => !defs[id].base).map(id => [id, whole(id)]));
+};
 
 // intent types → their TS names ('action' is the config's own Actions)
 export const INTENT_TS = {

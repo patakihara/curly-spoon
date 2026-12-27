@@ -4,34 +4,70 @@
 //   schemasInSync(dts)    → true when the file matches contracts.js
 // Run it: node api/gen-contracts.js   (writes api/api.d.ts)
 
-import { UNIONS, INTENT_TS, resolvedSchemas } from './contracts.js';
+import { SCHEMAS, UNIONS, INTENT_TS } from './contracts.js';
 
 export const BEGIN = '// <schemas:generated> — from api/contracts.js by api/gen-contracts.js; do not edit';
 export const END = '// </schemas:generated>';
 const pascal = s => s[0].toUpperCase() + s.slice(1);
-const block = (indent, name, lines) => lines.length ? [`${indent}${name}: {`, ...lines.map(l => indent + '  ' + l), `${indent}}`] : [];
-const typed = o => Object.entries(o).map(([k, t]) => `${k}: ${t}`);
+const iface = (name, parent, lines) => {
+  const head = `export interface ${name}${parent ? ` extends ${parent}` : ''} {`;
+  return lines.length ? [head, ...lines.map(l => '  ' + l), '}'] : [head + '}'];
+};
+const fields = (o, type = t => t) => Object.entries(o || {}).map(([k, t]) => `${k}: ${type(t, k)};`);
 
 function slotTs(s) {
-  const from = s.from.map(p => `'${p}'`).join(' | '), gives = Object.entries(s.gives).map(([k, p]) => `${k}: '${p}'`).join('; ');
-  return `Slot<${pascal(s.holds)}Contract${s.list ? '[]' : ''}${s.optional ? ' | null' : ''}, ${from}${gives ? `, { ${gives} }` : ''}>`;
+  const holds = `${pascal(s.holds)}Given${s.list ? '[]' : ''}${s.optional ? ' | null' : ''}`, from = s.from.map(p => `'${p}'`).join(' | ');
+  const gives = Object.entries(s.gives).map(([k, p]) => `${k}: '${p}'`);
+  if (gives.length < 2) return `Slot<${holds}, ${from}${gives.length ? `, { ${gives[0]} }` : ''}>`;
+  return [`Slot<${holds}, ${from}, {`, ...gives.map(g => `  ${g};`), '}>'].join('\n');
+}
+// the named parts of a schema: what each holds of its own, one line per field
+const PARTS = {
+  Needs: S => fields(S.needs),
+  Computed: S => fields(S.entity.computed),
+  Props: S => fields(S.contract.props, p => `From<'${p}'>`),
+  Slots: S => fields(S.contract.slots, slotTs),
+  Intents: S => (S.contract.intents || []).map(t => `${t}: ${INTENT_TS[t]};`),
+};
+// the nearest schema further up that has a part of its own: what that part extends here
+const above = (id, part) => { for (let c = SCHEMAS[id].extends; c; c = SCHEMAS[c].extends) if (PARTS[part](SCHEMAS[c]).length) return pascal(c) + part; return ''; };
+
+// One schema: its parts, its entity, its contract, the schema itself and what its component is given. Only what it adds or
+// narrows is written; the rest comes through extends.
+function schemaTs(id) {
+  const X = SCHEMAS[id], P = pascal(id), Up = X.extends ? pascal(X.extends) : '';
+  const own = Object.keys(PARTS).filter(part => PARTS[part](X).length);
+  const part = name => own.includes(name) ? iface(P + name, above(id, name), PARTS[name](X).flatMap(l => l.split('\n'))) : [];
+  const named = names => names.filter(n => own.includes(n)).map(n => `${n.toLowerCase()}: ${P}${n};`);
+  const { computed, ...entity } = X.entity;
+  const kids = Object.keys(SCHEMAS).filter(k => SCHEMAS[k].extends === id);
+  return [
+    `// ── ${id}${X.extends ? ` extends ${X.extends}` : ''}${X.base ? ': a base, never drawn itself' : ''}`,
+    ...(X.base ? [`// extended by ${kids.join(', ')}`] : []),
+    ...(X.note ? X.note.split(' · ').map(n => '// ' + n) : []),
+    ...part('Needs'),
+    ...part('Computed'),
+    ...iface(P + 'Entity', Up && Up + 'Entity', [...fields(entity), ...named(['Computed'])]),
+    ...part('Props'),
+    ...part('Slots'),
+    ...part('Intents'),
+    ...iface(P + 'Contract', Up && Up + 'Contract', named(['Props', 'Slots', 'Intents'])),
+    ...iface(P + 'Schema', Up && Up + 'Schema', [...named(['Needs']), `entity: ${P}Entity;`, `contract: ${P}Contract;`]),
+    ...(X.base ? [] : iface(P + 'Given', `GivenOf<${P}Schema>`, [])),
+  ];
 }
 export function schemasDts() {
-  const S = resolvedSchemas(), L = [BEGIN];
-  for (const [id, X] of Object.entries(S)) {
-    const { computed, ...parts } = X.entity, P = pascal(id);
-    L.push('', `// ${id}${X.extends ? ` (${X.extends}, and more)` : ''}${X.note ? ': ' + X.note : ''}`, `export interface ${P}Schema {`);
-    L.push(...block('  ', 'needs', typed(X.needs)));
-    L.push('  entity: {', ...typed(parts).map(l => '    ' + l), ...block('    ', 'computed', typed(computed)), '  }');
-    L.push('  contract: {');
-    L.push(...block('    ', 'props', Object.entries(X.contract.props).map(([k, p]) => `${k}: From<'${p}'>`)));
-    L.push(...block('    ', 'slots', Object.entries(X.contract.slots).map(([k, s]) => `${k}: ${slotTs(s)}`)));
-    L.push(`    intents: ${X.contract.intents.map(t => INTENT_TS[t]).join(' | ') || 'never'}`, '  }', '}');
-    L.push(`export interface ${P}Contract extends ContractOf<${P}Schema> {}`);
+  const ids = Object.keys(SCHEMAS), L = [BEGIN];
+  // a union stands right after the last of its members
+  const after = Object.fromEntries(ids.map(id => [id, Object.entries(UNIONS).filter(([, ms]) => ids.filter(x => ms.includes(x)).pop() === id)]));
+  for (const id of ids) {
+    L.push('', ...schemaTs(id));
+    for (const [u, ms] of after[id]) L.push('', `// ${SCHEMAS[u] ? `every child of ${u}` : `what a ${u} slot takes`}`, `export type ${pascal(u)}Given = ${ms.map(m => pascal(m) + 'Given').join(' | ')};`);
   }
-  L.push('');
-  for (const [u, ms] of Object.entries(UNIONS)) L.push(`export type ${pascal(u)}Contract = ${ms.map(m => pascal(m) + 'Contract').join(' | ')};`);
-  L.push('', 'export interface Schemas {', ...Object.keys(S).map(id => `  ${id}: ${pascal(id)}Schema`), '}', 'export type ContractName = keyof Schemas;', END);
+  const map = (name, list) => [...iface(name, '', list.map(id => `${id}: ${pascal(id)}Schema;`))];
+  L.push('', '// every drawn schema, by name', ...map('Schemas', ids.filter(id => !SCHEMAS[id].base)));
+  L.push('', '// the bases: checked like the others, and no node has one', ...map('BaseSchemas', ids.filter(id => SCHEMAS[id].base)), '');
+  L.push('export type ContractName = keyof Schemas;', END);
   return L.join('\n');
 }
 export function applySchemasDts(dts) {
