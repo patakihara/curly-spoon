@@ -17,8 +17,8 @@
 // touch on el to the surface the node scrolls (or the one in the ref to), offset() the native offset el should hold; platforms/web/scroll.js),
 // rectOf(key) (where the control that sent that node's intent was, as a rectangle in the app frame; null when unknown).
 // Surface: a node sits on the nearest drawn ancestor whose component provides colour roles (design `provides`), unless that
-// ancestor's visuals name another surface for the slot the node is in (<slot>Surface: the app bar's top row and sheet); the
-// shell names the surface the top node is placed on.
+// ancestor's visuals name another surface for the slot the node is in (<slot>Surface: the app bar's top row and sheet). A
+// node with no such ancestor sits on the surface the shell names, or on itself.
 // The shell supplies the context: how to resolve visuals, interaction and events. Nothing here has values of its own.
 
 const pascal = id => id[0].toUpperCase() + id.slice(1);
@@ -91,17 +91,17 @@ const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((sp
 const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
-  const dc = dcOf(ctx.specs, n.component, ctx.implemented), inner = (ctx.specs.components[n.component] || {}).provides ? n.component : surface;
-  const props = { ...n.props, component: n.component, visuals: ctx.visuals(n, surface) };
+  const dc = dcOf(ctx.specs, n.component, ctx.implemented), on = surface || n.component, inner = (ctx.specs.components[n.component] || {}).provides ? n.component : surface;
+  const props = { ...n.props, component: n.component, visuals: ctx.visuals(n, on) };
   const states = (ctx.specs.components[n.component] || {}).states;
-  if (states) props.stateVisuals = Object.fromEntries(states.map(st => [st, ctx.visuals(n, surface, { state: st })]));
+  if (states) props.stateVisuals = Object.fromEntries(states.map(st => [st, ctx.visuals(n, on, { state: st })]));
   if (n.contract === 'item') props.itemId = n.entity.data.id;
   if (n.props.placeholder) props.placeholderVisuals = placeholderVisuals(ctx.specs, n.component);
   // parts another component draws (design parts: part → drawer), for the DC that places that component's DC itself
   const parts = Object.entries((ctx.specs.components[n.component] || {}).parts || {}).filter(([, c]) => c);
   props.partVisuals = Object.fromEntries(parts.map(([part, c]) => [part, ctx.visuals({ component: c, variants: {} }, inner)]));
   props.partMotions = Object.fromEntries(parts.map(([part, c]) => [part, ctx.motions({ component: c })]));
-  if (extendsOf(ctx.specs, n.component, 'interactive')) Object.assign(props, ctx.ix(n, surface));
+  if (extendsOf(ctx.specs, n.component, 'interactive')) Object.assign(props, ctx.ix(n, on));
   props.on = Object.fromEntries(Object.keys(n.events || {}).map(ev => [ev, (payload, e) => ctx.emit(n, ev, payload, e)]));
   props.slots = Object.fromEntries(Object.entries(n.slots || {}).map(([k, v]) => [k, v.map(c => drawNode(c, ctx, props.visuals[k + 'Surface'] || inner)).filter(Boolean)]));
   props.motions = ctx.motions(n);
@@ -118,5 +118,5 @@ export function drawNode(n, ctx, surface) {
     props.optionProps = n.props.options.map(o => ({ ...ctx.ix(n, inner, { key: n.key + '/' + o.value, event: ev, payload: o.value, component: opt, variant: {}, label: o.label }),
       visuals: ctx.visuals({ component: opt, variants: {} }, inner, { status: o.selected ? ['selected'] : [] }) }));
   }
-  return { key: n.key, contract: n.contract, variants: n.variants || {}, dc, is: { [dc]: true }, shown: n.shown !== false, surface, props };
+  return { key: n.key, contract: n.contract, variants: n.variants || {}, dc, is: { [dc]: true }, shown: n.shown !== false, surface: on, props };
 }

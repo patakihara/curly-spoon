@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div data-piece="backdropPage" onPointerDownCapture="{{ onPress }}" style="position:absolute;inset-inline-start:{{ start }}px;inset-inline-end:{{ end }}px;top:0;bottom:0;overflow:hidden;background:{{ fill }}">
+  <sc-for list="{{ back }}" as="b" hint-placeholder-count="1"><dc-import name="BackLayer" dc-props="{{ b.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  <sc-for list="{{ front }}" as="f" hint-placeholder-count="1"><dc-import name="FrontLayer" dc-props="{{ f.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  <sc-for list="{{ over }}" as="o" hint-placeholder-count="0"><dc-import name="AppBarPage" dc-props="{{ o.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ back: object[]; front: object[] }&quot;}}">
+// Web implementation of design component backdropPage, drawn from its node (platforms/web/draw.js): the screen box, its back
+// slot (BackLayer) behind its front slot (FrontLayer), on the back layer's fill.
+// Props from the node: slots { back, front }. From the platform (the shell): start / end (px of the frame's sides the box
+// leaves free: the rail, a side sheet), onPress (a press inside the box), fill (instead of the back layer's), over (an
+// app-bar page lying over this one, as AppBarPage takes it). No values of its own.
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, sl = p.slots || {}, back = sl.back || [];
+    return { back, front: sl.front || [], over: p.over ? [{ props: p.over }] : [], start: p.start || 0, end: p.end || 0, onPress: p.onPress,
+      fill: p.fill || (((back[0] || {}).props || {}).visuals || {}).fill || 'transparent' };
+  }
+}
+</script>
+</body>
+</html>
