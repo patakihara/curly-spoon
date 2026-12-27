@@ -133,7 +133,7 @@ import { answerFrom, type Answer, pageKey, SignedOut } from './store';
  * from `GET /api/lists`, a book, show, episode or album from `GET /api/items/{ref}`, a show's episodes
  * in the order its address asks, which its sort menu replaces, a list or a music playlist from
  * `GET /api/lists/{id}`, whose Play plays it through its own route (`listPlayOf`) and whose menu
- * renames, turns round, imports again or deletes it, a playlist's page looking again while its
+ * renames, turns round, takes titles off, imports again or deletes it, a playlist's page looking again while its
  * import runs, a pasted Spotify playlist's Import making one (`POST /api/lists/import`) and opening it, a book's, show's or episode's menu adding it to your lists
  * (`./menus`), the queue from `GET /api/sessions/this`, Search from what is typed into it
  * (`../query`) and `GET /api/search/suggest` or `GET /api/search`, whose book rows ask through
@@ -398,7 +398,10 @@ const screens: Screen<never>[] = [
     empty: fixed(emptied(bookFrame.placeholder)),
     load: async (api, params) => {
       const [item, lists] = await Promise.all([loadItem(api, params.ref), listsOrNone(api)]);
-      return { ...bookData(item, bookFrame.placeholder), menu: addMenu(lists, ['listening']) };
+      return {
+        ...bookData(item, bookFrame.placeholder),
+        menu: addMenu(lists, ['mix', 'listening']),
+      };
     },
     verbs: itemVerbs,
   } satisfies Screen<typeof bookFrame.placeholder>,
@@ -414,7 +417,7 @@ const screens: Screen<never>[] = [
       ]);
       return {
         ...showData(item, showFrame.placeholder),
-        menu: addMenu(lists, ['digest', 'listening']),
+        menu: addMenu(lists, ['digest', 'mix', 'listening']),
       };
     },
     verbs: showVerbs,

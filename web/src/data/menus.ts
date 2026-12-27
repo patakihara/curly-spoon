@@ -11,11 +11,11 @@ import { answer } from './loads';
 
 /**
  * What the pages' menus do with your lists, through `/api/lists`. A list's own menu turns a digest
- * round, takes a show off a custom digest, imports a list from Spotify again once its import is
+ * round, takes a show off a custom digest or a title off a mix, imports a list from Spotify again once its import is
  * not running, and renames or deletes any list but The Digest. A pasted playlist link imports a
  * new one (`importPlaylist`). A book's,
  * a show's or an episode's menu adds it to each of your lists that takes it, or to a new one: a
- * playlist takes episodes, a listening list books and shows, a custom digest shows. The shell has
+ * playlist takes episodes, a listening list or a mix books and shows, a custom digest shows. The shell has
  * no field or dialog of its own, so a name is asked for, and a deletion confirmed, through `Ask`:
  * the browser's own prompt in the app.
  */
@@ -65,6 +65,10 @@ const NEW: Record<ListKind, string> = {
 const reimportable = ({ import: of }: ListDetail) =>
   of !== null && (of.state === 'stopped' || (of.state === 'done' && !of.fromFile));
 
+/** What `list`'s menu takes off it: a digest's shows, a mix's titles; no other list has a Remove. */
+const titlesOf = (list: ListDetail): readonly { ref: MediaRef; title: string }[] =>
+  list.kind === 'digest' ? list.shows : list.kind === 'mix' ? list.items : [];
+
 /** List `list`'s own menu. */
 export function listMenu(list: ListDetail): MenuItem[] {
   const items: MenuItem[] = [];
@@ -76,14 +80,8 @@ export function listMenu(list: ListDetail): MenuItem[] {
     items.push({ key: 'order', label: turned, icon: 'swap_vert' });
   }
   if (list.theDigest) return items;
-  if (list.kind === 'digest') {
-    for (const show of list.shows) {
-      items.push({
-        key: `drop:${mediaRefKey(show.ref)}`,
-        label: `Remove ${show.title}`,
-        icon: 'remove',
-      });
-    }
+  for (const { ref, title } of titlesOf(list)) {
+    items.push({ key: `drop:${mediaRefKey(ref)}`, label: `Remove ${title}`, icon: 'remove' });
   }
   items.push({ key: 'rename', label: 'Rename', icon: 'edit' });
   items.push({ key: 'delete', label: `Delete ${NOUNS[list.kind]}`, icon: 'delete' });
@@ -160,8 +158,16 @@ export async function listVerb(
   }
   if (key.startsWith('drop:')) {
     const dropped = key.slice('drop:'.length);
-    const shows = list.shows.map((show) => show.ref).filter((ref) => mediaRefKey(ref) !== dropped);
-    await changed(api, id, { shows });
+    const refs = titlesOf(list)
+      .map(({ ref }) => ref)
+      .filter((ref) => mediaRefKey(ref) !== dropped);
+    if (list.kind === 'digest') await changed(api, id, { shows: refs });
+    else {
+      await answer(
+        api.PUT('/api/lists/{id}/items', { params: { path: { id } }, body: { refs } }),
+        (d) => ListDetail.parse(d),
+      );
+    }
     return 'changed';
   }
   throw new Error(`no list verb ${key}`);

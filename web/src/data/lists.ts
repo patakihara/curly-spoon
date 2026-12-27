@@ -19,7 +19,8 @@ import { listMenu } from './menus';
 /**
  * Lists that aren't queues, as the pages draw them: one list's page from `GET /api/lists/{id}`,
  * and the Podcasts page's cards from your lists, `GET /api/lists`. A list is named by its kind; a
- * digest by its shows, its episodes and the order it plays them in. Its covers are the ones the
+ * digest by its shows, its episodes and the order it plays them in; a mix by its books and shows, each
+ * with what it plays next. Its covers are the ones the
  * server gives: its entries' art, a digest's its shows'. Each entry opens its own kind's page, and
  * its menu holds what can be done to it (`./menus`). A music list is Music's: its page draws its
  * songs in order, each playing from its art, and, for one imported from Spotify, how far the import
@@ -45,10 +46,13 @@ const NOUNS: Record<ListItem['kind'], [string, string]> = {
 
 const counted = (n: number, [one, many]: [string, string]) => `${n} ${n === 1 ? one : many}`;
 
-/** A list's size: a listening list's by its books and shows, a music list's in songs, any other's in episodes. */
+/** Whether a list holds books and shows, whole titles, rather than episodes or songs. */
+const holdsTitles = ({ kind }: ListSummary) => kind === 'listening' || kind === 'mix';
+
+/** A list's size: a listening list's and a mix's by its books and shows, a music list's in songs, any other's in episodes. */
 function sizeOf(list: ListSummary): string {
   if (list.kind === 'music') return counted(list.count, NOUNS.song);
-  if (list.kind !== 'listening') return counted(list.count, NOUNS.episode);
+  if (!holdsTitles(list)) return counted(list.count, NOUNS.episode);
   const kinds = (['book', 'show', 'episode'] as const).filter((kind) => list.counts[kind] > 0);
   if (kinds.length === 0) return counted(0, ['item', 'items']);
   return kinds.map((kind) => counted(list.counts[kind], NOUNS[kind])).join(' · ');
@@ -59,13 +63,19 @@ const coversOf = (list: ListSummary): string[] => list.covers.map((art) => artAt
 /** The canvas's types hold only the mixes its samples show; an answer may hold any. */
 type Row = ListData['items'][number];
 
+/** What a mix's title plays next; blank for none, or for a book that plays whole, which its row names. */
+const nextLine = ({ ref, next }: ListItem): string =>
+  next === undefined || (next.chapter === undefined && mediaRefKey(next.ref) === mediaRefKey(ref))
+    ? ''
+    : `Next: ${next.title}`;
+
 function rowOf(item: ListItem): Row {
   const begun = item.progress !== null && !item.finished;
   return {
     title: item.title,
     ref: mediaRefKey(item.ref),
     page: item.kind,
-    description: '',
+    description: nextLine(item),
     meta: [
       item.sub,
       item.publishedAt === null ? null : day(item.publishedAt),
@@ -94,14 +104,16 @@ export function listData(list: ListDetail, page: ListData): ListData {
     nextLabel: next ? 'Play next' : null,
     meta: digest
       ? [counted(list.shows.length, NOUNS.show), sizeOf(list), order.toLowerCase()].join(' · ')
-      : sizeOf(list),
+      : list.kind === 'mix' && list.count > 0
+        ? `${sizeOf(list)} · taking turns`
+        : sizeOf(list),
     shows: list.shows.map((show) => ({
       title: show.title,
       sub: show.sub ?? '',
       image: artAt(show.art, 'small'),
       ref: mediaRefKey(show.ref),
     })),
-    itemsTitle: list.kind === 'mix' ? 'Titles' : 'Episodes',
+    itemsTitle: holdsTitles(list) ? 'Titles' : 'Episodes',
     orders: digest ? [{ label: order }] : [],
     items: list.items.map(rowOf),
   } as ListData;

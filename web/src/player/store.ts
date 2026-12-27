@@ -297,6 +297,9 @@ const REPEATS: readonly RepeatMode[] = ['off', 'queue', 'one'];
 /** How long an entry may take to be heard out of the server's reach before it counts as not loaded. */
 const HEARD_WITHIN_MS = 5_000;
 
+/** How long after a mix or a digest began with no coming turns the session is read again for them. */
+const TURNS_WITHIN_MS = 5_000;
+
 /** The longest wait between two tries at a server that takes nothing; each is twice the last. */
 export const MOST_WAIT_MS = 60_000;
 
@@ -407,6 +410,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   let restoreDue = false;
   /** Where the last report found it, to tell audio that has run dry. */
   let lastAt: number | null = null;
+  /** The entry a mix or a digest was on when its coming turns were asked for again. */
+  let turnsAsked: string | null = null;
   /** The entries' order before this player shuffled them. */
   let unshuffled: string[] = [];
 
@@ -584,6 +589,22 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     session = view;
     align();
     follow();
+    askTurns();
+  };
+
+  /**
+   * Right after Play the server may still be working out what a mix or a digest plays next: with nothing
+   * coming, the session is read once more a little later. One with nothing left stays as it is.
+   */
+  const askTurns = () => {
+    if (session === null || session.upcoming.length > 0) return;
+    const on = currentOf(session);
+    const { going } = session.queues[session.active];
+    if (on === null || going?.list === undefined || on.itemId === turnsAsked) return;
+    turnsAsked = on.itemId;
+    clock.setTimeout(() => {
+      if (session !== null && currentOf(session)?.itemId === on.itemId) void run(look);
+    }, TURNS_WITHIN_MS);
   };
 
   /** Names what is heard at `at` to the system, again only when a song changes, and where it is. */
