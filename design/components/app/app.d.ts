@@ -1,0 +1,14 @@
+// Generated from app.json by design/build.js — edit the .json, not this file.
+export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
+
+/** The app itself (role `app`): the current deck's page, the navigation beside or under it, the layers and overlays over them, and the covers (splash, a gate's page) over all of it. It has no look of its own — what it holds does. */
+export interface AppProps {
+  navigation: Slot;
+  deck: Slot;
+  under: Slot;
+  layers: Slot;
+  overlays: Slot;
+  splash: Slot;
+  gate: Slot;
+  dir: string;
+}

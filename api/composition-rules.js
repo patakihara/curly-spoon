@@ -75,7 +75,7 @@ export function placesOf(config) {
     Object.values(L.pages.set).forEach(p => pageOf(p, [kind]));
   });
   ((config.session || {}).gates || []).forEach(g => pageOf(g.page));
-  out.push({ contract: 'navigation', page: null });
+  out.push({ contract: 'app', page: null }, { contract: 'navigation', page: null });
   config.navigation.items.forEach(i => item({ id: null }, ['navigation'], i));
   ['dialog', 'snackbar'].forEach(overlay => out.push({ contract: 'overlay', page: null, overlay }));   // the shell's own (fixtures)
   ['confirm', 'cancel', 'dismiss'].forEach(name => item({ id: null }, ['overlay'], { kind: 'button', name }));   // their buttons

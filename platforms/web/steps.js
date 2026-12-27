@@ -311,7 +311,7 @@ export function createSteps({ slow, components }) {
     let els;
     if (ctx.copies.has(head) && !parts.length) els = [ctx.copies.get(head).el];
     else {
-      if (head !== 'source' && head !== 'target' && head !== 'origin' && head !== 'app' && !components()[head]) todo('piece ' + ref);
+      if (head !== 'source' && head !== 'target' && head !== 'origin' && !components()[head]) todo('piece ' + ref);
       const own = () => ofEvent(rootsOf(ctx.base, head), ctx.id);
       const roots = before ? [ctx.stills.get(head)] : head === 'source' ? [ctx.source] : head === 'target' ? [ctx.target()] : head === 'origin' ? [ctx.origin] : every ? own() : own().slice(0, 1);
       els = partsOf(roots.filter(Boolean), parts);
@@ -793,7 +793,7 @@ export function createSteps({ slow, components }) {
   }
 
   // the components steps move
-  const componentsOf = steps => steps.flatMap(piecesOf).map(r => r.split(/[.[@]/)[0]).filter(n => n === 'app' || components()[n]);
+  const componentsOf = steps => steps.flatMap(piecesOf).map(r => r.split(/[.[@]/)[0]).filter(n => components()[n]);
   // while a play's change is being made, what it sends about the components it moves is that play's
   let moving = [];
   const making = (steps, fn) => { const was = moving; moving = [...was, ...componentsOf(steps)]; try { fn(); } finally { moving = was; } };

@@ -8,10 +8,8 @@
 // given.props are read off the schema's paths, and each held node's needs off its slot's gives paths: nothing is filled
 // in beside the schema. A path into config (config.…) hands over the answer of the rule written there.
 //
-//   contractTree(model, specs, composition, opts) → Node (the app)
-//   opts = { look (compose.js lookAt), measured: { <pageId>: { panel } }, peek: number, data: DataSource, page?, within?, origin?, key? }
-//   the app: { navigation, deck, layers, overlays, splash (while starting), gate (the page of the gate that applies) }
-//   with opts.page: { page: Node } — that page alone
+//   contractTree(model, specs, composition, opts) → ContractTree: the app's node, its slots also under their own names
+//   opts = { look (compose.js lookAt), measured: { <pageId>: { panel } }, peek: number, data: DataSource }
 //   Node = { key, contract, at, page, needs, entity, given: { props, slots }, hire, component, variants, props, slots, events, shown? }
 //   shown: false on an item whose when does not hold (lists keep it, so a platform can fade it in and out)
 //   events: { <event>: payload → Intent | { action: Actions } | null } — every intent carries sentBy, the node's key
@@ -330,11 +328,11 @@ export function contractTree(model, specs, composition, opts = {}) {
       peek: peek ? headerNode(peek, key + '.peek', { within: [kind], page: top(LS.stack) }, give('peek')) : null,
     }), { at: { name: L.id } });
   }
-  function navigationNode() {
+  function navigationNode(gifts) {
     const ctx = { within: ['navigation'], page: null }, rail = c.layers.find(L => L.kind === 'drawer' && L.wide === 'rail');
     const expanded = !!(rail && s.layers[rail.id].open && g.wide);
     const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });
-    return node('navigation', 'nav', { within: [], page: null }, { activeDeck: s.activeDeck, decks: c.decks }, { config: c.navigation, computed: { expanded, visible: q.navVisible(s, c) } }, give => ({
+    return node('navigation', 'nav', { within: [], page: null }, gifts, { config: c.navigation, computed: { expanded, visible: q.navVisible(s, c) } }, give => ({
       destinations: c.decks.map(d => destinationNode(d, give('destinations'))),
       items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }, give('items')),
     }));
@@ -348,26 +346,27 @@ export function contractTree(model, specs, composition, opts = {}) {
   }
   const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch });
 
-  // one page only (opts.page: a page state, opts.within: where it sits, opts.origin: what its items open from)
-  if (opts.page) return { page: pageNode(opts.page, opts.key || 'page:' + opts.page.config.id, { within: opts.within || [], page: null }, opts.origin || { deck: s.activeDeck }) };
-  const deckPage = top(s.decks[s.activeDeck].stack);
+  // a deck's page as it is drawn: its own keys, so what one page's controls sent is not another's
+  const deckNode = page => pageNode(page, 'deck:' + s.activeDeck + '.page:' + page.config.id, { within: [], page: null }, { deck: s.activeDeck });
+  const deckPage = top(s.decks[s.activeDeck].stack), underPage = deckPage.config.kind === 'backdrop' ? null : q.underPage(s);
   const gid = q.gate(s, c), gate = gid ? c.session.gates.find(x => x.id === gid) : null, gatePage = gate ? newPageState(gate.page) : null;   // in no stack: as the page starts
-  return {
-    key: 'app', contract: null,
-    navigation: navigationNode(),
-    deck: pageNode(deckPage, 'deck:' + s.activeDeck, { within: [], page: null }, { deck: s.activeDeck }),
+  const app = node('app', 'app', { within: [], page: null }, {}, { config: c, state: s, computed: { dir: q.dir(s, c) } }, give => ({
+    navigation: navigationNode(give('navigation')),
+    deck: deckNode(deckPage),
+    under: underPage ? deckNode(underPage) : null,
     layers: c.layers.map(layerNode),
     overlays: (s.overlays || []).map(overlayNode),
     splash: s.launch === 'starting' && c.launch ? splashNode() : null,
     gate: gatePage ? pageNode(gatePage, 'gate:' + gid, { within: [], page: gatePage }, { deck: s.activeDeck }) : null,
-  };
+  }));
+  const { navigation, deck, under = null, layers, overlays, splash = null, gate: gateNode = null } = app.given.slots;
+  return Object.assign(app, { navigation, deck, under, layers, overlays, splash, gate: gateNode });
 }
 
 // every node of a tree, depth first (given slots, then slots' own hire nodes)
 export function walk(n, f, seen = new Set()) {
-  if (!n || typeof n !== 'object' || seen.has(n)) return; seen.add(n);
-  if (n.contract) f(n);
-  const kids = n.contract ? Object.values(n.given.slots) : [n.navigation, n.deck, ...(n.layers || []), ...(n.overlays || []), n.splash, n.gate];
-  kids.flat().forEach(k => walk(k, f, seen));
-  if (n.contract) Object.values(n.slots || {}).flat().forEach(k => walk(k, f, seen));
+  if (!n || !n.contract || seen.has(n)) return; seen.add(n);
+  f(n);
+  Object.values(n.given.slots).flat().forEach(k => walk(k, f, seen));
+  Object.values(n.slots || {}).flat().forEach(k => walk(k, f, seen));
 }

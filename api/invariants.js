@@ -398,7 +398,7 @@ export const INVARIANTS = [
   }],
   ['an overlay carries what sent it as its sentBy prop; without a sender it is null; closing drops it', f => {
     const dlg = need(f.sampleDialog, 'no sample dialog'), sn = need(f.sampleSnackbar, 'no sample snackbar');
-    const Kt = need(f.contracts, 'no contract tree'), K = need(f.composition, 'no composition'), sender = 'deck:browse.back.header.items:menu';
+    const Kt = need(f.contracts, 'no contract tree'), K = need(f.composition, 'no composition'), sender = 'deck:browse.page:browse.back.header.items:menu';
     const m = f.mk(dev.any(f)), at = id => { const n = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).overlays.find(x => x.key === 'overlay:' + id); return n ? n.given.props.sentBy : undefined; };
     m.dispatch({ type: 'openOverlay', overlay: sn });
     assert(at(sn.id) === null, 'an overlay opened without a sender reads ' + JSON.stringify(at(sn.id)));
@@ -1314,7 +1314,7 @@ export const INVARIANTS = [
   ['motion steps: every piece a step names is declared (contract slot / prop, component part, source / target, a step of the rule); every anchor names a step of the rule; every use names a sequence and gives its params', f => {
     const sp = need(f.specs, 'no specs'), roles = resolvedSchemas(need(f.contractDefs, 'no schemas')), reg = sp.components;   // 18.0: pieces name contracts (their slots / props) or components (their parts)
     const roleOk = (r, x) => { const R = roles[r]; return !!R && (!x || x in R.contract.slots || x in R.contract.props); };
-    const pieceOk = (p, ids) => { const b = String(p).replace(/@(before|after)$/, '').replace(/\[(\]|first\]|last\]|\d+\])$/, ''), [h, x] = b.split('.'); if (h === 'source' || h === 'target' || h === 'origin' || (h === 'app' && !x)) return true; if (ids.has(h) && !x) return true;
+    const pieceOk = (p, ids) => { const b = String(p).replace(/@(before|after)$/, '').replace(/\[(\]|first\]|last\]|\d+\])$/, ''), [h, x] = b.split('.'); if (h === 'source' || h === 'target' || h === 'origin') return true; if (ids.has(h) && !x) return true;
       const C = reg[h]; return (!!roles[h] && roleOk(h, x)) || (!!C && (!x || x in (C.parts || {}) || (C.props || {})[x] === 'slot')); };
     const checkList = (steps, where) => {
       // the ids a rule's steps can name: its own and those of the sequences it uses

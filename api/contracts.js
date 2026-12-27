@@ -32,6 +32,7 @@ export const UNIONS = {
   headerItem: ['button', 'logo', 'text', 'switch', 'find'],
   bodyItem: ['button', 'text', 'detail', 'seek'],
   page: ['backdropPage', 'appBarPage', 'playerPage'],
+  layer: ['sheetLayer', 'drawerLayer', 'fullscreenLayer'],
 };
 
 // extends: another schema plus more (its needs, entity and contract added to the other's); placements within the other also
@@ -425,6 +426,28 @@ export const SCHEMAS = {
         items: maybe(slots('button', 'config.items')),
       },
       intents: ['closeOverlay'],
+    },
+  },
+
+  // ── the app itself: the tree's root
+  app: {
+    note: "deck: the current deck's page · under: the backdrop page under it, while that is an app-bar page · gate: the page of the gate that applies · splash: while starting",
+    entity: {
+      config: 'AppConfig',
+      state: 'AppState',
+      computed: { dir: 'Direction' },   // the current locale's
+    },
+    contract: {
+      props: computed('dir'),
+      slots: {
+        navigation: slot('navigation', 'config.navigation', { activeDeck: 'state.activeDeck', decks: 'config.decks' }),
+        deck: slot('page', 'state.decks'),
+        under: maybe(slot('backdropPage', 'state.decks')),
+        layers: slots('layer', 'config.layers'),
+        overlays: slots('overlay', 'state.overlays'),
+        splash: maybe(slot('splash', 'config.launch')),
+        gate: maybe(slot('page', 'config.session.gates')),
+      },
     },
   },
 };

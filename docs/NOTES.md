@@ -942,7 +942,7 @@ API 18.0.0 amended (breaking: renames and removals). Then back to the shell conv
 
 ## Shell conversion list (kept current with every change)
 Goal: the shell (Backdrop Nav Skeleton.dc.html) draws nothing and decides nothing itself. It places the root's
-component; every node is drawn by the DC of the component composition hired for it (platforms/web/draw.js), from its
+component (App); every node is drawn by the DC of the component composition hired for it (platforms/web/draw.js), from its
 node's props, slots and events; all values come from config, design and composition.
 
 What remains. All of it is motion, or a decision a motion hangs on, and goes with the motion step (choreography run by
@@ -967,8 +967,11 @@ the motion player).
 - [x] back, up, a deck switch and a reselect take their motion from what core says they would change.
 - [x] Tapping the deck closes an auto side sheet: the sheet's `open` policy reacts to the `focus` intent; the shell only
       sends `focus`.
-- [ ] The app's frame: the shell's template places navigation, layers, overlays and covers itself and draws the
-      backdropPage box. The contract tree's root has `contract: null`: an app contract, its component and hire don't exist.
+- [x] The app's frame: the tree's root is the `app` contract, drawn by App, which places the backdrop page, the
+      navigation, the layers, the overlays and the covers; BackdropPage draws the backdrop page's box. The shell places App
+      and adds what only the platform knows to its nodes.
+- [ ] The front layer's visuals in the state of its position: the shell puts them on the node (Layout.frontLayer), in
+      place of the enabled state's that draw.js resolves.
 
 ### Stays (platform mechanics or harness, not app UI)
 - Module loading, design overrides from the Specs Editor, keyboard shortcut input, launch and snackbar timers,
@@ -1077,3 +1080,8 @@ the motion player).
     of the field); a press on a row, card, handle or scrim that is the object's own (the front header's row, the peek
     card, the sheet's title and handle, a dialog's scrim), whose words (`openLabel` / `closeLabel`) only say what the
     press does.
+94. The app is a drawn object (Sofia, 2026-12-27: "I want the entire mockup to be built from our building blocks"). The
+    contract tree's root is the `app` contract's node, drawn by the design component `app` (App), and a backdrop page is
+    drawn by BackdropPage. While an app-bar page is on top, `under` holds the backdrop page beneath it. A node that no
+    drawn ancestor gives a surface sits on the one its own design names (visual `surface`: an app-bar page on the front
+    layer, the sheet layer on its form's sheet), else on itself.

@@ -1330,6 +1330,7 @@
   --drawer-maxWidth: 85%;
   --drawer-width: 300;
   --drawer-closedShift: 110;
+  --appBarPage-surface: frontLayer;
   --appBarPage-bodyPadding: 32px 24px;
   --appBarPage-bodyGap: 12;
   --appBarPage-scrollThumb: rgba(0,0,0,.35);
@@ -1337,6 +1338,7 @@
   --appBarPage-scrollThumbMin: 24;
   --appBarPage-scrollThumbInset: 2;
   --appBarPage-scrollThumbRadius: 2;
+  --playerPage-surface: frontLayer;
   --playerPage-bodyPadding: 32px 24px;
   --playerPage-bodyGap: 12;
   --playerPage-scrollThumb: rgba(0,0,0,.35);
@@ -1348,6 +1350,7 @@
   --playerPage-headerTitle: false;
   --playerPage-headerDivider: transparent;
   --playerPage-controlsJustify: space-between;
+  --sheetLayer-surface: [object Object];
   --sheetLayer-sideWidth: var(--size-sideSheet-width);
   --fullscreenLayer-fill: var(--color-surface);
 }

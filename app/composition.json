@@ -1,6 +1,7 @@
 {
  "$description": "Composition manifest: the hires (each in app/hires/<name>/<name>.json, listed here like design.json lists components) and the placements that pick a hire for each drawn config object (page exceptions first). app/load-app.js loadComposition assembles them (api.d.ts Composition).",
  "hires": [
+  "app",
   "backdropPage",
   "backLayer",
   "frontLayer",
@@ -119,6 +120,10 @@
   "menuItem"
  ],
  "placements": [
+  {
+   "contract": "app",
+   "hire": "app"
+  },
   {
    "contract": "backdropPage",
    "hire": "backdropPage"

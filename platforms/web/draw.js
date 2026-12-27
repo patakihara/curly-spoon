@@ -18,7 +18,7 @@
 // rectOf(key) (where the control that sent that node's intent was, as a rectangle in the app frame; null when unknown).
 // Surface: a node sits on the nearest drawn ancestor whose component provides colour roles (design `provides`), unless that
 // ancestor's visuals name another surface for the slot the node is in (<slot>Surface: the app bar's top row and sheet). A
-// node with no such ancestor sits on the surface the shell names, or on itself.
+// node with no such ancestor sits on the one its own design names (visual surface), else on itself.
 // The shell supplies the context: how to resolve visuals, interaction and events. Nothing here has values of its own.
 
 const pascal = id => id[0].toUpperCase() + id.slice(1);
@@ -91,7 +91,7 @@ const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((sp
 const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
-  const dc = dcOf(ctx.specs, n.component, ctx.implemented), on = surface || n.component, inner = (ctx.specs.components[n.component] || {}).provides ? n.component : surface;
+  const dc = dcOf(ctx.specs, n.component, ctx.implemented), own = surface || ctx.visuals(n).surface, on = own || n.component, inner = (ctx.specs.components[n.component] || {}).provides ? n.component : own;
   const props = { ...n.props, component: n.component, visuals: ctx.visuals(n, on) };
   const states = (ctx.specs.components[n.component] || {}).states;
   if (states) props.stateVisuals = Object.fromEntries(states.map(st => [st, ctx.visuals(n, on, { state: st })]));

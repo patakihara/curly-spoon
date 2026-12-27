@@ -25,6 +25,16 @@
     }
   ],
   "visuals": {
+    "surface": {
+      "default": {
+        "if": {
+          "env": "layout",
+          "equals": "wide"
+        },
+        "then": "sideSheet",
+        "else": "bottomSheet"
+      }
+    },
     "sideWidth": {
       "default": {
         "token": "size.sideSheet.width"

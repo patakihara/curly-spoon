@@ -1,0 +1,12 @@
+{
+  "props": {
+    "navigation": "slot",
+    "deck": "slot",
+    "under": "slot",
+    "layers": "slot",
+    "overlays": "slot",
+    "splash": "slot",
+    "gate": "slot",
+    "dir": "string"
+  }
+}

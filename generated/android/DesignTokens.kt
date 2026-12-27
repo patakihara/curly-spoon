@@ -1536,6 +1536,7 @@ object DrawerTokens {
 }
 
 object AppBarPageTokens {
+    val Surface = "frontLayer"
     val BodyPadding = "32px 24px"
     val BodyGap = 12f
     val ScrollThumb = Color(0, 0, 0, 89)
@@ -1546,6 +1547,7 @@ object AppBarPageTokens {
 }
 
 object PlayerPageTokens {
+    val Surface = "frontLayer"
     val BodyPadding = "32px 24px"
     val BodyGap = 12f
     val ScrollThumb = Color(0, 0, 0, 89)
@@ -1560,6 +1562,7 @@ object PlayerPageTokens {
 }
 
 object SheetLayerTokens {
+    val Surface = {"if":{"env":"layout","equals":"wide"},"then":"sideSheet","else":"bottomSheet"}
     val SideWidth = DesignTokens.SizeSideSheetWidth
 }
 

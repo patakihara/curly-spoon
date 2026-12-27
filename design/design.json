@@ -4,6 +4,7 @@
   "tokens": "tokens.json",
   "choreography": "choreography.json",
   "components": [
+    "app",
     "interactive",
     "surface",
     "scrim",

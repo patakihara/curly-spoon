@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1)">
+  <sc-for list="{{ backdrop }}" as="b" hint-placeholder-count="0"><dc-import name="BackdropPage" dc-props="{{ b.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  <sc-for list="{{ rail }}" as="n" hint-placeholder-count="0"><dc-import name="NavRail" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  <sc-for list="{{ sheets }}" as="s" hint-placeholder-count="0"><dc-import name="SheetLayer" dc-props="{{ s.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  <sc-for list="{{ bar }}" as="n" hint-placeholder-count="0"><dc-import name="NavBar" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  <sc-for list="{{ layers }}" as="ly" hint-placeholder-count="0">
+    <sc-if value="{{ ly.is.FullscreenLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="FullscreenLayer" dc-props="{{ ly.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
+    <sc-if value="{{ ly.is.Drawer }}" hint-placeholder-val="{{ false }}"><dc-import name="Drawer" dc-props="{{ ly.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
+  </sc-for>
+  <sc-for list="{{ dialog }}" as="o" hint-placeholder-count="0"><dc-import name="Dialog" dc-props="{{ o.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-for>
+  <sc-for list="{{ menu }}" as="o" hint-placeholder-count="0"><dc-import name="Menu" dc-props="{{ o.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-for>
+  <sc-for list="{{ snackbar }}" as="o" hint-placeholder-count="0"><dc-import name="Snackbar" dc-props="{{ o.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+</div>
+<sc-for list="{{ gate }}" as="c" hint-placeholder-count="0"><dc-import name="SignInPage" dc-props="{{ c.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+<sc-for list="{{ splash }}" as="c" hint-placeholder-count="0"><dc-import name="Splash" dc-props="{{ c.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:720},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;dir&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;}}">
+// Web implementation of design component app, drawn from the contract tree's root (platforms/web/draw.js): the backdrop page
+// (its under slot while an app-bar page lies over it, that page drawn in its box; else its deck slot), the navigation (NavRail
+// before the sheet layer, NavBar after it), the other layers, and one overlay of each kind (Dialog, Menu, Snackbar), all in the
+// app's reading direction; over them the covers, a gate's page (SignInPage) and the splash. An expanded rail is not modal: it
+// pushes the page aside, the page's box moving with the rail's width.
+// Props from the node: dir, slots { navigation, deck, under, layers, overlays, splash, gate }, each node already holding what
+// only the platform has for it. From the platform (the shell): insets { start, end } (px of the frame's sides the page leaves
+// free: the rail, a side sheet). No values of its own.
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, sl = p.slots || {}, at = p.insets || {}, dir = p.dir;
+    const nav = sl.navigation || [], rail = nav.filter(n => n.is.NavRail), deck = (sl.deck || [])[0], under = (sl.under || [])[0];
+    const page = under || deck, pushed = rail[0] && rail[0].props.expanded ? +rail[0].props.visuals.expandedWidth || 0 : null;
+    const layers = sl.layers || [], overlay = dc => (sl.overlays || []).filter(n => n.dc === dc).slice(0, 1);
+    const cover = list => (list || []).map(n => ({ props: { ...n.props, dir } }));
+    return {
+      dir, rail, bar: nav.filter(n => n.is.NavBar),
+      backdrop: page ? [{ props: { ...page.props, start: pushed ?? (at.start || 0), end: at.end || 0, over: under ? deck.props : null } }] : [],
+      sheets: layers.filter(n => n.contract === 'sheetLayer'), layers: layers.filter(n => n.contract !== 'sheetLayer'),
+      dialog: overlay('Dialog'), menu: overlay('Menu'), snackbar: overlay('Snackbar'),
+      gate: cover(sl.gate), splash: cover(sl.splash)
+    };
+  }
+}
+</script>
+</body>
+</html>

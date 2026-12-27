@@ -11,6 +11,9 @@
     }
   ],
   "visuals": {
+    "surface": {
+      "default": "frontLayer"
+    },
     "bodyPadding": {
       "default": "32px 24px"
     },

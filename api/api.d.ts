@@ -1428,9 +1428,37 @@ export interface OverlaySchema {
 }
 export interface OverlayContract extends ContractOf<OverlaySchema> {}
 
+// app: deck: the current deck's page · under: the backdrop page under it, while that is an app-bar page · gate: the page of the gate that applies · splash: while starting
+export interface AppSchema {
+  entity: {
+    config: AppConfig
+    state: AppState
+    computed: {
+      dir: Direction
+    }
+  }
+  contract: {
+    props: {
+      dir: From<'computed.dir'>
+    }
+    slots: {
+      navigation: Slot<NavigationContract, 'config.navigation', { activeDeck: 'state.activeDeck'; decks: 'config.decks' }>
+      deck: Slot<PageContract, 'state.decks'>
+      under: Slot<BackdropPageContract | null, 'state.decks'>
+      layers: Slot<LayerContract[], 'config.layers'>
+      overlays: Slot<OverlayContract[], 'state.overlays'>
+      splash: Slot<SplashContract | null, 'config.launch'>
+      gate: Slot<PageContract | null, 'config.session.gates'>
+    }
+    intents: never
+  }
+}
+export interface AppContract extends ContractOf<AppSchema> {}
+
 export type HeaderItemContract = ButtonContract | LogoContract | TextContract | SwitchContract | FindContract;
 export type BodyItemContract = ButtonContract | TextContract | DetailContract | SeekContract;
 export type PageContract = BackdropPageContract | AppBarPageContract | PlayerPageContract;
+export type LayerContract = SheetLayerContract | DrawerLayerContract | FullscreenLayerContract;
 
 export interface Schemas {
   button: ButtonSchema
@@ -1461,6 +1489,7 @@ export interface Schemas {
   navigation: NavigationSchema
   splash: SplashSchema
   overlay: OverlaySchema
+  app: AppSchema
 }
 export type ContractName = keyof Schemas;
 // </schemas:generated>
@@ -1491,7 +1520,15 @@ export interface VariantPicks { [axis: string]: string }   // OPEN: keyed by axi
 export interface NodeProps { [prop: string]: unknown }     // OPEN: keyed by prop
 export interface NodeSlots { [slot: string]: ContractNode[] }   // OPEN: keyed by slot
 export interface NodeEvents { [event: string]: NodeEvent }      // OPEN: keyed by event
-export interface ContractTree { navigation: ContractNode; deck: ContractNode; layers: ContractNode[]; overlays: ContractNode[]; splash: ContractNode | null }
+export interface ContractTree extends ContractNode {   // the app's node (contract 'app', key 'app'); its slots also under their own names
+  navigation: ContractNode;
+  deck: ContractNode;                    // the current deck's page
+  under: ContractNode | null;            // the backdrop page under it, while it is an app-bar page
+  layers: ContractNode[];
+  overlays: ContractNode[];
+  splash: ContractNode | null;           // while starting
+  gate: ContractNode | null;             // the page of the gate that applies
+}
 
 // ═════════════════════════════════════════════════════════════
 // N. SPECS (§15) — design-system data
