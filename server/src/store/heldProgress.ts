@@ -96,7 +96,7 @@ export function heldOf(db: Db, userId: string, ref: MediaRef): HeldProgress | un
  */
 export function dateOwed(db: Db, userId: string, ref: MediaRef, now: number): void {
   const held = heldOf(db, userId, ref);
-  if (held === undefined || held.untold <= 0 || ref.source !== 'abs') return;
+  if (held === undefined || held.untold < 0.001 || ref.source !== 'abs') return;
   db.transaction(() => {
     const { updatedAt: at, position, untold: listened } = held;
     // Which device it was is not known. Audiobookshelf knows a device by its id alone, so each person's differs.
