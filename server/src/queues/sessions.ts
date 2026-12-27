@@ -741,7 +741,7 @@ export class Sessions {
           const isHeld = positions.hold(caller, one);
           reads.finishedMore();
           if (isHeld && newest) return { id, outcome: 'applied' };
-          const stands = newer(place.position, this.heldFor(caller, entry.ref));
+          const stands = newer(place.position, heldStand(new Reads(db, caller.id), entry.ref));
           return {
             id,
             outcome: 'applied',
