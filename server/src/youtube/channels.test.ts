@@ -242,6 +242,20 @@ describe('[M3.ytshows] the job', () => {
     expect(tube.asked.filter((asked) => asked === `audio ${video(3)}`)).toHaveLength(4);
   });
 
+  it('waits twice as long after each time YouTube refuses over the same video', async () => {
+    await channels.open(CHANNEL);
+    follow();
+    tube.audio = (id) => (id === video(2) ? new ExtractorFailure('blocked') : null);
+    for (let hour = 0; hour < 30 * 24; hour += 1) {
+      at += 3_600_000;
+      await channels.turn();
+    }
+    const asked = tube.asked.filter((name) => name === `audio ${video(2)}`).length;
+    expect(asked).toBeGreaterThan(5);
+    expect(asked).toBeLessThan(15);
+    expect(listed()).toEqual([video(3), video(1)]);
+  });
+
   it('keeps one somebody is in the middle of, and counts no refusal against a video', async () => {
     await channels.open(CHANNEL);
     follow();

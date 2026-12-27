@@ -67,6 +67,8 @@ const MOST_LOOKED = 100;
 const READIED_BYTES = 2 * 1024 * 1024;
 const MOST_TRIES = 4;
 const FIRST_RETRY_MS = 3_600_000;
+/** The longest a video YouTube refuses waits before it is asked for again. */
+const LONGEST_REFUSED_MS = 7 * 86_400_000;
 
 /** What says a video will never be an episode, and nothing of YouTube's mood. */
 const NEVER = new Set([
@@ -146,6 +148,9 @@ export class Channels {
 
   /** The same for audio alone. */
   private audioRest: Rest | null = null;
+
+  /** How often YouTube refused while each video still to be ready was asked for. */
+  private readonly refusals = new Map<string, number>();
 
   private readonly looked = new Map<string, { at: number; found: LookedAt }>();
 
@@ -371,10 +376,15 @@ export class Channels {
       const mime = headers['content-type'];
       if (!(size > 0) || mime === undefined) throw new Error('an answer with no size');
       videoReady(db, video, { mime, size });
+      this.refusals.delete(next.id);
     } catch (error) {
       if (error instanceof YoutubeResting) {
-        // It may be this video that is refused, so it does not stay first in line for ever.
-        videoWaits(db, next.id, error.until + FIRST_RETRY_MS);
+        // It may be this video that is refused, and each refusal rests all of YouTube: it waits twice
+        // as long each time.
+        const refused = this.refusals.get(next.id) ?? 0;
+        this.refusals.set(next.id, refused + 1);
+        const wait = Math.min(FIRST_RETRY_MS * 2 ** refused, LONGEST_REFUSED_MS);
+        videoWaits(db, next.id, error.until + wait);
         throw error;
       }
       const reason = reasonOf(error);

@@ -172,6 +172,24 @@ const isPlayed = (db: Db, id: string, now: number): boolean =>
     .get(id, now - PLAYING_MS) !== undefined;
 
 /**
+ * Makes the moves as if all at once. An episode that turns out to be another video's gives up what is
+ * held of the first before it takes the second's: that waits under an id of its own meanwhile, since
+ * two episodes may well trade places.
+ */
+function moveAll(db: Db, moves: readonly RefMove[]): void {
+  const taken = new Set(moves.map(({ to }) => to.id));
+  const aside: RefMove[] = [];
+  const rest = moves.map((move): RefMove => {
+    if (!taken.has(move.from.id)) return move;
+    const waiting: MediaRef = { source: 'abs', id: `moving-${move.from.id}` };
+    aside.push({ from: move.from, to: waiting });
+    return { from: waiting, to: move.to };
+  });
+  if (aside.length > 0) moveRefs(db, aside);
+  moveRefs(db, rest);
+}
+
+/**
  * Writes an Audiobookshelf item as `applyTree` does. A followed channel's show also gets its videos
  * Audiobookshelf has no episode of yet, and an episode it has now takes the awaited one's place.
  */
@@ -199,14 +217,7 @@ export function applyAbsTree(db: Db, tree: IndexTree, now: number, counts: Index
         to: { source: 'abs', id: episode ?? awaitedId(id) },
       });
     }
-    // An episode that turns out to be another video gives up what is held of the first before it takes
-    // the second's.
-    const back = ({ to }: RefMove) => (awaitedVideo(to) === null ? 1 : 0);
-    if (moves.length > 0)
-      moveRefs(
-        db,
-        moves.sort((a, b) => back(a) - back(b)),
-      );
+    if (moves.length > 0) moveAll(db, moves);
     const hidden = new Set([...held].map((id) => arrived.get(id)));
     const newestDated = Math.min(
       ...videos.flatMap((v) => (v.publishedAt === null ? [] : [v.place])),

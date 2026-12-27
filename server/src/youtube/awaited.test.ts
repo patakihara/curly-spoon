@@ -336,6 +336,30 @@ describe('[M3.ytshows] an episode Audiobookshelf does not have yet', () => {
     expect(place(ref('real-4'))).toBeUndefined();
   });
 
+  it('moves what is held of each video with it when episodes turn out to be one another’s', async () => {
+    const s = await server();
+    const place = (at: MediaRef) => heldOf(db, s.kara, at)?.position;
+    const hold = (at: MediaRef, position: number) =>
+      keepHeld(db, s.kara, at, { position, duration: 1004 }, NOW - 2 * PLAYING_MS);
+    // Audiobookshelf's first episode is taken for video 3 by its title, and is video 4, the newer one.
+    read([real(3, { id: 'one', ids: {} })]);
+    hold(ref('one'), 300);
+    hold(awaited(4), 400);
+    await s.tell({ type: 'add', refs: [{ ref: ref('one') }, { ref: awaited(4) }], how: 'end' });
+    const queued = async () => {
+      const { current, user } = (await s.session()).queues.spoken;
+      return [...(current === null ? [] : [current]), ...user].map((entry) => entry.ref.id);
+    };
+    expect(await queued()).toEqual(['one', awaited(4).id]);
+    read([real(4, { id: 'one' }), real(3, { id: 'two' })]);
+    expect([place(ref('two')), place(ref('one'))]).toEqual([300, 400]);
+    expect(await queued()).toEqual(['two', 'one']);
+
+    read([real(3, { id: 'one' }), real(4, { id: 'two' })]);
+    expect([place(ref('one')), place(ref('two'))]).toEqual([300, 400]);
+    expect(await queued()).toEqual(['one', 'two']);
+  });
+
   it('is found by its old id in a query too', async () => {
     const s = await server();
     read([real(4)]);
