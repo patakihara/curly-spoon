@@ -11,6 +11,11 @@
       "default": {
         "token": "size.peek.maxWidth"
       }
+    },
+    "margin": {
+      "default": {
+        "token": "size.peek.margin"
+      }
     }
   },
   "clauses": [

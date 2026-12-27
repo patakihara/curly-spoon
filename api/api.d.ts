@@ -52,7 +52,7 @@ export type StatePath = string;
 //   '$content.<field>' the page's content: items · total · tracks (every item's track / tracks)
 export type LayoutClass = 'compact' | 'wide';
 export type Direction = 'ltr' | 'rtl';
-export interface Device { width: number; height?: number; touch: boolean }   // height defaults to 720 in layout
+export interface Device { width: number; height?: number; touch: boolean }   // without a height, layout takes app's frameHeight
 export interface Breakpoints { compactMax: number; minContent: number }   // the rail's width: design (navigation hire)
 export interface Rect { top: number; left: number; w: number; h: number }   // left: from the start side (the right in a right-to-left language)
 export interface Point { x: number; y: number }
@@ -2044,7 +2044,7 @@ export interface Model {
   preview(intent: Intent): ModelEvent[];  // what dispatch would return now; changes nothing
   query: Queries;
 }
-export interface ModelSizes { railWidth: number; sideSheetWidth: number }   // from design through composition (Layout.sizes)
+export interface ModelSizes { railWidth: number; sideSheetWidth: number; placeholders: number }   // from design through composition (Layout.sizes)
 export type CreateModel = (config: AppConfig, device: Device, data: DataSource, player?: PlayerModel, sizes?: ModelSizes) => Model;
 export interface InteractionEnv { model: Model; player?: PlayerModel; shellActions?: readonly ShellActionId[] }
 export declare function actionAvailable(action: Actions, env: InteractionEnv): boolean;

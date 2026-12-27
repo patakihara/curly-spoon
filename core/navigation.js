@@ -30,8 +30,12 @@ export function formatMessage(msg, args = {}, locale = 'en') {
 }
 export const DERIVED_IDS = ['deckName', 'pageTitle', 'contentSummary', 'total', 'count', 'summary', 'scrolled', 'changed', 'filters'];
 export const PARAM_TYPES = ['choice', 'choices', 'text', 'flag', 'number', 'date'];
-// the key of a deck page's node in the contract tree (core/contracts.js)
+// node keys of the contract tree (core/contracts.js), also how a focus command names what to focus: a deck page's, an
+// overlay's, what a slot holds (slotKey) and a button under it (buttonKey)
 export const deckPageKey = (deck, page) => 'deck:' + deck + '.page:' + page;
+export const overlayKey = id => 'overlay:' + id;
+export const slotKey = (at, slot) => at + '.' + slot;
+export const buttonKey = (at, name) => at + ':' + name;
 export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore'];
 const major = v => parseInt(String(v || '0').split('.')[0], 10);
 export function compatible(v) { return major(v) === major(CONTRACT_VERSION); }
@@ -114,7 +118,7 @@ function queueRelation(player, of) {
   return ids.length && ids.every(id => q.some(t => t.id === id)) ? 'contains' : 'absent';
 }
 
-export function createModel(config, device, data, player, sizes = {}) {   // sizes: { railWidth, sideSheetWidth } = Layout.sizes(the wide look) (design through composition)
+export function createModel(config, device, data, player, sizes = {}) {   // sizes: Layout.sizes(the wide look): { railWidth, sideSheetWidth, placeholders } (design through composition)
   if (!compatible(config.contractVersion)) throw new Error('incompatible config contractVersion ' + config.contractVersion + ' (model ' + CONTRACT_VERSION + ')');
   config = filledConfig(config);
   const deckCfg = id => config.decks.find(d => d.id === id);
@@ -411,7 +415,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     contentView(page, d, c, offline) {
       const pc = page.config, cc = pc.kind === 'backdrop' ? pc.front.content : pc.content;
       const items = d && d.items ? query.visibleItems(page, d) : [];
-      if (!d || d.status === 'loading') return { state: 'loading', showItems: false, placeholders: 6, banner: false, retry: false };
+      if (!d || d.status === 'loading') return { state: 'loading', showItems: false, placeholders: sizes.placeholders || 0, banner: false, retry: false };
       if (d.status === 'error') {
         if (offline && items.length) return { state: 'offlineStale', showItems: true, placeholders: 0, banner: true, retry: true };
         if (offline) return { state: 'offline', showItems: false, placeholders: 0, banner: false, retry: false };
@@ -886,7 +890,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           s = restoreFocus(s, { kind: 'backLayer', deck: s.activeDeck }, ev);
           break;
         }
-        if (!moreControls(backRows(P.config.back)).some(x => x.bind === intent.name) || open[open.length - 1] === intent.name) break;
+        const control = moreControls(backRows(P.config.back)).find(x => x.bind === intent.name);
+        if (!control || open[open.length - 1] === intent.name) break;
         const under = P === query.underPage(s);
         if (!P.back.expanded) revealed(ev, P, true);
         const now = [...open.filter(k => k !== intent.name), intent.name];
@@ -894,7 +899,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (under) {   // focus goes to the More's close, and back to what opened it when it closes
           const on = { kind: 'backLayer', deck: s.activeDeck }, element = intent.sentBy || null;
           s = { ...s, focusReturns: [...s.focusReturns.filter(r => !(sameSurface(r.opened, on) && r.element === element)), { opened: on, surface: on, element }] };
-          ev.push({ command: 'focus', surface: on, element: deckPageKey(on.deck, P.config.id) + '.back.more.close:closeMore' });
+          const more = slotKey(slotKey(deckPageKey(on.deck, P.config.id), 'back'), 'more');
+          ev.push({ command: 'focus', surface: on, element: buttonKey(slotKey(more, 'close'), control.more.close.name) });
         }
         changed(ev, 'backLayer.openMore', P.config.id, open, now, { name: intent.name });
         break;
@@ -961,7 +967,11 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (s.overlays.some(o => o.spec.id === intent.overlay.id)) break;
         const from = currentSurface(s);
         s = { ...s, overlays: [...s.overlays, { spec: intent.overlay, sentBy: intent.sentBy || null }] };
-        if (intent.overlay.blocking) s = { ...s, focusReturns: [...s.focusReturns, { opened: { kind: 'overlay', id: intent.overlay.id }, surface: from, element: intent.sentBy || null }] };
+        if (intent.overlay.blocking) {   // focus goes into it, and back to what opened it when it closes
+          const opened = { kind: 'overlay', id: intent.overlay.id };
+          s = { ...s, focusReturns: [...s.focusReturns, { opened, surface: from, element: intent.sentBy || null }] };
+          ev.push({ command: 'focus', surface: opened, element: overlayKey(intent.overlay.id) });
+        }
         changed(ev, 'app.overlays', intent.overlay.id, s.overlays.length - 1, s.overlays.length);
         if (intent.overlay.timeoutMs) ev.push({ command: 'closeAfter', id: intent.overlay.id, ms: intent.overlay.timeoutMs });
         break;

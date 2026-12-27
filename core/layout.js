@@ -2,6 +2,8 @@
 // Pure: state + design (+ shell measurements) → what to draw and how it moves. No pixels, no timers, no DOM.
 // No size constants: sizes come from design through composition (a look, core/compose.js lookAt); config holds none.
 
+import { getField } from './navigation.js';
+
 const sheetLayer = config => config.layers.find(L => L.kind === 'sheet');
 
 // facts about the current layout that design values may depend on (Condition env keys)
@@ -16,7 +18,8 @@ export function env(state, config, q) {
 export const PEEK = { contract: 'header', page: null, within: ['sheetLayer'] };
 export const NAVIGATION = { contract: 'navigation', page: null };
 export const SHEET_LAYER = { contract: 'sheetLayer', page: null };
-export const sizes = look => ({ railWidth: look.size(NAVIGATION, 'width'), sideSheetWidth: look.size(SHEET_LAYER, 'sideWidth') });   // core navigation's createModel sizes (wide look)
+export const APP = { contract: 'app', page: null };
+export const sizes = look => ({ railWidth: look.size(NAVIGATION, 'width'), sideSheetWidth: look.size(SHEET_LAYER, 'sideWidth'), placeholders: look.size(APP, 'placeholders') });   // core navigation's createModel sizes (wide look)
 export const pageId = page => page.template || page.config.id;   // an opened page: its template (composition's page exceptions name it)
 const backAt = page => ({ contract: 'backLayer', page: pageId(page), within: ['backdropPage'] });
 // the contract a page is drawn as (api/contracts.js): an app-bar page with a sheet is a player page
@@ -33,7 +36,7 @@ export function geometry(state, config, q, look) {
   const rail = wide ? look.size(NAVIGATION, 'width') : 0;
   const navHeight = wide ? 0 : look.size(NAVIGATION, 'height');
   const peekHeight = wide || !S ? 0 : look.size(PEEK, 'height');
-  const width = state.device.width, height = state.device.height || 720;
+  const width = state.device.width, height = state.device.height || look.size(APP, 'frameHeight');
   const contentWidth = width - rail - (wide && side === 'beside' && sheetOpen ? look.size(SHEET_LAYER, 'sideWidth') : 0);
   const contentHeight = height - navHeight - peekHeight;
   return { width, height, railWidth: rail, navHeight, peekHeight, contentWidth, contentHeight, side, wide, navigation };
@@ -43,7 +46,7 @@ export function geometry(state, config, q, look) {
 // stay put; panel (the 'expanded' rows) shows only expanded. An open More is the whole back layer: the panel holds it, at the top,
 // and every other region fades out
 // a header with a detail shrinks from expandedHeight to height over the first (expandedHeight − height) of scroll (progress 0 → 1; collapse-first, 15.0)
-const scrollOf = page => { const pol = page.config.kind === 'appBar' ? page.config.statePolicy.scroll : page.config.statePolicy.front.scroll, v = page.config.kind === 'appBar' ? page.scroll : page.front.scroll; if (!pol.scope) return +v || 0; const k = pol.scope.split('.').reduce((x, y) => x == null ? x : x[y], page); return v && k in v ? +v[k] || 0 : +pol.default || 0; };
+const scrollOf = page => +getField(page, page.config.kind === 'appBar' ? 'scroll' : 'front.scroll') || 0;
 const progressOf = (scroll, from, to) => from > to ? Math.max(0, Math.min(1, scroll / (from - to))) : 1;
 // a back layer's panel scroll (collapse-first too): the header collapses by the larger of the two
 const panelScroll = page => page.config.kind === 'backdrop' && page.back.expanded ? +page.back.scroll || 0 : 0;
@@ -178,7 +181,7 @@ export function componentSteps(specs, componentId, key, prefs) {
 // floating peek (wide): left counts from the start side (the platform maps it); centred on content; sits on the front layer's edge when fully collapsed
 export function peekPlacement(state, config, g, frontTop, page, look) {
   if (!sheetLayer(config) || !g.wide) return null;
-  const h = look.size(PEEK, 'height'), w = Math.min(look.size(PEEK, 'maxWidth'), g.contentWidth - 32);
+  const h = look.size(PEEK, 'height'), margin = look.size(PEEK, 'margin'), w = Math.min(look.size(PEEK, 'maxWidth'), g.contentWidth - 2 * margin);
   const fully = page && page.back.expanded && page.config.front.collapse === 'full';
-  return { top: fully ? frontTop - h / 2 : g.contentHeight - 16 - h, left: g.railWidth + (g.contentWidth - w) / 2, w, h };
+  return { top: fully ? frontTop - h / 2 : g.contentHeight - margin - h, left: g.railWidth + (g.contentWidth - w) / 2, w, h };
 }

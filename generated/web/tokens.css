@@ -106,6 +106,7 @@
   --size-fab-md: 40;
   --size-fab-lg: 64;
   --size-peek-height: 48;
+  --size-peek-margin: 16;
   --size-peek-maxWidth: 500;
   --size-sideSheet-width: 320;
   --size-header-expandedDetail: 272;
@@ -156,6 +157,8 @@
 
   --app-ink: var(--color-onSurface);
   --app-fontSize: 16;
+  --app-frameHeight: 720;
+  --app-placeholders: 6;
   --app-scheme: var(--scheme);
   --interactive-stateLayer-hover: var(--state-hover-opacity-default);
   --interactive-stateLayer-pressed: var(--state-pressed-opacity-default);
@@ -264,6 +267,7 @@
   --header-titleFadeFrom: 0.5;
   --header-expandedHeight: 0;
   --header-maxWidth: 0;
+  --header-margin: 0;
   --navBar-radius: var(--radius-full);
   --navBar-focusRing-keyboardFocus: [object Object];
   --navBar-contentOpacity: 1;

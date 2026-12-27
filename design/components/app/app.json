@@ -17,6 +17,12 @@
     "fontSize": {
       "default": 16
     },
+    "frameHeight": {
+      "default": 720
+    },
+    "placeholders": {
+      "default": 6
+    },
     "scheme": {
       "default": { "token": "scheme" }
     }

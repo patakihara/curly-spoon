@@ -16,7 +16,7 @@
 
 import { placementFor, hireOf, freeComponent } from './compose.js';
 import * as Layout from './layout.js';
-import { moreControls, backRows, newPageState, deckPageKey } from './navigation.js';
+import { moreControls, backRows, newPageState, deckPageKey, overlayKey, slotKey, buttonKey } from './navigation.js';
 import { filledRows } from './buttons.js';
 import { resolvedSchemas } from '../api/contracts.js';
 
@@ -61,7 +61,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const give = (slot, held) => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, value(p, held)]));
     const press = (slot, at, bctx, here) => {
       const { from, while: when } = X.contract.slots[slot];
-      return when && !read(src, when) ? null : buttonNode(read(src, from), at + '.' + slot, bctx, here);
+      return when && !read(src, when) ? null : buttonNode(read(src, from), slotKey(at, slot), bctx, here);
     };
     const slots = Object.fromEntries(Object.entries(fill(give, press)).filter(([, v]) => v));
     const at = { contract, page: pageIdOf(ctx.page), within: ctx.within, env, ...extra.at };
@@ -160,7 +160,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   function buttonNode(cfg, key, ctx, here = {}) {
     if (!cfg || !holds(cfg, ctx.page)) return null;
     const scope = { here: { page: ctx.page ? ctx.page.config.id : undefined, ...here } };
-    return node('button', key + ':' + cfg.name, ctx, {}, { config: cfg, computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
+    return node('button', buttonKey(key, cfg.name), ctx, {}, { config: cfg, computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
   }
 
   // ── items: header items, body items, actions, navigation items, overlay items
@@ -302,7 +302,7 @@ export function contractTree(model, specs, composition, opts = {}) {
           controls: paramControlRows(B.controls, k + '.controls', bw, give('controls'), 'controls'),
           panel: paramControlRows(B.panel, k + '.panel', bw, give('panel'), 'panel'),
           panelActions: items(B.panelActions, k + '.panelActions', bw, give('panelActions')),
-          more: moreNode(B, page, k + '.more', bw, give('more')),
+          more: moreNode(B, page, slotKey(k, 'more'), bw, give('more')),
         }));
       const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts, { config: H },
         (give, press) => ({ disclosure: press('disclosure', k, inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
@@ -316,7 +316,7 @@ export function contractTree(model, specs, composition, opts = {}) {
           }));
       };
       return node('backdropPage', key, ctx, {}, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed: { params } },
-        give => ({ back: backNode(cfg.back, key + '.back', give('back')), front: frontNode(cfg.front, key + '.front', give('front')) }), { on: page });
+        give => ({ back: backNode(cfg.back, slotKey(key, 'back'), give('back')), front: frontNode(cfg.front, key + '.front', give('front')) }), { on: page });
     }
     const pc = Layout.pageContract(cfg), w = { ...inside(ctx, pc), page };
     const bar = Layout.barView(page, look, ctx.within);
@@ -365,7 +365,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     }));
   }
   function overlayNode(entry, j) {
-    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null }, key = 'overlay:' + (o.id || j);
+    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null }, key = overlayKey(o.id || j);
     return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({
       confirm: buttonNode(o.confirm, key + '.confirm', ctx), cancel: buttonNode(o.cancel, key + '.cancel', ctx), action: buttonNode(o.action, key + '.action', ctx),
       items: items(o.items, key + '.items', ctx, give('items')),

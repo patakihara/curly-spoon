@@ -50,6 +50,9 @@
     },
     "maxWidth": {
       "default": 0
+    },
+    "margin": {
+      "default": 0
     }
   },
   "parts": {

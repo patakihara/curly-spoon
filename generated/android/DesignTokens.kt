@@ -112,6 +112,7 @@ object DesignTokens {
     val SizeFabMd = 40f
     val SizeFabLg = 64f
     val SizePeekHeight = 48f
+    val SizePeekMargin = 16f
     val SizePeekMaxWidth = 500f
     val SizeSideSheetWidth = 320f
     val SizeHeaderExpandedDetail = 272f
@@ -164,6 +165,8 @@ object DesignTokens {
 object AppTokens {
     val Ink = DesignTokens.ColorOnSurface
     val FontSize = 16f
+    val FrameHeight = 720f
+    val Placeholders = 6f
     val Scheme = DesignTokens.Scheme
 }
 
@@ -293,6 +296,7 @@ object HeaderTokens {
     val TitleFadeFrom = 0.5f
     val ExpandedHeight = 0f
     val MaxWidth = 0f
+    val Margin = 0f
 }
 
 object NavBarTokens {
