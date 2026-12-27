@@ -25,7 +25,13 @@ import {
 import type { Db } from '../store/connection.js';
 import { type Sorted, sortFor } from '../store/episodeSorts.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
-import type { AutoplayPicks, QueueEntry, SessionQueue, SessionValue } from '../store/listening.js';
+import type {
+  AutoplayPicks,
+  QueueEntry,
+  SessionItem,
+  SessionQueue,
+  SessionValue,
+} from '../store/listening.js';
 import { itemsOf, joinListeningList } from '../store/lists.js';
 import { type Finished, finishedTimes } from '../store/played.js';
 import {
@@ -205,6 +211,18 @@ const isMixed = (db: Db, s: SessionValue, title: string): boolean => {
   return going?.kind === 'list' && itemsOf(db, going.list).some(({ id }) => id === title);
 };
 
+/**
+ * The runs of the show `id`, the latest first, but of those on one episode the one this device is on, as
+ * what it tells of that episode is of that listen.
+ */
+function hereFirst({ db, deviceId }: Reads, id: string, { runs, stored }: Known): Run[] {
+  const here = runHere(db, deviceId, id, stored);
+  const own = runs.find((run) => run.id === here?.id);
+  if (own === undefined) return runs;
+  const at = runs.findIndex((run) => run.at === own.at);
+  return runs.filter((run) => run !== own).toSpliced(at, 0, own);
+}
+
 /** What a reader knows beyond the store. */
 export interface Beyond {
   without?: (episode: EpisodeSpan) => boolean;
@@ -241,7 +259,8 @@ export function episodesAhead(
   for (const show of new Set([goes, own])) {
     const of = show === null ? null : known(reads, show, s, beyond);
     if (of === null) continue;
-    const steps = ahead(of.runs, show === own ? after.id : null, of.show, most, now, {
+    const runs = hereFirst(reads, show!, of);
+    const steps = ahead(runs, show === own ? after.id : null, of.show, most, now, {
       keepsGoing: show === goes,
       ...(since === undefined ? {} : { since }),
     });
@@ -331,8 +350,10 @@ export function followPlay(
   const ms = spot?.ms ?? position?.ms ?? null;
   if (row?.kind === 'book') {
     const chapter = spot === undefined ? (item.chapter ?? null) : spot.chapter;
+    const groups = [left.queue.current, item].map((one) => cameIn(after, one));
     return followBook(reads, row, left.queue.current, { chapter, ms: ms ?? 0 }, came, at, {
       atStart: (chapter ?? 0) === 0 && item.replayOf === undefined,
+      crosses: groups[0] !== groups[1] && !groups.includes(undefined),
     });
   }
   if (row?.kind !== 'episode' || row.parentId === null) return false;
@@ -373,6 +394,12 @@ export function followPlay(
   return true;
 }
 
+/** The group an entry came with, one Back brought back that of its first play; undefined for none. */
+const cameIn = ({ history }: SessionValue, item: SessionItem | null): string | undefined =>
+  item?.replayOf === undefined
+    ? item?.group
+    : history.find(({ seq }) => seq === item.replayOf)?.group;
+
 /** The chapter `ms` into a book is in, by its place among `chapters`; null for a book of none. */
 const chapterIn = (chapters: readonly { start: number }[], ms: number): number | null =>
   chapters.length === 0
@@ -392,9 +419,7 @@ const placeOf = ({ ms, chapter }: StoredRun, chapters: readonly { start: number 
  */
 function goesOn(reads: Reads, of: Known, run: StoredRun): Went | null {
   const length = reads.episodes(run.title).oldest.find(({ id }) => id === run.episode)?.duration;
-  const others = of.runs.filter(({ id }) => id !== run.id);
-  const runs = [asRun(run, isDone(run, length ?? null)), ...others];
-  const went = resume(runs, of.show, run.heardAt);
+  const went = resume([asRun(run, isDone(run, length ?? null))], of.show, run.heardAt);
   return went?.runs[0]!.id === run.id ? went : null;
 }
 
@@ -514,22 +539,47 @@ export function pickedAt({ db, userId }: Reads, title: MediaRef, at: number): nu
 }
 
 /**
- * Brings the latest run of a book to where the person's own account has them since it was heard here, as
- * after listening in another app, before another listen takes over at `at` and that place is let go of.
+ * Another listen of a book takes over at `at`: the latest is brought to where the person was `told` to be
+ * since, as after listening in another app, or is that place alone where it was only ever heard there. With
+ * that it counts as a listen to go back to, however little of it was heard here.
  */
-export function catchUp(
+export function leaveListen(
   { db, userId }: Reads,
   title: MediaRef,
-  told: QueuePosition & { finished: boolean },
+  told: (QueuePosition & { finished: boolean }) | null,
   chapters: readonly { start: number }[] | null,
   at: number,
 ): void {
   const row = title.source === 'abs' ? indexedRow(db, 'abs', title.id) : undefined;
-  const [run] = row?.kind === 'book' ? openRuns(db, userId, row.id) : [];
-  if (run === undefined || told.takenAt <= run.heardAt || told.takenAt >= at) return;
-  const ms = told.finished ? Math.round((row!.duration ?? 0) * 1000) : told.ms;
-  const chapter = chapters === null ? run.chapter : chapterIn(chapters, ms);
-  keepRun(db, userId, { ...run, ms, chapter, heardAt: told.takenAt });
+  if (row?.kind !== 'book') return;
+  const [run] = openRuns(db, userId, row.id);
+  const isNewer = told !== null && told.takenAt < at && told.takenAt > (run?.heardAt ?? 0);
+  const place = isNewer
+    ? {
+        ms: told.finished ? Math.round((row.duration ?? 0) * 1000) : told.ms,
+        heardAt: told.takenAt,
+      }
+    : run && { ms: placeOf(run, chapters), heardAt: run.heardAt };
+  if (place === undefined || place.ms < LISTEN_COUNTS_S * 1000 || place.heardAt >= at) return;
+  keepRun(db, userId, {
+    ...(run ?? {
+      id: null,
+      kind: 'book',
+      title: row.id,
+      episode: null,
+      published: null,
+      began: null,
+      direction: null,
+      seed: null,
+      unplayedOnly: false,
+      listed: false,
+      startedAt: place.heardAt,
+      endedAt: null,
+    }),
+    ...place,
+    chapter: chapters === null ? (run?.chapter ?? null) : chapterIn(chapters, place.ms),
+    listened: Math.max(run?.listened ?? 0, LISTEN_COUNTS_S),
+  });
 }
 
 /** The runs after a move, and those the store holds. */
@@ -562,9 +612,11 @@ function movedTo(
   picks: AutoplayPicks | null,
   after: SessionValue,
   episode: StoredRow,
-  { runs, show, stored }: Known,
+  of: Known,
   at: number,
 ): Found | null {
+  const { show, stored } = of;
+  const runs = hereFirst(reads, episode.parentId!, of);
   const { current: left } = s.queues.spoken;
   const item = after.queues.spoken.current!;
   const onto = (run: Run): Found => ({
@@ -763,6 +815,10 @@ function latestOf(
   return Math.max(was?.heardAt ?? 0, at === others ? at + 1 : at);
 }
 
+/**
+ * Keeps the book's run what plays now goes on with, or starts. One that `crosses` goes between two plays of
+ * the book, by Back or Forward again, as between two listens of it.
+ */
 function followBook(
   reads: Reads,
   book: StoredRow,
@@ -770,13 +826,13 @@ function followBook(
   { chapter, ms }: Spot,
   came: Came,
   at: number,
-  { atStart }: { atStart: boolean },
+  { atStart, crosses }: { atStart: boolean; crosses: boolean },
 ): boolean {
   const { db, userId, deviceId } = reads;
   const stored = openRuns(db, userId, book.id);
   const [latest] = stored;
   const inIt = left !== null && left.ref.source === book.source && left.ref.id === book.id;
-  if (came === 'moved' && inIt && (left.chapter ?? null) === chapter) return false;
+  if (came === 'moved' && inIt && !crosses && (left.chapter ?? null) === chapter) return false;
   const done = latest !== undefined && isDone(latest, book.duration, reads.finished().get(book.id));
   /** Whether what plays now goes on with the latest run. */
   const goes = (run: StoredRun): boolean => {
@@ -788,7 +844,13 @@ function followBook(
   };
   const goesWith = (): StoredRun | undefined => {
     if (typeof came === 'object') return runById(db, userId, came.listen) ?? undefined;
-    if (came === 'moved' && inIt) return runHere(db, deviceId, book.id, stored) ?? latest;
+    if (came === 'moved' && inIt) {
+      const here = runHere(db, deviceId, book.id, stored) ?? latest;
+      if (crosses) return stored.find((run) => run !== here && run.chapter === chapter) ?? here;
+      // Not on from where it was, but where another device has the latest: it takes that up.
+      const follows = here?.chapter != null && here.chapter + 1 === chapter;
+      return !follows && latest?.chapter === chapter ? latest : here;
+    }
     return latest !== undefined && goes(latest) ? latest : undefined;
   };
   const run = goesWith();
@@ -824,6 +886,27 @@ export const LISTED_AFTER_S = 10 * 60;
 /** How far listening may run ahead of the time there was for it, in seconds: clocks and trips differ. */
 const LISTENED_SLACK_S = 2;
 
+/**
+ * Which of `runs`, the latest first, a device plays on in that is `from` a place: the one it is on, `here`,
+ * unless it is nearer to where the latest is, which it then took up as another device left it.
+ */
+function runAt(
+  runs: readonly StoredRun[],
+  here: StoredRun | undefined,
+  from: Spot,
+): StoredRun | undefined {
+  const [latest] = runs;
+  if (here === undefined || latest === undefined) return latest;
+  const off = ({ kind, chapter, ms }: StoredRun) =>
+    // Only just moved on to its chapter, it says no place in the book.
+    kind === 'book' && ms === 0 && chapter !== null && chapter > 0
+      ? chapter === from.chapter
+        ? 0
+        : Infinity
+      : Math.abs(ms - from.ms);
+  return off(latest) < off(here) ? latest : here;
+}
+
 /** Where a person was in an entry, `at` a time, and what they listened to up to then. */
 export interface Hearing {
   entry: QueueEntry;
@@ -837,9 +920,10 @@ export interface Hearing {
 
 /**
  * Notes that a person was at a place in an entry, and what they listened to: in the run on that episode,
- * or of that book, their device is on, else the latest such. What was heard before the run was last heard adds only its seconds, and never
- * more than there was time for. A book heard long enough joins the listening list. True when that, or
- * a book now finished or no longer so, changes what may follow on any of their devices.
+ * or of that book, their device is on, else the latest such, as `runAt` has it. What was heard before the
+ * run was last heard adds only its seconds, and never more than there was time for. A book heard long enough
+ * joins the listening list. True when that, or a book now finished or no longer so, changes what may follow
+ * on any of their devices.
  */
 export function hearRun(
   db: Db,
@@ -854,8 +938,10 @@ export function hearRun(
   const runs = openRuns(db, userId, title).filter(
     ({ kind, episode }) => kind === 'book' || episode === entry.ref.id,
   );
-  const run = runHere(db, deviceId, title, runs) ?? runs[0];
+  const here = runHere(db, deviceId, title, runs);
+  const run = runAt(runs, here, { chapter: entry.chapter ?? null, ms: ms - listened * 1000 });
   if (run === undefined) return false;
+  if (run !== here) putOnRun(db, deviceId, title, run.id);
   const isBook = run.kind === 'book';
   const place =
     at < run.heardAt

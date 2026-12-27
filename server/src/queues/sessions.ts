@@ -136,9 +136,9 @@ import {
 } from './autoplay.js';
 import {
   type Came,
-  catchUp,
   followPlay,
   hearRun,
+  leaveListen,
   listenPlays,
   pickedAt,
   placeLeft,
@@ -678,6 +678,8 @@ export class Sessions {
     const left: MediaRef[] = [];
     const fresh: CommandResult[] = [];
     const told: (ToldPosition & { id: string })[] = [];
+    /** Those, and where each listen picked here plays from. */
+    const places: ToldPosition[] = [];
     const deps: CommandDeps = {
       ...this.adding(caller),
       resume: (s, ref) => this.resumed(reads, s, this.options.lookup.covered(ref)),
@@ -727,6 +729,7 @@ export class Sessions {
           if (counted !== null && before === undefined) listens.claim(caller.id, entry.ref, at);
           const one = { id, entry, ms, listened, paused, at, counted };
           told.push(one);
+          places.push(one);
           const since = [place.position?.takenAt, began];
           const newest = (place.position?.takenAt ?? 0) <= at;
           const position = newest ? { ms, takenAt: at } : place.position;
@@ -758,6 +761,14 @@ export class Sessions {
         const how = came ?? 'moved';
         if (followTurns(reads, from, session, then, this.went(goesForward))) ran = true;
         if (followPlay(reads, from, session, how, then, undefined, page)) ran = true;
+        if (typeof came === 'object') {
+          // It is where the person is from now on, on every device and in Audiobookshelf's own app.
+          const { current, position } = session.queues.spoken;
+          const at = { ms: position!.ms, at: then, listened: 0, paused: true, counted: null };
+          const place = { entry: entryOf(current!), ...at };
+          places.push(place);
+          positions.hold(caller, place);
+        }
         if (command.type === 'shuffle') {
           const from = shuffleKeptWith(session);
           if (from !== null) saveShuffle(db, caller.id, from, command.on, then);
@@ -817,7 +828,7 @@ export class Sessions {
     // Asked before Audiobookshelf is told, which dates its progress anew.
     const beaten = told.length === 0 ? new Set<string>() : await this.beaten(caller, told);
     // Told before the marks, which wait for it, so no position undoes one.
-    positions.tell(caller, told);
+    positions.tell(caller, places);
     positions.resend(caller);
     if (stepped) {
       this.sendMarks(caller, left);
@@ -832,7 +843,8 @@ export class Sessions {
 
   /**
    * `command`, when it picks a listen, as of when that was by what was heard of the title before (`pickedAt`),
-   * with the listen it leaves brought to where the person's own account, in `standings`, has them.
+   * with the listen it leaves brought to where the person is by their own account, in `standings`, or by
+   * what Auralis holds.
    */
   private pickedNow(
     reads: Reads,
@@ -842,8 +854,8 @@ export class Sessions {
     const title = command.type === 'add' && command.listen !== undefined && command.refs[0]?.ref;
     if (!title) return command;
     const at = pickedAt(reads, title, command.at);
-    const told = standings.get(key(title));
-    if (told !== undefined) catchUp(reads, title, told, this.options.lookup.chapters(title), at);
+    const told = newer(standings.get(key(title)) ?? null, heldStand(reads, title));
+    leaveListen(reads, title, told, this.options.lookup.chapters(title), at);
     return { ...command, at };
   }
 
