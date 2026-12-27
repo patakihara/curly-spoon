@@ -43,7 +43,6 @@ This is M5's work; until then, M1.shell's minimal shell.
 - **Every app string is a token.** All app text, accessible names included, lives in one string table in `design/app`, generated for both apps. Pages and the shell pass its keys, Sonora components take text only as props, and the server sends UI text as keys with parameters (M5.strings).
 - **Times, dates, counts and sizes have one format spec** beside the string table, generated for both apps; the server sends raw values and nothing else formats them (M5.formats).
 - **Icon names are one fixed list** in Sonora's tokens, generated for both apps as a closed type: `Icon`, every `icon` prop and the pages take only its names (M5.icons).
-- **Input hands its handler the text.** `Input`'s `onChange` gets the new string, like every other form component, so `FieldRow`'s handler does too.
 - **Controls show Material's states.** Every interactive component has enabled, disabled, hovered, focused (an outer ring) and pressed, a ripple spreading from the press point without changing shape. One with no action attached is disabled, as is one set `disabled`.
 
 ### From design to both apps
@@ -115,7 +114,7 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 | Settings · onboarding | `GET/PUT /settings`, `/setup`, `/auth` | theme, autoplay switches, services, providers, requests | <span class="pill t-lib">Sonora</span> UI kit settings screen |
 
 ::: callout warn
-**Still to design on the Auralis canvas, before their milestone:** the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen. Everything else has a Sonora component and reference screen.
+**Still to design on the Auralis canvas, before their milestone:** the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen.
 :::
 
 ### How parity stays true

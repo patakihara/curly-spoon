@@ -73,6 +73,8 @@ _Done when:_ (a) Sofia's sign-off.
   _Done when:_ (a) a test asserts `GET /library/{medium}` sorts by title, artist and Random, and Random with a fixed seed gives that seed's order; (b) a test asserts Browse's Up next and second-most-recent book and show each hold only owned items from the user's history, ignoring digest plays; (c) a Playwright test asserts a serial show's sort bar reads Oldest first and an episodic show's Newest first, and flipping one reverses its episodes but not a started run's next.
 - **[M2.layers]** Auralis style, the third queue style, as "Playback & queues" says, and in every style runs, the listening list and the resume button.
   _Done when:_ (a) a test asserts Play, Play next and Play last fill the layers in the documented order, within and across queues; (b) a test asserts what you added survives Play, and one user's style leaves another's queue alone; (c) a test asserts an episode follows its run, then the run before, then the page's first unplayed; (d) a test asserts a finished book hands over to the listening list's top; (e) a test asserts editing a playlist changes the queue playing from it, never the reverse; (f) a Playwright test resumes a waiting queue whole from Browse.
+- **[M2.mixes]** Mixes, and digests rebuilt as generated mixes, as "Lists that aren't queues" says.
+  _Done when:_ (a) a test mixes three titles, books and podcasts, and asserts they alternate from each one's latest run and move it on; (b) a test asserts a title that runs out leaves and the rest carry on; (c) a test asserts The Digest alternates between its shows on its own runs, leaving each show's run where it was; (d) a Playwright test creates a mix in the shell and plays it.
 - **[M2.settings]** Settings stored per user in `GET/PUT /settings`: theme, autoplay switches, first-run setup, and queue style, which every device follows.
   _Done when:_ (a) a test round-trips every setting through `GET/PUT /settings`.
 
@@ -181,8 +183,6 @@ _Done when:_ (a) Sofia's sign-off.
   _Done when:_ (a) an emulator test downloads a fixture book and asserts its EPUB is saved beside the audio and opens with the network off; (b) a test aligns fixture narration to its text and asserts the highlighted sentence is within two seconds of the spoken position.
 - **[M6.spotify]** Spotify: sync listening from Spotify, push the Auralis queue into a Spotify Jam if possible, browse public playlists.
   _Done when:_ (a) a test on Spotify recordings syncs recent plays into history; (b) a test browses a recorded public playlist; (c) a test pushes a queue into a recorded Jam session, or the Jam clause is removed with a `Decision:` line.
-- **[M6.alternate]** Alternating two books in one generated queue, as "Still open" settles.
-  _Done when:_ (a) a test generates a queue from two books and asserts their chapters alternate.
 - **[M6.lyricshot]** Lyric screenshot formatting.
   _Done when:_ (a) a test renders a lyric screenshot for chosen lines and matches the canvas render.
 - **[M6.lbpersonal]** ListenBrainz personal recommendations (tier 2), if you create an account and connect Jellyfin scrobbling.

@@ -36,7 +36,6 @@ part: How it's built
 :::
 
 - **"What this plan hasn't verified" stays current.** Each line names the existing item whose work checks it. The session-start summary flags a line whose item is done. A gap a subagent reports is added.
-- **Everyone sees where things stand**: a session-start hook prints it, with failing checks and your open comments, and the published plan badges each item.
 - **Every commit names its plan item** (a `Plan:` line); CI rejects app changes without one.
 - **Checked with you at every milestone.** The demo ends reading the plan together, and the milestone gets your sign-off tag.
 
@@ -58,10 +57,8 @@ Anything you say about Auralis takes one fixed path.
    - **already planned**: the existing sentence is sharpened if your words add something;
    - **a call only you can make**: an outbox item with its default, and the idea waits for your answer;
    - **a drop**: only with your OK, asked through the outbox.
-
-   It also edits whatever else in the plan the change affects.
 3. **Applied in one commit**: the plan edit, the inbox file's deletion, and a message naming the plan item and inbox file.
-4. **Closed the loop with you.** The plan page is republished, a comment thread gets a reply naming where the idea landed and is resolved, and the page and session-start summary list recently sorted ideas.
+4. **Closed the loop with you.** The plan page is republished, a comment thread gets a reply naming where the idea landed and is resolved.
 
 ### What needs you, without waiting on you
 
@@ -69,6 +66,6 @@ Anything you say about Auralis takes one fixed path.
 
 - **Five kinds only:** a product call that passes your test ("would she have an opinion, and does the answer change what she gets?"); a name; anything published or shared beyond the machines; anything destructive or irreversible; something only you can physically do (try a milestone build, sign off, export YouTube cookies, test in the car).
 - **Every item carries its default**, and work goes ahead on it: a working name is used until you rename it, a product call gets the session's best choice, yours to overturn. Only irreversible or outward-facing actions wait for your answer.
-- **Kept small by checks.** An item without its kind and default is rejected. Over about five open items means sessions over-ask, and the session-start summary says so. Answered items are deleted.
+- **Kept small by checks.** An item without its kind and default is rejected. Answered items are deleted.
 - **Decisions made for you are visible, not queued.** They're written into the plan, their commits carrying a `Decision:` line. The session-start summary and this page list recent ones; overruling one is saying so.
 - **Where you see it:** a "waiting on you" box at the top of this page, in every session's opening summary, and as a phone notification when an item is time-sensitive.
