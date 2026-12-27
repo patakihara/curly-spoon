@@ -94,7 +94,7 @@ import {
   SuggestionList,
   SuggestQuery,
 } from './search.js';
-import { Settings, SettingsBody } from './settings.js';
+import { Settings, SettingsBody, YoutubeAccount, YoutubeAccountBody } from './settings.js';
 import { ListeningSessionList, Queue } from './sessions.js';
 import { type z } from './zod.js';
 
@@ -519,6 +519,38 @@ export const putSettings = {
   response: Settings,
   access: 'member',
   body: SettingsBody,
+} as const satisfies Route;
+
+export const getYoutubeAccount = {
+  method: 'GET',
+  path: '/api/settings/youtube-account',
+  operationId: 'getYoutubeAccount',
+  summary: "Whether the signed-in person's YouTube account is connected, and when it last synced",
+  responseDescription: 'Its state; nothing of the sign-in itself is ever answered.',
+  response: YoutubeAccount,
+  access: 'member',
+} as const satisfies Route;
+
+export const putYoutubeAccount = {
+  method: 'PUT',
+  path: '/api/settings/youtube-account',
+  operationId: 'putYoutubeAccount',
+  summary: "Connect the signed-in person's YouTube account, or connect it again",
+  responseDescription:
+    'The account, connected once YouTube says it is signed in. 422 `no_youtube_cookies` when the text holds no YouTube sign-in, 422 `youtube_signed_out` when YouTube does not take it, 503 `youtube_resting` while YouTube turns the server away, 503 `streaming_unavailable` while YouTube is off here.',
+  response: YoutubeAccount,
+  access: 'member',
+  body: YoutubeAccountBody,
+} as const satisfies Route;
+
+export const deleteYoutubeAccount = {
+  method: 'DELETE',
+  path: '/api/settings/youtube-account',
+  operationId: 'deleteYoutubeAccount',
+  summary: "Disconnect the signed-in person's YouTube account",
+  responseDescription: 'The sign-in and what was last seen of each video are gone; places stay.',
+  response: YoutubeAccount,
+  access: 'member',
 } as const satisfies Route;
 
 export const listLibrary = {
@@ -1034,6 +1066,9 @@ export const routes: readonly Route[] = [
   sendCommands,
   getSettings,
   putSettings,
+  getYoutubeAccount,
+  putYoutubeAccount,
+  deleteYoutubeAccount,
   listLibrary,
   listMusicTracks,
   getFeed,

@@ -1993,3 +1993,24 @@ data class UpdateListBody(
 data class UserList(
     val users: List<Me>,
 )
+
+@Serializable
+data class YoutubeAccount(
+    val state: YoutubeAccountState,
+    val lastSyncedAt: Long?,
+)
+
+@Serializable
+enum class YoutubeAccountState {
+    @SerialName("off")
+    OFF,
+    @SerialName("connected")
+    CONNECTED,
+    @SerialName("expired")
+    EXPIRED,
+}
+
+@Serializable
+data class YoutubeAccountBody(
+    val cookies: String,
+)

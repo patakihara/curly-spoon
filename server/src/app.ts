@@ -53,10 +53,12 @@ import type { ShowCatalogue } from './search/podcasts.js';
 import { renameRefs } from './youtube/awaited.js';
 import type { Channels } from './youtube/channels.js';
 import type { VideoSkips } from './youtube/skips.js';
+import { TURN_EVERY_MS as SYNC_TURN_EVERY_MS, YoutubeSync } from './youtube/sync.js';
 import type { SpotifyPlaylistSource } from './search/playlists.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
 import { setupRoutes } from './routes/setup.js';
+import { youtubeAccountRoutes } from './routes/youtubeAccount.js';
 import { SIGN_IN_PAGE, signOnRoutes } from './routes/signOn.js';
 import type { Db } from './store/connection.js';
 import type { Random } from './store/signIn.js';
@@ -354,6 +356,32 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   // Marks still being sent finish before the server's store closes.
   app.addHook('onClose', () => sessions.settled());
+  const youtubeSync =
+    options.youtube == null || upstreams === null
+      ? null
+      : new YoutubeSync({
+          db,
+          key: upstreams.key,
+          fetch: upstreams.fetch,
+          channels: options.youtube.channels,
+          reach: markReach,
+          open: plays,
+          positions,
+          sessions,
+          now: options.now ?? Date.now,
+          log: app.log,
+        });
+  if (youtubeSync !== null) {
+    const stop = scheduleJob(
+      { name: 'youtube-sync', everyMs: SYNC_TURN_EVERY_MS, run: () => youtubeSync.turn() },
+      app.log,
+    );
+    app.addHook('onClose', async () => {
+      stop();
+      await youtubeSync.stop();
+    });
+  }
+  youtubeAccountRoutes(app, { db, sync: youtubeSync });
   sessionRoutes(app, { sessions });
   playRoutes(app, {
     db,
@@ -364,6 +392,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     listens,
     positions,
     youtube: options.youtube ?? null,
+    youtubeSync,
     ...(options.playback ? { playback: options.playback } : {}),
     ...(options.now ? { now: options.now } : {}),
   });
@@ -392,6 +421,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     upstreams,
     closePlays: (userId, refKey, before) => plays.closeHeld(userId, refKey, before),
     sessions,
+    youtube: youtubeSync,
     now: options.now ?? Date.now,
   });
   const imports = listImports(options, app, lists, sessions);

@@ -230,6 +230,7 @@ export {
   getSearch,
   getSearchSuggest,
   getSettings,
+  getYoutubeAccount,
   getSetup,
   health,
   listBookmarks,
@@ -264,6 +265,8 @@ export {
   playList,
   postSetup,
   putSettings,
+  putYoutubeAccount,
+  deleteYoutubeAccount,
   reimportList,
   renameDevice,
   reportProgress,
@@ -335,6 +338,8 @@ export {
   Settings,
   SettingsBody,
   Theme,
+  YoutubeAccount,
+  YoutubeAccountBody,
 } from './settings.js';
 export {
   HistoryEntry,
