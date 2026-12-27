@@ -27,7 +27,7 @@ part: The product
 
 - **From YouTube:** an hourly job checks your watch history for videos from your channels. A finished video marks the episode played; a half-watched one sets your position, to the second. Anything else in the history is skipped, not stored.
 - **To YouTube:** on pause and stop, Auralis sends your position as YouTube's own player does; finishing an episode marks the video watched. The side that moved since the last check wins, a replay included; if both did, or at the first check, a finish wins, else Audiobookshelf's place. Marking unplayed never syncs. Connecting another account starts afresh.
-- **Accounts never mix.** Each person's cookies serve only their own sync; show feeds are fetched without an account.
+- **Accounts never mix.** Cookies serve only their owner's sync; show feeds are fetched without an account.
 - **When it breaks:** when the cookies expire, sync pauses and Settings says how to re-export them; channels keep playing.
 
 ### Shared files, personal view
