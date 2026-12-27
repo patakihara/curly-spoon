@@ -171,7 +171,7 @@ export async function assembleServer(
     prowlarr,
   });
 
-  // An album's import carries each person's favourites and plays onto its tracks, acting as them.
+  // An album's import carries each person's plays onto its tracks, acting as them.
   const upstreamConfig = { absUrl: config.abs?.url, jellyfinUrl: config.jellyfin?.url };
   const jellyfinAs = (userId: string) => {
     const user = getUserById(db, userId);

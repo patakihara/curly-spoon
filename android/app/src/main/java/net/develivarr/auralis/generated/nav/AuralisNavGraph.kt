@@ -30,7 +30,6 @@ import net.develivarr.auralis.generated.pages.BooksPage
 import net.develivarr.auralis.generated.pages.BrowsePage
 import net.develivarr.auralis.generated.pages.DownloadsPage
 import net.develivarr.auralis.generated.pages.EpisodePage
-import net.develivarr.auralis.generated.pages.FavouritesPage
 import net.develivarr.auralis.generated.pages.ListPage
 import net.develivarr.auralis.generated.pages.LyricsPage
 import net.develivarr.auralis.generated.pages.MusicPage
@@ -58,7 +57,6 @@ sealed interface Route {
     @Serializable data class Album(val ref: String) : Route
     @Serializable data class Artist(val ref: String) : Route
     @Serializable data class Playlist(val ref: String) : Route
-    @Serializable data object Favourites : Route
     @Serializable data class Books(val sort: String? = null, val seed: String? = null) : Route
     @Serializable data class Book(val ref: String) : Route
     @Serializable data class Author(val ref: String) : Route
@@ -114,7 +112,6 @@ fun AuralisNavGraph(navController: NavHostController, start: Route, actions: Pag
         composable<Route.Album> { AlbumPage(navController, actions) }
         composable<Route.Artist> { ArtistPage(navController, actions) }
         composable<Route.Playlist> { PlaylistPage(navController, actions) }
-        composable<Route.Favourites> { FavouritesPage(navController, actions) }
         composable<Route.Books> { BooksPage(navController, actions) }
         composable<Route.Book> { BookPage(navController, actions) }
         composable<Route.Author> { AuthorPage(navController, actions) }
@@ -237,7 +234,6 @@ fun lights(destination: NavDestination): String? = when {
     destination.hasRoute<Route.Album>() -> "music"
     destination.hasRoute<Route.Artist>() -> "music"
     destination.hasRoute<Route.Playlist>() -> "music"
-    destination.hasRoute<Route.Favourites>() -> "music"
     destination.hasRoute<Route.Books>() -> "books"
     destination.hasRoute<Route.Book>() -> "books"
     destination.hasRoute<Route.Author>() -> "books"

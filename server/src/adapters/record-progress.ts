@@ -103,7 +103,7 @@ function comparable(s: Snapshot) {
   return JSON.stringify({
     progress: p && [p.id, p.currentTime, p.duration, p.progress, p.isFinished],
     bookmarks: s.bookmarks,
-    track: t && [t.PlaybackPositionTicks, t.PlayCount, t.Played, t.IsFavorite],
+    track: t && [t.PlaybackPositionTicks, t.PlayCount, t.Played],
   });
 }
 
@@ -372,7 +372,6 @@ export async function recordProgress(
             PlaybackPositionTicks: prior.PlaybackPositionTicks,
             PlayCount: prior.PlayCount,
             Played: prior.Played,
-            IsFavorite: prior.IsFavorite,
             ...(prior.LastPlayedDate ? { LastPlayedDate: prior.LastPlayedDate } : {}),
           };
           await requestJson(

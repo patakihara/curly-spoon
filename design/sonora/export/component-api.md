@@ -912,8 +912,6 @@ The player's first tab: cover, titles, then the controls matched to what plays. 
 | `onSkipBack` | `() => void` | `spoken` only. |
 | `onSkipForward` | `() => void` | `spoken` only. |
 | `skipSeconds` | `number` | `spoken` only: the interval skipped, in seconds. Default 15. |
-| `favourite` | `boolean` | Whether it is a favourite; the favourite control shows when this or `onFavourite` is set. |
-| `onFavourite` | `() => void` |  |
 | `speed` | `number` | `spoken` only: the rate on the transport's SpeedControl, 1, 1.25, 1.5 … Music's is in the menu. |
 | `onSpeed` | `() => void` |  |
 | `sleep` | `string` | The sleep timer's state, "Off", "23 min", "End of chapter". |

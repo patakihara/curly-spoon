@@ -251,13 +251,13 @@
             "provisional": true
           },
           {
-            "name": "Playlists and favourites",
-            "holds": "Your playlists after the library, those imported from Spotify among them, each opening its playlist. Where favourites sit is not drawn yet.",
+            "name": "Playlists",
+            "holds": "Your playlists after the library, those imported from Spotify among them, each opening its playlist.",
             "provisional": true
           }
         ],
         "empty": "No music yet: says the library shows what you've played, added or requested, and points to Search to find, play and add music.",
-        "links": ["album", "artist", "playlist", "favourites", "downloads", "search"]
+        "links": ["album", "artist", "playlist", "downloads", "search"]
       }
     },
     {
@@ -381,30 +381,6 @@
           }
         ],
         "empty": "An empty playlist says how to add songs: from any song's menu.",
-        "links": ["album", "artist"]
-      }
-    },
-    {
-      "id": "favourites",
-      "route": "/music/favourites",
-      "lights": "music",
-      "close": "opener",
-      "presentation": "screen",
-      "title": "Favourites",
-      "sources": {
-        "sonora": ["kit:mobile/collection", "kit:desktop/collection"],
-        "spotify": []
-      },
-      "structure": {
-        "purpose": "The songs you favourited, the same on every device.",
-        "sections": [
-          {
-            "name": "Songs",
-            "holds": "Song rows, most recently favourited first.",
-            "provisional": true
-          }
-        ],
-        "empty": "No favourites yet: says the heart in Now Playing adds one.",
         "links": ["album", "artist"]
       }
     },
@@ -798,7 +774,7 @@
           },
           {
             "name": "Actions",
-            "holds": "Favourite, sleep timer (end of chapter included); music's speed buried in the menu."
+            "holds": "Sleep timer (end of chapter included); music's speed buried in the menu."
           },
           {
             "name": "About cards",

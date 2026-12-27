@@ -41,7 +41,6 @@ const Shell = z
         context: z.string().optional(),
         /** Which transport it takes: music's, or spoken content's skip and speed. */
         variant: z.enum(['music', 'spoken']),
-        favourite: z.boolean(),
         progress: z.number().min(0).max(1),
         duration: z.number().positive(),
         /** The sleep timer's state, "Off" or what is left of it. */
@@ -101,8 +100,8 @@ interface NavItem {
 export interface ShellData {
   account: ShellFile['account'];
   playing: ShellFile['playing'];
-  /** The panel's playback state, from what is loaded: playing, how far and how long, and whether a favourite. */
-  transport: { playing: boolean; progress: number; duration: number; favourite: boolean } | null;
+  /** The panel's playback state, from what is loaded: playing, how far and how long. */
+  transport: { playing: boolean; progress: number; duration: number } | null;
   /** The rail's foot. */
   footer: NavItem[];
   /** Each layout's destinations, by layout id. */
@@ -127,7 +126,6 @@ export function shellData(nav: Nav, shell: ShellFile): ShellData {
             playing: true,
             progress: shell.playing.progress,
             duration: shell.playing.duration,
-            favourite: shell.playing.favourite,
           },
     footer: shell.railFoot.map(({ page, icon }) => {
       const p = nav.pages.find((x) => x.id === page);

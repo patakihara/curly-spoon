@@ -28,7 +28,6 @@ import Book, { frame as bookFrame } from '../generated/pages/Book';
 import Books, { frame as booksFrame } from '../generated/pages/Books';
 import Browse, { frame as browseFrame } from '../generated/pages/Browse';
 import Episode, { frame as episodeFrame } from '../generated/pages/Episode';
-import Favourites, { frame as favouritesFrame } from '../generated/pages/Favourites';
 import List, { frame as listFrame } from '../generated/pages/List';
 import Lyrics, { type LyricsData } from '../generated/pages/Lyrics';
 import Music, { frame as musicFrame } from '../generated/pages/Music';
@@ -538,7 +537,6 @@ const screens: Screen<never>[] = [
     typeof playlistFrame.placeholder,
     { data: typeof playlistFrame.placeholder; importing: boolean }
   >,
-  unserved('favourites', Favourites, favouritesFrame),
   unserved('author', Author, authorFrame, ['kind']),
   unserved('series', Series, seriesFrame, ['kind']),
   {

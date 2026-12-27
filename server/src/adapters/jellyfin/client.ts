@@ -54,7 +54,7 @@ export interface MusicLibrary {
 /** What `setUserData` writes of a person's state on an item. */
 export type UserDataChange = Pick<
   UserItemData,
-  'PlaybackPositionTicks' | 'PlayCount' | 'Played' | 'IsFavorite' | 'LastPlayedDate'
+  'PlaybackPositionTicks' | 'PlayCount' | 'Played' | 'LastPlayedDate'
 >;
 
 /** How many tracks autoplay's radio asks Instant Mix for, and the recording records. */
@@ -420,14 +420,13 @@ export class JellyfinClient {
 
   /**
    * Sets the token's own user's state on one item: `POST /UserItems/{id}/UserData`, which answers
-   * the state as saved. The progress recorder's revert sends this body live and reads that answer.
+   * the state as saved; what it leaves out stays. The progress recorder's revert sends this body live and reads that answer.
    */
   setUserData(itemId: string, data: UserDataChange): Promise<UserItemData> {
     const json = {
       PlaybackPositionTicks: data.PlaybackPositionTicks,
       PlayCount: data.PlayCount,
       Played: data.Played,
-      IsFavorite: data.IsFavorite,
       ...(data.LastPlayedDate == null ? {} : { LastPlayedDate: data.LastPlayedDate }),
     };
     return this.post(`UserItems/${encodeURIComponent(itemId)}/UserData`, json, userItemDataSchema);

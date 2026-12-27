@@ -7,7 +7,6 @@ export const placeholder = {
   "image": "/art/deep-inertia.jpg",
   "context": "Playing from Deep Inertia",
   "variant": "music",
-  "favourite": true,
   "progress": 0.05,
   "duration": 262,
   "sleep": "Off",
