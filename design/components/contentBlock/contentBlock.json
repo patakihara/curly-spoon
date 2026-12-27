@@ -15,11 +15,6 @@
     "itemPadding": {
       "default": 10
     },
-    "itemRadius": {
-      "default": {
-        "token": "radius.md"
-      }
-    },
     "artRadius": {
       "default": 8
     },

@@ -416,7 +416,6 @@ object ListRowTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
-    val ArtRadius = 4f
     val ArtRadiusCircle = 999f
     val ThumbRadius = 4f
     val Thumb = 52f
@@ -792,7 +791,6 @@ object ContentBlockTokens {
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val ItemPadding = 10f
-    val ItemRadius = DesignTokens.RadiusMd
     val ArtRadius = 8f
     val Gap = 10f
     val ArtHeight = 160f
@@ -1440,7 +1438,6 @@ object QueueRowTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
-    val ArtRadius = 4f
     val ArtRadiusCircle = 999f
     val ThumbRadius = 4f
     val Thumb = 40f

@@ -372,7 +372,6 @@
   --listRow-focusRingWidth: 2;
   --listRow-focusRingOffset: -2;
   --listRow-color: [object Object];
-  --listRow-artRadius: 4;
   --listRow-artRadiusCircle: 999;
   --listRow-thumbRadius: 4;
   --listRow-thumb: 52;
@@ -694,7 +693,6 @@
   --contentBlock-focusRingOffset: -2;
   --contentBlock-color: [object Object];
   --contentBlock-itemPadding: 10;
-  --contentBlock-itemRadius: var(--radius-md);
   --contentBlock-artRadius: 8;
   --contentBlock-gap: 10;
   --contentBlock-artHeight: 160;
@@ -1246,7 +1244,6 @@
   --queueRow-focusRingWidth: 2;
   --queueRow-focusRingOffset: -2;
   --queueRow-color: [object Object];
-  --queueRow-artRadius: 4;
   --queueRow-artRadiusCircle: 999;
   --queueRow-thumbRadius: 4;
   --queueRow-thumb: 40;

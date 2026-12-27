@@ -13,9 +13,6 @@
     "trailing"
   ],
   "visuals": {
-    "artRadius": {
-      "default": 4
-    },
     "artRadiusCircle": {
       "default": 999
     },

@@ -19,6 +19,8 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   by BackdropPage. A component's visual `surface` names the surface it sits on where no drawn ancestor gives one.
 - Design: a value written twice is written once. The page sheet's peek height is bottomSheet's `peekHeight` (the
   pageSheet hire set it over a 0 nothing showed); the sheetLayer hire no longer repeats sheetLayer's `sideWidth`.
+- People draw round in lists too: listRow uses its `artRadiusCircle` for an item whose `shape` is circle (the shared
+  image keeps that corner). Removed: listRow's `artRadius` and contentBlock's `itemRadius`, which nothing read.
 - Every button is a button object (NOTES decision 93). **Breaking:** `AppConfig.buttons` (`AppButtons`: `retry`,
   `disclosure`, `openFind`, `closeFind`, `openMore`, `closeMore`) is required, its binds reading `$here`. A dialog's
   `confirm` / `cancel` and a snackbar's `action` are `ButtonConfig`s on `OverlaySpec`, not texts in `OverlayTexts`;
