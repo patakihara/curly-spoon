@@ -1023,7 +1023,7 @@ export const reimportList = {
   operationId: 'reimportList',
   summary: 'Import a list again from its Spotify playlist',
   responseDescription:
-    "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off.",
+    "The list, its import `reading` again: its songs become the playlist's as it is now, in its order, then those the person added, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off.",
   response: ListDetail,
   access: 'member',
   params: ListParams,

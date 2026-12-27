@@ -87,12 +87,83 @@ function readRow(db: Db, userId: string, id: string): ListRow | null {
   return raw === undefined ? null : ListRow.parse(raw);
 }
 
+/**
+ * How an entry came on its list: with its import, by the person, or by the person and with the import too,
+ * which then says its place.
+ */
+export const CAME = { imported: 0, byHand: 1, both: 2 } as const;
+
+const PlacedRow = z.object({
+  ord: z.number().int(),
+  source: MediaSource,
+  upstream_id: z.string(),
+  came: z.union([z.literal(CAME.imported), z.literal(CAME.byHand), z.literal(CAME.both)]),
+});
+
+/** A list's entries, in order, with how each came on it. */
+export const placedItems = (db: Db, listId: string) =>
+  z
+    .array(PlacedRow)
+    .parse(db.prepare('SELECT * FROM list_items WHERE list_id = ? ORDER BY ord').all(listId))
+    .map(({ upstream_id: id, source, came }) => ({ ref: { source, id }, came }));
+
+/** Writes a list's entries; one it had keeps how it came, and any other is the person's own. */
 function writeItems(db: Db, listId: string, items: readonly MediaRef[]): void {
+  const had = new Map(placedItems(db, listId).map(({ ref, came }) => [mediaRefKey(ref), came]));
   db.prepare('DELETE FROM list_items WHERE list_id = ?').run(listId);
   const insert = db.prepare(
-    'INSERT INTO list_items (list_id, ord, source, upstream_id) VALUES (?, ?, ?, ?)',
+    'INSERT INTO list_items (list_id, ord, source, upstream_id, came) VALUES (?, ?, ?, ?, ?)',
   );
-  items.forEach((ref, ord) => insert.run(listId, ord, ref.source, ref.id));
+  items.forEach((ref, ord) =>
+    insert.run(listId, ord, ref.source, ref.id, had.get(mediaRefKey(ref)) ?? CAME.byHand),
+  );
+}
+
+/**
+ * Puts a song an import found on its list, after those it found before and so ahead of the person's own.
+ * One of the person's own moves there (`moved`). Null when the import put it on already.
+ */
+export function placeImported(db: Db, listId: string, song: MediaRef): 'new' | 'moved' | null {
+  const [held] = z
+    .array(PlacedRow)
+    .parse(
+      db
+        .prepare('SELECT * FROM list_items WHERE list_id = ? AND source = ? AND upstream_id = ?')
+        .all(listId, song.source, song.id),
+    );
+  if (held !== undefined && held.came !== CAME.byHand) return null;
+  if (held !== undefined) {
+    db.prepare('DELETE FROM list_items WHERE list_id = ? AND ord = ?').run(listId, held.ord);
+  }
+  const { place } = z
+    .object({ place: z.number().int() })
+    .parse(
+      db
+        .prepare(
+          `SELECT COALESCE(MAX(ord) + 1, 0) AS place FROM list_items WHERE list_id = ? AND came <> ?`,
+        )
+        .get(listId, CAME.byHand),
+    );
+  const after = z
+    .array(z.object({ ord: z.number().int() }))
+    .parse(
+      db
+        .prepare('SELECT ord FROM list_items WHERE list_id = ? AND ord >= ? ORDER BY ord DESC')
+        .all(listId, place),
+    );
+  // From the end, so no two are ever at one place.
+  const back = db.prepare('UPDATE list_items SET ord = ord + 1 WHERE list_id = ? AND ord = ?');
+  for (const { ord } of after) back.run(listId, ord);
+  db.prepare(
+    'INSERT INTO list_items (list_id, ord, source, upstream_id, came) VALUES (?, ?, ?, ?, ?)',
+  ).run(listId, place, song.source, song.id, held === undefined ? CAME.imported : CAME.both);
+  return held === undefined ? 'new' : 'moved';
+}
+
+/** Leaves a list only the person's own entries, for its import to run again. */
+export function dropImported(db: Db, listId: string): void {
+  db.prepare('DELETE FROM list_items WHERE list_id = ? AND came = ?').run(listId, CAME.imported);
+  db.prepare('UPDATE list_items SET came = ? WHERE list_id = ?').run(CAME.byHand, listId);
 }
 
 /** This person's The Digest, made oldest first on the first ask. */

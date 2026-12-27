@@ -2005,6 +2005,16 @@ export const migrations: readonly Migration[] = [
         CREATE INDEX idx_device_runs_run ON device_runs (run_id);
       `),
   },
+  {
+    // How an entry came on its list (`CAME` in store/lists.ts), as an import run again keeps the person's own.
+    id: 75,
+    name: 'list_items_came',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE list_items ADD COLUMN came INTEGER NOT NULL DEFAULT 1 CHECK (came IN (0, 1, 2));
+        UPDATE list_items SET came = 0 WHERE list_id IN (SELECT list_id FROM list_imports);
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */
