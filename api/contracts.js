@@ -391,7 +391,7 @@ export const SCHEMAS = {
     contract: {
       props: { form: 'computed.form', side: 'computed.side', peekPlace: 'computed.peekPlace' },
       slots: {
-        peek: slot('header', ['config.compact.peek', 'config.wide.peek'], { params: 'computed.params' }),
+        peek: slot('header', 'config.peek', { params: 'computed.params' }),
       },
       intents: ['openLayer', 'closeLayer'],
     },
@@ -452,7 +452,7 @@ export const SCHEMAS = {
   overlay: {
     note: "items: a menu's · confirm / cancel: a dialog's buttons · action: a snackbar's · closeOverlay: the dialog's scrim was pressed, or a menu closed",
     entity: {
-      config: 'OverlayConfig',
+      config: 'AnyOverlayConfig',
       state: 'OverlayEntry',
     },
     contract: {

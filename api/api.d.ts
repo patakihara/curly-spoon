@@ -55,7 +55,6 @@ export type Direction = 'ltr' | 'rtl';
 export interface Device { width: number; height?: number; touch: boolean }   // without a height, layout takes app's frameHeight
 export interface Breakpoints { compactMax: number; minContent: number }   // the rail's width: design (navigation hire)
 export interface Rect { top: number; left: number; w: number; h: number }   // left: from the start side (the right in a right-to-left language)
-export interface Point { x: number; y: number }
 
 // ═════════════════════════════════════════════════════════════
 // B. VALUES — conditions, prop values, texts, sources
@@ -211,10 +210,33 @@ export declare const PLAYER_INTENT_TYPES: readonly PlayerIntent['type'][];
 // ── D5. Overlay (§9) — transient UI above everything; back closes the topmost blocking one first
 export type OverlayKind = 'dialog' | 'menu' | 'snackbar';
 export type OverlayHistory = 'transient' | 'ignore';
-export interface OverlayTexts { title?: PropValue<string>; body?: PropValue<string>; text?: PropValue<string> }   // a dialog's title and body · a snackbar's text
-// recursive: refers to ButtonConfig (§F) — a menu's items
-// confirm, cancel: a dialog's buttons · action: a snackbar's · items: a menu's. A button's action closes the overlay: closeOverlay with its id, and the result
-export interface OverlayConfig { id: string; kind: OverlayKind; texts: OverlayTexts; confirm?: ButtonConfig; cancel?: ButtonConfig; action?: ButtonConfig; items?: ButtonConfig[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
+export interface DialogTexts { title?: PropValue<string>; body?: PropValue<string> }
+export interface SnackbarTexts { text?: PropValue<string> }
+// recursive: refers to ButtonConfig (§F)
+// A button's action closes the overlay: closeOverlay with its id, and the result. The component: composition, by kind
+export interface OverlayConfig {         // what every overlay's config has
+  id: string;
+  kind: OverlayKind;
+  blocking: boolean;
+  history?: OverlayHistory;
+}
+export interface DialogConfig extends OverlayConfig {
+  kind: 'dialog';
+  texts: DialogTexts;
+  confirm: ButtonConfig;
+  cancel: ButtonConfig;
+}
+export interface MenuConfig extends OverlayConfig {
+  kind: 'menu';
+  items: ButtonConfig[];
+}
+export interface SnackbarConfig extends OverlayConfig {
+  kind: 'snackbar';
+  texts: SnackbarTexts;
+  action?: ButtonConfig;
+  timeoutMs?: number;
+}
+export type AnyOverlayConfig = DialogConfig | MenuConfig | SnackbarConfig;
 // ── D6. Items — content. The engine reads only id and opens; other fields are for components ('$item.<field>').
 // What an item opens: a page template (AppConfig.pages) or a page of a layer's fixed set. Where: decided by origin, never by item type.
 export interface PageLink { kind: 'page'; template: PageTemplateId }
@@ -264,7 +286,7 @@ export interface CloseLayerIntent extends AsksToChange<'layer.open'> { type: 'cl
 export interface FocusIntent extends AsksToChange<'app.focus'> { type: 'focus'; target: DeckId | LayerId }
 export interface SetDeviceIntent extends AsksToChange<'app.device'> { type: 'setDevice'; device: Device }
 export interface SetPrefsIntent extends AsksToChange<'app.prefs'> { type: 'setPrefs'; prefs: Partial<Prefs> }
-export interface OpenOverlayIntent extends AsksToChange<'app.overlays'> { type: 'openOverlay'; overlay: OverlayConfig }   // sentBy: what it opens from, and where focus returns
+export interface OpenOverlayIntent extends AsksToChange<'app.overlays'> { type: 'openOverlay'; overlay: AnyOverlayConfig }   // sentBy: what it opens from, and where focus returns
 export interface CloseOverlayIntent extends AsksToChange<'app.overlays'> { type: 'closeOverlay'; id?: string; result?: unknown }
 export interface RetryIntent extends AsksToChange<never> { type: 'retry'; dataSource?: SourceRef; page?: PageId }   // loads again the content with that source on the page (default: the current page's own content)
 export interface SessionIntent extends AsksToChange<'app.session'> { type: 'session'; event: SessionEvent }
@@ -480,11 +502,13 @@ export interface DeckConfig { id: DeckId; label: PropValue<string>; page: Backdr
 export type HistoryMode = 'record' | 'ignore';
 export interface HistoryByLayout { compact: HistoryMode; wide: HistoryMode }
 export interface PeekConfig { header: HeaderConfig }
-export interface BottomSheetForm { peek: PeekConfig; hidesNavWhenOpen: boolean }
-export interface SideSheetForm { peek: PeekConfig }   // wide: its peek floats as a card
+export interface BottomSheetForm { hidesNavWhenOpen: boolean }
 export type DrawerWideForm = 'modal' | 'rail';
 export type DrawerForm = DrawerWideForm | 'modal';
-export interface LayerPages { base: PageId; set: Record<PageId, AnyPageConfig> }   // OPEN: still a Record
+export interface LayerPages {
+  base: PageId;                          // the id of the page a stack starts at
+  set: AnyPageConfig[];                  // a page is found by its id
+}
 export interface LayerStatePolicy { stack: StackPolicy; open: StatePolicy<boolean> }   // open: starts at its default
 export interface LayerConfig {           // what every kind of layer has
   id: LayerId;
@@ -494,7 +518,11 @@ export interface LayerConfig {           // what every kind of layer has
   history: HistoryMode | HistoryByLayout;
   statePolicy: LayerStatePolicy;
 }
-export interface SheetLayerConfig extends LayerConfig { kind: 'sheet'; compact: BottomSheetForm; wide: SideSheetForm }
+export interface SheetLayerConfig extends LayerConfig {
+  kind: 'sheet';
+  peek: PeekConfig;                      // what it shows while closed: wide, as a floating card
+  compact: BottomSheetForm;
+}
 export interface FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen' }
 export interface DrawerLayerConfig extends LayerConfig { kind: 'drawer'; wide?: DrawerWideForm }   // its edge and width: design
 //   compact (and wide 'modal', the default): modal, covers nav, traps focus; back closes it.
@@ -585,7 +613,7 @@ export type AnyPageState = BackdropPageState | AppBarPageState | PlayerPageState
 export interface StackEntry { page: AnyPageState; openedFrom: ItemId | null }   // openedFrom: the item the page was opened from (not who sent the intent)
 export interface DeckState { stack: StackEntry[] }
 export interface LayerState { open: boolean; stack: StackEntry[] }
-export interface OverlayEntry { spec: OverlayConfig; sentBy: NodeKey | null }   // the opening intent's sentBy; null: no component sent it
+export interface OverlayEntry { spec: AnyOverlayConfig; sentBy: NodeKey | null }   // the opening intent's sentBy; null: no component sent it
 export interface NavSurface { kind: 'nav' }
 export interface DeckSurface { kind: 'backLayer' | 'frontLayer' | 'appBarPage'; deck: DeckId }
 export interface LayerSurface { kind: 'layer'; layer: LayerId }
@@ -656,11 +684,9 @@ export type ModelEvent = StateChange | PlatformCommand;
 export type Status = 'loading' | 'ready' | 'error';
 export interface DataError { message: string; retryable: boolean }
 export interface ContentData { status: Status; items: ItemData[]; total?: number; stale?: boolean; error?: DataError }
-export interface DataSource { get(dataSource: SourceRef, params?: Record<string, unknown>): ContentData }
-export interface DataLayer extends DataSource {
-  status(ref: SourceRef, params?: Record<string, unknown>): Status;
-  refresh(ref: SourceRef, params?: Record<string, unknown>): void;
-  offline: boolean;
+export interface DataSource {
+  get(dataSource: SourceRef, params?: Record<string, unknown>): ContentData;
+  offline?: boolean;                     // no network: what is saved is all there is
 }
 export type ContentViewState = 'loading' | 'ready' | 'empty' | 'error' | 'offline' | 'offlineStale';
 export interface ContentView { state: ContentViewState; showItems: boolean; placeholders: number; banner: boolean; retry: boolean }   // which components: composition
@@ -716,7 +742,7 @@ export interface Queries {
 export interface LayoutEnv { layout: LayoutClass; touch: boolean; sheet: 'none' | 'beside' | 'over'; dir: Direction }
 export interface Geometry { width: number; height: number; railWidth: number; navHeight: number; peekHeight: number; contentWidth: number; contentHeight: number }
 export interface LayoutGeometry extends Geometry { side: SideMode | null; wide: boolean; navigation: HireName | null }
-export interface FrontLayerView { top: number; state: 'expanded' | 'partlyCollapsed' | 'fullyCollapsed'; visual: Record<string, unknown> }
+export interface FrontLayerView { top: number; state: FrontPosition; visual: Record<string, unknown> }
 // PageScroll (15.0): a page's scroll (FrontLayerState.scroll / AppBarPageState.scroll) is collapse-first — 0 … distance
 //   (expandedHeight − height) collapses the bar while the content stays put (the page grows); beyond it the content scrolls by
 //   (scroll − distance). Scrolling back: the content returns to its top first, then the bar expands. No expanded slot: distance 0.
@@ -750,13 +776,16 @@ export interface GivenOf<S> { schema?: S }
 
 // ── the check: every path exists, every prop has a type, and every slot gives what the thing in it needs
 type Fields<T> = NonNullable<T>;
+// of a union (AnyOverlayConfig), a field some member has: its type there, undefined from a member without it
+type KeyOf<T> = T extends unknown ? keyof T : never;
+type FieldOf<T, K> = T extends unknown ? (K extends keyof T ? T[K] : undefined) : never;
 // '$key' ending a path: the entry named by the held thing's config.key (H: the held thing's schema)
 type HeldKey<H, K> = H extends { entity: { config: infer C } } ? (C extends unknown ? (K extends keyof C ? Exclude<C[K], undefined> : never) : never) : never;
 type Keyed<T, V, P> = [V] extends [never] ? { missing: P } : [V] extends [keyof T] ? T[V] : { missing: P };
 type At<T, P extends string, H = never> =
-  P extends `${infer A}.${infer Rest}` ? (A extends keyof Fields<T> ? At<Fields<T>[A], Rest, H> : { missing: P })
+  P extends `${infer A}.${infer Rest}` ? (A extends KeyOf<Fields<T>> ? At<FieldOf<Fields<T>, A>, Rest, H> : { missing: P })
   : P extends `$${infer K}` ? Keyed<Fields<T>, HeldKey<H, K>, P>
-  : P extends keyof Fields<T> ? Fields<T>[P] : { missing: P };
+  : P extends KeyOf<Fields<T>> ? FieldOf<Fields<T>, P> : { missing: P };
 // what a written value answers: a rule's type, null where an optional one is not written
 type AnswerOf<V> =
   V extends IfValue<infer T> ? T : V extends TextRef | TitleFromItem | DataSourceRef ? string
@@ -1579,7 +1608,7 @@ export interface SheetLayerProps extends LayerProps {
   peekPlace: From<'computed.peekPlace'>;
 }
 export interface SheetLayerSlots extends LayerSlots {
-  peek: Slot<HeaderGiven, 'config.compact.peek' | 'config.wide.peek', { params: 'computed.params' }>;
+  peek: Slot<HeaderGiven, 'config.peek', { params: 'computed.params' }>;
 }
 export interface SheetLayerIntents {
   openLayer: OpenLayerIntent;
@@ -1718,7 +1747,7 @@ export interface SplashGiven extends GivenOf<SplashSchema> {}
 // action: a snackbar's
 // closeOverlay: the dialog's scrim was pressed, or a menu closed
 export interface OverlayEntity {
-  config: OverlayConfig;
+  config: AnyOverlayConfig;
   state: OverlayEntry;
 }
 export interface OverlayProps {

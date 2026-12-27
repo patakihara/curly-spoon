@@ -51,7 +51,7 @@ const headersOf = (f, m) => {
   const out = [], add = (h, page) => { if (h) out.push({ h, page }); };
   const pageHeaders = p => { if (!p || p.kind === 'layerPage') return; if (p.kind === 'appBar') { add(p.header, p); if (p.body) add({ component: '-', slots: { body: p.body } }, p); if (p.sheet) add(p.sheet.header, p); } else { Object.values(p.back.regions).forEach(r => r.kind === 'bar' ? add(r.bar, p) : add({ component: '-', slots: { content: r.content || [] } }, p)); add(p.front.header, p); } };
   f.config.decks.forEach(D => pageHeaders(D.page));
-  f.config.layers.forEach(L => { Object.values(L.pages.set).forEach(pageHeaders); const P = L; if (P.kind === 'sheet') { add(P.compact.peek.header, null); add(P.wide.peek.header, null); } });
+  f.config.layers.forEach(L => { L.pages.set.forEach(pageHeaders); if (L.kind === 'sheet') add(L.peek.header, null); });
   ((f.config.session && f.config.session.gates) || []).forEach(g => pageHeaders(g.page));
   Object.values(f.config.pages || {}).forEach(pageHeaders);   // page templates
   return out;
@@ -59,7 +59,7 @@ const headersOf = (f, m) => {
 const pagesOf = (f, m) => {
   const out = [], add = p => { if (p && p.kind !== 'layerPage') out.push(p); };
   f.config.decks.forEach(D => add(D.page));
-  f.config.layers.forEach(L => Object.values(L.pages.set).forEach(add));
+  f.config.layers.forEach(L => L.pages.set.forEach(add));
   ((f.config.session && f.config.session.gates) || []).forEach(g => add(g.page));
   Object.values(f.config.pages || {}).forEach(add);   // page templates
   return out;
@@ -78,7 +78,7 @@ const pageRefs = p => p.kind === 'appBar' ? appBarRefs(p).flatMap(allRefs)
   : [...Object.values(p.back.regions).flatMap(R => R.kind === 'bar' ? barRefs(R.bar) : slotRefs(R.content)), ...barRefs(p.front.header)].flatMap(allRefs);
 const roleSlotsOf = (f, m) => [
   ...['compact', 'wide'].map(k => ({ ref: f.config.navigation && f.config.navigation[k], role: 'navigation', where: 'navigation.' + k })),
-  ...f.config.layers.filter(L => L.kind === 'sheet').flatMap(L => [{ ref: L.compact.peek.header, role: 'peek', where: L.id + ' compact peek' }, { ref: L.wide.peek.header, role: 'peek', where: L.id + ' wide peek' }]),
+  ...f.config.layers.filter(L => L.kind === 'sheet').map(L => ({ ref: L.peek.header, role: 'peek', where: L.id + ' peek' })),
   ...pagesOf(f, m).flatMap(p => {
   const out = [], cc = contentOf(p), sheetCc = p.kind === 'appBar' && p.sheet ? p.sheet.content : null;
   pageRefs(p).forEach(r => { if (r.bind && !r.bind.player) out.push({ ref: r, role: 'input', where: p.id + ' control for ' + JSON.stringify(r.bind), page: p }); });
@@ -246,13 +246,13 @@ export const INVARIANTS = [
     });
   }],
   ['popping a layer page reports that page\'s kind', f => {
-    const L = need(f.config.layers.find(l => Object.keys(l.pages.set).length > 1), 'no multi-page layer');
-    const pid = Object.keys(L.pages.set).find(p => p !== L.pages.base), m = f.mk(dev.any(f));
+    const L = need(f.config.layers.find(l => l.pages.set.length > 1), 'no multi-page layer');
+    const pid = L.pages.set.map(p => p.id).find(p => p !== L.pages.base), m = f.mk(dev.any(f));
     m.dispatch({ type: 'openLayer', layer: L.id });
     m.dispatch({ type: 'openLayerPage', layer: L.id, page: pid });
     const ev = m.dispatch({ type: 'up', target: { layer: L.id } });
     const e = popped(ev, 'layer.stack', L.id);
-    assert(e && e.details.page === L.pages.set[pid].kind, 'popped kind ' + (e && e.details.page) + ' ≠ ' + L.pages.set[pid].kind);
+    assert(e && e.details.page === L.pages.set.find(p => p.id === pid).kind, 'popped kind ' + (e && e.details.page) + ' ≠ ' + L.pages.set.find(p => p.id === pid).kind);
   }],
   ['pointer: reselect drops the history records of the pages it removed', f => {
     const m = f.mk(need(dev.pointer(f), 'no pointer device')), start = f.config.startDeck;
@@ -297,10 +297,10 @@ export const INVARIANTS = [
 
   // ── layers
   ['every layer whose stack resets on layerOpen starts at its base page', f => {
-    const subjects = f.config.layers.filter(L => resets(L.statePolicy.stack, 'layerOpen') && Object.keys(L.pages.set).length > 1);
+    const subjects = f.config.layers.filter(L => resets(L.statePolicy.stack, 'layerOpen') && L.pages.set.length > 1);
     need(subjects.length, 'no multi-page layer resets on layerOpen');
     subjects.forEach(L => {
-      const m = f.mk(dev.any(f)), other = Object.keys(L.pages.set).find(p => p !== L.pages.base);
+      const m = f.mk(dev.any(f)), other = L.pages.set.map(p => p.id).find(p => p !== L.pages.base);
       m.dispatch({ type: 'openLayer', layer: L.id });
       m.dispatch({ type: 'openLayerPage', layer: L.id, page: other });
       m.dispatch({ type: 'closeLayer', layer: L.id });
@@ -449,7 +449,7 @@ export const INVARIANTS = [
     const L = f.config.layers.find(L => m.query.historyMode(S(m), m.config, L) === 'record' && R.layer && R.layer[L.id]);
     if (L) {
       m.dispatch({ type: 'openLayer', layer: L.id });
-      const other = Object.keys(L.pages.set).find(p => p !== L.pages.base); if (other) m.dispatch({ type: 'openLayerPage', layer: L.id, page: other });
+      const other = L.pages.set.map(p => p.id).find(p => p !== L.pages.base); if (other) m.dispatch({ type: 'openLayerPage', layer: L.id, page: other });
       const lu = m.query.url(S(m), m.config);
       assert(lu.startsWith(R.base + R.layer[L.id]), 'layer is not the destination: ' + lu);
       const m4 = f.mk(dev.any(f)); m4.dispatch({ type: 'navigateUrl', url: lu });
@@ -473,7 +473,7 @@ export const INVARIANTS = [
     const R = need(f.config.routes, 'no routes'), ok = x => /^[a-z0-9-]+$/.test(x);
     [...Object.values(R.deck), ...Object.values(R.layer || {}), ...Object.values(R.gate || {})].forEach(x => assert(ok(x), 'route name ' + x + ' is not a slug'));
     const sl = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}.]+/gu, '-').replace(/^-+|-+$/g, '');
-    f.config.layers.forEach(L => { const k = Object.keys(L.pages.set).map(sl); assert(new Set(k).size === k.length, L.id + ': page keys collide as slugs'); });
+    f.config.layers.forEach(L => { const k = L.pages.set.map(p => sl(p.id)); assert(new Set(k).size === k.length, L.id + ': page keys collide as slugs'); });
     const m = f.mk(dev.any(f));
     f.config.decks.forEach(D => { const st = f.mk(dev.any(f)); st.dispatch({ type: 'switchDeck', deck: D.id }); const u = st.query.underPage(S(st)), items = (f.data.get(D.page.front.content.dataSource, st.query.contentParams(u)).items) || []; const k = items.map(i => sl(i.id)); assert(new Set(k).size === k.length, D.id + ': sibling items collide as slugs'); });
   }],
@@ -662,7 +662,7 @@ export const INVARIANTS = [
       const seen = new Set();
       [...asked.keys()].filter(i => i.opens && i.opens.template && !seen.has(i.opens.template) && seen.add(i.opens.template)).forEach(i => { m.dispatch({ type: 'open', item: i, origin: { deck: D.id } }); if (m.query.currentPage(S(m)).config.kind === 'backdrop') choices(); else draw(); m.dispatch({ type: 'reselectDeck', deck: D.id }); });
     });
-    cfg.layers.forEach(L => Object.keys(L.pages.set).forEach(p => { m.dispatch({ type: 'openLayer', layer: L.id }); if (p !== L.pages.base) m.dispatch({ type: 'openLayerPage', layer: L.id, page: p }); draw(); m.dispatch({ type: 'closeLayer', layer: L.id }); }));
+    cfg.layers.forEach(L => L.pages.set.forEach(({ id: p }) => { m.dispatch({ type: 'openLayer', layer: L.id }); if (p !== L.pages.base) m.dispatch({ type: 'openLayerPage', layer: L.id, page: p }); draw(); m.dispatch({ type: 'closeLayer', layer: L.id }); }));
     asked.forEach((ref, i) => assert(typesOf(ref).some(t => required(t).every(k => i[k] !== undefined)), ref + ': item ' + (i.id ?? i.value) + ' matches none of ' + typesOf(ref).join(', ')));
   }],
 
@@ -782,10 +782,10 @@ export const INVARIANTS = [
     const d = depth(m, start);
     m.dispatch({ type: 'up' });
     assert(depth(m, start) === d - 1, 'up did not pop the deck');
-    const L = f.config.layers.find(l => Object.keys(l.pages.set).length > 1);
+    const L = f.config.layers.find(l => l.pages.set.length > 1);
     if (L) {
       m.dispatch({ type: 'openLayer', layer: L.id });
-      m.dispatch({ type: 'openLayerPage', layer: L.id, page: Object.keys(L.pages.set).find(p => p !== L.pages.base) });
+      m.dispatch({ type: 'openLayerPage', layer: L.id, page: L.pages.set.map(p => p.id).find(p => p !== L.pages.base) });
       m.dispatch({ type: 'up' });
       assert(ldepth(m, L.id) === 1, 'up did not pop the focused layer');
     }
@@ -934,7 +934,7 @@ export const INVARIANTS = [
     if (D.page.front.collapse === 'full') skip('content region not stacked above a partial front layer');
     const t0 = P.frontLayer(u, g, LOOK(m), { measured: {} }).top, t1 = P.frontLayer(u, g, LOOK(m), { measured: { [id]: 37 } }).top;
     assert(t1 - t0 === 37, 'measured height not used (' + t0 + ' → ' + t1 + ')');
-    const hh = +P.resolveVisuals(sp, 'frontLayer', 'partlyCollapsed').headerHeight || 0;
+    const hh = +P.resolveVisuals(sp, 'frontLayer', 'partial').headerHeight || 0;
     assert(P.frontLayer(u, g, LOOK(m), { measured: { [id]: 99999 } }).top === g.contentHeight - hh, 'front layer not capped');
     // a panel taller than the room above the front layer's header is held to it and scrolls; a short one does neither
     const pan = M => P.regions(u, LOOK(m), { [id]: M }, g).find(r => r.region === 'panel'), big = pan(99999), small = pan(37);
@@ -1255,7 +1255,7 @@ export const INVARIANTS = [
     assert(X.statusOf([sw, ok], { model: m }).includes('selected'), 'status of the first action');
   }],
   ['an app-bar page\'s inner sheet: toggleExpanded opens it; back collapses it before leaving', f => {
-    const L = need(f.config.layers.find(l => Object.values(l.pages.set).some(p => p.sheet)), 'no page with a sheet'), key = Object.keys(L.pages.set).find(k => L.pages.set[k].sheet);
+    const L = need(f.config.layers.find(l => l.pages.set.some(p => p.sheet)), 'no page with a sheet'), key = L.pages.set.find(p => p.sheet).id;
     const m = f.mk(need(dev.touch(f), 'no touch device'));
     m.dispatch({ type: 'openLayer', layer: L.id }); if (key !== L.pages.base) m.dispatch({ type: 'openLayerPage', layer: L.id, page: key });
     const sh = () => m.query.currentPage(S(m)).sheet;

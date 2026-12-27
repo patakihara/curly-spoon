@@ -132,7 +132,7 @@ export function resolveVisuals(specs, componentId, stateName, ctx = {}) {
 
 export function frontLayer(page, g, look, ctx = {}, peek = 0) {
   const ex = page.back.expanded, full = page.config.front.collapse === 'full';
-  const st = !ex ? 'expanded' : full ? 'fullyCollapsed' : 'partlyCollapsed';
+  const st = !ex ? 'expanded' : full ? 'full' : 'partial';
   const visual = look.visuals({ contract: 'frontLayer', page: pageId(page), within: ['backdropPage'] }, st, { page }) || {};
   const hh = +visual.headerHeight || 0, cap = g.contentHeight - hh;
   const raw = ex && full ? cap : backHeight(page, look, ctx.measured, ex) + (ex ? 0 : peek);

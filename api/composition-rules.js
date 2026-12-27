@@ -74,8 +74,8 @@ export function placesOf(written) {
   config.layers.forEach(L => {
     const kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.kind];
     out.push({ contract: kind, page: null, name: L.id });
-    if (L.kind === 'sheet') ['compact', 'wide'].forEach(f => header({ id: null }, [kind], L[f].peek.header));
-    Object.values(L.pages.set).forEach(p => pageOf(p, [kind]));
+    if (L.kind === 'sheet') header({ id: null }, [kind], L.peek.header);
+    L.pages.set.forEach(p => pageOf(p, [kind]));
   });
   ((config.session || {}).gates || []).forEach(g => pageOf(g.page));
   out.push({ contract: 'app', page: null }, { contract: 'navigation', page: null });

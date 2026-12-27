@@ -335,8 +335,8 @@
 - To settle:
   1. Drawing-only values in config (region height / expandedHeight, peek.height, peekHeight, drawer width, coversNav) → design (user: design). Core reads several (regions, frontLayer top, barView, geometry) → it reads design visuals instead; how design addresses config region names is open. Major.
   2. core/layout.js peekPlacement literals 32 / 16 → design.
-  3. One current value, two vocabularies: FrontPosition ('expanded' | 'partial' | 'full', query) vs FrontLayerView.state ('expanded' | 'partlyCollapsed' | 'fullyCollapsed', layout). Config is collapse ('partial' | 'full'); state is back.expanded.
-  4. PageConfig.id means a hand-written name in config and a computed path at runtime (templates are overwritten with parent id + '/' + item id; layer pages are found by key). Drop it from page configs; runtime pages get `path` (user: path). Major.
+  3. Settled (decision 106): the front layer's position has one set of words, FrontPosition.
+  4. PageConfig.id means a hand-written name in config and a computed path at runtime (templates are overwritten with parent id + '/' + item id; layer pages are found by id). Drop it from page configs; runtime pages get `path` (user: path). Major.
   5. Role events with no intent mapping in core roleIntent: interactive / fab activate, overlay close, emptyState / errorState / staleBanner retry; plus surface events the API doesn't declare (back-layer tap, peek tap, scrim tap, sheet drag; queue move).
   6. API types missing fields design / platform use: ComponentDef.parts, MotionParam.parts, PlatformManifest.parts / motionRuntime (added in an "Unreleased (no contract change)" block).
   7. queued missing from ChoreoPattern (14.3); core matches() ignores position, so all three queued rules resolve to the first; the invariant's event list lacks queued.
@@ -1135,3 +1135,8 @@ the motion player).
      detail page scrolled past its details keeps the search bar and shows no title beside it. The search button is config
      (app.json) and its hire; nothing in api/ or core/ knows search. What it needed in general: `switchDeck.focus` and a
      travel that moves a piece's size (`props.size`). Between decks and pages the row stays still; only what differs fades.
+106. One name for one thing (Sofia, 2026-12-28). A sheet layer has one `peek` for both layouts. An overlay's config is
+     `DialogConfig`, `MenuConfig` or `SnackbarConfig`, each with only what it draws; `AnyOverlayConfig` is any of them.
+     The front layer's position is `FrontPosition` ('expanded' | 'partial' | 'full') in queries, layout and design. A
+     layer's pages are a list, found by id. `Point` and `DataLayer` are gone: `DataSource.offline?` says there is no
+     network, loading is in `ContentData`, loading again is `LoadAgainCommand`.

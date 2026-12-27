@@ -273,7 +273,7 @@ export function bind(config) {
     action: { kind: 'button', name: 'dismiss', label: { text: 'common.dismiss' }, action: { nav: { type: 'closeOverlay', id: 'toast' } } } },
   link(m, layerId) {
     const L = config.layers.find(l => l.id === layerId);
-    for (const pg of Object.values(L.pages.set)) { if (!pg.content) continue; const it = data.get(pg.content.dataSource).items.find(i => i.opens && i.opens.kind !== 'layerPage'); if (it) return it; }
+    for (const pg of L.pages.set) { if (!pg.content) continue; const it = data.get(pg.content.dataSource).items.find(i => i.opens && i.opens.kind !== 'layerPage'); if (it) return it; }
     return undefined;
   }
   };

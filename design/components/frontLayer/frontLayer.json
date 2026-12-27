@@ -8,15 +8,15 @@
     "focus",
     "keyboardFocus",
     "expanded",
-    "partlyCollapsed",
-    "fullyCollapsed"
+    "partial",
+    "full"
   ],
   "visuals": {
     "divider": {
       "default": {
         "token": "color.divider"
       },
-      "fullyCollapsed": null
+      "full": null
     },
     "edge": {
       "default": {

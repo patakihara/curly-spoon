@@ -27,13 +27,11 @@ export function filledConfig(config) {
       header, content, controls: rows,
       sheet: s => through(s, { paramControl: x => rows([{ controls: [x] }])[0].controls[0], content }),
     });
-  const peek = f => through(f, { peek: k => through(k, { header }) });
   return through(config, {
     decks: ds => ds.map(d => through(d, { page })),
     pages: ps => map(ps, page),
     layers: ls => ls.map(L => ({
-      ...through(L, { pages: ps => through(ps, { set: set => map(set, page) }) }),
-      ...(L.kind === 'sheet' ? through({ compact: L.compact, wide: L.wide }, { compact: peek, wide: peek }) : {}),   // a drawer's wide is a form's name
+      ...through(L, { pages: ps => through(ps, { set: set => set.map(page) }), peek: k => through(k, { header }) }),
     })),
     session: s => through(s, { gates: gs => gs.map(g => through(g, { page })) }),
   });

@@ -50,7 +50,11 @@ LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ign
 // nowPlaying: history 'ignore' (system back pops its screens; browser never navigates it)
 // Dedede (Settings): history 'record' (both system back and browser back pop its screens; opening it is recorded)
 // e.g. nowPlaying: stack { reactions: [{ on: { type: 'layerOpen' }, set: 'default' }] }
+LayerPages { base: PageId, set: AnyPageConfig[] }   // a page is found by its id; base names the one a stack starts at
 ```
+
+### Overlays ✅
+`openOverlay` carries an `AnyOverlayConfig`. Each has `id`, `kind`, `blocking` and `history?`; then by kind: `DialogConfig` `texts { title?, body? }`, `confirm`, `cancel` · `MenuConfig` `items` · `SnackbarConfig` `texts { text? }`, `action?`, `timeoutMs?`.
 
 ### Prefs ✅
 `Prefs { reducedMotion, theme: 'light'|'dark'|'system', textScale, locale }`. `AppConfig.prefs` gives each a spec (type, options, min / max / step, default); `setPrefs` drops a value its spec does not allow. A snapshot carries the prefs, and `restore` sets them. A param control binds one with `pref` in place of `bind`: its choice sends `setPrefs`.
@@ -190,9 +194,9 @@ navigate(item, origin):
 ## Layer kinds ✅
 ```
 SheetLayerConfig extends LayerConfig
-  { kind: 'sheet'
-    compact: { peek: { header: Header }, hidesNavWhenOpen: true }      // drawn as a bottom sheet
-    wide:    { peek: { header: Header } } }                            // drawn as a side sheet, its peek a floating card
+  { kind: 'sheet'                                                     // compact: a bottom sheet · wide: a side sheet
+    peek: { header: Header }                                           // shown while closed; wide: a floating card
+    compact: { hidesNavWhenOpen: true } }
     // wide side mode (derived): room → 'beside'; else touch → 'modal', pointer → 'auto' (edge handle, hover in/out)
     // covered (Queries.covered): an open layer covers what is under it, and takes its input, except the drawer as the rail
     // and a side sheet that is beside or auto; a gate's page, the splash and a blocking overlay cover everything

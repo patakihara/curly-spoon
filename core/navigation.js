@@ -97,6 +97,8 @@ const topOf = stack => stack[stack.length - 1];
 const contentOf = cfg => cfg.kind === 'backdrop' ? cfg.front.content : cfg.content || null;
 // group key of a value (§F GroupConfig)
 // a back layer's param-control rows: controls, then panel
+// a page of a layer's fixed set, by its id
+export const layerPage = (L, id) => L.pages.set.find(p => p.id === id);
 export const backRows = B => [...(B.controls || []), ...(B.panel || [])];
 // every control with a More in these rows, and in their Mores (a More may hold controls with their own)
 export function moreControls(rows, depth = 0) {
@@ -124,7 +126,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   const deckCfg = id => config.decks.find(d => d.id === id);
   const layerCfg = id => config.layers.find(l => l.id === id);
   const deckState = d => ({ stack: [{ page: newPageState(d.page), openedFrom: null }] });
-  const layerState = L => ({ open: L.statePolicy.open.default, stack: [{ page: newPageState(L.pages.set[L.pages.base]), openedFrom: null }] });
+  const layerState = L => ({ open: L.statePolicy.open.default, stack: [{ page: newPageState(layerPage(L, L.pages.base)), openedFrom: null }] });
 
   const DEFAULT_PREFS = Object.fromEntries(Object.entries(config.prefs).map(([k, S]) => [k, S.default]));
   // the values of a setPrefs its specs allow
@@ -173,7 +175,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       if ((intent.deck || t.deck) && !deckCfg(intent.deck || t.deck)) return false;
       const lid = intent.layer || t.layer;
       if (lid && !layerCfg(lid)) return false;
-      if (intent.type === 'openLayerPage' && !(lid && layerCfg(lid).pages.set[intent.page])) return false;
+      if (intent.type === 'openLayerPage' && !(lid && layerPage(layerCfg(lid), intent.page))) return false;
       if ((intent.type === 'openLayer' || intent.type === 'closeLayer') && !lid) return false;
       if ((intent.type === 'switchDeck' || intent.type === 'reselectDeck') && !intent.deck) return false;
       if (intent.type === 'open' && !(intent.item && intent.item.opens)) return false;
@@ -494,7 +496,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     }
     return page;
   }
-  const layerKey = (L, pageId) => Object.keys(L.pages.set).find(k => L.pages.set[k].id === pageId) || lastSegment(pageId, L.id);
+  // a layer page's part of the url: a page of the set by its id, an opened one by its item's
+  const layerKey = (L, pageId) => layerPage(L, pageId) ? pageId : lastSegment(pageId, L.id);
   // page id = parentId + '/' + itemId  →  itemId
   function lastSegment(id, parentId) { return id.slice(parentId.length + 1); }
   // resolve a child config of parentCfg by item id (searches every content param set, e.g. all tabs)
@@ -754,10 +757,10 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       }
       case 'openLayerPage': {
         const L = layerCfg(intent.layer);
-        s = patchLayer(s, L.id, l => ({ ...l, stack: [...l.stack, { page: newPageState(L.pages.set[intent.page]), openedFrom: null }] }));
+        s = patchLayer(s, L.id, l => ({ ...l, stack: [...l.stack, { page: newPageState(layerPage(L, intent.page)), openedFrom: null }] }));
         if (query.historyMode(s, config, L) === 'record') s = record(s, { kind: 'layerPush', layer: L.id });
         const depth = s.layers[L.id].stack.length;
-        stackChanged(ev, 'layer', L.id, depth - 1, depth, L.pages.set[intent.page].kind, null);
+        stackChanged(ev, 'layer', L.id, depth - 1, depth, layerPage(L, intent.page).kind, null);
         break;
       }
       case 'back': {
@@ -1025,9 +1028,9 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           break;
         }
         if (lid) {
-          const L = layerCfg(lid), keys = Object.keys(L.pages.set);
-          const pages = segs.slice(1).map(sg => keys.find(k => dec(slug(k)) === sg)).filter(Boolean);
-          const stack = [layerState(L).stack[0], ...pages.map(p => ({ page: newPageState(L.pages.set[p]), openedFrom: null }))];
+          const L = layerCfg(lid), ids = L.pages.set.map(p => p.id);
+          const pages = segs.slice(1).map(sg => ids.find(id => dec(slug(id)) === sg)).filter(Boolean);
+          const stack = [layerState(L).stack[0], ...pages.map(p => ({ page: newPageState(layerPage(L, p)), openedFrom: null }))];
           stack[stack.length - 1] = { ...stack[stack.length - 1], page: applyQuery(stack[stack.length - 1].page, qs) };
           s = patchLayer(s, lid, () => ({ open: true, stack }));
           s = { ...s, focus: lid };
@@ -1056,7 +1059,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         });
         Object.keys(snap.layers || {}).forEach(id => {
           const L = layerCfg(id), ids = snap.layers[id]; if (!L || !ids.length) return;
-          s = patchLayer(s, id, () => ({ open: true, stack: ids.map(pid => ({ page: newPageState(Object.values(L.pages.set).find(p => p.id === pid) || L.pages.set[L.pages.base]), openedFrom: null })) }));
+          s = patchLayer(s, id, () => ({ open: true, stack: ids.map(pid => ({ page: newPageState(layerPage(L, pid) || layerPage(L, L.pages.base)), openedFrom: null })) }));
         });
         if (snap.activeDeck && s.decks[snap.activeDeck]) s = { ...s, activeDeck: snap.activeDeck, focus: snap.activeDeck };
         const top = config.layers.filter(L => s.layers[L.id].open).pop();   // layers are drawn in config order

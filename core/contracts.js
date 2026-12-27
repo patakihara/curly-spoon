@@ -347,7 +347,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     if (kind === 'sheetLayer') {
       const under = q.underPage(s), fl = wide && under && under.config.kind === 'backdrop' ? Layout.frontLayer(under, g, look, { measured: (opts.measured || {})[under.config.id] || {} }, opts.peek || 0).top : 0;   // the peek floats only in the wide form
       entity.computed = { ...entity.computed, form: wide ? 'sideSheet' : 'bottomSheet', side: wide ? q.sideMode(s, c, L.id) : null, peekPlace: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look), params: paramsOf(top(LS.stack)) };
-      peek = L[wide ? 'wide' : 'compact'].peek.header;
+      peek = L.peek.header;
     }
     if (kind === 'drawerLayer') entity.computed = { ...entity.computed, form: wide ? (L.wide || 'modal') : 'modal' };
     return node(kind, key, { within: [], page: null }, {}, entity, give => ({

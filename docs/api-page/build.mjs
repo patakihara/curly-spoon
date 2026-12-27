@@ -160,7 +160,7 @@ ${EX[id] ? `<details><summary>${esc(EX[id][0])}</summary>${code(EX[id][1], 'js')
 function EXAMPLES() {
   const lib = app.decks.find(d => d.id.toLowerCase() === 'library') || app.decks[1], P = lib.page, items = P.front.header.items, sheet = app.layers.find(l => l.kind === 'sheet');
   const cfg = x => 'In app.json: ' + x, some = (l, k) => l.find(i => i.kind === k), J = v => json(v);
-  const player = Object.values(sheet.pages.set).find(p => p.sheet), all = []; JSON.stringify(app, (k, v) => { if (v && v.kind && v.name) all.push(v); return v; });
+  const player = sheet.pages.set.find(p => p.sheet), all = []; JSON.stringify(app, (k, v) => { if (v && v.kind && v.name) all.push(v); return v; });
   const out = {
     backLayer: [cfg('Library\'s back layer, with its state policy'), `back: ${J(P.back)},\n\nstatePolicy: {\n  back: ${json(P.statePolicy.back, 1)}\n}`],
     frontHeader: [cfg('Library\'s front header'), J(P.front.header)],

@@ -1849,199 +1849,105 @@
      ]
     }
    },
-   "compact": {
-    "peek": {
-     "header": {
-      "items": [
-       {
-        "kind": "button",
-        "name": "playPause",
-        "label": {
-         "if": {
-          "any": [
-           {
-            "player": "status",
-            "equals": "playing"
-           },
-           {
-            "player": "status",
-            "equals": "loading"
-           }
-          ]
-         },
-         "then": {
-          "text": "player.pause"
-         },
-         "else": {
-          "text": "player.play"
-         }
+   "peek": {
+    "header": {
+     "items": [
+      {
+       "kind": "button",
+       "name": "playPause",
+       "label": {
+        "if": {
+         "any": [
+          {
+           "player": "status",
+           "equals": "playing"
+          },
+          {
+           "player": "status",
+           "equals": "loading"
+          }
+         ]
         },
-        "action": {
-         "player": {
-          "type": "toggle"
-         }
+        "then": {
+         "text": "player.pause"
         },
-        "state": {
-         "if": {
-          "any": [
-           {
-            "player": "status",
-            "equals": "playing"
-           },
-           {
-            "player": "status",
-            "equals": "loading"
-           }
-          ]
-         },
-         "then": "pause",
-         "else": "playNow"
+        "else": {
+         "text": "player.play"
         }
        },
-       {
-        "kind": "button",
-        "name": "next",
-        "label": {
-         "text": "player.next"
-        },
-        "action": {
-         "player": {
-          "type": "next"
-         }
+       "action": {
+        "player": {
+         "type": "toggle"
         }
+       },
+       "state": {
+        "if": {
+         "any": [
+          {
+           "player": "status",
+           "equals": "playing"
+          },
+          {
+           "player": "status",
+           "equals": "loading"
+          }
+         ]
+        },
+        "then": "pause",
+        "else": "playNow"
        }
-      ],
-      "detail": {
-       "title": {
-        "if": {
-         "player": "status",
-         "equals": "idle"
-        },
-        "then": {
-         "text": "layer.nowPlaying"
-        },
-        "else": {
-         "bind": "$player.current.title"
-        }
+      },
+      {
+       "kind": "button",
+       "name": "next",
+       "label": {
+        "text": "player.next"
        },
-       "subtitle": {
-        "if": {
-         "player": "status",
-         "equals": "idle"
-        },
-        "then": {
-         "text": "player.nothing"
-        },
-        "else": {
-         "bind": "$player.current.subtitle"
+       "action": {
+        "player": {
+         "type": "next"
         }
-       },
-       "image": {
-        "bind": "$player.current.image"
        }
       }
-     }
-    },
-    "hidesNavWhenOpen": true
-   },
-   "wide": {
-    "peek": {
-     "header": {
-      "items": [
-       {
-        "kind": "button",
-        "name": "playPause",
-        "label": {
-         "if": {
-          "any": [
-           {
-            "player": "status",
-            "equals": "playing"
-           },
-           {
-            "player": "status",
-            "equals": "loading"
-           }
-          ]
-         },
-         "then": {
-          "text": "player.pause"
-         },
-         "else": {
-          "text": "player.play"
-         }
-        },
-        "action": {
-         "player": {
-          "type": "toggle"
-         }
-        },
-        "state": {
-         "if": {
-          "any": [
-           {
-            "player": "status",
-            "equals": "playing"
-           },
-           {
-            "player": "status",
-            "equals": "loading"
-           }
-          ]
-         },
-         "then": "pause",
-         "else": "playNow"
-        }
+     ],
+     "detail": {
+      "title": {
+       "if": {
+        "player": "status",
+        "equals": "idle"
        },
-       {
-        "kind": "button",
-        "name": "next",
-        "label": {
-         "text": "player.next"
-        },
-        "action": {
-         "player": {
-          "type": "next"
-         }
-        }
+       "then": {
+        "text": "layer.nowPlaying"
+       },
+       "else": {
+        "bind": "$player.current.title"
        }
-      ],
-      "detail": {
-       "title": {
-        "if": {
-         "player": "status",
-         "equals": "idle"
-        },
-        "then": {
-         "text": "layer.nowPlaying"
-        },
-        "else": {
-         "bind": "$player.current.title"
-        }
+      },
+      "subtitle": {
+       "if": {
+        "player": "status",
+        "equals": "idle"
        },
-       "subtitle": {
-        "if": {
-         "player": "status",
-         "equals": "idle"
-        },
-        "then": {
-         "text": "player.nothing"
-        },
-        "else": {
-         "bind": "$player.current.subtitle"
-        }
+       "then": {
+        "text": "player.nothing"
        },
-       "image": {
-        "bind": "$player.current.image"
+       "else": {
+        "bind": "$player.current.subtitle"
        }
+      },
+      "image": {
+       "bind": "$player.current.image"
       }
      }
     }
    },
+   "compact": {
+    "hidesNavWhenOpen": true
+   },
    "pages": {
     "base": "player",
-    "set": {
-     "player": {
+    "set": [
+     {
       "id": "player",
       "kind": "appBar",
       "title": {
@@ -2075,7 +1981,6 @@
             "id": "menu",
             "kind": "menu",
             "blocking": true,
-            "texts": {},
             "items": [
              {
               "kind": "button",
@@ -2373,7 +2278,7 @@
        }
       }
      },
-     "recent": {
+     {
       "id": "recent",
       "kind": "appBar",
       "title": {
@@ -2459,7 +2364,7 @@
        }
       }
      },
-     "saved": {
+     {
       "id": "saved",
       "kind": "appBar",
       "title": {
@@ -2545,7 +2450,7 @@
        }
       }
      }
-    }
+    ]
    }
   },
   {
@@ -2564,8 +2469,8 @@
    },
    "pages": {
     "base": "home",
-    "set": {
-     "home": {
+    "set": [
+     {
       "id": "home",
       "kind": "appBar",
       "title": {
@@ -2652,7 +2557,7 @@
        }
       }
      },
-     "Fliboo": {
+     {
       "id": "Fliboo",
       "kind": "appBar",
       "title": {
@@ -2738,7 +2643,7 @@
        }
       }
      },
-     "Granto": {
+     {
       "id": "Granto",
       "kind": "appBar",
       "title": {
@@ -2824,7 +2729,7 @@
        }
       }
      },
-     "Pesquil": {
+     {
       "id": "Pesquil",
       "kind": "appBar",
       "title": {
@@ -2910,7 +2815,7 @@
        }
       }
      },
-     "Wumbel": {
+     {
       "id": "Wumbel",
       "kind": "appBar",
       "title": {
@@ -2996,7 +2901,7 @@
        }
       }
      },
-     "Zorrit": {
+     {
       "id": "Zorrit",
       "kind": "appBar",
       "title": {
@@ -3082,7 +2987,7 @@
        }
       }
      },
-     "Quimbo": {
+     {
       "id": "Quimbo",
       "kind": "appBar",
       "title": {
@@ -3168,7 +3073,7 @@
        }
       }
      },
-     "display": {
+     {
       "id": "display",
       "kind": "appBar",
       "title": {
@@ -3228,7 +3133,7 @@
        }
       }
      }
-    }
+    ]
    }
   },
   {
@@ -3262,8 +3167,8 @@
    "wide": "rail",
    "pages": {
     "base": "home",
-    "set": {
-     "home": {
+    "set": [
+     {
       "id": "home",
       "kind": "appBar",
       "title": {
@@ -3353,7 +3258,7 @@
        }
       }
      }
-    }
+    ]
    }
   },
   {
@@ -3379,8 +3284,8 @@
    },
    "pages": {
     "base": "home",
-    "set": {
-     "home": {
+    "set": [
+     {
       "id": "home",
       "kind": "appBar",
       "title": {
@@ -3448,7 +3353,7 @@
        }
       }
      }
-    }
+    ]
    }
   }
  ],
@@ -4221,7 +4126,6 @@
          "id": "menu",
          "kind": "menu",
          "blocking": true,
-         "texts": {},
          "items": [
           {
            "kind": "button",
@@ -4505,7 +4409,6 @@
          "id": "menu",
          "kind": "menu",
          "blocking": true,
-         "texts": {},
          "items": [
           {
            "kind": "button",
