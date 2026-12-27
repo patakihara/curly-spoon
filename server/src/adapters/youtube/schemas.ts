@@ -42,6 +42,13 @@ export interface YtVideo {
   art: string | null;
 }
 
+/** How far a person is in a video. */
+export interface YtPlace {
+  /** Seconds from the video's start; 0 once finished. */
+  position: number;
+  finished: boolean;
+}
+
 /** Every value under `key`, anywhere in `value`, in page order. */
 export function collect(value: unknown, key: string, found: unknown[] = []): unknown[] {
   if (Array.isArray(value)) {
@@ -202,3 +209,59 @@ export const videoSchema = z
     live: video.isLiveContent === true || video.isUpcoming === true,
     art: microformat.playerMicroformatRenderer.thumbnail ?? null,
   }));
+
+/** Whether an answer was made to somebody signed in, among the parameters it lists of itself. */
+export const signedInSchema = z
+  .array(z.object({ key: z.string().optional(), value: z.string().optional() }).passthrough())
+  .transform((params, ctx): boolean => {
+    const said = params.find(({ key }) => key === 'logged_in')?.value;
+    if (said !== '0' && said !== '1') {
+      ctx.addIssue({ code: 'custom', message: 'says nothing of who asked' });
+      return z.NEVER;
+    }
+    return said === '1';
+  });
+
+/**
+ * A row of a person's watch history. It names the second they are at, and the share watched, whole
+ * percents, which is all there is of a finished one. One with neither says no place and is left out.
+ */
+export const historyRowSchema = z
+  .object({
+    contentId: z.string().regex(/^[\w-]{11}$/),
+    contentType: z.literal('LOCKUP_CONTENT_TYPE_VIDEO'),
+    contentImage: z.unknown(),
+  })
+  .passthrough()
+  .transform((row, ctx): { id: string; place: YtPlace } => {
+    const id = row.contentId;
+    const [start] = read(
+      collect(row, 'watchEndpoint'),
+      z.object({ videoId: z.literal(id), startTimeSeconds: z.number().nonnegative() }),
+    );
+    if (start !== undefined) {
+      return { id, place: { position: start.startTimeSeconds, finished: false } };
+    }
+    const [percent] = read(collect(row.contentImage, 'startPercent'), z.number().min(0).max(100));
+    const badges = read(
+      collect(row.contentImage, 'thumbnailBadgeViewModel'),
+      z.object({ text: z.string() }),
+    );
+    const length = badges.map((badge) => clockSeconds(badge.text)).find((v) => v !== null);
+    if (percent === 100) return { id, place: { position: 0, finished: true } };
+    if (percent === undefined || length === undefined || length === null) {
+      ctx.addIssue({ code: 'custom', message: 'no place' });
+      return z.NEVER;
+    }
+    return { id, place: { position: (length * percent) / 100, finished: false } };
+  });
+
+/** What a signed-in watch page's player needs to say a place. */
+export const watchPlayerSchema = z.object({
+  videoDetails: z.object({ lengthSeconds: z.coerce.number().positive() }),
+  playbackTracking: z.object({
+    videostatsPlaybackUrl: z.object({ baseUrl: z.string().url() }),
+    videostatsWatchtimeUrl: z.object({ baseUrl: z.string().url() }),
+  }),
+});
+export type WatchPlayer = z.infer<typeof watchPlayerSchema>;
