@@ -13,6 +13,7 @@ object DesignTokens {
     val ColorOnSurfaceVariant = Color(0xFF969696)
     val ColorDivider = Color(255, 255, 255, 51)
     val ColorAccent = Color(0xFF8452F6)
+    val ColorAccentInk = Color(0xFFA78BFA)
     val ColorOnAccent = Color(0xFFFFFFFF)
     val ColorPlay = Color(0xFFF44862)
     val ColorMiniPlayer = Color(0xFF462A3D)
@@ -100,7 +101,7 @@ object DesignTokens {
     val SizeAppBarExpandedHeight = 240f
     val SizeFabMd = 40f
     val SizeFabLg = 64f
-    val SizePeekHeight = 48f
+    val SizePeekHeight = 72f
     val SizePeekMargin = 16f
     val SizePeekMaxWidth = 500f
     val SizeSideSheetWidth = 320f
@@ -437,7 +438,7 @@ object ListRowTokens {
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val ArtRadiusCircle = 999f
-    val ThumbRadius = 4f
+    val ThumbRadius = 8f
     val Thumb = 52f
     val Trailing = ""
     val PadY = 12f
@@ -455,6 +456,7 @@ object ListRowTokens {
     val TrailingColor = DesignTokens.ColorOnSurfaceVariant
     val DividerColor = DesignTokens.ColorDivider
     val ArtFill = DesignTokens.ColorPlaceholder
+    val DividerOpacity = 0.4f
 }
 
 object DialogTokens {
@@ -639,7 +641,7 @@ object NavItemTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Ink = {"role":"contentVariant"}
-    val InkSelected = {"role":"content"}
+    val InkSelected = DesignTokens.ColorAccentInk
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.accent"},"inverse":{"token":"color.onSurface"}}}}}
     val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
     val Height = {"variant":"form","cases":{"bar":"100%","rail":56}}
@@ -648,11 +650,14 @@ object NavItemTokens {
     val IconSize = DesignTokens.SizeIconMd
     val IconGap = 2f
     val PadStartWithIcon = 12f
-    val FontWeight = "inherit"
+    val FontWeight = 700f
     val Stretch = false
     val Indicator = "transparent"
-    val IndicatorSelected = {"variant":"form","cases":{"bar":"transparent","rail":{"token":"color.navIndicator"}}}
+    val IndicatorSelected = DesignTokens.ColorNavIndicator
     val Width = {"variant":"form","cases":{"bar":"100%","rail":64}}
+    val IndicatorWidth = 56f
+    val IndicatorHeight = 32f
+    val IndicatorRadius = DesignTokens.RadiusFull
 }
 
 object ListItemTokens {
@@ -734,8 +739,8 @@ object FilterChipsTokens {
 object TabBarTokens {
     val Height = 48f
     val Divider = {"variant":"tone","cases":{"back":{"token":"color.divider"},"surface":{"token":"color.divider"}}}
-    val Indicator = {"role":"content"}
-    val IndicatorHeight = 2f
+    val Indicator = DesignTokens.ColorAccentInk
+    val IndicatorHeight = 3f
 }
 
 object SearchFieldTokens {
@@ -786,18 +791,19 @@ object GridCardTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
-    val ArtRadius = 4f
+    val ArtRadius = 16f
     val ArtRadiusCircle = 999f
     val Width = {"variant":"size","cases":{"grid":"100%","carousel":{"token":"grid.column.max"}}}
     val ArtInsetCircle = "12px 12px 0"
     val ArtFill = DesignTokens.ColorPlaceholder
     val TextAlignCircle = "center"
-    val BodyPad = "8px 12px 12px"
-    val BodyGap = 4f
+    val BodyPad = "8px 0 8px"
+    val BodyGap = 2f
     val TitleSize = 14f
     val TitleWeight = 600f
     val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = DesignTokens.ColorOnSurfaceVariant
+    val TitleLines = 2f
 }
 
 object ContentBlockTokens {
@@ -849,19 +855,20 @@ object ChipTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Ink = {"role":"content"}
-    val InkSelected = DesignTokens.ColorBackLayer
+    val Ink = DesignTokens.ColorOnSurfaceVariant
+    val InkSelected = DesignTokens.ColorOnAccent
     val Fill = "transparent"
-    val FillSelected = {"role":"content"}
-    val Border = DesignTokens.ColorChipOutline
+    val FillSelected = DesignTokens.ColorAccent
+    val Border = "transparent"
     val Height = DesignTokens.SizeButtonHeightSm
-    val PadX = 14f
+    val PadX = 16f
     val FontSize = DesignTokens.SizeButtonFontSm
     val IconSize = 18f
     val IconGap = 6f
     val PadStartWithIcon = 12f
-    val FontWeight = "inherit"
+    val FontWeight = 700f
     val Stretch = false
+    val WrappedFill = DesignTokens.ColorFieldFill
 }
 
 object TabTokens {
@@ -871,17 +878,17 @@ object TabTokens {
     val Ripple = DesignTokens.StateRippleOpacityDefault
     val Radius = DesignTokens.RadiusNone
     val FocusRingKeyboardFocus = {"role":"focusRing"}
-    val ContentOpacity = DesignTokens.StateUnselectedOpacity
+    val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val ContentOpacitySelected = 1f
     val Scale = 1f
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Ink = {"role":"content"}
+    val Ink = DesignTokens.ColorOnSurfaceVariant
+    val InkSelected = {"role":"content"}
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.accent"},"inverse":{"token":"color.onSurface"}}}}}
     val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
     val Height = 48f
@@ -890,10 +897,8 @@ object TabTokens {
     val IconSize = 18f
     val IconGap = 6f
     val PadStartWithIcon = 12f
-    val FontWeight = "inherit"
+    val FontWeight = 700f
     val Stretch = false
-    val LetterSpacing = ".5px"
-    val TextTransform = "uppercase"
 }
 
 object AppBarTokens {
@@ -1203,18 +1208,18 @@ object NowPlayingTokens {
     val FocusRingOffset = -2f
     val Fill = DesignTokens.ColorMiniPlayer
     val ControlsDirection = "ltr"
-    val Height = 48f
-    val ArtSize = 28f
-    val ArtRadius = 4f
+    val Height = DesignTokens.SizePeekHeight
+    val ArtSize = 44f
+    val ArtRadius = 8f
     val Gap = 12f
-    val PadStart = 16f
+    val PadStart = 12f
     val PadEnd = 12f
     val TextGap = 2f
-    val TitleSize = 14f
+    val TitleSize = 16f
     val TitleWeight = 600f
-    val SubSize = DesignTokens.FontSubtitleSize
+    val SubSize = 13f
     val SubColor = {"role":"contentVariant"}
-    val ControlGap = 2f
+    val ControlGap = 4f
     val BodyPadX = 28f
     val BodyGap = 18f
 }
@@ -1280,26 +1285,27 @@ object CarouselTokens {
     val Color = {"role":"content"}
     val EntrySize = DesignTokens.GridColumnMax
     val Snap = "start"
-    val ItemPadding = 10f
+    val ItemPadding = 4f
     val ItemRadius = DesignTokens.RadiusMd
     val Inset = 16f
     val Gap = 10f
     val HeadingHeight = 44f
     val HeadingGap = 8f
-    val TitleSize = 17f
-    val TitleWeight = 900f
-    val TitleFamily = DesignTokens.FontTitleFamily
+    val TitleSize = 18f
+    val TitleWeight = 700f
+    val TitleFamily = DesignTokens.FontTextFamily
     val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = DesignTokens.ColorOnSurfaceVariant
     val Chevron = "chevron_right"
     val ChevronSize = 22f
     val ChevronColor = DesignTokens.ColorOnSurfaceVariant
-    val EntryGap = 6f
+    val EntryGap = 8f
     val EntryFontSize = 13f
     val EntryTitleWeight = 600f
-    val EntryArtRadius = 6f
+    val EntryArtRadius = 16f
     val EntryArtRadiusCircle = 999f
     val EntryAlignCircle = "center"
+    val EntryTitleLines = 2f
 }
 
 object SymbolTokens {
@@ -1477,8 +1483,8 @@ object DetailHeaderTokens {
 object GroupHeaderTokens {
     val Height = 32f
     val FontSize = 13f
-    val FontWeight = 600f
-    val Color = {"role":"contentVariant"}
+    val FontWeight = 700f
+    val Color = {"role":"content"}
     val Fill = DesignTokens.ColorSurface
 }
 
@@ -1519,7 +1525,7 @@ object QueueRowTokens {
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val ArtRadiusCircle = 999f
-    val ThumbRadius = 4f
+    val ThumbRadius = 6f
     val Thumb = 40f
     val Trailing = ""
     val PadY = 4f
@@ -1537,6 +1543,7 @@ object QueueRowTokens {
     val TrailingColor = DesignTokens.ColorOnSurfaceVariant
     val DividerColor = DesignTokens.ColorDivider
     val ArtFill = DesignTokens.ColorPlaceholder
+    val DividerOpacity = 0.4f
     val Fill = "transparent"
     val Handle = "drag_handle"
     val CurrentFill = Color(244, 72, 98, 46)
@@ -1559,7 +1566,7 @@ object DrawerItemTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Ink = {"role":"content"}
-    val InkSelected = {"role":"content"}
+    val InkSelected = DesignTokens.ColorAccentInk
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.accent"},"inverse":{"token":"color.onSurface"}}}}}
     val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
     val Height = {"variant":"size","cases":{"drawer":56,"rail":48}}
@@ -1574,6 +1581,9 @@ object DrawerItemTokens {
     val IndicatorSelected = DesignTokens.ColorNavIndicator
     val IndicatorChecked = DesignTokens.ColorNavIndicator
     val Width = "100%"
+    val IndicatorWidth = 56f
+    val IndicatorHeight = 32f
+    val IndicatorRadius = DesignTokens.RadiusFull
     val Gap = 12f
     val LabelMaxWidth = 200f
 }

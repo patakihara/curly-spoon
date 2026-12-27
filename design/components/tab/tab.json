@@ -11,14 +11,14 @@
     },
     "ink": {
       "default": {
+        "token": "color.onSurfaceVariant"
+      },
+      "selected": {
         "role": "content"
       }
     },
     "contentOpacity": {
-      "default": {
-        "token": "state.unselected.opacity"
-      },
-      "selected": 1,
+      "default": 1,
       "disabled": {
         "token": "state.disabled.opacity"
       }
@@ -27,13 +27,7 @@
       "default": 48
     },
     "fontWeight": {
-      "default": "inherit"
-    },
-    "letterSpacing": {
-      "default": ".5px"
-    },
-    "textTransform": {
-      "default": "uppercase"
+      "default": 700
     }
   },
   "statuses": [

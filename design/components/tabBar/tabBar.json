@@ -99,11 +99,11 @@
     },
     "indicator": {
       "default": {
-        "role": "content"
+        "token": "color.accentInk"
       }
     },
     "indicatorHeight": {
-      "default": 2
+      "default": 3
     }
   },
   "variants": {

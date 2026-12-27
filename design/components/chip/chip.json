@@ -6,22 +6,20 @@
   "visuals": {
     "ink": {
       "default": {
-        "role": "content"
+        "token": "color.onSurfaceVariant"
       },
       "selected": {
-        "token": "color.backLayer"
+        "token": "color.onAccent"
       }
     },
     "fill": {
       "default": "transparent",
       "selected": {
-        "role": "content"
+        "token": "color.accent"
       }
     },
     "border": {
-      "default": {
-        "token": "color.chipOutline"
-      }
+      "default": "transparent"
     },
     "height": {
       "default": {
@@ -29,7 +27,7 @@
       }
     },
     "padX": {
-      "default": 14
+      "default": 16
     },
     "fontSize": {
       "default": {
@@ -37,7 +35,12 @@
       }
     },
     "fontWeight": {
-      "default": "inherit"
+      "default": 700
+    },
+    "wrappedFill": {
+      "default": {
+        "token": "color.fieldFill"
+      }
     }
   },
   "statuses": [

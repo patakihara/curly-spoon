@@ -329,7 +329,7 @@ class Component extends DCLogic {
   preview(id, C) {
     const sp = this.state.specs, T = sp.tokens, V = (st = 'enabled', ctx = {}) => this.P.resolveVisuals(sp, id, st, ctx);
     const back = T['color.backLayer'], on = T['color.onSurface'], surf = T['color.surface'], acc = T['color.accent'];
-    const chips = (labels, sel) => labels.map((l, k) => box({ h: 32, r: 999, pad: '0 12px', text: l, border: sel.includes(k) ? '0' : '1px solid ' + T['color.chipOutline'], bg: sel.includes(k) ? on : 'transparent', fg: sel.includes(k) ? back : on }));
+    const chips = (labels, sel) => labels.map((l, k) => box({ h: 32, r: 999, pad: '0 12px', text: l, border: '0', bg: sel.includes(k) ? acc : 'transparent', fg: sel.includes(k) ? T['color.onAccent'] : T['color.onSurfaceVariant'] }));
     const D = { bg: back, fg: on, border: '0' };
     switch (id) {
       case 'symbol': { const icons = ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings', 'account_circle']; return [frame(icons.map(i => sym(i)), { gap: 14, caption: 'Material Symbols Rounded · fill 0' }), frame(icons.map(i => sym(i, { fill: 1 })), { gap: 14, caption: 'fill 1 (selected / checked) · icon change → symbolMorph' })]; }

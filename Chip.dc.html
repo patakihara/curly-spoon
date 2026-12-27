@@ -25,7 +25,7 @@ class Component extends DCLogic {
   componentWillUnmount() { if (this._ready) window.removeEventListener('dc-interactive-ready', this._ready); if (window.DCInteractive) window.DCInteractive.drop(this); }
   // shared helper (interactive.js); inert until it has loaded
   base() { const I = window.DCInteractive; if (I) return I.base(this); const no = () => {}; return { vis: {}, rootRef: this.rootRef, status: '', busy: false, disabled: true, tab: -1, label: this.props.label || '', layerShadow: 'none', pressScale: 1, outline: 'none', ringOffset: '0px', radius: '0px', op: 1, cur: 'default', onClick: no, onKeyDown: no, onPointerEnter: no, onPointerLeave: no, onPointerDown: no, onFocus: no, onBlur: no }; }
-  renderVals() { const b = this.base(), v = b.vis; return { ...b, text: this.props.text || '', fill: v.fill || 'transparent', ink: v.ink || 'inherit', border: v.border || 'transparent', h: v.height, padX: v.padX, fontSize: v.fontSize, fontWeight: v.fontWeight }; }
+  renderVals() { const b = this.base(), v = b.vis; return { ...b, text: this.props.text || '', fill: v.fill && v.fill !== 'transparent' ? v.fill : (this.props.wrapped && v.wrappedFill) || 'transparent', ink: v.ink || 'inherit', border: v.border || 'transparent', h: v.height, padX: v.padX, fontSize: v.fontSize, fontWeight: v.fontWeight }; }
 }
 </script>
 </body>
