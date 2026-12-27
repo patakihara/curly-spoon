@@ -51,6 +51,7 @@ import {
   type PlaybackMeta,
   type PlaybackPlan,
   type PlaybackTrack,
+  type ProgressReport,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
@@ -510,11 +511,11 @@ export function playRoutes(
   const keepPosition = (
     caller: Caller,
     held: HeldPlan | null,
-    { position, listened }: { position: number; listened: number },
+    { position, listened, sought }: Pick<ProgressReport, 'position' | 'listened' | 'sought'>,
   ) => {
     if (held === null) return;
     try {
-      sessions.progress(caller, held, position, listened);
+      sessions.progress(caller, held, position, listened, sought);
     } catch (err) {
       app.log.warn({ err }, 'the listening session could not keep a position');
     }
@@ -794,7 +795,12 @@ export function playRoutes(
             return abs.closeSession(playId);
           }
           if (report === undefined) await abs.closeSession(playId);
-          else await owing(report, (synced) => abs.closeSession(playId, synced));
+          else {
+            await owing(report, (synced) => abs.closeSession(playId, synced));
+            if (reportedAt !== undefined) {
+              positions.closed({ id: userId }, abs, body.ref, reportedAt);
+            }
+          }
         },
       }),
     );

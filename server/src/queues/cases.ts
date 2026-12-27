@@ -1027,14 +1027,15 @@ const titleOf = (from: GroupFrom): string | null =>
 /** The queues as an answer shows them, without the titles of entries, positions and revisions. */
 function queuesOf(s: SessionValue, most: number): Record<QueueType, CaseQueue> {
   const queue = (type: QueueType) => {
-    const { current, user, context, line, going, groups, more } = shownQueue(
+    const { current, user, context, line, going, groups, more, cleared } = shownQueue(
       s,
       type,
       0,
       titleOf,
       most,
     );
-    return { current, user, context, line, going, groups, more };
+    const kept = { current, user, context, line, going, groups, more };
+    return cleared ? { ...kept, cleared } : kept;
   };
   return { music: queue('music'), spoken: queue('spoken') };
 }

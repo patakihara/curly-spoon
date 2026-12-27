@@ -1,6 +1,6 @@
 /**
- * Each person's lists that aren't queues: listening lists of books and shows, podcast playlists of
- * episodes, and digests over shows. The Digest, over every subscription, is made once per person
+ * Each person's lists that aren't queues: listening lists and mixes of books and shows, podcast
+ * playlists of episodes, and digests over shows. The Digest, over every subscription, is made once per person
  * and stays: it cannot be renamed, given shows or deleted, only turned to play newest first. Also
  * the episodes Auralis marked played for a person, newest mark kept, and whether Audiobookshelf
  * took it. Only the store's rules live
@@ -12,10 +12,12 @@ import {
   LIST_ENTRIES_MAX,
   ListKind,
   type MediaRef,
+  mediaRefKey,
   MediaSource,
 } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
+import { dropDigestRuns } from './runs.js';
 
 /** The name The Digest is made with. */
 export const THE_DIGEST_NAME = 'The Digest';
@@ -172,7 +174,7 @@ export const listName = (db: Db, userId: string, id: string): string | null =>
   readRow(db, userId, id)?.name ?? null;
 
 /**
- * Renames a list, or changes a digest's order. Throws `FixedList` on renaming The Digest; null
+ * Renames a list, or changes a digest's order, whose runs start afresh then. Throws `FixedList` on renaming The Digest; null
  * when the list is not this person's.
  */
 export function updateList(
@@ -186,6 +188,8 @@ export function updateList(
     const row = readRow(db, userId, id);
     if (row === null) return null;
     if (row.all_shows === 1 && change.name !== undefined) throw new FixedList(id);
+    // A run goes on in the order it began in.
+    if (change.order !== undefined && change.order !== row.play_order) dropDigestRuns(db, id);
     db.prepare('UPDATE lists SET name = ?, play_order = ?, updated_at = ? WHERE id = ?').run(
       change.name ?? row.name,
       change.order ?? row.play_order,
@@ -211,6 +215,17 @@ export function setListItems(
     const row = readRow(db, userId, id);
     if (row === null) return null;
     if (row.all_shows === 1) throw new FixedList(id);
+    if (row.kind === 'mix' || row.kind === 'digest') {
+      // A digest's shows are in no order of their own.
+      reworkTurns(db, id, itemsOf(db, id), items, { inOrder: row.kind === 'mix' });
+    }
+    if (row.kind === 'digest') {
+      dropDigestRuns(
+        db,
+        id,
+        items.map((ref) => ref.id),
+      );
+    }
     writeItems(db, id, items);
     db.prepare('UPDATE lists SET updated_at = ? WHERE id = ?').run(now, id);
     return stored(db, readRow(db, userId, id)!);
@@ -232,51 +247,69 @@ export function addListItem(
 }
 
 /**
- * Deletes one of this person's lists; false when there is none of theirs by that id. Throws
- * `FixedList` on The Digest. A digest's queue goes with it: a device playing it keeps the queue
- * playing as its own, dropping the own queue it saved, and every device drops the digest's saved
- * queue. Each session it changes moves on a revision, so a write from before is refused.
+ * Deletes one of this person's lists, with a mix's turns and a digest's runs; false when there is none of
+ * theirs by that id. Throws `FixedList` on The Digest. The queues that hold something of it are to have
+ * forgotten it by then (`queues/followList.ts`).
  */
-export function deleteList(db: Db, userId: string, id: string, now: number = Date.now()): boolean {
-  return db.transaction(() => {
-    const row = readRow(db, userId, id);
-    if (row === null) return false;
-    if (row.all_shows === 1) throw new FixedList(id);
-    const devices = z
-      .array(z.object({ device_id: z.string() }))
-      .parse(
-        db
-          .prepare(
-            `SELECT device_id FROM listening_sessions WHERE user_id = @user AND (
-               spoken_digest = @list OR device_id IN
-                 (SELECT device_id FROM saved_queues WHERE owner = @list))`,
-          )
-          .all({ user: userId, list: id }),
-      )
-      .map((r) => r.device_id);
-    const dropOwn = db.prepare(
-      `DELETE FROM saved_queues WHERE owner = '' AND device_id = ?
-         AND device_id IN (SELECT device_id FROM listening_sessions WHERE spoken_digest = ?)`,
-    );
-    const dropDigest = db.prepare('DELETE FROM saved_queues WHERE device_id = ? AND owner = ?');
-    const ownEntries = db.prepare(
-      'UPDATE queue_items SET list_id = NULL WHERE device_id = ? AND list_id = ?',
-    );
-    const moveOn = db.prepare(
-      `UPDATE listening_sessions
-       SET spoken_digest = CASE WHEN spoken_digest = ? THEN NULL ELSE spoken_digest END,
-         rev = rev + 1, updated_at = ?
-       WHERE device_id = ?`,
-    );
-    for (const device of devices) {
-      dropOwn.run(device, id);
-      dropDigest.run(device, id);
-      ownEntries.run(device, id);
-      moveOn.run(id, now, device);
-    }
-    db.prepare('DELETE FROM lists WHERE id = ?').run(id);
-    return true;
-  })();
+export function deleteList(db: Db, userId: string, id: string): boolean {
+  const row = readRow(db, userId, id);
+  if (row === null) return false;
+  if (row.all_shows === 1) throw new FixedList(id);
+  db.prepare('DELETE FROM lists WHERE id = ?').run(id);
+  return true;
+}
+
+/**
+ * Whose turn it is in a mix, by the title's id, the lowest first: a count that goes up as turns end, no
+ * time. Below 0 is one whose turn began and is not over, the last begun lowest. None had no turn yet.
+ */
+export function turnsOf(db: Db, listId: string): Map<string, number> {
+  const rows = z
+    .array(z.object({ title_id: z.string(), turned: z.number().int() }))
+    .parse(db.prepare('SELECT title_id, turned FROM mix_turns WHERE list_id = ?').all(listId));
+  return new Map(rows.map((row) => [row.title_id, row.turned]));
+}
+
+function setTurn(db: Db, listId: string, titleId: string, turned: number): void {
+  db.prepare(
+    `INSERT INTO mix_turns (list_id, title_id, turned) VALUES (?, ?, ?)
+     ON CONFLICT (list_id, title_id) DO UPDATE SET turned = excluded.turned`,
+  ).run(listId, titleId, turned);
+}
+
+/** Notes that the turn of the title `titleId` of a mix ended, after every other so far. */
+export const endTurn = (db: Db, listId: string, titleId: string): void =>
+  setTurn(db, listId, titleId, Math.max(0, ...turnsOf(db, listId).values()) + 1);
+
+/** Notes that the turn of the title `titleId` of a mix began: until it ends, it is before every other. */
+export function beginTurn(db: Db, listId: string, titleId: string): void {
+  const turned = turnsOf(db, listId);
+  const first = Math.min(0, ...turned.values());
+  if (first === 0 || turned.get(titleId) !== first) setTurn(db, listId, titleId, first - 1);
+}
+
+/**
+ * The turns of a mix once its titles are `after` instead of `before`: one taken off has none, and in a new
+ * order they start afresh, but for those not over, where the titles are `inOrder`.
+ */
+function reworkTurns(
+  db: Db,
+  listId: string,
+  before: readonly MediaRef[],
+  after: readonly MediaRef[],
+  { inOrder }: { inOrder: boolean },
+): void {
+  const [had, has] = [before, after].map((refs) => refs.map(({ id }) => id)) as [
+    string[],
+    string[],
+  ];
+  const kept = has.filter((id) => had.includes(id));
+  const isReordered =
+    inOrder && had.filter((id) => has.includes(id)).some((id, n) => id !== kept[n]);
+  const forget = db.prepare('DELETE FROM mix_turns WHERE list_id = ? AND title_id = ?');
+  for (const [title, turned] of turnsOf(db, listId)) {
+    if (!has.includes(title) || (isReordered && turned > 0)) forget.run(listId, title);
+  }
 }
 
 /**
@@ -330,24 +363,34 @@ export function markRefused(db: Db, userId: string, ref: MediaRef, at: number): 
   ).run(userId, ref.source, ref.id, at);
 }
 
+const MarkRow = z
+  .object({
+    marked_at: z.number().int(),
+    confirmed: z.union([z.literal(0), z.literal(1)]),
+    sent_at: z.number().int().nullable(),
+    failures: z.number().int().nonnegative(),
+  })
+  .transform((row): PlayedMark => ({
+    at: row.marked_at,
+    confirmed: row.confirmed === 1,
+    sentAt: row.sent_at,
+    failures: row.failures,
+  }));
+
+/** The newest mark on one episode of this person's; undefined for none. */
+export function playedMark(db: Db, userId: string, ref: MediaRef): PlayedMark | undefined {
+  const row = db
+    .prepare('SELECT * FROM played_marks WHERE user_id = ? AND source = ? AND upstream_id = ?')
+    .get(userId, ref.source, ref.id);
+  return row === undefined ? undefined : MarkRow.parse(row);
+}
+
 /** Each episode this person had marked played, by `source:id`: its newest mark. */
 export function playedMarks(db: Db, userId: string): Map<string, PlayedMark> {
   const rows = z
-    .array(
-      z.object({
-        source: MediaSource,
-        upstream_id: z.string(),
-        marked_at: z.number().int(),
-        confirmed: z.union([z.literal(0), z.literal(1)]),
-        sent_at: z.number().int().nullable(),
-        failures: z.number().int().nonnegative(),
-      }),
-    )
+    .array(z.object({ source: MediaSource, upstream_id: z.string() }).and(MarkRow))
     .parse(db.prepare('SELECT * FROM played_marks WHERE user_id = ?').all(userId));
   return new Map(
-    rows.map((r) => [
-      `${r.source}:${r.upstream_id}`,
-      { at: r.marked_at, confirmed: r.confirmed === 1, sentAt: r.sent_at, failures: r.failures },
-    ]),
+    rows.map(({ source, upstream_id: id, ...mark }) => [mediaRefKey({ source, id }), mark]),
   );
 }

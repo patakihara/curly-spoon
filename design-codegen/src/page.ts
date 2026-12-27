@@ -567,7 +567,8 @@ function resolve(value: Json, path: string[]): Json {
  * component and prop must be Sonora's. `props` maps each component to the prop names its `.d.ts`
  * declares, `slots` to those of them that take an element; without `slots`, any declared prop may
  * take one. A prop in `choices` takes one of its words (or null, where it takes null), given in
- * the page or bound, in every item a binding resolves to.
+ * the page or bound, in every item a binding resolves to. A list must hold something, but where
+ * `mayBeEmpty`, a page's other sample, which leaves out what its kind has none of.
  */
 export function checkPage(
   tree: PageTree,
@@ -577,6 +578,7 @@ export function checkPage(
   shell?: Json,
   choices?: Choices,
   opens?: Opens,
+  mayBeEmpty = false,
 ): string[] {
   const errors: string[] = [];
   const checkOpen = (
@@ -745,6 +747,7 @@ export function checkPage(
       case 'each': {
         const lists = check(node.line, node.of);
         if (lists.length === 0) return;
+        if (mayBeEmpty && lists.every((l) => Array.isArray(l) && l.length === 0)) return;
         // A list inside an item may be empty for some items: it says which row an item draws.
         if (!lists.every(Array.isArray) || !lists.some((l) => (l as Json[]).length > 0)) {
           errors.push(`line ${node.line}: ${node.of.join('.')} is not a non-empty list`);

@@ -18,7 +18,7 @@ import {
   type ShowSort,
 } from '@auralis/schema';
 import { type Tapped, tappedIn } from '../lists/play.js';
-import type { SessionItem, SessionValue } from '../store/listening.js';
+import type { QueueEntry, SessionItem, SessionValue } from '../store/listening.js';
 import { bookPicked } from './autoplay.js';
 import type { Came } from './bookmarks.js';
 import {
@@ -26,15 +26,21 @@ import {
   addEntries,
   type AddDeps,
   clear,
+  endMix,
+  enterDigest,
   type Expansion,
   goOnWith,
   idsFor,
+  isTurn,
   jump,
+  leaveDigest,
   move,
+  playedOn,
   queued,
   queueFor,
   remove,
   renamed,
+  sameEntry,
   seekTo,
   setRepeat,
   shuffle,
@@ -54,11 +60,11 @@ export interface CommandDeps extends AddDeps {
   /** The episode Play on a show plays, its page being as `page` says; null for one with none, or anything else. */
   episodeOf(session: SessionValue, ref: MediaRef, page: ShowPage): MediaRef | null;
   /**
-   * What a list of the person's puts in a queue, from the one `tapped` when there is one; null for a list
-   * not theirs, a digest, one with nothing left to play, or one that no longer holds what was tapped and
-   * nothing says where it was.
+   * What a list of the person's puts in a queue, from the one `tapped` when there is one, or the turn a mix
+   * or a digest begins with; null for a list not theirs, one with nothing left to play, or one that no
+   * longer holds what was tapped and nothing says where it was.
    */
-  list(list: string, tapped: Tapped | undefined): Whole | null;
+  list(list: string, tapped: Tapped | undefined, session: SessionValue): Whole | Turn | null;
   /** Which of the item's entries a place in it falls in, and the place kept within the item. */
   at(ref: MediaRef, ms: number): { index: number; ms: number };
 }
@@ -78,6 +84,14 @@ export interface Whole {
   again?: boolean;
 }
 
+/** The entry a `mix` plays now, all that goes in of it: what follows is worked out as it plays. */
+export interface Turn {
+  mix: string;
+  /** It is a digest's, which plays in a queue of its own. */
+  isDigest: boolean;
+  entry: QueueEntry;
+}
+
 /**
  * The session after a command, and what became of it. Dropped, the session is as it was; applied
  * with a `reason`, what the reason names was left out. `entries` are those an `add` put there.
@@ -91,6 +105,8 @@ export interface Applied {
   came?: Came;
   /** The page of the show it was played on. */
   page?: ShowPage;
+  /** The digest an `add` plays anew. */
+  digest?: string;
 }
 
 /** Applies `command` to `session`, as of when it happened; a time still to come counts as now. */
@@ -167,9 +183,10 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
  * A lone book or episode played now, as its command says: from `from`, else where the person is in it.
  * One whose Play now brings back a queue put aside plays there. The entry its queue is on already plays
  * on, under the id it came with, and another chapter of that book is a seek (`seekTo`), unless it starts
- * over; else its chapters queued before give way to those played now. The show of an episode keeps the queue
- * going, as one Play was pressed on its `page` or elsewhere does. Put next or last, and playing now only as
- * nothing else did, it takes the place of nothing.
+ * over; else its chapters queued before give way to those played now. A book whose chapter plays as a mix's
+ * turn plays whole from there. The show of an episode keeps the queue going, as one Play was pressed on its
+ * `page` or elsewhere does, and a mix it takes the place of ends, but not in a queue brought back. Put next
+ * or last, and playing now only as nothing else did, it takes the place of nothing.
  */
 function playFrom(
   session: SessionValue,
@@ -180,12 +197,16 @@ function playFrom(
   { page, came }: { page: boolean; came: Came },
 ): Applied {
   const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
-  const resumed = deps.resume(session, ref) ?? session;
+  const back = deps.resume(session, ref);
+  const resumed = back ?? session;
+  const mixStays = how !== 'now' || back !== null;
   const place = from === undefined ? deps.place(resumed, ref) : { ms: from, takenAt: deps.now() };
   const { current } = resumed.queues.spoken;
-  const on = current === null || !mine(current) ? -1 : indexIn(expansion, current);
+  const plays = current !== null && mine(current) ? indexIn(expansion, current) : -1;
+  const isTurnOfMix = isTurn(resumed) && !resumed.queues.spoken.cleared;
+  const on = expansion.kind === 'book' && !mixStays && isTurnOfMix ? -1 : plays;
   const spot = place === null || place === 'finished' ? null : deps.at(ref, place.ms);
-  const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, on));
+  const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, plays));
   const wanted = expansion.entries.length === 1 ? itemId : undefined;
 
   const keeps = how !== 'now';
@@ -193,7 +214,7 @@ function playFrom(
 
   let played: SessionValue;
   if (on !== -1 && place !== 'finished') {
-    played = switchTo(resumed, 'spoken', deps);
+    played = playedOn(switchTo(resumed, 'spoken', deps));
     if (index !== on) played = seekTo(played, expansion.entries, index, deps, ids)!;
     else if (wanted !== undefined) played = renamed(played, { itemId: wanted });
   } else {
@@ -212,8 +233,11 @@ function playFrom(
     if (added === null) throw new Error('invariant: an item found has entries');
     played = added;
   }
-  if (expansion.from?.kind === 'show')
-    played = goOnWith(played, expansion.from.ref, { page, keeps });
+  if (!mixStays) played = endMix(played);
+  if (expansion.from?.kind === 'show') {
+    const show = { kind: 'show', ref: expansion.from.ref } as const;
+    played = goOnWith(played, show, { page, keeps, mixStays });
+  }
   const { spoken } = played.queues;
   const position =
     spot === null ? spoken.position : { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };
@@ -272,7 +296,8 @@ function addAll(session: SessionValue, command: Add, deps: CommandDeps): Applied
     // Put next or last, it is a single thing, wherever it was tapped.
     if (actionOf(session, command.how, kind) !== 'now') return addNamed(session, command, deps);
   }
-  const whole = wholeOf(of, tapped, deps);
+  const whole = wholeOf(session, of, tapped, deps);
+  if (whole !== null && 'mix' in whole) return playMix(session, command, whole, tapped, deps);
   if (whole !== null) return addWhole(session, command, whole, tapped, deps);
   if (tapped === undefined) return { session, outcome: 'dropped', reason: 'not_found' };
   const alone = addNamed(session, command, deps);
@@ -280,9 +305,14 @@ function addAll(session: SessionValue, command: Add, deps: CommandDeps): Applied
 }
 
 /** The album or list an `add` is `of`, from the entry `tapped`; null for none that can go in so. */
-function wholeOf(of: AddedOf, tapped: AddedRef | undefined, deps: CommandDeps): Whole | null {
+function wholeOf(
+  session: SessionValue,
+  of: AddedOf,
+  tapped: AddedRef | undefined,
+  deps: CommandDeps,
+): Whole | Turn | null {
   const at = tapped && { ref: tapped.ref, at: of.at };
-  if (of.kind === 'list') return deps.list(of.list!, at);
+  if (of.kind === 'list') return deps.list(of.list!, at, session);
   const album = deps.expand(of.ref!);
   if (album === null || album.kind !== 'album' || album.entries.length === 0) return null;
   if (at === undefined) return { expansion: album };
@@ -293,6 +323,55 @@ function wholeOf(of: AddedOf, tapped: AddedRef | undefined, deps: CommandDeps): 
     () => ({ ref: at.ref }),
   );
   return found && { expansion: { ...album, entries: [...found.things] }, start: found.index };
+}
+
+/**
+ * Plays a mix, which keeps the spoken queue going from then on, as Play on a show's page has the show do. It
+ * begins with `entry`, which plays on when it plays already, where the person is in it. A mix has no end, so
+ * it goes in nowhere behind what plays: put next or last, it is not found. A digest does so in a queue of its
+ * own (`enterDigest`).
+ */
+function playMix(
+  session: SessionValue,
+  command: Add,
+  { mix, isDigest, entry }: Turn,
+  tapped: AddedRef | undefined,
+  deps: CommandDeps,
+): Applied {
+  const item = deps.expand(entry.ref);
+  if (item === null) return { session, outcome: 'dropped', reason: 'not_found' };
+  const { kind } = item;
+  if (actionOf(session, command.how, kind) !== 'now') {
+    return { session, outcome: 'dropped', reason: 'not_found' };
+  }
+  const own = isDigest ? enterDigest(session, mix, deps) : leaveDigest(session, deps);
+  const keeps = command.how !== 'now';
+  const { current } = own.queues.spoken;
+  const isOn = current !== null && sameEntry(current, entry);
+  const expansion: Expansion = { kind, entries: [entry], from: null };
+  const ids = idsOf(command.id, [{ itemId: tapped?.itemId, expansion }]);
+  const played = isOn
+    ? switchTo(own, 'spoken', deps)
+    : addEntries(own, expansion, 'now', deps, { ids, keeps, ofDigest: isDigest })!;
+  const { spoken } = played.queues;
+  if (spoken.position === null) {
+    const place = deps.place(own, entry.ref);
+    const spot = place === null || place === 'finished' ? null : deps.at(entry.ref, place.ms);
+    // Before its chapter, or past it, that starts at its own start.
+    if (spot !== null && spot.index === (entry.chapter ?? 0)) {
+      spoken.position = { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };
+    }
+  }
+  const entries = [named(spoken.current!)];
+  if (isDigest) {
+    spoken.current!.list = mix;
+    return { session: played, outcome: 'applied', entries, digest: mix };
+  }
+  return {
+    session: goOnWith(played, { kind: 'list', list: mix }, { page: true, keeps }),
+    outcome: 'applied',
+    entries,
+  };
 }
 
 /** Puts in an album or a list whole, or plays it from the entry `tapped`. */
@@ -335,7 +414,7 @@ function addWhole(
   if (how === 'now' && position !== null) queue.position = position;
   const playing = how === 'now' ? queue.current!.itemId : null;
   return {
-    session: added,
+    session: command.how === 'now' ? endMix(added) : added,
     outcome: 'applied',
     entries: expansion.entries
       .map((entry, n) => named({ ...entry, itemId: ids[n]! }))
@@ -403,7 +482,7 @@ function addNamed(
   const entries = block.entries.map((entry, n) => named({ ...entry, itemId: ids[n]! }));
   const now = actionOf(session, how, block.kind) === 'now';
   return {
-    session: added,
+    session: how === 'now' ? endMix(added) : added,
     outcome: 'applied',
     ...part,
     entries,

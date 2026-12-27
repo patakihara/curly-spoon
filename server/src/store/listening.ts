@@ -35,7 +35,7 @@ export const HISTORY_KEPT = 500;
  * is the play (its `seq`) the entry plays again: it is already in history, so ending it records
  * nothing. `after`, on a current item that is no replay, is the play that played immediately
  * before it, where Back returns. `position` is where the device was in a queued entry when it was
- * last current. `list` is the digest whose rule put the entry in its queue; anything
+ * last current. `list` is the digest the entry plays as an episode of; anything
  * else in that queue plays as your own. `again` counts how often music's repeat put the entry at the
  * queue's end once it ended. `place` is where an entry music's shuffle moved stood before, among the
  * entries of its list shuffled with it. `heard` is there once its play counts as one. `group` is the
@@ -116,11 +116,8 @@ export interface QueueGroup {
   out?: QueueEntry[];
 }
 
-/** What keeps going once a queue has run out: a show, whose run goes on. */
-export interface Going {
-  kind: 'show';
-  ref: MediaRef;
-}
+/** What keeps going once a queue has run out: a show, whose run goes on, or a list by its id. */
+export type Going = { kind: 'show'; ref: MediaRef } | { kind: 'list'; list: string };
 
 /**
  * What a queue plays from, as the session keeps it, and its rest. `group` is its id among the queue's
@@ -135,7 +132,9 @@ export interface SessionContext {
 /**
  * One queue: its current item and the device's last position in it, then what plays after it, in this
  * order: `user`, what plays right after; `context`, what it plays from, which outlives its items;
- * `line`, what is lined up; and `going`, what keeps going.
+ * `line`, what is lined up; and `going`, what keeps going. `cleared` marks one Clear left with its current
+ * item: nothing follows that, and `going` only says which mix or digest it is a turn of, until something is
+ * played or added there.
  */
 export interface SessionQueue {
   current: SessionItem | null;
@@ -145,6 +144,7 @@ export interface SessionQueue {
   line: SessionItem[];
   going: Going | null;
   groups: QueueGroup[];
+  cleared?: true;
 }
 
 /** A queue that holds nothing. */
@@ -289,6 +289,8 @@ const SessionRow = z.object({
   shuffle: flag,
   repeat: RepeatMode,
   music_from: z.number().int().nonnegative(),
+  cleared_music: flag,
+  cleared_spoken: flag,
 });
 type SessionRow = z.infer<typeof SessionRow>;
 
@@ -428,7 +430,8 @@ const SavedItem = QueueItem.extend({
   moved: z.literal(true).optional(),
 });
 const SavedEntry = QueueItem.omit({ itemId: true });
-const SavedFrom = z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]);
+const SavedList = z.object({ kind: z.literal('list'), list: z.string() });
+const SavedFrom = z.union([PlayingFrom, SavedList]);
 const SavedGroup = z.object({
   id: z.string(),
   from: SavedFrom.nullable(),
@@ -452,10 +455,11 @@ const SavedQueueJson = z.object({
     .nullable(),
   line: z.array(SavedItem).default([]),
   going: z
-    .object({ kind: z.literal('show'), ref: MediaRef })
+    .union([z.object({ kind: z.literal('show'), ref: MediaRef }), SavedList])
     .nullable()
     .default(null),
   groups: z.array(SavedGroup).default([]),
+  cleared: z.literal(true).optional(),
 });
 const SavedPicksJson = z.object({ after: SavedEntry, picks: z.array(QueueItem) });
 const json = (text: string): unknown => JSON.parse(text);
@@ -502,16 +506,13 @@ const GroupRow = z
   );
 
 const GoingRow = z
-  .object({
-    queue: QueueType,
-    kind: z.literal('show'),
-    source: MediaSource,
-    upstream_id: z.string(),
-  })
-  .transform(({ queue, kind, source, upstream_id }) => ({
-    queue,
-    going: { kind, ref: { source, id: upstream_id } } satisfies Going,
-  }));
+  .object({ queue: QueueType })
+  .and(
+    z.union([
+      z.object({ kind: z.literal('show'), source: MediaSource, upstream_id: z.string() }),
+      z.object({ kind: z.literal('list'), list_id: z.string() }),
+    ]),
+  );
 
 /** An entry as a client sees it, without what only the session keeps. */
 const plain = (item: SessionItem | null): QueueItem | null =>
@@ -524,8 +525,11 @@ function readRow(db: Db, userId: string, deviceId: string): SessionRow | null {
   return raw === undefined ? null : SessionRow.parse(raw);
 }
 
-function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
+function readQueues(db: Db, row: SessionRow): Record<QueueType, SessionQueue> {
+  const deviceId = row.device_id;
   const queues = { music: emptyQueue(), spoken: emptyQueue() };
+  if (row.cleared_music) queues.music.cleared = true;
+  if (row.cleared_spoken) queues.spoken.cleared = true;
   const rows = z
     .array(ItemRow)
     .parse(
@@ -552,7 +556,12 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
   const goings = z
     .array(GoingRow)
     .parse(db.prepare('SELECT * FROM queue_going WHERE device_id = ?').all(deviceId));
-  for (const { queue, going } of goings) queues[queue].going = going;
+  for (const { queue, ...row } of goings) {
+    queues[queue].going =
+      row.kind === 'list'
+        ? { kind: 'list', list: row.list_id }
+        : { kind: 'show', ref: { source: row.source, id: row.upstream_id } };
+  }
   for (const { queue, segment, position, item: entry, ...row } of rows) {
     const q = queues[queue];
     const item: SessionItem = {
@@ -633,7 +642,7 @@ function stored(db: Db, row: SessionRow): StoredSession {
       music: row.autoplay_music ?? DEFAULT_SETTINGS.autoplay.music,
       spoken: row.autoplay_spoken ?? DEFAULT_SETTINGS.autoplay.spoken,
     },
-    queues: readQueues(db, row.device_id),
+    queues: readQueues(db, row),
     history: readHistory(db, row.device_id),
     shuffle: row.shuffle,
     repeat: row.repeat,
@@ -677,7 +686,7 @@ export function listSessions(db: Db, userId: string): SessionSummary[] {
         .all(userId),
     );
   return rows.map((row) => {
-    const queues = readQueues(db, row.device_id);
+    const queues = readQueues(db, row);
     return {
       deviceId: row.device_id,
       deviceName: row.device_name,
@@ -716,8 +725,8 @@ export function userPlays(db: Db, userId: string): UserPlay[] {
 
 /**
  * The current and queued entries of the digest's queue each of this user's devices plays now, as
- * its spoken queue. A digest's queue put aside does not count, and only entries a digest's rule put
- * there do: anything else in that queue plays as your own.
+ * its spoken queue. A digest's queue put aside does not count, and only entries that play as the digest's
+ * do: anything else in that queue plays as your own.
  */
 export function digestQueued(db: Db, userId: string): MediaRef[] {
   return z
@@ -758,7 +767,8 @@ export function saveSession(
         `UPDATE listening_sessions
          SET active = ?, switch_after_current = ?, rev = rev + 1,
            updated_at = ?, radio_seed_source = ?, radio_seed_id = ?, autoplay_at = ?,
-           spoken_digest = ?, shuffle = ?, repeat = ?, music_from = ?
+           spoken_digest = ?, shuffle = ?, repeat = ?, music_from = ?, cleared_music = ?,
+           cleared_spoken = ?
          WHERE device_id = ? AND user_id = ? AND rev = ?`,
       )
       .run(
@@ -772,6 +782,8 @@ export function saveSession(
         Number(value.shuffle),
         value.repeat,
         value.musicFrom,
+        Number(value.queues.music.cleared ?? false),
+        Number(value.queues.spoken.cleared ?? false),
         deviceId,
         userId,
         rev,
@@ -886,7 +898,8 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertGoing = db.prepare(
-    `INSERT INTO queue_going (device_id, queue, kind, source, upstream_id) VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO queue_going (device_id, queue, kind, source, upstream_id, list_id)
+     VALUES (?, ?, ?, ?, ?, ?)`,
   );
   for (const type of QueueType.options) {
     const q = keptQueue(deviceId, type, queues[type]);
@@ -949,8 +962,10 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
       );
     }
     if (q.going !== null) {
-      const { kind, ref } = q.going;
-      insertGoing.run(deviceId, type, kind, ref.source, ref.id);
+      const { going } = q;
+      const ref = going.kind === 'list' ? null : going.ref;
+      const list = going.kind === 'list' ? going.list : null;
+      insertGoing.run(deviceId, type, going.kind, ref?.source ?? null, ref?.id ?? null, list);
     }
   }
 }
@@ -1047,6 +1062,7 @@ export function keptQueue(deviceId: string, type: QueueType, q: SessionQueue): S
     line: list(q.line),
     going: q.going,
     groups: q.groups.filter(({ id }) => named.has(id)),
+    ...(q.cleared ? { cleared: true } : {}),
   };
 }
 

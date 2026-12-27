@@ -866,7 +866,7 @@ export const listLists = {
   method: 'GET',
   path: '/api/lists',
   operationId: 'listLists',
-  summary: "The signed-in person's listening lists, podcast playlists and digests",
+  summary: "The signed-in person's listening lists, podcast playlists, mixes and digests",
   responseDescription: 'The Digest first, made on the first ask, then the others, oldest first.',
   response: ListSummaryList,
   access: 'member',
@@ -876,7 +876,7 @@ export const createList = {
   method: 'POST',
   path: '/api/lists',
   operationId: 'createList',
-  summary: 'Make a listening list, a podcast playlist or a custom digest',
+  summary: 'Make a listening list, a podcast playlist, a mix or a custom digest',
   responseDescription:
     'The list made; 400 `wrong_kind` for shows or an order on a list that is not a digest, or a show that is not one, 404 for a show not indexed or outside your libraries.',
   response: ListDetail,
@@ -890,7 +890,7 @@ export const getList = {
   operationId: 'getList',
   summary: "One of the signed-in person's lists, with its entries as they stand now",
   responseDescription:
-    "Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off; 404 for a list not yours.",
+    "Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, a mix's titles; 404 for a list not yours.",
   response: ListDetail,
   access: 'member',
   params: ListParams,
@@ -925,7 +925,8 @@ export const addListItem = {
   method: 'POST',
   path: '/api/lists/{id}/items',
   operationId: 'addListItem',
-  summary: 'Add a book or show to the end of a listening list, or an episode to a playlist',
+  summary:
+    'Add a book or show to the end of a listening list or a mix, or an episode to a playlist',
   responseDescription:
     'The list as it now is; 404 for an entry not indexed or outside your libraries, whatever its kind, 400 `wrong_kind` for one the list does not take or any digest, `list_full` past the most a list holds.',
   response: ListDetail,
@@ -938,7 +939,7 @@ export const setListItems = {
   method: 'PUT',
   path: '/api/lists/{id}/items',
   operationId: 'setListItems',
-  summary: "Set a listening list's or playlist's entries, whole and in order",
+  summary: 'Set the entries of a listening list, a playlist or a mix, whole and in order',
   responseDescription:
     'The list as it now is; refused as adding one entry is, and nothing changed.',
   response: ListDetail,
@@ -953,7 +954,7 @@ export const playList = {
   operationId: 'playList',
   summary: "Play a list now, in its order, on this device's queue of its kind",
   responseDescription:
-    'The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list but a digest can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.',
+    'The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`, one chapter or episode from where its latest run is, and keeps the queue `going` from then on. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, and keeps that queue `going`, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.',
   response: Queue,
   access: 'member',
   params: ListParams,

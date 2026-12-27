@@ -1,5 +1,5 @@
 /**
- * The signed-in person's lists: listening lists of books and shows, podcast playlists of
+ * The signed-in person's lists: listening lists and mixes of books and shows, podcast playlists of
  * episodes, and digests over shows, each shown as it stands now (lists/reader.ts, by the rules in
  * lists/rules.ts). Every change is checked whole before any of it is written, and written in one
  * transaction:
@@ -7,7 +7,7 @@
  * - The Digest keeps its name and its shows, and stays: 400 `fixed_list`; its order may change.
  * - An entry not indexed, or in a library the person may not open, is 404 whatever its kind, as
  *   is a list not theirs.
- * - A playlist takes episodes, a listening list books and shows, a digest shows; only a digest
+ * - A playlist takes episodes, a listening list or a mix books and shows, a digest shows; only a digest
  *   has an order or shows, and its entries are its rule's, never added: 400 `wrong_kind`.
  * - A list holds at most `LIST_ENTRIES_MAX` entries: 400 `list_full` past that.
  * - An entry named twice is kept once, where first named; adding one already on a list keeps it
@@ -24,14 +24,17 @@
  *
  * A queue playing from a playlist or a music list follows each change to it, on each of the person's
  * devices, written with it in one transaction (queues/followList.ts); once the list is deleted, its
- * entries stay queued on their own. A queue never changes a list.
+ * entries stay queued on their own. A queue a mix or a digest keeps going has its coming turns worked out
+ * anew from what it is now, and once it is deleted, none. A queue never changes a list.
  *
- * Playing a listening list or playlist (lists/play.ts) plays it now on this device's spoken
- * queue, a music list on its music queue, as the command `add` of the list does: while its import runs again, what that found and then the rest
- * of what it had. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
- * queue was left: the spoken queue it replaces is saved, and comes back when its current item, or
- * its next once that finished, is played. Deleting a digest leaves its queue playing as your own,
- * so autoplay is worked out again for each of the person's devices.
+ * Playing a mix (lists/mixes.ts) plays the title whose turn it is, or `start`, one of its titles, and keeps
+ * the spoken queue going from then on, as the command `add` of it does; opened, it says what each title plays
+ * then, by the same rule. Playing a listening list or
+ * playlist (lists/play.ts) plays it now on this device's spoken queue, a music list on its music queue, as
+ * the command `add` of the list does: while its import runs again, what that found and then the rest of what
+ * it had. A digest plays as a mix does, from `start` (one of its episodes), but in a queue of its own: the
+ * spoken queue it replaces is saved, and comes back when its current item, or its next once that finished,
+ * is played. Deleting a digest leaves what plays as your own, with your own queue back behind it.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -82,7 +85,6 @@ import {
   running,
 } from '../lists/import/state.js';
 import { listRun, nothingToPlay, plays } from '../lists/play.js';
-import { enterDigest } from '../queues/engine.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve } from '../route.js';
 import * as store from '../store/lists.js';
@@ -107,12 +109,13 @@ function summary(list: ListDetail): ListSummary {
 }
 
 /**
- * The songs on a music list that it does not show now, as the index lacks them or the person may not
- * open them: a client never saw them, so setting the entries whole keeps them, last.
+ * The entries of a music list or a mix that it does not show now, as the index lacks them or the person
+ * may not open them: a client never saw them, so setting the entries whole keeps them, last.
  */
 function unseen(r: Reader, list: store.StoredList): MediaRef[] {
-  if (list.kind !== 'music') return [];
-  const seen = new Set(songs(r, list.items).map((song) => mediaRefKey(song.ref)));
+  if (list.kind !== 'music' && list.kind !== 'mix') return [];
+  const rows = list.kind === 'music' ? songs(r, list.items) : shown(r, list).items;
+  const seen = new Set(rows.map((row) => mediaRefKey(row.ref)));
   return list.items.filter((ref) => !seen.has(mediaRefKey(ref)));
 }
 
@@ -123,6 +126,24 @@ export function listRoutes(
   const { db, sessions } = context;
   const reader = (request: FastifyRequest, named: readonly MediaRef[] = []) =>
     readerFor(context, signedIn(request), named);
+
+  /** One list opened; a mix with what each of its titles plays next on this device. */
+  const opened = async (
+    request: FastifyRequest,
+    r: Reader,
+    list: store.StoredList,
+  ): Promise<ListDetail> => {
+    const detail = shown(r, list);
+    if (list.kind !== 'mix') return detail;
+    const plays = await sessions.nextIn(signedIn(request), list, r);
+    const items = detail.items.map((item) => {
+      const next = plays.get(mediaRefKey(item.ref));
+      if (next === undefined) return item;
+      const { ref, chapter, title } = next;
+      return { ...item, next: { ref, ...(chapter === undefined ? {} : { chapter }), title } };
+    });
+    return { ...detail, items };
+  };
 
   /** A store write, its `FixedList` answered as a refusal, and a list gone since as 404. */
   const written = <T>(write: () => T | null): T => {
@@ -145,7 +166,7 @@ export function listRoutes(
 
   serve(app, getList, async (request, _reply, _body, { params }) => {
     const r = await reader(request);
-    return shown(r, owned(r, params.id));
+    return opened(request, r, owned(r, params.id));
   });
 
   serve(app, createList, async (request, _reply, body) => {
@@ -165,7 +186,7 @@ export function listRoutes(
       },
       r.now,
     );
-    return shown(r, made);
+    return opened(request, r, made);
   });
 
   serve(app, updateList, async (request, _reply, body, { params }) => {
@@ -180,6 +201,8 @@ export function listRoutes(
       ...(body.name === undefined ? {} : { name: body.name }),
       ...(body.order === undefined ? {} : { order: body.order }),
     };
+    const user = signedIn(request);
+    let followed = () => {};
     const updated = written(() =>
       db.transaction(() => {
         let now: store.StoredList | null = list;
@@ -189,10 +212,14 @@ export function listRoutes(
         if (now !== null && shows !== undefined) {
           now = store.setListItems(db, r.userId, list.id, shows, r.now);
         }
+        if (shows !== undefined || body.order !== undefined) {
+          followed = sessions.followList(user, { list: list.id, before: [], after: [] });
+        }
         return now;
       })(),
     );
-    return shown(r, updated);
+    followed();
+    return opened(request, r, updated);
   });
 
   serve(app, deleteList, async (request, _reply, _body, { params }) => {
@@ -201,11 +228,10 @@ export function listRoutes(
     if (list.theDigest) throw fixedList();
     const user = signedIn(request);
     const followed = written(() =>
-      db.transaction(() =>
-        store.deleteList(db, r.userId, list.id, r.now)
-          ? sessions.followList(user, { deleted: list.id })
-          : null,
-      )(),
+      db.transaction(() => {
+        const follow = sessions.followList(user, { deleted: list.id });
+        return store.deleteList(db, r.userId, list.id) ? follow : null;
+      })(),
     );
     followed();
     sessions.reworkAutoplay(user);
@@ -259,7 +285,7 @@ export function listRoutes(
     return now;
   };
 
-  /** A listening list or playlist of the person's, whose entries may be changed. */
+  /** A list of the person's, no digest, whose entries may be changed. */
   const entriesOf = (r: Reader, id: string): store.StoredList => {
     const list = owned(r, id);
     if (list.theDigest) throw fixedList();
@@ -272,12 +298,12 @@ export function listRoutes(
     const list = entriesOf(r, params.id);
     const [ref] = checked(r, list.kind, [body.ref]);
     const key = mediaRefKey(ref!);
-    if (list.items.some((item) => mediaRefKey(item) === key)) return shown(r, list);
+    if (list.items.some((item) => mediaRefKey(item) === key)) return opened(request, r, list);
     if (list.items.length >= LIST_ENTRIES_MAX) throw listFull();
     const added = edited(r, signedIn(request), list, () =>
       store.addListItem(db, r.userId, list.id, ref!, r.now),
     );
-    return shown(r, added);
+    return opened(request, r, added);
   });
 
   serve(app, setListItems, async (request, _reply, body, { params }) => {
@@ -294,40 +320,29 @@ export function listRoutes(
       () => store.setListItems(db, r.userId, list.id, refs, r.now),
       { whole: true },
     );
-    return shown(r, set);
+    return opened(request, r, set);
   });
 
   serve(app, playList, async (request, _reply, body, { params }) => {
     const caller = signedIn(request);
     const r = await readerFor(context, caller);
     const list = owned(r, params.id);
-    if (list.kind === 'digest') {
-      const episodes = digestRows(r, list).map((row) => ({
-        ref: { source: row.source, id: row.id },
-      }));
-      const start = body.start;
-      if (start !== undefined && !episodes.some((e) => mediaRefKey(e.ref) === mediaRefKey(start))) {
+    if (list.kind === 'music') sessions.giveFound(caller, list.id);
+    const tapped = body.start === undefined ? undefined : { ref: body.start };
+    if (list.kind === 'mix') {
+      const isOn = (ref: MediaRef) => list.items.some((t) => mediaRefKey(t) === mediaRefKey(ref));
+      if (tapped !== undefined && !isOn(tapped.ref)) throw notFound();
+    } else if (list.kind === 'digest') {
+      const episodes = digestRows(r, list);
+      if (tapped !== undefined && !episodes.some(({ id }) => id === tapped.ref.id)) {
         throw notFound();
       }
       if (episodes.length === 0) throw nothingToPlay();
-      const saved = sessions.change(caller, body.rev, (s) => {
-        const played = enterDigest(
-          s,
-          list.id,
-          episodes,
-          start === undefined ? undefined : { ref: start },
-          sessions.deps,
-        );
-        if (played === null) throw new Error('invariant: a digest play has episodes');
-        return played;
-      });
-      return sessions.queueOf(saved, 'spoken');
+    } else {
+      const run = listRun(r, { ...list, items: asQueued(db, list.id) }, tapped);
+      if (run === 'gone') throw notFound();
+      if (run === 'empty') throw nothingToPlay();
     }
-    if (list.kind === 'music') sessions.giveFound(caller, list.id);
-    const tapped = body.start === undefined ? undefined : { ref: body.start };
-    const run = listRun(r, { ...list, items: asQueued(db, list.id) }, tapped);
-    if (run === 'gone') throw notFound();
-    if (run === 'empty') throw nothingToPlay();
     const [played] = await sessions.apply(caller, {
       ...(body.rev === undefined ? {} : { rev: body.rev }),
       sentAt: r.now,

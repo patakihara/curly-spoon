@@ -9,7 +9,7 @@ export default function List({ data }) {
             covers={data.covers}
             playLabel="Play"
             onPlay={<Play ref={data.ref} queue="spoken" source />}
-            nextLabel="Play next"
+            nextLabel={data.nextLabel}
             onPlayNext={<Play ref={data.ref} queue="spoken" next />}
             lastLabel={null}
             menu={<OverflowMenu items={data.menu} onSelect={<Choose ref={data.ref} />} />}
@@ -28,8 +28,10 @@ export default function List({ data }) {
             </Each>
           </Shelf>
         </Section>
-        <Section title="Episodes" last>
-          <SortFilterBar icon="swap_vert" label={data.order} />
+        <Section title={data.itemsTitle} last>
+          <Each of={data.orders} as="order">
+            <SortFilterBar icon="swap_vert" label={order.label} />
+          </Each>
           <Each of={data.items} as="item">
             <EpisodeRow
               title={item.title}

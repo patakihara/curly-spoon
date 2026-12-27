@@ -116,14 +116,14 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                                     "/art/the-long-read.jpg",
                                                     "/art/signal-noise.jpg",
                                                     "/art/deep-inertia-radio.jpg",
-                                                    "/art/deep-inertia-radio.jpg",
                                                     "/art/sonic-tales.jpg",
                                                     "/art/signal-noise.jpg",
+                                                    "/art/deep-inertia-radio.jpg",
                                                 ),
                                                 kindLabel = "Digest",
                                                 meta = "4 shows · 6 episodes · oldest first",
                                                 playLabel = "Play",
-                                                nextLabel = "Play next",
+                                                nextLabel = null,
                                                 lastLabel = null,
                                                 onPlay = {
                                                     actions.onPlay("morning", PlayQueue.SPOKEN, PlayMode.SOURCE)
@@ -312,27 +312,6 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                         )
                                         EpisodeRow(
                                             EpisodeRowProps(
-                                                image = "/art/deep-inertia-radio.jpg",
-                                                title = "Thursday, 15 August",
-                                                description = "A live set from the pier, recorded as the tide came in.",
-                                                meta = listOf(
-                                                    "Deep Inertia Radio",
-                                                    "15 Aug 2026",
-                                                    "1 h 5 min",
-                                                ),
-                                                progress = null,
-                                                onPlay = {
-                                                    actions.onPlay("deep-inertia-radio-2026-08-15", PlayQueue.SPOKEN, PlayMode.NOW)
-                                                },
-                                                onClick = {
-                                                    navController.navigate(Route.Episode(ref = "deep-inertia-radio-2026-08-15"))
-                                                },
-                                                divider = true,
-                                                platform = Platform.MOBILE,
-                                            ),
-                                        )
-                                        EpisodeRow(
-                                            EpisodeRowProps(
                                                 image = "/art/sonic-tales.jpg",
                                                 title = "The Tape Nobody Played",
                                                 description = "A reel found in a studio wall, labelled in a hand nobody recognises, and the song on it that was never released.",
@@ -368,6 +347,27 @@ fun ListPage(navController: NavController, actions: PageActions) {
                                                 },
                                                 onClick = {
                                                     navController.navigate(Route.Episode(ref = "the-quiet-band"))
+                                                },
+                                                divider = true,
+                                                platform = Platform.MOBILE,
+                                            ),
+                                        )
+                                        EpisodeRow(
+                                            EpisodeRowProps(
+                                                image = "/art/deep-inertia-radio.jpg",
+                                                title = "Thursday, 15 August",
+                                                description = "A live set from the pier, recorded as the tide came in.",
+                                                meta = listOf(
+                                                    "Deep Inertia Radio",
+                                                    "15 Aug 2026",
+                                                    "1 h 5 min",
+                                                ),
+                                                progress = null,
+                                                onPlay = {
+                                                    actions.onPlay("deep-inertia-radio-2026-08-15", PlayQueue.SPOKEN, PlayMode.NOW)
+                                                },
+                                                onClick = {
+                                                    navController.navigate(Route.Episode(ref = "deep-inertia-radio-2026-08-15"))
                                                 },
                                                 divider = true,
                                                 platform = Platform.MOBILE,

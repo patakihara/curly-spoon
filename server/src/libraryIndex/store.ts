@@ -532,6 +532,37 @@ function ordered<T>(db: Db, showId: string, order: EpisodeOrder | undefined, col
   ).all({ show: showId }) as T[];
 }
 
+/**
+ * The episodes of `shows` that came out after `since` and by `until`, by show, each show's in `order` as
+ * `episodesInOrder` has it. Reads those alone, however many episodes the shows have.
+ */
+export function episodesOut(
+  db: Db,
+  shows: readonly string[],
+  { since, until }: { since: number; until: number },
+  order: EpisodeOrder,
+): Map<string, StoredRow[]> {
+  const direction = order === 'oldest' ? 'ASC' : 'DESC';
+  const season = `COALESCE(index_items.disc,
+    (SELECT CASE WHEN COUNT(DISTINCT its.disc) = 1 THEN MIN(its.disc) END FROM index_items AS its
+     WHERE its.source = 'abs' AND its.parent_id = index_items.parent_id AND its.kind = 'episode'))`;
+  const rows = statement(
+    db,
+    `SELECT index_items.* FROM index_items
+     WHERE source = 'abs' AND kind = 'episode' AND published_at > @since AND published_at <= @until
+       AND parent_id IN (SELECT value FROM json_each(@shows))
+     ORDER BY parent_id, published_at ${direction}, ${season} IS NULL, ${season} ${direction},
+       position IS NULL, position ${direction}, upstream_id`,
+  ).all({ since, until, shows: JSON.stringify(shows) }) as RawRow[];
+  const out = new Map<string, StoredRow[]>();
+  for (const row of ids(db, rows)) {
+    const its = out.get(row.parentId!);
+    if (its === undefined) out.set(row.parentId!, [row]);
+    else its.push(row);
+  }
+  return out;
+}
+
 /** A sequence as a number where it is one (`2`, `2.5`); others sort after, as text. */
 function sequenceKey(sequence: string | null): [number, string] {
   const trimmed = sequence?.trim() ?? '';

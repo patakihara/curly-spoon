@@ -959,10 +959,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's listening lists, podcast playlists and digests */
+        /** The signed-in person's listening lists, podcast playlists, mixes and digests */
         get: operations["listLists"];
         put?: never;
-        /** Make a listening list, a podcast playlist or a custom digest */
+        /** Make a listening list, a podcast playlist, a mix or a custom digest */
         post: operations["createList"];
         delete?: never;
         options?: never;
@@ -997,9 +997,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set a listening list's or playlist's entries, whole and in order */
+        /** Set the entries of a listening list, a playlist or a mix, whole and in order */
         put: operations["setListItems"];
-        /** Add a book or show to the end of a listening list, or an episode to a playlist */
+        /** Add a book or show to the end of a listening list or a mix, or an episode to a playlist */
         post: operations["addListItem"];
         delete?: never;
         options?: never;
@@ -1427,12 +1427,14 @@ export interface components {
             position: number;
             listened: number;
             paused: boolean;
+            sought?: boolean;
         };
         ProgressReport: {
             seq: number;
             position: number;
             listened: number;
             paused: boolean;
+            sought?: boolean;
         };
         SongPlay: {
             ref: components["schemas"]["MediaRef"];
@@ -1535,6 +1537,7 @@ export interface components {
             type: components["schemas"]["QueueType"];
             position: components["schemas"]["QueuePosition"] | null;
             going: components["schemas"]["QueueFrom"] | null;
+            cleared?: boolean;
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
             digest: string | null;
@@ -2181,7 +2184,7 @@ export interface components {
             skips: components["schemas"]["Skip"][];
         };
         /** @enum {string} */
-        ListKind: "listening" | "playlist" | "digest" | "music";
+        ListKind: "listening" | "playlist" | "digest" | "music" | "mix";
         ListCounts: {
             book: number;
             show: number;
@@ -2204,6 +2207,11 @@ export interface components {
         };
         /** @enum {string} */
         ListItemKind: "book" | "show" | "episode" | "song";
+        ListItemNext: {
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            title: string;
+        };
         ListItem: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["ListItemKind"];
@@ -2214,6 +2222,7 @@ export interface components {
             duration: number | null;
             progress: number | null;
             finished: boolean;
+            next?: components["schemas"]["ListItemNext"];
         };
         ListDetail: {
             id: string;
@@ -2251,6 +2260,7 @@ export interface components {
             type: components["schemas"]["QueueType"];
             position: components["schemas"]["QueuePosition"] | null;
             going: components["schemas"]["QueueFrom"] | null;
+            cleared?: boolean;
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
             digest: string | null;
@@ -5719,7 +5729,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off; 404 for a list not yours. */
+            /** @description Its summary, a digest's shows, and its entries: a digest's by its rule, a playlist's unplayed ones, a listening list's with finished ones crossed off, a mix's titles; 404 for a list not yours. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5980,7 +5990,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list but a digest can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`. */
+            /** @description The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`, one chapter or episode from where its latest run is, and keeps the queue `going` from then on. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, and keeps that queue `going`, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`. */
             200: {
                 headers: {
                     [name: string]: unknown;

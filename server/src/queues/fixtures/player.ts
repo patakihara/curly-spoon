@@ -159,7 +159,7 @@ export function player(
       return followed !== null;
     },
     /** Playlist P is deleted. */
-    forget: () => (s = forgetList(s, 'P') ?? s),
+    forget: () => (s = forgetList(s, 'P', d) ?? s),
     change: (make: (s: SessionValue, d: EngineDeps) => SessionValue) => (s = make(s, d)),
     id,
     deps: d,
