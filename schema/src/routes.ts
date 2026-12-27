@@ -24,6 +24,7 @@ import {
   CreateBookmarkBody,
 } from './bookmarks.js';
 import { Browse, Top, TopQuery } from './browse.js';
+import { Download } from './download.js';
 import { Feed, Following } from './feed.js';
 import { Home } from './home.js';
 import { JobList, JobParams } from './jobs.js';
@@ -894,6 +895,18 @@ export const getSkips = {
   params: ItemParams,
 } as const satisfies Route;
 
+export const getDownload = {
+  method: 'GET',
+  path: '/api/downloads/{ref}',
+  operationId: 'getDownload',
+  summary: 'What a device needs to keep a book or an episode and play it offline',
+  responseDescription:
+    'Its files, chapters and where the person is in it. 404 for anything else, and 422 `unsupported_format` for one the clients do not play as it is.',
+  response: Download,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
 export const listLists = {
   method: 'GET',
   path: '/api/lists',
@@ -1051,6 +1064,7 @@ export const routes: readonly Route[] = [
   tellPlays,
   mediaTrack,
   mediaHls,
+  getDownload,
   listBookmarks,
   createBookmark,
   deleteBookmark,

@@ -72,7 +72,7 @@ export function playedRoutes(
     if (!isHeldHere(ref, acting)) {
       await acting.client.markEpisodeUnplayed(row.parentId, ref.id).catch(refusalFor);
     }
-    dropHeld(db, user.id, ref);
+    dropHeld(db, user.id, ref, now());
     dropPlayed(db, user.id, ref);
     restartOn(db, user.id, ref.id);
     sessions.reworkAutoplay(user);

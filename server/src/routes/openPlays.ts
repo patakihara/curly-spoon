@@ -17,6 +17,9 @@ import type { HeldPlan, PlanEntry } from '../queues/sessions.js';
  */
 const LISTENED_SLACK_S = 2;
 
+/** Closer than this, in seconds, a paused player is still where it was. */
+const SAME_PLACE_S = 0.5;
+
 /** How long a play straight from a file or YouTube is held with nothing asked of it. */
 export const DIRECT_IDLE_MS = 60 * 60_000;
 
@@ -38,11 +41,20 @@ export interface OpenPlay {
   /** Tells the upstream where the person is and how long they listened, as that person. */
   report: (report: UpstreamReport) => Promise<void>;
   /**
-   * Closes the session upstream, as the person who opened it, with a last report when given.
-   * `reportedAt` is when that report's place was last listened at: a close that adds no listening
-   * says nothing newer than the report it repeats.
+   * Closes the session upstream, as the person who opened it, with a last report when given, and
+   * what is known of it. None is given once the person has been elsewhere in it on another device.
    */
-  close: (report?: UpstreamReport, reportedAt?: number) => Promise<void>;
+  close: (report?: UpstreamReport, last?: LastReport) => Promise<void>;
+}
+
+export interface LastReport {
+  /**
+   * When its place was last listened at: a close that adds no listening says nothing newer than the
+   * report before it.
+   */
+  at: number;
+  /** Whether it only repeats a report the upstream took: telling it again could undo a newer place. */
+  isTold: boolean;
 }
 
 interface Held extends OpenPlay {
@@ -53,12 +65,16 @@ interface Held extends OpenPlay {
   lastReportAt: number;
   /** Where the last report left the person, if one came. */
   lastPosition?: number;
+  /** When that report was: before `lastReportAt` while the upstream has not answered a newer one. */
+  lastPositionAt: number;
   /** The number of the newest report taken; one no newer is dropped. */
   lastSeq?: number;
   /** How far the listening counted so far runs ahead of the server's clock, in seconds. */
   ahead: number;
   /** Which of its entries it has been in, by index. */
   been: Set<number>;
+  /** Whether another device has since reported a place in the same item. */
+  isPassed: boolean;
 }
 
 interface Owner {
@@ -107,8 +123,10 @@ export class OpenPlays {
       openedAt: now,
       lastSeen: now,
       lastReportAt: now,
+      lastPositionAt: now,
       ahead: 0,
       been: new Set([0]),
+      isPassed: false,
     });
   }
 
@@ -158,6 +176,26 @@ export class OpenPlays {
     return { playId: held.playId, been: held.been.has(entryAt(held, start)) };
   }
 
+  /**
+   * Up to when the play a device holds of what `place` finds in it has counted listening (ms); what is
+   * told of a later time is its to count. Null when it holds none.
+   */
+  countedTo(owner: Owner, place: Place): number | null {
+    const held = this.heldOn(owner);
+    return held === undefined || place(planHeld(held)) === null ? null : held.lastReportAt;
+  }
+
+  /**
+   * Notes that a device was somewhere in `ref` (a ref key) at `at`, by a play or a command: the plays of
+   * it the person's other devices hold are behind from then.
+   */
+  passed({ userId, deviceId }: Owner, ref: string, at: number): void {
+    for (const held of this.held.values()) {
+      if (held.userId !== userId || held.deviceId === deviceId || held.ref !== ref) continue;
+      if (held.lastReportAt < at) held.isPassed = true;
+    }
+  }
+
   /** Whether this person holds a play of `ref` (a ref key), on any device. */
   isPlaying(userId: string, ref: string): boolean {
     return [...this.held.values()].some((held) => held.userId === userId && held.ref === ref);
@@ -197,6 +235,12 @@ export class OpenPlays {
     }
     const before = { lastSeq: held.lastSeq, lastReportAt: held.lastReportAt, ahead: held.ahead };
     const bounded = this.bounded(held, report);
+    // Left paused while another device went on, it says nothing new, as when its page closes.
+    const isSilent = held.lastPosition === undefined && bounded.report.listened === 0;
+    if (held.isPassed && report.paused && (isSilent || this.repeats(held, bounded.report))) {
+      held.lastSeq = report.seq;
+      return { taken: false, lastSeq: report.seq };
+    }
     // Taken before the upstream answers, so a report sent alongside counts only what is left.
     held.lastSeq = report.seq;
     held.lastReportAt = now;
@@ -210,8 +254,11 @@ export class OpenPlays {
       if (held.lastSeq === report.seq) Object.assign(held, before);
       throw error;
     }
+    this.pass(held, now);
     // A newer report taken meanwhile keeps its own position.
-    if (held.lastSeq === report.seq) held.lastPosition = bounded.report.position;
+    if (held.lastSeq === report.seq) {
+      Object.assign(held, { lastPosition: bounded.report.position, lastPositionAt: now });
+    }
     return { taken: true, lastSeq: report.seq };
   }
 
@@ -238,25 +285,40 @@ export class OpenPlays {
       if (held.lastReportAt === at) Object.assign(held, before);
       throw error;
     }
-    if (held.lastReportAt === at) held.lastPosition = bounded.report.position;
+    this.pass(held, at);
+    if (held.lastReportAt === at) {
+      Object.assign(held, { lastPosition: bounded.report.position, lastPositionAt: at });
+    }
     return true;
   }
 
   /**
    * Stops holding the play, if this person's device opened it, and closes it with `report`; with
    * a report no newer than one already taken, at the last position taken with no listening added.
+   * Says whether `report` told where the person is now; null when the device holds no such play.
    */
-  async finish(playId: string, owner: Owner, report?: ProgressReport): Promise<boolean> {
+  async finish(
+    playId: string,
+    owner: Owner,
+    report?: ProgressReport,
+  ): Promise<{ taken: boolean } | null> {
     const held = this.owned(playId, owner);
-    if (held === null) return false;
+    if (held === null) return null;
     this.held.delete(playId);
-    if (report === undefined) await held.close();
-    else if (this.stale(held, report)) await held.close(this.lastTaken(held), held.lastReportAt);
-    else {
-      const last = this.bounded(held, report).report;
-      await held.close(last, last.listened > 0 ? this.options.now() : held.lastReportAt);
+    if (report === undefined) {
+      await held.close();
+      return { taken: false };
     }
-    return true;
+    const last = this.bounded(held, report).report;
+    const isHeard = last.listened > 0;
+    if (this.stale(held, report) || this.repeats(held, last) || (held.isPassed && !isHeard)) {
+      await this.closeAsTaken(held);
+      return { taken: false };
+    }
+    const at = isHeard ? this.options.now() : held.lastReportAt;
+    if (isHeard) this.pass(held, at);
+    await held.close(last, { at, isTold: false });
+    return { taken: true };
   }
 
   /** Closes every play nothing has asked for within its idle time. */
@@ -300,11 +362,29 @@ export class OpenPlays {
     };
   }
 
-  /** Where the last report taken left the person, adding no listening; none when none came. */
-  private lastTaken(held: Held): UpstreamReport | undefined {
-    return held.lastPosition === undefined
-      ? undefined
-      : { position: held.lastPosition, listened: 0, paused: true };
+  /** Whether a report adds no listening, and no place but the one last taken. */
+  private repeats({ lastPosition }: Held, { position, listened }: UpstreamReport): boolean {
+    return (
+      listened === 0 &&
+      lastPosition !== undefined &&
+      Math.abs(position - lastPosition) < SAME_PLACE_S
+    );
+  }
+
+  /** Notes that `held` was reported on at `at`: the person's other plays of it are behind from then. */
+  private pass(held: Held, at: number): void {
+    held.isPassed = false;
+    this.passed(held, held.ref, at);
+  }
+
+  /**
+   * Closes a play where the last report taken left the person, adding no listening; with no report when
+   * none came, or when another device has been in it since.
+   */
+  private async closeAsTaken(held: Held): Promise<void> {
+    if (held.lastPosition === undefined || held.isPassed) return held.close();
+    const report = { position: held.lastPosition, listened: 0, paused: true };
+    await held.close(report, { at: held.lastPositionAt, isTold: true });
   }
 
   private owned(playId: string, owner: Owner & { ref?: string }): Held | null {
@@ -322,6 +402,6 @@ export class OpenPlays {
   private async end(held: Held): Promise<void> {
     this.held.delete(held.playId);
     // A failed close loses nothing more than the upstream's own stale-session sweep cleans up.
-    await held.close(this.lastTaken(held), held.lastReportAt).catch(() => undefined);
+    await this.closeAsTaken(held).catch(() => undefined);
   }
 }

@@ -31,6 +31,6 @@ export async function finishEpisode(
     return;
   }
   await acting.client.markEpisodeFinished(row.parentId, row.id);
-  dropHeld(db, userId, ref);
+  dropHeld(db, userId, ref, now());
   keepPlayed(db, userId, ref.source, [{ id: ref.id, at: now() }]);
 }

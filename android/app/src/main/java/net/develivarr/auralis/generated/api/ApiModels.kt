@@ -342,6 +342,7 @@ data class CommandResult(
     val outcome: CommandOutcome,
     val reason: CommandReason? = null,
     val entries: List<QueueItem>? = null,
+    val stands: QueuePosition? = null,
 )
 
 @Serializable
@@ -392,6 +393,16 @@ data class Device(
 @Serializable
 data class DeviceList(
     val devices: List<Device>,
+)
+
+@Serializable
+data class Download(
+    val ref: MediaRef,
+    val meta: PlaybackMeta,
+    val tracks: List<PlaybackTrack>,
+    val chapters: List<PlaybackChapter>,
+    val speed: Speed? = null,
+    val place: QueuePosition? = null,
 )
 
 @Serializable

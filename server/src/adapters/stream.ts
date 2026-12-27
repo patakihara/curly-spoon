@@ -8,7 +8,9 @@ import { AdapterError, type FetchLike } from './http/fetch.js';
 
 /**
  * An audio file's headers, as Audiobookshelf's file route and Jellyfin's static stream both
- * answer a `Range: bytes=0-1` (recorded): an audio type, and ranges served.
+ * answer a `Range: bytes=0-1` (recorded): an audio type, and ranges served. A device that goes on
+ * with half a file knows by `etag` or `last-modified` whether it is the same one still; with those
+ * passed on, `cache-control` is too, or a browser would guess how long to keep it.
  */
 export const fileHeadersSchema = z.object({
   'content-type': z.string().regex(/^audio\//i, 'an audio type'),
@@ -18,6 +20,9 @@ export const fileHeadersSchema = z.object({
     .regex(/^bytes (?:\d+-\d+|\*)\/(?:\d+|\*)$/)
     .optional(),
   'accept-ranges': z.string().optional(),
+  'cache-control': z.string().optional(),
+  'last-modified': z.string().optional(),
+  etag: z.string().optional(),
 });
 export type FileHeaders = z.infer<typeof fileHeadersSchema>;
 

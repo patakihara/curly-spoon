@@ -76,6 +76,7 @@ import type { Positions } from '../queues/positions.js';
 import type { Caller, HeldPlan, PlanEntry, Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
+import { keepLate } from '../store/lateListens.js';
 import { dropHeld, heldOf, heldTaken, keepHeld, oweHeld } from '../store/heldProgress.js';
 import { type Linker, type UpstreamConfig, type Upstreams } from '../upstream/links.js';
 import { absAccess, Reach } from '../upstream/reach.js';
@@ -435,7 +436,7 @@ export function playRoutes(
     if (held === undefined) return upstream;
     const own = await absAccess(abs).catch(() => null);
     if ((own?.standing(ref.id).updatedAt ?? 0) > held.updatedAt) {
-      dropHeld(db, userId, ref);
+      dropHeld(db, userId, ref, now());
       return upstream;
     }
     return held.finished ? 0 : held.position;
@@ -641,9 +642,9 @@ export function playRoutes(
           hold(report);
           if (report.paused) options.youtubeSync?.send(userId, ref, report.position, duration);
         },
-        close: async (report, reportedAt) => {
+        close: async (report, last) => {
           if (report === undefined) return;
-          hold(report, reportedAt);
+          hold(report, last?.at);
           options.youtubeSync?.send(userId, ref, report.position, duration);
         },
       }),
@@ -773,8 +774,15 @@ export function playRoutes(
       keepHeld(db, userId, body.ref, { position, duration }, at);
     const toYoutube = ({ position }: UpstreamReport) =>
       options.youtubeSync?.send(userId, body.ref, position, duration);
-    /** A report as Audiobookshelf is told it, with the listening it is owed; lets go once taken. */
-    const owing = async (report: UpstreamReport, tell: (synced: Synced) => Promise<void>) => {
+    /**
+     * A report as Audiobookshelf is told it, with the listening it is owed; once taken, lets go of a place
+     * held from no later than `reportedAt`, when its own was reached.
+     */
+    const owing = async (
+      report: UpstreamReport,
+      tell: (synced: Synced) => Promise<void>,
+      reportedAt = now(),
+    ) => {
       const seconds = heldOf(db, userId, body.ref)?.untold ?? 0;
       const at = now();
       // No other report takes it along meanwhile.
@@ -785,7 +793,7 @@ export function playRoutes(
         if (seconds > 0) oweHeld(db, userId, body.ref, seconds, at);
         throw error;
       }
-      heldTaken(db, userId, body.ref, at);
+      heldTaken(db, userId, body.ref, reportedAt);
     };
     await open.planOn({ userId, deviceId }, () =>
       open.open({
@@ -801,22 +809,31 @@ export function playRoutes(
           else await owing(report, (synced) => abs.syncSession(playId, synced));
           if (report.paused) toYoutube(report);
         },
-        close: async (report, reportedAt) => {
+        close: async (report, last) => {
           if (household) {
             if (report !== undefined) {
-              hold(report, reportedAt);
+              hold(report, last?.at);
               toYoutube(report);
             }
             return abs.closeSession(playId);
           }
-          if (report === undefined) await abs.closeSession(playId);
-          else {
-            await owing(report, (synced) => abs.closeSession(playId, synced));
-            if (reportedAt !== undefined) {
-              positions.closed({ id: userId }, abs, body.ref, reportedAt);
+          if (report === undefined || last === undefined) return abs.closeSession(playId);
+          const { at, isTold } = last;
+          await positions.closing({ id: userId }, abs, body.ref, at, async (isNewerThere) => {
+            const names = !isTold && !isNewerThere;
+            if (names) await owing(report, (synced) => abs.closeSession(playId, synced), at);
+            else {
+              // What it listened to since its last report is told by when it was.
+              const { position, listened } = report;
+              if (listened > 0) {
+                const whose = { userId, deviceId };
+                keepLate(db, whose, body.ref, { at, position, listened }, now());
+              }
+              await abs.closeSession(playId);
             }
-            toYoutube(report);
-          }
+            if (!isNewerThere) toYoutube(report);
+            return names;
+          });
         },
       }),
     );
@@ -845,8 +862,8 @@ export function playRoutes(
     const owner = { userId: caller.id, deviceId: caller.deviceId };
     const held = open.planOf(params.playId, owner);
     const closed = await open.finish(params.playId, owner, body).catch(refusalFor);
-    if (!closed) throw new Refusal(404, 'not_found');
-    if (body !== undefined) keepPosition(caller, held, body);
+    if (closed === null) throw new Refusal(404, 'not_found');
+    if (body !== undefined && closed.taken) keepPosition(caller, held, body);
     return { ok: true };
   });
 

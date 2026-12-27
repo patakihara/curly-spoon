@@ -239,6 +239,28 @@ export interface SessionSync {
 /** `POST /api/session/:id/sync` answers a bare 200 (`OK` as text, recorded); nothing is read. */
 export const syncSessionSchema = z.unknown();
 
+/**
+ * The body of `POST /api/session/local`: listening that was not Audiobookshelf's to follow, as its own
+ * app sends what it played offline. ABS (3.0.1, `syncLocalSession`) keeps it as the session `id`, made
+ * or replaced, dated by `updatedAt`. That is the person's progress too, unless theirs is newer. Times
+ * are milliseconds since the epoch, places and listening seconds.
+ */
+export interface LocalSession {
+  id: string;
+  libraryItemId: string;
+  episodeId: string | null;
+  mediaType: 'book' | 'podcast';
+  displayTitle: string;
+  startTime: number;
+  currentTime: number;
+  timeListening: number;
+  startedAt: number;
+  updatedAt: number;
+}
+
+/** `POST /api/session/local` answers a bare 200 (`OK` as text; from its source); nothing is read. */
+export const localSessionSchema = z.unknown();
+
 /** `PATCH /api/me/progress/:item/:episode` answers a bare 200 (`OK` as text, recorded); nothing is read. */
 export const markFinishedSchema = z.unknown();
 
@@ -352,6 +374,7 @@ const episodeSchema = z.object({
   publishedAt: z.number().nullable().optional(),
   updatedAt: z.number(),
   audioFile: audioFileSchema.nullable().optional(),
+  chapters: z.array(chapterSchema).nullable().optional(),
 });
 
 /**

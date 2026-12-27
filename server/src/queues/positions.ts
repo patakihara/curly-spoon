@@ -1,13 +1,15 @@
 /**
  * What a device tells its session of where it was in an entry (`position`), passed on to the item's
  * upstream as a progress report is. While the device holds the play that covers the entry, that play
- * reports it and counts its listening (`openPlays.ts`). Otherwise, as after a while offline, a book or
- * an episode gets a play of its own on Audiobookshelf, opened and closed at once with the position and
- * the listening told since; music, which has no resume point to keep, counts as `listens.ts` says.
+ * reports it and counts its listening (`openPlays.ts`). Otherwise, as after a while offline, what was
+ * listened to of a book or an episode reaches Audiobookshelf as a session of its own, dated when it was
+ * (`lateListens.ts`), and a place with nothing listened to as a play opened and closed at once; music,
+ * which has no resume point to keep, counts as `listens.ts` says.
  *
- * The newest wins: one Audiobookshelf has progress newer than goes nowhere. Audiobookshelf dates what
- * it is told by when it hears it, so what this server sent is known again by that date and stands at
- * the time it was made: a device's later commands are not taken for older than its earlier ones.
+ * Of places the newest wins: one Audiobookshelf has progress newer than moves nothing. Listening counts
+ * all the same. Audiobookshelf dates what a play tells it by when it hears it, so what this server sent
+ * is known again by that date and stands at the time it was made: a device's later commands are not
+ * taken for older than its earlier ones.
  *
  * Auralis holds every such position itself first (`held_progress`), in the same write as the session,
  * and lets go once Audiobookshelf has it: a household play tells no upstream. What Audiobookshelf does
@@ -22,6 +24,7 @@ import { indexedRow } from '../libraryIndex/store.js';
 import type { OpenPlays } from '../routes/openPlays.js';
 import type { Db } from '../store/connection.js';
 import {
+  dateOwed,
   dropHeld,
   heldHere,
   heldOf,
@@ -29,7 +32,18 @@ import {
   keepHeld,
   oweHeld,
   owedSince,
+  takeOwed,
 } from '../store/heldProgress.js';
+import {
+  forgetLate,
+  keepLate,
+  lateHere,
+  type LateListen,
+  lateSince,
+  toldLate,
+  triedLate,
+  untoldLate,
+} from '../store/lateListens.js';
 import type { Heard, QueueEntry } from '../store/listening.js';
 import type { Reach } from '../upstream/reach.js';
 import { awaitedVideo } from '../youtube/awaited.js';
@@ -57,6 +71,10 @@ export interface Counted {
 /** What is logged when Audiobookshelf did not take a position. */
 export const POSITION_FAILED =
   'a position could not be told to Audiobookshelf; Auralis holds it and tells it later';
+
+/** What is logged when there is no account to tell of some listening. */
+export const LISTENING_LOST =
+  'Audiobookshelf has no such item for this person any more; what they listened to of it is not told';
 
 /** How long what Audiobookshelf did not take waits before it is told again. */
 export const OWED_RESEND_MS = 60_000;
@@ -107,15 +125,17 @@ export class Positions {
 
   /**
    * Holds a position in Auralis, unless what is held is newer, with its listening owed to
-   * Audiobookshelf; write it with the session. False when what is held is newer.
+   * Audiobookshelf; write it with the session. The plays other devices left open of it are behind from
+   * then. False when what is held is newer.
    */
   hold(caller: Caller, { entry: { ref }, ms, listened, at }: ToldPosition): boolean {
     if (ref.source !== 'abs') return true;
-    const { db, now } = this.options;
+    const { db, open, now } = this.options;
     const duration = indexedRow(db, ref.source, ref.id)?.duration ?? 0;
     const position = duration > 0 ? Math.min(ms / 1000, duration) : ms / 1000;
     keepHeld(db, caller.id, ref, { position, duration }, at);
     oweHeld(db, caller.id, ref, listened, now());
+    open.passed(ownerOf(caller), mediaRefKey(ref), at);
     return heldOf(db, caller.id, ref)?.updatedAt === at;
   }
 
@@ -130,11 +150,14 @@ export class Positions {
   /** Tells Audiobookshelf again what it did not take, at most once in `OWED_RESEND_MS`; never fails. */
   resend(caller: Caller): void {
     const { db, now } = this.options;
-    for (const ref of owedSince(db, caller.id, now() - OWED_RESEND_MS)) {
+    const before = now() - OWED_RESEND_MS;
+    const owed = [...owedSince(db, caller.id, before), ...lateSince(db, caller.id, before)];
+    for (const ref of new Map(owed.map((r) => [mediaRefKey(r), r])).values()) {
       // Audiobookshelf is told once it has the episode, which then goes by its own id.
       if (awaitedVideo(ref) !== null) continue;
       if (this.telling.has(`${caller.id} ${mediaRefKey(ref)}`)) continue;
       oweHeld(db, caller.id, ref, 0, now());
+      triedLate(db, caller.id, ref, now());
       this.queue(caller, ref, []);
     }
   }
@@ -193,73 +216,213 @@ export class Positions {
    */
   private async pass(caller: Caller, ref: MediaRef, told: readonly ToldPosition[]): Promise<void> {
     const { db, open, now } = this.options;
+    const owner = ownerOf(caller);
+    const isPlays = ({ entry, at }: ToldPosition) =>
+      at > (open.countedTo(owner, (plan) => startOf(plan, entry)) ?? Infinity);
+    const reports = told.filter(isPlays);
+    // Kept with its dates before anything is asked, which may fail.
+    this.keepDates(
+      caller,
+      ref,
+      told.filter((t) => !reports.includes(t)),
+    );
     if (awaitedVideo(ref) !== null) return;
     const acting = await this.acting(caller, ref);
-    if (acting === null || acting.household) return heldHere(db, caller.id, ref);
+    if (acting === null || acting.household) {
+      lateHere(db, caller.id, ref);
+      return heldHere(db, caller.id, ref);
+    }
     const { client } = acting;
     const lastUpdate = (await this.progress(client, ref))?.lastUpdate ?? 0;
     const upstream = this.madeAt(caller, ref, lastUpdate);
+    // The device's play would take the person back there.
+    this.keepDates(
+      caller,
+      ref,
+      reports.filter((t) => t.at <= upstream),
+    );
+    const isHeld = open.heldBy(owner) === mediaRefKey(ref);
+    if (!isHeld) dateOwed(db, caller.id, ref, now());
+    let latest = await this.sendLate(caller, client, ref, upstream, lastUpdate);
+
     const held = heldOf(db, caller.id, ref);
     if (held === undefined) return;
-    if (held.updatedAt <= upstream) return dropHeld(db, caller.id, ref);
-
-    const newer = told.filter((t) => t.at > upstream).sort((a, b) => a.at - b.at);
-    const listened = newer.reduce((sum, t) => sum + t.listened, 0);
-    // What was told of a time Audiobookshelf has since heard of is not counted again.
-    const stale = told.reduce((sum, t) => sum + t.listened, 0) - listened;
-    if (stale > 0) oweHeld(db, caller.id, ref, -stale, now());
+    if (held.updatedAt <= upstream) return dropHeld(db, caller.id, ref, now());
+    const newer = reports.filter((t) => t.at > upstream).sort((a, b) => a.at - b.at);
     const last = newer.at(-1);
     if (last === undefined) {
       // Its next report takes the rest along.
-      if (open.heldBy(ownerOf(caller)) === mediaRefKey(ref)) return;
+      if (isHeld) return;
     } else {
       // The device's play adds to a report what else is owed.
-      oweHeld(db, caller.id, ref, -listened, now());
+      const seconds = newer.reduce((sum, t) => sum + t.listened, 0);
+      const listened = takeOwed(db, caller.id, ref, seconds, now());
       const report = { position: last.ms / 1000, listened, paused: last.paused };
       const place = (plan: HeldPlan) => startOf(plan, last.entry);
       let reported = false;
       try {
-        reported = await open.tell(ownerOf(caller), place, report, last.at);
+        reported = await open.tell(owner, place, report, last.at);
       } finally {
         if (!reported) oweHeld(db, caller.id, ref, listened, now());
       }
       if (reported) {
         heldTaken(db, caller.id, ref, last.at);
-        return this.noteSent(caller, client, ref, last.at);
+        await this.noteSent(caller, client, ref, last.at);
+        return;
       }
+      dateOwed(db, caller.id, ref, now());
+      latest = await this.sendLate(caller, client, ref, upstream, latest);
     }
-    const { position, untold, updatedAt } = heldOf(db, caller.id, ref) ?? held;
-    await this.playOnce(caller, client, ref, { position, listened: untold }, lastUpdate);
-    oweHeld(db, caller.id, ref, -untold, now());
-    heldTaken(db, caller.id, ref, updatedAt);
-    await this.noteSent(caller, client, ref, updatedAt);
+    const rest = heldOf(db, caller.id, ref);
+    if (rest === undefined) return;
+    await this.playOnce(caller, client, ref, rest.position, latest);
+    heldTaken(db, caller.id, ref, rest.updatedAt);
+    await this.noteSent(caller, client, ref, rest.updatedAt);
+  }
+
+  /** Keeps the listening of `told` by when it was, as far as it is still owed for what is held on `ref`. */
+  private keepDates(caller: Caller, ref: MediaRef, told: readonly ToldPosition[]): void {
+    const { db, now } = this.options;
+    if (told.length === 0) return;
+    const whose = { userId: caller.id, deviceId: caller.deviceId };
+    db.transaction(() => {
+      const end = heldOf(db, caller.id, ref)?.duration ?? 0;
+      for (const t of [...told].sort((a, b) => a.at - b.at)) {
+        const position = end > 0 ? Math.min(t.ms / 1000, end) : t.ms / 1000;
+        const listened = takeOwed(db, caller.id, ref, t.listened, now());
+        keepLate(db, whose, ref, { at: t.at, position, listened }, now());
+      }
+    })();
   }
 
   /**
-   * Notes that the play of `ref` Audiobookshelf just closed left it as it was at `at`. With no answer it
-   * stands as Audiobookshelf dates it.
+   * Has `close` close a play of `ref` on Audiobookshelf that was last listened to at `at`, and notes that
+   * date for what it left. It takes its turn: nothing told of `ref` meanwhile takes the date
+   * Audiobookshelf gives it for a newer place, or has its own noted as this one's. With no answer to the
+   * note it stands as Audiobookshelf dates it. Fails as `close` does.
+   *
+   * `close` is told whether what this server sent before its turn came is newer: then it is to leave the
+   * place there alone, as Audiobookshelf takes any a close names, whatever its date. It answers whether
+   * it named one, as only that has a date to note.
    */
-  closed(caller: Pick<Caller, 'id'>, abs: AbsClient, ref: MediaRef, at: number): void {
-    this.inTurn(caller, ref, () => this.noteSent(caller, abs, ref, at).catch(() => undefined));
-  }
-
-  /** Notes the date Audiobookshelf gave what it was just told, made at `at`. */
-  private async noteSent(caller: Pick<Caller, 'id'>, abs: AbsClient, ref: MediaRef, at: number) {
-    const lastUpdate = (await this.progress(abs, ref))?.lastUpdate;
-    if (lastUpdate === undefined) return;
-    this.sent.set(`${caller.id} ${mediaRefKey(ref)}`, { lastUpdate, at });
+  closing(
+    caller: Pick<Caller, 'id'>,
+    abs: AbsClient,
+    ref: MediaRef,
+    at: number,
+    close: (isNewerThere: boolean) => Promise<boolean>,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.inTurn(caller, ref, async () => {
+        const isNewerThere = (this.sent.get(`${caller.id} ${mediaRefKey(ref)}`)?.at ?? 0) > at;
+        let names: boolean;
+        try {
+          names = await close(isNewerThere);
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        resolve();
+        if (!names) return;
+        await this.noteSent(caller, abs, ref, at).catch(() => undefined);
+      });
+    });
   }
 
   /**
-   * A play opened and closed at once, with a report. It is no play of the device's own there. Refused,
-   * it throws; left without an answer, only when Audiobookshelf's progress is still dated `lastUpdate`,
-   * as it then never heard it.
+   * Tells Audiobookshelf of the listening kept of `ref`, each stretch as of when it was. The one that
+   * ends where what is held does brings that place along, unless `upstream`, when Audiobookshelf's was
+   * made, is newer, or its progress is dated later, `lastUpdate`, as what was made before this but heard
+   * after it is: the place is then left to be told alone. Answers the date its progress has then.
+   *
+   * The first progress of an item Audiobookshelf dates by when it hears of it, and never as finished. So
+   * the stretch with the place goes first then, those before it change nothing, and the place is told
+   * alone as well.
+   */
+  private async sendLate(
+    caller: Caller,
+    abs: AbsClient,
+    ref: MediaRef,
+    upstream: number,
+    lastUpdate: number,
+  ): Promise<number> {
+    const { db, now } = this.options;
+    let latest = lastUpdate;
+    const isPlace = ({ endedAt }: LateListen) =>
+      endedAt > upstream && endedAt === heldOf(db, caller.id, ref)?.updatedAt;
+    const untold = untoldLate(db, caller.id, ref, now());
+    if (latest === 0) untold.sort((a, b) => Number(isPlace(b)) - Number(isPlace(a)));
+    for (const one of untold) {
+      const isFirst = latest === 0;
+      const brings = !isFirst && isPlace(one) && one.endedAt >= latest;
+      if (!(await this.sendStretch(abs, ref, one))) continue;
+      toldLate(db, one, now());
+      if (brings) heldTaken(db, caller.id, ref, one.endedAt);
+      const noted =
+        isFirst || brings ? await this.noteSent(caller, abs, ref, one.endedAt) : undefined;
+      latest = noted ?? Math.max(latest, one.endedAt);
+    }
+    return latest;
+  }
+
+  /**
+   * Sends one stretch; false when Audiobookshelf refused it, which leaves it to be told again, or
+   * forgotten when there is no such item for the person any more. Throws when it gave no answer.
+   */
+  private async sendStretch(abs: AbsClient, ref: MediaRef, one: LateListen): Promise<boolean> {
+    const { db, log } = this.options;
+    const row = indexedRow(db, ref.source, ref.id);
+    const show = this.showOf(ref);
+    try {
+      await abs.syncLocalSession(
+        {
+          id: one.id,
+          libraryItemId: show ?? ref.id,
+          episodeId: show === null ? null : ref.id,
+          mediaType: show === null ? 'book' : 'podcast',
+          displayTitle: row?.title ?? '',
+          startTime: one.beganFrom,
+          currentTime: one.position,
+          timeListening: one.listened,
+          startedAt: one.startedAt,
+          updatedAt: one.endedAt,
+        },
+        { deviceId: one.deviceId, clientVersion: CLIENT_VERSION },
+      );
+      return true;
+    } catch (err) {
+      const status = err instanceof AdapterError ? err.status : undefined;
+      if (status === undefined) throw err;
+      const isGone = status === 403 || (status === 500 && row === undefined);
+      log.warn({ err, ref }, isGone ? LISTENING_LOST : POSITION_FAILED);
+      if (isGone) forgetLate(db, one.id);
+      return false;
+    }
+  }
+
+  /** Notes the date Audiobookshelf gave what it was just told, made at `at`, and answers it. */
+  private async noteSent(
+    caller: Pick<Caller, 'id'>,
+    abs: AbsClient,
+    ref: MediaRef,
+    at: number,
+  ): Promise<number | undefined> {
+    const lastUpdate = (await this.progress(abs, ref))?.lastUpdate;
+    if (lastUpdate === undefined) return undefined;
+    this.sent.set(`${caller.id} ${mediaRefKey(ref)}`, { lastUpdate, at });
+    return lastUpdate;
+  }
+
+  /**
+   * A play opened and closed at once at `position`, with nothing listened to. It is no play of the
+   * device's own there. Refused, it throws; left without an answer, only when Audiobookshelf's progress
+   * is still dated `lastUpdate`, as it then never heard it.
    */
   private async playOnce(
     caller: Caller,
     abs: AbsClient,
     ref: MediaRef,
-    { position, listened }: { position: number; listened: number },
+    position: number,
     lastUpdate: number,
   ): Promise<void> {
     const show = this.showOf(ref);
@@ -273,7 +436,7 @@ export class Positions {
     try {
       await abs.closeSession(session.id, {
         currentTime: Math.min(position, duration),
-        timeListened: listened,
+        timeListened: 0,
         duration,
       });
     } catch (err) {

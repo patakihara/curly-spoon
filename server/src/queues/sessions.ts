@@ -747,9 +747,16 @@ export class Sessions {
           }
           requeued ||= back !== null;
           placed.add(command.itemId);
-          const stands = positions.hold(caller, one) && newest;
+          const isHeld = positions.hold(caller, one);
           reads.finishedMore();
-          return { id, outcome: 'applied', ...(stands ? {} : { reason: 'superseded' }) };
+          if (isHeld && newest) return { id, outcome: 'applied' };
+          const stands = newer(place.position, heldStand(new Reads(db, caller.id), entry.ref));
+          return {
+            id,
+            outcome: 'applied',
+            reason: 'superseded',
+            ...(stands !== null && { stands: { ms: stands.ms, takenAt: stands.takenAt } }),
+          };
         }
         const goesForward = STEPS.has(command.type) && command.type !== 'back';
         const from = goesForward ? this.withTurns(reads, lists, value) : value;
@@ -826,7 +833,8 @@ export class Sessions {
     }
     if (reworks) this.reworkAutoplay(caller, after === null ? undefined : caller.deviceId);
     // Asked before Audiobookshelf is told, which dates its progress anew.
-    const beaten = told.length === 0 ? new Set<string>() : await this.beaten(caller, told);
+    const beaten =
+      told.length === 0 ? new Map<string, QueuePosition>() : await this.beaten(caller, told);
     // Told before the marks, which wait for it, so no position undoes one.
     positions.tell(caller, places);
     positions.resend(caller);
@@ -835,8 +843,10 @@ export class Sessions {
       this.resendMarks(caller);
     }
     if (beaten.size === 0) return results;
-    const late = <T extends CommandResult>(result: T): T =>
-      beaten.has(result.id) ? { ...result, reason: 'superseded' as const } : result;
+    const late = <T extends CommandResult>(result: T): T => {
+      const stands = beaten.get(result.id);
+      return stands === undefined ? result : { ...result, reason: 'superseded' as const, stands };
+    };
     rememberCommands(db, caller.deviceId, fresh.map(late), now);
     return results.map(late);
   }
@@ -1089,24 +1099,25 @@ export class Sessions {
   }
 
   /**
-   * The ids of the positions `told` that Audiobookshelf knows newer ones than, as of at most a minute
-   * ago; none when it does not say in time.
+   * The newer position Audiobookshelf knows for each of those `told`, by id, as of at most a minute ago;
+   * none when it knows none, or does not say in time.
    */
   private async beaten(
     caller: Caller,
     told: readonly (ToldPosition & { id: string })[],
-  ): Promise<ReadonlySet<string>> {
-    const beaten = new Set<string>();
+  ): Promise<ReadonlyMap<string, QueuePosition>> {
+    const beaten = new Map<string, QueuePosition>();
     const refs = new Map(told.map(({ entry: { ref } }) => [key(ref), ref]));
     const asked = [...refs].map(async ([refKey, ref]) => {
       const own = await this.ownPosition(caller, ref, true).catch(() => null);
       if (own === null) return;
+      const stands = { ms: own.ms, takenAt: own.takenAt };
       for (const t of told) {
-        if (key(t.entry.ref) === refKey && t.at < own.takenAt) beaten.add(t.id);
+        if (key(t.entry.ref) === refKey && t.at < own.takenAt) beaten.set(t.id, stands);
       }
     });
     await this.within(Promise.all(asked));
-    return new Set(beaten);
+    return new Map(beaten);
   }
 
   /**
@@ -1980,8 +1991,8 @@ export class Sessions {
   /**
    * What a queue is `on`, ready to play, and where it is in that item: the newer of this device's position
    * and the upstream's. The entry starts there, as a play of it does; with no position kept here, a step
-   * to it starts it anew, and so does having finished it. The position is null for one that waits, as the
-   * queue is not on it yet. Null on no entry.
+   * to it starts it anew, and so does having finished it, which puts it at 0 as of then. The position is
+   * null for one that waits, as the queue is not on it yet. Null on no entry.
    */
   private async onIn(
     caller: Caller,
@@ -1993,8 +2004,13 @@ export class Sessions {
     if (on === null) return null;
     const { item, position: own } = on;
     const standings = await this.standingsIn(caller, item.ref, kept);
-    const position = newer(own, positionOf(standings));
-    const anew = own === null && (this.stepTo(s, item) || newer(...standings)?.finished === true);
+    const newest = newer(...standings);
+    // Only for a device that keeps no place of its own in it. One that does goes by the newer of the two,
+    // so by the finish itself, unless Auralis alone knows of that.
+    const over =
+      own === null && newest?.finished === true ? { ms: 0, takenAt: newest.takenAt } : null;
+    const position = over ?? newer(own, positionOf(standings));
+    const anew = over !== null || (own === null && this.stepTo(s, item));
     const reached = { queue, item, autoplay: false };
     return {
       entry: await this.entryReady(caller, reached, anew ? null : position),

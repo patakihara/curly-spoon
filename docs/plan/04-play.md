@@ -62,7 +62,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 | Podcast | The run's next episode, towards newer ones, or down a page sorted Random, if any are unplayed, keeping the filter it started with; then the run before it, from where it stopped; then the first unplayed from the top of the page as sorted (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
 | Book | Your oldest listening list's top, else the next in the series. A book 10 minutes into a run joins the top by itself; a podcast never does. |
 
-**The server decides, the player plays ahead.** Each session answer lists what is current and the next entries, autoplay's included, ready to play. Offline the player goes down that list as far as it holds the audio, and sends each change on reconnecting, applied through the same queue rules. What played always counts, what plays is never interrupted, and a command applies once.
+**The server decides, the player plays ahead.** Each session answer lists what is current and the next entries, autoplay's included, ready to play. Offline the player goes down that list as far as it holds the audio, and sends each change on reconnecting, applied through the same queue rules. What played always counts, on the day it was heard, what plays is never interrupted, and a command applies once. Of two devices' places the most recent listen stands, and the other device is told which.
 
 ### Radios
 

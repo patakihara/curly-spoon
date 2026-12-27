@@ -10,6 +10,7 @@
 import { type MediaRef, MediaSource } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
+import { keepLate } from './lateListens.js';
 import { keepPlayed } from './played.js';
 
 /** Within this many seconds of its end, a book or episode counts as finished. */
@@ -89,8 +90,28 @@ export function heldOf(db: Db, userId: string, ref: MediaRef): HeldProgress | un
   return heldProgressOf(db, userId, ref.source).get(ref.id);
 }
 
-/** Lets go of what is held on `ref`, once the person's own account has it. */
-export function dropHeld(db: Db, userId: string, ref: MediaRef): void {
+/**
+ * Keeps the listening still owed for what is held on `ref` as heard up to then (`lateListens.ts`), so
+ * no report of a play is to take it along.
+ */
+export function dateOwed(db: Db, userId: string, ref: MediaRef, now: number): void {
+  const held = heldOf(db, userId, ref);
+  if (held === undefined || held.untold < 0.001 || ref.source !== 'abs') return;
+  db.transaction(() => {
+    const { updatedAt: at, position, untold: listened } = held;
+    // Which device it was is not known. Audiobookshelf knows a device by its id alone, so each person's differs.
+    const whose = { userId, deviceId: `auralis-${userId}` };
+    keepLate(db, whose, ref, { at, position, listened }, now);
+    oweHeld(db, userId, ref, -listened, now);
+  })();
+}
+
+/**
+ * Lets go of what is held on `ref`, once the person's own account has it or a newer place. The
+ * listening owed for it is kept.
+ */
+export function dropHeld(db: Db, userId: string, ref: MediaRef, now: number): void {
+  dateOwed(db, userId, ref, now);
   db.prepare(`DELETE FROM held_progress WHERE user_id = ? AND source = ? AND item_id = ?`).run(
     userId,
     ref.source,
@@ -104,6 +125,22 @@ export function oweHeld(db: Db, userId: string, ref: MediaRef, seconds: number, 
     `UPDATE held_progress SET untold = max(0, untold + ?), tried_at = ?
      WHERE user_id = ? AND source = ? AND item_id = ?`,
   ).run(seconds, now, userId, ref.source, ref.id);
+}
+
+/**
+ * Takes up to `seconds` of what is still owed for what is held on `ref`, and answers how many: another
+ * report, or a request told meanwhile, may have had some of them already.
+ */
+export function takeOwed(
+  db: Db,
+  userId: string,
+  ref: MediaRef,
+  seconds: number,
+  now: number,
+): number {
+  const taken = Math.min(seconds, heldOf(db, userId, ref)?.untold ?? 0);
+  if (taken > 0) oweHeld(db, userId, ref, -taken, now);
+  return taken;
 }
 
 /** The person's own account has the place held on `ref` as of `at`: lets go of it, if nothing is owed. */

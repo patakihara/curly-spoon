@@ -34,6 +34,7 @@ import { jellyfinOpens, type ListsContext, readerFor } from './lists/reader.js';
 import { getUserById } from './store/users.js';
 import { ImportJob, type SpotifyReader } from './lists/import/job.js';
 import { lyricsRoutes } from './routes/lyrics.js';
+import { downloadRoutes } from './routes/downloads.js';
 import { skipRoutes } from './routes/skips.js';
 import { OpenPlays } from './routes/openPlays.js';
 import type { Music } from './music/index.js';
@@ -437,6 +438,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       now: options.now ?? Date.now,
     });
   lyricsRoutes(app, { db, upstreams, lyrics });
+  downloadRoutes(app, { db, upstreams });
   skipRoutes(app, { db, upstreams, skips: options.youtube?.skips ?? null });
   const spotify = options.spotifyImport?.spotify;
   const playlistSummary = spotify?.playlistSummary?.bind(spotify);

@@ -311,6 +311,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/downloads/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a device needs to keep a book or an episode and play it offline */
+        get: operations["getDownload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookmarks": {
         parameters: {
             query?: never;
@@ -1465,6 +1482,14 @@ export interface components {
         SongPlaysBody: {
             plays: components["schemas"]["SongPlay"][];
         };
+        Download: {
+            ref: components["schemas"]["MediaRef"];
+            meta: components["schemas"]["PlaybackMeta"];
+            tracks: components["schemas"]["PlaybackTrack"][];
+            chapters: components["schemas"]["PlaybackChapter"][];
+            speed?: components["schemas"]["Speed"];
+            place?: components["schemas"]["QueuePosition"];
+        };
         Bookmark: {
             ref: components["schemas"]["MediaRef"];
             time: number;
@@ -1599,6 +1624,7 @@ export interface components {
             outcome: components["schemas"]["CommandOutcome"];
             reason?: components["schemas"]["CommandReason"];
             entries?: components["schemas"]["QueueItem"][];
+            stands?: components["schemas"]["QueuePosition"];
         };
         CommandsAnswer: {
             session: components["schemas"]["SessionView"];
@@ -3354,6 +3380,55 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Its files, chapters and where the person is in it. 404 for anything else, and 422 `unsupported_format` for one the clients do not play as it is. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Download"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

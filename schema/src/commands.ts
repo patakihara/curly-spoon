@@ -11,6 +11,7 @@ import {
   QueuedItem,
   QueueHow,
   QueueItem,
+  QueuePosition,
   QueueStyle,
   QueueType,
   QueueView,
@@ -406,7 +407,7 @@ export type CommandOutcome = z.infer<typeof CommandOutcome>;
  * Why a command was dropped, or applied in part: an entry it names is no longer there (`gone`; for an
  * `add`, the item is off the thing it is `of`), the library does not hold what it adds (`not_found`), or
  * it adds items of both queues (`mixed_kinds`). A position applied is `superseded` when a newer one is
- * known, told by this device or from elsewhere, which stands.
+ * known, told by this device or from elsewhere, which stands. What was listened to counts all the same.
  */
 export const CommandReason = z
   .enum(['gone', 'not_found', 'mixed_kinds', 'superseded'])
@@ -419,6 +420,9 @@ export type CommandReason = z.infer<typeof CommandReason>;
  * brought back a queue left part played, those of the item there. An `add` with `of`, which may put in
  * thousands, names only what plays now by it, and any entry under another id than `entryIds` gives it. One
  * sent again names them again.
+ *
+ * A `superseded` position names the one that `stands`, from the start of the whole item as it is itself.
+ * Of several told of one item, the last one's answer is the one that counts.
  */
 export const CommandResult = z
   .object({
@@ -426,6 +430,7 @@ export const CommandResult = z
     outcome: CommandOutcome,
     reason: CommandReason.optional(),
     entries: z.array(QueueItem).optional(),
+    stands: QueuePosition.optional(),
   })
   .openapi('CommandResult');
 export type CommandResult = z.infer<typeof CommandResult>;
