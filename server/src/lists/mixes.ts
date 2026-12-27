@@ -157,7 +157,7 @@ function entryIn(
   const ref: MediaRef = { source: book.source, id: book.id };
   const [run] = openRuns(db, userId, book.id);
   if (run === undefined) {
-    const ms = placeIn(db, userId, book, stands(book));
+    const ms = placeIn(reads, book, { books, stands });
     return ms === null ? null : books.at(ref, ms).index;
   }
   if (isDone(run, book.duration, reads.finished().get(book.id))) return null;
