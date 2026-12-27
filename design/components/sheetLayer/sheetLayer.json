@@ -7,7 +7,7 @@
     "page": "slot",
     "openLabel": "string",
     "closeLabel": "string",
-    "peekRect": "value"
+    "peekPlace": "value"
   },
   "events": [
     {

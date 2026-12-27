@@ -105,8 +105,8 @@ export const SCHEMAS = {
 
   // ── headers: the back layer's, an app-bar page's, the peek's (composition tells them apart by what they sit in)
   header: {
-    note: 'progress: how far it has shrunk, 0 … 1 · scroll: dragging its detail scrolls what is below it (the panel while revealed, else the content)',
-    needs: { title: 'string | null', progress: 'number', params: 'PageParams', 'findOpen?': 'boolean' },
+    note: 'title: none when not given · progress: how far it has shrunk, 0 … 1 (0 when not given) · scroll: dragging its detail scrolls what is below it (the panel while revealed, else the content)',
+    needs: { 'title?': 'string | null', 'progress?': 'number', params: 'PageParams', 'findOpen?': 'boolean' },
     entity: {
       config: 'HeaderConfig',
     },
@@ -326,17 +326,17 @@ export const SCHEMAS = {
 
   // ── layers: each draws the newest page of its stack
   sheetLayer: {
-    note: 'openLayer: the peek was tapped · peek: where it sits (Layout.peekPlacement)',
+    note: 'openLayer: the peek was tapped · peekPlace: where the peek sits (Layout.peekPlacement)',
     entity: {
       config: 'SheetLayerConfig',
       state: 'LayerState',
       statePolicy: 'LayerStatePolicy',
-      computed: { form: 'SheetForm', side: 'SideMode | null', peek: 'Rect | null', peekTitle: 'null', peekProgress: 'number', params: 'PageParams' },   // params: its open page's
+      computed: { form: 'SheetForm', side: 'SideMode | null', peekPlace: 'Rect | null', params: 'PageParams' },   // params: its open page's
     },
     contract: {
-      props: { open: 'state.open', form: 'computed.form', side: 'computed.side', peek: 'computed.peek' },
+      props: { open: 'state.open', form: 'computed.form', side: 'computed.side', peekPlace: 'computed.peekPlace' },
       slots: {
-        peek: slot('header', ['config.compact.peek', 'config.wide.peek'], { title: 'computed.peekTitle', progress: 'computed.peekProgress', params: 'computed.params' }),
+        peek: slot('header', ['config.compact.peek', 'config.wide.peek'], { params: 'computed.params' }),
         page: slot('page', 'state.stack'),
       },
       intents: ['openLayer', 'closeLayer'],

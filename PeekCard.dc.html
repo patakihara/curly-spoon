@@ -14,13 +14,13 @@
 // Web implementation of design component peekCard (the side sheet form's floating Now playing card): surface, corners, shadow
 // and its NowPlaying peek row. Placed by SheetLayer.
 // Props: layer (the sheetLayer node's props: tapping the card sends its open event, or close while the layer is open, as the
-// card stays up then; it floats at the node's peekRect, whose left counts from the start side), row (art, text, controls), visuals (the row's).
+// card stays up then; it floats at the node's peekPlace, whose left counts from the start side), row (art, text, controls), visuals (the row's).
 // Its own look: design peekCard (fill, radius, shadow). No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const L = this.props.layer || {}, open = !!L.open;
     const cardIx = L.ixFor ? L.ixFor({ key: 'card', event: open ? 'close' : 'open', component: 'peekCard', variant: {}, label: (open ? L.closeLabel : L.openLabel) || '' }) : null;
-    return { row: this.props.row || {}, visuals: this.props.visuals || {}, cardIx: cardIx || {}, rect: L.peekRect || { top: 0, left: 0, w: 0, h: 0 }, cardVis: cardIx && cardIx.look ? cardIx.look('enabled', []) : {} };
+    return { row: this.props.row || {}, visuals: this.props.visuals || {}, cardIx: cardIx || {}, rect: L.peekPlace || { top: 0, left: 0, w: 0, h: 0 }, cardVis: cardIx && cardIx.look ? cardIx.look('enabled', []) : {} };
   }
 }
 </script>

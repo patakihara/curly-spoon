@@ -26,10 +26,6 @@
       "text": "nowPlaying.close"
     },
     {
-      "prop": "peekRect",
-      "from": "peek"
-    },
-    {
       "event": "open",
       "send": "openLayer"
     },

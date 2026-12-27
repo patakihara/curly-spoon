@@ -885,11 +885,11 @@ export interface SeekSchema {
 }
 export interface SeekContract extends ContractOf<SeekSchema> {}
 
-// header: progress: how far it has shrunk, 0 … 1 · scroll: dragging its detail scrolls what is below it (the panel while revealed, else the content)
+// header: title: none when not given · progress: how far it has shrunk, 0 … 1 (0 when not given) · scroll: dragging its detail scrolls what is below it (the panel while revealed, else the content)
 export interface HeaderSchema {
   needs: {
-    title: string | null
-    progress: number
+    title?: string | null
+    progress?: number
     params: PageParams
     findOpen?: boolean
   }
@@ -1265,7 +1265,7 @@ export interface PlayerPageSchema {
 }
 export interface PlayerPageContract extends ContractOf<PlayerPageSchema> {}
 
-// sheetLayer: openLayer: the peek was tapped · peek: where it sits (Layout.peekPlacement)
+// sheetLayer: openLayer: the peek was tapped · peekPlace: where the peek sits (Layout.peekPlacement)
 export interface SheetLayerSchema {
   entity: {
     config: SheetLayerConfig
@@ -1274,9 +1274,7 @@ export interface SheetLayerSchema {
     computed: {
       form: SheetForm
       side: SideMode | null
-      peek: Rect | null
-      peekTitle: null
-      peekProgress: number
+      peekPlace: Rect | null
       params: PageParams
     }
   }
@@ -1285,10 +1283,10 @@ export interface SheetLayerSchema {
       open: From<'state.open'>
       form: From<'computed.form'>
       side: From<'computed.side'>
-      peek: From<'computed.peek'>
+      peekPlace: From<'computed.peekPlace'>
     }
     slots: {
-      peek: Slot<HeaderContract, 'config.compact.peek' | 'config.wide.peek', { title: 'computed.peekTitle'; progress: 'computed.peekProgress'; params: 'computed.params' }>
+      peek: Slot<HeaderContract, 'config.compact.peek' | 'config.wide.peek', { params: 'computed.params' }>
       page: Slot<PageContract, 'state.stack'>
     }
     intents: OpenLayerIntent | CloseLayerIntent

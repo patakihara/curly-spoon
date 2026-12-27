@@ -19,6 +19,8 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   `opens` is the kind of what it opens (null: nothing) and the prop `navigable` is gone (component prop: `opens`).
   **Breaking:** the content contract's props `view`, `presentation` and `placeholders` are gone, `groups` is each group's
   key and count (`GroupCount`), and its `state` and `banner` slots each read one value (`ContentNotice`).
+  **Breaking:** the sheet layer's prop `peek` (where the peek sits) is `peekPlace` (component prop `peekRect` too); the
+  header's `title` and `progress` needs are optional.
 - Plan, decisions to review and what is open: docs/NOTES.md "Component contracts, from scratch".
 - Component motions as steps, additive: `TweenStep.reduced`; MotionProp + `background`, `outlineColor`, `fontSize`;
   `componentSteps` drops the steps not marked `reduced` under reduced motion. New parts and tokens: NOTES decision 86. `Loop.period` may be a list. The visuals `scrollThumbInMs`,

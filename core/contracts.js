@@ -188,7 +188,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   // ── headers: the back layer's, an app-bar page's, the peek's
   function headerNode(H, key, ctx, gifts) {
     const w = inside(ctx, 'header');
-    return node('header', key, ctx, gifts, { config: H }, give => ({
+    return node('header', key, ctx, { title: null, progress: 0, ...gifts }, { config: H }, give => ({
       items: items(H.items, key + '.items', w, give('items')),
       detail: H.detail ? detailNode(H.detail, key + '.detail', w, give('detail')) : null,
     }));
@@ -314,7 +314,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     let peek = null;
     if (kind === 'sheetLayer') {
       const under = q.underPage(s), fl = wide && under && under.config.kind === 'backdrop' ? Layout.frontLayer(under, g, look, { measured: (opts.measured || {})[under.config.id] || {} }, opts.peek || 0).top : 0;   // the peek floats only in the wide form
-      entity.computed = { form: wide ? 'sideSheet' : 'bottomSheet', side: wide ? q.sideMode(s, c, L.id) : null, peek: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look), peekTitle: null, peekProgress: 0, params: paramsOf(top(LS.stack)) };
+      entity.computed = { form: wide ? 'sideSheet' : 'bottomSheet', side: wide ? q.sideMode(s, c, L.id) : null, peekPlace: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look), params: paramsOf(top(LS.stack)) };
       peek = L[wide ? 'wide' : 'compact'].peek.header;
     }
     if (kind === 'drawerLayer') entity.computed = { form: wide ? (L.wide || 'modal') : 'modal' };

@@ -20,7 +20,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;form&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;side&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;open&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;boolean&quot;},&quot;peekRect&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;form&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;side&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;open&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;boolean&quot;},&quot;peekPlace&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component sheetLayer, drawn from its node (platforms/web/draw.js): the Now playing layer. As a
 // bottom sheet (form bottomSheet; parts bottom · row) it rests with its top where the screen's covered bottom begins, showing its
 // peek row, and fills the screen when open. As a side sheet (parts side · scrim · peek) it slides in from the end edge at the
@@ -29,7 +29,7 @@
 // as a PeekCard. The peek slot's header gives the peek's art and text (the detail in its title slot) and its controls (end);
 // tapping the peek sends open. The page slot is drawn by AppBarPage, which also gets the peek's controls for the bar above its
 // expanded sheet and, on a bottom sheet, the tap on its title that closes the layer.
-// Props from the node: open, form, side, peekRect, openLabel, closeLabel, slots { peek, page }, visuals, partVisuals, on. From
+// Props from the node: open, form, side, peekPlace, openLabel, closeLabel, slots { peek, page }, visuals, partVisuals, on. From
 // the platform (the shell): width / height (the frame, px), bottom (px of
 // the screen covered below the content), onFocus. The choreography moves its pieces (bottomSheet / sideSheet,
 // peek, page, scrim). The side sheet and its handle are

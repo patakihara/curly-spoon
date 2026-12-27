@@ -11,5 +11,5 @@ export interface SheetLayerProps {
   page: Slot;
   openLabel: string;
   closeLabel: string;
-  peekRect: ParamValue;
+  peekPlace: ParamValue;
 }
