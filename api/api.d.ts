@@ -688,7 +688,7 @@ export interface Queries {
   paramTarget(state: AppState, intent: Intent): AnyPageState | null;
   visibleItems(page: AnyPageState, data: ContentData): ItemData[];
   presentation(page: AnyPageState, content?: ContentConfig): PresentationConfig;
-  groups(state: AppState, config: AppConfig, page: AnyPageState, items: ItemData[], content?: ContentConfig): ItemGroup[];   // the first matching GroupSpec; one group '' without one. A partition: order kept
+  groups(state: AppState, config: AppConfig, page: AnyPageState, items: ItemData[], content?: ContentConfig): ItemGroup[];   // the first matching GroupConfig; one group '' without one. A partition: order kept
   navVisible(state: AppState, config: AppConfig): boolean;
   historyMode(state: AppState, config: AppConfig, layer: LayerConfig): HistoryMode;
   backAction(state: AppState, config: AppConfig): BackAction;

@@ -1125,3 +1125,8 @@ the motion player).
      so the slot's path is never null. A button offered only sometimes comes from config like the others, and its slot
      says while what (`maybe(slot, path)`): `config.more`, `computed.pending`, `needs.offersRetry`. The control's slot
      `more` is `openMore`, since `more` is its config's More itself. A param's `label` and `placeholder` are words.
+104. What is covered is core's one rule (2026-12-28). `covered` says whether the page, the sheet layer and the other
+     layers take input, and focusOrder follows the same rule: an auto side sheet covers nothing. A front layer that is not
+     expanded takes no input below its header. A blocking overlay takes the focus and names itself; drawer and fullscreen
+     layers are dialogs named by the layer. A restore gives every deck page its saved fields (`scroll` for app-bar pages).
+     The header FAB is gone; Listen now goes to the start deck.

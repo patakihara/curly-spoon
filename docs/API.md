@@ -1,16 +1,16 @@
 # Backdrop Nav — API
 
-Contract version: 18.0.0 · rules: 90 invariants (api/invariants.js) + 13 composition rules (api/composition-rules.js) · history: CHANGELOG.md
+Contract version: 18.0.0 · rules: 99 invariants (api/invariants.js) + 13 composition rules (api/composition-rules.js) · history: CHANGELOG.md
 
 > **Source of truth for the contract: `api/api.d.ts`** (shapes, intents, events, queries, Model) and `api/invariants.js` (rules any implementation must pass).
 > This document is the human-readable companion + implementation status.
 >
 > **Map of the project**
 > - `api/api.d.ts` — contract **v18.0.0**: config (F–H), intents and events, state, queries, Layout, contracts and the contract tree, design specs, composition
-> - `api/contracts.js` — the the contract schemas as data (needs, entity, props, slots, intents); `api/gen-contracts.js` writes their TS block into api.d.ts
+> - `api/contracts.js` — the contract schemas as data (needs, entity, props, slots, intents); `api/gen-contracts.js` writes their TS block into api.d.ts
 > - `api/composition-rules.js` — rules for app/composition.json against the contracts and design
 > - `CHANGELOG.md` — versions + compatibility policy
-> - `api/invariants.js` — 90 rules (property-based; skip when a config lacks a subject)
+> - `api/invariants.js` — 99 rules (property-based; skip when a config lacks a subject)
 > - `core/navigation.js` · `core/player.js` · `core/layout.js` · `core/compose.js` (placements, hires, the look) · `core/contracts.js` (the contract tree) — reference core (pure JS)
 > - `app/app.json` — the app (AppConfig, plain JSON) · `app/composition.json` — the hire names and placements · `app/hires/<name>/` — each hire (which component fills a contract, wired how)
 > - `design/` — the design system (tokens, choreography, one folder per component); `design/load.js` assembles the Specs object (§15); `generated/` — per-platform tokens · `Components.dc.html` — generated preview
@@ -42,7 +42,7 @@ AppConfig {
   prefs: PrefSpecs          // what each of Prefs may be: PrefName → ParamSpec + default (see Prefs)
 }
 
-DeckConfig  { id, label, icon, page: BackdropPageConfig, statePolicy: { stack: { reactions: [{ on, set: 'default' }] } } }   // default: the base page
+DeckConfig  { id, label: PropValue<string>, page: BackdropPageConfig, linkTarget?, statePolicy: { stack: { reactions: [{ on, set: 'default' }] } } }   // default: the base page; its icon: composition (a token per deck)
 // e.g. Serere: stack { default: [base page], reactions: [{ on: { type: 'deckSwitch' }, set: 'default' }] }   ✅ (implemented as rootSwitch)
 // events are delivered to the deck/layer being entered
 LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ignore', statePolicy: { stack: { reactions: [{ on, set: 'default' }] }, open: StatePolicy<bool> } }   // open: starts at its default, becomes what a reaction sets
@@ -60,7 +60,7 @@ LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ign
 
 ### Routing ⏳
 Where a tapped item opens depends only on **where the tap happened** + **current app state** — never on item/content type.
-What opens comes from the item itself (`ItemData.opens: PageSpec`).
+What opens comes from the item itself (`ItemData.opens: ItemLink`: `{ kind: 'page', template }` or `{ kind: 'layerPage', page }`).
 ```
 DeckConfig.linkTarget?  / LayerConfig.linkTarget?: 'activeDeck' | { deck: DeckId }   // default 'activeDeck'
 // decks: always 'activeDeck' (= their own stack)
@@ -136,10 +136,8 @@ LifecycleEvent = { type: return · reselect · conceal · scrollDown · scrollUp
 
 ## DATA ⏳
 ```
-ContentData { status: 'loading'|'ready'|'error', items: ItemData[], total? }
-TabsData    { status, labels }
-FiltersData { status, options }
-ItemData    { id, title, tag, opens: PageSpec }
+ContentData { status: 'loading'|'ready'|'error', items: ItemData[], total?, stale?, error? }
+ItemData    { id, title, subtitle, image, shape, current, opens: ItemLink | null, entries?, …the backend's fields }
 // keyed by dataSource + params; fixed Source values resolve as { status: 'ready', value }
 ```
 
@@ -153,7 +151,7 @@ NavRecord  { target: DeckId | LayerId, kind: 'push' | 'deckSwitch' | 'layerOpen'
 // focus = whatever was last interacted with (also when a layer is beside the decks)
 DeckState  { stack: StackEntry[] }
 LayerState { open: bool, stack: StackEntry[] }                                         ⏳
-StackEntry { page: AnyPageState, openedFrom: ItemRef | null }   ✅
+StackEntry { page: AnyPageState, openedFrom: ItemId | null }   ✅
 
 AnyPageState = BackdropPageState | AppBarPageState | PlayerPageState
 PageState<C>  { config: C, opener?, template?, params }                 (18.0: shared by both)
@@ -196,6 +194,8 @@ SheetLayerConfig extends LayerConfig
     compact: { peek: { header: Header }, hidesNavWhenOpen: true }      // drawn as a bottom sheet
     wide:    { peek: { header: Header } } }                            // drawn as a side sheet, its peek a floating card
     // wide side mode (derived): room → 'beside'; else touch → 'modal', pointer → 'auto' (edge handle, hover in/out)
+    // covered (Queries.covered): an open layer covers what is under it, and takes its input, except the drawer as the rail
+    // and a side sheet that is beside or auto; a gate's page, the splash and a blocking overlay cover everything
     // open reactions: e.g. { on: { type: 'focus', target: <deck> }, set: 'default', side: 'auto' } closes it on a tap outside
 DrawerLayerConfig extends LayerConfig     { kind: 'drawer', wide?: 'modal' | 'rail' }
 FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen' }
@@ -318,9 +318,9 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 - `paramReselect`: picking the current option again (active tab) can drive policy reactions.
 
 ## 13.0 — component interfaces, player in config ✅
-- **Roles declare slots.** A header is a ref: `{ "component": "frontHeader", "slots": { "start": [], "title": [ … ], "end": [ …, caret ], "fab": [ … ] } }`. Roles: bar (back header regions, `expanded` slot), frontHeader (start begins with the disclosure, `fab`), appBar (`expanded`, `fab`), peek, layout, fab, content states, splash, overlay. Rule: every role-typed ref declares the role's slots, slot refs implement the slot's roles, `max` counts refs shown at once, `last` names the closing role.
+- **Roles declare slots.** A header is a ref: `{ "component": "frontHeader", "slots": { "start": [], "title": [ … ], "end": [ …, caret ] } }`. Roles: bar (back header regions, `expanded` slot), frontHeader (start begins with the disclosure), appBar (`expanded`), peek, layout, content states, splash, overlay. Rule: every role-typed ref declares the role's slots, slot refs implement the slot's roles, `max` counts refs shown at once, `last` names the closing role.
 - **Front header** always shows and starts with the caret (14.0). Back headers end in whatever the config puts there (sample: user button).
-- **Player state**: `$player.current.title`, `{ player: 'queue', of: '$opener.tracks', equals: 'contains' }`, `bind: { player: 'positionMs' }` (seek). FAB: three refs in one `fab` slot with exclusive `when`s (play → `[playQueue, openLayer nowPlaying]`, play next, add to queue).
+- **Player state**: `$player.current.title`, `{ player: 'queue', of: '$opener.tracks', equals: 'contains' }`, `bind: { player: 'positionMs' }` (seek).
 - **Local search** = `morph` (from: icon, to: field). `morphed` = scrolled ∨ `params.searching` ∨ find ≠ ''. `searching` resets on `scrollTop`.
 - **Groups**: `presentations.grid.groups = [{ by: '$item.title', key: 'initial', when: sort = name, header, index }, { by: '$item.year', key: 'decade', when: sort = year }]`.
 - **Inner sheet** (a player page, 18.0: PlayerPageConfig): `sheet { paramControl?, content }`; state `page.sheet.expanded`; back collapses it first.
@@ -334,7 +334,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, which places the rest; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion: `platforms/web/steps.js` plays choreography and component steps. `platforms/lint-web.js` checks the shell, the component DCs and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").
 
 ## 14.2 — app bar bottom slot ✅
-- Role `appBar` gains slot `bottom` (optional, any roles): a row at the bottom edge of the bar that stays when it collapses. The sample album page puts its search (morph, span 'row') and play buttons (were FABs) there; start is ✕ (up).
+- Role `appBar` gains slot `bottom` (optional, any roles): a row at the bottom edge of the bar that stays when it collapses. The sample album page puts its search (morph, span 'row') and play buttons there; start is ✕ (up).
 - Design (appBar page form): top row topHeight 64 on back-layer colours; below it a sheet (front-layer fill + top corners) holding the album info and the bottom row; the bar shrinks from expandedHeight (268) to height (208 = 64 + 144) on scroll. The info stays and its artwork shrinks to infoArtMin.
 
 ## 15.0 — collapse-first scroll ✅
@@ -349,7 +349,6 @@ The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, whic
 - **Page / surface roles**: backdropPage · backLayer · frontLayer · appBarPage · pageSheet · sheetLayer · drawerLayer · fullscreenLayer. Their parts are the config's own fields (`Role.parts`, `PartContract { field, role?, optional? }`). Design registers exactly one component per role (`Layout.componentFor`); config doesn't name it.
 - **§M2**: per-role `…Supplies` (from state, `roleProps`) and `…Events` (each names the intent it becomes, `roleIntent`). Positions, heights and offsets stay Layout outputs (regions, frontLayer, barView, contentOffset). `activate` runs the ref's action (§20).
 - `SlotContext.layer` for layer roles.
-- **One source for roles**: `api/roles.js` (data: supplies, emits, slots, parts, ts type names). core re-exports it; §M2 is generated from it (`api/gen-roles.js`). Edit roles there, then regenerate.
 
 ## 17.0 — motion as steps
 - A choreography rule is a list of steps: `tween` (a piece's properties), `travel` (a copy flies to another piece), `swap` (fade through around the state change, matching old / new pieces), `reveal` (shown through a moving shape); `use` runs a named sequence. Steps name pieces (contract slots / parts, component parts, source / target), measure geometry after the commit, pick values by event fields, and run on time (anchored to other steps) or on progress (bar collapse, scroll). Platforms implement the four blocks once.

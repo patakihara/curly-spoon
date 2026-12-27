@@ -14,6 +14,8 @@ _Unreleased (no contract change):_ shared image: plain morph from the source as 
 _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLayer, AppBarPage, NowPlayingSheet, UpNextSheet, PeekCard, DededeLayer, AccountLayer DCs; content runs under the peek / nav bar; one fade through for detail / app-bar push and pop; app-bar push: only the sheet moves (revealBand); dropIntoPeek semicircle path. Design: motion params fadeMs (expandFromItem), revealBand (expandSurface), msPerPx / riseHeight / cutOverlap (dropIntoPeek). API comment header version fixed (15.0.0). Design checks (design/checks.js): motion params all valued; component parts (design) + manifest parts (platform). Player keyframe positions / order → dropIntoPeek / fade params.
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
+- Covered and named (NOTES decision 104): query `covered` (`Covered`), the app's computed `covered`, a layer's computed
+  `label`, `ModelSizes.placeholders`, `scroll` among the app's `persist.pageFields`. The header `fab` slots are gone.
 - Every button in a slot is written in that object's config (NOTES decision 103): optional `FrontHeaderConfig.disclosure`,
   `FindConfig.openFind` / `closeFind`, `ParamControlConfig.openMore`, `ParamControlMoreConfig.close`,
   `ParamControlRowConfig.apply` / `cancel`, `ContentConfig.retry`; left out, createModel fills in app.json's `buttons` one.

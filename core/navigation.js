@@ -95,7 +95,7 @@ function applyEvent(ps, ev, skip) {
 const underIndex = stack => { for (let i = stack.length - 1; i >= 0; i--) if (stack[i].page.config.kind === 'backdrop') return i; return 0; };
 const topOf = stack => stack[stack.length - 1];
 const contentOf = cfg => cfg.kind === 'backdrop' ? cfg.front.content : cfg.content || null;
-// group key of a value (§F GroupSpec)
+// group key of a value (§F GroupConfig)
 // a back layer's param-control rows: controls, then panel
 export const backRows = B => [...(B.controls || []), ...(B.panel || [])];
 // every control with a More in these rows, and in their Mores (a More may hold controls with their own)
