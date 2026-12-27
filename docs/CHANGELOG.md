@@ -154,6 +154,10 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   `RetryIntent.page`; the node's retry names its content's `dataSource` and its page.
 - A menu item's action closes its menu, whatever it does (opening a page too): the node's action ends with a
   `closeOverlay`, and the web shell closes no menu itself.
+- **Breaking:** layer config that nothing read is gone: `coversNav` (and `CoversNav`), the drawer's `scrim`,
+  `FloatingCardPeek` with `persistsWhenOpen`, and the `form` of `compact`, `wide` and `wide.peek` (core takes the
+  form from the layout width). The sign-in and onboarding pages lose their `content` and its handshakes: only their
+  `body` was ever drawn.
 
 ### Moving over to 18.0.0
 - Contract tree nodes: `children` → `given.slots`; `values.x` → `given.props.x` or, for the thing drawn, `entity.computed.x` / `entity.data` / `entity.state`;

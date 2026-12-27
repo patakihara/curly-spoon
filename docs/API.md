@@ -180,12 +180,12 @@ navigate(item, origin):
 ```
 SheetLayerConfig extends LayerConfig
   { kind: 'sheet'
-    compact: { form: 'bottomSheet', peek: { header: Header }, hidesNavWhenOpen: true }
-    wide:    { form: 'sideSheet', peek: { form: 'floatingCard', persistsWhenOpen: true, header: Header } } }
+    compact: { peek: { header: Header }, hidesNavWhenOpen: true }      // drawn as a bottom sheet
+    wide:    { peek: { header: Header } } }                            // drawn as a side sheet, its peek a floating card
     // wide side mode (derived): room → 'beside'; else touch → 'modal', pointer → 'auto' (edge handle, hover in/out)
     // open reactions: e.g. { on: { type: 'focus', target: <deck> }, set: 'default', side: 'auto' } closes it on a tap outside
-DrawerLayerConfig extends LayerConfig     { kind: 'drawer', scrim: bool, wide?: 'modal' | 'rail' }
-FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen', coversNav: { compact: bool, wide: bool } }
+DrawerLayerConfig extends LayerConfig     { kind: 'drawer', wide?: 'modal' | 'rail' }
+FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen' }
   // compact: covers nav bar + peek (no slide); wide: rail stays visible; never covers a beside sheet
 ```
 Devices: { w, touch } — touch → back = Android = browser (history trick); pointer → browser history.
@@ -306,7 +306,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 - **Local search** = `morph` (from: icon, to: field). `morphed` = scrolled ∨ `params.searching` ∨ find ≠ ''. `searching` resets on `scrollTop`.
 - **Groups**: `presentations.grid.groups = [{ by: '$item.title', key: 'initial', when: sort = name, header, index }, { by: '$item.year', key: 'decade', when: sort = year }]`.
 - **Inner sheet** (a player page, 18.0: PlayerPageConfig): `sheet { paramControl?, content }`; state `page.sheet.expanded`; back collapses it first.
-- **Drawer** layers: `{ kind: 'drawer', side: 'start', width, scrim }`.
+- **Drawer** layers: `{ kind: 'drawer', wide }`; their edge, width and scrim are design.
 
 ## 14.0 / 14.1 — caret first, rail drawer ✅
 - `SlotContract.first`: the front header's start slot begins with the disclosure (caret).

@@ -430,10 +430,8 @@ export interface DeckConfig { id: DeckId; name: string; page: BackdropPageConfig
 export type HistoryMode = 'record' | 'ignore';
 export interface HistoryByLayout { compact: HistoryMode; wide: HistoryMode }
 export interface PeekConfig { header: HeaderConfig }
-export interface BottomSheetForm { form: 'bottomSheet'; peek: PeekConfig; hidesNavWhenOpen: boolean }
-export interface FloatingCardPeek extends PeekConfig { form: 'floatingCard'; persistsWhenOpen: boolean }
-export interface SideSheetForm { form: 'sideSheet'; peek: FloatingCardPeek }
-export interface CoversNav { compact: boolean; wide: boolean }
+export interface BottomSheetForm { peek: PeekConfig; hidesNavWhenOpen: boolean }
+export interface SideSheetForm { peek: PeekConfig }   // wide: its peek floats as a card
 export type DrawerWideForm = 'modal' | 'rail';
 export type DrawerForm = DrawerWideForm | 'modal';
 export interface LayerPages { base: PageId; set: Record<PageId, PageConfig> }   // OPEN: still a Record
@@ -447,8 +445,8 @@ export interface LayerConfig {           // what every kind of layer has
   statePolicy: LayerStatePolicy;
 }
 export interface SheetLayerConfig extends LayerConfig { kind: 'sheet'; compact: BottomSheetForm; wide: SideSheetForm }
-export interface FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen'; coversNav: CoversNav }
-export interface DrawerLayerConfig extends LayerConfig { kind: 'drawer'; scrim: boolean; wide?: DrawerWideForm }   // its edge and width: design
+export interface FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen' }
+export interface DrawerLayerConfig extends LayerConfig { kind: 'drawer'; wide?: DrawerWideForm }   // its edge and width: design
 //   compact (and wide 'modal', the default): modal, covers nav, traps focus; back closes it.
 //   wide 'rail': the navigation rail expands in place (its items show labels); joins the focus order (no trap); back closes it.
 export type AnyLayerConfig = SheetLayerConfig | DrawerLayerConfig | FullscreenLayerConfig;

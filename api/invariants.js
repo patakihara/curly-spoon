@@ -1056,7 +1056,8 @@ export const INVARIANTS = [
   ['presentations cover every option of the view param (or default); the current one follows the param; changing the view keeps the data params', f => {
     const m = f.mk(dev.any(f));
     pagesOf(f, m).forEach(p => {
-      const cc = contentOf(p); if (!cc) { assert(!(p.content && p.body), p.id + ': an app-bar page has content or a body, not both'); return; }   // 18.0: neither is allowed (the episode page is its header)
+      assert(!(p.content && (p.body || []).length), p.id + ': an app-bar page has content or a body, not both');
+      const cc = contentOf(p); if (!cc) return;   // 18.0: neither is allowed (the episode page is its header)
       const P = Object.fromEntries((cc.presentations || []).map(x => [x.key, x]));   // 18.0: a named list
       if (!cc.view) { assert(P.default, p.id + ': no default presentation'); return; }
       const V = (p.params || {})[cc.view];

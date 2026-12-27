@@ -348,14 +348,6 @@
     "find": "string"
    },
    "gives": "page"
-  },
-  "detail:gate/signIn": {
-   "path": "/v1/pages/gate/signIn/items",
-   "gives": "track"
-  },
-  "detail:gate/onboarding": {
-   "path": "/v1/pages/gate/onboarding/items",
-   "gives": "track"
   }
  },
  "locales": {
@@ -1661,7 +1653,6 @@
     }
    },
    "compact": {
-    "form": "bottomSheet",
     "peek": {
      "header": {
       "items": [
@@ -1757,10 +1748,7 @@
     "hidesNavWhenOpen": true
    },
    "wide": {
-    "form": "sideSheet",
     "peek": {
-     "form": "floatingCard",
-     "persistsWhenOpen": true,
      "header": {
       "items": [
        {
@@ -2377,10 +2365,6 @@
      "default": false,
      "reactions": []
     }
-   },
-   "coversNav": {
-    "compact": true,
-    "wide": false
    },
    "pages": {
     "base": "home",
@@ -3020,7 +3004,6 @@
      ]
     }
    },
-   "scrim": true,
    "wide": "rail",
    "pages": {
     "base": "home",
@@ -3132,10 +3115,6 @@
      "default": false,
      "reactions": []
     }
-   },
-   "coversNav": {
-    "compact": true,
-    "wide": false
    },
    "pages": {
     "base": "home",
@@ -4474,24 +4453,6 @@
        }
       }
      ],
-     "content": {
-      "dataSource": "detail:gate/signIn",
-      "presentations": [
-       {
-        "key": "default",
-        "itemAction": {
-         "player": {
-          "type": "playQueue",
-          "tracks": [
-           {
-            "bind": "$item.track"
-           }
-          ]
-         }
-        }
-       }
-      ]
-     },
      "statePolicy": {
       "scroll": {
        "default": 0,
@@ -4558,24 +4519,6 @@
        }
       }
      ],
-     "content": {
-      "dataSource": "detail:gate/onboarding",
-      "presentations": [
-       {
-        "key": "default",
-        "itemAction": {
-         "player": {
-          "type": "playQueue",
-          "tracks": [
-           {
-            "bind": "$item.track"
-           }
-          ]
-         }
-        }
-       }
-      ]
-     },
      "statePolicy": {
       "scroll": {
        "default": 0,
