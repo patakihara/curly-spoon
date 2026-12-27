@@ -1689,7 +1689,8 @@ export class Sessions {
     const { item, position: own } = on;
     const standings = await this.standingsIn(caller, item.ref, kept);
     const newest = newer(...standings);
-    // A device that kept an older place of its own goes by this one.
+    // Only for a device that keeps no place of its own in it. One that does goes by the newer of the two,
+    // so by the finish itself, unless Auralis alone knows of that.
     const over =
       own === null && newest?.finished === true ? { ms: 0, takenAt: newest.takenAt } : null;
     const position = over ?? newer(own, positionOf(standings));
