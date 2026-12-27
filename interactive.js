@@ -49,6 +49,7 @@
   }
   // what the instance's own motion follows: called once it is drawn
   function drawn(c) {
+    if (c.rootRef.current && c.props.id) c.rootRef.current.dataset.key = c.props.id;   // the focus command finds it by its key
     const a = c.props.animate; if (!a) return;
     a.change(c.rootRef.current, c.props.motions);
     a.change(c.rootRef.current, c.props.symbolMotions);   // its glyph fills as it is selected

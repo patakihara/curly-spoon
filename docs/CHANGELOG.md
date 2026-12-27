@@ -42,6 +42,8 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   **Breaking:** `DeckConfig.name` is `label` (`{ text: … }`, as other labels); the find contract's `closeLabel` and the
   splash contract's `label` are gone, their hires naming the design texts (`find.close` moved there, `splash.loading`).
   **Breaking:** paramControlMore's slot `paramControls` is `rows`, as its config field is.
+- The keyboard reaches the front header's find button; an open More takes focus on its close button and returns it to
+  the More button when closed (NOTES decision 95).
 - Focus returns into a closed layer go where that layer's return went; a return to a control that is gone goes to what is
   on top there (NOTES decision 92).
 - Plan, decisions to review and what is open: docs/NOTES.md "Component contracts, from scratch".

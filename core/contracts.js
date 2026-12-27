@@ -16,7 +16,7 @@
 
 import { placementFor, hireOf, freeComponent } from './compose.js';
 import * as Layout from './layout.js';
-import { moreControls, backRows, newPageState } from './navigation.js';
+import { moreControls, backRows, newPageState, deckPageKey } from './navigation.js';
 import { resolvedSchemas } from '../api/contracts.js';
 
 const SCHEMAS = resolvedSchemas();
@@ -347,7 +347,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch });
 
   // a deck's page as it is drawn: its own keys, so what one page's controls sent is not another's
-  const deckNode = page => pageNode(page, 'deck:' + s.activeDeck + '.page:' + page.config.id, { within: [], page: null }, { deck: s.activeDeck });
+  const deckNode = page => pageNode(page, deckPageKey(s.activeDeck, page.config.id), { within: [], page: null }, { deck: s.activeDeck });
   const deckPage = top(s.decks[s.activeDeck].stack), underPage = deckPage.config.kind === 'backdrop' ? null : q.underPage(s);
   const gid = q.gate(s, c), gate = gid ? c.session.gates.find(x => x.id === gid) : null, gatePage = gate ? newPageState(gate.page) : null;   // in no stack: as the page starts
   const app = node('app', 'app', { within: [], page: null }, {}, { config: c, state: s, computed: { dir: q.dir(s, c) } }, give => ({

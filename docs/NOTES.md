@@ -1085,3 +1085,7 @@ the motion player).
     drawn by BackdropPage. While an app-bar page is on top, `under` holds the backdrop page beneath it. A node that no
     drawn ancestor gives a surface sits on the one its own design names (visual `surface`: an app-bar page on the front
     layer, the sheet layer on its form's sheet), else on itself.
+95. The keyboard reaches find and an open More (Sofia, 2026-12-27). A closed find box is a tab stop, pressed by Enter or
+    Space. `openMore` sends core's focus command to the More's close, `closeMore` one back to what opened it, through the
+    same focus returns layers and dialogs use. The platform finds a control it did not send from by its node key
+    (`data-key`, interactive.js).

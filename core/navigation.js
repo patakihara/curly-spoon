@@ -29,6 +29,8 @@ export function formatMessage(msg, args = {}, locale = 'en') {
 }
 export const DERIVED_IDS = ['deckName', 'pageTitle', 'contentSummary', 'total', 'count', 'summary', 'scrolled'];
 export const PARAM_TYPES = ['choice', 'choices', 'text', 'flag', 'number', 'date'];
+// the key of a deck page's node in the contract tree (core/contracts.js)
+export const deckPageKey = (deck, page) => 'deck:' + deck + '.page:' + page;
 export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore'];
 const major = v => parseInt(String(v || '0').split('.')[0], 10);
 export function compatible(v) { return major(v) === major(CONTRACT_VERSION); }
@@ -826,12 +828,19 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           const left = open.slice(0, -1);
           s = loc.patch(p => ({ ...p, back: { ...p.back, openMore: left } }));
           changed(ev, 'backLayer.openMore', P.config.id, open, left, { name: open[open.length - 1] });
+          s = restoreFocus(s, { kind: 'backLayer', deck: s.activeDeck }, ev);
           break;
         }
         if (!moreControls(backRows(P.config.back)).some(x => x.bind === intent.name) || open[open.length - 1] === intent.name) break;
+        const under = P === query.underPage(s);
         if (!P.back.expanded) revealed(ev, P, true);
         const now = [...open.filter(k => k !== intent.name), intent.name];
         s = loc.patch(p => ({ ...p, back: { ...p.back, expanded: true, openMore: now } }));
+        if (under) {   // focus goes to the More's close, and back to what opened it when it closes
+          const on = { kind: 'backLayer', deck: s.activeDeck }, element = intent.sentBy || null;
+          s = { ...s, focusReturns: [...s.focusReturns.filter(r => !(sameSurface(r.opened, on) && r.element === element)), { opened: on, surface: on, element }] };
+          ev.push({ command: 'focus', surface: on, element: deckPageKey(on.deck, P.config.id) + '.back.more.close:closeMore' });
+        }
         changed(ev, 'backLayer.openMore', P.config.id, open, now, { name: intent.name });
         break;
       }
