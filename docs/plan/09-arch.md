@@ -37,7 +37,7 @@ A job mirrors the Audiobookshelf and Jellyfin libraries into SQLite as shared me
 ::: card
 #### 4 · Recorded reality, not guesses
 
-Each adapter's `record` mode captures real responses from mediaserver, secrets scrubbed, as fixtures. A nightly re-record turns upstream drift into a failing diff. Recordings are made from the laptop with Auralis's own API keys, named Auralis in each service, kept in a 0600 file on mediaserver; no other service's key is reused. The ABS key belongs to `auralis`, a listen-only non-admin user. A second, admin ABS key, kept only on mediaserver, creates a member's missing ABS account and mints each person's key at first sign-in; Jellyfin's key (always admin) mints each person's session through Quick Connect. Upstream calls carry the person's own token, encrypted at rest.
+Each adapter's `record` mode captures real responses from mediaserver, secrets scrubbed, as fixtures. A nightly re-record fails on upstream drift. Recordings are made from the laptop with Auralis's own API keys, named Auralis in each service, kept in a 0600 file on mediaserver; no other service's key is reused. The ABS key belongs to `auralis`, a listen-only non-admin user. A second, admin ABS key, kept only on mediaserver, creates a member's missing ABS account and mints each person's key at first sign-in; Jellyfin's key (always admin) mints each person's session through Quick Connect. Upstream calls carry the person's own token, encrypted at rest.
 :::
 
 ::: card
