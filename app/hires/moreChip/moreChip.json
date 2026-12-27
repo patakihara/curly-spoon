@@ -1,0 +1,14 @@
+{
+  "hires": "chip",
+  "contract": "button",
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

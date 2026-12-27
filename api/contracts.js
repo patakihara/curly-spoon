@@ -81,11 +81,15 @@ export const SCHEMAS = {
     needs: { params: 'PageParams', 'findOpen?': 'boolean' },
     entity: {
       config: 'FindConfig',
-      computed: { value: 'string' },
+      computed: { value: 'string', openFind: 'ButtonConfig', closeFind: 'ButtonConfig' },
     },
     contract: {
       props: { open: 'needs.findOpen', placeholder: 'config.placeholder', ...computed('value') },
-      intents: ['openFind', 'closeFind', 'setParams'],
+      slots: {
+        openFind: slot('button', 'computed.openFind'),
+        closeFind: slot('button', 'computed.closeFind'),
+      },
+      intents: ['setParams'],
     },
   },
   detail: {
@@ -126,15 +130,16 @@ export const SCHEMAS = {
 
   // ── param controls: one control for one page param, in rows
   paramControl: {
-    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max / step: the param's · more: it offers More",
+    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max / step: the param's · more: its More button, null where it has no More",
     needs: { params: 'PageParams' },
     entity: {
       config: 'ParamControlConfig',
-      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', label: 'string | null', placeholder: 'string | null', min: 'number | null', max: 'number | null', step: 'number | null', more: 'boolean' },
+      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', label: 'string | null', placeholder: 'string | null', min: 'number | null', max: 'number | null', step: 'number | null', more: 'ButtonConfig | null' },
     },
     contract: {
-      props: computed('value', 'options', 'pending', 'label', 'placeholder', 'min', 'max', 'step', 'more'),
-      intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams', 'openMore'],
+      props: computed('value', 'options', 'pending', 'label', 'placeholder', 'min', 'max', 'step'),
+      slots: { more: maybe(slot('button', 'computed.more')) },
+      intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams'],
     },
   },
   paramControlRow: {
@@ -156,14 +161,14 @@ export const SCHEMAS = {
     needs: { params: 'PageParams', openMore: 'ParamName[]' },
     entity: {
       config: 'ParamControlMoreConfig',
-      computed: { title: 'string | null', rows: 'ParamControlRowConfig[]' },
+      computed: { title: 'string | null', rows: 'ParamControlRowConfig[]', close: 'ButtonConfig' },
     },
     contract: {
       props: computed('title'),
       slots: {
+        close: slot('button', 'computed.close'),
         rows: slots('paramControlRow', 'computed.rows', { params: 'needs.params' }),
       },
-      intents: ['closeMore'],
     },
   },
 
@@ -441,6 +446,6 @@ export const contractIs = (id, base) => { for (let c = id; c; c = (SCHEMAS[c] ||
 export const INTENT_TS = {
   action: 'Actions', setParams: 'SetParamsIntent', toggleExpanded: 'ToggleExpandedIntent', scroll: 'ScrollIntent',
   openLayer: 'OpenLayerIntent', closeLayer: 'CloseLayerIntent', closeOverlay: 'CloseOverlayIntent',
-  switchDeck: 'SwitchDeckIntent', reselectDeck: 'ReselectDeckIntent', seek: 'Seek', openFind: 'OpenFindIntent', closeFind: 'CloseFindIntent',
-  toggleParam: 'ToggleParamIntent', applyParams: 'ApplyParamsIntent', discardParams: 'DiscardParamsIntent', openMore: 'OpenMoreIntent', closeMore: 'CloseMoreIntent',
+  switchDeck: 'SwitchDeckIntent', reselectDeck: 'ReselectDeckIntent', seek: 'Seek', 
+  toggleParam: 'ToggleParamIntent', applyParams: 'ApplyParamsIntent', discardParams: 'DiscardParamsIntent',
 };

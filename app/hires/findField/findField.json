@@ -14,7 +14,7 @@
       "slot": "end",
       "fill": [
         {
-          "hire": "findClose"
+          "from": "closeFind"
         }
       ]
     }

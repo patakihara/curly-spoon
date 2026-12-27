@@ -1,27 +1,15 @@
 {
   "props": {
     "title": "string",
-    "closeLabel": "string",
+    "close": "slot",
     "content": "slot"
   },
-  "events": [
-    {
-      "name": "close",
-      "payload": null,
-      "from": "close"
-    }
-  ],
   "visuals": {
     "height": {
       "default": 56
     },
     "gap": {
       "default": 8
-    },
-    "closeIcon": {
-      "default": {
-        "token": "icon.close"
-      }
     },
     "fontFamily": {
       "default": "inherit"
@@ -46,8 +34,5 @@
     "rowGap": {
       "default": 12
     }
-  },
-  "parts": {
-    "close": "iconButton"
   }
 }

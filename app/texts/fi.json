@@ -87,5 +87,7 @@
   "action.playNow": "Toista",
   "action.playNext": "Seuraavaksi",
   "action.playLast": "Viimeiseksi",
-  "common.retry": "Yritä uudelleen"
+  "common.retry": "Yritä uudelleen",
+  "more.open": "Lisää",
+  "more.close": "Sulje"
 }

@@ -1,21 +1,17 @@
 {
   "hires": "iconButton",
-  "contract": "find",
+  "contract": "button",
   "picks": {
     "size": "xs"
   },
   "clauses": [
-    {
-      "prop": "label",
-      "text": "find.close"
-    },
     {
       "prop": "icon",
       "token": "icon.close"
     },
     {
       "event": "press",
-      "send": "closeFind"
+      "send": "action"
     }
   ]
 }

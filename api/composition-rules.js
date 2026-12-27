@@ -21,7 +21,10 @@ export function placesOf(config) {
   // a param control's place: matched by its param (name, type, axis) and whether it brings its own options (core/contracts.js at.param)
   const paramOf = (page, x) => { const sp = (page.params || {})[x.bind] || {}; return { name: x.bind, type: sp.type, axis: !!sp.axis, options: !!x.options }; };
   // within: the ancestor contracts, nearest first · items whose when does not hold are still drawn (hidden), so they count
-  const item = (page, within, it) => out.push({ contract: it.kind, page: page.id, within, kind: it.kind, name: it.name });
+  const item = (page, within, it) => {
+    out.push({ contract: it.kind, page: page.id, within, kind: it.kind, name: it.name });
+    if (it.kind === 'find') [config.buttons.openFind, config.buttons.closeFind].forEach(b => item(page, ['find', ...within], b));
+  };
   const header = (page, within, h) => { const w = ['header', ...within]; out.push({ contract: 'header', page: page.id, within }); h.items.forEach(i => item(page, w, i)); if (h.detail) out.push({ contract: 'detail', page: page.id, within: w }); };
   const content = (page, within, c) => {
     const w = ['content', ...within];
@@ -39,7 +42,8 @@ export function placesOf(config) {
     out.push({ contract: 'paramControlRow', page: page.id, within, ...(group ? { name: group } : {}) });
     r.controls.forEach(x => {
       control(page, ['paramControlRow', ...within], x);
-      if (x.more && depth < 8) { const m = ['paramControlMore', ...within.slice(within.indexOf('backLayer'))]; out.push({ contract: 'paramControlMore', page: page.id, within: m.slice(1) }); rows(page, m, x.more.paramControls || [{ controls: [{ bind: x.bind }] }], depth + 1); }
+      if (x.more) item(page, ['paramControl', 'paramControlRow', ...within], config.buttons.openMore);
+      if (x.more && depth < 8) { const m = ['paramControlMore', ...within.slice(within.indexOf('backLayer'))]; out.push({ contract: 'paramControlMore', page: page.id, within: m.slice(1) }); item(page, m, config.buttons.closeMore); rows(page, m, x.more.paramControls || [{ controls: [{ bind: x.bind }] }], depth + 1); }
     });
   });
   const pageOf = (p, within = []) => {
@@ -133,9 +137,9 @@ export const COMPOSITION_RULES = [
       });
     });
   }],
-  ['every slot of a contract reaches a slot of its component (written or implied by name): required ones in every placed hire, optional ones in at least one', f => {
+  ['every slot of a contract reaches a slot of its component (written or implied by name), or of a hire on the same node: required ones in every placed hire, optional ones in at least one', f => {
     const nested = new Set(f.composition.hires.flatMap(h => h.clauses.filter(cl => 'fill' in cl).flatMap(cl => cl.fill.filter(s => 'hire' in s).map(s => s.hire))));
-    const draws = (h, k) => { const c = freeComponent(f.components, h.hires); return !!c && (h.clauses.some(cl => 'fill' in cl && cl.fill.some(s => s.from === k)) || c.slots.includes(k)); };
+    const draws = (h, k) => { const c = freeComponent(f.components, h.hires); return !!c && (c.slots.includes(k) || h.clauses.some(cl => 'fill' in cl && cl.fill.some(s => s.from === k || ('hire' in s && draws(hireOf(f, s.hire), k))))); };   // itself, or a hire it fills a slot with
     const errs = [];
     Object.entries(f.schemas).forEach(([id, C]) => Object.entries(C.contract.slots).forEach(([k, sl]) => {
       const hs = f.composition.hires.filter(h => h.contract === id && !nested.has(h.name));

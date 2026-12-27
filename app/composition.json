@@ -70,6 +70,7 @@
   "findButton",
   "findField",
   "findClose",
+  "moreChip",
   "chips",
   "filterChips",
   "tabs",
@@ -298,6 +299,38 @@
    },
    "within": "contentState",
    "hire": "outlinedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "openFind"
+   },
+   "within": "find",
+   "hire": "findButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "closeFind"
+   },
+   "within": "find",
+   "hire": "findClose"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "openMore"
+   },
+   "within": "paramControl",
+   "hire": "moreChip"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "closeMore"
+   },
+   "within": "paramControlMore",
+   "hire": "closeButton"
   },
   {
    "contract": "button",

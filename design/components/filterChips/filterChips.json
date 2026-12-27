@@ -2,8 +2,7 @@
   "props": {
     "value": "value",
     "options": "options",
-    "more": "boolean",
-    "moreLabel": "string"
+    "more": "slot"
   },
   "placeholder": {
     "visuals": {
@@ -88,19 +87,10 @@
       "name": "toggle",
       "payload": "string",
       "from": "option"
-    },
-    {
-      "name": "more",
-      "payload": null,
-      "from": "more"
     }
   ],
   "optional": [
-    "more",
-    "moreLabel"
+    "more"
   ],
-  "option": "chip",
-  "parts": {
-    "more": "chip"
-  }
+  "option": "chip"
 }

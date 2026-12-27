@@ -299,6 +299,10 @@ export interface ButtonConfig {
 export interface AppButtons {
   retry: ButtonConfig;                   // a content's empty, failed or offline state, where loading again is offered
   disclosure: ButtonConfig;              // every front header's
+  openFind: ButtonConfig;                // a local search, closed
+  closeFind: ButtonConfig;               // and its field
+  openMore: ButtonConfig;                // a param control with a More (the param: $here.param)
+  closeMore: ButtonConfig;               // the open More
 }
 export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue<string>; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
 export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue<string>; when?: Condition }
@@ -840,6 +844,8 @@ export interface FindSchema {
     config: FindConfig
     computed: {
       value: string
+      openFind: ButtonConfig
+      closeFind: ButtonConfig
     }
   }
   contract: {
@@ -848,7 +854,11 @@ export interface FindSchema {
       placeholder: From<'config.placeholder'>
       value: From<'computed.value'>
     }
-    intents: OpenFindIntent | CloseFindIntent | SetParamsIntent
+    slots: {
+      openFind: Slot<ButtonContract, 'computed.openFind'>
+      closeFind: Slot<ButtonContract, 'computed.closeFind'>
+    }
+    intents: SetParamsIntent
   }
 }
 export interface FindContract extends ContractOf<FindSchema> {}
@@ -915,7 +925,7 @@ export interface HeaderSchema {
 }
 export interface HeaderContract extends ContractOf<HeaderSchema> {}
 
-// paramControl: value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max / step: the param's · more: it offers More
+// paramControl: value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max / step: the param's · more: its More button, null where it has no More
 export interface ParamControlSchema {
   needs: {
     params: PageParams
@@ -931,7 +941,7 @@ export interface ParamControlSchema {
       min: number | null
       max: number | null
       step: number | null
-      more: boolean
+      more: ButtonConfig | null
     }
   }
   contract: {
@@ -944,9 +954,11 @@ export interface ParamControlSchema {
       min: From<'computed.min'>
       max: From<'computed.max'>
       step: From<'computed.step'>
-      more: From<'computed.more'>
     }
-    intents: SetParamsIntent | ToggleParamIntent | ApplyParamsIntent | DiscardParamsIntent | OpenMoreIntent
+    slots: {
+      more: Slot<ButtonContract | null, 'computed.more'>
+    }
+    intents: SetParamsIntent | ToggleParamIntent | ApplyParamsIntent | DiscardParamsIntent
   }
 }
 export interface ParamControlContract extends ContractOf<ParamControlSchema> {}
@@ -985,6 +997,7 @@ export interface ParamControlMoreSchema {
     computed: {
       title: string | null
       rows: ParamControlRowConfig[]
+      close: ButtonConfig
     }
   }
   contract: {
@@ -992,9 +1005,10 @@ export interface ParamControlMoreSchema {
       title: From<'computed.title'>
     }
     slots: {
+      close: Slot<ButtonContract, 'computed.close'>
       rows: Slot<ParamControlRowContract[], 'computed.rows', { params: 'needs.params' }>
     }
-    intents: CloseMoreIntent
+    intents: never
   }
 }
 export interface ParamControlMoreContract extends ContractOf<ParamControlMoreSchema> {}

@@ -1049,7 +1049,6 @@ object SuggestionListTokens {
 object MorePanelTokens {
     val Height = 56f
     val Gap = 8f
-    val CloseIcon = DesignTokens.IconClose
     val FontFamily = "inherit"
     val FontSize = 16f
     val FontWeight = 500f

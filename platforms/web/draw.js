@@ -9,8 +9,7 @@
 //     placeholder item's) · symbolVisuals and symbolMotions (the symbol component's visuals on its surface, and its motions) · ixFor(spec) (interaction props for a piece the DC draws itself, e.g. a search field's clear button).
 // A component whose options design draws as another component (ComponentDef.option: tabBar → tab) also gets optionProps:
 // one per option, the option component's interaction (pressing it sends the node's option event — toggle, change or pick,
-// whichever the node maps — with the option's value) and its visuals for the option's status; and moreProps, the same
-// for its More (event more), when the node maps one.
+// whichever the node maps — with the option's value) and its visuals for the option's status.
 // Platform context every DC gets too: transition (the timing of the engine's latest change: { surface, content, both, ms,
 // ease }; NOTES decision 48 — later the motion player moves things itself), measure(name, px) (reports a size the engine's
 // layout needs, e.g. the back layer's panel height), imageCss(ref) (an image reference as a CSS background), scroller
@@ -118,7 +117,6 @@ export function drawNode(n, ctx, surface) {
   if (opt && Array.isArray(n.props.options)) {
     props.optionProps = n.props.options.map(o => ({ ...ctx.ix(n, inner, { key: n.key + '/' + o.value, event: ev, payload: o.value, component: opt, variant: {}, label: o.label }),
       visuals: ctx.visuals({ component: opt, variants: {} }, inner, { status: o.selected ? ['selected'] : [] }) }));
-    if (n.events && n.events.more) props.moreProps = ctx.ix(n, inner, { key: n.key + '/more', event: 'more', component: opt, variant: {}, label: n.props.moreLabel || '' });
   }
   return { key: n.key, contract: n.contract, variants: n.variants || {}, dc, is: { [dc]: true }, shown: n.shown !== false, surface, props };
 }

@@ -87,5 +87,7 @@
   "action.playNow": "Play",
   "action.playNext": "Next",
   "action.playLast": "Last",
-  "common.retry": "Retry"
+  "common.retry": "Retry",
+  "more.open": "More",
+  "more.close": "Close"
 }

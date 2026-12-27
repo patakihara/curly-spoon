@@ -87,5 +87,7 @@
   "action.playNow": "הפעלה",
   "action.playNext": "הבא",
   "action.playLast": "אחרון",
-  "common.retry": "ניסיון חוזר"
+  "common.retry": "ניסיון חוזר",
+  "more.open": "עוד",
+  "more.close": "סגירה"
 }

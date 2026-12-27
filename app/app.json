@@ -4425,6 +4425,63 @@
      "type": "toggleExpanded"
     }
    }
+  },
+  "openFind": {
+   "kind": "button",
+   "name": "openFind",
+   "label": {
+    "bind": "$here.placeholder"
+   },
+   "action": {
+    "nav": {
+     "type": "openFind"
+    }
+   }
+  },
+  "closeFind": {
+   "kind": "button",
+   "name": "closeFind",
+   "label": {
+    "text": "find.close"
+   },
+   "action": {
+    "nav": {
+     "type": "closeFind"
+    }
+   }
+  },
+  "openMore": {
+   "kind": "button",
+   "name": "openMore",
+   "label": {
+    "text": "more.open"
+   },
+   "action": {
+    "nav": {
+     "type": "openMore",
+     "name": {
+      "bind": "$here.param"
+     },
+     "page": {
+      "bind": "$here.page"
+     }
+    }
+   }
+  },
+  "closeMore": {
+   "kind": "button",
+   "name": "closeMore",
+   "label": {
+    "text": "more.close"
+   },
+   "action": {
+    "nav": {
+     "type": "closeMore",
+     "page": {
+      "bind": "$here.page"
+     }
+    }
+   }
   }
  },
  "launch": {
