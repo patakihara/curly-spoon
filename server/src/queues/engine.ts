@@ -700,6 +700,7 @@ export function endDigest(session: SessionValue, digest: string, deps: EngineDep
       if (own.current !== null) own.user.unshift({ ...parked(own), paused: true });
       own.current = current;
       own.position = position;
+      if (!its.cleared) goesOnAgain(own);
     }
     own.groups.unshift(...groups);
     const added = [...its.user, ...(its.context?.items ?? []), ...its.line];
