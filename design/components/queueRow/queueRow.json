@@ -22,6 +22,9 @@
     },
     "divider": {
       "default": "none"
+    },
+    "thumbRadius": {
+      "default": 6
     }
   }
 }

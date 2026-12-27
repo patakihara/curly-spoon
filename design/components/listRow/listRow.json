@@ -17,7 +17,7 @@
       "default": 999
     },
     "thumbRadius": {
-      "default": 4
+      "default": 8
     },
     "thumb": {
       "default": 52
@@ -55,7 +55,9 @@
       }
     },
     "subColor": {
-      "default": { "token": "color.onSurfaceVariant" }
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
     },
     "subIconSize": {
       "default": 14
@@ -74,7 +76,12 @@
       }
     },
     "artFill": {
-      "default": { "token": "color.placeholder" }
+      "default": {
+        "token": "color.placeholder"
+      }
+    },
+    "dividerOpacity": {
+      "default": 0.4
     }
   },
   "placeholder": {
@@ -111,7 +118,7 @@
         "default": 4
       },
       "thumbRadius": {
-        "default": 4
+        "default": 8
       },
       "gap": {
         "default": 16
@@ -132,6 +139,9 @@
       },
       "lineGap": {
         "default": 8
+      },
+      "dividerOpacity": {
+        "default": 0.4
       }
     }
   }

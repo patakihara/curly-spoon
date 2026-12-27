@@ -10,11 +10,11 @@
       "default": 13
     },
     "fontWeight": {
-      "default": 600
+      "default": 700
     },
     "color": {
       "default": {
-        "role": "contentVariant"
+        "role": "content"
       }
     },
     "fill": {

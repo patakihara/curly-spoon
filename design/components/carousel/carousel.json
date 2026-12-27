@@ -17,7 +17,7 @@
       "default": "start"
     },
     "itemPadding": {
-      "default": 10
+      "default": 4
     },
     "itemRadius": {
       "default": {
@@ -37,14 +37,14 @@
       "default": 8
     },
     "titleSize": {
-      "default": 17
+      "default": 18
     },
     "titleWeight": {
-      "default": 900
+      "default": 700
     },
     "titleFamily": {
       "default": {
-        "token": "font.title.family"
+        "token": "font.text.family"
       }
     },
     "subSize": {
@@ -69,7 +69,7 @@
       }
     },
     "entryGap": {
-      "default": 6
+      "default": 8
     },
     "entryFontSize": {
       "default": 13
@@ -78,13 +78,16 @@
       "default": 600
     },
     "entryArtRadius": {
-      "default": 6
+      "default": 16
     },
     "entryArtRadiusCircle": {
       "default": 999
     },
     "entryAlignCircle": {
       "default": "center"
+    },
+    "entryTitleLines": {
+      "default": 2
     }
   },
   "placeholder": {

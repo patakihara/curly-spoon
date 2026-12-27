@@ -7,6 +7,7 @@
 </head>
 <body>
 <x-dc>
+<helmet><style>[data-group] > :last-child [data-hairline]{display:none}</style></helmet>
 <div>
 <sc-for list="{{ banner }}" as="b" hint-placeholder-count="0"><dc-import name="StaleBanner" symbol-visuals="{{ b.symbolVisuals }}" text="{{ b.text }}" retry="{{ b.retry }}" visuals="{{ b.visuals }}" hint-size="100%,44px"></dc-import></sc-for>
 <sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>

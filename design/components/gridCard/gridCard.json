@@ -9,7 +9,7 @@
   },
   "visuals": {
     "artRadius": {
-      "default": 4
+      "default": 16
     },
     "artRadiusCircle": {
       "default": 999
@@ -29,16 +29,18 @@
       "default": "12px 12px 0"
     },
     "artFill": {
-      "default": { "token": "color.placeholder" }
+      "default": {
+        "token": "color.placeholder"
+      }
     },
     "textAlignCircle": {
       "default": "center"
     },
     "bodyPad": {
-      "default": "8px 12px 12px"
+      "default": "8px 0 8px"
     },
     "bodyGap": {
-      "default": 4
+      "default": 2
     },
     "titleSize": {
       "default": 14
@@ -55,6 +57,9 @@
       "default": {
         "token": "color.onSurfaceVariant"
       }
+    },
+    "titleLines": {
+      "default": 2
     }
   },
   "variants": {
