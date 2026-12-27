@@ -202,7 +202,8 @@ export type JumpCommand = z.infer<typeof JumpCommand>;
  * Another chapter of the book that plays is where a seek went, and a seek is no play. Forward, the chapter
  * left is over; those passed over leave the queue, neither played nor skipped, and all else stays, so what
  * was put next is right after the chapter come to. That has the id it is queued under. With nothing of the
- * book queued any more, what follows in it is queued again. Back, it does as `backTo` of `position` says.
+ * book queued any more, what follows in it is queued again, but in a mix's turn, which is the one chapter:
+ * the next title plays after it. Back, it does as `backTo` of `position` says.
  *
  * While music's whole queue repeats, an entry comes round under the same id. `again` is the entry's
  * own, as `upcoming` lists it, or one more each round for a player offline, and tells the rounds apart:

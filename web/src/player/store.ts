@@ -83,6 +83,7 @@ import {
   repeated,
   restOf,
   shuffled,
+  soughtOn,
 } from './line';
 import { type CommandLog, createCommandLog, pageLog } from './log';
 import { browserMediaControls, type MediaControls, type Transport } from './media-session';
@@ -379,7 +380,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   /** What played before, newest last, for a Back out of the server's reach. */
   let behind: UpcomingEntry[] = [];
   /** The entries the plan ran on into that no report has told of yet. */
-  let unsaid: { entry: UpcomingEntry; at: number }[] = [];
+  let unsaid: { entry: UpcomingEntry; at: number; sought?: boolean }[] = [];
   /** The engine that began from an entry's own tracks and has not been heard yet. */
   let fresh: Player | null = null;
   /** The engine whose item the server would not plan: it plays on without a play. */
@@ -901,11 +902,30 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     unplanned = null;
   };
 
+  /** Marks a report as of a seek that went on to a chapter the server does not know of yet. */
+  const ofSeek = () => (unsaid.some(({ sought }) => sought) ? { sought: true } : {});
+
   /** What is heard now, as an entry that could play again from its own tracks. */
-  const entryNow = (): UpcomingEntry | null => {
-    const now: QueueViewItem | null = session === null ? null : currentOf(session);
+  const entryNow = (): UpcomingEntry | null => entryOn((now) => now, part);
+
+  /** The chapter `n` of the book that plays, as an entry of its own; null when its plan names none. */
+  const chapterOn = (n: number): UpcomingEntry | null => {
+    const chapter = plan?.chapters[n];
+    if (chapter === undefined) return null;
+    const { title, start, end } = chapter;
+    const its = { itemId: newId(), chapter: n, title, duration: end - start };
+    return entryOn((now) => (now.chapter === undefined ? null : { ...now, ...its }), n);
+  };
+
+  /** What `of` makes of the current entry, as one that plays the plan's part `n`. */
+  const entryOn = (
+    of: (now: QueueViewItem) => QueueViewItem | null,
+    n: number,
+  ): UpcomingEntry | null => {
+    const current: QueueViewItem | null = session === null ? null : currentOf(session);
+    const now = current === null ? null : of(current);
     if (!aligned || now === null || session === null || plan === null) return null;
-    const { start, end } = parts[part]!;
+    const { start, end } = parts[n]!;
     const own = plan.tracks.filter((t) => t.offset < end && t.offset + t.duration > start);
     const music = plan.meta.variant === 'music';
     // A transcode lives in its play, and ends with it.
@@ -938,6 +958,71 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     return entry;
   };
 
+  /**
+   * A seek in a mix went on to the plan's part `to`, a chapter that is not what plays next: it plays, as
+   * its book's turn still, and the next title after it. The engine's stop moves to its end, so this comes
+   * before the engine goes there. False for anything else.
+   */
+  const seekOn = (to: number): boolean => {
+    if (!aligned || session === null || engine === null || to <= part) return false;
+    const { upcoming, queues, active } = session;
+    if (queues[active].going?.list === undefined) return false;
+    const runsOn = parts
+      .slice(part + 1, to + 1)
+      .every((p, n) => upcoming[n] !== undefined && p.plays(upcoming[n]));
+    const entry = runsOn ? null : chapterOn(to);
+    if (entry === null) return false;
+    const alone = offline || playId === null;
+    if (alone) {
+      count();
+      sayPosition(engine.position, !playing);
+    }
+    remember();
+    hold(soughtOn(session, entry, Date.now()));
+    part = to;
+    unsaid.push({ entry, at: Date.now(), sought: true });
+    if (alone) sayCrossed();
+    endAt = null;
+    if (sleep.kind === 'chapter') setSleep({ kind: 'chapter', at: parts[to]!.end }, sleepStep);
+    follow();
+    return true;
+  };
+
+  /**
+   * A seek went back, with no play to report it to, to the plan's part `to`, a chapter this player has not
+   * played on from: those gone back over play after it again, up to the one left. False for anything else.
+   */
+  const seekBack = (to: number): boolean => {
+    const over = parts.slice(to, part);
+    const isPlayed = over.every((p, n) => {
+      const before = behind.at(n - over.length);
+      return before !== undefined && p.plays(before);
+    });
+    const left = entryNow();
+    if (isPlayed || left === null) return false;
+    const back = over.flatMap((_, n) => chapterOn(to + n) ?? []);
+    if (back.length < over.length) return false;
+    count();
+    log.add(
+      made({
+        type: 'position',
+        itemId: left.itemId,
+        ms: Math.round(position * 1000),
+        listened: listenedMs / 1000,
+        paused: !playing,
+        backTo: back[0]!.itemId,
+      }),
+    );
+    listenedMs = 0;
+    let from = left;
+    for (const entry of back.reverse()) {
+      hold(movedBack(session!, entry, from));
+      from = entry;
+    }
+    part = to;
+    return true;
+  };
+
   /** The plan ran on, or a seek went, into another of its parts: the session goes there with it. */
   const cross = () => {
     if (!aligned || session === null || engine === null) return;
@@ -946,7 +1031,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     const to = partAt(parts, position);
     if (to === part) return;
     const alone = offline || playId === null;
-    if (to < part && alone) {
+    if (to < part && alone && seekBack(to)) playId = null;
+    else if (to < part && alone) {
       count();
       sayPosition(position, !playing);
       while (aligned && to < part) {
@@ -1009,6 +1095,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       position: engine.position,
       listened: sentMs / 1000,
       paused: !playing,
+      ...ofSeek(),
     };
     const answered = await api
       .POST('/api/progress', {
@@ -1044,7 +1131,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       if (!body.paused) rested = false;
     }
     seq = Math.max(seq, answer.data.lastSeq + 1);
-    endAt = answer.data.endAt ?? null;
+    // An answer from before it went on to another part says where that one ends, not this.
+    endAt = unsaid.length > 0 ? null : (answer.data.endAt ?? null);
     applyStop();
   };
 
@@ -1126,6 +1214,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       position: at,
       listened: listenedMs / 1000,
       paused: true,
+      ...ofSeek(),
     };
     if (playId === null) sayPosition(at, true);
     // Decision (M1.shell): closing is best-effort. A failed close is logged and never keeps the
@@ -1603,15 +1692,26 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     void sync();
   };
 
-  /** Moves to where `at` says, at once, then reports it. */
+  /** Moves to where `at` says, at once unless a mix's turn is still to be planned, then reports it. */
   const seekTo = async (at: () => number) => {
     let moved = false;
+    let went = false;
+    const from = engine;
+    // A chapter playing from its own tracks knows no other of its book until it is planned.
+    const isUnplanned = !offline && playId === null && parts.length > 0;
+    const goesOn = session?.queues[session.active].going?.list !== undefined;
+    if (isUnplanned && goesOn && at() > parts.at(-1)!.end) {
+      await sync();
+      if (engine !== from) return;
+    }
     await onAudio(async () => {
       if (engine === null || plan === null) return;
       const mine = engine;
       const wasPlaying = playing;
       atEnd = false;
-      await mine.seek(Math.min(Math.max(at(), 0), lengthOf(plan)));
+      const to = Math.min(Math.max(at(), 0), lengthOf(plan));
+      went = seekOn(partAt(parts, to));
+      await mine.seek(to);
       if (engine !== mine || plan === null) return;
       // A seek into another file plays it once it is there.
       if (wasPlaying && !playing) mine.pause();
@@ -1622,6 +1722,12 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       emit();
       moved = true;
     });
+    if (went) {
+      void run(async () => {
+        await report();
+        await look();
+      });
+    }
     if (moved) await report();
   };
 

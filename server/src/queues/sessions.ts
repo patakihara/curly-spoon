@@ -154,6 +154,7 @@ import {
   movedBack,
   queued,
   resumeSaved,
+  seekTo,
   setQueueStyle,
   shuffleKeptWith,
   step,
@@ -257,6 +258,9 @@ const QUEUES: readonly QueueType[] = ['music', 'spoken'];
 
 const entryKey = (e: QueueEntry) => `${key(e.ref)}#${e.chapter ?? ''}`;
 const sameEntry = (a: QueueEntry, b: QueueEntry) => entryKey(a) === entryKey(b);
+
+/** How far past a chapter's end a player that is to stop there may run before it does, in seconds. */
+const RUNS_OVER_S = 1;
 
 /** The entry of `entries` a position `seconds` into the plan falls in: the last started by then. */
 const entryAt = (entries: readonly PlanEntry[], seconds: number): number => {
@@ -1624,11 +1628,12 @@ export class Sessions {
    * the position falls in a later entry of the plan than the queue's current one, the active
    * queue steps on to it, each entry passed recorded as played unless this play recorded it
    * already (after a seek back); an entry outside the plan in
-   * between (an item put next) stops it. When it falls in an earlier one, a seek back, the
-   * active queue moves back to it, history untouched. The person's run of it is there too, `listened`
+   * between (an item put next) stops it, but not a seek in a mix (`soughtOn`), which `sought` or a
+   * place well past the entry's end tells. When it falls in an earlier one, a seek back, the active
+   * queue moves back to it, history untouched. The person's run of it is there too, `listened`
    * seconds on. Then works autoplay out again when the last run is over two minutes old.
    */
-  progress(caller: Caller, plan: HeldPlan, seconds: number, listened = 0): void {
+  progress(caller: Caller, plan: HeldPlan, seconds: number, listened = 0, sought = false): void {
     // Decision (M1.sessions): a report applies only when it belongs to the device's current play;
     // a late one from a play a Back, Next or Play now left behind would undo that step.
     const playing = this.plays.get(this.device(caller));
@@ -1679,11 +1684,13 @@ export class Sessions {
           position(target?.entry, target?.start ?? 0),
         );
       } else if (placed < at && queue === s.active) {
-        const stepped = this.steppedThrough(
-          valueOf(s),
-          plan.entries.slice(placed + 1, at + 1),
-          playing.recorded,
-        );
+        const isSeek = sought || seconds > plan.entries[placed + 1]!.start + RUNS_OVER_S;
+        const stepped =
+          this.steppedThrough(
+            valueOf(s),
+            plan.entries.slice(placed + 1, at + 1),
+            playing.recorded,
+          ) ?? (isSeek ? this.soughtOn(valueOf(s), plan, at, playing.recorded) : null);
         if (stepped !== null) {
           stepped.queues[queue].position = position(target?.entry, target?.start ?? 0);
           stepped.queues[queue].current!.heard = reported;
@@ -1775,6 +1782,26 @@ export class Sessions {
     }
     for (const [k, seq] of added) recorded.set(k, seq);
     return t;
+  }
+
+  /**
+   * `s` gone on to the chapter of `plan` at `at`, where a seek in a mix went: it plays, as its book's turn
+   * still, and what comes next stays. The chapter left joins `recorded`. Null for anything else.
+   */
+  private soughtOn(
+    s: SessionValue,
+    { entries }: HeldPlan,
+    at: number,
+    recorded: Map<string, number>,
+  ): SessionValue | null {
+    if (s.queues.spoken.going?.kind !== 'list') return null;
+    const chapters = entries.map(({ entry }) => entry);
+    const to = seekTo(s, chapters, at, this.deps);
+    const left = to?.history.at(-1);
+    if (left !== undefined && to!.history.length > s.history.length) {
+      recorded.set(entryKey(left), left.seq);
+    }
+    return to;
   }
 
   /**

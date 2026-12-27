@@ -50,7 +50,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 - **Shuffle** is saved with each album or playlist; **repeat** covers what you're playing from, or one song.
 - Editing a playlist changes the queue playing from it; editing a queue never changes the playlist.
 - **Back walks what really played**, across both queues, changing neither; Forward retraces it.
-- Tapping an entry in the queue **jumps** to it, skipping those before; its menu moves it, removes it or opens its page. **Clear** keeps only the current item: nothing follows it, autoplay included, until you play or add something. **A seek is not a play**: seeking back a chapter queues those after it again, unrecorded.
+- Tapping an entry in the queue **jumps** to it, skipping those before; its menu moves it, removes it or opens its page. **Clear** keeps only the current item: nothing follows it, autoplay included, until you play or add something. **A seek is not a play**: seeking back a chapter queues those after it again, unrecorded. In a mix, seeking past a chapter's end plays the chapter you land in, still that book's turn.
 - The default button plays when nothing does. While music plays, a **song → Play next**, an **album → Play last**; while a podcast or book plays, either → **Play**. An episode or book → **Play next**, and tapping one opens its page. Buttons never move, and name their action.
 - **Autoplay**, last in every style, has a switch per queue, on all your devices.
 :::

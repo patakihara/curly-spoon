@@ -1510,6 +1510,9 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "sought": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1536,6 +1539,9 @@
             "minimum": 0
           },
           "paused": {
+            "type": "boolean"
+          },
+          "sought": {
             "type": "boolean"
           }
         },

@@ -1108,6 +1108,7 @@ data class ProgressBody(
     val position: Double,
     val listened: Double,
     val paused: Boolean,
+    val sought: Boolean? = null,
 )
 
 @Serializable
@@ -1116,6 +1117,7 @@ data class ProgressReport(
     val position: Double,
     val listened: Double,
     val paused: Boolean,
+    val sought: Boolean? = null,
 )
 
 @Serializable

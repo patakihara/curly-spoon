@@ -1427,12 +1427,14 @@ export interface components {
             position: number;
             listened: number;
             paused: boolean;
+            sought?: boolean;
         };
         ProgressReport: {
             seq: number;
             position: number;
             listened: number;
             paused: boolean;
+            sought?: boolean;
         };
         SongPlay: {
             ref: components["schemas"]["MediaRef"];

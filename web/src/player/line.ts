@@ -163,6 +163,20 @@ export function movedTo(s: SessionView, at: number, now: number): SessionView {
   };
 }
 
+/**
+ * The session once a seek went on to `entry`, a later chapter of the book that plays: the one left has
+ * played, and what follows stays, without the chapters the seek went to or past.
+ */
+export function soughtOn(s: SessionView, entry: UpcomingEntry, now: number): SessionView {
+  const left = currentOf(s)?.chapter ?? 0;
+  const isPassed = ({ ref, chapter = -1 }: QueueItem) =>
+    mediaRefKey(ref) === mediaRefKey(entry.ref) && chapter > left && chapter <= entry.chapter!;
+  const passed = new Set(s.upcoming.filter(isPassed).map(({ itemId }) => itemId));
+  const upcoming = [entry, ...s.upcoming.filter(({ itemId }) => !passed.has(itemId))];
+  const kept = eachQueue({ ...s, upcoming }, (q) => without(q, passed));
+  return movedTo(kept, 0, now);
+}
+
 /** The session gone back to `entry`, played before; `from`, what it leaves, plays after it. */
 export function movedBack(s: SessionView, entry: UpcomingEntry, from: UpcomingEntry): SessionView {
   const left = once(from);
