@@ -345,16 +345,23 @@ export class YoutubeSync {
     }
   }
 
-  /** Where a person is here in each episode, by its id: the newest of what says so. */
-  private async ownPlaces(user: User): Promise<(ref: MediaRef, duration: number) => OwnPlace> {
+  /**
+   * Where a person is here in each episode, by its id: the newest of what says so. Null where nothing does
+   * while their Audiobookshelf account turns them away.
+   */
+  private async ownPlaces(
+    user: User,
+  ): Promise<(ref: MediaRef, duration: number) => OwnPlace | null> {
     const { db, reach } = this.deps;
-    // An account that takes the person no longer says nothing of where they are.
+    let isTurnedAway = false;
     const me = await reach
       .own(user)
       .abs?.getMe()
       .catch((error: unknown) => {
-        if (error instanceof AdapterError && (error.status === 401 || error.status === 403)) return;
-        throw error;
+        isTurnedAway =
+          error instanceof AdapterError && (error.status === 401 || error.status === 403);
+        if (!isTurnedAway) throw error;
+        return undefined;
       });
     const told = new Map(me?.mediaProgress.map((p) => [p.episodeId ?? p.libraryItemId, p]));
     const held = heldProgressOf(db, user.id, 'abs');
@@ -376,7 +383,7 @@ export class YoutubeSync {
       if (mark !== undefined && !mark.confirmed && mark.at >= own.at) {
         own = { place: { position: 0, finished: true }, at: mark.at };
       }
-      return own;
+      return isTurnedAway && own.at === 0 ? null : own;
     };
   }
 
@@ -421,6 +428,7 @@ export class YoutubeSync {
           ? last.youtube
           : placeOf(read.position, duration, read.finished);
       const here = ownOf(refOf(video), duration);
+      if (here === null) continue;
       const { place: own, at } = here;
       const isMovedHere = !isSame(own, last.own);
       const isMovedThere = !isSame(youtube, last.youtube);

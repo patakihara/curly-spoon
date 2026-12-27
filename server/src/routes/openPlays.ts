@@ -17,6 +17,9 @@ import type { HeldPlan, PlanEntry } from '../queues/sessions.js';
  */
 const LISTENED_SLACK_S = 2;
 
+/** Closer than this, in seconds, a paused player is still where it was. */
+const SAME_PLACE_S = 0.5;
+
 /** How long a play straight from a file or YouTube is held with nothing asked of it. */
 export const DIRECT_IDLE_MS = 60 * 60_000;
 
@@ -209,6 +212,12 @@ export class OpenPlays {
     }
     const before = { lastSeq: held.lastSeq, lastReportAt: held.lastReportAt, ahead: held.ahead };
     const bounded = this.bounded(held, report);
+    // Left paused while another device went on, it says nothing new, as when its page closes.
+    const isSilent = held.lastPosition === undefined && bounded.report.listened === 0;
+    if (held.isPassed && report.paused && (isSilent || this.repeats(held, bounded.report))) {
+      held.lastSeq = report.seq;
+      return { taken: false, lastSeq: report.seq };
+    }
     // Taken before the upstream answers, so a report sent alongside counts only what is left.
     held.lastSeq = report.seq;
     held.lastReportAt = now;
@@ -259,24 +268,30 @@ export class OpenPlays {
   /**
    * Stops holding the play, if this person's device opened it, and closes it with `report`; with
    * a report no newer than one already taken, at the last position taken with no listening added.
+   * Says whether `report` told where the person is now; null when the device holds no such play.
    */
-  async finish(playId: string, owner: Owner, report?: ProgressReport): Promise<boolean> {
+  async finish(
+    playId: string,
+    owner: Owner,
+    report?: ProgressReport,
+  ): Promise<{ taken: boolean } | null> {
     const held = this.owned(playId, owner);
-    if (held === null) return false;
+    if (held === null) return null;
     this.held.delete(playId);
-    if (report === undefined) await held.close();
-    else if (this.stale(held, report)) await this.closeAsTaken(held);
-    else {
-      const last = this.bounded(held, report).report;
-      if (last.listened > 0) {
-        const at = this.options.now();
-        this.pass(held, at);
-        await held.close(last, { at, isTold: false });
-      } else if (last.position === held.lastPosition) await this.closeAsTaken(held);
-      else if (held.isPassed) await held.close();
-      else await held.close(last, { at: held.lastReportAt, isTold: false });
+    if (report === undefined) {
+      await held.close();
+      return { taken: false };
     }
-    return true;
+    const last = this.bounded(held, report).report;
+    const isHeard = last.listened > 0;
+    if (this.stale(held, report) || this.repeats(held, last) || (held.isPassed && !isHeard)) {
+      await this.closeAsTaken(held);
+      return { taken: false };
+    }
+    const at = isHeard ? this.options.now() : held.lastReportAt;
+    if (isHeard) this.pass(held, at);
+    await held.close(last, { at, isTold: false });
+    return { taken: true };
   }
 
   /** Closes every play nothing has asked for within its idle time. */
@@ -318,6 +333,15 @@ export class OpenPlays {
       },
       ahead: Math.max(0, held.ahead + listened - elapsed),
     };
+  }
+
+  /** Whether a report adds no listening, and no place but the one last taken. */
+  private repeats({ lastPosition }: Held, { position, listened }: UpstreamReport): boolean {
+    return (
+      listened === 0 &&
+      lastPosition !== undefined &&
+      Math.abs(position - lastPosition) < SAME_PLACE_S
+    );
   }
 
   /** Notes that `held` was reported on at `at`: the person's other plays of it are behind from then. */

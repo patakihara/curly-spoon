@@ -843,8 +843,8 @@ export function playRoutes(
     const owner = { userId: caller.id, deviceId: caller.deviceId };
     const held = open.planOf(params.playId, owner);
     const closed = await open.finish(params.playId, owner, body).catch(refusalFor);
-    if (!closed) throw new Refusal(404, 'not_found');
-    if (body !== undefined) keepPosition(caller, held, body);
+    if (closed === null) throw new Refusal(404, 'not_found');
+    if (body !== undefined && closed.taken) keepPosition(caller, held, body);
     return { ok: true };
   });
 
