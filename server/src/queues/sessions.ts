@@ -1351,7 +1351,9 @@ export class Sessions {
             );
       const resumed = () => {
         const back = this.resumed(new Reads(this.options.db, caller.id), value, covered);
-        return back && playedOn(back);
+        const on = back?.queues.spoken.current;
+        const chapters = on ? (lookup.expand(on.ref)?.entries ?? []) : [];
+        return back && playedOn(back, chapters, this.deps);
       };
       const changed =
         holding !== undefined

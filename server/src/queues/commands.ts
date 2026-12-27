@@ -214,7 +214,7 @@ function playFrom(
 
   let played: SessionValue;
   if (on !== -1 && place !== 'finished') {
-    played = playedOn(switchTo(resumed, 'spoken', deps));
+    played = playedOn(switchTo(resumed, 'spoken', deps), expansion.entries, deps, ids);
     if (index !== on) played = seekTo(played, expansion.entries, index, deps, ids)!;
     else if (wanted !== undefined) played = renamed(played, { itemId: wanted });
   } else {
