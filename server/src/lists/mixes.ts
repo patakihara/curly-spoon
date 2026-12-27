@@ -135,8 +135,8 @@ function entryIn(
 /**
  * The turns of a mix as the device went from `before` to `after`, at `at`. Going `forward` ends that of each
  * title it went past: it comes last from then on, and the latest run of one that played moves on to what
- * follows in it. Going anywhere else ends only that of an entry as good as over. The title that plays now has
- * its turn, and is first until that ends. True when any ended. Call it in the transaction that writes `after`,
+ * follows in it. Going anywhere else ends only that of an entry as good as over. A title that plays from now
+ * on has its turn, and is first until that ends. True when any ended. Call it in the transaction that writes `after`,
  * before the runs follow what plays there (`followPlay`).
  */
 export function followTurns(
@@ -166,10 +166,25 @@ export function followTurns(
     }
   }
   const { spoken } = after.queues;
-  const on = after.active === 'spoken' ? spoken.current : null;
+  const on = playsAnew(before, after) ? spoken.current : null;
   const turn = on === null ? null : turnOf(reads, spoken, on);
   if (turn !== null) beginTurn(db, turn.mix, turn.title);
   return ended;
+}
+
+/**
+ * Whether `after` plays another spoken entry than `before`, or the same for another mix. A change to what
+ * waits begins no turn: another device may have ended this one's since.
+ */
+function playsAnew(before: SessionValue, after: SessionValue): boolean {
+  const [was, is] = [before.queues.spoken, after.queues.spoken];
+  const mixes = [was, is].map(({ going }) => (going?.kind === 'list' ? going.list : null));
+  return (
+    after.active === 'spoken' &&
+    (before.active !== 'spoken' ||
+      was.current?.itemId !== is.current?.itemId ||
+      mixes[0] !== mixes[1])
+  );
 }
 
 /** How a device went on, and what says where a book's chapters start and whether an entry is as good as over. */

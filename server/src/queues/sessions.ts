@@ -73,6 +73,7 @@ import { heldOf, heldProgressOf } from '../store/heldProgress.js';
 import {
   confirmMark,
   getList,
+  itemsOf,
   markPlayed,
   markRefused,
   playedMarks,
@@ -110,6 +111,7 @@ import { keepSpeed, speedOf } from '../store/speeds.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import {
+  asPicks,
   type AutoplayDeps,
   type AutoplayRadio,
   autoplayDue,
@@ -535,10 +537,14 @@ export class Sessions {
     await this.options.lookup.load(refs, this.chapterSource(caller));
   }
 
-  /** The books whose chapters the end of a turn needs, while a mix keeps this device's spoken queue going. */
+  /** The books whose chapters the turns of the mixes need that keep this device's spoken queues going. */
   private mixedBooks(caller: Caller): MediaRef[] {
     const s = this.open(caller);
-    return s.queues.spoken.going?.kind === 'list' ? this.options.lookup.autoplayBooks(s) : [];
+    const aside = s.saved.flatMap(({ queue: { going } }) =>
+      going?.kind === 'list' ? itemsOf(this.options.db, going.list) : [],
+    );
+    const isMixed = s.queues.spoken.going?.kind === 'list';
+    return [...(isMixed ? this.options.lookup.autoplayBooks(s) : []), ...aside];
   }
 
   /**
@@ -626,7 +632,7 @@ export class Sessions {
           ? [{ id: command.of.list, refs: command.refs.map(({ ref }) => ref), at: command.of.at }]
           : [],
       ),
-      ...this.mixUsedUp(caller, commands),
+      ...this.mixesGoing(caller, commands),
     ]);
     const standings = await this.standingsOf(caller, commands, lists);
     if (commands.some(({ type }) => type === 'next')) await this.beforeNext(caller);
@@ -639,7 +645,7 @@ export class Sessions {
     const told: (ToldPosition & { id: string })[] = [];
     const deps: CommandDeps = {
       ...this.adding(caller),
-      resume: (s, ref) => this.resumed(s, this.options.lookup.covered(ref)),
+      resume: (s, ref) => this.resumed(reads, s, this.options.lookup.covered(ref)),
       place: (s, ref) => this.placeOf(caller, s, ref, standings.get(key(ref)) ?? null),
       at: (ref, ms) => this.options.lookup.at(ref, ms),
       episodeOf: (s, ref, page) => showPlays(reads, s, ref, now, page),
@@ -782,20 +788,25 @@ export class Sessions {
   }
 
   /**
-   * The mix whose turns `commands` may use up, as each that steps on takes one, to be read with those they
-   * name; none while enough are kept.
+   * The mixes that keep this device's spoken queues going, to be read with the lists `commands` name when
+   * those may need turns that are not kept: as they step on, unless they do so once, change nothing else
+   * and its turns are there.
    */
-  private mixUsedUp(caller: Caller, commands: readonly Command[]): Asked[] {
-    const { queues, autoplay } = this.open(caller);
-    const { going } = queues.spoken;
-    const steps = commands.filter(({ type }) => STEPS.has(type)).length;
-    const isKept = steps <= (autoplay.spoken?.picks.length ?? 0);
-    return going?.kind !== 'list' || isKept ? [] : [{ id: going.list, refs: [] }];
+  private mixesGoing(caller: Caller, commands: readonly Command[]): Asked[] {
+    const s = this.open(caller);
+    const changes = commands.filter(({ type }) => type !== 'position' && type !== 'speed');
+    const on = changes.filter(({ type }) => STEPS.has(type) && type !== 'back');
+    const isStep = on.length === 1 && changes.every(({ type }) => STEPS.has(type));
+    if (on.length === 0 || (isStep && pendingPicks('spoken', s).length > 0)) return [];
+    return [s.queues.spoken, ...s.saved.map(({ queue }) => queue)].flatMap(({ going }) =>
+      going?.kind === 'list' ? [{ id: going.list, refs: [] }] : [],
+    );
   }
 
   /**
    * `s` with the coming turns of the mix that keeps it going, when it keeps none for what it plays: those
-   * it had were used up, or a command before this one changed what they follow.
+   * it had were used up, or a change before this one moved on what they follow, or changed the mix. One it
+   * had already keeps its id.
    */
   private withTurns(reads: Reads, lists: NamedLists, s: SessionValue): SessionValue {
     const { db, now, lookup } = this.options;
@@ -806,8 +817,23 @@ export class Sessions {
     const knows = { ...knownTo(reader), books: lookup };
     const turns = mixAhead(reads, s, mix, UPCOMING_PICKS, now(), knows);
     if (turns.length === 0) return s;
-    const picks = turns.map((entry) => ({ ...entry, itemId: randomUUID() }));
+    const picks = asPicks(turns, s.autoplay.spoken, this.deps);
     return { ...s, autoplay: { ...s.autoplay, spoken: { after, picks } } };
+  }
+
+  /** `s` with the coming turns of each mix that keeps a queue put aside going, where that keeps none. */
+  private withSavedTurns(reads: Reads, s: SessionValue): SessionValue {
+    const saved = s.saved.map((q) => {
+      if (q.autoplay !== null || q.queue.going?.kind !== 'list') return q;
+      const own = {
+        ...s,
+        spokenDigest: q.owner,
+        queues: { ...s.queues, spoken: q.queue },
+        autoplay: { ...s.autoplay, spoken: null },
+      };
+      return { ...q, autoplay: this.withTurns(reads, new Map(), own).autoplay.spoken };
+    });
+    return { ...s, saved };
   }
 
   /**
@@ -1248,7 +1274,9 @@ export class Sessions {
       const changed =
         holding !== undefined
           ? switchTo(value, holding, this.deps)
-          : (advanced ?? this.resumed(value, covered) ?? playNow());
+          : (advanced ??
+            this.resumed(new Reads(this.options.db, caller.id), value, covered) ??
+            playNow());
       if (changed !== null) {
         const { db, now } = this.options;
         saved = db.transaction(() => {
@@ -1497,11 +1525,12 @@ export class Sessions {
   }
 
   /**
-   * `s` with the saved spoken queue the play resumes brought back: the one whose current item is
+   * `from` with the saved spoken queue the play resumes brought back: the one whose current item is
    * the plan's, else one whose current finished (or that has none) and whose next entry is the
    * plan's, stepped on to it. Null when no saved queue holds the plan's item that way.
    */
-  private resumed(s: SessionValue, covered: Set<string>): SessionValue | null {
+  private resumed(reads: Reads, from: SessionValue, covered: Set<string>): SessionValue | null {
+    const s = this.withSavedTurns(reads, from);
     const held = s.saved.find(
       (q) => q.queue.current !== null && covered.has(key(q.queue.current.ref)),
     );
@@ -1658,7 +1687,11 @@ export class Sessions {
         if (stepped !== null) {
           stepped.queues[queue].position = position(target?.entry, target?.start ?? 0);
           stepped.queues[queue].current!.heard = reported;
-          this.save(caller, s, stepped);
+          const { db } = this.options;
+          db.transaction(() => {
+            this.save(caller, s, stepped);
+            followTurns(new Reads(db, caller.id), valueOf(s), stepped, now, this.went(true));
+          })();
           moved = true;
         }
       } else if (placed > at && queue === s.active) {

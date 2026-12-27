@@ -1050,10 +1050,10 @@ function passOver(
  * The player moved on by itself to `entry`: the session jumps to it, by its id, else to the first
  * in line that is the same item, of the round `again` names if there is one, else in the session
  * `elsewhere` finds it in, else it plays now, a book from that chapter on, or while a mix keeps going that
- * chapter alone. It is under the
- * player's id from then on, so what the player says of it next finds it. Unchanged when it is what
- * plays, unless its queue repeats and `again` says it came round; null when it is not in line and
- * the index does not hold it. Right after a Back, it is what the player went back to (`backFurther`).
+ * chapter alone. It is under the player's id from then on, so what the player says of it next finds it.
+ * Unchanged when it is what plays, unless its queue repeats and `again` says it came round; null when it is
+ * not in line and the index does not hold it. Right after a Back, it is what the player went back to
+ * (`backFurther`).
  */
 export function started(
   session: SessionValue,
@@ -1073,18 +1073,23 @@ export function started(
   if (expansion === null) return null;
   const at = expansion.entries.findIndex((e) => sameEntry(e, entry));
   const line = queued(session.queues[queueFor(expansion.kind)]);
-  const isAlone = at === -1 || (expansion.kind === 'book' && isMixed(session));
-  const entries = isAlone
-    ? [entryOf(entry)]
-    : expansion.entries.slice(at).filter((e) => !line.some((item) => sameEntry(item, e)));
-  const played = addEntries(session, { ...expansion, entries }, 'now', deps, {
+  const { current } = session.queues.spoken;
+  const isOn = current !== null && isSame(current.ref, entry.ref);
+  const isTurnOfBook = expansion.kind === 'book' && isMixed(session) && !isOn;
+  const entries =
+    at === -1 || isTurnOfBook
+      ? [entryOf(entry)]
+      : expansion.entries.slice(at).filter((e) => !line.some((item) => sameEntry(item, e)));
+  // A mix's turn is of no whole book, so what follows it is the mix's.
+  const from = isTurnOfBook ? null : expansion.from;
+  const played = addEntries(session, { ...expansion, entries, from }, 'now', deps, {
     ids: [entry.itemId],
     goesOn: true,
   });
   // A song taken off the list since the player last heard of it plays as one of that list's.
-  const from = expansion.kind === 'track' ? musicGroup(session) : undefined;
-  if (played !== null && from !== undefined && !isListed(from, entry, deps)) {
-    played.queues.music.current!.group = from.id;
+  const group = expansion.kind === 'track' ? musicGroup(session) : undefined;
+  if (played !== null && group !== undefined && !isListed(group, entry, deps)) {
+    played.queues.music.current!.group = group.id;
   }
   return played;
 }

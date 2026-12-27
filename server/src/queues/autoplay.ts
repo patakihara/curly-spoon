@@ -187,7 +187,7 @@ export async function prepareAutoplay(
       try {
         const next =
           queue === 'music' ? await musicPicks(s, after, deps) : await spokenPicks(s, after, deps);
-        s.autoplay[queue] = { after, picks: named(next, session.autoplay[queue], deps) };
+        s.autoplay[queue] = { after, picks: asPicks(next, session.autoplay[queue], deps) };
       } catch (err) {
         deps.log.warn({ err, queue }, `autoplay has nothing for the ${queue} queue this time`);
         s.autoplay[queue] = null;
@@ -199,10 +199,10 @@ export async function prepareAutoplay(
 }
 
 /** `entries` as picks: one kept before keeps its id, so a player's list still names it. */
-function named(
+export function asPicks(
   entries: readonly QueueEntry[],
   before: AutoplayPicks | null,
-  deps: AutoplayDeps,
+  deps: Pick<AutoplayDeps, 'newId'>,
 ): QueueItem[] {
   const ids = [...(before?.picks ?? [])];
   return entries.slice(0, UPCOMING_PICKS).map((entry) => {

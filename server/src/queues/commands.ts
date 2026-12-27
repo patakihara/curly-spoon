@@ -179,8 +179,8 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
  * on, under the id it came with, and another chapter of that book is a seek (`seekTo`), unless it starts
  * over; else its chapters queued before give way to those played now. A book whose chapter plays as a mix's
  * turn plays whole from there. The show of an episode keeps the queue going, as one Play was pressed on its
- * `page` or elsewhere does, and a mix it takes the place of ends, but not in a queue brought back. Put next or last, and playing now only as
- * nothing else did, it takes the place of nothing.
+ * `page` or elsewhere does, and a mix it takes the place of ends, but not in a queue brought back. Put next
+ * or last, and playing now only as nothing else did, it takes the place of nothing.
  */
 function playFrom(
   session: SessionValue,
