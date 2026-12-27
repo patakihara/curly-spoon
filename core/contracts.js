@@ -252,8 +252,8 @@ export function contractTree(model, specs, composition, opts = {}) {
         ...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx, give('items'))),
         ...standIns.map((it, j) => itemNodeOf(it, key + '.items:placeholder:' + j, itemCtx, give('items'), true)),
       ],
-      state: st ? node('contentState', key + '.state', w, give('state'), { computed: {} }, undefined, { at: { state: st }, source: C.dataSource }) : null,
-      banner: computed.banner ? node('contentState', key + '.banner', w, give('banner'), { computed: {} }, undefined, { at: { state: 'offlineStale' }, source: C.dataSource }) : null,
+      state: st ? node('contentState', key + '.state', w, give('state'), { computed: {} }, undefined, { at: { state: computed.state.state }, source: C.dataSource }) : null,
+      banner: computed.banner ? node('contentState', key + '.banner', w, give('banner'), { computed: {} }, undefined, { at: { state: computed.banner.state }, source: C.dataSource }) : null,
     }), { at: { presentation: P.key } });
   }
 
@@ -278,7 +278,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       const frontNode = (F, k, gifts) => {
         const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);
         return node('frontLayer', k, w, gifts,
-          { config: F, state: page.front, statePolicy: cfg.statePolicy.front, computed: { position: gifts.expanded ? F.collapse : 'expanded', top: fl.top, contentOffset: Layout.contentOffset(page, look), findOpen: findOpen(page, F.header.items) } },
+          { config: F, state: page.front, statePolicy: cfg.statePolicy.front, computed: { position: gifts.expanded ? F.collapse : 'expanded', top: fl.top, findOpen: findOpen(page, F.header.items) } },
           give => ({
             header: frontHeaderNode(F.header, k + '.header', give('header')),
             content: contentNode(F.content, k + '.content', fw, give('content'), origin),
@@ -289,7 +289,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     }
     const pc = Layout.pageContract(cfg), w = { ...inside(ctx, pc), page };
     const bar = Layout.barView(page, look, ctx.within);
-    const computed = { params, headerProgress: bar.progress, contentOffset: Layout.contentOffset(page, look, ctx.within), findOpen: findOpen(page, cfg.header.items) };
+    const computed = { params, headerProgress: bar.progress, findOpen: findOpen(page, cfg.header.items) };
     const sheetNode = (S, k, gifts) => {
       const sw = inside(w, 'pageSheet'), state = page.sheet || { expanded: false };
       return node('pageSheet', k, w, gifts, { config: S, state, statePolicy: cfg.statePolicy.sheet }, give => ({

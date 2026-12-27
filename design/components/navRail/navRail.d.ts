@@ -6,7 +6,6 @@ export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
  *  Extends surface. */
 export interface NavRailProps extends SurfaceProps {
   destinations: Slot;
-  selected: string;
   top: Slot;
   bottom: Slot;
   expanded: boolean;

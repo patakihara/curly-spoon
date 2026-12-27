@@ -181,10 +181,10 @@ export const SCHEMAS = {
   },
   contentState: {
     note: "empty · error · offline · offlineStale (the banner) · text: the list's own words; null: design's",
-    needs: { state: 'ContentViewState', retry: 'boolean', text: 'string | null' },
+    needs: { retry: 'boolean', text: 'string | null' },
     entity: {},
     contract: {
-      props: { state: 'needs.state', retry: 'needs.retry', text: 'needs.text' },
+      props: { retry: 'needs.retry', text: 'needs.text' },
       intents: ['retry'],
     },
   },
@@ -200,8 +200,8 @@ export const SCHEMAS = {
       props: computed('groups', 'index'),
       slots: {
         items: slots('item', 'computed.items', { itemAction: 'computed.itemAction' }),
-        state: maybe(slot('contentState', 'computed.state', { state: 'computed.state.state', retry: 'computed.state.retry', text: 'config.empty' })),
-        banner: maybe(slot('contentState', 'computed.banner', { state: 'computed.banner.state', retry: 'computed.banner.retry', text: 'config.empty' })),
+        state: maybe(slot('contentState', 'computed.state', { retry: 'computed.state.retry', text: 'config.empty' })),
+        banner: maybe(slot('contentState', 'computed.banner', { retry: 'computed.banner.retry', text: 'config.empty' })),
       },
     },
   },
@@ -249,10 +249,10 @@ export const SCHEMAS = {
       config: 'FrontLayerConfig',
       state: 'FrontLayerState',
       statePolicy: 'FrontLayerStatePolicy',
-      computed: { position: 'FrontPosition', top: 'number', contentOffset: 'number', findOpen: 'boolean' },
+      computed: { position: 'FrontPosition', top: 'number', findOpen: 'boolean' },
     },
     contract: {
-      props: computed('position', 'top', 'contentOffset'),
+      props: computed('position', 'top'),
       slots: {
         header: slot('frontHeader', 'config.header', { expanded: 'needs.expanded', params: 'needs.params', findOpen: 'computed.findOpen' }),
         content: slot('content', 'config.content', { params: 'needs.params' }),
@@ -297,10 +297,9 @@ export const SCHEMAS = {
       config: 'AppBarPageConfig',
       state: 'AppBarPageState',
       statePolicy: 'AppBarPageStatePolicy',
-      computed: { params: 'PageParams', headerProgress: 'number', contentOffset: 'number', findOpen: 'boolean' },
+      computed: { params: 'PageParams', headerProgress: 'number', findOpen: 'boolean' },
     },
     contract: {
-      props: computed('contentOffset'),
       slots: {
         header: slot('header', 'config.header', { title: 'config.title', progress: 'computed.headerProgress', params: 'computed.params', findOpen: 'computed.findOpen' }),
         content: maybe(slot('content', 'config.content', { params: 'computed.params' })),
@@ -388,7 +387,7 @@ export const SCHEMAS = {
       computed: { expanded: 'boolean', visible: 'boolean' },
     },
     contract: {
-      props: { selected: 'needs.activeDeck', expanded: 'computed.expanded', visible: 'computed.visible' },
+      props: computed('expanded', 'visible'),
       slots: {
         destinations: slots('destination', 'needs.decks', { activeDeck: 'needs.activeDeck' }),
         items: maybe(slots('button', 'config.items')),

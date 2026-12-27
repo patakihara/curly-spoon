@@ -1026,7 +1026,6 @@ export interface ItemContract extends ContractOf<ItemSchema> {}
 // contentState: empty · error · offline · offlineStale (the banner) · text: the list's own words; null: design's
 export interface ContentStateSchema {
   needs: {
-    state: ContentViewState
     retry: boolean
     text: string | null
   }
@@ -1034,7 +1033,6 @@ export interface ContentStateSchema {
   }
   contract: {
     props: {
-      state: From<'needs.state'>
       retry: From<'needs.retry'>
       text: From<'needs.text'>
     }
@@ -1067,8 +1065,8 @@ export interface ContentSchema {
     }
     slots: {
       items: Slot<ItemContract[], 'computed.items', { itemAction: 'computed.itemAction' }>
-      state: Slot<ContentStateContract | null, 'computed.state', { state: 'computed.state.state'; retry: 'computed.state.retry'; text: 'config.empty' }>
-      banner: Slot<ContentStateContract | null, 'computed.banner', { state: 'computed.banner.state'; retry: 'computed.banner.retry'; text: 'config.empty' }>
+      state: Slot<ContentStateContract | null, 'computed.state', { retry: 'computed.state.retry'; text: 'config.empty' }>
+      banner: Slot<ContentStateContract | null, 'computed.banner', { retry: 'computed.banner.retry'; text: 'config.empty' }>
     }
     intents: never
   }
@@ -1148,7 +1146,6 @@ export interface FrontLayerSchema {
     computed: {
       position: FrontPosition
       top: number
-      contentOffset: number
       findOpen: boolean
     }
   }
@@ -1156,7 +1153,6 @@ export interface FrontLayerSchema {
     props: {
       position: From<'computed.position'>
       top: From<'computed.top'>
-      contentOffset: From<'computed.contentOffset'>
     }
     slots: {
       header: Slot<FrontHeaderContract, 'config.header', { expanded: 'needs.expanded'; params: 'needs.params'; findOpen: 'computed.findOpen' }>
@@ -1219,14 +1215,10 @@ export interface AppBarPageSchema {
     computed: {
       params: PageParams
       headerProgress: number
-      contentOffset: number
       findOpen: boolean
     }
   }
   contract: {
-    props: {
-      contentOffset: From<'computed.contentOffset'>
-    }
     slots: {
       header: Slot<HeaderContract, 'config.header', { title: 'config.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
       content: Slot<ContentContract | null, 'config.content', { params: 'computed.params' }>
@@ -1246,14 +1238,10 @@ export interface PlayerPageSchema {
     computed: {
       params: PageParams
       headerProgress: number
-      contentOffset: number
       findOpen: boolean
     }
   }
   contract: {
-    props: {
-      contentOffset: From<'computed.contentOffset'>
-    }
     slots: {
       header: Slot<HeaderContract, 'config.header', { title: 'config.title'; progress: 'computed.headerProgress'; params: 'computed.params'; findOpen: 'computed.findOpen' }>
       content: Slot<ContentContract | null, 'config.content', { params: 'computed.params' }>
@@ -1374,7 +1362,6 @@ export interface NavigationSchema {
   }
   contract: {
     props: {
-      selected: From<'needs.activeDeck'>
       expanded: From<'computed.expanded'>
       visible: From<'computed.visible'>
     }
