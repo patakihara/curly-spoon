@@ -1964,8 +1964,8 @@ export const migrations: readonly Migration[] = [
       `),
   },
   {
-    // 72 belongs to work not merged here. Which of a title's runs each device is on, as one before the
-    // latest may be gone on with there while another device plays the latest.
+    // Which of a title's runs each device is on, as one before the latest may be gone on with there
+    // while another device plays the latest.
     id: 73,
     name: 'device_runs',
     up: (db) =>
