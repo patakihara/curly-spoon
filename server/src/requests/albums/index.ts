@@ -11,6 +11,7 @@
 import { join } from 'node:path';
 import { CoverArtClient } from '../../adapters/coverart/client.js';
 import type { FetchLike } from '../../adapters/http/fetch.js';
+import { stepFailure } from '../../adapters/http/unavailable.js';
 import { JellyfinClient } from '../../adapters/jellyfin/client.js';
 import type { MusicBrainzClient } from '../../adapters/musicbrainz/client.js';
 import { QbittorrentClient } from '../../adapters/qbittorrent/client.js';
@@ -29,6 +30,10 @@ import { ProwlarrCache } from './prowlarrCache.js';
 import type { JellyfinPerson } from './replace.js';
 import { albumSearch } from './search.js';
 import type { SharedProwlarr } from '../prowlarr.js';
+import type { SongStream } from '../songs/download.js';
+import { artCover, type SongArt } from '../songs/index.js';
+import { eitherDownload, youtubeDownload, youtubeRelease } from './youtube.js';
+import type { OutsideMusic } from '../../music/outside.js';
 
 export interface AlbumStepsDeps {
   db: Db;
@@ -43,6 +48,8 @@ export interface AlbumStepsDeps {
   prowlarr: SharedProwlarr | null;
   /** Finds an album's release group by its page on YouTube Music (`OutsideMusic.match`). */
   match?: (youtubeAlbumId: string) => Promise<string | null>;
+  /** YouTube Music's album pages and streams, the last resort; null or absent without them. */
+  youtube?: { pages: Pick<OutsideMusic, 'whole'>; music: SongStream & SongArt } | null;
   /** The clone into staging; only a test passes its own, on a filesystem that cannot clone. */
   clone?: Clone;
 }
@@ -52,7 +59,7 @@ export type AlbumSteps = { steps: MediumSteps; catalogue: AlbumCatalogue } | { o
 
 export function albumSteps(config: AppConfig, deps: AlbumStepsDeps): AlbumSteps {
   const { books, jellyfin, songs } = config;
-  const { db, fetch, log, now, people, musicBrainz, prowlarr, clone, match } = deps;
+  const { db, fetch, log, now, people, musicBrainz, prowlarr, clone, match, youtube = null } = deps;
   if (books.prowlarr === null) return { off: 'PROWLARR_URL and PROWLARR_API_KEY_FILE' };
   if (books.qbittorrent === null) return { off: 'QBITTORRENT_URL and QBITTORRENT_API_KEY_FILE' };
   if (books.downloadsPath === null) return { off: 'QBITTORRENT_DOWNLOADS_PATH' };
@@ -84,6 +91,9 @@ export function albumSteps(config: AppConfig, deps: AlbumStepsDeps): AlbumSteps 
   const coverArt =
     songs.coverArtUrl === null ? null : new CoverArtClient({ baseUrl: songs.coverArtUrl, fetch });
   const editions = new AlbumEditions({ db, musicBrainz, now });
+  const torrents = albumDownload({ editions, qbittorrent, prowlarr, now, log });
+  const fromYoutube =
+    youtube === null ? null : youtubeDownload({ stream: youtube.music, mediaDir, log });
 
   return {
     catalogue: albumCatalogue({ musicBrainz, coverArt, now, log }),
@@ -95,8 +105,20 @@ export function albumSteps(config: AppConfig, deps: AlbumStepsDeps): AlbumSteps 
         prowlarr: new ProwlarrCache({ db, prowlarr, log }),
         log,
         ...(match === undefined ? {} : { match }),
+        ...(youtube === null
+          ? {}
+          : {
+              youtube: async (wanted) => {
+                try {
+                  const page = await youtube.pages.whole(wanted);
+                  return page === null ? null : youtubeRelease(page);
+                } catch (error) {
+                  throw stepFailure('ytmusic', error);
+                }
+              },
+            }),
       }),
-      download: albumDownload({ editions, qbittorrent, prowlarr, now, log }),
+      download: fromYoutube === null ? torrents : eitherDownload(torrents, fromYoutube),
       import: albumImport({
         db,
         mediaDir,
@@ -112,6 +134,10 @@ export function albumSteps(config: AppConfig, deps: AlbumStepsDeps): AlbumSteps 
           serverKey: true,
         }),
         people,
+        youtube:
+          fromYoutube === null || youtube === null
+            ? null
+            : { staging: fromYoutube, art: (id) => artCover(youtube.music, id) },
         ...(clone === undefined ? {} : { clone }),
         now,
         log,

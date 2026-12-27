@@ -41,7 +41,7 @@ const FLAC =
 const MP3_320 = /(?<![\d.])320(?![\d.])/;
 const MP3 = /\bmp3\b|\bv0\b|\bvbr\b|(?<![\d.])(?:256|192)(?![\d.])/;
 
-const PACK = /\b(?:discography|complete|anthology|albums)\b/;
+const PACK = /\b(?:discograph(?:y|ie)|discografia|diskografi[ae]|complete|anthology|albums)\b/;
 
 /** Each marker, and the words in a title that show it. */
 const MARKERS: ReadonlyArray<readonly [string, RegExp]> = [
@@ -122,6 +122,11 @@ export function parseTitle(title: string): TitleFacts {
     markers: MARKERS.filter(([, shows]) => shows.test(folded)).map(([name]) => name),
     editionWords: EDITION.filter(([, shows]) => shows.test(folded)).map(([name]) => name),
   };
+}
+
+/** Whether a title's pack words are more than the album's own: "Anthology 1" alone is no pack. */
+export function isPackOf(facts: TitleFacts, album: string): boolean {
+  return facts.pack && PACK.test(facts.folded.replace(foldTitle(album), ' '));
 }
 
 /** The markers a title carries that the album's own names lack: "Live Through This" is no live album. */

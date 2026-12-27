@@ -43,7 +43,7 @@ Each adapter's `record` mode captures real responses from mediaserver, secrets s
 ::: card
 #### 5 · One request pipeline
 
-All three media share one state machine, table and status vocabulary. Only _search_ and _fulfil_ are per medium; music has two fulfil routes: a song kept from YouTube Music, an album torrented in lossless.
+All three media share one state machine, table and status vocabulary. Only _search_ and _fulfil_ are per medium; music has two fulfil routes: a song kept from YouTube Music, an album torrented, or taken from YouTube Music.
 :::
 
 ::: card

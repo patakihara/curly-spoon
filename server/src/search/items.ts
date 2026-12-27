@@ -16,7 +16,7 @@ import { statement } from '../store/statements.js';
 import { searchTokens } from '../text/fold.js';
 
 /** The version of `searchText`: raise it whenever what it writes for some item changes. */
-export const SEARCH_TEXT_VERSION = 1;
+export const SEARCH_TEXT_VERSION = 2;
 
 /** The people and series that are results of their own. */
 export type NameKind = Extract<SearchKind, 'artist' | 'author' | 'series'>;

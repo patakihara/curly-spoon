@@ -15,13 +15,60 @@ const APOSTROPHES = /['’‘ʼ`´＇]/g;
 const DASHES = /[\u2010-\u2015\u2212]/g;
 
 /**
- * Apostrophes dropped and every dash a hyphen (before `foldName`, which would split ´ into a space and an accent), then
+ * Cyrillic and Greek letters that stand in for Latin ones in a stylised name, lower-cased: "Яevolução",
+ * "KoЯn".
+ */
+const LOOKALIKES: Readonly<Record<string, string>> = {
+  ...{
+    а: 'a',
+    в: 'b',
+    е: 'e',
+    ё: 'e',
+    з: 'e',
+    и: 'n',
+    й: 'n',
+    і: 'i',
+    ї: 'i',
+    ј: 'j',
+    к: 'k',
+    м: 'm',
+    н: 'h',
+  },
+  ...{ о: 'o', р: 'p', с: 'c', т: 't', у: 'y', х: 'x', ц: 'u', ш: 'w', ѕ: 's', э: 'e', я: 'r' },
+  ...{ д: 'a', α: 'a', β: 'b', ε: 'e', η: 'h', ι: 'i', κ: 'k', λ: 'a', ν: 'n', ο: 'o', ρ: 'p' },
+  ...{ σ: 'e', τ: 't', υ: 'y', χ: 'x' },
+};
+const MIXED_WORD = /[\p{L}\p{M}]+/gu;
+const LATIN = /\p{Script=Latin}/u;
+const STAND_IN = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
+
+/**
+ * Each word mixing Latin with Cyrillic or Greek letters written in Latin alone, case kept, as torrents
+ * and YouTube Music write it: "Яevolução" is "Revolução". A word all in one script is left as it is.
+ */
+export function latinLookalikes(text: string): string {
+  if (!STAND_IN.test(text)) return text;
+  return text.replace(MIXED_WORD, (word) => {
+    if (!LATIN.test(word) || !STAND_IN.test(word)) return word;
+    return [...word]
+      .map((char) => {
+        const lower = char.toLowerCase();
+        const latin = LOOKALIKES[lower];
+        if (latin === undefined) return char;
+        return char === lower ? latin : latin.toUpperCase();
+      })
+      .join('');
+  });
+}
+
+/**
+ * Lookalike letters read as Latin, apostrophes dropped and every dash a hyphen (before `foldName`, which would split ´ into a space and an accent), then
  * `foldName`, ß as ss, and whitespace collapsed: indexed text and queries alike. MusicBrainz writes
  * "Ghosts I–IV" with an en dash where torrents write a hyphen; both fold to "ghosts i-iv". Sign-in keeps
  * `foldName` alone: a login name matches an account only as spelled.
  */
 export function searchFold(text: string): string {
-  return foldName(text.replace(APOSTROPHES, '').replace(DASHES, '-'))
+  return foldName(latinLookalikes(text).replace(APOSTROPHES, '').replace(DASHES, '-'))
     .replace(/ß/g, 'ss')
     .replace(/\s+/g, ' ')
     .trim();

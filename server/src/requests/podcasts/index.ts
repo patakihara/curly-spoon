@@ -17,6 +17,7 @@ import { type FoundShow, type ShowCatalogue, showCatalogue } from '../../search/
 import type { AppConfig } from '../../config.js';
 import { readSecretFile } from '../../secretFile.js';
 import { candidate } from '../../store/browse.js';
+import { askForPass } from '../../stubs/requests.js';
 import type { Db } from '../../store/connection.js';
 import type { Channels } from '../../youtube/channels.js';
 import type { MediumSteps } from '../steps.js';
@@ -81,6 +82,7 @@ export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): Podcast
         abs: new AbsClient({ baseUrl: abs.url, token: absKey, fetch }),
         provisioner,
         now,
+        stub: (itemId) => askForPass(config.dataDir, itemId),
       }),
     },
   };
