@@ -10,9 +10,11 @@ import {
   mediaRefKey,
   PlaybackPlan,
   SessionView,
+  Skips,
 } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AdapterError } from '../adapters/http/fetch.js';
 import { type Told, told } from '../adapters/http/commands.js';
 import { index, listsServer, ref } from '../adapters/http/listsServer.js';
 import type { IndexRow } from '../libraryIndex/rows.js';
@@ -24,6 +26,7 @@ import { keepChannel, keepUploads, videoLeftOut, videoReady } from '../store/you
 import { applyAbsTree, PLAYING_MS, showAwaited } from './awaited.js';
 import { YoutubeResting } from './channels.js';
 import { followedChannels } from './flag.js';
+import { VideoSkips } from './skips.js';
 
 const CHANNEL = 'UCaaaaaaaaaaaaaaaaaaaaaa';
 const FEED = `http://auralis:8788/feeds/youtube/${CHANNEL}.xml`;
@@ -214,6 +217,18 @@ async function server(youtube: { asked: string[]; resting?: boolean } = { asked:
           });
         },
       } as never,
+      skips: new VideoSkips({
+        now: () => NOW,
+        client: {
+          segments: async (id) => {
+            youtube.asked.push(`skips ${id}`);
+            if (youtube.resting === true) throw new AdapterError('timeout', 'GET /', 'too slow');
+            return [
+              { category: 'sponsor', actionType: 'skip', segment: [30, 90], videoDuration: 1004 },
+            ];
+          },
+        },
+      }),
     },
   });
   apps.push(s.app);
@@ -364,6 +379,23 @@ describe('[M3.ytshows] an episode Audiobookshelf does not have yet', () => {
     read([real(3, { id: 'one' }), real(4, { id: 'two' })]);
     expect([place(ref('one')), place(ref('two'))]).toEqual([300, 400]);
     expect(await queued()).toEqual(['one', 'two']);
+  });
+
+  it('says what to pass over in it, before Audiobookshelf has it and after, to who may open it', async () => {
+    const s = await server();
+    const skips = (at: MediaRef, name?: string) =>
+      s.call('GET', `/skips/${mediaRefKey(at)}`, undefined, name);
+    const sponsor = [{ kind: 'sponsor', start: 30, end: 90 }];
+    expect(s.ok(await skips(awaited(4)), Skips)).toEqual({ ref: awaited(4), skips: sponsor });
+    read([real(4)]);
+    expect(s.ok(await skips(ref('real-4')), Skips).skips).toEqual(sponsor);
+    expect(s.youtube.asked).toEqual([`skips ${video(4)}`]);
+    // The show itself is no episode, and costs no question.
+    expect(s.ok(await skips(SHOW), Skips).skips).toEqual([]);
+    expect(await skips(ref('nothing'))).toMatchObject({ status: 404 });
+    expect(await skips(ref('real-4'), 'otto')).toMatchObject({ status: 404 });
+    s.youtube.resting = true;
+    expect(await skips(awaited(3))).toMatchObject({ status: 502 });
   });
 
   it('is found by its old id in a query too', async () => {

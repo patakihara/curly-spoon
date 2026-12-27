@@ -4,6 +4,7 @@ import { CommitId } from '@auralis/schema';
 import { z } from 'zod';
 import { AUDIBLE_URL } from './adapters/audible/client.js';
 import { AUDNEXUS_URL } from './adapters/audnexus/client.js';
+import { SPONSORBLOCK_URL } from './adapters/sponsorblock/client.js';
 import { COVERART_URL } from './adapters/coverart/client.js';
 import { MUSICBRAINZ_URL } from './adapters/musicbrainz/client.js';
 import { isProxyEntry } from './auth/proxy.js';
@@ -94,6 +95,9 @@ const envSchema = z.object({
   // listen-only Audiobookshelf key, which it reads the libraries with. Jellyfin's key is above.
   INDEX_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   ABS_API_KEY_FILE: z.string().min(1).optional(),
+  // SponsorBlock, the public service that says what players pass over in a YouTube episode, keyless;
+  // empty plays every episode whole.
+  SPONSORBLOCK_URL: serviceUrl(SPONSORBLOCK_URL),
   // The lyrics backfill: how often it runs (0 turns it off), and LRCLIB, the public lyrics
   // service it and the lyrics route ask, keyless; empty turns LRCLIB off.
   LYRICS_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
@@ -174,6 +178,8 @@ export interface AppConfig {
   ytmusic: { extractorPath: string | null; canaryId: string; canaryQuery: string };
   /** YouTube channels' feeds; null while channels are off. */
   feeds: FeedsConfig | null;
+  /** Null when SponsorBlock is switched off. */
+  sponsorblockUrl: string | null;
   /** MiB the capped disk cache of streamed songs may hold. */
   streamCacheMib: number;
   secretKey: string | undefined;
@@ -344,6 +350,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       parsed.FEEDS_ORIGIN === undefined
         ? null
         : { origin: parsed.FEEDS_ORIGIN, port: parsed.FEEDS_PORT },
+    sponsorblockUrl: parsed.SPONSORBLOCK_URL === '' ? null : parsed.SPONSORBLOCK_URL,
     playIdleMinutes: parsed.PLAY_IDLE_MINUTES,
     streamCacheMib: parsed.STREAM_CACHE_MIB,
     ytmusic: {
