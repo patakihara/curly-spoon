@@ -174,9 +174,20 @@ export const PlaybackMeta = z
   .openapi('PlaybackMeta');
 export type PlaybackMeta = z.infer<typeof PlaybackMeta>;
 
+/** How many times normal speed; what the players can play without it breaking up. */
+export const SpeedRate = z.number().min(0.5).max(3);
+
+/**
+ * How fast a book or an episode plays for this person, on every device: `rate` times normal speed, 1
+ * until they choose. It is kept for `of`, the book, or the show the episode is of (a podcast or a
+ * YouTube channel), so all its episodes share it; the `speed` command changes it.
+ */
+export const Speed = z.object({ of: MediaRef, rate: SpeedRate }).openapi('Speed');
+export type Speed = z.infer<typeof Speed>;
+
 /**
  * How to play an item: what it is, its tracks in order, its chapters, where in the item to start,
- * where to report progress, and what plays next.
+ * how fast (`speed`, on a book or an episode), where to report progress, and what plays next.
  */
 export const PlaybackPlan = z
   .object({
@@ -184,6 +195,7 @@ export const PlaybackPlan = z
     tracks: z.array(PlaybackTrack).min(1),
     chapters: z.array(PlaybackChapter),
     startAt: z.number().nonnegative(),
+    speed: Speed.optional(),
     progressTarget: ProgressTarget,
     /** What plays when this item ends; absent, playback stops. */
     next: MediaRef.optional(),

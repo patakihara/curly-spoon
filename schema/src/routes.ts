@@ -42,6 +42,7 @@ import {
   UpdateListBody,
 } from './lists.js';
 import { Lyrics } from './lyrics.js';
+import { Skips } from './skips.js';
 import {
   ArtistPictures,
   ArtQuery,
@@ -849,6 +850,18 @@ export const getLyrics = {
   params: ItemParams,
 } as const satisfies Route;
 
+export const getSkips = {
+  method: 'GET',
+  path: '/api/skips/{ref}',
+  operationId: 'getSkips',
+  summary: 'The parts of a YouTube episode a player passes over by itself',
+  responseDescription:
+    'Sponsors, self-promotion and reminders, as SponsorBlock has them now. Asked for as the episode begins, so nothing waits for it; 502 when SponsorBlock cannot be asked, and the episode plays whole.',
+  response: Skips,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
 export const listLists = {
   method: 'GET',
   path: '/api/lists',
@@ -1046,6 +1059,7 @@ export const routes: readonly Route[] = [
   searchShowArt,
   searchChannelArt,
   getLyrics,
+  getSkips,
   listLists,
   createList,
   getList,

@@ -14,6 +14,7 @@ import {
   type QueueViewPlayed,
   type RepeatMode,
   type SessionView,
+  type Speed,
   type UpcomingEntry,
 } from '@auralis/schema';
 
@@ -288,6 +289,22 @@ export function addedNext(s: SessionView, entry: UpcomingEntry): SessionView {
     upcoming: [entry, ...s.upcoming],
   });
 }
+
+/** The session with every entry of the book or show `speed` is of playing at it. */
+export function atSpeed(s: SessionView, speed: Speed): SessionView {
+  const own = (entry: UpcomingEntry): UpcomingEntry =>
+    isSpeedOf(entry.speed, speed) ? { ...entry, speed } : entry;
+  const { music, spoken } = s.currents;
+  return {
+    ...s,
+    currents: { music, spoken: spoken === null ? null : own(spoken) },
+    upcoming: s.upcoming.map(own),
+  };
+}
+
+/** Whether `a` is kept for the same book or show as `b`. */
+export const isSpeedOf = (a: Speed | undefined, b: Speed): boolean =>
+  a !== undefined && mediaRefKey(a.of) === mediaRefKey(b.of);
 
 /** The session with each entry that `ids` names under the id it has there. */
 export function renamed(s: SessionView, ids: ReadonlyMap<string, string>): SessionView {

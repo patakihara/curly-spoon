@@ -1,0 +1,27 @@
+{
+  "upstream": "audible",
+  "upstreamVersion": "Audible catalogue API 1.0",
+  "call": "chapters-missing",
+  "request": {
+    "method": "GET",
+    "path": "/1.0/content/B000000000/metadata",
+    "query": {
+      "response_groups": "chapter_info"
+    },
+    "headers": {
+      "accept": "application/json"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 404,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "message": "Missing product attributes in Catalog datapath response."
+      }
+    }
+  }
+}

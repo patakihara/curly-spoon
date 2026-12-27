@@ -109,7 +109,8 @@ export function keepRun(
      VALUES (@id, @userId, @kind, @title, @episode, @published, @began, @chapter, @ms, @direction, @seed, @unplayedOnly, @listened,
        @listed, @startedAt, @heardAt, @endedAt)
      ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id,
-       published_at = excluded.published_at, chapter = excluded.chapter,
+       published_at = excluded.published_at, began_on = excluded.began_on,
+       direction = excluded.direction, seed = excluded.seed, chapter = excluded.chapter,
        position_ms = excluded.position_ms, listened = excluded.listened, listed = excluded.listed,
        started_at = excluded.started_at, heard_at = excluded.heard_at, ended_at = excluded.ended_at`,
   ).run({

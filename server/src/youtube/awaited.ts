@@ -49,12 +49,16 @@ const awaitedId = (videoId: string) => `youtube-${videoId}`;
 export const awaitedVideo = (ref: MediaRef): string | null =>
   ref.source === 'abs' ? (AWAITED_ID.exec(ref.id)?.[1] ?? null) : null;
 
+/** The video an episode is, Audiobookshelf's own or one it does not have yet; null for any other item. */
+export const videoOf = (db: Db, ref: MediaRef): string | null =>
+  awaitedVideo(ref) ?? (ref.source === 'abs' ? videoArrivedAs(db, ref.id) : null);
+
 /**
  * A YouTube episode's notes, as HTML, from its video: Audiobookshelf finds these episodes as files, and
  * knows none. Null while there are none, and for an episode that is no video.
  */
 export function videoNotes(db: Db, ref: MediaRef): string | null {
-  const video = awaitedVideo(ref) ?? (ref.source === 'abs' ? videoArrivedAs(db, ref.id) : null);
+  const video = videoOf(db, ref);
   return video === null ? null : notesOf(descriptionOf(db, video)) || null;
 }
 

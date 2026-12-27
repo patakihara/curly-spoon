@@ -42,7 +42,7 @@ export type BookSteps =
   | {
       steps: MediumSteps;
       catalogue: BookCatalogue;
-      audible: Pick<AudibleClient, 'search' | 'similar'>;
+      audible: Pick<AudibleClient, 'search' | 'similar' | 'chapters'>;
     }
   | { off: string };
 
@@ -84,7 +84,12 @@ export function bookSteps(config: AppConfig, deps: BookStepsDeps): BookSteps {
   // Without Audible no book is found or searched for; without Audnexus it only lacks a photo.
   const audible =
     books.audibleUrl === null
-      ? { product: async () => null, search: async () => [], similar: async () => [] }
+      ? {
+          product: async () => null,
+          search: async () => [],
+          similar: async () => [],
+          chapters: async () => null,
+        }
       : new AudibleClient({ baseUrl: books.audibleUrl, fetch });
   const audnexus =
     books.audnexusUrl === null

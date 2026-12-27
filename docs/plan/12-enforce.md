@@ -47,6 +47,6 @@ Anything you say about Auralis takes one fixed path.
 
 **The session doing the work decides almost everything.** The outbox (`docs/outbox/`) holds only what needs you.
 
-- **Five kinds only:** a product call that passes your test ("would she have an opinion, and does the answer change what she gets?"); a name; anything published or shared beyond the machines; anything destructive or irreversible; something only you can physically do (try a milestone build, sign off, export YouTube cookies, test in the car).
+- **Five kinds only:** a product call that passes your test ("would she have an opinion, and does the answer change what she gets?"); a name; anything published or shared beyond the machines; anything destructive or irreversible; something only you can physically do.
 - **Every item carries its default**, and work goes ahead on it: a working name is used until you rename it, a product call gets the session's best choice, yours to overturn. Only irreversible or outward-facing actions wait for your answer.
 - **Decisions made for you are visible, not queued.** They're written into the plan, their commits carrying a `Decision:` line. The session-start summary and this page list recent ones; overruling one is saying so.

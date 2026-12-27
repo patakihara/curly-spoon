@@ -20,7 +20,7 @@ import {
   type StoredRow,
 } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
-import { sortFor } from '../store/episodeSorts.js';
+import { type Sorted, sortFor } from '../store/episodeSorts.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
 import type { AutoplayPicks, QueueEntry, SessionQueue, SessionValue } from '../store/listening.js';
 import { joinListeningList } from '../store/lists.js';
@@ -28,7 +28,7 @@ import { type Finished, finishedTimes } from '../store/played.js';
 import { endedOn, endRuns, keepRun, openRunOn, openRuns, type StoredRun } from '../store/runs.js';
 import type { ShowPage } from './commands.js';
 import { queued } from './engine.js';
-import { ahead, isBehind, playOn, resume, type Run, type Show, type Went } from './runs.js';
+import { ahead, isBehind, playOn, resume, type Run, type Show, turned, type Went } from './runs.js';
 
 const same = (a: MediaRef, b: MediaRef) => a.source === b.source && a.id === b.id;
 
@@ -100,6 +100,13 @@ function withGone(
   return episodes.toSpliced(at === -1 ? episodes.length : at, 0, run.at);
 }
 
+/** The order of a page that says `sort` and `seed`, where the person's own is `kept`. */
+const pageOf = (sort: ShowPage['sort'], seed: number | undefined, kept: Sorted): Sorted => {
+  if (sort === undefined) return kept;
+  if (sort !== 'random') return { sort, seed: null };
+  return seed === undefined ? kept : { sort, seed };
+};
+
 /**
  * What is known of a show for a person, on the device `s` is of; none of `without` is ever picked. An
  * episode a run is on that the show no longer has keeps its place among the others, and is never picked.
@@ -109,7 +116,7 @@ function known(
   reads: Reads,
   showId: string,
   s: SessionValue | null,
-  { without, sort }: Beyond & Pick<ShowPage, 'sort'> = {},
+  { without, sort, seed }: Beyond & Pick<ShowPage, 'sort' | 'seed'> = {},
 ): Known | null {
   const { db, userId } = reads;
   const row = indexedRow(db, 'abs', showId);
@@ -144,28 +151,23 @@ function known(
     newest = withGone(newest, dates, 'newest', run, published);
     dates.set(run.at, published);
   }
-  return {
-    stored,
-    runs,
-    show: {
-      oldest,
-      newest,
-      ...(sort === undefined || sort === 'random'
-        ? sortFor(db, userId, row)
-        : { sort, seed: null }),
-      finished,
-      passed: new Map(
-        (s?.history ?? [])
-          .filter((h) => h.queue === 'spoken' && h.skipped !== true)
-          .map((h) => [h.ref.id, h.playedAt]),
-      ),
-      held: new Set([
-        ...held.flatMap((item) => item?.ref.id ?? []),
-        ...gone,
-        ...(without === undefined ? [] : spans.oldest.filter(without).map(({ id }) => id)),
-      ]),
-    },
+  const show: Show = {
+    oldest,
+    newest,
+    ...pageOf(sort, seed, sortFor(db, userId, row)),
+    finished,
+    passed: new Map(
+      (s?.history ?? [])
+        .filter((h) => h.queue === 'spoken' && h.skipped !== true)
+        .map((h) => [h.ref.id, h.playedAt]),
+    ),
+    held: new Set([
+      ...held.flatMap((item) => item?.ref.id ?? []),
+      ...gone,
+      ...(without === undefined ? [] : spans.oldest.filter(without).map(({ id }) => id)),
+    ]),
   };
+  return { stored, runs: sort === undefined ? runs : turned(runs, show), show };
 }
 
 /** What a reader knows beyond the store. */
@@ -237,9 +239,9 @@ export function showPlays(
   s: SessionValue,
   show: MediaRef,
   now: number,
-  { sort }: ShowPage = {},
+  { sort, seed }: ShowPage = {},
 ): MediaRef | null {
-  const of = show.source === 'abs' ? known(reads, show.id, unheld(s), { sort }) : null;
+  const of = show.source === 'abs' ? known(reads, show.id, unheld(s), { sort, seed }) : null;
   const went = of === null ? null : resume(of.runs, of.show, now);
   return went === null ? null : { source: 'abs', id: went.episode };
 }
@@ -296,8 +298,8 @@ export function followPlay(
     return false;
   }
   const s = { ...before, queues: { ...before.queues, spoken: left.queue } };
-  const { sort, unplayed = false } = page;
-  const of = known(reads, row.parentId, came === 'show' ? unheld(s) : s, { sort });
+  const { sort, seed, unplayed = false } = page;
+  const of = known(reads, row.parentId, came === 'show' ? unheld(s) : s, { sort, seed });
   if (of === null) return false;
   if (came === 'moved') {
     const found = movedTo(reads, s, left.picks, after, row, of, at);
@@ -307,6 +309,8 @@ export function followPlay(
   }
   const shown = came === 'show' ? resume(of.runs, of.show, at) : null;
   const went = shown?.episode === row.id ? shown : playOn(of.runs, row.id, of.show, at);
+  // The one gone on with may be a run before the latest.
+  if (sort !== undefined) went.runs = turned(went.runs, of.show);
   const [run, ...others] = went.runs;
   if (unplayed && run!.id === null) went.runs = [{ ...run!, unplayedOnly: true }, ...others];
   keep(reads, row, { went, stored: of.stored }, ms, at);

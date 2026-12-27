@@ -11,8 +11,8 @@
  *
  * Play on an episode starts a run towards newer ones, however the page is sorted by date: with none of
  * those unplayed it has nothing left its way, and the rules above say what follows. On a page sorted at
- * random it goes on down the page. The page's order only counts as a run starts, and changing it later, or
- * shuffling it again, turns no run round.
+ * random it goes on down the page. Changing the page's order later, or shuffling it again, turns no run
+ * round by itself; Play pressed on the page then does (`turned`), unless both go by date.
  */
 import type { ShowSort } from '@auralis/schema';
 import { shuffled } from '../library/shuffled.js';
@@ -76,6 +76,18 @@ const wayOf = ({ sort, seed }: Show): Way => ({
   direction: sort === 'newest' ? 'older' : 'newer',
   seed: sort === 'random' ? seed : null,
 });
+
+/**
+ * `runs`, the latest first, as Play is pressed on the show's page: where the latest goes in another random
+ * order than the page, or only one of them is random, it goes on from its episode down the page, or towards
+ * newer ones on a page sorted by date.
+ */
+export function turned(runs: readonly Run[], show: Show): Run[] {
+  const { seed } = wayOf(show);
+  return runs.map((run, n) =>
+    n > 0 || run.seed === seed ? run : { ...run, direction: 'newer', seed, began: run.at },
+  );
+}
 
 /** The next episode `run` goes on to; null when nothing its way is unplayed. */
 function nextIn(run: Run, show: Show): string | null {

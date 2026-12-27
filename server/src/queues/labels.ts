@@ -17,7 +17,9 @@ import type { Db } from '../store/connection.js';
 import type { QueueEntry } from '../store/listening.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { youtubeFlag } from '../youtube/flag.js';
-import type { BookChapter, IndexLookup } from './lookup.js';
+import type { BookChapter } from '../chapters/choose.js';
+import { shownChapters } from '../chapters/kept.js';
+import type { IndexLookup } from './lookup.js';
 
 export interface EntryLabel {
   title: string;
@@ -105,6 +107,7 @@ async function fromJellyfin(jellyfin: JellyfinItems, id: string): Promise<ReadLa
  * names it under, else a book. `showOf` reads the person's progress once for every id.
  */
 async function fromAbs(
+  db: Db,
   abs: AbsItems,
   id: string,
   showOf: () => Promise<Map<string, string>>,
@@ -123,8 +126,9 @@ async function fromAbs(
     return () => label;
   }
   const book = await abs.getBookDetail(id);
+  const chapters = shownChapters(db, id, book);
   return (entry) => {
-    const chapter = entry.chapter === undefined ? undefined : book.chapters[entry.chapter];
+    const chapter = entry.chapter === undefined ? undefined : chapters[entry.chapter];
     if (chapter !== undefined) {
       return { title: chapter.title, sub: book.title, duration: chapter.end - chapter.start };
     }
@@ -169,7 +173,7 @@ export async function labelled(
         if (ref.source === 'jellyfin') {
           if (jellyfin !== null) read.set(key(ref), await fromJellyfin(jellyfin, ref.id));
         } else if (abs !== null) {
-          read.set(key(ref), await fromAbs(abs, ref.id, showOf(abs)));
+          read.set(key(ref), await fromAbs(db, abs, ref.id, showOf(abs)));
         }
       } catch (err) {
         log.warn(

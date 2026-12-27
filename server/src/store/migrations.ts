@@ -1819,10 +1819,41 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
+    id: 65,
+    name: 'speeds',
+    // How fast each person plays a book, or a show's episodes, and when they said so (store/speeds.ts).
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE speeds (
+          user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          title_id   TEXT NOT NULL,
+          rate       REAL NOT NULL CHECK (rate BETWEEN 0.5 AND 3),
+          changed_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, title_id)
+        ) STRICT;
+      `),
+  },
+  {
+    // The chapters Audible gives a book (chapters/kept.ts), as JSON, for the files whose own chapters
+    // `files` stands for and whose length is `duration`: null where it has none that fit them.
+    id: 66,
+    name: 'book_chapters',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE book_chapters (
+          book_id  TEXT PRIMARY KEY,
+          files    TEXT NOT NULL,
+          duration REAL NOT NULL,
+          chapters TEXT,
+          asked_at INTEGER NOT NULL
+        ) STRICT;
+      `),
+  },
+  {
     // What the random order of a show's episodes is made of, in the person's sort of it and in each run
     // that goes that way; null in any other order. One with a seed is random, whatever its sort or its
     // direction says.
-    id: 65,
+    id: 67,
     name: 'random_episodes',
     up: (db) => {
       db.exec(`

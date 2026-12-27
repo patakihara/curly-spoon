@@ -1,0 +1,64 @@
+{
+  "upstream": "sponsorblock",
+  "upstreamVersion": "unversioned",
+  "call": "segments",
+  "request": {
+    "method": "GET",
+    "path": "/api/skipSegments/37a3",
+    "query": {
+      "actionTypes": "[\"skip\"]",
+      "categories": "[\"sponsor\",\"selfpromo\",\"interaction\"]"
+    },
+    "headers": {
+      "accept": "application/json"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "json": [
+        {
+          "videoID": "7DKv5H5Frt0",
+          "segments": [
+            {
+              "category": "selfpromo",
+              "actionType": "skip",
+              "segment": [
+                208.634,
+                211.833
+              ],
+              "UUID": "59fccd420d053988228f0c854e8751ef17600fbfd6c6e3d0cb3cb9d22ebd60a47",
+              "videoDuration": 490.301,
+              "locked": 1,
+              "votes": 10,
+              "description": ""
+            }
+          ],
+          "trimmed": "Trimmed by the recorder: of the videos answered, two at most are kept."
+        },
+        {
+          "videoID": "UDyBKe1o7mw",
+          "segments": [
+            {
+              "category": "selfpromo",
+              "actionType": "skip",
+              "segment": [
+                0,
+                48.629
+              ],
+              "UUID": "9bbc5f064b30671079c603f47f1f21d4ff1adc8110299b40cc1b48aafff45b0f7",
+              "videoDuration": 3219.181,
+              "locked": 0,
+              "votes": 0,
+              "description": ""
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

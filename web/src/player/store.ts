@@ -69,8 +69,10 @@ import { answers, ANSWER_WITHIN_MS, made, newId, sendCommands, type Told } from 
 import { type Known, knownItem } from './known';
 import {
   addedNext,
+  atSpeed,
   cleared,
   currentOf,
+  isSpeedOf,
   itemOf,
   moved,
   movedBack,
@@ -87,8 +89,8 @@ import { browserMediaControls, type MediaControls, type Transport } from './medi
 import { browserPeople, type People } from './people';
 import { isReady, lengthOf, type Part, partAt, partsOf, planOf, type Ready } from './parts';
 
-/** The speed steps, from 1 and round to 1 again. */
-export const SPEED_STEPS = [1, 1.25, 1.5, 1.75, 2, 0.8] as const;
+/** The speed steps, slowest first; after the fastest comes the slowest again. */
+export const SPEED_STEPS = [0.8, 1, 1.25, 1.5, 1.75, 2] as const;
 
 /** The sleep timer's steps: off, minutes, the end of the chapter, then off again. */
 export const SLEEP_STEPS = ['off', 15, 30, 45, 60, 'chapter'] as const;
@@ -159,7 +161,7 @@ export interface PlayerState {
   /** The whole item's length in seconds. */
   duration: number;
   playing: boolean;
-  /** The spoken rate; music plays at 1 whatever it is. */
+  /** How fast it plays: what the person chose for this book or show, 1 for music. */
   speed: number;
   /** The sleep timer as the player names it: "Off", "23 min", "End of chapter". */
   sleep: string;
@@ -334,7 +336,6 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   let engine: Player | null = null;
   let position = 0;
   let playing = false;
-  let speed = 1;
   let sleepStep = 0;
   let sleep: Sleep = { kind: 'off' };
   /** The play on the server that reports go to; null for an entry not planned yet. */
@@ -408,6 +409,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   /** The entries' order before this player shuffled them. */
   let unshuffled: string[] = [];
 
+  const rate = () => plan?.speed?.rate ?? 1;
+
   const listeners = new Set<() => void>();
   const sleepLabel = () =>
     sleep.kind === 'off'
@@ -421,7 +424,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     position,
     duration: lengthOf(plan),
     playing,
-    speed,
+    speed: rate(),
     sleep: sleepLabel(),
     restored,
     refused,
@@ -445,8 +448,6 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   let moves: Promise<void> = Promise.resolve();
   const onAudio = (move: () => Promise<void>): Promise<void> =>
     (moves = moves.then(move).catch(() => undefined));
-
-  const rate = () => (plan?.meta.variant === 'music' ? 1 : speed);
 
   /** What the engine has played, in milliseconds. */
   const played = () => (engine?.listened ?? 0) * 1000;
@@ -915,6 +916,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       art: plan.meta.art,
       autoplay: false,
       startAt: music ? 0 : start,
+      ...(plan.speed === undefined ? {} : { speed: plan.speed }),
       ...(music || end >= lengthOf(plan) ? {} : { endAt: end }),
       tracks: !lasting ? null : music ? own.map((t) => ({ ...t, offset: 0 })) : own,
     };
@@ -1303,8 +1305,10 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     ({ playId } = its.progressTarget);
     seq = 0;
     toldAt = its.startAt;
+    // It plays on at the speed heard, one chosen since the plan was asked for included.
+    const speed = plan?.speed ?? its.speed;
     plan = mine.adopt(its)
-      ? its
+      ? { ...its, ...(speed === undefined ? {} : { speed }) }
       : { ...plan!, chapters: its.chapters, progressTarget: its.progressTarget };
     position = mine.position;
     align();
@@ -1876,10 +1880,18 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
         return { told: { type: 'repeat', mode }, to: repeated(s, mode, entryNow()) };
       }),
     cycleSpeed() {
-      const at = SPEED_STEPS.indexOf(speed as (typeof SPEED_STEPS)[number]);
-      speed = SPEED_STEPS[(at + 1) % SPEED_STEPS.length]!;
+      if (plan?.speed === undefined) return;
+      const faster = SPEED_STEPS.find((step) => step > rate());
+      const speed = { of: plan.speed.of, rate: faster ?? SPEED_STEPS[0] };
+      plan = { ...plan, speed };
       engine?.setRate(rate());
+      if (ready !== null && isSpeedOf(ready.plan.speed, speed)) {
+        ready.plan = { ...ready.plan, speed };
+      }
+      log.add(made({ type: 'speed', ...speed }));
+      if (session !== null) hold(atSpeed(session, speed));
       emit();
+      void sync();
     },
     cycleSleep() {
       const step = (sleepStep + 1) % SLEEP_STEPS.length;
