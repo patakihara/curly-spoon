@@ -89,5 +89,8 @@
   "action.playLast": "Viimeiseksi",
   "common.retry": "Yritä uudelleen",
   "more.open": "Lisää",
-  "more.close": "Sulje"
+  "more.close": "Sulje",
+  "common.ok": "OK",
+  "common.cancel": "Peruuta",
+  "common.dismiss": "Sulje"
 }

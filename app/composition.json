@@ -106,6 +106,9 @@
   "barDestination",
   "railDestination",
   "dialog",
+  "snackbarButton",
+  "cancelButton",
+  "confirmButton",
   "menu",
   "snackbar",
   "recentMenuItem",
@@ -331,6 +334,30 @@
    },
    "within": "paramControlMore",
    "hire": "closeButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "confirm"
+   },
+   "within": "overlay",
+   "hire": "confirmButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "cancel"
+   },
+   "within": "overlay",
+   "hire": "cancelButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "dismiss"
+   },
+   "within": "overlay",
+   "hire": "snackbarButton"
   },
   {
    "contract": "button",

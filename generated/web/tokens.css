@@ -415,8 +415,6 @@
   --dialog-bodyInk: var(--color-onSurfaceSubtle);
   --dialog-actionsGap: 8;
   --dialog-actionsTop: 8;
-  --dialog-confirmEmphasis: filled;
-  --dialog-cancelEmphasis: text;
   --dialog-inset: 24;
   --snackbar-radius: var(--radius-sm);
   --snackbar-focusRing-keyboardFocus: [object Object];
@@ -439,8 +437,6 @@
   --snackbar-maxWidth: 400;
   --snackbar-margin: 16;
   --snackbar-bottom: [object Object];
-  --snackbar-actionEmphasis: text;
-  --snackbar-actionSize: sm;
   --signInPage-radius: var(--radius-full);
   --signInPage-focusRing-keyboardFocus: [object Object];
   --signInPage-contentOpacity: 1;

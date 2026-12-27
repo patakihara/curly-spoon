@@ -2,8 +2,7 @@
   "extends": "surface",
   "props": {
     "text": "string",
-    "action": "string",
-    "actionLabel": "string"
+    "action": "slot"
   },
   "provides": {
     "content": {
@@ -62,18 +61,6 @@
         "then": 16,
         "else": 8
       }
-    },
-    "actionEmphasis": {
-      "default": "text"
-    },
-    "actionSize": {
-      "default": "sm"
     }
-  },
-  "events": [
-    {
-      "name": "close",
-      "payload": "value"
-    }
-  ]
+  }
 }

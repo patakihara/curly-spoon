@@ -3,10 +3,8 @@
   "props": {
     "title": "string",
     "body": "string",
-    "confirm": "string",
-    "cancel": "string",
-    "confirmLabel": "string",
-    "cancelLabel": "string"
+    "confirm": "slot",
+    "cancel": "slot"
   },
   "provides": {
     "content": {
@@ -65,12 +63,6 @@
     "actionsTop": {
       "default": 8
     },
-    "confirmEmphasis": {
-      "default": "filled"
-    },
-    "cancelEmphasis": {
-      "default": "text"
-    },
     "inset": {
       "default": 24
     }
@@ -79,14 +71,10 @@
     {
       "name": "close",
       "payload": "value",
-      "from": [
-        "confirm",
-        "cancel"
-      ]
+      "from": "scrim"
     }
   ],
   "parts": {
-    "confirm": "button",
-    "cancel": "button"
+    "scrim": "listItem"
   }
 }

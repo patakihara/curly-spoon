@@ -258,8 +258,11 @@ export function bind(config) {
     return undefined;
   },
   tracks(n = 4) { return C.tracks.slice(0, n).map(track); },
-  sampleDialog: { id: 'confirm', kind: 'dialog', texts: { title: 'Sure?' }, blocking: true },
-  sampleSnackbar: { id: 'toast', kind: 'snackbar', texts: { text: { text: 'menu.copied' } }, blocking: false, timeoutMs: 4000 },
+  sampleDialog: { id: 'confirm', kind: 'dialog', texts: { title: 'Sure?' }, blocking: true,
+    confirm: { kind: 'button', name: 'confirm', label: { text: 'common.ok' }, action: { nav: { type: 'closeOverlay', id: 'confirm', result: 'ok' } } },
+    cancel: { kind: 'button', name: 'cancel', label: { text: 'common.cancel' }, action: { nav: { type: 'closeOverlay', id: 'confirm', result: 'cancel' } } } },
+  sampleSnackbar: { id: 'toast', kind: 'snackbar', texts: { text: { text: 'menu.copied' } }, blocking: false, timeoutMs: 4000,
+    action: { kind: 'button', name: 'dismiss', label: { text: 'common.dismiss' }, action: { nav: { type: 'closeOverlay', id: 'toast' } } } },
   link(m, layerId) {
     const L = config.layers.find(l => l.id === layerId);
     for (const pg of Object.values(L.pages.set)) { if (!pg.content) continue; const it = data.get(pg.content.dataSource).items.find(i => i.opens && i.opens.kind !== 'layerPage'); if (it) return it; }

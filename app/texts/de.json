@@ -89,5 +89,8 @@
   "action.playLast": "Als Letztes",
   "common.retry": "Erneut versuchen",
   "more.open": "Mehr",
-  "more.close": "Schließen"
+  "more.close": "Schließen",
+  "common.ok": "OK",
+  "common.cancel": "Abbrechen",
+  "common.dismiss": "Schließen"
 }

@@ -4,4 +4,4 @@ Blocking overlay. Traps focus; back closes it before anything else. Use for a de
 
 A surface (extends `surface`): tappable through the inherited `press` event.
 
-Its two buttons read `confirm` / `cancel` (the overlay's own texts, from config) and fall back to `confirmLabel` / `cancelLabel` (design texts, fed by the hire). Each button sends `close` with `ok` or `cancel`; tapping the scrim sends `close` with `cancel`. Button looks: `confirmEmphasis`, `cancelEmphasis` (button emphasis options).
+Its slots `confirm` and `cancel` are the overlay's own buttons (from config), each drawn by its hire; a button's action closes the dialog with its result. Tapping the scrim sends `close` with `cancel`.

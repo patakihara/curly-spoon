@@ -1,0 +1,17 @@
+{
+  "hires": "button",
+  "contract": "button",
+  "picks": {
+    "emphasis": "text"
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

@@ -89,5 +89,8 @@
   "action.playLast": "אחרון",
   "common.retry": "ניסיון חוזר",
   "more.open": "עוד",
-  "more.close": "סגירה"
+  "more.close": "סגירה",
+  "common.ok": "אישור",
+  "common.cancel": "ביטול",
+  "common.dismiss": "סגירה"
 }

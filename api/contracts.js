@@ -411,14 +411,19 @@ export const SCHEMAS = {
     contract: {},
   },
   overlay: {
-    note: "items: a menu's",
+    note: "items: a menu's · confirm / cancel: a dialog's buttons · action: a snackbar's · closeOverlay: the dialog's scrim was pressed, or a menu closed",
     entity: {
       config: 'OverlaySpec',
       state: 'OverlayEntry',
     },
     contract: {
-      props: { title: 'config.texts.title', body: 'config.texts.body', confirm: 'config.texts.confirm', cancel: 'config.texts.cancel', text: 'config.texts.text', action: 'config.texts.action', sentBy: 'state.sentBy' },
-      slots: { items: maybe(slots('button', 'config.items')) },
+      props: { title: 'config.texts.title', body: 'config.texts.body', text: 'config.texts.text', sentBy: 'state.sentBy' },
+      slots: {
+        confirm: maybe(slot('button', 'config.confirm')),
+        cancel: maybe(slot('button', 'config.cancel')),
+        action: maybe(slot('button', 'config.action')),
+        items: maybe(slots('button', 'config.items')),
+      },
       intents: ['closeOverlay'],
     },
   },

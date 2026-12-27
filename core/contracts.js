@@ -341,7 +341,10 @@ export function contractTree(model, specs, composition, opts = {}) {
   }
   function overlayNode(entry, j) {
     const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null }, key = 'overlay:' + (o.id || j);
-    return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({ items: items(o.items, key + '.items', ctx, give('items')) }), { on: ctx.page, at: { overlay: o.kind, name: o.id } });
+    return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({
+      confirm: buttonNode(o.confirm, key + '.confirm', ctx), cancel: buttonNode(o.cancel, key + '.cancel', ctx), action: buttonNode(o.action, key + '.action', ctx),
+      items: items(o.items, key + '.items', ctx, give('items')),
+    }), { on: ctx.page, at: { overlay: o.kind, name: o.id } });
   }
   const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch });
 

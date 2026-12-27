@@ -203,9 +203,10 @@ export declare const PLAYER_INTENT_TYPES: readonly PlayerIntent['type'][];
 // ── D5. Overlay (§9) — transient UI above everything; back closes the topmost blocking one first
 export type OverlayKind = 'dialog' | 'menu' | 'actionSheet' | 'snackbar';
 export type OverlayHistory = 'transient' | 'ignore';
-export interface OverlayTexts { title?: PropValue<string>; body?: PropValue<string>; confirm?: PropValue<string>; cancel?: PropValue<string>; text?: PropValue<string>; action?: PropValue<string> }   // a dialog's · a snackbar's text and action
+export interface OverlayTexts { title?: PropValue<string>; body?: PropValue<string>; text?: PropValue<string> }   // a dialog's title and body · a snackbar's text
 // recursive: refers to ButtonConfig (§F) — a menu's items
-export interface OverlaySpec { id: string; kind: OverlayKind; texts: OverlayTexts; items?: ButtonConfig[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
+// confirm, cancel: a dialog's buttons · action: a snackbar's · items: a menu's. A button's action closes the overlay: closeOverlay with its id, and the result
+export interface OverlaySpec { id: string; kind: OverlayKind; texts: OverlayTexts; confirm?: ButtonConfig; cancel?: ButtonConfig; action?: ButtonConfig; items?: ButtonConfig[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
 // ── D6. Items — content. The engine reads only id and opens; other fields are for components ('$item.<field>').
 // What an item opens: a page template (AppConfig.pages) or a page of a layer's fixed set. Where: decided by origin, never by item type.
 export interface PageLink { kind: 'page'; template: PageTemplateId }
@@ -1403,7 +1404,7 @@ export interface SplashSchema {
 }
 export interface SplashContract extends ContractOf<SplashSchema> {}
 
-// overlay: items: a menu's
+// overlay: items: a menu's · confirm / cancel: a dialog's buttons · action: a snackbar's · closeOverlay: the dialog's scrim was pressed, or a menu closed
 export interface OverlaySchema {
   entity: {
     config: OverlaySpec
@@ -1413,13 +1414,13 @@ export interface OverlaySchema {
     props: {
       title: From<'config.texts.title'>
       body: From<'config.texts.body'>
-      confirm: From<'config.texts.confirm'>
-      cancel: From<'config.texts.cancel'>
       text: From<'config.texts.text'>
-      action: From<'config.texts.action'>
       sentBy: From<'state.sentBy'>
     }
     slots: {
+      confirm: Slot<ButtonContract | null, 'config.confirm'>
+      cancel: Slot<ButtonContract | null, 'config.cancel'>
+      action: Slot<ButtonContract | null, 'config.action'>
       items: Slot<ButtonContract[] | null, 'config.items'>
     }
     intents: CloseOverlayIntent

@@ -462,8 +462,6 @@ object DialogTokens {
     val BodyInk = DesignTokens.ColorOnSurfaceSubtle
     val ActionsGap = 8f
     val ActionsTop = 8f
-    val ConfirmEmphasis = "filled"
-    val CancelEmphasis = "text"
     val Inset = 24f
 }
 
@@ -489,8 +487,6 @@ object SnackbarTokens {
     val MaxWidth = 400f
     val Margin = 16f
     val Bottom = {"if":{"env":"layout","equals":"wide"},"then":16,"else":8}
-    val ActionEmphasis = "text"
-    val ActionSize = "sm"
 }
 
 object SignInPageTokens {

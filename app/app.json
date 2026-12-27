@@ -3971,7 +3971,20 @@
                 }
                },
                "blocking": false,
-               "timeoutMs": 3000
+               "timeoutMs": 3000,
+               "action": {
+                "kind": "button",
+                "name": "dismiss",
+                "label": {
+                 "text": "common.dismiss"
+                },
+                "action": {
+                 "nav": {
+                  "type": "closeOverlay",
+                  "id": "toast"
+                 }
+                }
+               }
               }
              }
             }
@@ -4228,7 +4241,20 @@
                 }
                },
                "blocking": false,
-               "timeoutMs": 3000
+               "timeoutMs": 3000,
+               "action": {
+                "kind": "button",
+                "name": "dismiss",
+                "label": {
+                 "text": "common.dismiss"
+                },
+                "action": {
+                 "nav": {
+                  "type": "closeOverlay",
+                  "id": "toast"
+                 }
+                }
+               }
               }
              }
             }

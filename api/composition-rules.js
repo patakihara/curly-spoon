@@ -78,8 +78,9 @@ export function placesOf(config) {
   out.push({ contract: 'navigation', page: null });
   config.navigation.items.forEach(i => item({ id: null }, ['navigation'], i));
   ['dialog', 'snackbar'].forEach(overlay => out.push({ contract: 'overlay', page: null, overlay }));   // the shell's own (fixtures)
+  ['confirm', 'cancel', 'dismiss'].forEach(name => item({ id: null }, ['overlay'], { kind: 'button', name }));   // their buttons
   const overlays = []; (function walk(o) { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.type === 'openOverlay' && o.overlay) overlays.push(o.overlay); Object.values(o).forEach(walk); } })(config);
-  overlays.forEach(ov => { out.push({ contract: 'overlay', page: null, overlay: ov.kind, name: ov.id }); (ov.items || []).forEach(i => item({ id: null }, ['overlay'], i)); });
+  overlays.forEach(ov => { out.push({ contract: 'overlay', page: null, overlay: ov.kind, name: ov.id }); [ov.confirm, ov.cancel, ov.action, ...(ov.items || [])].filter(Boolean).forEach(i => item({ id: null }, ['overlay'], i)); });
   if (config.launch) out.push({ contract: 'splash', page: null });
   return out;
 }
