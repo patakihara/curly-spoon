@@ -3,10 +3,10 @@
  * episode each holds. Whether one does return is decided under its lock, in the process that hydrates
  * (`dehydrateIfDue`), so the two never touch one file at once.
  */
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HeldEpisode, ListenerProgress } from '../adapters/audiobookshelf/provision.js';
-import { DEHYDRATE_AFTER_MS, type ProgressRow, readStubState } from './format.js';
+import { DEHYDRATE_AFTER_MS, type ProgressRow, readStubState, type StubState } from './format.js';
 
 export interface DueFile {
   readonly path: string;
@@ -44,7 +44,14 @@ export function dueFiles(
     for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
       if (!entry.isFile()) continue;
       const path = join(entry.parentPath, entry.name);
-      const state = readStubState(path);
+      let state: StubState;
+      try {
+        state = readStubState(path);
+      } catch (error) {
+        // Gone since the folder was listed.
+        if (!existsSync(path)) continue;
+        throw error;
+      }
       if (state.kind !== 'hydrated' || state.keep || state.hydratedAt === null) continue;
       if (now - state.hydratedAt * 1000 < DEHYDRATE_AFTER_MS) continue;
       const rows = byPath.get(samePath(path));

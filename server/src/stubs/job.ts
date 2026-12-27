@@ -328,6 +328,12 @@ async function stubShow(
         ) {
           result.adopted += 1;
           changed = true;
+          if (options.dryRun === true) {
+            options.log(
+              `stubs job: ${name}: would adopt ${JSON.stringify(basename(existing))}` +
+                (isPremium ? ', kept whole for good' : ''),
+            );
+          }
         }
       }
       continue;

@@ -18,7 +18,7 @@ import type { ListenerProgress } from '../adapters/audiobookshelf/provision.js';
 import { type FillAbs, fillEpisodes } from './backfill.js';
 import { readNotes, writeNotes } from './controlFile.js';
 import { drifted, type HeldShow, rescanDrifted } from './drift.js';
-import { type DehydrateOutcome, isStub } from './format.js';
+import { dehydrateIfDue, type DehydrateOutcome, isStub } from './format.js';
 import { type JobAbs, type JobOptions, type JobResult, localPath, runStubJob } from './job.js';
 import { describe } from './logs.js';
 import { upcoming } from './prefetch.js';
@@ -151,15 +151,15 @@ export async function runPass(
     });
   const sweep = async (due: readonly DueFile[]) => {
     for (const file of due) {
-      if (dryRun) {
-        result.dehydrated += 1;
-        continue;
-      }
-      if (options.dehydrate === null) return;
+      if (!dryRun && options.dehydrate === null) return;
       try {
-        const outcome = await options.dehydrate(file);
-        if (outcome === 'dehydrated') result.dehydrated += 1;
-        else log(`stubs job: ${file.path}: stays whole: ${outcome}`);
+        const outcome = dryRun
+          ? await dehydrateIfDue(file.path, { now: now(), progress: file.progress, dryRun })
+          : await options.dehydrate!(file);
+        if (outcome === 'dehydrated') {
+          result.dehydrated += 1;
+          if (dryRun) log(`stubs job: ${file.path}: would return to a stub`);
+        } else log(`stubs job: ${file.path}: stays whole: ${outcome}`);
       } catch (error) {
         log(`stubs job: ${file.path}: could not return to a stub: ${describe(error)}`);
       }

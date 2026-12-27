@@ -317,6 +317,8 @@ export function hasOpenFd(path: string): boolean {
 }
 
 export interface DehydrateCheck {
+  /** Decides the same, and changes nothing. */
+  readonly dryRun?: boolean;
   /** Epoch milliseconds. */
   readonly now: number;
   /** Every person's progress on the episode this file holds. */
@@ -368,6 +370,7 @@ export async function dehydrateIfDue(
   if (size < origPrefix) return 'smaller-than-prefix';
   // A player may have opened it since the first look; looking again narrows that window.
   if (isOpen(path)) return 'open';
+  if (check.dryRun === true) return 'dehydrated';
 
   // Opened off the main thread: in the sidecar, this process answers its own opens.
   const file = await open(path, 'r+');
