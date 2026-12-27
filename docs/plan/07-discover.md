@@ -20,7 +20,7 @@ Browse, recommending what you don't own.
 - **Previews before commitment** (Sonora's `PreviewButton`). Music previews play a YouTube Music clip, and episodes play the first minutes of the public feed enclosure. Audiobooks play the publisher's retail sample, looked up by ASIN. A preview never touches your queue or library.
 - **Precomputed, then composed.** Provider calls run as background jobs within their rate limits (MusicBrainz 1 req/s, Audnexus about 100/min). Browse only reads the pool and your live progress: one fast call.
 - **YouTube is recommended only from your own channels.** Their new videos show up like any other episode, in digests and Up next; any other channel appears only in Search.
-- **Quality gets judged on your real library**: 233 books, your podcast subscriptions and your Jellyfin history. A review page lists each shelf with its reasons.
+- **Quality gets judged on your real library**. A review page lists each shelf with its reasons.
 
 ### The recommendation algorithm
 
