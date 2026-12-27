@@ -19,7 +19,7 @@ Fixed inputs, not re-opened.
 - Five destinations: Browse, Music, Books, Podcasts, Search, one button each (as Sonora draws it), not a single Library button with a sub-menu.
 - Web includes desktop, in one Docker container on one port, a PWA rather than Electron; native Compose + Media3 on Android.
 - Web and Android have parity, reached by M5; until then the web app is ahead.
-- **Android installs through your own F-Droid repository**, added in Droid-ify (`https://patakihara.github.io/curly-spoon/repo`, live, serving 0.2.0), or through Obtainium from GitHub Releases. The rebuild keeps the app id (`net.develivarr.auralis`), signing key and repository address, so the installed app updates in place.
+- **Android installs through your own F-Droid repository**, added in Droid-ify (`https://patakihara.github.io/curly-spoon/repo`), or through Obtainium from GitHub Releases. The rebuild keeps the app id (`net.develivarr.auralis`), signing key and repository address, so the installed app updates in place.
 - Downloads are Android-only; web leaves the button out rather than faking it. Android Auto is a design constraint, not a toggle.
 - Android gets a Settings screen. Ebooks with read-along sync are wanted but lower priority. The launcher icon stays as it is for now.
 :::
@@ -27,7 +27,7 @@ Fixed inputs, not re-opened.
 ::: card
 #### Playback
 
-- **Queues**: a **music queue** and a **spoken queue that podcasts and audiobooks share** by default, with books split into chapters. Each person picks a queue style: YouTube Music's by default, Spotify's or Auralis's own. **Back always walks play history.** Every queue can be cleared.
+- **Queues**: a **music queue** and a **spoken queue that podcasts and audiobooks share** by default, with books split into chapters. **Back always walks play history.** Every queue can be cleared.
 - Transcoding is acceptable. <span class="pill t-req">premise fixed</span> The plan makes it work _and_ adds direct play, since offline downloads need the original files anyway.
 - **Never video.** Auralis has no way to show video, anywhere: not for YouTube, music, or podcast feeds publishing video episodes. Everything plays as audio; YouTube thumbnails serve only as cover art.
 :::

@@ -5,7 +5,7 @@
  * with what plays next ready to play, so a player plays on without asking.
  */
 import { EpisodeOrder } from './library.js';
-import { ArtUrl, MediaRef, PlaybackTrack } from './play.js';
+import { ArtUrl, MediaRef, PlaybackTrack, Speed, SpeedRate } from './play.js';
 import {
   EntryLabel,
   QueuedItem,
@@ -310,6 +310,15 @@ export const RepeatCommand = z
   .openapi('RepeatCommand');
 export type RepeatCommand = z.infer<typeof RepeatCommand>;
 
+/**
+ * How fast the person plays a book, or a show's episodes, from now on and on every device, as an entry's
+ * or a plan's `speed` names them. It changes no queue. The newest `at` wins, whichever device it is from.
+ */
+export const SpeedCommand = z
+  .object({ ...Made, type: z.literal('speed'), of: MediaRef, rate: SpeedRate })
+  .openapi('SpeedCommand');
+export type SpeedCommand = z.infer<typeof SpeedCommand>;
+
 /** One change to a device's session, by its `type`. */
 export const Command = z
   .discriminatedUnion('type', [
@@ -325,6 +334,7 @@ export const Command = z
     SwitchCommand,
     ShuffleCommand,
     RepeatCommand,
+    SpeedCommand,
   ])
   .openapi('Command');
 export type Command = z.infer<typeof Command>;
@@ -406,6 +416,8 @@ export type CommandResult = z.infer<typeof CommandResult>;
  * `tracks` are those it plays from, and it ends at `endAt`, mostly inside the last of them, where the
  * player stops or runs on into the next chapter. Without `endAt` an entry ends with its last track.
  *
+ * `speed` is how fast the person plays it, on a book or an episode.
+ *
  * `tracks` is null when the server cannot say without opening the item upstream (one that plays as a
  * transcode), or the entry cannot play now. A streamed song not yet resolved is given the type most
  * have; the track's own answer says what it is.
@@ -418,6 +430,7 @@ export const UpcomingEntry = z
     art: ArtUrl.nullable(),
     autoplay: z.boolean(),
     startAt: z.number().nonnegative(),
+    speed: Speed.optional(),
     endAt: z.number().nonnegative().optional(),
     tracks: z.array(PlaybackTrack).min(1).nullable(),
   })

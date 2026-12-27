@@ -1043,6 +1043,7 @@ data class PlaybackPlan(
     val tracks: List<PlaybackTrack>,
     val chapters: List<PlaybackChapter>,
     val startAt: Double,
+    val speed: Speed? = null,
     val progressTarget: ProgressTarget,
     val next: MediaRef? = null,
 )
@@ -1729,6 +1730,21 @@ data class SortBody(
 )
 
 @Serializable
+data class Speed(
+    val of: MediaRef,
+    val rate: Double,
+)
+
+@Serializable
+@SerialName("speed")
+data class SpeedCommand(
+    val id: String,
+    val at: Long,
+    val of: MediaRef,
+    val rate: Double,
+) : Command
+
+@Serializable
 data class SpotifyFileImport(
     val lists: List<ListSummary>,
     val skipped: List<SkippedPlaylist>,
@@ -1912,6 +1928,7 @@ data class UpcomingEntry(
     val art: String?,
     val autoplay: Boolean,
     val startAt: Double,
+    val speed: Speed? = null,
     val endAt: Double? = null,
     val tracks: List<PlaybackTrack>?,
 )
