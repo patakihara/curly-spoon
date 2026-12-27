@@ -7,18 +7,18 @@
 </head>
 <body>
 <x-dc>
-<div data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1);color:{{ v.ink }};font-size:{{ v.fontSize }}px;color-scheme:{{ v.scheme }}">
-  <div inert="{{ pageInert }}" style="display:contents">
+<div ref="{{ rootRef }}" data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1);color:{{ v.ink }};font-size:{{ v.fontSize }}px;color-scheme:{{ v.scheme }}">
+  <div data-covers="page" inert="{{ pageInert }}" style="display:contents">
   <sc-for list="{{ backdrop }}" as="b" hint-placeholder-count="0"><dc-import name="BackdropPage" dc-props="{{ b.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   <sc-for list="{{ rail }}" as="n" hint-placeholder-count="0"><dc-import name="NavRail" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   </div>
-  <div inert="{{ sheetInert }}" style="display:contents">
+  <div data-covers="sheet" inert="{{ sheetInert }}" style="display:contents">
   <sc-for list="{{ sheets }}" as="s" hint-placeholder-count="0"><dc-import name="SheetLayer" dc-props="{{ s.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   </div>
-  <div inert="{{ pageInert }}" style="display:contents">
+  <div data-covers="page" inert="{{ pageInert }}" style="display:contents">
   <sc-for list="{{ bar }}" as="n" hint-placeholder-count="0"><dc-import name="NavBar" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   </div>
-  <div inert="{{ layerInert }}" style="display:contents">
+  <div data-covers="layers" inert="{{ layerInert }}" style="display:contents">
   <sc-for list="{{ layers }}" as="ly" hint-placeholder-count="0">
     <sc-if value="{{ ly.is.FullscreenLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="FullscreenLayer" dc-props="{{ ly.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
     <sc-if value="{{ ly.is.Drawer }}" hint-placeholder-val="{{ false }}"><dc-import name="Drawer" dc-props="{{ ly.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
@@ -42,6 +42,17 @@
 // only the platform has for it. From the platform (the shell): insets { start, end } (px of the frame's sides the page leaves
 // free: the rail, a side sheet). No values of its own.
 class Component extends DCLogic {
+  rootRef = React.createRef();
+  // Chrome can leave what was drawn anew under an inert box out of hit testing once the box is no longer inert: setting it
+  // again, a frame later, when the box's parts are drawn, brings it back; the focus, if it is in there by then, is kept
+  componentDidUpdate(prev) {
+    const was = prev.covered || {}, is = this.props.covered || {}, freed = ['page', 'sheet', 'layers'].filter(k => was[k] && !is[k]);
+    if (freed.length) requestAnimationFrame(() => freed.forEach(k => (this.rootRef.current ? this.rootRef.current.querySelectorAll(':scope > [data-covers="' + k + '"]') : []).forEach(x => {
+      const at = x.contains(document.activeElement) ? document.activeElement : null;
+      x.inert = true; void x.offsetHeight; x.inert = false;
+      if (at) at.focus({ preventScroll: true });
+    })));
+  }
   renderVals() {
     const p = this.props, sl = p.slots || {}, at = p.insets || {}, dir = p.dir;
     const nav = sl.navigation || [], rail = nav.filter(n => n.is.NavRail), deck = (sl.deck || [])[0], under = (sl.under || [])[0];
@@ -50,7 +61,7 @@ class Component extends DCLogic {
     const cover = list => (list || []).map(n => ({ props: { ...n.props, dir } }));
     const covered = p.covered || {}, inert = k => covered[k] ? '' : undefined;
     return {
-      v: p.visuals || {}, pageInert: inert('page'), sheetInert: inert('sheet'), layerInert: inert('layers'), dir, rail, bar: nav.filter(n => n.is.NavBar),
+      rootRef: this.rootRef, v: p.visuals || {}, pageInert: inert('page'), sheetInert: inert('sheet'), layerInert: inert('layers'), dir, rail, bar: nav.filter(n => n.is.NavBar),
       backdrop: page ? [{ props: { ...page.props, start: pushed ?? (at.start || 0), end: at.end || 0, over: under ? deck.props : null } }] : [],
       sheets: layers.filter(n => n.contract === 'sheetLayer'), layers: layers.filter(n => n.contract !== 'sheetLayer'),
       dialog: overlay('Dialog'), menu: overlay('Menu'), snackbar: overlay('Snackbar'),
