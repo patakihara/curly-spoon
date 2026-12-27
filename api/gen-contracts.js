@@ -17,7 +17,7 @@ const fields = (o, type = t => t) => Object.entries(o || {}).map(([k, t]) => `${
 
 function slotTs(s) {
   const holds = `${pascal(s.holds)}Given${s.list ? '[]' : ''}${s.optional ? ' | null' : ''}`, from = s.from.map(p => `'${p}'`).join(' | ');
-  const gives = Object.entries(s.gives).map(([k, p]) => `${k}: '${p}'`);
+  const gives = Object.entries(s.gives).map(([k, p]) => `${k}: ${[].concat(p).map(x => `'${x}'`).join(' | ')}`);
   if (gives.length < 2) return `Slot<${holds}, ${from}${gives.length ? `, { ${gives[0]} }` : ''}>`;
   return [`Slot<${holds}, ${from}, {`, ...gives.map(g => `  ${g};`), '}>'].join('\n');
 }

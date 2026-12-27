@@ -718,8 +718,9 @@ export interface FrontLayerContext { measured?: Record<string, number> }
 //   Each schema is written the same way: its parts (XNeeds, XComputed), XEntity, its parts (XProps, XSlots, XIntents),
 //   XContract, XSchema, and XGiven, what its component is given. A schema that extends another writes only what it adds or
 //   narrows. A base schema is never drawn itself; a slot holding it takes any schema that extends it.
-//   A prop or a slot says where it comes from: a path into the schema's own needs or entity. A config value may be a rule
-//   (text, bind, derived, if): a path to one (config.…) is typed as, and hands over, its answer.
+//   A prop or a slot says where it comes from: a path into the schema's own needs or entity. A written value may be a rule
+//   (text, bind, derived, if): a path to one is typed as, and hands over, its answer, and null where none is written.
+//   A gives path may end in $key: the entry the held thing's config.key names (a slot may offer several such paths).
 // ═════════════════════════════════════════════════════════════
 /** A prop, and the path it comes from: From<'state.expanded'>. */
 export interface From<Path extends string> { from: Path }
@@ -731,27 +732,32 @@ export interface GivenOf<S> { schema?: S }
 
 // ── the check: every path exists, every prop has a type, and every slot gives what the thing in it needs
 type Fields<T> = NonNullable<T>;
-type At<T, P extends string> =
-  P extends `${infer A}.${infer Rest}` ? (A extends keyof Fields<T> ? At<Fields<T>[A], Rest> : { missing: P })
+// '$key' ending a path: the entry named by the held thing's config.key (H: the held thing's schema)
+type HeldKey<H, K> = H extends { entity: { config: infer C } } ? (C extends unknown ? (K extends keyof C ? Exclude<C[K], undefined> : never) : never) : never;
+type Keyed<T, V, P> = [V] extends [never] ? { missing: P } : [V] extends [keyof T] ? T[V] : { missing: P };
+type At<T, P extends string, H = never> =
+  P extends `${infer A}.${infer Rest}` ? (A extends keyof Fields<T> ? At<Fields<T>[A], Rest, H> : { missing: P })
+  : P extends `$${infer K}` ? Keyed<Fields<T>, HeldKey<H, K>, P>
   : P extends keyof Fields<T> ? Fields<T>[P] : { missing: P };
-// what a config value answers: a rule's type, null where an optional one is not written
+// what a written value answers: a rule's type, null where an optional one is not written
 type AnswerOf<V> =
   V extends IfValue<infer T> ? T : V extends TextRef | TitleFromItem | DataSourceRef ? string
   : V extends Bind | Derived ? never : V extends undefined ? null : V;
-/** What a path of a schema gives ('needs.title', 'state.expanded', 'config.label': the answer of what is written there; 'app.buttons.retry': what app.json writes). */
-export type PathValue<S, P extends string> =
-  P extends `needs.${infer R}` ? (S extends { needs: infer N } ? At<N, R> : { missing: P })
-  : P extends `app.${infer R}` ? At<AppConfig, R>
-  : S extends { entity: infer E } ? (P extends `config.${string}` ? AnswerOf<At<E, P>> : At<E, P>) : { missing: P };
+/** What a path of a schema gives: the answer of what is there ('needs.param.label', 'state.expanded', 'config.label';
+ *  'app.buttons.retry': what app.json writes). H: the held thing's schema, for a gives path ending in $key. */
+export type PathValue<S, P extends string, H = never> =
+  P extends `needs.${infer R}` ? (S extends { needs: infer N } ? AnswerOf<At<N, R, H>> : { missing: P })
+  : P extends `app.${infer R}` ? AnswerOf<At<AppConfig, R, H>>
+  : S extends { entity: infer E } ? AnswerOf<At<E, P, H>> : { missing: P };
 type IsMissing<T> = [T] extends [never] ? false : [T] extends [{ missing: string }] ? true : false;
-type BadPath<S, P extends string> = P extends string ? (IsMissing<PathValue<S, P>> extends true ? P : never) : never;
+type BadPath<S, P extends string, H = never> = P extends string ? (IsMissing<PathValue<S, P, H>> extends true ? P : never) : never;
 type SchemaOf<C> = C extends { schema?: infer H } ? NonNullable<H> : never;
 type HeldSchema<H> = H extends (infer I)[] ? SchemaOf<I> : SchemaOf<NonNullable<H>>;
 type NeedsOf<H> = H extends { needs: infer N } ? N : {};
-type Gifts<S, G> = { [K in keyof G]: G[K] extends string ? PathValue<S, G[K]> : never };
-type BadGift<S, H, G> = H extends unknown ? (Gifts<S, G> extends NeedsOf<H> ? never : 'gives the wrong things') : never;
+type Gifts<S, G, H> = { [K in keyof G]: G[K] extends string ? PathValue<S, G[K], H> : never };
+type BadGift<S, H, G> = H extends unknown ? (Gifts<S, G, H> extends NeedsOf<H> ? never : 'gives the wrong things') : never;
 type BadIn<S, X> =
-  X extends Slot<infer H, infer P, infer G> ? BadPath<S, P> | BadPath<S, G[keyof G] & string> | BadGift<S, HeldSchema<H>, G>
+  X extends Slot<infer H, infer P, infer G> ? BadPath<S, P> | BadPath<S, G[keyof G] & string, HeldSchema<H>> | BadGift<S, HeldSchema<H>, G>
   : X extends From<infer P> ? BadPath<S, P>
   : never;
 type BadEach<S, O> = { [K in keyof O]: BadIn<S, O[K]> extends never ? never : [K, BadIn<S, O[K]>] }[keyof O];
@@ -891,7 +897,7 @@ export interface SwitchGiven extends GivenOf<SwitchSchema> {}
 // ── find
 export interface FindNeeds {
   params: PageParams;
-  findOpen?: boolean;
+  findOpen?: boolean | null;
 }
 export interface FindComputed {
   value: string;
@@ -984,7 +990,7 @@ export interface HeaderNeeds {
   title?: string | null;
   progress?: number;
   params: PageParams;
-  findOpen?: boolean;
+  findOpen?: boolean | null;
 }
 export interface HeaderEntity {
   config: HeaderConfig;
@@ -1018,20 +1024,15 @@ export interface HeaderGiven extends GivenOf<HeaderSchema> {}
 // ── paramControl
 // value: the pending one if any, else applied
 // options: every choice, in config order (empty for plain text or a range)
-// label / placeholder / min / max / step: the param's
+// param: what it controls, its bind's or its pref's spec
 // more: its More button, null where it has no More
 export interface ParamControlNeeds {
-  params: PageParams;
+  param: ParamSpec;
 }
 export interface ParamControlComputed {
   value: ParamValue;
   options: ParamControlOption[];
   pending: boolean;
-  label: string | null;
-  placeholder: string | null;
-  min: number | null;
-  max: number | null;
-  step: number | null;
   more: ButtonConfig | null;
 }
 export interface ParamControlEntity {
@@ -1042,11 +1043,11 @@ export interface ParamControlProps {
   value: From<'computed.value'>;
   options: From<'computed.options'>;
   pending: From<'computed.pending'>;
-  label: From<'computed.label'>;
-  placeholder: From<'computed.placeholder'>;
-  min: From<'computed.min'>;
-  max: From<'computed.max'>;
-  step: From<'computed.step'>;
+  label: From<'needs.param.label'>;
+  placeholder: From<'needs.param.placeholder'>;
+  min: From<'needs.param.min'>;
+  max: From<'needs.param.max'>;
+  step: From<'needs.param.step'>;
 }
 export interface ParamControlSlots {
   more: Slot<ButtonGiven | null, 'computed.more'>;
@@ -1071,7 +1072,7 @@ export interface ParamControlGiven extends GivenOf<ParamControlSchema> {}
 
 // ── paramControlRow
 // its controls whose when holds
-// label: its first control's (design decides whether the row draws it; none for a flag, whose switch says it)
+// label: its first control's param's, computed because core picks that control from those drawn (design decides whether the row draws it; none for a flag, whose switch says it)
 // apply / cancel: null while none of its controls holds a pending value (a text param applies on submit)
 export interface ParamControlRowNeeds {
   params: PageParams;
@@ -1089,7 +1090,7 @@ export interface ParamControlRowProps {
   label: From<'computed.label'>;
 }
 export interface ParamControlRowSlots {
-  controls: Slot<ParamControlGiven[], 'config.controls', { params: 'needs.params' }>;
+  controls: Slot<ParamControlGiven[], 'config.controls', { param: 'needs.params.specs.$bind' | 'app.prefs.$pref' }>;
   apply: Slot<ButtonGiven | null, 'computed.apply'>;
   cancel: Slot<ButtonGiven | null, 'computed.cancel'>;
 }
@@ -1106,7 +1107,7 @@ export interface ParamControlRowGiven extends GivenOf<ParamControlRowSchema> {}
 
 // ── paramControlMore
 // the open More
-// title: its param's label
+// title: its param's label, computed because its config names no param (state.openMore does)
 // rows: its own, or one row with a control for the same param
 export interface ParamControlMoreNeeds {
   params: PageParams;
@@ -1310,7 +1311,7 @@ export interface BackLayerGiven extends GivenOf<BackLayerSchema> {}
 // toggleExpanded: the row was pressed
 export interface FrontHeaderNeeds {
   params: PageParams;
-  findOpen?: boolean;
+  findOpen?: boolean | null;
 }
 export interface FrontHeaderEntity {
   config: FrontHeaderConfig;
@@ -1395,7 +1396,7 @@ export interface PageSheetProps {
   expanded: From<'state.expanded'>;
 }
 export interface PageSheetSlots {
-  paramControl: Slot<ParamControlGiven | null, 'config.paramControl', { params: 'needs.params' }>;
+  paramControl: Slot<ParamControlGiven | null, 'config.paramControl', { param: 'needs.params.specs.$bind' | 'app.prefs.$pref' }>;
   content: Slot<ContentGiven, 'config.content', { params: 'needs.params' }>;
 }
 export interface PageSheetIntents {

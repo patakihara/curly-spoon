@@ -7,8 +7,8 @@
 //   entity     config (written in app/app.json) · data (from the backend) · state (core keeps it) · statePolicy (how the state
 //              behaves; written in app/app.json) · computed (core works it out, from what is written nowhere: name → type).
 //              Only the parts it has.
-//   contract   props: what the component is given, name → where it comes from (a path into needs or the entity). A config
-//              value may be a rule (text, bind, derived, if): a path to one (config.…) hands over its answer
+//   contract   props: what the component is given, name → where it comes from (a path into needs or the entity). A written
+//              value may be a rule (text, bind, derived, if): a path to one hands over its answer, and null where none is written
 //              slots: holes other drawn objects go in → slot(what goes there, where it comes from, what it is given)
 //              intents: what the component may ask core for ('action': the config's own action)
 //
@@ -26,10 +26,13 @@
 //
 // slot(holds, from, gives?): one drawn object · slots(…): a list of them · maybe(slot): may be empty
 // holds: a schema, a base schema, or a named union of schemas (UNIONS) · from: a path, or several that decide it together · gives: its need → my path
+// A gives path may end in $key: the entry the held thing's config.key names. Of several paths, the first whose key it has is read
 const slot = (holds, from, gives = {}) => ({ holds, from: [].concat(from), gives });
 const slots = (holds, from, gives) => ({ ...slot(holds, from, gives), list: true });
 const maybe = s => ({ ...s, optional: true });
 // computed parts that become props of the same name
+// the spec of what the held control shows: its page param (bind), or its preference (pref)
+const PARAM = ['needs.params.specs.$bind', 'app.prefs.$pref'];
 const computed = (...names) => Object.fromEntries(names.map(n => [n, 'computed.' + n]));
 
 export const UNIONS = {
@@ -81,7 +84,7 @@ export const SCHEMAS = {
     },
   },
   find: {
-    needs: { params: 'PageParams', 'findOpen?': 'boolean' },
+    needs: { params: 'PageParams', 'findOpen?': 'boolean | null' },
     entity: {
       config: 'FindConfig',
       computed: { value: 'string' },
@@ -117,7 +120,7 @@ export const SCHEMAS = {
   // ── headers: the back layer's, an app-bar page's, the peek's (composition tells them apart by what they sit in)
   header: {
     note: 'title: none when not given · progress: how far it has shrunk, 0 … 1 (0 when not given) · scroll: dragging its detail scrolls what is below it (the panel while revealed, else the content)',
-    needs: { 'title?': 'string | null', 'progress?': 'number', params: 'PageParams', 'findOpen?': 'boolean' },
+    needs: { 'title?': 'string | null', 'progress?': 'number', params: 'PageParams', 'findOpen?': 'boolean | null' },
     entity: {
       config: 'HeaderConfig',
     },
@@ -133,20 +136,23 @@ export const SCHEMAS = {
 
   // ── param controls: one control for one page param, in rows
   paramControl: {
-    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max / step: the param's · more: its More button, null where it has no More",
-    needs: { params: 'PageParams' },
+    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · param: what it controls, its bind's or its pref's spec · more: its More button, null where it has no More",
+    needs: { param: 'ParamSpec' },
     entity: {
       config: 'ParamControlConfig',
-      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', label: 'string | null', placeholder: 'string | null', min: 'number | null', max: 'number | null', step: 'number | null', more: 'ButtonConfig | null' },
+      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', more: 'ButtonConfig | null' },
     },
     contract: {
-      props: computed('value', 'options', 'pending', 'label', 'placeholder', 'min', 'max', 'step'),
+      props: {
+        ...computed('value', 'options', 'pending'),
+        label: 'needs.param.label', placeholder: 'needs.param.placeholder', min: 'needs.param.min', max: 'needs.param.max', step: 'needs.param.step',
+      },
       slots: { more: maybe(slot('button', 'computed.more')) },
       intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams'],
     },
   },
   paramControlRow: {
-    note: "its controls whose when holds · label: its first control's (design decides whether the row draws it; none for a flag, whose switch says it) · apply / cancel: null while none of its controls holds a pending value (a text param applies on submit)",
+    note: "its controls whose when holds · label: its first control's param's, computed because core picks that control from those drawn (design decides whether the row draws it; none for a flag, whose switch says it) · apply / cancel: null while none of its controls holds a pending value (a text param applies on submit)",
     needs: { params: 'PageParams' },
     entity: {
       config: 'ParamControlRowConfig',
@@ -155,14 +161,14 @@ export const SCHEMAS = {
     contract: {
       props: computed('label'),
       slots: {
-        controls: slots('paramControl', 'config.controls', { params: 'needs.params' }),
+        controls: slots('paramControl', 'config.controls', { param: PARAM }),
         apply: maybe(slot('button', 'computed.apply')),
         cancel: maybe(slot('button', 'computed.cancel')),
       },
     },
   },
   paramControlMore: {
-    note: "the open More · title: its param's label · rows: its own, or one row with a control for the same param",
+    note: "the open More · title: its param's label, computed because its config names no param (state.openMore does) · rows: its own, or one row with a control for the same param",
     needs: { params: 'PageParams', openMore: 'ParamName[]' },
     entity: {
       config: 'ParamControlMoreConfig',
@@ -245,7 +251,7 @@ export const SCHEMAS = {
   },
   frontHeader: {
     note: "every front header has a disclosure button (app.json buttons.disclosure) · toggleExpanded: the row was pressed",
-    needs: { params: 'PageParams', 'findOpen?': 'boolean' },
+    needs: { params: 'PageParams', 'findOpen?': 'boolean | null' },
     entity: {
       config: 'FrontHeaderConfig',
     },
@@ -286,7 +292,7 @@ export const SCHEMAS = {
     contract: {
       props: { expanded: 'state.expanded' },
       slots: {
-        paramControl: maybe(slot('paramControl', 'config.paramControl', { params: 'needs.params' })),
+        paramControl: maybe(slot('paramControl', 'config.paramControl', { param: PARAM })),
         content: slot('content', 'config.content', { params: 'needs.params' }),
       },
       intents: ['toggleExpanded'],

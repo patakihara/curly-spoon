@@ -6,7 +6,7 @@
 // The platform walks the tree and draws node.component with node.props.
 //
 // given.props are read off the schema's paths, and each held node's needs off its slot's gives paths: nothing is filled
-// in beside the schema. A path into config (config.…) hands over the answer of the rule written there.
+// in beside the schema. A path to a rule hands over its answer, and null where nothing is written.
 //
 //   contractTree(model, specs, composition, opts) → ContractTree: the app's node, its slots also under their own names
 //   opts = { look (compose.js lookAt), measured: { <pageId>: { panel } }, peek: number, data: DataSource }
@@ -20,8 +20,14 @@ import { moreControls, backRows, newPageState, deckPageKey } from './navigation.
 import { resolvedSchemas } from '../api/contracts.js';
 
 const SCHEMAS = resolvedSchemas();
-// a schema path ('needs.title', 'config.header', 'computed.view.state') in one node's needs and entity
-const read = (src, path) => path.split('.').reduce((x, k) => x == null ? x : x[k], src);
+// a schema path ('needs.title', 'config.header', 'computed.view.state') in one node's needs and entity, or in app.json (app.…).
+// held: the config of the thing a slot gives to — $key reads the entry it names, from the first path whose key it has
+const read = (src, paths, held) => {
+  const path = [].concat(paths).find(p => !p.includes('$') || held[p.split('$')[1]] != null);
+  return path && path.split('.').reduce((x, k) => x == null ? x : x[k[0] === '$' ? held[k.slice(1)] : k], src);
+};
+// written as a rule, to be answered (PropValue, a template's title)
+const isRule = x => x !== null && typeof x === 'object' && !Array.isArray(x) && ['bind', 'derived', 'text', 'if', 'from'].some(k => k in x);
 // an action as a node sends it: its intents say which node
 const sentFrom = (a, key) => Array.isArray(a) ? a.map(x => sentFrom(x, key)) : a && a.nav ? { ...a, nav: { ...a.nav, sentBy: key } } : a && a.player ? { ...a, player: { ...a.player, sentBy: key } } : a;
 
@@ -33,23 +39,24 @@ export function contractTree(model, specs, composition, opts = {}) {
   const holds = (it, page) => !it.when || q.condition(s, c, it.when, page);
   const pageIdOf = page => page ? Layout.pageId(page) : null;
   const player = q.playerView() || null;
-  // the answer of a config value, on a page: null where none is written; a rule that finds nothing to say is empty text
+  // the answer of a value, on a page: null where none is written; a rule answers in text, empty where it finds nothing to say
   const answer = (x, page, scope) => {
     if (x === undefined) return null;
+    if (!isRule(x)) return x;
     const v = val(x, page, scope);
     return v == null || typeof v === 'object' && !Array.isArray(v) ? '' : typeof v === 'number' ? String(v) : v;
   };
 
   // ── a node: needs (of what its holder gives, those its schema asks for) and entity → given; placement → hire → free
   // component; props and events from the hire's clauses (implied where names match). fill(give) → its slots' nodes, where
-  // give(slot) is what that slot gives the nodes in it
+  // give(slot, held) is what that slot gives a node in it (held: that node's config)
   function node(contract, key, ctx, gifts, entity, fill = () => ({}), extra = {}) {
     const X = SCHEMAS[contract], needs = {};
     for (const k of Object.keys(X.needs)) { const name = k.replace('?', ''); if (gifts[name] !== undefined) needs[name] = gifts[name]; }
-    const src = { needs, ...entity };
-    const on = extra.on || ctx.page, value = p => p.startsWith('config.') ? answer(read(src, p), on, extra.scope) : read(src, p);   // on: the page rules are answered on
+    const src = { app: c, needs, ...entity };
+    const on = extra.on || ctx.page, value = (p, held) => answer(read(src, p, held), on, extra.scope);   // on: the page rules are answered on
     const props = Object.fromEntries(Object.entries(X.contract.props).map(([k, p]) => [k, value(p)]));
-    const give = slot => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, value(p)]));
+    const give = (slot, held) => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, value(p, held)]));
     const slots = Object.fromEntries(Object.entries(fill(give)).filter(([, v]) => v));
     const at = { contract, page: pageIdOf(ctx.page), within: ctx.within, env, ...extra.at };
     const hn = placementFor(composition, at), h = hn ? hireOf(composition, hn) : null;
@@ -211,7 +218,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const fetched = cfg.options ? sourceItems(cfg.options, page) : null;
     const raw = fetched ? fetched.map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : cfg.pref ? (spec.options || []).map(o => ({ value: o.value, label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
     const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : String(value) === String(o.value) }));
-    const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending), label: labelOf(page, cfg), placeholder: spec.placeholder != null ? String(val(spec.placeholder, page) ?? '') : null, min: spec.min ?? null, max: spec.max ?? null, step: spec.step ?? null, more: cfg.more ? c.buttons.openMore : null };
+    const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending), more: cfg.more ? c.buttons.openMore : null };
     const entity = { config: cfg, computed };
     return node('paramControl', key, ctx, gifts, entity, () => ({ more: buttonNode(computed.more, key + '.more', inside(ctx, 'paramControl'), { param: name }) }), { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
   }
@@ -234,7 +241,7 @@ export function contractTree(model, specs, composition, opts = {}) {
         apply: waiting.length ? c.buttons.applyParams : null, cancel: waiting.length ? c.buttons.discardParams : null };
       const button = (cfg, slot) => buttonNode(cfg, key + ':' + j + '.' + slot, rw, { params: waiting });
       return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed },
-        give => ({ controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls'))), apply: button(computed.apply, 'apply'), cancel: button(computed.cancel, 'cancel') }),
+        give => ({ controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls', x))), apply: button(computed.apply, 'apply'), cancel: button(computed.cancel, 'cancel') }),
         group ? { at: { name: group } } : {});
     }).filter(Boolean);
   }
@@ -308,7 +315,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const sheetNode = (S, k, gifts) => {
       const sw = inside(w, 'pageSheet'), state = page.sheet || { expanded: false };
       return node('pageSheet', k, w, gifts, { config: S, state, statePolicy: cfg.statePolicy.sheet }, give => ({
-        paramControl: S.paramControl ? paramControlNode(S.paramControl, k + '.paramControl', sw, give('paramControl')) : null,
+        paramControl: S.paramControl ? paramControlNode(S.paramControl, k + '.paramControl', sw, give('paramControl', S.paramControl)) : null,
         content: contentNode(S.content, k + '.content', sw, give('content'), origin),
       }));
     };
