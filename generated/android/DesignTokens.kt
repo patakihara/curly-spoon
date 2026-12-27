@@ -773,6 +773,7 @@ object SearchFieldTokens {
     val IconOpacity = 0.7f
     val ClearIcon = DesignTokens.IconClose
     val ClearSize = "xs"
+    val MaxWidth = 0f
 }
 
 object GridCardTokens {
@@ -1257,6 +1258,7 @@ object LocalSearchTokens {
     val IconOpacity = 0.7f
     val ClearIcon = DesignTokens.IconClose
     val ClearSize = "xs"
+    val MaxWidth = 0f
     val FillClosed = Color(0, 0, 0, 0)
     val IconBoxOpen = 30f
     val IconSizeOpen = 18f

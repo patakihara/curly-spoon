@@ -15,6 +15,7 @@
 // A play starts once the app has drawn the change: the app calls drawn() after each render.
 // A new play on the same component ends the earlier one first: no copy and no animation of it stays.
 // when: a step runs only if it holds once the change is drawn, before anything moves: { shown: piece }, { not }, { all }.
+// travel, straight, with props size: the piece's drawing moves and resizes onto the other (firstOf a list), never scaled.
 // travel, straight, from the whole piece: the piece itself moves and scales onto the other's box (props color: taking its
 // colour), and the other is hidden until the play is over. Not there: nothing moves.
 // A play with a done: the app is told first and removes what left; the play lets go once that is drawn.
@@ -470,8 +471,65 @@ export function createSteps({ slow, components }) {
     return { top: clamp(0, e.h, top - e.top), bottom: clamp(0, e.h, e.top + e.h - bottom) };
   }
   const hide = (play, el) => { const was = el.style.visibility; el.style.visibility = 'hidden'; const show = () => { el.style.visibility = was; }; play.undo.push(show); return show; };
+  // ── travel with props size: the piece's own drawing goes to the other's place and size, laid out all the way (nothing is
+  // scaled, so its words and glyphs ride along as they are). Where the two read differently, the other's drawing fades in on it.
+  const firstOf = (refs, ctx) => { for (const r of [].concat(refs)) { const el = one(r, ctx); if (el && el.getBoundingClientRect().width) return el; } return null; };
+  const wordsOf = el => {
+    const input = el.querySelector('input');
+    if (input) return input.value || input.placeholder;
+    const c = el.cloneNode(true); c.querySelectorAll('[data-piece="glyph"]').forEach(x => x.remove());
+    return c.textContent.trim();
+  };
+  function flying(play, el, ctx) {
+    const g = stillOf(el, ctx);
+    // a press's disc and tint stay with the control that was pressed
+    g.querySelectorAll('button').forEach(x => { x.style.boxShadow = 'none'; x.style.transform = 'none'; [...x.children].filter(c => c.style.position === 'absolute').forEach(c => c.remove()); });
+    g.dataset.still = '';
+    g.style.zIndex = String(ABOVE);
+    ctx.base.appendChild(g);
+    play.nodes.push(g);
+    return g;
+  }
+  // under the drawing on its way: what lies behind it, so that a see-through fill stays solid over what it passes
+  const painted = el => !/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(el).backgroundColor);
+  function backing(play, el, ctx) {
+    const face = [el, ...el.querySelectorAll('*')].find(painted);
+    let behind = el.parentElement; while (behind !== ctx.base && !painted(behind)) behind = behind.parentElement;
+    const u = document.createElement('div'), r = rectIn(el, ctx.base);
+    u.dataset.still = '';
+    u.style.cssText = 'position:absolute;pointer-events:none;z-index:' + ABOVE + ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
+    u.style.backgroundColor = getComputedStyle(behind).backgroundColor;
+    u.style.borderRadius = getComputedStyle(face || el).borderRadius;
+    ctx.base.appendChild(u);
+    play.nodes.push(u);
+    return u;
+  }
+  function liftSized(play, step, ctx) {
+    const src = firstOf(step.piece, ctx);
+    if (!src) return null;
+    const under = backing(play, src, ctx), g = flying(play, src, ctx);
+    return { step, sized: true, src, under, g, S: rectIn(src, ctx.base), words: wordsOf(src), show: hide(play, src) };
+  }
+  function flySized(play, flight, ctx) {
+    const { step, src, under, g, S } = flight, to = firstOf(step.to, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
+    const T = to && rectIn(to, ctx.base);
+    const land = () => { g.remove(); under.remove(); flight.show(); };
+    if (!T || !time || (to === src && ['left', 'top', 'w', 'h'].every(k => same(S[k], T[k])))) return land();
+    const box = r => ({ left: r.left + 'px', top: r.top + 'px', width: r.w + 'px', height: r.h + 'px' });
+    const o = { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'both' };
+    const reads = wordsOf(to) !== flight.words && flying(play, to, ctx);
+    const show = to === src ? null : hide(play, to);
+    if (ctx.twins.has(src)) hide(play, ctx.twins.get(src));
+    run(play, under, [box(S), box(T)], o);
+    run(play, g, [box(S), box(T)], o);
+    if (reads) { run(play, g, [{ opacity: 1 }, { opacity: 0 }], o); run(play, reads, [{ ...box(S), opacity: 0 }, { ...box(T), opacity: 1 }], o); }
+    ctx.end = Math.max(ctx.end, time.start + time.ms);
+    after(play, ctx, time.start + time.ms, () => { if (reads) reads.remove(); if (show) show(); land(); });
+  }
+
   function lift(play, step, ctx) {
     if (step.end !== 'vanish') todo('a straight travel ending ' + JSON.stringify(step.end));
+    if (step.props && step.props.size) return liftSized(play, step, ctx);
     if (step.from !== 'visible') return { step, whole: true };
     const src = one(step.piece, ctx);
     if (!src || !src.getBoundingClientRect().width) return null;
@@ -495,6 +553,7 @@ export function createSteps({ slow, components }) {
     ctx.end = Math.max(ctx.end, time.start + time.ms);
   }
   function fly(play, flight, ctx) {
+    if (flight.sized) return flySized(play, flight, ctx);
     if (flight.whole) return carry(play, flight.step, ctx);
     const { step, src, S, cs, bg } = flight, to = typeof step.to === 'string' ? one(step.to, ctx) : todo('a straight travel to ' + JSON.stringify(step.to));
     const time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
@@ -851,7 +910,7 @@ export function createSteps({ slow, components }) {
     requestAnimationFrame(wait);
   }
 
-  const piecesOf = s => [s.piece, ...(s.cutBy || []), ...(s.end && s.end.join ? [s.end.join] : []), ...(s.out || []), ...(s.in || [])].filter(Boolean);
+  const piecesOf = s => [...[].concat(s.piece || []), ...(s.cutBy || []), ...(s.end && s.end.join ? [s.end.join] : []), ...[].concat(s.do === 'travel' && s.props && s.props.size ? s.to : []), ...(s.out || []), ...(s.in || [])].filter(Boolean);
   // steps: of one event · event: that event (a page stack's: which way it goes, and the item a page was opened from) · base: the
   // app frame · origin: the control the user activated (may be null) · commit: makes the state change, for a swap that commits
   // midway (without one it is made right away) · done: called once, when the play is over or cut short. Call it before the change

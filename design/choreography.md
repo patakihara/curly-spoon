@@ -51,6 +51,14 @@ The old fades out, the change happens, and only then the new comes in, growing a
 With reduced motion each is a short, plain cross through the same pieces, and leaving the launch screen or the sign-in
 page is one too.
 
+## The search bar (`searchBarMoves`)
+
+The top bar's search button and the Search deck's field are one thing to the eye: whenever a change puts the bar somewhere
+else (another deck, a page opened or left), its drawing moves and grows from the old place to the new, emphasized and long,
+with its magnifier and words; where the two read differently (a query in the field) the new words fade in on the way. The
+bar row itself does not fade between decks and pages: only the buttons that differ do. With reduced motion it is part of
+the plain cross.
+
 ## Opening a page and going back (`deck.stack`, `layer.stack`: a backdrop page)
 
 Opening (the stack grew) and going back (it shrank) are two rules, the same but for the entrance.

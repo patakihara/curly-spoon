@@ -720,6 +720,15 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     return layer.stack.length > 1 ? { type: 'up', target: { layer: s.focus } } : { type: 'closeLayer', layer: s.focus };
   }
 
+  // the keyboard goes to the control of a param on a deck's own page (the back layer's rows)
+  function focusParam(deck, name, ev) {
+    const page = config.decks.find(d => d.id === deck).page, back = slotKey(deckPageKey(deck, page.id), 'back');
+    for (const group of ['controls', 'panel']) for (const [j, row] of (page.back[group] || []).entries()) {
+      const i = row.controls.findIndex(x => x.bind === name);
+      if (i >= 0) return ev.push({ command: 'focus', surface: { kind: 'backLayer', deck }, element: slotKey(back, group) + ':' + j + '.controls:' + i });
+    }
+  }
+
   // ── reducer ──────────────────────────────────────────────
   function reduce(s, intent) {
     const ev = [];
@@ -826,10 +835,12 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         s = { ...s, focus: to };
         s = record(s, { kind: 'deckSwitch', from, to });
         deckSwitched(ev, from, to);
+        if (intent.focus) focusParam(to, intent.focus, ev);
         break;
       }
       case 'reselectDeck': {
         const id = intent.deck;
+        if (intent.focus) focusParam(id, intent.focus, ev);
         const st = s.decks[id].stack;
         if (st.length < 2) {
           const before = st[0].page, after = applyEvent(before, { type: 'reselect' });

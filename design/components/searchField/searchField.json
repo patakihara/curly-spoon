@@ -38,7 +38,9 @@
       "default": "rgba(255,255,255,.55)"
     },
     "placeholderInkLight": {
-      "default": { "token": "color.fieldPlaceholder" }
+      "default": {
+        "token": "color.fieldPlaceholder"
+      }
     },
     "fontSize": {
       "default": 15
@@ -59,6 +61,9 @@
     },
     "clearSize": {
       "default": "xs"
+    },
+    "maxWidth": {
+      "default": 0
     }
   },
   "events": [

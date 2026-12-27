@@ -1,6 +1,40 @@
 {
   "hires": "searchField",
   "contract": "paramControl",
+  "visuals": {
+    "height": {
+      "default": {
+        "token": "size.searchBar.height"
+      }
+    },
+    "radius": {
+      "default": {
+        "token": "radius.full"
+      }
+    },
+    "maxWidth": {
+      "default": {
+        "token": "size.searchBar.maxWidth"
+      }
+    },
+    "padX": {
+      "default": 16
+    },
+    "gap": {
+      "default": 10
+    },
+    "fontSize": {
+      "default": 15
+    },
+    "iconSize": {
+      "default": 20
+    },
+    "placeholderInk": {
+      "default": {
+        "token": "color.onBackLayerHint"
+      }
+    }
+  },
   "clauses": [
     {
       "prop": "clearLabel",

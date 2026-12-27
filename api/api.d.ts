@@ -246,8 +246,8 @@ export interface OpenIntent extends AsksToChange<'deck.stack'> { type: 'open'; i
 export interface OpenLayerPageIntent extends AsksToChange<'layer.stack'> { type: 'openLayerPage'; layer: LayerId; page: PageId }
 export interface BackIntent extends AsksToChange<StateField> { type: 'back'; dismiss?: boolean }   // dismiss (Escape): what is open closes first; a touch device with nothing open does nothing
 export interface UpIntent extends AsksToChange<'deck.stack' | 'layer.stack' | 'backLayer.openMore'> { type: 'up'; target?: Origin }
-export interface SwitchDeckIntent extends AsksToChange<'app.activeDeck'> { type: 'switchDeck'; deck: DeckId }
-export interface ReselectDeckIntent extends AsksToChange<'deck.stack'> { type: 'reselectDeck'; deck: DeckId }
+export interface SwitchDeckIntent extends AsksToChange<'app.activeDeck'> { type: 'switchDeck'; deck: DeckId; focus?: ParamName }   // focus: the control of this param on the deck's own page takes the keyboard
+export interface ReselectDeckIntent extends AsksToChange<'deck.stack'> { type: 'reselectDeck'; deck: DeckId; focus?: ParamName }
 export interface SetParamsIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'setParams'; values: Record<ParamName, ParamValue>; page?: PageId; apply?: true }   // an 'onApply' param's value goes to pending, unless apply (picking a suggestion)
 export interface ToggleParamIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'toggleParam'; name: ParamName; option: string; page?: PageId }
 export interface ResetParamsIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'resetParams'; names?: ParamName[]; page?: PageId }
@@ -1938,7 +1938,7 @@ export interface ScrollInto { into: PieceRef; margin?: MotionValue }            
 export type Measure = RectOf | EdgeOf | DistanceOf | CentreOn | PressPoint | ScrollInto;
 export interface Wander { between: MotionValue[]; seed?: number }             // a value roaming between bounds (level meter)
 export type MotionValue = number | string | boolean | TokenRef | SurfaceRole | Measure | ByEvent | Wander;
-export type MotionProp = 'opacity' | 'translateX' | 'translateY' | 'scale' | 'rotate' | 'width' | 'height' | 'radius' | 'color' | 'shadow' | 'clip' | 'scroll' | 'visibility' | 'top' | 'left' | 'background' | 'outlineColor' | 'fontSize' | 'maxWidth' | 'borderColor';
+export type MotionProp = 'opacity' | 'translateX' | 'translateY' | 'scale' | 'rotate' | 'width' | 'height' | 'radius' | 'color' | 'shadow' | 'clip' | 'scroll' | 'visibility' | 'top' | 'left' | 'background' | 'outlineColor' | 'fontSize' | 'maxWidth' | 'borderColor' | 'size';
 // { passes }: the share at which this step's translateX takes the piece's start edge past the far end of those pieces' text,
 // plus a further share; if it never gets there, the track stays at the value of its plain { passes } key
 export interface PassingAt { passes: PieceRef[]; plus?: MotionValue }
@@ -1963,10 +1963,11 @@ export type TravelPath = 'straight' | ArcPath;
 export interface JoinEnd { join: PieceRef; under?: PieceRef }                     // becomes part of that piece (rides its motion)
 export type TravelEnd = 'vanish' | JoinEnd | ByEvent;
 export interface TravelStep {
-  do: 'travel'; id?: StepId; piece: PieceRef; to: PieceRef | Measure | ByEvent; path: TravelPath; end: TravelEnd; clock: Clock;
+  do: 'travel'; id?: StepId; piece: PieceRef | PieceRef[]; to: PieceRef | PieceRef[] | Measure | ByEvent;   // a list: the first that is there (piece: before the change · to: after it)
+  path: TravelPath; end: TravelEnd; clock: Clock;
   from?: 'whole' | 'visible';           // default whole; visible: only the part not covered by cutBy (start and landing)
   cutBy?: PieceRef[];
-  shrinkBy?: Anchor; props?: PropTracks; when?: MotionCondition;
+  shrinkBy?: Anchor; props?: PropTracks; when?: MotionCondition;   // props size (straight): the piece's own drawing moves to the other's place and size, laid out, never scaled
 }
 export interface Enter { pieces: PieceRef[]; stagger: Stagger; clock: Clock; distance: MotionValue }
 export interface SwapAxis { axis: 'x' | 'y'; distance: MotionValue; direction: MotionValue }
