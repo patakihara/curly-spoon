@@ -348,7 +348,7 @@ object BottomSheetTokens {
     val ListFill = DesignTokens.ColorSurface
     val ClosedRadius = "12px 12px 0 0"
     val HandleRadius = 2f
-    val PeekHeight = 0f
+    val PeekHeight = DesignTokens.SizePageSheetPeek
 }
 
 object SideSheetTokens {

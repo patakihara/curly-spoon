@@ -313,7 +313,7 @@
   --bottomSheet-listFill: var(--color-surface);
   --bottomSheet-closedRadius: 12px 12px 0 0;
   --bottomSheet-handleRadius: 2;
-  --bottomSheet-peekHeight: 0;
+  --bottomSheet-peekHeight: var(--size-pageSheet-peek);
   --sideSheet-radius: var(--radius-full);
   --sideSheet-focusRing-keyboardFocus: [object Object];
   --sideSheet-contentOpacity: 1;
