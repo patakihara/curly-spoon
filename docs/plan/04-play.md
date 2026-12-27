@@ -16,7 +16,7 @@ The rule: **the server works out how to play something; the clients just play th
 - **Episodes don't wait for files.** One still a stub, or unstubbed, plays from its feed enclosure through the range proxy.
 - **Transcodes** proxy Audiobookshelf's `/hls/` playlist and segments, played with `hls.js` on web and Media3's HLS module on Android. Downloads always use the original files.
 - **Controls on both platforms:** speed (pitch preserved), sleep timer (including "end of chapter"), bookmarks synced to Audiobookshelf, next/previous, shuffle and repeat for music; spoken: skip back/forward, next/previous only at episode/chapter start/end. Lock screen and notification controls match.
-- **SponsorBlock, live.** On a YouTube channel's episode, players skip segments submitted after the cut.
+- **SponsorBlock, live.** On a YouTube channel's episode, players skip its segments (`GET /skips/{ref}`). One that can't get them plays the episode whole.
 
 ### Queues and autoplay
 

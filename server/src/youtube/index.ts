@@ -7,11 +7,13 @@ import { writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { join } from 'node:path';
 import type { FetchLike } from '../adapters/http/fetch.js';
+import { SponsorblockClient } from '../adapters/sponsorblock/client.js';
 import { YOUTUBE_URL, YoutubeClient } from '../adapters/youtube/client.js';
 import type { AppConfig } from '../config.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
 import { Channels, type ChannelsDeps, TURN_EVERY_MS } from './channels.js';
 import { feedServer } from './server.js';
+import { VideoSkips } from './skips.js';
 
 /**
  * The empty file made in the data folder when a feed lists new episodes. The host's podcast stubs watch
@@ -28,6 +30,8 @@ export interface YoutubeDeps extends Pick<
 
 export interface Youtube {
   channels: Channels;
+  /** What players pass over; null while SponsorBlock is off. */
+  skips: VideoSkips | null;
   /** Not yet listening. */
   server: Server;
   port: number;
@@ -36,7 +40,7 @@ export interface Youtube {
 }
 
 export function youtubeChannels(
-  config: Pick<AppConfig, 'feeds' | 'dataDir'>,
+  config: Pick<AppConfig, 'feeds' | 'dataDir' | 'sponsorblockUrl'>,
   deps: YoutubeDeps,
 ): Youtube | null {
   if (config.feeds === null) return null;
@@ -50,9 +54,18 @@ export function youtubeChannels(
     origin,
     tell: () => writeFile(join(config.dataDir, NEW_EPISODES_FILE), ''),
   });
+  const { sponsorblockUrl } = config;
+  const skips =
+    sponsorblockUrl === null
+      ? null
+      : new VideoSkips({
+          client: new SponsorblockClient({ baseUrl: sponsorblockUrl, fetch }),
+          now,
+        });
   const server = feedServer({ channels, now, log });
   return {
     channels,
+    skips,
     server,
     port,
     start: (jobLog) => {
