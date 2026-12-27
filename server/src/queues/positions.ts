@@ -125,15 +125,17 @@ export class Positions {
 
   /**
    * Holds a position in Auralis, unless what is held is newer, with its listening owed to
-   * Audiobookshelf; write it with the session. False when what is held is newer.
+   * Audiobookshelf; write it with the session. The plays other devices left open of it are behind from
+   * then. False when what is held is newer.
    */
   hold(caller: Caller, { entry: { ref }, ms, listened, at }: ToldPosition): boolean {
     if (ref.source !== 'abs') return true;
-    const { db, now } = this.options;
+    const { db, open, now } = this.options;
     const duration = indexedRow(db, ref.source, ref.id)?.duration ?? 0;
     const position = duration > 0 ? Math.min(ms / 1000, duration) : ms / 1000;
     keepHeld(db, caller.id, ref, { position, duration }, at);
     oweHeld(db, caller.id, ref, listened, now());
+    open.passed(ownerOf(caller), mediaRefKey(ref), at);
     return heldOf(db, caller.id, ref)?.updatedAt === at;
   }
 
@@ -299,27 +301,29 @@ export class Positions {
    * Audiobookshelf gives it for a newer place, or has its own noted as this one's. With no answer to the
    * note it stands as Audiobookshelf dates it. Fails as `close` does.
    *
-   * `close` is told whether what this server sent before its turn came is at least as new: then it is to
-   * leave the place there alone, as Audiobookshelf takes any a close names, whatever its date.
+   * `close` is told whether what this server sent before its turn came is newer: then it is to leave the
+   * place there alone, as Audiobookshelf takes any a close names, whatever its date. It answers whether
+   * it named one, as only that has a date to note.
    */
   closing(
     caller: Pick<Caller, 'id'>,
     abs: AbsClient,
     ref: MediaRef,
     at: number,
-    close: (isPlaceThere: boolean) => Promise<void>,
+    close: (isNewerThere: boolean) => Promise<boolean>,
   ): Promise<void> {
     return new Promise((resolve, reject) => {
       this.inTurn(caller, ref, async () => {
-        const isPlaceThere = (this.sent.get(`${caller.id} ${mediaRefKey(ref)}`)?.at ?? 0) >= at;
+        const isNewerThere = (this.sent.get(`${caller.id} ${mediaRefKey(ref)}`)?.at ?? 0) > at;
+        let names: boolean;
         try {
-          await close(isPlaceThere);
+          names = await close(isNewerThere);
         } catch (err) {
           reject(err);
           return;
         }
         resolve();
-        if (isPlaceThere) return;
+        if (!names) return;
         await this.noteSent(caller, abs, ref, at).catch(() => undefined);
       });
     });

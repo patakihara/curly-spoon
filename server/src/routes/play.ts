@@ -642,9 +642,9 @@ export function playRoutes(
           hold(report);
           if (report.paused) options.youtubeSync?.send(userId, ref, report.position, duration);
         },
-        close: async (report, reportedAt) => {
+        close: async (report, last) => {
           if (report === undefined) return;
-          hold(report, reportedAt);
+          hold(report, last?.at);
           options.youtubeSync?.send(userId, ref, report.position, duration);
         },
       }),
@@ -809,23 +809,20 @@ export function playRoutes(
           else await owing(report, (synced) => abs.syncSession(playId, synced));
           if (report.paused) toYoutube(report);
         },
-        close: async (report, reportedAt) => {
+        close: async (report, last) => {
           if (household) {
             if (report !== undefined) {
-              hold(report, reportedAt);
+              hold(report, last?.at);
               toYoutube(report);
             }
             return abs.closeSession(playId);
           }
-          if (report === undefined) await abs.closeSession(playId);
-          else {
-            const at = reportedAt ?? now();
-            await positions.closing({ id: userId }, abs, body.ref, at, async (isPlaceThere) => {
-              if (!isPlaceThere) {
-                await owing(report, (synced) => abs.closeSession(playId, synced), at);
-                toYoutube(report);
-                return;
-              }
+          if (report === undefined || last === undefined) return abs.closeSession(playId);
+          const { at, isTold } = last;
+          await positions.closing({ id: userId }, abs, body.ref, at, async (isNewerThere) => {
+            const names = !isTold && !isNewerThere;
+            if (names) await owing(report, (synced) => abs.closeSession(playId, synced), at);
+            else {
               // What it listened to since its last report is told by when it was.
               const { position, listened } = report;
               if (listened > 0) {
@@ -833,8 +830,10 @@ export function playRoutes(
                 keepLate(db, whose, body.ref, { at, position, listened }, now());
               }
               await abs.closeSession(playId);
-            });
-          }
+            }
+            if (!isNewerThere) toYoutube(report);
+            return names;
+          });
         },
       }),
     );
@@ -863,8 +862,8 @@ export function playRoutes(
     const owner = { userId: caller.id, deviceId: caller.deviceId };
     const held = open.planOf(params.playId, owner);
     const closed = await open.finish(params.playId, owner, body).catch(refusalFor);
-    if (!closed) throw new Refusal(404, 'not_found');
-    if (body !== undefined) keepPosition(caller, held, body);
+    if (closed === null) throw new Refusal(404, 'not_found');
+    if (body !== undefined && closed.taken) keepPosition(caller, held, body);
     return { ok: true };
   });
 
