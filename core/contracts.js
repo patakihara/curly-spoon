@@ -242,8 +242,10 @@ export function contractTree(model, specs, composition, opts = {}) {
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
     const groups = q.groups(s, c, page, shown, C), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
     const computed = {
-      view, presentation: P.key, groups, index: !!(G && G.index) && groups.length > 1, items: [...shown, ...standIns], itemAction: P.itemAction,
-      stateRetry: st !== 'empty' && !!view.retry, bannerState: 'offlineStale',
+      groups: groups.map(x => ({ key: x.key, count: x.items.length })), index: !!(G && G.index) && groups.length > 1,
+      items: [...shown, ...standIns], itemAction: P.itemAction,
+      state: st ? { state: st, retry: st !== 'empty' && !!view.retry } : null,
+      banner: view.banner ? { state: 'offlineStale', retry: !!view.retry } : null,
     };
     return node('content', key, ctx, gifts, { config: C, data: d, computed }, give => ({
       items: [
@@ -251,7 +253,7 @@ export function contractTree(model, specs, composition, opts = {}) {
         ...standIns.map((it, j) => itemNodeOf(it, key + '.items:placeholder:' + j, itemCtx, give('items'), true)),
       ],
       state: st ? node('contentState', key + '.state', w, give('state'), { computed: {} }, undefined, { at: { state: st }, source: C.dataSource }) : null,
-      banner: view.banner ? node('contentState', key + '.banner', w, give('banner'), { computed: {} }, undefined, { at: { state: 'offlineStale' }, source: C.dataSource }) : null,
+      banner: computed.banner ? node('contentState', key + '.banner', w, give('banner'), { computed: {} }, undefined, { at: { state: 'offlineStale' }, source: C.dataSource }) : null,
     }), { at: { presentation: P.key } });
   }
 

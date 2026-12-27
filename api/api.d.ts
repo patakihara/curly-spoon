@@ -625,6 +625,8 @@ export type BackAction = 'closeOverlay' | 'closeDrawer' | 'closeMore' | 'collaps
 export type SideMode = 'beside' | 'modal' | 'auto';
 export type FrontPosition = 'expanded' | 'partial' | 'full';
 export interface ItemGroup { key: string; items: ItemData[] }
+export interface GroupCount { key: string; count: number }                        // a group as its content node gives it: its items are the node's
+export interface ContentNotice { state: ContentViewState; retry: boolean }        // what a content's state or banner node is given
 export type Scope = Record<string, unknown>;   // OPEN: '$item', '$group' … for values resolved in a list
 export interface Queries {
   layoutClass(state: AppState, config: AppConfig): LayoutClass;
@@ -1041,7 +1043,7 @@ export interface ContentStateSchema {
 }
 export interface ContentStateContract extends ContractOf<ContentStateSchema> {}
 
-// content: items: the ones to draw, the loading stand-ins among them · stateRetry: an empty list offers none · bannerState: offlineStale
+// content: items: the ones to draw, the loading stand-ins among them · groups: how many of them each group holds, in order · state: an empty, failed or offline list (empty offers no retry) · banner: the stale one
 export interface ContentSchema {
   needs: {
     params: PageParams
@@ -1050,28 +1052,23 @@ export interface ContentSchema {
     config: ContentConfig
     data: ContentData
     computed: {
-      view: ContentView
-      presentation: PresentationKey
-      groups: ItemGroup[]
+      groups: GroupCount[]
       index: boolean
       items: ItemData[]
       itemAction?: Actions
-      stateRetry: boolean
-      bannerState: ContentViewState
+      state: ContentNotice | null
+      banner: ContentNotice | null
     }
   }
   contract: {
     props: {
-      view: From<'computed.view'>
-      presentation: From<'computed.presentation'>
       groups: From<'computed.groups'>
       index: From<'computed.index'>
-      placeholders: From<'computed.view.placeholders'>
     }
     slots: {
       items: Slot<ItemContract[], 'computed.items', { itemAction: 'computed.itemAction' }>
-      state: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.view.state'; retry: 'computed.stateRetry'; text: 'config.empty' }>
-      banner: Slot<ContentStateContract | null, 'computed.view', { state: 'computed.bannerState'; retry: 'computed.view.retry'; text: 'config.empty' }>
+      state: Slot<ContentStateContract | null, 'computed.state', { state: 'computed.state.state'; retry: 'computed.state.retry'; text: 'config.empty' }>
+      banner: Slot<ContentStateContract | null, 'computed.banner', { state: 'computed.banner.state'; retry: 'computed.banner.retry'; text: 'config.empty' }>
     }
     intents: never
   }

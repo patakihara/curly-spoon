@@ -189,19 +189,19 @@ export const SCHEMAS = {
     },
   },
   content: {
-    note: 'items: the ones to draw, the loading stand-ins among them · stateRetry: an empty list offers none · bannerState: offlineStale',
+    note: 'items: the ones to draw, the loading stand-ins among them · groups: how many of them each group holds, in order · state: an empty, failed or offline list (empty offers no retry) · banner: the stale one',
     needs: { params: 'PageParams' },
     entity: {
       config: 'ContentConfig',
       data: 'ContentData',
-      computed: { view: 'ContentView', presentation: 'PresentationKey', groups: 'ItemGroup[]', index: 'boolean', items: 'ItemData[]', 'itemAction?': 'Actions', stateRetry: 'boolean', bannerState: 'ContentViewState' },
+      computed: { groups: 'GroupCount[]', index: 'boolean', items: 'ItemData[]', 'itemAction?': 'Actions', state: 'ContentNotice | null', banner: 'ContentNotice | null' },
     },
     contract: {
-      props: { ...computed('view', 'presentation', 'groups', 'index'), placeholders: 'computed.view.placeholders' },
+      props: computed('groups', 'index'),
       slots: {
         items: slots('item', 'computed.items', { itemAction: 'computed.itemAction' }),
-        state: maybe(slot('contentState', 'computed.view', { state: 'computed.view.state', retry: 'computed.stateRetry', text: 'config.empty' })),
-        banner: maybe(slot('contentState', 'computed.view', { state: 'computed.bannerState', retry: 'computed.view.retry', text: 'config.empty' })),
+        state: maybe(slot('contentState', 'computed.state', { state: 'computed.state.state', retry: 'computed.state.retry', text: 'config.empty' })),
+        banner: maybe(slot('contentState', 'computed.banner', { state: 'computed.banner.state', retry: 'computed.banner.retry', text: 'config.empty' })),
       },
     },
   },

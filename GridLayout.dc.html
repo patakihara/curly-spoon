@@ -46,7 +46,7 @@ class Component extends DCLogic {
   itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i }; }
   grouped(items) {
     let at = 0;
-    return (this.props.groups || []).map(g => ({ key: g.key, hasKey: !!g.key, items: items.slice(at, at += g.items.length) }));
+    return (this.props.groups || []).map(g => ({ key: g.key, hasKey: !!g.key, items: items.slice(at, at += g.count) }));
   }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, nodes = sl.items || [];

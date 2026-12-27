@@ -689,7 +689,7 @@ export const INVARIANTS = [
   ['content nodes: a loading page holds view.placeholders placeholder items that open nothing, and no other page any', f => {
     const Kt = need(f.contracts, 'no contract tree'), K = need(f.composition, 'no composition'), m = f.mk(dev.any(f));
     const tree = data => Kt.contractTree(m, f.specs, K, { look: LOOK(m), data }).deck.given.slots.front.given.slots.content;
-    const loading = tree({ get: () => ({ status: 'loading', items: [] }) }), its = loading.given.slots.items, standIns = loading.given.props.placeholders;
+    const loading = tree({ get: () => ({ status: 'loading', items: [] }) }), its = loading.given.slots.items, standIns = m.query.contentView(m.query.underPage(S(m)), { status: 'loading', items: [] }, m.config, false).placeholders;
     assert(standIns > 0 && its.length === standIns, 'loading: ' + its.length + ' items for ' + standIns + ' placeholders');
     assert(new Set(its.map(n => n.key)).size === its.length && its.map(n => n.key).join() === tree({ get: () => ({ status: 'loading', items: [] }) }).given.slots.items.map(n => n.key).join(), 'placeholder keys are not unique and stable');
     its.forEach(n => {
@@ -703,7 +703,7 @@ export const INVARIANTS = [
     assert(ready.length && ready.every(n => n.given.props.placeholder === false), 'a ready page has placeholders, or an item without the flag');
     const off = tree({ offline: true, get: () => ({ status: 'error', items: [], error: { message: 'x', retryable: false } }) });
     const st = off.given.slots.state;
-    assert(!off.given.slots.items.length && off.given.props.view.state === 'offline' && st && st.given.props.state === 'offline' && !st.given.props.retry, 'offline with nothing saved: no items, an offline state node');
+    assert(!off.given.slots.items.length && st && st.given.props.state === 'offline' && !st.given.props.retry, 'offline with nothing saved: no items, an offline state node');
     [{ status: 'ready', items: [] }, { status: 'error', items: [] }].forEach(d => assert(!tree({ get: () => d }).given.slots.items.length, d.status + ' without items has item nodes'));
   }],
   ['retry asks to load the current content again', f => {
