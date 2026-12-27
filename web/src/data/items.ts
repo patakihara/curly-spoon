@@ -1,6 +1,8 @@
 import {
   type EpisodeOrder,
   type ItemDetail,
+  type ItemListen,
+  type MediaRef,
   mediaRefKey,
   parseMediaRefKey,
   type ShowSort,
@@ -10,7 +12,7 @@ import { type AlbumData } from '../generated/pages/Album';
 import { type BookData } from '../generated/pages/Book';
 import { type EpisodeData } from '../generated/pages/Episode';
 import { type ShowData } from '../generated/pages/Show';
-import { artAt, clock, day, emptied, span } from './format';
+import { artAt, clock, day, dayHere, emptied, span } from './format';
 import { loadItem } from './loads';
 import { makeRequest } from './requests';
 import { SignedOut } from './store';
@@ -44,6 +46,27 @@ const factsOf = (duration: number | null, progress: number | null) =>
     .filter((fact) => fact !== null)
     .join(' · ');
 
+/** What a page's row for listen `id` of the title at `ref` plays, as the text its Play carries. */
+const listenKey = (id: string, ref: MediaRef) => `listen:${id}:${mediaRefKey(ref)}`;
+
+/** The listen a row's Play names, and the title it is of; null for any other ref. */
+export function listenOf(key: string): { id: string; title: MediaRef } | null {
+  const [, id, ref] = /^listen:([^:]+):(.+)$/.exec(key) ?? [];
+  const title = ref === undefined ? null : parseMediaRefKey(ref);
+  return title === null ? null : { id: id!, title };
+}
+
+/** The rows of a book's or a show's earlier listens; one in a book of no chapters goes by the book's name. */
+const listenRows = ({ ref, title, listens }: ItemDetail) =>
+  listens.map((listen: ItemListen) => ({
+    ref: listenKey(listen.id, ref),
+    title: listen.title ?? title,
+    meta: `At ${clock(listen.position)} · Last heard ${dayHere(listen.heardAt)}`,
+  }));
+
+/** The menu verb that starts a book again. */
+export const AGAIN = 'again';
+
 /** A chapter row; the canvas's type holds only the mixes its samples show. */
 type ChapterRow = BookData['chapters'][number];
 
@@ -59,6 +82,8 @@ export function bookData(detail: ItemDetail, page: BookData): BookData {
     progress: detail.progress ?? 0,
     image: artAt(detail.art, 'medium'),
     download: 'idle',
+    menu: detail.progress === null ? [] : page.menu.filter(({ key }) => key === AGAIN),
+    listens: listenRows(detail),
     chapters: detail.chapters.map((chapter, i): ChapterRow => {
       const here = at !== null && chapter.start <= at && at < chapter.end;
       return {
@@ -106,6 +131,7 @@ export function showData(detail: ItemDetail, page: ShowData): ShowData {
       value: sortNamed(page.sort, detail.sort),
       options: page.sort.options,
     },
+    listens: listenRows(detail),
     episodes: detail.episodes.map((episode) => ({
       title: episode.title,
       ref: mediaRefKey(episode.ref),
