@@ -965,8 +965,8 @@ the motion player).
 - [x] The queue drop is choreography steps: the shell only hands the step player the control that was used.
 - [x] Placeholders pulse by their own component's loop steps: the shell looks for none.
 - [x] back, up, a deck switch and a reselect take their motion from what core says they would change.
-- [ ] Tapping the deck closes an auto side sheet: a behaviour the shell decides. No contract node has an event for it,
-      so it needs an API change (not proposed yet).
+- [x] Tapping the deck closes an auto side sheet: the sheet's `open` policy reacts to the `focus` intent; the shell only
+      sends `focus`.
 
 ### Stays (platform mechanics or harness, not app UI)
 - Module loading, design overrides from the Specs Editor, keyboard shortcut input, launch and snackbar timers,
@@ -1048,3 +1048,6 @@ the motion player).
     DC has a number or colour of its own to fall back on (CSS's neutral keywords, 0 and 100% are not looks). The focus
     ring's width and offset are `interactive` visuals. Where a component draws something other than what it inherits from
     `button` (chip, tab, navItem), its own design says so.
+89. Closing an auto side sheet by tapping the page is config (2026-12-27): nowPlaying's `open` policy reacts to `focus` on
+    each deck, limited by the new `Reaction.side: 'auto'`, and core does it in the `focus` intent. The shell previews the
+    intent like any other, so the close plays its motion.

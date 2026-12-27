@@ -296,6 +296,7 @@ class Component extends DCLogic {
       case 'openMore': case 'closeMore': return i.type + (i.name ? ' · ' + i.name : '');
       case 'toggleExpanded': return (this.cur().ps.back.expanded ? 'conceal' : 'expand') + ' · header button';
       case 'session': return 'session · ' + i.event.type;
+      case 'focus': return has('layer.open') ? 'closeLayer' : undefined;
       default: return i.type;
     }
   }
@@ -333,7 +334,7 @@ class Component extends DCLogic {
     this.model.dispatch(intent);
     cancelAnimationFrame(this.cfRaf); this.cfRaf = requestAnimationFrame(() => this.forceUpdate());
   }
-  focus(target) { if (this.ms.focus !== target) this.dispatch({ type: 'focus', target }); }
+  focus(target) { const i = { type: 'focus', target }; if (this.ms.focus !== target || this.model.preview(i).length) this.send(i); }
 
   // ── §20 interactive components: props for one placed instance (state lives in the instance, keyed by id = node key)
   ix(id, action, run, o = {}) {
@@ -458,8 +459,7 @@ class Component extends DCLogic {
 
     // layers
     const wide = this.G.layout === 'wide';
-    const auto = wide && this.G.side === 'auto';
-    v.focusDeck = () => { if (auto && this.ms.layers.nowPlaying.open) this.send({ type: 'closeLayer', layer: 'nowPlaying' }); this.focus(this.ms.activeDeck); };
+    v.focusDeck = () => this.focus(this.ms.activeDeck);
 
     // frame / nav
     v.pw = this.G.PW;

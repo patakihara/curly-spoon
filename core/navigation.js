@@ -848,7 +848,11 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         layerToggled(ev, intent.layer, false);
         break;
       }
-      case 'focus': if (s.focus !== intent.target) s = { ...s, focus: intent.target }; break;
+      case 'focus': {
+        config.layers.forEach(L => { const p = L.statePolicy && L.statePolicy.open; if (s.layers[L.id].open && ((p && p.reactions) || []).some(r => heard(r.on, intent) && (!r.side || r.side === query.sideMode(s, config, L.id)))) { s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); } });
+        if (s.focus !== intent.target) s = { ...s, focus: intent.target };
+        break;
+      }
       case 'setDevice': s = { ...s, device: { ...intent.device } }; break;
       case 'retry': {
         const cur = query.currentPage(s), cc = cur.config.kind === 'backdrop' ? cur.config.front.content : cur.config.content;

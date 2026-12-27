@@ -1632,7 +1632,32 @@
     },
     "open": {
      "default": false,
-     "reactions": []
+     "reactions": [
+      {
+       "on": {
+        "type": "focus",
+        "target": "browse"
+       },
+       "set": "default",
+       "side": "auto"
+      },
+      {
+       "on": {
+        "type": "focus",
+        "target": "library"
+       },
+       "set": "default",
+       "side": "auto"
+      },
+      {
+       "on": {
+        "type": "focus",
+        "target": "search"
+       },
+       "set": "default",
+       "side": "auto"
+      }
+     ]
     }
    },
    "compact": {

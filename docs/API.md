@@ -113,7 +113,8 @@ ContentConfig { dataSource, params?, view?: ParamName, presentations: Presentati
 ### Policy ✅ (metastate config — mirrors state shape)
 ```
 StatePolicy<T> { default: T, reactions: Reaction<T>[], scope?: StatePath | null }   // scope e.g. 'params.tab'
-Reaction<T>    { on: LifecycleEvent | IntentMatch, set: T | 'default' | 'toggle' | { use: field of the intent } }
+Reaction<T>    { on: LifecycleEvent | IntentMatch, set: T | 'default' | 'toggle' | { use: field of the intent },
+                 side?: SideMode }   // a layer's `open`: only in that side mode
 BackdropPageStatePolicy { params: { [name]: StatePolicy }, back: { expanded, headerHidden, openMore, scroll }, front: { scroll, find? } }
 LifecycleEvent = { type: enter · return · reselect · conceal · scrollDown · scrollUp · scrollTop · paramChange (name?) · paramReselect (name?) · baseSwitch ⊃ { deckSwitch, layerOpen, layerClose } }
 ```
@@ -182,6 +183,7 @@ SheetLayerConfig extends LayerConfig
     compact: { form: 'bottomSheet', peek: { header: Header }, hidesNavWhenOpen: true }
     wide:    { form: 'sideSheet', peek: { form: 'floatingCard', persistsWhenOpen: true, header: Header } } }
     // wide side mode (derived): room → 'beside'; else touch → 'modal', pointer → 'auto' (edge handle, hover in/out)
+    // open reactions: e.g. { on: { type: 'focus', target: <deck> }, set: 'default', side: 'auto' } closes it on a tap outside
 DrawerLayerConfig extends LayerConfig     { kind: 'drawer', scrim: bool, wide?: 'modal' | 'rail' }
 FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen', coversNav: { compact: bool, wide: bool } }
   // compact: covers nav bar + peek (no slide); wide: rail stays visible; never covers a beside sheet

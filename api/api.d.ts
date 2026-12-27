@@ -361,8 +361,9 @@ export interface LifecycleEvent {
 /** An intent a reaction can wait for: its type, and any of its fields to narrow it ({ type: 'scroll', surface: 'panel' }). */
 export type IntentMatch = { [T in Intent['type']]: { type: T } & Partial<Omit<Extract<Intent, { type: T }>, 'type' | 'sentBy'>> }[Intent['type']];
 export interface FromIntent { use: string }              // the value of that field of the intent
-/** When `on` happens, the field becomes `set`: a value, its default, the opposite (booleans), or a field of the intent. */
-export interface Reaction<T> { on: LifecycleEvent | IntentMatch; set: T | 'default' | 'toggle' | FromIntent }
+/** When `on` happens, the field becomes `set`: a value, its default, the opposite (booleans), or a field of the intent.
+ *  side (in a layer's `open` policy): only while the layer has that side mode. */
+export interface Reaction<T> { on: LifecycleEvent | IntentMatch; set: T | 'default' | 'toggle' | FromIntent; side?: SideMode }
 /** How one state field behaves. Written in app/app.json. scope: one value per value of that path ('params.tab'). */
 export interface StatePolicy<T> {
   default: T;

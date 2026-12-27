@@ -21,6 +21,8 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 - Design, additive: the looks component DCs wrote by hand are visuals (NOTES decision 88): interactive `focusRingWidth` /
   `focusRingOffset`, and sizes, gaps, fonts and colours on button, chip, tab, navItem, contentBlock, gridCard, listRow
   and others.
+- Additive: `Reaction.side` (a layer's `open` reaction only in that side mode); a `focus` intent closes an open layer whose
+  `open` policy reacts to it. Config: nowPlaying closes on `focus` of a deck when its side sheet is `auto`.
 - **Breaking:** the temporary motion types are gone, every motion being steps: `KindStep`, `MotionId`, `MotionDef`,
   `MotionParam`, `MotionRegistry`, `TransitionDescriptor`, `Specs.motions`, `PlatformManifest.motions`,
   `MotionTrigger` (StepTrigger is it), `Layout.motionFor`; with them `design/motions/` and `platforms/web/motions.js` (the player is steps.js).
