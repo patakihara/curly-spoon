@@ -1,7 +1,8 @@
 /**
- * The canvas, `design/app`: nav.json, shell.json, `pages/<id>.page.jsx` and
- * `placeholders/<id>.json`, read and checked, then generated into the web route table and web pages
- * and the Android nav graph and pages.
+ * The canvas, `design/app`: nav.json, shell.json, `pages/<id>.page.jsx`,
+ * `placeholders/<id>.json` and a page's other samples, `placeholders/<id>.<name>.json`, read and
+ * checked, then generated into the web route table and web pages and the Android nav graph and
+ * pages.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,6 +49,8 @@ export interface AppPage {
   id: string;
   tree: PageTree;
   placeholder: Record<string, unknown>;
+  /** Its other samples, each another kind of thing the page draws: only the canvas shows them. */
+  samples: { name: string; placeholder: Record<string, unknown> }[];
 }
 
 export interface App {
@@ -219,6 +222,13 @@ export function readApp(appDir: string, model: PropsModel): App {
     const id = /^([a-z][A-Za-z0-9]*)\.page\.jsx$/.exec(file)?.[1];
     if (id === undefined || !ids.has(id)) errors.push(`pages/${file}: not a page in nav.json`);
   }
+  const samples = new Map<string, string[]>();
+  for (const file of readdirSync(join(appDir, 'placeholders')).sort()) {
+    const [, id = '', name] =
+      /^([a-z][A-Za-z0-9]*)(?:\.([a-z][A-Za-z0-9]*))?\.json$/.exec(file) ?? [];
+    if (!files.includes(`${id}.page.jsx`)) errors.push(`placeholders/${file}: no page draws it`);
+    else if (name !== undefined) samples.set(id, [...(samples.get(id) ?? []), name]);
+  }
   let shell: ShellFile | undefined;
   let shown: ShellData | undefined;
   try {
@@ -252,9 +262,15 @@ export function readApp(appDir: string, model: PropsModel): App {
     if (!existsSync(file)) continue;
     try {
       const tree = parsePage(readFileSync(file, 'utf8'), id);
-      const placeholder = Placeholder.parse(
-        JSON.parse(readFileSync(join(appDir, 'placeholders', `${id}.json`), 'utf8')),
-      );
+      const read = (name: string) =>
+        Placeholder.parse(
+          JSON.parse(readFileSync(join(appDir, 'placeholders', `${name}.json`), 'utf8')),
+        );
+      const placeholder = read(id);
+      const others = (samples.get(id) ?? []).map((name) => ({
+        name,
+        placeholder: read(`${id}.${name}`),
+      }));
       const opens: Opens = {
         pages: routes,
         query,
@@ -266,6 +282,11 @@ export function readApp(appDir: string, model: PropsModel): App {
       errors.push(
         ...checkPage(tree, placeholder, props, slots, shown, choices, opens).map(
           (e) => `pages/${id}.page.jsx ${e}`,
+        ),
+        ...others.flatMap((sample) =>
+          checkPage(tree, sample.placeholder, props, slots, shown, choices, opens, true).map(
+            (e) => `pages/${id}.page.jsx, as ${id}.${sample.name}.json fills it, ${e}`,
+          ),
         ),
       );
       framePage(tree);
@@ -282,7 +303,7 @@ export function readApp(appDir: string, model: PropsModel): App {
           );
         }
       }
-      pages.push({ id, tree, placeholder });
+      pages.push({ id, tree, placeholder, samples: others });
     } catch (e) {
       errors.push(`pages/${id}.page.jsx: ${(e as Error).message}`);
     }
