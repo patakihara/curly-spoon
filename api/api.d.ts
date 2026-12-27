@@ -520,7 +520,7 @@ export interface LayerConfig {           // what every kind of layer has
 }
 export interface SheetLayerConfig extends LayerConfig {
   kind: 'sheet';
-  peek: PeekConfig;                      // what it shows while closed: wide, as a floating card
+  peek: PeekConfig;                      // what it shows while closed; on a wide screen it floats as a card
   compact: BottomSheetForm;
 }
 export interface FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen' }

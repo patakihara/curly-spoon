@@ -41,7 +41,15 @@ function code(src, lang = 'ts') {
   return `<pre><code>${out}</code></pre>`;
 }
 const pad = (rows, ind = '  ') => { const w = Math.min(34, Math.max(...rows.map(r => r[0].length))); return rows.map(([l, n]) => ind + (n ? l.padEnd(w) + '  // ' + n : l)).join('\n'); };
-const typeCode = name => { const m = members(name); return m.length ? `interface ${name} {\n${pad(m.map(x => [`${x.name}${x.optional ? '?' : ''}: ${x.type}`, x.note]))}\n}` : ''; };
+const fieldRows = m => pad(m.map(x => [`${x.name}${x.optional ? '?' : ''}: ${x.type}`, x.note]));
+const typeCode = name => { const u = unionOf(name); if (u) return familyCode(name, u); const m = members(name); return m.length ? `interface ${name} {\n${fieldRows(m)}\n}` : ''; };
+// a union of interfaces: its names, what they share, then what each adds
+const unionOf = t => { const u = new RegExp(`export type ${t} = ([\\w |]+);`).exec(dts); return u && u[1].split('|').map(x => x.trim()); };
+function familyCode(name, parts) {
+  const bases = [...new Set(parts.map(p => (bodyOf(p) || {}).ext).filter(Boolean))];
+  const own = p => { const ext = (bodyOf(p) || {}).ext, base = ext ? members(ext) : []; return `interface ${p}${ext ? ' extends ' + ext : ''} {\n${fieldRows(members(p).filter(m => !base.some(b => b.name === m.name && b.type === m.type)))}\n}`; };
+  return [`type ${name} = ${parts.join(' | ')}`, ...bases.map(typeCode), ...parts.map(own)].join('\n\n');
+}
 const json = (v, ind = 0) => {
   const p = '  '.repeat(ind), q = p + '  ';
   if (Array.isArray(v)) return v.length ? v.every(x => typeof x !== 'object' || x === null) ? '[' + v.map(x => json(x)).join(', ') + ']' : `[\n${v.map(x => q + json(x, ind + 1)).join(',\n')}\n${p}]` : '[]';
@@ -62,14 +70,14 @@ function inherited(id) {
   };
   names(SCHEMAS[id]).forEach(n => have.add(n));
   for (let c = SCHEMAS[id].extends; c; c = SCHEMAS[c].extends) {
-    const fresh = names(SCHEMAS[c]).filter(n => !have.has(n)); fresh.forEach(n => have.add(n));
+    const fresh = [...new Set(names(SCHEMAS[c]))].filter(n => !have.has(n)); fresh.forEach(n => have.add(n));
     if (fresh.length) out.push([c, fresh]);
   }
   return out;
 }
 
 // the interfaces a type name stands for: its own, or each of its union's
-const named = t => { const u = new RegExp(`export type ${t} = ([\\w |]+);`).exec(dts); return u ? u[1].split('|').flatMap(x => named(x.trim())) : [t]; };
+const named = t => { const u = unionOf(t); return u ? u.flatMap(named) : [t]; };
 
 // ── the drawing of one object: what it is made of on the left, what crosses to its component on the right
 const own = { backLayer: 'backLayer', frontLayer: 'frontLayer', pageSheet: 'pageSheet', appBarPage: 'appBarPage', playerPage: 'appBarPage', sheetLayer: 'layer', drawerLayer: 'layer', fullscreenLayer: 'layer' };
