@@ -81,6 +81,8 @@ function rowOf(item: ListItem): Row {
 
 export function listData(list: ListDetail, page: ListData): ListData {
   const digest = list.kind === 'digest';
+  // The server refuses a mix or a digest as what plays next.
+  const next = !digest && list.kind !== 'mix';
   const order = list.order === 'newest' ? 'Newest first' : 'Oldest first';
   return {
     ...emptied(page),
@@ -89,6 +91,7 @@ export function listData(list: ListDetail, page: ListData): ListData {
     kind: KINDS[list.kind],
     covers: coversOf(list),
     menu: listMenu(list),
+    nextLabel: next ? 'Play next' : null,
     meta: digest
       ? [counted(list.shows.length, NOUNS.show), sizeOf(list), order.toLowerCase()].join(' · ')
       : sizeOf(list),
@@ -98,9 +101,10 @@ export function listData(list: ListDetail, page: ListData): ListData {
       image: artAt(show.art, 'small'),
       ref: mediaRefKey(show.ref),
     })),
-    order: digest ? order : '',
+    itemsTitle: list.kind === 'mix' ? 'Titles' : 'Episodes',
+    orders: digest ? [{ label: order }] : [],
     items: list.items.map(rowOf),
-  };
+  } as ListData;
 }
 
 /** A list as a card, opening its page. */
