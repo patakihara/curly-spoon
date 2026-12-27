@@ -30,19 +30,21 @@
       "default": "ltr"
     },
     "height": {
-      "default": 48
+      "default": {
+        "token": "size.peek.height"
+      }
     },
     "artSize": {
-      "default": 28
+      "default": 44
     },
     "artRadius": {
-      "default": 4
+      "default": 8
     },
     "gap": {
       "default": 12
     },
     "padStart": {
-      "default": 16
+      "default": 12
     },
     "padEnd": {
       "default": 12
@@ -51,15 +53,13 @@
       "default": 2
     },
     "titleSize": {
-      "default": 14
+      "default": 16
     },
     "titleWeight": {
       "default": 600
     },
     "subSize": {
-      "default": {
-        "token": "font.subtitle.size"
-      }
+      "default": 13
     },
     "subColor": {
       "default": {
@@ -67,7 +67,7 @@
       }
     },
     "controlGap": {
-      "default": 2
+      "default": 4
     },
     "bodyPadX": {
       "default": 28

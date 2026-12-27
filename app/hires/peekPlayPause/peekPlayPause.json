@@ -23,5 +23,15 @@
       "event": "press",
       "send": "action"
     }
-  ]
+  ],
+  "visuals": {
+    "size": {
+      "default": 44
+    },
+    "fill": {
+      "default": {
+        "token": "color.fieldFill"
+      }
+    }
+  }
 }
