@@ -368,6 +368,7 @@ export function followPlay(
     const chapter = spot === undefined ? (item.chapter ?? null) : spot.chapter;
     const groups = [left.queue.current, item].map((one) => cameIn(after, one));
     return followBook(reads, row, left.queue.current, { chapter, ms: ms ?? 0 }, came, at, {
+      isPlaced: ms !== null,
       atStart: (chapter ?? 0) === 0 && item.replayOf === undefined,
       crosses: groups[0] !== groups[1] && !groups.includes(undefined),
     });
@@ -850,7 +851,7 @@ function followBook(
   { chapter, ms }: Spot,
   came: Came,
   at: number,
-  { atStart, crosses }: { atStart: boolean; crosses: boolean },
+  { atStart, crosses, isPlaced }: { atStart: boolean; crosses: boolean; isPlaced: boolean },
 ): boolean {
   const { db, userId, deviceId } = reads;
   const stored = openRuns(db, userId, book.id);
@@ -859,7 +860,12 @@ function followBook(
   const last =
     latest === undefined || isHereStill(latest, at)
       ? latest
-      : (runAt(stored, runHere(db, deviceId, book.id, stored), { chapter, ms }, at) ?? latest);
+      : (runAt(
+          stored,
+          runHere(db, deviceId, book.id, stored),
+          { chapter, ms: isPlaced ? ms : null },
+          at,
+        ) ?? latest);
   const inIt = left !== null && left.ref.source === book.source && left.ref.id === book.id;
   if (came === 'moved' && inIt && !crosses && (left.chapter ?? null) === chapter) return false;
   const done = last !== undefined && isDone(last, book.duration, reads.finished().get(book.id));
@@ -923,7 +929,7 @@ const LISTENED_SLACK_S = 2;
 function runAt(
   runs: readonly StoredRun[],
   here: StoredRun | undefined,
-  from: Spot,
+  from: { chapter: number | null; ms: number | null },
   at: number,
 ): StoredRun | undefined {
   const heardByThen = runs.find((run) => isHereStill(run, at));
@@ -932,8 +938,8 @@ function runAt(
   const on = here ?? heardByThen ?? heardSince ?? runs[0];
   if (on === undefined || latest === undefined) return on;
   const off = ({ kind, chapter, ms }: StoredRun) =>
-    // Only just moved on to its chapter, it says no place in the book.
-    kind === 'book' && ms === 0 && chapter !== null && chapter > 0
+    // Only just moved on to its chapter, it says no place in the book; neither may the play.
+    from.ms === null || (kind === 'book' && ms === 0 && chapter !== null && chapter > 0)
       ? chapter === from.chapter
         ? 0
         : Infinity
