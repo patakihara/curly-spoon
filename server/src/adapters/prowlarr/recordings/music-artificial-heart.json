@@ -41,9 +41,7 @@
           "publishDate": "2018-08-08T21:51:24Z",
           "downloadUrl": "http://upstream.invalid/4/download?apikey=<token>&link=link-7ba40d32f237",
           "infoUrl": "http://upstream.invalid/page-b193e8f80301",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -109,9 +107,7 @@
           "tvMazeId": 0,
           "publishDate": "2014-01-08T23:44:56Z",
           "infoUrl": "http://upstream.invalid/page-9c3a77d8a85e",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,

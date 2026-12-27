@@ -4,7 +4,7 @@
  * part here is an object or a string enum, so both generated clients can carry it: availability
  * is one object with its kind, and the details only that kind has.
  */
-import { ArtUrl, MediaRef, MediaRefKey, PlaybackChapter } from './play.js';
+import { ArtUrl, MediaRef, MediaRefKey, PlaybackChapter, YoutubeFlag } from './play.js';
 import { RequestRef, RequestStatus } from './requests.js';
 import { z } from './zod.js';
 
@@ -71,6 +71,7 @@ export const LibraryEntry = z
     art: ArtUrl.nullable(),
     progress: Fraction.nullable(),
     availability: Availability,
+    youtube: YoutubeFlag,
   })
   .openapi('LibraryEntry');
 export type LibraryEntry = z.infer<typeof LibraryEntry>;
@@ -145,11 +146,16 @@ export const EpisodeOrder = z.enum(['oldest', 'newest']).openapi('EpisodeOrder')
 export type EpisodeOrder = z.infer<typeof EpisodeOrder>;
 
 /**
- * How a show's page lists its episodes: oldest or newest first, its own order when absent (oldest
- * first for a serial show, newest first otherwise). Any other page ignores it.
+ * How a show's page lists its episodes: oldest or newest first; when absent, as the person chose
+ * for the show (`SortBody`), else in its own order (oldest first for a serial show, newest first
+ * otherwise). Any other page ignores it.
  */
 export const ItemQuery = z.object({ sort: EpisodeOrder.optional() });
 export type ItemQuery = z.infer<typeof ItemQuery>;
+
+/** The order a person wants a show's episodes in; null puts the show's own order back. */
+export const SortBody = z.object({ sort: EpisodeOrder.nullable() }).openapi('SortBody');
+export type SortBody = z.infer<typeof SortBody>;
 
 /**
  * How large art is drawn: `small` in a list's row, `medium` on a card or a page's header, `large`
@@ -167,8 +173,9 @@ export const ImageBytes = z.string().openapi({ format: 'binary' });
 
 /**
  * One episode of a show: its description, when it was published (milliseconds since the epoch),
- * its length in seconds, how far through it you are, whether you finished it, and whether it is
- * greyed out (`absent`) because you do not follow its show; playing it follows the show.
+ * its length in seconds, how far through it you are, whether you finished it, whether you have
+ * finished it at least once (`played`: true during a replay too, until it is marked unplayed), and
+ * whether it is greyed out (`absent`) because you do not follow its show; playing it follows the show.
  */
 export const ItemEpisode = z
   .object({
@@ -179,6 +186,7 @@ export const ItemEpisode = z
     duration: z.number().nonnegative().nullable(),
     progress: Fraction.nullable(),
     finished: z.boolean(),
+    played: z.boolean(),
     absent: z.boolean(),
   })
   .openapi('ItemEpisode');
@@ -196,13 +204,47 @@ export const ItemTrack = z
   .openapi('ItemTrack');
 export type ItemTrack = z.infer<typeof ItemTrack>;
 
+/**
+ * A track as a player keeps it in its own library: an album's track with its disc, and each artist
+ * by name.
+ */
+export const LibraryTrack = z
+  .object({
+    ref: MediaRef,
+    title: z.string(),
+    artists: z.array(z.string()),
+    number: z.number().int().positive().nullable(),
+    disc: z.number().int().positive().nullable(),
+    duration: z.number().nonnegative().nullable(),
+  })
+  .openapi('LibraryTrack');
+export type LibraryTrack = z.infer<typeof LibraryTrack>;
+
+/** An album of the person's library with every track it holds, in disc and track order. */
+export const LibraryAlbum = z
+  .object({
+    ref: MediaRef,
+    title: z.string(),
+    artists: z.array(z.string()),
+    year: z.number().int().nullable(),
+    art: ArtUrl.nullable(),
+    tracks: z.array(LibraryTrack),
+  })
+  .openapi('LibraryAlbum');
+export type LibraryAlbum = z.infer<typeof LibraryAlbum>;
+
+/** The whole of a person's music, for a player that keeps its own copy: every album by title. */
+export const LibraryMusic = z.object({ albums: z.array(LibraryAlbum) }).openapi('LibraryMusic');
+export type LibraryMusic = z.infer<typeof LibraryMusic>;
+
 /** What an item page shows: a book, a show, one episode of a show, or an album. */
 export const ItemKind = z.enum(['book', 'show', 'episode', 'album']).openapi('ItemKind');
 export type ItemKind = z.infer<typeof ItemKind>;
 
 /**
  * What only an episode's page has: its show, its notes as the show's feed gives them, when it was
- * published (milliseconds since the epoch), and whether you finished it.
+ * published (milliseconds since the epoch), whether you finished it, and whether you have finished it
+ * at least once (`played`).
  */
 export const ItemEpisodeAbout = z
   .object({
@@ -210,6 +252,7 @@ export const ItemEpisodeAbout = z
     description: z.string().nullable(),
     publishedAt: z.number().int().nullable(),
     finished: z.boolean(),
+    played: z.boolean(),
   })
   .openapi('ItemEpisodeAbout');
 export type ItemEpisodeAbout = z.infer<typeof ItemEpisodeAbout>;
@@ -242,6 +285,7 @@ export const ItemDetail = z
     sort: EpisodeOrder.optional(),
     following: z.boolean().optional(),
     request: RequestRef.nullable(),
+    youtube: YoutubeFlag,
   })
   .superRefine((value, ctx) => {
     const owner = { chapters: 'book', episodes: 'show', tracks: 'album' } as const;
@@ -277,3 +321,12 @@ export const ItemDetail = z
   })
   .openapi('ItemDetail');
 export type ItemDetail = z.infer<typeof ItemDetail>;
+
+/** An artist of the music library, and their picture. */
+export const ArtistPicture = z.object({ name: z.string(), art: ArtUrl }).openapi('ArtistPicture');
+export type ArtistPicture = z.infer<typeof ArtistPicture>;
+
+export const ArtistPictures = z
+  .object({ artists: z.array(ArtistPicture) })
+  .openapi('ArtistPictures');
+export type ArtistPictures = z.infer<typeof ArtistPictures>;

@@ -16,11 +16,13 @@ import { keptTrack } from '../requests/songs/kept.js';
 import type { Db } from '../store/connection.js';
 import type { QueueEntry } from '../store/listening.js';
 import { streamedTrack } from '../store/streamedTracks.js';
+import { youtubeFlag } from '../youtube/flag.js';
 import type { BookChapter, IndexLookup } from './lookup.js';
 
 export interface EntryLabel {
   title: string;
   sub: string | null;
+  youtube?: true;
   duration: number | null;
 }
 
@@ -69,7 +71,12 @@ const line = (names: readonly string[] | null | undefined): string | null =>
 function fromIndex(db: Db, lookup: IndexLookup, row: StoredRow, entry: QueueEntry): EntryLabel {
   if (row.kind === 'episode') {
     const show = row.parentId === null ? undefined : indexedRow(db, 'abs', row.parentId);
-    return { title: row.title, sub: show?.title ?? null, duration: row.duration };
+    return {
+      title: row.title,
+      sub: show?.title ?? null,
+      duration: row.duration,
+      ...youtubeFlag(db, entry.ref),
+    };
   }
   const sub = line(row.creators.filter((c) => c.role === SUB_ROLE[row.kind]).map((c) => c.name));
   if (row.kind === 'book' && entry.chapter !== undefined) {

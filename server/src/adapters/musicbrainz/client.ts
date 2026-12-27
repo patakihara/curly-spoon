@@ -42,6 +42,8 @@ export const MUSICBRAINZ_BUSY_WAIT_MS = 2_000;
 export const MUSICBRAINZ_TRIES = 3;
 /** How many rows a search asks for. */
 export const MUSICBRAINZ_SEARCH_LIMIT = 25;
+/** How many of an artist's albums are asked for. */
+export const MUSICBRAINZ_ALBUMS_LIMIT = 100;
 /** What a lookup includes: the tracks with their recordings, every artist credit, the group. */
 export const RELEASE_INCLUDES = 'recordings+artist-credits+release-groups+media';
 
@@ -205,6 +207,22 @@ export class MusicBrainzClient {
     });
   }
 
+  /** The release groups of this title by an artist of this name, best score first. */
+  groupsNamed(title: string, artist: string): Promise<ReleaseGroupSearch> {
+    return this.get('ws/2/release-group', releaseGroupSearchSchema, {
+      query: `releasegroup:${phrase(title)} AND artist:${phrase(artist)}`,
+      limit: String(MUSICBRAINZ_SEARCH_LIMIT),
+    });
+  }
+
+  /** The albums credited to an artist of this name, whoever of that name. */
+  albumsBy(artist: string): Promise<ReleaseGroupSearch> {
+    return this.get('ws/2/release-group', releaseGroupSearchSchema, {
+      query: `artist:${phrase(artist)} AND primarytype:album AND status:official`,
+      limit: String(MUSICBRAINZ_ALBUMS_LIMIT),
+    });
+  }
+
   /** The answer, or null when MusicBrainz says the id names nothing (400 or 404). */
   private async orNull<T>(ask: () => Promise<T>): Promise<T | null> {
     try {
@@ -252,7 +270,9 @@ export class MusicBrainzClient {
           schema,
         );
       } catch (error) {
-        const busy = error instanceof AdapterError && error.status === BUSY;
+        // A connection it drops is the same crowd as a 503.
+        const busy =
+          error instanceof AdapterError && (error.status === BUSY || error.kind === 'network');
         if (!busy) throw stepFailure('musicbrainz', error);
         if (tries >= MUSICBRAINZ_TRIES) {
           throw new StepUnavailable(`musicbrainz: busy ${MUSICBRAINZ_TRIES} times`);

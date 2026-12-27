@@ -47,3 +47,6 @@ export function spotifyArtUrl(cover: string | null): ArtUrl | null {
 
 /** Where Search serves the cover of a show iTunes found, by its collection id. */
 export const itunesArtUrl = (itunesId: string): ArtUrl => `/api/search/shows/${itunesId}/art`;
+
+/** Where Search serves the picture of a YouTube channel, by its id. */
+export const channelArtUrl = (channelId: string): ArtUrl => `/api/search/channels/${channelId}/art`;

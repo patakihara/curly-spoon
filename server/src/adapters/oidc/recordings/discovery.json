@@ -22,10 +22,7 @@
         "jwks_uri": "http://upstream.invalid/jwks.json",
         "authorization_endpoint": "http://upstream.invalid/api/oidc/authorization",
         "token_endpoint": "http://upstream.invalid/api/oidc/token",
-        "subject_types_supported": [
-          "public",
-          "pairwise"
-        ],
+        "subject_types_supported": ["public", "pairwise"],
         "response_types_supported": [
           "code",
           "id_token",
@@ -155,9 +152,7 @@
           "ML-DSA-65",
           "ML-DSA-87"
         ],
-        "code_challenge_methods_supported": [
-          "S256"
-        ],
+        "code_challenge_methods_supported": ["S256"],
         "device_authorization_endpoint": "http://upstream.invalid/api/oidc/device-authorization",
         "authorization_response_iss_parameter_supported": true,
         "introspection_signing_alg_values_supported": [
@@ -350,19 +345,12 @@
           "A192GCM",
           "A256GCM"
         ],
-        "claim_types_supported": [
-          "normal"
-        ],
+        "claim_types_supported": ["normal"],
         "request_parameter_supported": true,
         "request_uri_parameter_supported": true,
         "require_request_uri_registration": true,
         "claims_parameter_supported": true,
-        "prompt_values_supported": [
-          "consent",
-          "login",
-          "none",
-          "select_account"
-        ],
+        "prompt_values_supported": ["consent", "login", "none", "select_account"],
         "authorization_signing_alg_values_supported": [
           "HS256",
           "HS384",

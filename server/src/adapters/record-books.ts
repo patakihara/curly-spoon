@@ -213,18 +213,21 @@ function cutOneProduct(product: Record<string, unknown>): Record<string, unknown
   return kept;
 }
 
-/** The hook for Audible's recorder: a product, or a search's, cut to what the client reads. */
+/** The hook for Audible's recorder: a product, a search's or a similar list's, cut to what the client reads. */
 export function cutProduct(raw: RawExchange): RawExchange {
   const { body } = raw.response;
   if (body === null || !('json' in body)) throw new Error('that product came with no JSON');
-  const { product, products } = body.json as {
+  const { product, products, similar_products } = body.json as {
     product?: Record<string, unknown>;
     products?: Record<string, unknown>[];
+    similar_products?: Record<string, unknown>[];
   };
   const json =
-    products === undefined
-      ? { product: cutOneProduct(product ?? {}) }
-      : { products: products.map(cutOneProduct) };
+    similar_products !== undefined
+      ? { similar_products: similar_products.map(cutOneProduct) }
+      : products === undefined
+        ? { product: cutOneProduct(product ?? {}) }
+        : { products: products.map(cutOneProduct) };
   return { ...raw, response: { ...raw.response, body: { json } } };
 }
 

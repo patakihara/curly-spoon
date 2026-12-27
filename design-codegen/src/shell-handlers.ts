@@ -18,8 +18,9 @@
  * - The avatar leading the phone's top bar opens Settings.
  * - The player's tabs switch to that tab's sheet.
  * - On the web, the mini-player's and Now Playing's transport (play and pause, previous and next,
- *   skip back and forward, seek, speed and the sleep timer) is the player's, which holds what is
- *   loaded. Android has no player to give them until M5.player.
+ *   skip back and forward, seek, shuffle, repeat, speed and the sleep timer) is the player's, which
+ *   holds what is loaded, and so is what the queue's rows and controls do: playing an entry, clearing,
+ *   removing and reordering. Android has no player to give them until M5.player.
  */
 import type { Nav, NavPage } from './nav.js';
 import type { PageTree } from './page.js';
@@ -41,7 +42,9 @@ export type ShellAction =
   /** The rail collapsed or expanded, from `expanded`, the width's own default, until toggled. */
   | { kind: 'rail'; expanded: boolean }
   /** The player's own handler of the same name, for what is loaded. */
-  | { kind: 'player' };
+  | { kind: 'player' }
+  /** What the player does of the same name to this device's queues, whether or not it plays. */
+  | { kind: 'queue' };
 
 /** The transport's handler props, the same on the mini-player and Now Playing, that the player does. */
 export const TRANSPORT = [
@@ -51,8 +54,19 @@ export const TRANSPORT = [
   'onSkipBack',
   'onSkipForward',
   'onSeek',
+  'onShuffle',
+  'onRepeat',
   'onSpeed',
   'onSleep',
+] as const;
+
+/** The queue page's handler props that the player does. */
+export const QUEUE_ACTIONS = [
+  'onPlay',
+  'onClear',
+  'onRemove',
+  'onRemoveSelected',
+  'onReorder',
 ] as const;
 
 /** The shell's handlers on a page's shell elements, each element's handler props to their actions. */
@@ -103,6 +117,11 @@ export function shellHandlers(
     if (close !== undefined) on(shell.player, 'onClose', close);
     on(shell.player, 'onTabChange', { kind: 'tab' });
     transport(find(shell.player, 'NowPlayingPage'));
+    if (platform === 'web') {
+      for (const prop of QUEUE_ACTIONS) {
+        on(find(shell.player, 'QueuePage'), prop, { kind: 'queue' });
+      }
+    }
   }
   const parts = shell.chrome;
   if (parts !== undefined) {

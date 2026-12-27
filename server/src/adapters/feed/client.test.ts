@@ -95,8 +95,8 @@ describe('reading a show’s feed', () => {
     );
     expect(feed.episodes).toEqual([
       {
+        title: '',
         guid: 'first',
-        title: null,
         description: null,
         enclosureLength: null,
         enclosureType: null,
@@ -116,7 +116,7 @@ describe('reading a show’s feed', () => {
         episodes: [
           {
             guid: 'g',
-            title: null,
+            title: '',
             description: null,
             enclosureUrl: null,
             enclosureLength: null,

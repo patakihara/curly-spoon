@@ -11,7 +11,7 @@
 #
 # Separate from `release.yml` on purpose: `release.yml` (Docker image + GitHub Release) has
 # no dependency on the F-Droid repo signing key existing, and must keep working even before
-# the user has generated one. This workflow adds the repo-publishing step *only if* the
+# the user has generated one. This workflow has `fdroid-index.yml` publish *only if* the
 # required secrets are present, and fails loudly rather than silently skipping when a tag is
 # pushed without them — see the `check-secrets` job below.
 name: F-Droid repo
@@ -22,8 +22,7 @@ on:
       - 'v*'
 
 # Same reasoning as `release.yml`'s `concurrency` block: a release is coupled to a repo
-# index someone's Droid-ify will actually sync against. No `cancel-in-progress` — cancelling
-# mid-publish could leave GitHub Pages serving a half-written index.
+# index someone's Droid-ify will actually sync against, so there is no `cancel-in-progress`.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
@@ -199,129 +198,13 @@ jobs:
           if-no-files-found: error
 
   publish-repo:
-    name: Build and publish the F-Droid repo index
-    runs-on: ubuntu-latest
-    needs: [validate-version, build-android]
+    name: Publish the F-Droid repo
+    needs: [build-android]
     permissions:
       contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # changelog step below diffs against the previous tag
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: fdroid-apk
-          path: apk/
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Install fdroidserver
-        run: pip install fdroidserver
-
-      - name: Assemble the fdroidserver working directory
-        run: |
-          mkdir -p fdroid-repo/repo
-          cp apk/*.apk fdroid-repo/repo/
-          cp -r metadata fdroid-repo/metadata
-
-      - name: Decode the repo signing keystore
-        run: |
-          echo "${{ secrets.FDROID_REPO_KEYSTORE_BASE64 }}" | base64 -d > fdroid-repo/keystore.p12
-
-      - name: Write fdroidserver config
-        working-directory: fdroid-repo
-        run: |
-          cat > config.yml <<EOF
-          repo_url: "https://patakihara.github.io/curly-spoon/repo"
-          repo_name: "Auralis"
-          repo_description: >
-            Self-hosted F-Droid repository for Auralis — a Material 3 Expressive
-            audiobook, podcast and music client. See
-            https://github.com/patakihara/curly-spoon/blob/main/docs/FDROID_REPO.md.
-          repo_keyalias: "${{ secrets.FDROID_REPO_KEY_ALIAS }}"
-          keystore: "keystore.p12"
-          keystorepass: "${{ secrets.FDROID_REPO_KEYSTORE_PASSWORD }}"
-          keypass: "${{ secrets.FDROID_REPO_KEY_PASSWORD }}"
-          make_current_version_link: false
-          EOF
-
-      - name: Write this release's changelog entry
-        run: |
-          tag="${{ github.ref_name }}"
-          prev_tag="$(git describe --tags --abbrev=0 "${tag}^" 2>/dev/null || true)"
-          mkdir -p fdroid-repo/metadata/en-US/changelogs
-          out="fdroid-repo/metadata/en-US/changelogs/${{ needs.validate-version.outputs.version_code }}.txt"
-          if [ -z "$prev_tag" ]; then
-            echo "First release." > "$out"
-          else
-            git log --pretty='format:- %s' "${prev_tag}..${tag}" >> "$out"
-          fi
-          # Fastlane/F-Droid changelog convention caps entries at 500 characters, so
-          # truncate rather than let a large
-          # release produce a file the client won't render in full anyway.
-          head -c 500 "$out" > "$out.trunc" && mv "$out.trunc" "$out"
-
-      - name: Build the repo index
-        working-directory: fdroid-repo
-        run: fdroid update --verbose
-
-      - name: Print the repo signing key fingerprint
-        run: |
-          # Same certificate `fdroid update` just signed the index with — this is the value
-          # that belongs in Droid-ify's `?fingerprint=` field. Printed on every run (not just
-          # the first) so it's always easy to find in the workflow log without keeping a
-          # separate copy in sync.
-          keytool -list -v -keystore fdroid-repo/keystore.p12 -storetype PKCS12 \
-            -storepass "${{ secrets.FDROID_REPO_KEYSTORE_PASSWORD }}" \
-            -alias "${{ secrets.FDROID_REPO_KEY_ALIAS }}" 2>/dev/null | grep -A1 "SHA256:"
-
-      # Staged into a clean directory rather than uploading `fdroid-repo/` directly, and the
-      # reason is not tidiness: that directory also holds `keystore.p12` and the `config.yml`
-      # that embeds both repo-signing passwords in cleartext, and Pages is a *public* website.
-      # Uploading the parent to fix the path would publish the repo signing key.
-      #
-      # The path shape is load-bearing too. `upload-pages-artifact` makes the uploaded
-      # directory the site *root*, so uploading `fdroid-repo/repo` served the index at
-      # `/index-v2.json` while `fdroid update` had already written `repo.address` as
-      # `.../curly-spoon/repo` — the index disagreeing with where it is served. A client can
-      # then add the repo, list the app, and fail on install, which is a much more confusing
-      # failure than a 404 when adding. Staging `site/repo/` makes the served layout match the
-      # address the index declares about itself.
-      - name: Stage the Pages site
-        run: |
-          rm -rf site
-          mkdir -p site
-          cp -r fdroid-repo/repo site/repo
-          echo "Publishing:"
-          find site -maxdepth 2 -type f | sort
-          # Fail loudly rather than publish a site missing the two files a client fetches
-          # first. `entry.jar` is the signed entry point; `index-v2.json` is the index it
-          # points at. A silently empty publish would look green and serve nothing.
-          for required in site/repo/entry.jar site/repo/index-v2.json; do
-            if [ ! -f "$required" ]; then
-              echo "::error::$required is missing — refusing to publish an incomplete repo."
-              exit 1
-            fi
-          done
-          # Nothing sensitive may reach a public site. Belt and braces against a future
-          # refactor widening what gets staged.
-          if find site -name '*.p12' -o -name 'config.yml' -o -name '*.jks' | grep -q .; then
-            echo "::error::Refusing to publish: a keystore or config file reached the staging directory."
-            exit 1
-          fi
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+    uses: ./.github/workflows/fdroid-index.yml
+    with:
+      auralis_artifact: fdroid-apk
+    secrets: inherit

@@ -8,6 +8,7 @@ import { searchText, writeSearchItem } from '../search/items.js';
 import type { Db } from '../store/connection.js';
 import { statement } from '../store/statements.js';
 import type {
+  IndexFile,
   IndexKind,
   IndexRow,
   IndexSource,
@@ -33,6 +34,7 @@ export function emptyCounts(): IndexCounts {
 
 /** A stored row, as later readers see it. */
 export interface StoredRow extends IndexRow {
+  files: IndexFile[];
   version: number;
   createdAt: number;
   updatedAt: number;
@@ -57,6 +59,7 @@ interface RawRow {
   episode_order: ShowEpisodeOrder | null;
   has_art: 0 | 1;
   has_lyrics: 0 | 1;
+  files: string;
   version: number;
   created_at: number;
   updated_at: number;
@@ -88,6 +91,7 @@ function contentHash(row: IndexRow): string {
     ...(row.episodeOrder === null ? [] : [row.episodeOrder]),
     row.hasArt,
     row.hasLyrics,
+    row.files ?? [],
   ];
   return createHash('sha256').update(JSON.stringify(content)).digest('hex');
 }
@@ -121,6 +125,7 @@ function upsertRow(db: Db, row: IndexRow, now: number, counts: IndexCounts): voi
     episode_order: row.episodeOrder,
     has_art: row.hasArt ? 1 : 0,
     has_lyrics: row.hasLyrics ? 1 : 0,
+    files: JSON.stringify(row.files ?? []),
     content_hash: hash,
     now,
   };
@@ -129,10 +134,10 @@ function upsertRow(db: Db, row: IndexRow, now: number, counts: IndexCounts): voi
       db,
       `INSERT INTO index_items (source, upstream_id, kind, parent_id, library_id, title, creators,
          series, genres, position, disc, duration, year, published_at, upstream_version,
-         episode_order, has_art, has_lyrics, content_hash, version, created_at, updated_at)
+         episode_order, has_art, has_lyrics, files, content_hash, version, created_at, updated_at)
        VALUES (@source, @upstream_id, @kind, @parent_id, @library_id, @title, @creators, @series,
          @genres, @position, @disc, @duration, @year, @published_at, @upstream_version,
-         @episode_order, @has_art, @has_lyrics, @content_hash, 1, @now, @now)`,
+         @episode_order, @has_art, @has_lyrics, @files, @content_hash, 1, @now, @now)`,
     ).run(values);
     counts.inserted += 1;
   } else {
@@ -144,6 +149,7 @@ function upsertRow(db: Db, row: IndexRow, now: number, counts: IndexCounts): voi
          position = @position, disc = @disc, duration = @duration, year = @year,
          published_at = @published_at, upstream_version = @upstream_version,
          episode_order = @episode_order, has_art = @has_art, has_lyrics = @has_lyrics,
+         files = @files,
          content_hash = @content_hash, version = version + 1, updated_at = @now
        WHERE source = @source AND upstream_id = @upstream_id`,
     ).run(values);
@@ -288,13 +294,14 @@ export function recordRun(
     finishedAt: number;
     complete: boolean;
     error: string | null;
+    differs?: string | null;
     counts: IndexCounts;
   },
 ): void {
   db.prepare(
     `INSERT INTO index_runs (source, started_at, finished_at, complete, error, fetched, inserted,
-       updated, unchanged, removed, feeds_failed)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       updated, unchanged, removed, feeds_failed, differs)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     run.source,
     run.startedAt,
@@ -307,7 +314,27 @@ export function recordRun(
     run.counts.unchanged,
     run.counts.removed,
     run.counts.feedsFailed,
+    run.differs ?? null,
   );
+}
+
+/** How many of a kind the index holds from one source. */
+export function countIndexed(db: Db, source: IndexSource, kind: IndexRow['kind']): number {
+  const { n } = db
+    .prepare('SELECT count(*) AS n FROM index_items WHERE source = ? AND kind = ?')
+    .get(source, kind) as { n: number };
+  return n;
+}
+
+/** Whether the last complete run of any source found the index to differ from it. */
+export function indexDiffers(db: Db): boolean {
+  const rows = db
+    .prepare(
+      `SELECT differs, max(started_at) FROM index_runs
+       WHERE complete = 1 AND error IS NULL GROUP BY source`,
+    )
+    .all() as { differs: string | null }[];
+  return rows.some(({ differs }) => differs !== null);
 }
 
 function fromRaw(raw: RawRow, ids: Record<string, string>): StoredRow {
@@ -331,6 +358,7 @@ function fromRaw(raw: RawRow, ids: Record<string, string>): StoredRow {
     episodeOrder: raw.episode_order,
     hasArt: raw.has_art === 1,
     hasLyrics: raw.has_lyrics === 1,
+    files: JSON.parse(raw.files) as IndexFile[],
     version: raw.version,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
@@ -374,14 +402,23 @@ export function storedOrdering(db: Db, showId: string): ShowOrdering | undefined
        WHERE source = 'abs' AND parent_id = ? AND published_at IS NOT NULL`,
     )
     .all(showId) as { upstream_id: string; published_at: number }[];
+  const addresses = db
+    .prepare(
+      `SELECT i.upstream_id, i.value FROM index_ids i
+       JOIN index_items e ON e.source = i.source AND e.upstream_id = i.upstream_id
+       WHERE i.source = 'abs' AND i.scheme = 'enclosure_url' AND e.parent_id = ?`,
+    )
+    .all(showId) as { upstream_id: string; value: string }[];
   return {
     order: show.episode_order,
     publishedAt: new Map(episodes.map((e) => [e.upstream_id, e.published_at])),
+    enclosureUrl: new Map(addresses.map((a) => [a.upstream_id, a.value])),
   };
 }
 
 function ids(db: Db, rows: RawRow[]): StoredRow[] {
-  const read = db.prepare(
+  const read = statement(
+    db,
     'SELECT scheme, value FROM index_ids WHERE source = ? AND upstream_id = ?',
   );
   return rows.map((raw) => {
@@ -392,10 +429,8 @@ function ids(db: Db, rows: RawRow[]): StoredRow[] {
 
 /** One indexed row by its source and upstream id, or undefined when the index does not hold it. */
 export function indexedRow(db: Db, source: MediaSource, id: string): StoredRow | undefined {
-  const raw = db
-    .prepare('SELECT * FROM index_items WHERE source = ? AND upstream_id = ?')
-    .all(source, id) as RawRow[];
-  return ids(db, raw)[0];
+  const read = statement(db, 'SELECT * FROM index_items WHERE source = ? AND upstream_id = ?');
+  return ids(db, read.all(source, id) as RawRow[])[0];
 }
 
 /**
@@ -436,26 +471,44 @@ export function albumTracks(db: Db, albumId: string): StoredRow[] {
  * instead: the same keys turned round, undated and unnumbered episodes still last.
  */
 export function episodesInOrder(db: Db, showId: string, order?: EpisodeOrder): StoredRow[] {
+  return ids(db, ordered<RawRow>(db, showId, order, 'index_items.*'));
+}
+
+/** An episode as what follows it is worked out: its length in seconds, and when it came out. */
+export type EpisodeSpan = Pick<StoredRow, 'source' | 'id' | 'duration' | 'publishedAt'>;
+
+/** A show's episodes in both orders of `episodesInOrder`, with no more read of each than that takes. */
+export function episodeSpans(db: Db, showId: string): Record<EpisodeOrder, EpisodeSpan[]> {
+  const read = (order: EpisodeOrder) =>
+    ordered<EpisodeSpan>(
+      db,
+      showId,
+      order,
+      'source, upstream_id AS id, duration, published_at AS publishedAt',
+    );
+  return { oldest: read('oldest'), newest: read('newest') };
+}
+
+/** `columns` of each of a show's episodes, in its order or in `order`. */
+function ordered<T>(db: Db, showId: string, order: EpisodeOrder | undefined, columns: string): T[] {
   const show = db
     .prepare(`SELECT episode_order FROM index_items WHERE source = 'abs' AND upstream_id = ?`)
     .get(showId) as { episode_order: ShowEpisodeOrder | null } | undefined;
   const oldest = (order ?? (show?.episode_order === 'serial' ? 'oldest' : 'newest')) === 'oldest';
   const direction = oldest ? 'ASC' : 'DESC';
-  const rows = db
-    .prepare(
-      `WITH only_season AS (
+  return statement(
+    db,
+    `WITH only_season AS (
          SELECT CASE WHEN COUNT(DISTINCT disc) = 1 THEN MIN(disc) END AS disc
          FROM index_items WHERE source = 'abs' AND parent_id = @show AND kind = 'episode'
        )
-       SELECT index_items.* FROM index_items, only_season
+       SELECT ${columns} FROM index_items, only_season
        WHERE source = 'abs' AND parent_id = @show AND kind = 'episode'
        ORDER BY published_at IS NULL, published_at ${direction},
          COALESCE(index_items.disc, only_season.disc) IS NULL,
          COALESCE(index_items.disc, only_season.disc) ${direction},
          position IS NULL, position ${direction}, upstream_id`,
-    )
-    .all({ show: showId }) as RawRow[];
-  return ids(db, rows);
+  ).all({ show: showId }) as T[];
 }
 
 /** A sequence as a number where it is one (`2`, `2.5`); others sort after, as text. */
@@ -486,4 +539,15 @@ export function booksInSeries(db: Db, seriesId: string): StoredRow[] {
     db,
     keyed.map(({ row: { sequence: _sequence, ...row } }) => row),
   );
+}
+
+/** An album this Jellyfin artist is on, as its own or as one track's; undefined when there is none. */
+export function albumBy(db: Db, artistId: string): StoredRow | undefined {
+  const found = db
+    .prepare(
+      `SELECT coalesce(parent_id, upstream_id) AS id FROM index_items, json_each(creators)
+       WHERE source = 'jellyfin' AND json_extract(json_each.value, '$.id') = ? LIMIT 1`,
+    )
+    .get(artistId) as { id: string } | undefined;
+  return found === undefined ? undefined : indexedRow(db, 'jellyfin', found.id);
 }

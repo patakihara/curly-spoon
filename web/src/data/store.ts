@@ -36,9 +36,8 @@ export type Answer<T> = { data: T } | 'failed' | undefined;
 export const answerFrom = <T>(kept: T | undefined, failed: boolean): Answer<T> =>
   kept !== undefined ? { data: kept } : failed ? 'failed' : undefined;
 
-/** The key a page's data is kept by: the page, what it asks for, and what plays if it follows that. */
-export const pageKey = (name: string, asks: object, playing = ''): string =>
-  `${name}${JSON.stringify(asks)}${playing}`;
+/** The key a page's data is kept by: the page and what it asks for. */
+export const pageKey = (name: string, asks: object): string => `${name}${JSON.stringify(asks)}`;
 
 export function createPageStore(options: { onSignedOut: () => void }): PageStore {
   const kept = new Map<string, unknown>();

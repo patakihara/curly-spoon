@@ -5,6 +5,7 @@
  * - One editorial playlist of more than 100 tracks: its embed page (`embed-playlist`), its order
  *   in two pages of 100 (`order-page-1`, `order-page-2`), and each track's metadata
  *   (`track-001` onwards, one file per track, so the leak scan reads each).
+ * - The first track's embed page (`embed-track`), whose session reads a track with no playlist.
  * - A playlist id that does not exist (`embed-not-found`: a 200 whose page says 404), and a track
  *   id with no metadata (`metadata-404`), each written only when Spotify says it has none.
  * - The Web API's answer to the anonymous token, asked once (`webapi-429`), written only when it
@@ -170,15 +171,38 @@ function scanned(recording: Recording, names: readonly string[] = []) {
   }
 }
 
+/** Records a track's embed page as `embed-track`, written only when it hands out a session. */
+export async function recordTrackPage(
+  rec: ReturnType<typeof createRecorder>,
+  id: string,
+): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  await rec.capture(
+    'embed-track',
+    async () => {
+      const page = await rec.fetch(`${SPOTIFY_EMBED_URL}/embed/track/${id}`, {
+        headers: { accept: 'application/json' },
+      });
+      return embedPageSchema.parse(await page.text());
+    },
+    {
+      verify: (page, r) => {
+        if (page === null) throw new Error('the track has no embed page');
+        scanned(r);
+      },
+    },
+  );
+}
+
 export async function recordSpotify(input: SpotifyRecordInput): Promise<{ written: string[] }> {
   const { out } = input;
   const dir = join(input.root, 'spotify', 'recordings');
   const written: string[] = [];
   const secrets: string[] = [];
-  /** The embed page's token, learned as it passes, so the recorders scrub it and the Web API is asked with it. */
+  /** An embed page's token, learned as it passes, so the recorders scrub it and the Web API is asked with it. */
   const learning: FetchLike = async (url, init) => {
     const response = await input.fetch(url, init);
-    if (url.includes('/embed/playlist/') && response.ok) {
+    if (url.includes('/embed/') && response.ok) {
       const parsed = embedPageSchema.safeParse(await response.clone().text());
       if (parsed.success && parsed.data && !secrets.includes(parsed.data.token))
         secrets.push(parsed.data.token);
@@ -246,6 +270,12 @@ export async function recordSpotify(input: SpotifyRecordInput): Promise<{ writte
     if (read === null) unavailable += 1;
   }
   out(`tracks: ${uris.length} entries, ${unavailable} without metadata`);
+
+  const firstTrack = uris.flatMap((uri) => /^spotify:track:(\w{22})$/.exec(uri)?.[1] ?? [])[0];
+  if (firstTrack !== undefined) {
+    await recordTrackPage(embedRec, firstTrack);
+    keep('embed-track');
+  }
 
   const missingTrack = await spRec
     .capture('metadata-404', () => client.track(MISSING_TRACK), {

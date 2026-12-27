@@ -4,7 +4,8 @@
  * (Docker's rules: patterns anchored at the root, `**` across folders, `!` letting a path back
  * in, the last match winning, a match on a folder covering all of it). `runtimeFiles` is what
  * the image runs: its two entries, `server/src/main.ts` (the server) and `server/src/stubs/main.ts`
- * (the stubs sidecar), everything they import, and the package manifests.
+ * (the stubs sidecar), the history import a person runs beside them, and everything they import,
+ * with the package manifests.
  *
  * `node scripts/guards/image.mjs` prints what the image must hold, `runtimeFiles`, one per line.
  * CI's container job compares that with the files in the built image, so a test or recording let
@@ -136,12 +137,12 @@ export function testOnly(file) {
 }
 
 /** The commands the image runs: the server's default, and the stubs sidecar's (compose names it). */
-const ENTRIES = ['server/src/main.ts', 'server/src/stubs/main.ts'];
+const ENTRIES = ['server/src/main.ts', 'server/src/stubs/main.ts', 'server/src/history/main.ts'];
 
 const WORKSPACE = { '@auralis/schema': 'schema/src/index.ts' };
 const IMPORT = /\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(?\s*['"]([^'"]+)['"]/g;
 
-/** The image's entries, every repo file they import, transitively, and both package manifests. */
+/** What is started in the image, every repo file it imports, transitively, and both package manifests. */
 export function runtimeFiles(root) {
   const seen = new Set();
   const queue = [...ENTRIES];

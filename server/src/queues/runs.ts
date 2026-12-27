@@ -1,0 +1,212 @@
+/**
+ * What follows an episode in its show, by the person's runs of it. A run is a bookmark for one listen: the
+ * episode it is on, and the way it goes. Pure: what is known of the show and of the runs is handed in,
+ * and what comes back says which run went on, and which ended.
+ *
+ * A run goes on to the next episode its way, heard before or not, while any that way is unplayed. It
+ * passes over what was finished, or played on this device, after it began, and what is queued already.
+ * Once nothing is left its way, the run before it goes on where it was left, its episode first while
+ * unfinished, and it has ended; with no run left, the first unplayed from the top of the page starts one,
+ * going the way the page is sorted.
+ *
+ * Play on an episode starts a run towards newer ones, however the page is sorted: with none of those
+ * unplayed it has nothing left its way, and the rules above say what follows. So the page's order only
+ * counts as a run starts from its top, and changing it later turns no run round.
+ */
+import type { EpisodeOrder } from '@auralis/schema';
+
+export type Direction = 'newer' | 'older';
+
+export interface Run {
+  /** Null for one that starts only with this. */
+  id: string | null;
+  /** The episode it is on. */
+  at: string;
+  direction: Direction;
+  /** It passes over every episode ever played. */
+  unplayedOnly: boolean;
+  startedAt: number;
+  /** The episode it began on. */
+  began: string;
+  /** The episode it is on was heard to its end in it. */
+  done: boolean;
+}
+
+/** A show's episodes by their ids, and what is known of them for one person. */
+export interface Show {
+  oldest: readonly string[];
+  newest: readonly string[];
+  /** How its page is sorted for them. */
+  sort: EpisodeOrder;
+  /** Those ever finished or marked played, each with when it last was. */
+  finished: ReadonlyMap<string, number>;
+  /** Those that played on this device, each with when its last play ended. */
+  passed: ReadonlyMap<string, number>;
+  /** Those never to be picked: queued already, or gone from the show, which a run is still on. */
+  held: ReadonlySet<string>;
+}
+
+/** An episode plays, and the runs then: the one that went on or started first, then the rest. */
+export interface Went {
+  episode: string;
+  runs: readonly Run[];
+  /** The ids of the runs that ended. */
+  ended: readonly string[];
+}
+
+/** The next episode `run` goes on to; null when nothing its way is unplayed. */
+function nextIn(run: Run, show: Show): string | null {
+  const order = run.direction === 'newer' ? show.oldest : show.newest;
+  const at = order.indexOf(run.at);
+  if (at === -1) return null;
+  const since = (times: ReadonlyMap<string, number>, id: string) =>
+    (times.get(id) ?? 0) > run.startedAt;
+  const left = order
+    .slice(at + 1)
+    .filter((id) => !show.held.has(id) && !since(show.finished, id) && !since(show.passed, id));
+  const unplayed = left.find((id) => !show.finished.has(id));
+  return unplayed === undefined ? null : run.unplayedOnly ? unplayed : left[0]!;
+}
+
+/** Whether `run` has the episode it is on to play still. */
+const isLeft = ({ at, done }: Run, show: Show): boolean =>
+  !done && show.oldest.includes(at) && !show.held.has(at);
+
+const starting = (at: string, direction: Direction, now: number, unplayedOnly = false): Run => ({
+  id: null,
+  at,
+  direction,
+  unplayedOnly,
+  startedAt: now,
+  began: at,
+  done: false,
+});
+
+const wayOf = (sort: EpisodeOrder): Direction => (sort === 'newest' ? 'older' : 'newer');
+const idsOf = (runs: readonly Run[]) => runs.flatMap(({ id }) => id ?? []);
+
+/**
+ * What follows once `runs`, the latest first, have the first of them go on. One taking over from it plays
+ * the episode it was left in first.
+ */
+function goOn(runs: readonly Run[], show: Show, now: number): Went | null {
+  for (const [n, run] of runs.entries()) {
+    const next = n > 0 && isLeft(run, show) ? run.at : nextIn(run, show);
+    if (next === null) continue;
+    return {
+      episode: next,
+      runs: [{ ...run, at: next, done: false }, ...runs.slice(n + 1)],
+      ended: idsOf(runs.slice(0, n)),
+    };
+  }
+  const heard = new Set(runs.filter(({ done }, n) => n === 0 || done).map(({ at }) => at));
+  const top = show[show.sort].find(
+    (id) => !show.finished.has(id) && !show.passed.has(id) && !show.held.has(id) && !heard.has(id),
+  );
+  if (top === undefined) return null;
+  return { episode: top, runs: [starting(top, wayOf(show.sort), now)], ended: idsOf(runs) };
+}
+
+/**
+ * Play on `episode`: the latest run goes on when it is on it, or it comes next; else one starts there. Past
+ * the latest run's own end, what comes next counts only once its episode was heard to the end.
+ */
+export function playOn(
+  runs: readonly Run[],
+  episode: string,
+  show: Show,
+  now: number,
+  { unplayedOnly = false, since = now } = {},
+): Went {
+  const [latest] = runs;
+  if (latest?.at === episode) return { episode, runs, ended: [] };
+  // Queued, it is held, and still what comes next once it plays.
+  const held = new Set([...show.held].filter((id) => id !== episode));
+  const next = latest === undefined ? null : goOn(runs, { ...show, held }, now);
+  if (next?.episode === episode && (latest!.done || next.runs[0]!.id === latest!.id)) return next;
+  return {
+    episode,
+    runs: [{ ...starting(episode, 'newer', now, unplayedOnly), startedAt: since }, ...runs],
+    ended: [],
+  };
+}
+
+/** Whether `run` has been through `episode`: it is from where it began up to, not on, where it is. */
+export function isBehind(run: Run, episode: string, show: Show): boolean {
+  const order = run.direction === 'newer' ? show.oldest : show.newest;
+  const [began, at, on] = [run.began, episode, run.at].map((id) => order.indexOf(id));
+  return began! !== -1 && began! <= at! && at! < on!;
+}
+
+/**
+ * The next `most` episodes that play by themselves after `from`, in order, each with the runs as they
+ * are once it plays. The run on `from` goes on, or the latest when `from` comes next in it or is one it
+ * has been through, as on a device left behind: that one resumes. Else one starts at `from`, unless the
+ * show `keepsGoing`, whose latest run goes on past a single episode; what was heard `since` counts as
+ * heard in it. With no `from` the latest goes on, with the episode it is on first when it `resumes` and
+ * that is unfinished.
+ */
+export function ahead(
+  runs: readonly Run[],
+  from: string | null,
+  show: Show,
+  most: number,
+  now: number,
+  { keepsGoing = false, resumes = false, since = now } = {},
+): Went[] {
+  const held = new Set(show.held);
+  const steps: Went[] = [];
+  const ended: string[] = [];
+  const goes = (went: Went) => {
+    ended.push(...went.ended);
+    held.add(went.episode);
+    state = went.runs;
+  };
+  const add = (went: Went) => {
+    goes(went);
+    steps.push({ ...went, ended: [...ended] });
+  };
+  /** The latest run plays on where it is. */
+  const playsOn = ([latest]: readonly Run[]) => {
+    if (latest !== undefined && isLeft(latest, { ...show, held })) {
+      add({ episode: latest.at, runs, ended: [] });
+    }
+  };
+  let state = runs;
+  if (from === null && resumes) playsOn(runs);
+  if (from !== null) {
+    held.add(from);
+    const [latest] = runs;
+    const own = runs.find(({ at }) => at === from);
+    if (own !== undefined) state = [own, ...runs.filter((run) => run !== own)];
+    else if (latest !== undefined && isBehind(latest, from, show)) {
+      playsOn(runs);
+    } else {
+      const went = playOn(runs, from, show, now, { since });
+      const started = went.runs[0]!.id === null && went.runs.length > runs.length;
+      if (!started || !keepsGoing || latest === undefined) goes(went);
+    }
+  }
+  while (steps.length < most) {
+    const went = goOn(state, { ...show, held }, now);
+    if (went === null) break;
+    add(went);
+  }
+  return steps;
+}
+
+/**
+ * Play on a show: its latest run goes on with the episode it is on while that is unfinished, else with
+ * the next. With none it starts from the top of the page, and all played, over. Null for no episodes.
+ */
+export function resume(runs: readonly Run[], show: Show, now: number): Went | null {
+  const [latest] = runs;
+  if (latest !== undefined && isLeft(latest, show)) {
+    return { episode: latest.at, runs, ended: [] };
+  }
+  const next = goOn(runs, show, now);
+  if (next !== null) return next;
+  const top = show[show.sort].find((id) => !show.held.has(id));
+  if (top === undefined) return null;
+  return { episode: top, runs: [starting(top, wayOf(show.sort), now)], ended: idsOf(runs) };
+}

@@ -81,11 +81,13 @@ describe('[M2.settings/a] settings per person through GET/PUT /api/settings', ()
     expect(await change(DEFAULT_SETTINGS)).toEqual(DEFAULT_SETTINGS);
     expect(await read()).toEqual(DEFAULT_SETTINGS);
 
-    // Each other value of the theme round-trips too.
+    // Each other value of the theme and the queue style round-trips too.
     for (const theme of ['light', 'system'] as const) {
       await change({ theme });
       expect((await read()).theme).toBe(theme);
     }
+    await change({ queueStyle: 'auralis' });
+    expect((await read()).queueStyle).toBe('auralis');
   });
 
   it('[M2.settings/a] change only what a change names, down to one autoplay switch', async () => {

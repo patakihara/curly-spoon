@@ -38,6 +38,7 @@ export function standInAlbums(recordings: Recording[], art: string): AlbumCatalo
   });
   return albumCatalogue({
     musicBrainz: {
+      albumsBy: async () => ({ count: 0, releaseGroups: [] }),
       searchReleaseGroups: (q) =>
         musicBrainz.searchReleaseGroups(q).catch(() => ({ count: 0, releaseGroups: [] })),
     },

@@ -134,9 +134,19 @@ const TAKEN = new Set([
   'choose',
   ...['i', 'layout', 'detected', 'given'],
   // The web page's: what it declares, the hooks it imports, what its handlers take, globals it reads.
-  ...['frame', 'routes', 'generatePath', 'navigate', 'query', 'play', 'playing', 'go', 'inPanel'],
+  ...['frame', 'routes', 'generatePath', 'navigate', 'query', 'play', 'playing', 'queued', 'go'],
+  ...['inPanel'],
   ...['context', 'leading', 'key', 'tab', 'window', 'undefined'],
-  ...['useContext', 'useLayout', 'useNavigate', 'usePlay', 'usePlaying', 'useQuery', 'useShellNav'],
+  ...[
+    'useContext',
+    'useLayout',
+    'useNavigate',
+    'usePlay',
+    'usePlaying',
+    'useQueued',
+    'useQuery',
+    'useShellNav',
+  ],
   ...['useChoose', 'act', 'useAct', 'askFor', 'useRequest'],
   ...['toggle', 'useToggle', 'retry', 'useRetry', 'importFrom', 'useImport', 'follow', 'useFollow'],
 ]);

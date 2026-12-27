@@ -14,7 +14,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ItemDetail,
+  type ItemTrack,
   LibraryList,
+  type LibraryMusic,
   ListDetail,
   ListSummaryList,
   type MediaRef,
@@ -25,6 +27,8 @@ import {
 import { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
+import { indexedRow } from './libraryIndex/store.js';
+import { setsAsOne } from './routes/library.js';
 import { type FetchLike } from './adapters/http/fetch.js';
 import { type Recording, recordingSchema } from './adapters/http/recording.js';
 import { replayFetch, standInsBeside } from './adapters/http/replay.js';
@@ -188,7 +192,11 @@ afterEach(async () => {
 async function server(
   karaMe = me,
   karaPlayed = [jf('jf-played-tracks')],
-  { household = true, albumSteps = false }: { household?: boolean; albumSteps?: boolean } = {},
+  {
+    household = true,
+    albumSteps = false,
+    more = [],
+  }: { household?: boolean; albumSteps?: boolean; more?: Recording[] } = {},
 ) {
   const asked: string[] = [];
   const upstream = { down: false };
@@ -211,7 +219,9 @@ async function server(
     abs('episode-play'),
     abs('episode-close'),
   ];
-  const kara = replayFetch([karaMe, jf('jf-user-views'), ...karaPlayed, ...reads], { readBytes });
+  const kara = replayFetch([karaMe, jf('jf-user-views'), ...karaPlayed, ...reads, ...more], {
+    readBytes,
+  });
   const otto = replayFetch([ottoMe, ottoViews, ottoPlayed, ...reads, ...plays], { readBytes });
   const fetch: FetchLike = async (url, init) => {
     const authorization = new Headers(init?.headers).get('authorization') ?? '';
@@ -566,6 +576,77 @@ describe('[M1.shell/a] the signed-in person’s library, from the index on the r
   });
 });
 
+describe('[M1.shell] a person’s music with its tracks, for a player that keeps its own copy', () => {
+  it('[M1.shell] gives the albums the music list shows, each with the tracks its page shows', async () => {
+    await index(db);
+    const s = await server();
+    s.claim(everyAlbum);
+
+    const answer = await s.get('/api/library/music/tracks');
+
+    const { albums: whole } = answer.json() as LibraryMusic;
+    expect(whole.map((album) => album.ref)).toEqual((await s.items('music')).map(({ ref }) => ref));
+    expect(whole.some((album) => album.tracks.length > 0)).toBe(true);
+    for (const album of whole) {
+      const page = (await s.item(`jellyfin:${album.ref.id}`)).body as { tracks: ItemTrack[] };
+      expect(
+        album.tracks.map(({ ref, title, artists, number, duration }) => ({
+          ref,
+          number,
+          title,
+          sub: artists.length > 0 ? artists.join(', ') : null,
+          duration,
+        })),
+      ).toEqual(page.tracks);
+    }
+  });
+
+  it('[M1.shell] gives a set Jellyfin split by disc as one album, and nothing else as one', () => {
+    const album = (id: string, title: string, artist = 'Marillion') => ({
+      ref: { source: 'jellyfin' as const, id },
+      title,
+      artists: [artist],
+      year: null,
+      art: null,
+      tracks: [
+        {
+          ref: { source: 'jellyfin' as const, id: `${id}-1` },
+          title: 'One',
+          artists: [artist],
+          number: 1,
+          disc: null,
+          duration: 1,
+        },
+      ],
+    });
+    const listed = setsAsOne([
+      album('b', 'Fugazi (Bonus CD)'),
+      album('a', 'Fugazi (CD 1)'),
+      album('c', 'Fugazi'),
+      album('d', 'Best (Disc 1)', 'A'),
+      album('e', 'Best (Disc 1)', 'A'),
+      album('f', 'Best (Disc 2)', 'B'),
+    ]);
+    expect(listed.map(({ title }) => title)).toEqual([
+      'Fugazi',
+      'Fugazi',
+      'Best (Disc 1)',
+      'Best (Disc 1)',
+      'Best (Disc 2)',
+    ]);
+    expect(listed[0]!.tracks.map(({ ref, disc }) => [ref.id, disc])).toEqual([
+      ['a-1', 1],
+      ['b-1', 2],
+    ]);
+  });
+
+  it('[M1.shell] gives no one the albums that are not theirs', async () => {
+    await index(db);
+    const s = await server();
+    expect((await s.get('/api/library/music/tracks', 'otto')).json()).toEqual({ albums: [] });
+  });
+});
+
 describe('[M1.shell] art links', () => {
   it('[M1.shell] links art only for an item its upstream has art for: a cover, or a primary image', async () => {
     await index(db, true);
@@ -577,6 +658,41 @@ describe('[M1.shell] art links', () => {
     expect(listed.filter((e) => e.art === null).map((e) => e.ref.id)).toEqual(bare);
     expect(listed.filter((e) => !bare.includes(e.ref.id)).every((e) => e.art !== null)).toBe(true);
     expect((await s.page(`jellyfin:${albums[0]!.Id}`)).art).toBeNull();
+  });
+});
+
+describe('[M1.shell] the pictures of the library’s artists', () => {
+  it('[M1.shell] are listed by name, and served as art to who may see something of theirs', async () => {
+    await index(db);
+    const { id, name } = indexedRow(db, 'jellyfin', albums[0]!.Id)!.creators[0]!;
+    const listed = structuredClone(jf('jf-library-albums-1'));
+    listed.request.path = '/Artists';
+    listed.request.query = {
+      Recursive: 'true',
+      IncludeItemTypes: 'Audio,MusicAlbum',
+      EnableImageTypes: 'Primary',
+    };
+    const answer = json<{ Items: object[] }>(listed);
+    const [some] = answer.Items;
+    answer.Items = [
+      { ...some, Id: id, Name: name },
+      { ...some, Id: 'bare', Name: 'No picture', ImageTags: {} },
+    ];
+    const picture = structuredClone(jf('jf-primary-image'));
+    picture.request.path = `/Items/${id}/Images/Primary`;
+    const s = await server(me, undefined, { household: false, more: [listed, picture] });
+    s.claim(everyAlbum);
+
+    const art = `/api/media/jellyfin:${id}/art`;
+    for (let i = 0; i < 2; i++) {
+      const res = await s.get('/api/library/artists');
+      expect(res.json()).toEqual({ artists: [{ name, art }] });
+    }
+    expect(s.asked.filter((path) => path.startsWith('/Artists'))).toHaveLength(1);
+    const served = await s.get(art);
+    expect([served.statusCode, served.headers['content-type']]).toEqual([200, 'image/jpeg']);
+    expect((await s.get(art, 'otto')).statusCode).toBe(404);
+    expect((await s.get(`/api/media/jellyfin:${'0'.repeat(32)}/art`)).statusCode).toBe(404);
   });
 });
 
@@ -948,6 +1064,7 @@ describe('[M1.shell] a book, show or album page, from the index and the person�
         duration: e.duration,
         progress: e.id === finished.episodeId ? 1 : null,
         finished: e.id === finished.episodeId,
+        played: e.id === finished.episodeId,
         absent: false,
       })),
     );
@@ -1152,6 +1269,7 @@ describe("[M1.shell] an episode's page, from the index, its show and the person'
         description: notes,
         publishedAt: row.publishedAt,
         finished: true,
+        played: true,
       },
       request: null,
     });

@@ -9,6 +9,7 @@ import {
   playedTo,
   signIn as signInAt,
   songsIn,
+  tellSession,
   titleIn as titleAt,
   titlePlaying,
 } from './shell-steps';
@@ -169,11 +170,11 @@ test.describe('[M1.shell/c] Now Playing and the queue', () => {
 
     // Play next on a second item: the show's episode, next in the spoken queue.
     const episode = await episodeTitle(page);
-    const queued = await page.request.post(`${recorded.origin}/api/queues/spoken/items`, {
-      headers: { origin: recorded.origin },
-      data: { ref: recorded.episode, how: 'next' },
+    await tellSession(page, recorded.origin, {
+      type: 'add',
+      refs: [{ ref: recorded.episode }],
+      how: 'next',
     });
-    expect(queued.status()).toBe(200);
     await page.getByRole('tab', { name: 'Queue' }).click();
     await expect(page).toHaveURL(`${recorded.origin}/playing/queue`);
     await expect(page.getByText('Up next', { exact: true })).toBeVisible();
@@ -187,11 +188,11 @@ test.describe('[M1.shell/c] Now Playing and the queue', () => {
     await page.getByRole('button', { name: /Resume$/ }).click();
     await advances(page);
     const episode = await episodeTitle(page);
-    const queued = await page.request.post(`${recorded.origin}/api/queues/spoken/items`, {
-      headers: { origin: recorded.origin },
-      data: { ref: recorded.episode, how: 'next' },
+    await tellSession(page, recorded.origin, {
+      type: 'add',
+      refs: [{ ref: recorded.episode }],
+      how: 'next',
     });
-    expect(queued.status()).toBe(200);
     await page.getByRole('button', { name: 'Queue', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'Queue', selected: true })).toBeVisible();
     await expect(page.getByText(episode, { exact: true })).toBeVisible();

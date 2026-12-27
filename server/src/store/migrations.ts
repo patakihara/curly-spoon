@@ -3,6 +3,7 @@
  * database only ever applies what is new.
  */
 
+import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 
 export interface Migration {
@@ -1157,7 +1158,682 @@ export const migrations: readonly Migration[] = [
     // A podcast request may fail feedUnreachable: its feed address cannot be read, for good.
     up: (db) => addRequestReason(db, 'noPodcastLibrary', 'feedUnreachable'),
   },
+  {
+    id: 40,
+    name: 'browse_pool',
+    // What each person's listening starts from, what listeners of it also like, and when each was
+    // asked. The pool is the household's: two people who heard one book share its answer. An Audible
+    // id found for a book that carries none is kept too, null when nothing matched.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE browse_seeds (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          medium TEXT NOT NULL CHECK (medium IN ('music', 'books', 'podcasts')),
+          seed TEXT NOT NULL,
+          title TEXT NOT NULL,
+          heard INTEGER NOT NULL CHECK (heard IN (0, 1)),
+          ord INTEGER NOT NULL,
+          PRIMARY KEY (user_id, medium, seed)
+        );
+        CREATE TABLE browse_asked (
+          medium TEXT NOT NULL,
+          seed TEXT NOT NULL,
+          asked_at INTEGER NOT NULL,
+          PRIMARY KEY (medium, seed)
+        );
+        CREATE TABLE browse_candidates (
+          medium TEXT NOT NULL,
+          seed TEXT NOT NULL,
+          ord INTEGER NOT NULL,
+          source TEXT NOT NULL,
+          id TEXT NOT NULL,
+          item TEXT NOT NULL,
+          PRIMARY KEY (medium, seed, ord)
+        );
+        CREATE INDEX browse_candidates_by_id ON browse_candidates (medium, id);
+        CREATE TABLE browse_asins (
+          book_id TEXT PRIMARY KEY,
+          asin TEXT,
+          asked_at INTEGER NOT NULL
+        );
+      `),
+  },
+  {
+    // YouTube channels followed as shows, and the videos their feeds list as episodes. A channel is
+    // looked at again at `next_read_at`. A video is `found` until its details, its size and its first
+    // bytes are had, then `ready`, which is when the feed lists it; `leftOut` is one that never will be.
+    // `place` orders what is still to be readied: the newest reading first, then YouTube's own order.
+    id: 41,
+    name: 'youtube-channels',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE youtube_channels (
+          channel_id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          handle TEXT,
+          description TEXT,
+          art TEXT,
+          next_read_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE youtube_videos (
+          video_id TEXT PRIMARY KEY,
+          channel_id TEXT NOT NULL REFERENCES youtube_channels(channel_id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          duration INTEGER NOT NULL,
+          place INTEGER NOT NULL,
+          state TEXT NOT NULL CHECK (state IN ('found', 'ready', 'leftOut')),
+          tries INTEGER NOT NULL DEFAULT 0,
+          try_at INTEGER NOT NULL DEFAULT 0,
+          description TEXT NOT NULL DEFAULT '',
+          published_at INTEGER,
+          art TEXT,
+          mime TEXT,
+          size INTEGER
+        ) STRICT;
+        CREATE INDEX youtube_videos_by_channel ON youtube_videos (channel_id, state, place);
+      `);
+    },
+  },
+  {
+    id: 42,
+    name: 'imported_plays',
+    // Songs played elsewhere, from a history export, each with the import it came by. `song` is its name
+    // and artist folded, as one song has another id at every service.
+    // `imported_songs` is what such a song is here, its source and id null when nothing was found.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE play_imports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube')),
+          label TEXT NOT NULL,
+          at INTEGER NOT NULL
+        );
+        CREATE TABLE imported_plays (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube')),
+          at INTEGER NOT NULL,
+          track_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          artist TEXT NOT NULL,
+          song TEXT NOT NULL,
+          played_ms INTEGER,
+          skipped INTEGER NOT NULL CHECK (skipped IN (0, 1)),
+          import_id INTEGER NOT NULL REFERENCES play_imports(id) ON DELETE CASCADE,
+          PRIMARY KEY (user_id, source, at, track_id)
+        ) WITHOUT ROWID;
+        CREATE INDEX imported_plays_by_song ON imported_plays (user_id, song);
+        CREATE INDEX imported_plays_by_track ON imported_plays (user_id, source, track_id);
+        CREATE INDEX imported_plays_by_import ON imported_plays (import_id);
+        CREATE TABLE imported_songs (
+          song TEXT PRIMARY KEY,
+          source TEXT CHECK (source IN ('jellyfin', 'ytmusic')),
+          id TEXT,
+          asked_at INTEGER NOT NULL
+        );
+      `),
+  },
+  {
+    id: 43,
+    name: 'played_in_airwyrm',
+    // A third source: songs played in Airwyrm, whose `track_id` is the song's own ref. `planned` says the
+    // play was planned here as it played, so that its upstream counted it too. A CHECK cannot be altered,
+    // so both tables are built again.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE new_play_imports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube', 'airwyrm')),
+          label TEXT NOT NULL,
+          at INTEGER NOT NULL
+        );
+        INSERT INTO new_play_imports SELECT id, user_id, source, label, at FROM play_imports;
+        CREATE TABLE new_imported_plays (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source TEXT NOT NULL CHECK (source IN ('spotify', 'youtube', 'airwyrm')),
+          at INTEGER NOT NULL,
+          track_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          artist TEXT NOT NULL,
+          song TEXT NOT NULL,
+          played_ms INTEGER,
+          skipped INTEGER NOT NULL CHECK (skipped IN (0, 1)),
+          import_id INTEGER NOT NULL REFERENCES new_play_imports(id) ON DELETE CASCADE,
+          planned INTEGER NOT NULL DEFAULT 0 CHECK (planned IN (0, 1)),
+          PRIMARY KEY (user_id, source, at, track_id)
+        ) WITHOUT ROWID;
+        INSERT INTO new_imported_plays
+          SELECT user_id, source, at, track_id, title, artist, song, played_ms, skipped, import_id, 0
+          FROM imported_plays;
+        DROP TABLE imported_plays;
+        DROP TABLE play_imports;
+        ALTER TABLE new_play_imports RENAME TO play_imports;
+        ALTER TABLE new_imported_plays RENAME TO imported_plays;
+        CREATE INDEX imported_plays_by_song ON imported_plays (user_id, song);
+        CREATE INDEX imported_plays_by_track ON imported_plays (user_id, source, track_id);
+        CREATE INDEX imported_plays_by_import ON imported_plays (import_id);
+        CREATE UNIQUE INDEX one_airwyrm_import ON play_imports (user_id) WHERE source = 'airwyrm';
+      `),
+  },
+  {
+    id: 44,
+    name: 'songs_in_disc_folders',
+    // Albums were read without the songs in a disc's own folder, so each is read again.
+    up: (db) => db.exec(`DELETE FROM index_sync WHERE source = 'jellyfin';`),
+  },
+  {
+    id: 45,
+    name: 'index_differs',
+    // How the index differed from its upstream's own totals after a complete run; null when it did not.
+    up: (db) => db.exec('ALTER TABLE index_runs ADD COLUMN differs TEXT;'),
+  },
+  {
+    id: 46,
+    name: 'album_names',
+    // The album an export says a play was from. And the albums Jellyfin names no artist of are read
+    // again, as they now take the one all their tracks share.
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE imported_plays ADD COLUMN album TEXT;
+        DELETE FROM index_sync WHERE source = 'jellyfin' AND upstream_id IN
+          (SELECT upstream_id FROM index_items WHERE kind = 'album' AND creators = '[]');
+      `),
+  },
+  {
+    id: 47,
+    name: 'file_imports',
+    // The entries an import from Spotify's data export came with, JSON; null when it came from a link.
+    up: (db) => db.exec('ALTER TABLE list_imports ADD COLUMN entries TEXT;'),
+  },
+  {
+    id: 48,
+    name: 'found_music',
+    // The albums and artists searches found on YouTube Music: what an album's page and a picture are
+    // read from, and the MusicBrainz release group an album proved to be. `matched_at` with no
+    // `mbid` says that MusicBrainz was asked and knows none.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE found_albums (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          artist TEXT NOT NULL,
+          year INTEGER,
+          type TEXT NOT NULL,
+          art_url TEXT,
+          mbid TEXT,
+          matched_at INTEGER,
+          seen_at INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX found_albums_mbid ON found_albums (mbid);
+        CREATE TABLE found_artists (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          art_url TEXT,
+          seen_at INTEGER NOT NULL
+        ) STRICT;
+      `),
+  },
+  {
+    id: 49,
+    name: 'session_commands',
+    up: (db) => {
+      // What a session's commands need kept. Music's shuffle and repeat are the session's; music_from
+      // is the seq its plays since its last Play now begin at. That was never noted, so a session here
+      // already counts from its next play. An entry's `again` is how often repeat put it back, `place`
+      // is where shuffle took it from, and `heard` what is counted of its play already: the seconds
+      // told by commands, when last, and the play that reports it. A play is `skipped` when a jump
+      // passed over it. What is held of a book or episode may be owed to Audiobookshelf: `untold`
+      // seconds of listening it has not counted, tried last at `tried_at`.
+      db.exec(`
+        ALTER TABLE listening_sessions ADD COLUMN shuffle INTEGER NOT NULL DEFAULT 0
+          CHECK (shuffle IN (0, 1));
+        ALTER TABLE listening_sessions ADD COLUMN repeat TEXT NOT NULL DEFAULT 'off'
+          CHECK (repeat IN ('off', 'queue', 'one'));
+        ALTER TABLE listening_sessions ADD COLUMN music_from INTEGER NOT NULL DEFAULT 0
+          CHECK (music_from >= 0);
+        UPDATE listening_sessions SET music_from = coalesce(
+          (SELECT max(seq) + 1 FROM play_history
+           WHERE play_history.device_id = listening_sessions.device_id), 0);
+        ALTER TABLE queue_items ADD COLUMN again INTEGER CHECK (again > 0);
+        ALTER TABLE queue_items ADD COLUMN heard REAL CHECK (heard >= 0);
+        ALTER TABLE queue_items ADD COLUMN heard_told_at INTEGER;
+        ALTER TABLE queue_items ADD COLUMN heard_play TEXT;
+        ALTER TABLE queue_items ADD COLUMN place INTEGER CHECK (place >= 0);
+        ALTER TABLE play_history ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0
+          CHECK (skipped IN (0, 1));
+
+        ALTER TABLE held_progress ADD COLUMN untold REAL NOT NULL DEFAULT 0 CHECK (untold >= 0);
+        ALTER TABLE held_progress ADD COLUMN tried_at INTEGER;
+
+        -- What became of each command a device sent, by the id the player gave it, as JSON: one sent
+        -- twice is answered the same, and applies once. Kept 30 days.
+        CREATE TABLE answered_commands (
+          device_id   TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          id          TEXT NOT NULL,
+          result      TEXT NOT NULL,
+          answered_at INTEGER NOT NULL,
+          PRIMARY KEY (device_id, id)
+        ) WITHOUT ROWID;
+
+        -- Autoplay keeps a list of picks for each queue, in order, each with the id its entry gets.
+        -- A queue nothing is left for has one row, naming none.
+        CREATE TABLE new_autoplay_picks (
+          device_id         TEXT NOT NULL
+            REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue             TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          ord               INTEGER NOT NULL DEFAULT 0 CHECK (ord >= 0),
+          after_source      TEXT NOT NULL CHECK (after_source IN ('abs', 'jellyfin', 'ytmusic')),
+          after_upstream_id TEXT NOT NULL,
+          after_chapter     INTEGER CHECK (after_chapter >= 0),
+          item_id           TEXT,
+          source            TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id       TEXT,
+          chapter           INTEGER CHECK (chapter >= 0),
+          PRIMARY KEY (device_id, queue, ord),
+          CHECK ((source IS NULL) = (upstream_id IS NULL)),
+          CHECK (source IS NOT NULL OR (chapter IS NULL AND ord = 0))
+        );
+        INSERT INTO new_autoplay_picks (device_id, queue, after_source, after_upstream_id,
+            after_chapter, source, upstream_id, chapter)
+          SELECT device_id, queue, after_source, after_upstream_id, after_chapter, source,
+            upstream_id, chapter
+          FROM autoplay_picks;
+        DROP TABLE autoplay_picks;
+        ALTER TABLE new_autoplay_picks RENAME TO autoplay_picks;
+      `);
+      const named = db.prepare('UPDATE autoplay_picks SET item_id = ? WHERE rowid = ?');
+      const picked = db.prepare<[], { rowid: number }>(
+        'SELECT rowid FROM autoplay_picks WHERE source IS NOT NULL',
+      );
+      for (const { rowid } of picked.all()) named.run(randomUUID(), rowid);
+      const saved = db.prepare<[], { rowid: number; autoplay: string }>(
+        'SELECT rowid, autoplay FROM saved_queues WHERE autoplay IS NOT NULL',
+      );
+      const resave = db.prepare('UPDATE saved_queues SET autoplay = ? WHERE rowid = ?');
+      for (const { rowid, autoplay } of saved.all()) {
+        const { after, next } = JSON.parse(autoplay) as { after: object; next: object | null };
+        const picks = next === null ? [] : [{ itemId: randomUUID(), ...next }];
+        resave.run(JSON.stringify({ after, picks }), rowid);
+      }
+    },
+  },
+  {
+    id: 50,
+    name: 'index_files',
+    up: (db) => {
+      db.exec(`
+        -- The files a book, an episode or a track plays, in order: [{mime, duration}], so what plays
+        -- next can be listed with its tracks. Every item is read again on the next run to fill it in.
+        ALTER TABLE index_items ADD COLUMN files TEXT NOT NULL DEFAULT '[]';
+        DELETE FROM index_sync;
+      `);
+    },
+  },
+  {
+    // 51 belongs to work not merged here; each migration runs once by its own id, in any order.
+    id: 52,
+    name: 'played_items',
+    // What a person has finished at least once (store/played.ts), which a replay does not change.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE played_items (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          source  TEXT NOT NULL CHECK (source IN ('abs', 'jellyfin')),
+          item_id TEXT NOT NULL,
+          PRIMARY KEY (user_id, source, item_id)
+        ) STRICT;
+      `),
+  },
+  {
+    id: 53,
+    name: 'episode_sorts',
+    // The order each person chose for a show's episodes (store/episodeSorts.ts), none while they
+    // keep the show's own.
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE episode_sorts (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          show_id TEXT NOT NULL,
+          sort TEXT NOT NULL CHECK (sort IN ('oldest', 'newest')),
+          PRIMARY KEY (user_id, show_id)
+        ) STRICT;
+      `),
+  },
+  {
+    id: 54,
+    name: 'undated_shows_read_again',
+    // Episodes can now be dated by the name of their file (libraryIndex/rows.ts), so every show
+    // holding an undated one is read again on the next run, not when its day is over.
+    up: (db) =>
+      db.exec(`
+        DELETE FROM index_sync WHERE source = 'abs' AND upstream_id IN
+          (SELECT parent_id FROM index_items
+           WHERE source = 'abs' AND kind = 'episode' AND published_at IS NULL);
+      `),
+  },
+  {
+    id: 55,
+    name: 'queue_layers',
+    up: (db) => {
+      // A queue is three lists: user, what plays right after the current item; context, what it plays
+      // from; and line, what is lined up after that. An entry in any of them keeps its position, its
+      // walk and its replay mark. group_id is the whole thing it came with (queue_groups), asked how a
+      // person put it there, and called is set on one put last from the other queue, waiting to be
+      // called over. SQLite changes a check only by rebuilding the table.
+      db.exec(`
+        CREATE TABLE queue_items_new (
+          device_id     TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue         TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          segment       TEXT NOT NULL CHECK (segment IN ('current', 'user', 'context', 'line')),
+          ord           INTEGER NOT NULL CHECK (ord >= 0),
+          item_id       TEXT NOT NULL,
+          source        TEXT NOT NULL CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id   TEXT NOT NULL,
+          chapter       INTEGER CHECK (chapter >= 0),
+          position_ms   INTEGER CHECK (position_ms >= 0),
+          position_at   INTEGER,
+          walk          INTEGER,
+          replay_of     INTEGER CHECK (replay_of >= 0),
+          after         INTEGER CHECK (after >= 0),
+          list_id       TEXT,
+          again         INTEGER CHECK (again > 0),
+          heard         REAL CHECK (heard >= 0),
+          heard_told_at INTEGER,
+          heard_play    TEXT,
+          place         INTEGER CHECK (place >= 0),
+          group_id      TEXT,
+          asked         TEXT CHECK (asked IN ('next', 'last')),
+          called        INTEGER NOT NULL DEFAULT 0 CHECK (called IN (0, 1)),
+          PRIMARY KEY (device_id, queue, segment, ord),
+          UNIQUE (device_id, item_id),
+          CHECK (segment <> 'current' OR ord = 0),
+          CHECK ((position_ms IS NULL) = (position_at IS NULL)),
+          CHECK (segment <> 'current' OR walk IS NULL),
+          CHECK (segment = 'current' OR after IS NULL)
+        );
+        INSERT INTO queue_items_new (device_id, queue, segment, ord, item_id, source, upstream_id,
+            chapter, position_ms, position_at, walk, replay_of, after, list_id, again, heard,
+            heard_told_at, heard_play, place)
+          SELECT device_id, queue, segment, ord, item_id, source, upstream_id,
+            chapter, position_ms, position_at, walk, replay_of, after, list_id, again, heard,
+            heard_told_at, heard_play, place
+          FROM queue_items;
+
+        -- The whole things a queue's entries came with: an album, a playlist, a show or a book by its
+        -- ref, or a list by its id. playing marks the one the queue plays from. Music's is shuffled as
+        -- its session was; what is in user came with nothing known.
+        CREATE TABLE queue_groups (
+          device_id   TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue       TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          group_id    TEXT NOT NULL,
+          kind        TEXT NOT NULL CHECK (kind IN ('album', 'playlist', 'show', 'book', 'list')),
+          source      TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT,
+          list_id     TEXT,
+          shuffled    INTEGER NOT NULL DEFAULT 0 CHECK (shuffled IN (0, 1)),
+          playing     INTEGER NOT NULL DEFAULT 0 CHECK (playing IN (0, 1)),
+          PRIMARY KEY (device_id, queue, group_id),
+          CHECK ((kind = 'list') = (list_id IS NOT NULL)),
+          CHECK ((kind = 'list') = (source IS NULL)),
+          CHECK ((source IS NULL) = (upstream_id IS NULL))
+        );
+        CREATE UNIQUE INDEX idx_queue_groups_playing ON queue_groups (device_id, queue)
+          WHERE playing = 1;
+        INSERT INTO queue_groups (device_id, queue, group_id, kind, source, upstream_id, shuffled,
+            playing)
+          SELECT device_id, queue, lower(hex(randomblob(16))), kind, source, upstream_id,
+            queue = 'music' AND (SELECT shuffle FROM listening_sessions
+              WHERE listening_sessions.device_id = playing_from.device_id),
+            1
+          FROM playing_from;
+        UPDATE queue_items_new SET group_id =
+            (SELECT group_id FROM queue_groups
+             WHERE queue_groups.device_id = queue_items_new.device_id
+               AND queue_groups.queue = queue_items_new.queue)
+          WHERE segment = 'context';
+
+        -- What keeps going once a queue has run out: a show, whose run goes on.
+        CREATE TABLE queue_going (
+          device_id   TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue       TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          kind        TEXT NOT NULL CHECK (kind IN ('show')),
+          source      TEXT NOT NULL CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT NOT NULL,
+          PRIMARY KEY (device_id, queue)
+        );
+
+        CREATE TABLE user_settings_new (
+          user_id         TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          theme           TEXT NOT NULL DEFAULT 'system'
+                            CHECK (theme IN ('system', 'light', 'dark')),
+          queue_style     TEXT NOT NULL CHECK (queue_style IN ('youtube', 'spotify', 'auralis')),
+          autoplay_music  INTEGER NOT NULL DEFAULT 1 CHECK (autoplay_music IN (0, 1)),
+          autoplay_spoken INTEGER NOT NULL DEFAULT 1 CHECK (autoplay_spoken IN (0, 1)),
+          first_run_done  INTEGER NOT NULL DEFAULT 0 CHECK (first_run_done IN (0, 1)),
+          show_everyone   INTEGER NOT NULL DEFAULT 0 CHECK (show_everyone IN (0, 1)),
+          updated_at      INTEGER NOT NULL
+        );
+        INSERT INTO user_settings_new (user_id, theme, queue_style, autoplay_music, autoplay_spoken,
+            first_run_done, show_everyone, updated_at)
+          SELECT user_id, theme, queue_style, autoplay_music, autoplay_spoken,
+            first_run_done, show_everyone, updated_at
+          FROM user_settings;
+      `);
+      mustEqual(db, 'queue_items', 'queue_items_new');
+      mustEqual(db, 'playing_from', 'queue_groups');
+      mustEqual(db, 'user_settings', 'user_settings_new');
+      db.exec(`
+        DROP TABLE queue_items;
+        DROP TABLE playing_from;
+        DROP TABLE user_settings;
+        ALTER TABLE queue_items_new RENAME TO queue_items;
+        ALTER TABLE user_settings_new RENAME TO user_settings;
+      `);
+    },
+  },
+  {
+    id: 56,
+    name: 'saved_shuffles',
+    up: (db) => {
+      // Whether each person keeps an album or a list shuffled (store/shuffles.ts), and when they said
+      // so; what a device plays shuffled now is. A queue's group notes what a person took out of it, as
+      // JSON, an entry that it is its queue's current item waiting behind another, and a play what
+      // whole thing it came with.
+      db.exec(`
+        CREATE TABLE saved_shuffles (
+          user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          kind        TEXT NOT NULL CHECK (kind IN ('album', 'playlist', 'show', 'book', 'list')),
+          source      TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT,
+          list_id     TEXT REFERENCES lists(id) ON DELETE CASCADE,
+          shuffled    INTEGER NOT NULL CHECK (shuffled IN (0, 1)),
+          changed_at  INTEGER NOT NULL,
+          CHECK ((kind = 'list') = (list_id IS NOT NULL)),
+          CHECK ((kind = 'list') = (source IS NULL)),
+          CHECK ((source IS NULL) = (upstream_id IS NULL))
+        );
+        CREATE UNIQUE INDEX idx_saved_shuffles_ref
+          ON saved_shuffles (user_id, kind, source, upstream_id) WHERE list_id IS NULL;
+        CREATE UNIQUE INDEX idx_saved_shuffles_list
+          ON saved_shuffles (user_id, list_id) WHERE list_id IS NOT NULL;
+        INSERT OR IGNORE INTO saved_shuffles (user_id, kind, source, upstream_id, shuffled, changed_at)
+          SELECT listening_sessions.user_id, kind, source, upstream_id, 1, updated_at
+          FROM queue_groups JOIN listening_sessions USING (device_id)
+          WHERE queue = 'music' AND playing = 1 AND shuffled = 1 AND kind <> 'list';
+        ALTER TABLE queue_groups ADD COLUMN taken_out TEXT;
+        ALTER TABLE queue_items ADD COLUMN paused INTEGER NOT NULL DEFAULT 0 CHECK (paused IN (0, 1));
+        ALTER TABLE play_history ADD COLUMN group_id TEXT;
+      `);
+    },
+  },
+  {
+    id: 57,
+    name: 'runs',
+    up: (db) => {
+      // A bookmark for each listen of a show or a book (store/runs.ts): the episode or chapter it is
+      // on, and for a show when that came out, which is its place there should its server drop it, the
+      // episode it began on and which way it goes. And when each thing was last finished, 0 while not
+      // known, so a run knows what was heard since it began; and when a queued episode was put there. Ids
+      // are Audiobookshelf's.
+      //
+      // Each person's shows go on where their newest play of each left them: the way they went when the
+      // episode heard before it says so, else towards newer ones. As autoplay did till now, those runs
+      // pass over whatever was finished before, whose times are not known yet. History says when a play
+      // ended, which is after its episode was finished: with no place held, such a run was last heard as
+      // that play began, right after the person's play before it, a digest's mark on that one included.
+      // So one finished in that play is over once Audiobookshelf tells, and one that was not goes on.
+      db.exec(`
+        CREATE TABLE runs (
+          id            TEXT PRIMARY KEY,
+          user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          kind          TEXT NOT NULL CHECK (kind IN ('show', 'book')),
+          title_id      TEXT NOT NULL,
+          episode_id    TEXT,
+          published_at  INTEGER,
+          began_on      TEXT,
+          chapter       INTEGER CHECK (chapter >= 0),
+          position_ms   INTEGER NOT NULL DEFAULT 0 CHECK (position_ms >= 0),
+          direction     TEXT CHECK (direction IN ('newer', 'older')),
+          unplayed_only INTEGER NOT NULL DEFAULT 0 CHECK (unplayed_only IN (0, 1)),
+          listened      REAL NOT NULL DEFAULT 0 CHECK (listened >= 0),
+          started_at    INTEGER NOT NULL,
+          heard_at      INTEGER NOT NULL,
+          ended_at      INTEGER,
+          CHECK ((kind = 'show') = (episode_id IS NOT NULL)),
+          CHECK ((kind = 'show') = (began_on IS NOT NULL)),
+          CHECK (kind = 'show' OR published_at IS NULL),
+          CHECK ((kind = 'show') = (direction IS NOT NULL)),
+          CHECK (kind = 'book' OR chapter IS NULL)
+        ) STRICT;
+        CREATE INDEX idx_runs_title ON runs (user_id, title_id, heard_at);
+        ALTER TABLE played_items ADD COLUMN finished_at INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE queue_items ADD COLUMN added_at INTEGER;
+
+        INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, position_ms,
+            direction, unplayed_only, started_at, heard_at)
+          WITH heard AS (
+            SELECT user_id, upstream_id, played_at AS at, NULL AS ms, 0 AS plays
+              FROM play_history JOIN listening_sessions USING (device_id)
+              WHERE queue = 'spoken' AND source = 'abs' AND list_id IS NULL AND skipped = 0
+            UNION ALL
+            SELECT user_id, upstream_id, COALESCE(position_at, updated_at), position_ms, 1
+              FROM queue_items JOIN listening_sessions USING (device_id)
+              WHERE queue = 'spoken' AND source = 'abs' AND segment = 'current' AND list_id IS NULL
+          ), spoken AS (
+            SELECT heard.*, parent_id AS show, published_at
+              FROM heard JOIN index_items
+                ON index_items.source = 'abs' AND index_items.upstream_id = heard.upstream_id
+              WHERE kind = 'episode' AND parent_id IS NOT NULL
+          ), episodes AS (
+            SELECT user_id, show, upstream_id AS episode, published_at, MAX(at) AS at, ms, plays
+              FROM spoken GROUP BY user_id, show, upstream_id
+          ), latest AS (
+            SELECT *, LAG(published_at) OVER one AS before,
+                ROW_NUMBER() OVER (PARTITION BY user_id, show ORDER BY at DESC, episode DESC) AS n
+              FROM episodes
+              WINDOW one AS (PARTITION BY user_id, show ORDER BY at, episode)
+          )
+          SELECT lower(hex(randomblob(16))), user_id, 'show', show, episode, published_at,
+              (SELECT upstream_id FROM spoken
+                WHERE spoken.user_id = latest.user_id AND spoken.show = latest.show
+                ORDER BY at, upstream_id LIMIT 1),
+              COALESCE(ms, 0),
+              CASE WHEN before > published_at THEN 'older' ELSE 'newer' END,
+              1,
+              (SELECT MIN(at) FROM spoken
+                WHERE spoken.user_id = latest.user_id AND spoken.show = latest.show),
+              CASE WHEN ms IS NOT NULL THEN at ELSE
+                MIN(at, 1000 + COALESCE((SELECT MAX(played_at)
+                  FROM play_history JOIN listening_sessions USING (device_id)
+                  WHERE listening_sessions.user_id = latest.user_id AND queue = 'spoken'
+                    AND played_at < at + plays), -1000))
+              END
+            FROM latest WHERE n = 1;
+      `);
+    },
+  },
+  {
+    id: 58,
+    name: 'runs_listed',
+    up: (db) => {
+      // Whether a run of a book has had its place on the listening list: it joined, or was taken off by
+      // hand, and joins no more in that run.
+      db.exec(
+        'ALTER TABLE runs ADD COLUMN listed INTEGER NOT NULL DEFAULT 0 CHECK (listed IN (0, 1))',
+      );
+    },
+  },
+  {
+    id: 59,
+    name: 'queues_follow_lists',
+    up: (db) => {
+      // moved marks an entry a person moved within what it came with: an edit of its list leaves it. Of
+      // an import, waiting holds the songs found that the queues playing the list were not given yet,
+      // and replaced, while a finished one runs again, the songs the list had before (both JSON).
+      db.exec(`
+        ALTER TABLE queue_items ADD COLUMN moved INTEGER NOT NULL DEFAULT 0 CHECK (moved IN (0, 1));
+        ALTER TABLE list_imports ADD COLUMN waiting TEXT NOT NULL DEFAULT '[]';
+        ALTER TABLE list_imports ADD COLUMN replaced TEXT NOT NULL DEFAULT '[]';
+      `);
+    },
+  },
+  {
+    id: 60,
+    name: 'unnamed_groups',
+    up: (db) => {
+      // Several loose songs or episodes added at once are a group too, of no kind.
+      db.exec(`
+        CREATE TABLE queue_groups_new (
+          device_id   TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue       TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          group_id    TEXT NOT NULL,
+          kind        TEXT CHECK (kind IN ('album', 'playlist', 'show', 'book', 'list')),
+          source      TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT,
+          list_id     TEXT,
+          shuffled    INTEGER NOT NULL DEFAULT 0 CHECK (shuffled IN (0, 1)),
+          playing     INTEGER NOT NULL DEFAULT 0 CHECK (playing IN (0, 1)),
+          taken_out   TEXT,
+          PRIMARY KEY (device_id, queue, group_id),
+          CHECK ((kind IS 'list') = (list_id IS NOT NULL)),
+          CHECK ((kind IS NULL OR kind = 'list') = (source IS NULL)),
+          CHECK ((source IS NULL) = (upstream_id IS NULL))
+        );
+        INSERT INTO queue_groups_new SELECT device_id, queue, group_id, kind, source, upstream_id,
+          list_id, shuffled, playing, taken_out FROM queue_groups ORDER BY rowid;
+        DROP TABLE queue_groups;
+        ALTER TABLE queue_groups_new RENAME TO queue_groups;
+        CREATE UNIQUE INDEX idx_queue_groups_playing ON queue_groups (device_id, queue)
+          WHERE playing = 1;
+      `);
+    },
+  },
 ];
+
+/**
+ * Throws, which rolls the migration back, unless `copy` holds exactly the rows of `table`: as many,
+ * each the same in every column `table` has. A queue's rows name their place in it, so its order is
+ * compared too.
+ */
+function mustEqual(db: Database.Database, table: string, copy: string): void {
+  const columns = db
+    .prepare<[string], { name: string }>('SELECT name FROM pragma_table_info(?)')
+    .all(table)
+    .map(({ name }) => name)
+    .join(', ');
+  const count = (from: string) =>
+    db.prepare<[], { n: number }>(`SELECT COUNT(*) AS n FROM ${from}`).get()!.n;
+  const missing = (from: string, other: string) =>
+    count(`(SELECT ${columns} FROM ${from} EXCEPT SELECT ${columns} FROM ${other})`);
+  const [had, has] = [count(table), count(copy)];
+  const [lost, made] = [missing(table, copy), missing(copy, table)];
+  if (had !== has || lost > 0 || made > 0) {
+    throw new Error(
+      `${table}: its copy is not the same: ${had} rows, ${has} copied, ${lost} lost, ${made} new`,
+    );
+  }
+}
 
 /**
  * Lets a request fail with one more reason, after `last`. A CHECK cannot be altered, so requests is

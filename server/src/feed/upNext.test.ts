@@ -32,6 +32,7 @@ import { openDatabase, type Db } from '../store/connection.js';
 import type { PlayedMark } from '../store/lists.js';
 import type { UserPlay } from '../store/listening.js';
 import type { FeedShelf } from '@auralis/schema';
+import { Reads } from '../queues/bookmarks.js';
 import { composeFeed, DIGEST_SYNC_MS } from './upNext.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
@@ -126,7 +127,9 @@ async function reader(
       { at, confirmed: false, sentAt: null, failures: 0 },
     ]),
   );
-  return { db, userId: 'kara', access: await absAccess(abs), marks, now: SEPT_15 };
+  const access = await absAccess(abs);
+  const reads = new Reads(db, 'kara', access.finished);
+  return { db, userId: 'kara', access, marks, reads, now: SEPT_15 };
 }
 
 const MINUTE = 60_000;
@@ -328,11 +331,14 @@ describe('[M2.sorting] what each card of Up next is', () => {
     expect(upNext(await composeFeed(markedToo, [play(two, 2000)]))).toEqual([four.id]);
   });
 
-  it('has no card for a show played to its end', async () => {
+  it('goes on after the last episode with the first unplayed one, and has no card for a show all played', async () => {
+    const plays = [play(four, 2000), play(bookRef, 1000)];
     const r = await reader([episodeFinished(four, show1), bookStarted(bookRef)]);
-    expect(upNext(await composeFeed(r, [play(four, 2000), play(bookRef, 1000)]))).toEqual([
-      bookRef.id,
-    ]);
+    expect(upNext(await composeFeed(r, plays))).toEqual([one.id, bookRef.id]);
+
+    const all = [one, two, three, four].map((e) => episodeFinished(e, show1));
+    const done = await reader([...all, bookStarted(bookRef)]);
+    expect(upNext(await composeFeed(done, plays))).toEqual([bookRef.id]);
   });
 
   it('resumes an unfinished book, with its progress and authors', async () => {

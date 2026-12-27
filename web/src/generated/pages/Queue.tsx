@@ -2,6 +2,7 @@
 import { useContext } from 'react';
 import { PANEL, useLayout, type Platform } from '../nav/platform';
 import { InPanel } from '../../shell-nav';
+import { useQueued } from '../../player';
 import { QueuePage } from '../ui/index.js';
 
 const placeholder = {
@@ -265,7 +266,8 @@ export interface QueueProps {
 export default function Queue({ data = placeholder, state = 'full' }: QueueProps) {
   const inPanel = useContext(InPanel);
   const platform: Platform = inPanel || PANEL[useLayout()] ? 'desktop' : 'mobile';
+  const queued = useQueued();
   return (
-    <QueuePage heading={null} context={data.context} queues={data.queues} queue={data.queue} played={data.played} items={data.items} autoplay={data.autoplay} platform={platform} />
+    <QueuePage heading={null} context={data.context} queues={data.queues} queue={data.queue} played={data.played} items={data.items} autoplay={data.autoplay} onPlay={queued.onPlay} onClear={queued.onClear} onRemove={queued.onRemove} onRemoveSelected={queued.onRemoveSelected} onReorder={queued.onReorder} platform={platform} />
   );
 }

@@ -13,7 +13,8 @@
  * stand-in that also does the two things a browser meets and a recording cannot hold: it serves
  * the authorize step, sending the browser back to the app with a fresh code and the same state,
  * and it re-signs the recorded ID token with the test key for that sign-in's nonce and the time of
- * the exchange. Every other claim is the recording's, so the identity is the recorded one.
+ * the exchange. Every other claim is the recording's, so the identity is the recorded one, unless the
+ * authorize step names another.
  *
  * Requests run on stand-in mediums (`standInMedia.ts`), since a real medium's download is never
  * recorded, and the job turns every second so a test sees them move. Search lists books from a
@@ -85,6 +86,11 @@ export interface RecordedServerOptions {
   music?: MusicSource;
   /** The recorded album as one whose every track is a kept song, so its page offers its copy. */
   keptAlbum?: boolean;
+  /**
+   * The four-file book's files as long as they were recorded, 21 to 62 s, each the tone over and over.
+   * Default: one 5 s tone each, so that a test hears a file end, but every chapter is as good as over.
+   */
+  wholeBook?: boolean;
   /** Spotify playlist import over the recorded All Out 80s and its searches; needs `music`. */
   spotify?: boolean;
   /**
@@ -108,7 +114,7 @@ export interface RecordedServer {
   user: { username: string; groups: string[] };
   /** The recorded item that plays: one file. */
   playable: MediaRef;
-  /** The recorded book of four files, played directly, timed by its 5 s stand-in tones. */
+  /** The recorded book of four files, played directly, timed everywhere by its stand-in tones. */
   multiFile: MediaRef;
   /** The recorded Jellyfin track that plays, its file the 5 s FLAC stand-in tone. */
   music: MediaRef;
@@ -164,27 +170,58 @@ export function mp3Seconds(bytes: Uint8Array): number {
   return (frames * 1152) / rate;
 }
 
+/** The recordings of the four-file book's files, each answered with the one stand-in tone. */
+const FILE_CALL = /^multi-file-(\d+)$/;
+
+/** How many times each of the four-file book's files plays the tone: once, or to its recorded length. */
+function tonesOf(play: Recording, toneSeconds: number, whole: boolean): number[] {
+  const { audioTracks } = jsonOf<{ audioTracks: { duration: number }[] }>(play);
+  return audioTracks.map(({ duration }) => (whole ? Math.round(duration / toneSeconds) : 1));
+}
+
+interface Timed {
+  duration?: number;
+  currentTime?: number;
+  progress?: number;
+  audioTracks?: { duration: number; startOffset: number }[];
+  tracks?: { duration: number; startOffset: number }[];
+  audioFiles?: { duration: number }[];
+  chapters?: { start: number; end: number }[];
+}
+
 /**
- * [recorded], a play session of a book whose files are all the stand-in [tone], timed by that
- * tone: each track as long as it, starting where the last ends, and each file one chapter under its
- * recorded title. The recordings keep the real timings, which the adapter tests read.
+ * `recorded` with the book `id` timed by files of these `lengths` in seconds, wherever the answer has it:
+ * a play session, its item, a library page, or how far its person is, who is as far through as recorded.
+ * Each file starts where the last ends, and is one chapter under its recorded title. The recordings keep
+ * the real timings, which the adapter tests read.
  */
-function timedByStandIns(recorded: Recording, tone: string): Recording {
-  const seconds = mp3Seconds(readFileSync(join(ADAPTERS, 'audiobookshelf', 'recordings', tone)));
+function timedByStandIns(recorded: Recording, id: string, lengths: number[]): Recording {
+  const { body } = recorded.response;
+  if (body === null || !('json' in body)) return recorded;
+  const starts = lengths.map((_, i) => lengths.slice(0, i).reduce((sum, s) => sum + s, 0));
+  const total = lengths.reduce((sum, s) => sum + s, 0);
+  const time = (timed: Timed) => {
+    if (timed.duration !== undefined) timed.duration = total;
+    if (timed.progress !== undefined) timed.currentTime = timed.progress * total;
+    timed.audioFiles?.forEach((file, i) => (file.duration = lengths[i]!));
+    for (const track of [timed.audioTracks, timed.tracks]) {
+      track?.forEach((t, i) => Object.assign(t, { startOffset: starts[i], duration: lengths[i] }));
+    }
+    timed.chapters?.forEach((chapter, i) => {
+      Object.assign(chapter, { start: starts[i], end: starts[i]! + lengths[i]! });
+    });
+  };
+  const visit = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    const its = value as { id?: unknown; libraryItemId?: unknown; media?: Timed };
+    if (its.id === id || its.libraryItemId === id) {
+      time(value as Timed);
+      if (its.media) time(its.media);
+    }
+    Object.values(value).forEach(visit);
+  };
   const timed = structuredClone(recorded);
-  const session = jsonOf<{
-    duration: number;
-    audioTracks: { duration: number; startOffset: number }[];
-    chapters: { start: number; end: number }[];
-  }>(timed);
-  session.audioTracks.forEach((track, i) => {
-    track.startOffset = i * seconds;
-    track.duration = seconds;
-  });
-  session.chapters = session.chapters
-    .slice(0, session.audioTracks.length)
-    .map((chapter, i) => ({ ...chapter, start: i * seconds, end: (i + 1) * seconds }));
-  session.duration = session.audioTracks.length * seconds;
+  visit(jsonOf(timed));
   return timed;
 }
 
@@ -338,9 +375,14 @@ function byOrigin(upstreams: Record<string, FetchLike>): FetchLike {
 interface Pending {
   nonce: string;
   challenge: string;
+  /** Who signs in, by `login_hint`, when it is not the recorded person. */
+  as: string | null;
 }
 
-/** The recorded sign-on, with a live authorize step and ID tokens minted per exchange. */
+/**
+ * The recorded sign-on, with a live authorize step and ID tokens minted per exchange. An authorize
+ * with a `login_hint` signs in another person by that name, in the recorded one's groups.
+ */
 function standInSignOn(options: { origin: string; clientId: string; redirectUri: string }) {
   const recorded = recordingsOf('oidc');
   const discovery = structuredClone(call(recorded, 'discovery'));
@@ -353,8 +395,11 @@ function standInSignOn(options: { origin: string; clientId: string; redirectUri:
   const tokenJson = jsonOf<{ id_token: string }>(token);
   const [idHeader, idPayload] = tokenJson.id_token.split('.') as [string, string];
   const claims = decodePart(idPayload) as { iat: number; exp: number };
+  const userinfo = jsonOf<object>(call(recorded, 'userinfo'));
   const replay = replayFetch(recorded.map((r) => (r.call === 'discovery' ? discovery : r)));
   const pending = new Map<string, Pending>();
+  /** Who each access token given to another person names. */
+  const others = new Map<string, { sub: string; preferred_username: string; name: string }>();
 
   function authorize(url: string): string {
     const params = new URL(url).searchParams;
@@ -371,7 +416,11 @@ function standInSignOn(options: { origin: string; clientId: string; redirectUri:
     need('code_challenge_method', 'S256');
     const state = need('state');
     const code = randomBytes(24).toString('base64url');
-    pending.set(code, { nonce: need('nonce'), challenge: need('code_challenge') });
+    pending.set(code, {
+      nonce: need('nonce'),
+      challenge: need('code_challenge'),
+      as: params.get('login_hint'),
+    });
     const back = new URL(redirectUri);
     back.searchParams.set('code', code);
     back.searchParams.set('state', state);
@@ -380,6 +429,9 @@ function standInSignOn(options: { origin: string; clientId: string; redirectUri:
 
   const fetch: FetchLike = async (url, init) => {
     if ((init?.method ?? 'GET') !== 'POST' || new URL(url).pathname !== tokenPath) {
+      const bearer = new Headers(init?.headers).get('authorization') ?? '';
+      const other = others.get(bearer.replace(/^Bearer /, ''));
+      if (other !== undefined) return Response.json({ ...userinfo, ...other });
       return replay(url, init);
     }
     const form = new URLSearchParams(String(init?.body ?? ''));
@@ -389,15 +441,20 @@ function standInSignOn(options: { origin: string; clientId: string; redirectUri:
     if (!started || s256(form.get('code_verifier') ?? '') !== started.challenge) {
       return Response.json({ error: 'invalid_grant' }, { status: 400 });
     }
+    const { as } = started;
+    const other = as === null ? null : { sub: `sub-of-${as}`, preferred_username: as, name: as };
+    const access = other === null ? {} : { access_token: randomBytes(24).toString('base64url') };
+    if (other !== null) others.set(access.access_token!, other);
     const now = Math.floor(Date.now() / 1000);
     const idToken = signWithTestKey(decodePart(idHeader), {
       ...claims,
+      ...other,
       nonce: started.nonce,
       iat: now,
       auth_time: now,
       exp: now + (claims.exp - claims.iat),
     });
-    return new Response(JSON.stringify({ ...tokenJson, id_token: idToken }), {
+    return new Response(JSON.stringify({ ...tokenJson, ...access, id_token: idToken }), {
       status: token.response.status,
       headers: token.response.headers,
     });
@@ -471,7 +528,7 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
   // cut, and its bookmark's delete twice, present and gone. The server replays M1.play's direct
   // play, the cut segment and the delete that finds the bookmark; the transcode's plan is
   // exercised in server/src/play.test.ts. M1.progress's sync answers for each session it plans.
-  // Its files are all one 5 s stand-in tone, so the book is served timed by that tone.
+  // Its files are all one 5 s stand-in tone, so all that is told of the book is timed by that tone.
   const notReplayed = new Set([
     'hls-play',
     'hls-segment-pending',
@@ -487,12 +544,25 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
   const replayed = absRecorded.filter((r) => !notReplayed.has(r.call));
   const sync = call(absRecorded, 'progress-sync');
   const person = (r: Recording) => (options.nothingPlayed ? asNothingPlayed(r) : r);
+  const multiPlay = call(replayed, 'multi-play');
+  const multiFileId = multiPlay.request.path.split('/')[3] ?? '';
+  const standIns = standInsBeside(ADAPTERS)!;
+  const toneSeconds = mp3Seconds(standIns(call(replayed, 'multi-file-1'), 'multi-file.mp3'));
+  const tones = tonesOf(multiPlay, toneSeconds, options.wholeBook === true);
+  const lengths = tones.map((n) => n * toneSeconds);
   const abs = [
-    ...replayed.map((r) => (r.call === 'multi-play' ? timedByStandIns(r, 'multi-file.mp3') : r)),
+    ...replayed.map((r) => timedByStandIns(r, multiFileId, lengths)),
     ...['item-play', 'multi-play'].map((name) => syncFor(call(replayed, name), sync)),
   ].map(person);
   const jellyfin = recordingsOf('jellyfin').map(person);
-  const absFetch = replayFetch(abs, { readBytes: standInsBeside(ADAPTERS) });
+  const absFetch = replayFetch(abs, {
+    readBytes: (recording, name) => {
+      const bytes = standIns(recording, name);
+      const file = FILE_CALL.exec(recording.call)?.[1];
+      if (file === undefined) return bytes;
+      return Buffer.concat(Array<Uint8Array>(tones[Number(file) - 1]!).fill(bytes));
+    },
+  });
   const jellyfinFetch = replayFetch(jellyfin, { readBytes: standInsBeside(ADAPTERS) });
   mkdirSync(config.dataDir, { recursive: true });
   const database = join(config.dataDir, 'auralis.sqlite');
@@ -500,7 +570,6 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
     abs: { recordings: abs, fetch: absFetch },
     jellyfin: { recordings: jellyfin, fetch: jellyfinFetch },
   });
-  const multiFileId = call(abs, 'multi-play').request.path.split('/')[3] ?? '';
   const albumId = call(jellyfin, 'jf-album').request.path.split('/')[2] ?? '';
   if (options.keptAlbum === true) keepEveryTrack(database, { source: 'jellyfin', id: albumId });
   const deepInertia = fileURLToPath(

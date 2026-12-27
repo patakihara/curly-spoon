@@ -227,6 +227,7 @@ describe('an item page', () => {
           duration: 3120,
           progress: 0.4,
           finished: false,
+          played: false,
           absent: true,
         },
       ],
@@ -274,7 +275,13 @@ describe('an item page', () => {
       chapters: [],
       episodes: [],
       tracks: [],
-      episode: { show, description: 'Notes', publishedAt: 1_760_000_000_000, finished: false },
+      episode: {
+        show,
+        description: 'Notes',
+        publishedAt: 1_760_000_000_000,
+        finished: false,
+        played: false,
+      },
     };
     expect(ItemDetail.parse(page)).toEqual(page);
   });
@@ -297,7 +304,7 @@ describe('an item page', () => {
 
   it('refuses an episode page without its show, and episode details on any other page', () => {
     const empty = { chapters: [], episodes: [], tracks: [] };
-    const about = { show, description: null, publishedAt: null, finished: true };
+    const about = { show, description: null, publishedAt: null, finished: true, played: true };
     expect(
       ItemDetail.safeParse({ ref: episode, kind: 'episode', ...header, ...empty }).success,
     ).toBe(false);
@@ -334,6 +341,7 @@ describe('an item page', () => {
       duration: null,
       progress: null,
       finished: false,
+      played: false,
     };
     const tr = { ref: track, number: null, title: 'A track', sub: null, duration: null };
     const empty = { chapters: [], episodes: [], tracks: [] };

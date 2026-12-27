@@ -34,9 +34,17 @@ export interface Heard {
 export class AutoKeep {
   constructor(private readonly deps: AutoKeepDeps) {}
 
-  /** A new play of a song by a person: each of its reports is told to what this answers. */
-  play(userId: string, youtubeMusicId: string, duration: number): (heard: Heard) => void {
-    let listened = 0;
+  /**
+   * A play of a song by a person, `heard` seconds of which they listened to before: each of its reports
+   * is told to what this answers.
+   */
+  play(
+    userId: string,
+    youtubeMusicId: string,
+    duration: number,
+    heard = 0,
+  ): (heard: Heard) => void {
+    let listened = heard;
     let done = false;
     return ({ position, listened: more }) => {
       listened += more;

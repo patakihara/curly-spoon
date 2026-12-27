@@ -20,7 +20,7 @@ import type { JobLog } from '../../jobs/schedule.js';
 import { albumTracks, type StoredRow, topLevelOfKind } from '../../libraryIndex/store.js';
 import type { Db } from '../../store/connection.js';
 import { peopleOn, requestsInLibrary, type StoredRequest } from '../../store/requests.js';
-import { searchFold } from '../../text/fold.js';
+import { searchFold, titleKey } from '../../text/fold.js';
 import { requestStanding } from '../standing.js';
 import { keptSong } from './replace.js';
 
@@ -40,6 +40,8 @@ export interface AlbumCover {
 export interface AlbumCatalogue {
   /** The release groups this search finds; none past the limit, on any failure, or once `gone` aborts. */
   search(q: string, gone: AbortSignal): Promise<ReleaseGroupHit[]>;
+  /** The albums of an artist of this name, waiting as long as MusicBrainz takes; a failure is thrown. */
+  albumsBy(name: string): Promise<ReleaseGroupHit[]>;
   /** A found album's front cover; null when there is none to give. */
   art(mbid: string, gone: AbortSignal): Promise<AlbumCover | null>;
   /** Whether covers can be asked for at all. */
@@ -47,7 +49,7 @@ export interface AlbumCatalogue {
 }
 
 export interface AlbumCatalogueDeps {
-  musicBrainz: Pick<MusicBrainzClient, 'searchReleaseGroups'>;
+  musicBrainz: Pick<MusicBrainzClient, 'searchReleaseGroups' | 'albumsBy'>;
   /** Null when the Cover Art Archive is switched off. */
   coverArt: Pick<CoverArtClient, 'groupFront'> | null;
   now: () => number;
@@ -116,6 +118,11 @@ export function albumCatalogue(deps: AlbumCatalogueDeps): AlbumCatalogue {
         log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no album rows');
         return [];
       }
+    },
+
+    async albumsBy(name) {
+      const { releaseGroups } = await musicBrainz.albumsBy(name);
+      return releaseGroups;
     },
 
     async art(mbid, gone) {
@@ -200,6 +207,21 @@ export function albumRequestOf(db: Db, album: StoredRow): RequestRef | null {
   return ref.success ? ref.data : null;
 }
 
+/** An album found outside the library, and its release group where that is known. */
+export interface OutsideAlbum extends Pick<
+  SearchAlbum,
+  'title' | 'artist' | 'year' | 'type' | 'art'
+> {
+  ref: unknown;
+  groupId: string | null;
+}
+
+/** One title with brackets and one without are the same album; two different brackets are not. */
+function sameTitle(a: string, b: string): boolean {
+  const [one, other] = [fold(a), fold(b)];
+  return one === other || titleKey(a) === other || one === titleKey(b);
+}
+
 /** The rows these found albums make for this person, in the order they were found. */
 export function albumRows(
   db: Db,
@@ -207,23 +229,42 @@ export function albumRows(
   hits: readonly ReleaseGroupHit[],
   options: { art: boolean },
 ): SearchAlbum[] {
-  if (hits.length === 0) return [];
+  return foundRows(
+    db,
+    userId,
+    hits.map((hit) => {
+      const artist = creditOf(hit);
+      const year = hit.firstReleaseDate === null ? null : Number(hit.firstReleaseDate.slice(0, 4));
+      return {
+        ref: {
+          medium: 'album',
+          target: { title: hit.title, creator: artist, ids: { mbid: hit.id } },
+        },
+        title: hit.title,
+        artist,
+        year: year !== null && Number.isInteger(year) ? year : null,
+        type: typeOf(hit.primaryType),
+        art: options.art ? `/api/search/albums/${hit.id}/art` : null,
+        groupId: hit.id,
+      };
+    }),
+  );
+}
+
+export function foundRows(db: Db, userId: string, found: readonly OutsideAlbum[]): SearchAlbum[] {
+  if (found.length === 0) return [];
   const owned = topLevelOfKind(db, 'album');
   const kept = keptByTrack(db);
-  return hits.flatMap((hit) => {
-    const artist = creditOf(hit);
-    const ref = RequestRefSchema.safeParse({
-      medium: 'album',
-      target: { title: hit.title, creator: artist, ids: { mbid: hit.id } },
-    });
+  return found.flatMap(({ ref: wanted, groupId, ...album }) => {
+    const { title, artist } = album;
+    const ref = RequestRefSchema.safeParse(wanted);
     if (!ref.success) return [];
     const held = owned.filter((row) => {
       const group = row.ids['musicbrainz_release_group'];
-      if (group !== undefined) return group === hit.id;
+      if (group !== undefined && groupId !== null) return group === groupId;
       const by = albumArtist(row);
       return (
-        fold(row.title) === fold(hit.title) &&
-        (by === null || artist === null || fold(by) === fold(artist))
+        sameTitle(row.title, title) && (by === null || artist === null || fold(by) === fold(artist))
       );
     });
     const songs = held.map((row) => keptOnly(db, row, kept));
@@ -231,19 +272,15 @@ export function albumRows(
     const standing = requestStanding(db, userId, ref.data, isOwned);
     if (standing === 'owned') return [];
     const mine = new Set<string>();
-    const fromGroup = [...kept.values()].filter((one) => one.releaseGroupId === hit.id);
+    const fromGroup =
+      groupId === null ? [] : [...kept.values()].filter((one) => one.releaseGroupId === groupId);
     for (const one of [...songs.flatMap((held) => held ?? []), ...fromGroup]) {
       if (peopleOn(db, one.request.id).includes(userId)) mine.add(one.request.id);
     }
-    const year = hit.firstReleaseDate === null ? null : Number(hit.firstReleaseDate.slice(0, 4));
     return [
       {
+        ...album,
         ref: ref.data,
-        title: hit.title,
-        artist,
-        year: year !== null && Number.isInteger(year) ? year : null,
-        type: typeOf(hit.primaryType),
-        art: options.art ? `/api/search/albums/${hit.id}/art` : null,
         status: standing?.status ?? null,
         progress: standing?.progress ?? null,
         item: standing?.item ?? null,

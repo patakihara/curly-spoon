@@ -6,9 +6,10 @@
     "method": "GET",
     "path": "/Items",
     "query": {
-      "Fields": "ProviderIds,Genres,Etag",
+      "Fields": "ProviderIds,Genres,Etag,Path",
       "IncludeItemTypes": "Audio",
       "ParentId": "6c95141be1efb36c34694c98a821c5f5",
+      "Recursive": "true",
       "SortBy": "ParentIndexNumber,IndexNumber,SortName"
     },
     "headers": {
@@ -34,9 +35,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 243872000,
             "ProductionYear": 2001,
             "IndexNumber": 1,
@@ -51,12 +50,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -100,9 +95,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 2600432000,
             "ProductionYear": 2001,
             "IndexNumber": 2,
@@ -117,12 +110,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -166,9 +155,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 5025632000,
             "ProductionYear": 2001,
             "IndexNumber": 3,
@@ -183,12 +170,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -232,9 +215,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 2413232000,
             "ProductionYear": 2001,
             "IndexNumber": 4,
@@ -249,12 +230,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -298,9 +275,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 2354672000,
             "ProductionYear": 2001,
             "IndexNumber": 5,
@@ -315,12 +290,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -364,9 +335,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 2648192000,
             "ProductionYear": 2001,
             "IndexNumber": 6,
@@ -381,12 +350,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -430,9 +395,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 4075952000,
             "ProductionYear": 2001,
             "IndexNumber": 7,
@@ -447,12 +410,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -496,9 +455,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 2146112000,
             "ProductionYear": 2001,
             "IndexNumber": 8,
@@ -513,12 +470,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -562,9 +515,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 3845552000,
             "ProductionYear": 2001,
             "IndexNumber": 9,
@@ -579,12 +530,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -628,9 +575,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 5667632000,
             "ProductionYear": 2001,
             "IndexNumber": 10,
@@ -645,12 +590,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -694,9 +635,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 2875952000,
             "ProductionYear": 2001,
             "IndexNumber": 11,
@@ -711,12 +650,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -760,9 +695,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 2921552000,
             "ProductionYear": 2001,
             "IndexNumber": 12,
@@ -777,12 +710,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -826,9 +755,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 7988432000,
             "ProductionYear": 2001,
             "IndexNumber": 13,
@@ -843,12 +770,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",
@@ -892,9 +815,7 @@
             "Container": "mp3",
             "PremiereDate": "2001-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Folk"
-            ],
+            "Genres": ["Indie Folk"],
             "RunTimeTicks": 2700992000,
             "ProductionYear": 2001,
             "IndexNumber": 14,
@@ -909,12 +830,8 @@
             ],
             "ParentLogoItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
             "ParentBackdropItemId": "82ad0ea1fbb0f9c3a4541c7ee8becb08",
-            "ParentBackdropImageTags": [
-              "f04e2ea7fbd6e7eccc438f19652ca7db"
-            ],
-            "Artists": [
-              "Sufjan Stevens"
-            ],
+            "ParentBackdropImageTags": ["f04e2ea7fbd6e7eccc438f19652ca7db"],
+            "Artists": ["Sufjan Stevens"],
             "ArtistItems": [
               {
                 "Name": "Sufjan Stevens",

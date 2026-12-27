@@ -44,11 +44,7 @@
             "author": "HISTORY",
             "description": "Cut by the recorder: show notes name third-party sites.",
             "releaseDate": null,
-            "genres": [
-              "History",
-              "Education",
-              "Society & Culture:Documentary"
-            ],
+            "genres": ["History", "Education", "Society & Culture:Documentary"],
             "feedUrl": "https://feeds.acast.com/public/shows/7db8dbf2-4b79-4d64-892a-d0d87f255834",
             "imageUrl": "https://assets.pippa.io/shows/611e679406c05edcf9f4089c/show-cover.png",
             "itunesPageUrl": null,

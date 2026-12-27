@@ -35,10 +35,12 @@ import {
   pickAnotherRelease,
   type RequestActDeps,
   retryRequest,
+  type Wake,
 } from '../requests/job.js';
 import { heldShow } from '../requests/podcasts/held.js';
 import { Refusal, serve } from '../route.js';
 import type { ShowCatalogue } from '../search/podcasts.js';
+import type { OutsideMusic } from '../music/outside.js';
 import {
   arrivedRequests,
   createRequest,
@@ -49,9 +51,11 @@ import {
   peopleOn,
   requestOf,
   requestsListed,
+  showsUnderWay,
   saveRequest,
   type StoredRequest,
 } from '../store/requests.js';
+import type { Channels } from '../youtube/channels.js';
 import { artUrl } from './art.js';
 import { signedIn } from './auth.js';
 
@@ -83,10 +87,17 @@ const pastCancel = ({ medium, state }: StoredRequest) =>
   medium === 'song' && state.status === 'importing';
 
 /** What asking for something takes. */
+/** How long a tap on Request waits for the album's release group. */
+const MATCH_LIMIT_MS = 1_500;
+
 export type RequestDoorDeps = RequestActDeps & {
   maxLive: number;
   /** Vouches for a podcast request's iTunes id; with none, no client's iTunes id is kept. */
   shows?: Pick<ShowCatalogue, 'confirmed'>;
+  /** Finds the release group of an album named by its page on YouTube Music. */
+  outside?: Pick<OutsideMusic, 'match'> | null;
+  /** YouTube's channels, which a request for one waits for while YouTube turns the server away. */
+  channels?: Pick<Channels, 'audioResting'> | null;
 };
 
 /**
@@ -95,6 +106,11 @@ export type RequestDoorDeps = RequestActDeps & {
  */
 export function requestDoor(deps: RequestDoorDeps) {
   const { db, log, now, steps, maxLive } = deps;
+
+  const waitsForYoutube = ({ target, state }: StoredRequest) =>
+    target.ids.youtubeChannelId !== undefined &&
+    (state.status === 'requested' || state.status === 'searching') &&
+    (deps.channels?.audioResting() ?? null) !== null;
 
   const viewOf = (request: StoredRequest): RequestView => {
     const { state, result, release } = request;
@@ -121,6 +137,7 @@ export function requestDoor(deps: RequestDoorDeps) {
       reason: state.status === 'failed' ? state.reason : null,
       verbs: [...verbs],
       candidates: candidates.map(candidateOf),
+      ...(waitsForYoutube(request) ? { waiting: 'youtube' as const } : {}),
     };
   };
 
@@ -175,7 +192,7 @@ export function requestDoor(deps: RequestDoorDeps) {
   return { askFor, viewOf };
 }
 
-export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps): void {
+export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps & { wake?: Wake }): void {
   const { db, log, steps } = deps;
   const { askFor, viewOf } = requestDoor(deps);
 
@@ -193,21 +210,57 @@ export function requestRoutes(app: FastifyInstance, deps: RequestDoorDeps): void
     return found;
   };
 
+  /**
+   * The album with its release group, which its search and its import need. One found on YouTube Music is
+   * looked up at MusicBrainz, mostly before anyone asks; where that takes longer than a tap may
+   * wait, the request's own search does it. One MusicBrainz cannot tell for certain is refused, as
+   * another album might come.
+   */
+  const exactAlbum = async (ref: RequestRef): Promise<RequestRef> => {
+    const { youtubeAlbumId, mbid } = ref.target.ids;
+    if (youtubeAlbumId === undefined || deps.outside == null) return ref;
+    const found = await Promise.race([
+      deps.outside.match(youtubeAlbumId).catch(() => undefined),
+      new Promise<undefined>((resolve) => {
+        setTimeout(() => resolve(undefined), MATCH_LIMIT_MS).unref();
+      }),
+    ]);
+    // The pair is only what this server matched, so a client cannot tie one album to another.
+    if (found === undefined) return { ...ref, target: { ...ref.target, ids: { youtubeAlbumId } } };
+    if (found === null && mbid === undefined) throw new Refusal(422, 'album_unknown');
+    const ids = found === null ? { mbid } : { youtubeAlbumId, mbid: found };
+    return { ...ref, target: { ...ref.target, ids } };
+  };
+
   // A song is kept by `POST /keep`, which names it as search did: one door per medium.
   serve(app, createRequestRoute, async (request, _reply, { ref }) => {
     if (ref.medium === 'song') throw new Refusal(400, 'use_keep');
+    if (ref.medium === 'album') {
+      const { id } = signedIn(request);
+      return viewOf(await askFor(id, await exactAlbum(ref), null));
+    }
     if (ref.medium !== 'podcast') return viewOf(await askFor(signedIn(request).id, ref, null));
     // Only an iTunes id the server's own iTunes answer gave with this feed is kept.
+    // A channel is named by its id alone: its feed is this server's to make.
+    const { youtubeChannelId } = ref.target.ids;
     const { itunesId: _unvouched, ...feedOnly } = ref.target.ids;
-    const ids = deps.shows?.confirmed(ref.target.ids) ?? feedOnly;
+    const ids =
+      youtubeChannelId === undefined
+        ? (deps.shows?.confirmed(ref.target.ids) ?? feedOnly)
+        : { youtubeChannelId };
     const vouched = { ...ref, target: { ...ref.target, ids } };
     // A show the household holds is followed at once, asking no upstream.
-    return viewOf(await askFor(signedIn(request).id, vouched, heldShow(db, ids)));
+    const asked = await askFor(signedIn(request).id, vouched, heldShow(db, ids));
+    // Following a show downloads nothing, so it is done now, not on the job's next turn.
+    deps.wake?.now();
+    return viewOf(asked);
   });
 
   serve(app, listRequests, (request) => {
-    const views = requestsListed(db, signedIn(request).id, log).map(viewOf);
+    const { id } = signedIn(request);
+    const views = requestsListed(db, id, log).map(viewOf);
     return {
+      subscribing: showsUnderWay(db, id, log).map(viewOf),
       inFlight: views.filter((view) => view.status !== 'needsChoice'),
       needsChoice: views.filter((view) => view.status === 'needsChoice'),
     };

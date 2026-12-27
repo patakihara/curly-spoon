@@ -109,6 +109,7 @@ async function assembled(tracks: number) {
     SECRET_KEY: KEY.toString('base64'),
     INDEX_EVERY_MINUTES: '0',
     LYRICS_EVERY_MINUTES: '60',
+    BROWSE_EVERY_MINUTES: '0',
     LRCLIB_URL: LRCLIB,
   });
 

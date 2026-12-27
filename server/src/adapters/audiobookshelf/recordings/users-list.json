@@ -94,9 +94,7 @@
               "accessExplicitContent": true,
               "selectedTagsNotAccessible": false
             },
-            "librariesAccessible": [
-              "e8aa253f-82d0-44ff-b87a-74671278ce9d"
-            ],
+            "librariesAccessible": ["e8aa253f-82d0-44ff-b87a-74671278ce9d"],
             "itemTagsSelected": [],
             "hasOpenIDLink": false
           },

@@ -19,6 +19,7 @@ import {
 import type { FetchLike } from '../../adapters/http/fetch.js';
 import { readCapped } from '../../adapters/http/publicFetch.js';
 import type { JobLog } from '../../jobs/schedule.js';
+import type { IndexRow } from '../../libraryIndex/rows.js';
 import { topLevelOfKind } from '../../libraryIndex/store.js';
 import type { Db } from '../../store/connection.js';
 import { searchFold, searchTokens } from '../../text/fold.js';
@@ -147,21 +148,23 @@ const titleKey = (title: string) => {
 
 const surname = (name: string) => searchTokens(name).at(-1) ?? '';
 
-interface OwnedBook {
+export interface OwnedBook {
   asin: string | undefined;
   title: string;
   surnames: string[];
 }
 
-function ownedBooks(db: Db): OwnedBook[] {
-  return topLevelOfKind(db, 'book').map((row) => ({
-    asin: row.ids['asin'],
-    title: titleKey(row.title),
-    surnames: row.creators.filter(({ role }) => role === 'author').map(({ name }) => surname(name)),
-  }));
-}
+/** A book of the household's, as `isOwned` compares it. */
+export const ownedBook = (row: Pick<IndexRow, 'ids' | 'title' | 'creators'>): OwnedBook => ({
+  asin: row.ids['asin'],
+  title: titleKey(row.title),
+  surnames: row.creators.filter(({ role }) => role === 'author').map(({ name }) => surname(name)),
+});
 
-function isOwned(product: AudibleProduct, owned: readonly OwnedBook[]): boolean {
+const ownedBooks = (db: Db) => topLevelOfKind(db, 'book').map(ownedBook);
+
+/** Whether a product is one of these books: by its Audible id before its title and an author. */
+export function isOwned(product: AudibleProduct, owned: readonly OwnedBook[]): boolean {
   const title = titleKey(product.title);
   const surnames = product.authors.map(({ name }) => surname(name));
   return owned.some((book) => {

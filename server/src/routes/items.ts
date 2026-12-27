@@ -6,10 +6,12 @@
  * 404 before any image or detail is asked for.
  *
  * - A book's page: its header, its length and its chapters from its own expanded answer.
- * - A show's page: its episodes in the show's order as the index holds it (oldest first when
- *   serial, newest first otherwise), or the other way round when that order is asked (`?sort`),
- *   undated and unnumbered episodes last either way, each with how far through the person is and whether they finished it, from their
- *   `GET /api/me` and what Auralis holds for them. The order asked is the page's alone: autoplay and every list keep the show's.
+ * - A show's page: its episodes in the order the person chose for it (`PUT …/sort`), else the show's
+ *   own as the index holds it (oldest first when serial, newest first otherwise), or in the one
+ *   this page alone asks for (`?sort`), undated and unnumbered episodes last either way, each with
+ *   how far through the person is and whether they finished it, from their `GET /api/me` and what
+ *   Auralis holds for them, and whether they ever did (`store/played.ts`). Autoplay and Up next start
+ *   from the top of the order chosen, never of one only asked for.
  *   It says whether the person follows the show: it is in their own library, or they have begun it
  *   on Audiobookshelf and not unfollowed it, or they see everyone's library. While they do not,
  *   every episode is greyed out (`absent`); playing one follows the show (`routes/play.ts`).
@@ -18,10 +20,12 @@
  *   (`albums/catalogue.ts`).
  * - An episode's page: its show's title and art, its length and published date as the index
  *   holds them, how far through the person is and whether they finished it, from their
- *   `GET /api/me`, and its notes from its show's own answer.
+ *   `GET /api/me`, whether they ever did, and its notes from its show's own answer.
  * - Art: the Audiobookshelf cover or the Jellyfin primary image, asked for through that account and
  *   passed on as it streams, at the size asked for. The client only ever sees this
- *   server's own `/api/media/{ref}/art`; it is kept a day, private to the person. Who may see
+ *   server's own `/api/media/{ref}/art`; it is kept a day, private to the person.
+ *   An artist's picture is served the same way, to who may see something of theirs: the artists the
+ *   index names carry their Jellyfin ids. Who may see
  *   art is checked once a minute per person, so a grid of covers costs one lookup of each
  *   upstream; a page always checks afresh, since it shows how far through the person is.
  */
@@ -35,13 +39,23 @@ import {
   mediaArt,
   parseMediaRefKey,
   type PlaybackChapter,
+  sortShow,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ImageHeaders, UpstreamFile } from '../adapters/stream.js';
-import { albumTracks, episodesInOrder, indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import {
+  albumBy,
+  albumTracks,
+  episodesInOrder,
+  indexedRow,
+  type StoredRow,
+} from '../libraryIndex/store.js';
+import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
+import { chooseSort, sortFor } from '../store/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
+import { playedOf } from '../store/played.js';
 import { type AbsAccess, Reach, withHeld } from '../upstream/reach.js';
 import { albumRequestOf } from '../requests/albums/catalogue.js';
 import { PAGE_KINDS } from './art.js';
@@ -70,7 +84,13 @@ type Openable =
       following: boolean;
     }
   | { row: StoredRow; kind: 'episode'; show: StoredRow; abs: Abs; access: AbsAccess }
-  | { row: StoredRow; kind: 'album'; jellyfin: NonNullable<Upstreams['jellyfin']> };
+  | {
+      row: StoredRow;
+      kind: 'album';
+      jellyfin: NonNullable<Upstreams['jellyfin']>;
+      /** Whose image its art is: its own, or its artist's when that was asked for. */
+      image: string;
+    };
 
 const notFound = () => new Refusal(404, 'not_found');
 
@@ -95,17 +115,15 @@ function bookChapters(
     .sort((a, b) => a.start - b.start);
 }
 
-/** A show's own order: oldest first when its feed says serial, newest first otherwise. */
-const ownOrder = (show: StoredRow): EpisodeOrder =>
-  show.episodeOrder === 'serial' ? 'oldest' : 'newest';
-
 function episodes(
   db: Db,
+  userId: string,
   show: StoredRow,
   access: AbsAccess,
   sort: EpisodeOrder,
   absent: boolean,
 ): ItemEpisode[] {
+  const played = playedOf(db, userId, 'abs');
   return episodesInOrder(db, show.id, sort).map((row) => {
     const { progress, finished } = access.standing(row.id);
     return {
@@ -116,6 +134,7 @@ function episodes(
       duration: row.duration,
       progress,
       finished,
+      played: finished || played.has(row.id),
       absent,
     };
   });
@@ -133,12 +152,12 @@ function tracks(db: Db, album: StoredRow): ItemTrack[] {
 
 /** The headers art is passed on with: the image's own, and this server's caching. */
 /** A song's art cannot be served: it has none, or its host would not answer. */
-function artRefusal(error: unknown): never {
+export function artRefusal(error: unknown): never {
   if (error instanceof TrackRefused) throw new Refusal(404, 'not_found');
   return refusalFor(error);
 }
 
-function artAnswer(opened: UpstreamFile<ImageHeaders>): StreamAnswer {
+export function artAnswer(opened: UpstreamFile<ImageHeaders>): StreamAnswer {
   const { 'content-type': type, 'content-length': length, etag } = opened.headers;
   const lastModified = opened.headers['last-modified'];
   return {
@@ -159,6 +178,8 @@ export function itemRoutes(
   options: {
     db: Db;
     upstreams: UpstreamAccess | null;
+    /** Whose autoplay may start from the top of a show, in the order a person chooses for it. */
+    sessions: Pick<Sessions, 'reworkAutoplay'>;
     music?: Music | null;
     /** Whether albums can be requested, so a kept-only album's page offers its lossless copy. */
     albumRequests?: boolean;
@@ -179,7 +200,10 @@ export function itemRoutes(
   ): Promise<Openable> => {
     const user = signedIn(request);
     const ref = parseMediaRefKey(key);
-    const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
+    const own = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
+    // An artist is no row: their picture is asked for as something of theirs would be.
+    const by = forArt && own === undefined && ref?.source === 'jellyfin' ? ref.id : null;
+    const row = by === null ? own : albumBy(db, by);
     const show =
       !forArt && row?.kind === 'episode' && row.parentId !== null
         ? indexedRow(db, row.source, row.parentId)
@@ -190,7 +214,7 @@ export function itemRoutes(
       if (row.kind === 'album') {
         const acting = await reach.pick(user, 'jellyfin', row, !forArt);
         if (acting === null) throw notFound();
-        return { row, kind: 'album', jellyfin: acting.client };
+        return { row, kind: 'album', jellyfin: acting.client, image: by ?? row.id };
       }
       const { acting, own } = await reach.pickAbs(user, show ?? row, !forArt);
       if (acting === null) throw notFound();
@@ -205,14 +229,13 @@ export function itemRoutes(
   };
 
   /** An episode's page: headed by its show, as the show's page heads it, with its own standing. */
-  const episodePage = async ({
-    row,
-    show,
-    abs,
-    access,
-  }: Extract<Openable, { kind: 'episode' }>): Promise<ItemDetail> => {
+  const episodePage = async (
+    userId: string,
+    { row, show, abs, access }: Extract<Openable, { kind: 'episode' }>,
+  ): Promise<ItemDetail> => {
     const description = await abs.getEpisodeNotes(show.id, row.id).catch(refusalFor);
     const { progress, finished } = access.standing(row.id);
+    const played = finished || playedOf(db, userId, 'abs').has(row.id);
     const head = entry(show, 'show', progress);
     return {
       ...head,
@@ -224,7 +247,7 @@ export function itemRoutes(
       chapters: [],
       episodes: [],
       tracks: [],
-      episode: { show: head.ref, description, publishedAt: row.publishedAt, finished },
+      episode: { show: head.ref, description, publishedAt: row.publishedAt, finished, played },
       request: null,
     };
   };
@@ -243,9 +266,9 @@ export function itemRoutes(
       };
     }
     if (item.kind === 'show') {
-      const sort = query.sort ?? ownOrder(row);
+      const sort = query.sort ?? sortFor(db, signedIn(request).id, row);
       const { following } = item;
-      const list = episodes(db, row, item.access, sort, !following);
+      const list = episodes(db, signedIn(request).id, row, item.access, sort, !following);
       return {
         ...entry(row, 'show', null),
         duration: null,
@@ -255,7 +278,7 @@ export function itemRoutes(
         following,
       };
     }
-    if (item.kind === 'episode') return episodePage(item);
+    if (item.kind === 'episode') return episodePage(signedIn(request).id, item);
     const detail = await item.abs.getBookDetail(row.id).catch(refusalFor);
     return {
       ...entry(row, 'book', item.access.standing(row.id).progress),
@@ -265,17 +288,27 @@ export function itemRoutes(
     };
   });
 
+  serve(app, sortShow, (request, _reply, { sort }, { params }) => {
+    const user = signedIn(request);
+    const ref = parseMediaRefKey(params.ref);
+    const row = ref === null ? undefined : indexedRow(db, ref.source, ref.id);
+    if (row?.kind !== 'show') throw new Refusal(404, 'not_found');
+    chooseSort(db, user.id, row.id, sort);
+    options.sessions.reworkAutoplay(user);
+    return { ok: true };
+  });
+
   serveStream(app, mediaArt, async (request, { params, query }) => {
+    const width = query.size === undefined ? undefined : ART_WIDTH[query.size];
     if (params.ref.startsWith('ytmusic:')) {
       const id = params.ref.slice('ytmusic:'.length);
       if (!options.music) throw new Refusal(404, 'not_found');
-      return artAnswer(await options.music.openArt(id).catch(artRefusal));
+      return artAnswer(await options.music.openArt(id, width).catch(artRefusal));
     }
     const item = await openable(request, params.ref, true);
-    const width = query.size === undefined ? undefined : ART_WIDTH[query.size];
     const opened =
       item.kind === 'album'
-        ? item.jellyfin.openImage(item.row.id, width)
+        ? item.jellyfin.openImage(item.image, width)
         : item.abs.openCover(item.row.id, width);
     return artAnswer(await opened.catch(refusalFor));
   });

@@ -188,7 +188,7 @@ describe('a generated web page', () => {
       "<NavRail items={shell.nav.w600} footerItems={shell.footer} active={go.lit('books')} expanded={go.rail(false)} toggle={true} onChange={(key) => go.destination(key)} onToggleExpanded={() => go.toggleRail(false)} />",
     );
     expect(homeOut).toContain(
-      '<MiniPlayer title={playing.title} artist={playing.artist} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant} sleep={playing.sleep} platform="desktop" onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />',
+      '<MiniPlayer title={playing.title} artist={playing.artist} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant} sleep={playing.sleep} platform="desktop" onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} onShuffle={playing.onShuffle} onRepeat={playing.onRepeat} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />',
     );
     expect(homeOut).toContain('const shell = {\n  "account": {');
   });
@@ -333,6 +333,14 @@ describe("the shell's controls on a web page", () => {
     expect(queue).not.toContain('<NowPlaying');
     expect(queue).not.toContain('useShellNav');
     expect(queue).not.toContain('onClose');
+  });
+
+  it("[M1.queue/e] draws the queue page whatever is loaded, its controls the player's", () => {
+    const queue = queuePage();
+    expect(queue).toContain("import { useQueued } from '../../player';");
+    expect(queue).toContain('  const queued = useQueued();\n  return (');
+    expect(queue).toContain('onPlay={queued.onPlay} onClear={queued.onClear}');
+    expect(queue).not.toContain('usePlaying');
   });
 
   it("[M0.canvas/c] leaves the side panel to the shell's one player: a page's parts only say whether its layout opens it", () => {

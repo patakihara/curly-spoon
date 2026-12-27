@@ -54,12 +54,26 @@ interface Held extends OpenPlay {
   lastSeq?: number;
   /** How far the listening counted so far runs ahead of the server's clock, in seconds. */
   ahead: number;
+  /** Which of its entries it has been in, by index. */
+  been: Set<number>;
 }
 
 interface Owner {
   userId: string;
   deviceId: string;
 }
+
+/** Where an entry starts in a plan, in seconds; null when the plan does not play it. */
+export type Place = (plan: HeldPlan) => number | null;
+
+const planHeld = ({ playId, ref, entries }: Held): HeldPlan => ({ playId, ref, entries });
+
+/** Which of a play's entries `position` falls in: the last started by then. */
+const entryAt = ({ entries }: Held, position: number) =>
+  Math.max(
+    0,
+    entries.findLastIndex((e) => e.start <= position),
+  );
 
 export class OpenPlays {
   private readonly held = new Map<string, Held>();
@@ -91,6 +105,7 @@ export class OpenPlays {
       lastSeen: now,
       lastReportAt: now,
       ahead: 0,
+      been: new Set([0]),
     });
   }
 
@@ -124,15 +139,26 @@ export class OpenPlays {
   /** The plan this person's device holds under `playId`: its id, ref key and entries; or null. */
   planOf(playId: string, owner: Owner): HeldPlan | null {
     const held = this.owned(playId, owner);
-    return held === null ? null : { playId, ref: held.ref, entries: held.entries };
+    return held === null ? null : planHeld(held);
   }
 
   /** The ref key of the play a device holds now, or null when it holds none. */
   heldBy(owner: Owner): string | null {
-    for (const held of this.held.values()) {
-      if (held.userId === owner.userId && held.deviceId === owner.deviceId) return held.ref;
-    }
-    return null;
+    return this.heldOn(owner)?.ref ?? null;
+  }
+
+  /** The play a device holds of what `place` finds in it, and whether it has been there; or null. */
+  holding(owner: Owner, place: Place): { playId: string; been: boolean } | null {
+    const held = this.heldOn(owner);
+    const start = held === undefined ? null : place(planHeld(held));
+    if (held === undefined || start === null) return null;
+    return { playId: held.playId, been: held.been.has(entryAt(held, start)) };
+  }
+
+  private heldOn(owner: Owner): Held | undefined {
+    return [...this.held.values()].find(
+      (h) => h.userId === owner.userId && h.deviceId === owner.deviceId,
+    );
   }
 
   /** The play, if this person's device opened it under this ref, marked as just asked for. */
@@ -167,6 +193,7 @@ export class OpenPlays {
     held.lastSeq = report.seq;
     held.lastReportAt = now;
     held.ahead = bounded.ahead;
+    held.been.add(entryAt(held, bounded.report.position));
     try {
       await held.report(bounded.report);
     } catch (error) {
@@ -178,6 +205,33 @@ export class OpenPlays {
     // A newer report taken meanwhile keeps its own position.
     if (held.lastSeq === report.seq) held.lastPosition = bounded.report.position;
     return { taken: true, lastSeq: report.seq };
+  }
+
+  /**
+   * Passes on what a device tells of an entry of the play it holds, as it was at `at`: `placed` is
+   * where the entry starts in the plan, and the report's place is within it. Says whether the device
+   * holds a play of that entry, whose listening is then this play's to count: at `at` or before the
+   * last report taken, it is counted already. It takes no report number, so the player's own go on.
+   */
+  async tell(owner: Owner, place: Place, report: UpstreamReport, at: number): Promise<boolean> {
+    const held = this.heldOn(owner);
+    const start = held === undefined ? null : place(planHeld(held));
+    if (held === undefined || start === null) return false;
+    held.lastSeen = this.options.now();
+    if (at <= held.lastReportAt) return true;
+    const before = { lastReportAt: held.lastReportAt, ahead: held.ahead };
+    const bounded = this.bounded(held, { ...report, position: start + report.position }, at);
+    held.lastReportAt = at;
+    held.ahead = bounded.ahead;
+    held.been.add(entryAt(held, bounded.report.position));
+    try {
+      await held.report(bounded.report);
+    } catch (error) {
+      if (held.lastReportAt === at) Object.assign(held, before);
+      throw error;
+    }
+    if (held.lastReportAt === at) held.lastPosition = bounded.report.position;
+    return true;
   }
 
   /**
@@ -218,8 +272,12 @@ export class OpenPlays {
    * The report as it may reach the upstream, and how far the listening counted then runs ahead of
    * the server's clock: listening may use what is left of the slack, never the whole slack again.
    */
-  private bounded(held: Held, report: ProgressReport): { report: UpstreamReport; ahead: number } {
-    const elapsed = Math.max(0, (this.options.now() - held.lastReportAt) / 1000);
+  private bounded(
+    held: Held,
+    report: UpstreamReport,
+    at = this.options.now(),
+  ): { report: UpstreamReport; ahead: number } {
+    const elapsed = Math.max(0, (at - held.lastReportAt) / 1000);
     const listened = Math.min(
       report.listened,
       Math.max(0, elapsed + LISTENED_SLACK_S - held.ahead),

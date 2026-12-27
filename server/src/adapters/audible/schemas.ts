@@ -24,3 +24,5 @@ export type AudibleProductRow = z.infer<typeof audibleProductSchema>;
 export const audibleAnswerSchema = z.object({ product: audibleProductSchema });
 
 export const audibleSearchSchema = z.object({ products: z.array(audibleProductSchema) });
+
+export const audibleSimilarSchema = z.object({ similar_products: z.array(audibleProductSchema) });

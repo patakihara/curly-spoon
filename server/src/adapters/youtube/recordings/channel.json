@@ -1,0 +1,159 @@
+{
+  "upstream": "youtube",
+  "upstreamVersion": "InnerTube WEB, unversioned",
+  "call": "channel",
+  "request": {
+    "method": "POST",
+    "path": "/youtubei/v1/browse",
+    "query": {
+      "prettyPrint": "false"
+    },
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "context": {
+          "client": {
+            "clientName": "WEB",
+            "clientVersion": "2.20261224.01.00",
+            "hl": "en",
+            "gl": "US"
+          }
+        },
+        "browseId": "UCBa659QWEk1AI4Tg--mrJ2A"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=UTF-8"
+    },
+    "body": {
+      "json": {
+        "contents": [
+          {
+            "channelMetadataRenderer": {
+              "title": "Tom Scott",
+              "description": "Hi, I'm Tom Scott. These are some of the things I've made an",
+              "externalId": "UCBa659QWEk1AI4Tg--mrJ2A",
+              "avatar": {
+                "thumbnails": [
+                  {
+                    "url": "https://yt3.googleusercontent.com/WxHs0Jf1Jp_4ZU84wxnRL0owNHkzaLUEiD-GIfgCrVjZ0JhgriPTdPfGrkf-U7zwIs5zQl9ccg=s900-c-k-c0x00ffffff-no-rj",
+                    "width": 900,
+                    "height": 900
+                  }
+                ]
+              },
+              "vanityChannelUrl": "http://upstream.invalid/@TomScottGo"
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "GpaNijzRaJI",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "32:05"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "The last bell foundry in Britain"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "zKx1VJsLsfk",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "27:28"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "They can fly with no engine, and no fuel. Here's how."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "PTEkUe1k6gc",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "29:32"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "I tried investigating a crime scene. I was bad at it."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "Wp-TX1FoEN4",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "21:31"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "I joined a mine rescue team in a terrifying basement"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "lockupViewModel": {
+              "contentId": "-v2ZhcJcnBE",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": [
+                {
+                  "thumbnailBadgeViewModel": {
+                    "text": "28:36"
+                  }
+                }
+              ],
+              "metadata": {
+                "lockupMetadataViewModel": {
+                  "title": {
+                    "content": "The fake hospital ward that trains real nurses"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "trimmed": "Trimmed by the recorder: only the objects and fields Auralis reads are kept, and of rows the first few."
+      }
+    }
+  }
+}

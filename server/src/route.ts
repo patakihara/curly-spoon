@@ -56,7 +56,8 @@ function fastifyPath(path: string): string {
  * Serves one declared route. The route's `access` goes into its config, where the access hook
  * reads it. The body, path parameters and query are parsed through the route's schemas (400 if
  * one does not fit), and the handler's answer through its response schema, so the server cannot
- * answer a shape the OpenAPI document does not describe. A redirect route answers 302.
+ * answer a shape the OpenAPI document does not describe. A redirect route answers 302. A body past
+ * `bodyLimit` bytes (Fastify's 1 MiB unless given) is 413.
  */
 export function serve<R extends Route>(
   app: FastifyInstance,
@@ -67,11 +68,13 @@ export function serve<R extends Route>(
     body: BodyOf<R>,
     input: InputOf<R>,
   ) => z.infer<R['response']> | Promise<z.infer<R['response']>>,
+  options: { bodyLimit?: number } = {},
 ): void {
   app.route({
     method: route.method,
     url: fastifyPath(route.path),
     config: { access: route.access },
+    ...options,
     handler: async (request, reply) => {
       const parts = [
         ['body', route.body, request.body],

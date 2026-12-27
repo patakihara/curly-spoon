@@ -23,9 +23,7 @@
     },
     "body": {
       "json": {
-        "added_torrent_ids": [
-          "f4e14f1abe29bc991575a318c4f29d7ac4187757"
-        ],
+        "added_torrent_ids": ["f4e14f1abe29bc991575a318c4f29d7ac4187757"],
         "failure_count": 0,
         "pending_count": 0,
         "success_count": 1

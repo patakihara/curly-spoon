@@ -21,9 +21,7 @@
       "json": [
         {
           "Name": "Music",
-          "Locations": [
-            "/data/media/Music"
-          ],
+          "Locations": ["/data/media/Music"],
           "CollectionType": "music",
           "LibraryOptions": {
             "Enabled": true,
@@ -49,19 +47,13 @@
             "PreferredMetadataLanguage": "en",
             "MetadataCountryCode": "FI",
             "SeasonZeroDisplayName": "Specials",
-            "MetadataSavers": [
-              "Nfo"
-            ],
+            "MetadataSavers": ["Nfo"],
             "DisabledLocalMetadataReaders": [],
-            "LocalMetadataReaderOrder": [
-              "Nfo"
-            ],
+            "LocalMetadataReaderOrder": ["Nfo"],
             "DisabledSubtitleFetchers": [],
             "SubtitleFetcherOrder": [],
             "DisabledMediaSegmentProviders": [],
-            "MediaSegmentProviderOrder": [
-              "Chapter Segments Provider"
-            ],
+            "MediaSegmentProviderOrder": ["Chapter Segments Provider"],
             "SkipSubtitlesIfEmbeddedSubtitlesPresent": false,
             "SkipSubtitlesIfAudioTrackMatches": false,
             "SubtitleDownloadLanguages": [],
@@ -70,94 +62,44 @@
             "SaveLyricsWithMedia": true,
             "SaveTrickplayWithMedia": false,
             "DisabledLyricFetchers": [],
-            "LyricFetcherOrder": [
-              "LrcLib Lyrics"
-            ],
+            "LyricFetcherOrder": ["LrcLib Lyrics"],
             "PreferNonstandardArtistsTag": false,
             "UseCustomTagDelimiters": true,
-            "CustomTagDelimiters": [
-              "/",
-              "|",
-              ";",
-              "\\",
-              ","
-            ],
+            "CustomTagDelimiters": ["/", "|", ";", "\\", ","],
             "DelimiterWhitelist": [],
             "AutomaticallyAddToCollection": false,
             "AllowEmbeddedSubtitles": "AllowAll",
             "TypeOptions": [
               {
                 "Type": "MusicArtist",
-                "MetadataFetchers": [
-                  "MusicBrainz",
-                  "Discogs",
-                  "TheAudioDB"
-                ],
-                "MetadataFetcherOrder": [
-                  "MusicBrainz",
-                  "Discogs",
-                  "TheAudioDB"
-                ],
-                "ImageFetchers": [
-                  "Fanart",
-                  "TheAudioDB"
-                ],
-                "ImageFetcherOrder": [
-                  "Fanart",
-                  "TheAudioDB"
-                ],
+                "MetadataFetchers": ["MusicBrainz", "Discogs", "TheAudioDB"],
+                "MetadataFetcherOrder": ["MusicBrainz", "Discogs", "TheAudioDB"],
+                "ImageFetchers": ["Fanart", "TheAudioDB"],
+                "ImageFetcherOrder": ["Fanart", "TheAudioDB"],
                 "ImageOptions": []
               },
               {
                 "Type": "MusicAlbum",
-                "MetadataFetchers": [
-                  "MusicBrainz",
-                  "Discogs",
-                  "TheAudioDB"
-                ],
-                "MetadataFetcherOrder": [
-                  "MusicBrainz",
-                  "Discogs",
-                  "TheAudioDB"
-                ],
-                "ImageFetchers": [
-                  "Cover Art Archive",
-                  "TheAudioDB",
-                  "Fanart"
-                ],
-                "ImageFetcherOrder": [
-                  "Cover Art Archive",
-                  "TheAudioDB",
-                  "Fanart"
-                ],
+                "MetadataFetchers": ["MusicBrainz", "Discogs", "TheAudioDB"],
+                "MetadataFetcherOrder": ["MusicBrainz", "Discogs", "TheAudioDB"],
+                "ImageFetchers": ["Cover Art Archive", "TheAudioDB", "Fanart"],
+                "ImageFetcherOrder": ["Cover Art Archive", "TheAudioDB", "Fanart"],
                 "ImageOptions": []
               },
               {
                 "Type": "Audio",
                 "MetadataFetchers": [],
                 "MetadataFetcherOrder": [],
-                "ImageFetchers": [
-                  "Image Extractor"
-                ],
-                "ImageFetcherOrder": [
-                  "Image Extractor"
-                ],
+                "ImageFetchers": ["Image Extractor"],
+                "ImageFetcherOrder": ["Image Extractor"],
                 "ImageOptions": []
               },
               {
                 "Type": "MusicVideo",
                 "MetadataFetchers": [],
                 "MetadataFetcherOrder": [],
-                "ImageFetchers": [
-                  "Fanart",
-                  "Embedded Image Extractor",
-                  "Screen Grabber"
-                ],
-                "ImageFetcherOrder": [
-                  "Fanart",
-                  "Embedded Image Extractor",
-                  "Screen Grabber"
-                ],
+                "ImageFetchers": ["Fanart", "Embedded Image Extractor", "Screen Grabber"],
+                "ImageFetcherOrder": ["Fanart", "Embedded Image Extractor", "Screen Grabber"],
                 "ImageOptions": []
               }
             ]

@@ -27,8 +27,10 @@ import { entry } from '../routes/library.js';
 import { refusalFor, type UpstreamAccess } from '../routes/play.js';
 import { addPlayedClaims, unfollowed } from '../store/claims.js';
 import { personalView } from '../library/personal.js';
+import { Reads } from '../queues/bookmarks.js';
 import type { Db } from '../store/connection.js';
 import * as store from '../store/lists.js';
+import { playedOf } from '../store/played.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import type { User } from '../store/users.js';
 import { upstreamFor } from '../upstream/links.js';
@@ -76,7 +78,11 @@ export interface Reader {
   access: AbsAccess | null;
   marks: Map<string, store.PlayedMark>;
   views?: Set<string> | 'all' | null;
+  /** What their runs of shows go by, read once however many shows are asked about. */
+  reads: Reads;
   now: number;
+  /** Read from what Auralis keeps alone (`keptReader`). */
+  kept?: true;
 }
 
 /** The Jellyfin libraries `user` may open, as `Reader.views` holds them. */
@@ -106,15 +112,18 @@ const holdsJellyfin = (db: Db, userId: string): boolean =>
 
 /**
  * A reader for `user`, now; their The Digest is made if they have none. `named`, the entries a
- * change names, asks their Jellyfin when one is a Jellyfin track.
+ * change names, asks their Jellyfin when one is a Jellyfin track. To play a list of one `kind`, only what
+ * holds its entries is asked, so songs play while Audiobookshelf is away.
  */
 export async function readerFor(
   context: ListsContext,
   user: User,
   named: readonly MediaRef[] = [],
+  kind?: ListKind,
 ): Promise<Reader> {
   const { db, upstreams } = context;
-  const abs = upstreams === null ? null : upstreamFor({ db, ...upstreams }, user).abs;
+  const abs =
+    upstreams === null || kind === 'music' ? null : upstreamFor({ db, ...upstreams }, user).abs;
   let own: AbsAccess | null = null;
   if (abs !== null) {
     try {
@@ -132,15 +141,55 @@ export async function readerFor(
   }
   store.ensureTheDigest(db, user.id, now);
   const access = withHeld(db, user.id, own, (upstreams?.household?.abs ?? null) !== null);
-  const asksJellyfin = named.some((ref) => ref.source === 'jellyfin') || holdsJellyfin(db, user.id);
+  const asksJellyfin =
+    (kind === undefined || kind === 'music') &&
+    (named.some((ref) => ref.source === 'jellyfin') || holdsJellyfin(db, user.id));
   const views = asksJellyfin ? await viewsOf(context, user) : null;
-  return { db, userId: user.id, access, marks: store.playedMarks(db, user.id), views, now };
+  const reads = new Reads(db, user.id, access?.finished);
+  return { db, userId: user.id, access, marks: store.playedMarks(db, user.id), views, reads, now };
+}
+
+/** What a reader says of one who has played nothing. */
+export const nothingPlayed = (r: Reader): Reader => ({
+  ...r,
+  access: r.access && { ...r.access, standing: () => NOT_STARTED },
+  marks: new Map(),
+});
+
+/**
+ * A reader of what Auralis keeps alone, for a list of `userId`'s own while an upstream does not answer:
+ * they could open what is on it as it was put there, and have played what they ever finished, but for
+ * what Auralis holds them part way through.
+ */
+export function keptReader(db: Db, userId: string, now: number): Reader {
+  const finished = playedOf(db, userId, 'abs');
+  const held = withHeld(db, userId, null, true)!;
+  const access: AbsAccess = {
+    ...held,
+    standing: (id) => {
+      const own = held.standing(id);
+      return own.updatedAt === null && finished.has(id)
+        ? { progress: 1, finished: true, updatedAt: null }
+        : own;
+    },
+  };
+  const marks = store.playedMarks(db, userId);
+  return {
+    db,
+    userId,
+    access,
+    marks,
+    views: 'all',
+    reads: new Reads(db, userId),
+    now,
+    kept: true,
+  };
 }
 
 const standing = (r: Reader, id: string) => r.access?.standing(id) ?? NOT_STARTED;
 
 /** Whether the person played an episode: finished it upstream, or Auralis marked it since. */
-export const played = (r: Reader, row: StoredRow): boolean =>
+export const played = (r: Reader, row: Pick<StoredRow, 'source' | 'id'>): boolean =>
   isPlayed(standing(r, row.id), r.marks.get(mediaRefKey({ source: row.source, id: row.id })));
 
 /** The show an episode is of, or the row itself; undefined for an episode with no show. */
@@ -149,14 +198,25 @@ function holder(r: Reader, row: StoredRow): StoredRow | undefined {
   return row.parentId === null ? undefined : indexedRow(r.db, row.source, row.parentId);
 }
 
+/** Whether an indexed Jellyfin row is in one of `views`. */
+function inViews(db: Db, views: Set<string> | 'all' | null, row: StoredRow): boolean {
+  const top = row.parentId === null ? row : indexedRow(db, row.source, row.parentId);
+  const library = (top ?? row).libraryId;
+  return views === 'all' || (views !== null && library !== null && views.has(library));
+}
+
+/** Which Jellyfin rows `user` may open, as `opens` says, for a job that reads no more of them. */
+export async function jellyfinOpens(
+  context: ListsContext,
+  user: User,
+): Promise<(row: StoredRow) => boolean> {
+  const views = await viewsOf(context, user);
+  return (row) => inViews(context.db, views, row);
+}
+
 /** Whether the person may open an indexed row: it, or what holds it, is in their library. */
 export function opens(r: Reader, row: StoredRow): boolean {
-  if (row.source === 'jellyfin') {
-    const top = row.parentId === null ? row : indexedRow(r.db, row.source, row.parentId);
-    const library = (top ?? row).libraryId;
-    const views = r.views ?? null;
-    return views === 'all' || (views !== null && library !== null && views.has(library));
-  }
+  if (row.source === 'jellyfin') return inViews(r.db, r.views ?? null, row);
   const top = holder(r, row);
   return (
     top !== undefined && row.source === 'abs' && r.access !== null && r.access.open(top.libraryId)

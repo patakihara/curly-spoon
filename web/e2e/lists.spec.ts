@@ -5,6 +5,7 @@ import {
   episodeTitleIn,
   goWithin,
   keyOf,
+  sessionOf,
   signIn as signInAt,
   titlePlaying,
 } from './shell-steps';
@@ -56,12 +57,10 @@ async function showEpisodes(page: Page) {
 
 /** The spoken queue's items, from what is current on, as their refs' keys. */
 async function spokenQueue(page: Page) {
-  const queue = await page.request.get(`${recorded.origin}/api/queues/spoken`);
-  const { current, user } = (await queue.json()) as {
-    current: { ref: { source: string; id: string } } | null;
-    user: { ref: { source: string; id: string } }[];
-  };
-  return [current, ...user].flatMap((item) => (item === null ? [] : [keyOf(item.ref)]));
+  const { current, user, context } = (await sessionOf(page, recorded.origin)).queues.spoken;
+  return [current, ...user, ...(context?.items ?? [])].flatMap((item) =>
+    item === null ? [] : [keyOf(item.ref)],
+  );
 }
 
 test.describe('[M2.lists] a playlist in the shell', () => {
@@ -88,13 +87,9 @@ test.describe('[M2.lists] a playlist in the shell', () => {
     await advances(page);
     await expect.poll(() => titlePlaying(page)).toBe(title);
 
-    const queue = await page.request.get(`${recorded.origin}/api/queues/spoken`);
-    const { current, context } = (await queue.json()) as {
-      current: { ref: { source: string; id: string } } | null;
-      context: unknown;
-    };
+    const { current, context } = (await sessionOf(page, recorded.origin)).queues.spoken;
     expect(current && keyOf(current.ref)).toBe(keyOf(recorded.episode));
-    expect(context).toBeNull();
+    expect(context?.from).toEqual({ kind: 'playlist', list: id, title: 'Commute test' });
   });
 
   test("plays an episode from the list's own row through the list", async ({ page }) => {

@@ -515,6 +515,76 @@ describe('the web player', () => {
     });
   });
 
+  describe('[M1.queue/e] following another player without a break', () => {
+    const own: PlaybackPlan = {
+      ...book,
+      tracks: [book.tracks[0]!],
+      progressTarget: { playId: '' },
+    };
+
+    it('loads its first file ahead, silent, and starts it with no second load', async () => {
+      const { player, audios, playing } = rig(book);
+      player.preload();
+      expect(audios[0]).toMatchObject({ src: book.tracks[0]!.url, paused: true, loads: 1 });
+      await player.play();
+      expect(playing()).toBe(audios[0]);
+      expect(audios[0]!.loads).toBe(1);
+    });
+
+    it('goes on in a fuller plan of what it plays, into the files that follow there', async () => {
+      const { player, audios, playing, requests, ended } = rig(own);
+      await player.play();
+      playing()!.loaded(21);
+      playing()!.at(5);
+      expect(player.adopt(book)).toBe(true);
+      expect(audios[0]).toMatchObject({ paused: false, currentTime: 5, loads: 1 });
+      playing()!.finish();
+      await vi.waitFor(() => expect(playing()?.src).toBe(book.tracks[1]!.url));
+      expect(ended()).toBe(0);
+      expect(player.position).toBe(21);
+      await player.destroy();
+      expect(requests).toEqual(['POST /api/play/p0/close']);
+    });
+
+    it('stays as it is when the plan does not hold the file it plays', async () => {
+      const { player, playing } = rig(own);
+      await player.play();
+      expect(player.adopt({ ...book, tracks: [book.tracks[1]!] })).toBe(false);
+      expect(playing()!.src).toBe(book.tracks[0]!.url);
+    });
+
+    it('has no session to close while its plan has no play', async () => {
+      const { player, audios, requests } = rig(own);
+      await player.play();
+      await player.destroy();
+      expect(audios.every((a) => a.paused && a.src === '')).toBe(true);
+      expect(requests).toEqual([]);
+    });
+
+    it('lets go of its files when dropped, leaving its session open', async () => {
+      const { player, audios, requests } = rig(book);
+      await player.play();
+      player.drop();
+      expect(audios.every((a) => a.paused && a.src === '' && a.listening() === 0)).toBe(true);
+      expect(requests).toEqual([]);
+    });
+
+    it('asks again for a file that would not load ahead only once it is to play', async () => {
+      const { player, audios, playing } = rig(book);
+      await player.play();
+      const current = playing()!;
+      current.loaded(21);
+      current.at(11);
+      const spare = audios.find((a) => a !== current)!;
+      spare.fire('error');
+      const { loads } = spare;
+      current.at(12);
+      expect(spare.loads).toBe(loads);
+      current.finish();
+      await vi.waitFor(() => expect(playing()?.src).toBe(book.tracks[1]!.url));
+    });
+  });
+
   describe('its own audio elements', () => {
     afterEach(() => {
       vi.unstubAllGlobals();
@@ -541,5 +611,43 @@ describe('the web player', () => {
       await player.destroy();
       expect(body).toEqual([]);
     });
+  });
+});
+
+describe('[M1.queue/e] the listening a player counts', () => {
+  it('is how long its audio went on, across files, none of it while a file loads', async () => {
+    const { player, audios } = rig(book);
+    await player.play();
+    expect(player.listened).toBe(0);
+    audios[0]!.loaded(21);
+    audios[0]!.at(4);
+    // It has run dry: time passes, its audio does not.
+    expect(player.listened).toBe(4);
+    expect(player.listened).toBe(4);
+    audios[0]!.at(20);
+    audios[0]!.finish();
+    audios[1]!.at(3);
+    expect(player.listened).toBe(24);
+  });
+
+  it('leaves out what a seek passed over, within a file and into another', async () => {
+    const { player, audios } = rig(book);
+    await player.play();
+    audios[0]!.at(2);
+    await player.seek(15);
+    audios[0]!.at(16);
+    await player.seek(100);
+    audios.find((a) => a.src.endsWith('/2'))!.at(20);
+    await player.seek(83);
+    expect(player.listened).toBe(6);
+  });
+
+  it('is time as it passed for the listener, whatever the rate', async () => {
+    const { player, audios } = rig(book);
+    await player.play();
+    audios[0]!.at(2);
+    player.setRate(2);
+    audios[0]!.at(12);
+    expect(player.listened).toBe(7);
   });
 });

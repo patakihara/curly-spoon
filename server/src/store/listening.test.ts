@@ -2,19 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { HistoryEntry, MediaRef, QueueItem } from '@auralis/schema';
+import type { CommandResult, HistoryEntry, MediaRef, QueueItem } from '@auralis/schema';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Db } from './connection.js';
 import { createDevice, deleteDevice } from './devices.js';
 import {
+  answeredCommands,
+  COMMANDS_KEPT_MS,
   HISTORY_KEPT,
   digestQueued,
   DuplicateSavedQueue,
+  emptyQueue,
   HistoryRewritten,
   listSessions,
   NotYourDigest,
   openSession,
   PositionWithoutItem,
+  rememberCommands,
   saveAutoplay,
   savePosition,
   saveSession,
@@ -33,6 +37,7 @@ import { upsertUser } from './users.js';
 const song: MediaRef = { source: 'jellyfin', id: '0123456789abcdef0123456789abcdef' };
 const album: MediaRef = { source: 'jellyfin', id: 'fedcba9876543210fedcba9876543210' };
 const book: MediaRef = { source: 'abs', id: 'book-1' };
+const show: MediaRef = { source: 'abs', id: 'show-1' };
 
 const entry = (ref: MediaRef, chapter?: number): QueueItem => ({
   itemId: randomUUID(),
@@ -44,8 +49,12 @@ const value = (session: StoredSession): SessionValue => ({
   active: session.active,
   switchAfterCurrent: session.switchAfterCurrent,
   queueStyle: session.queueStyle,
+  autoplayOn: session.autoplayOn,
   queues: session.queues,
   history: session.history,
+  shuffle: session.shuffle,
+  repeat: session.repeat,
+  musicFrom: session.musicFrom,
   autoplay: session.autoplay,
   radio: session.radio,
   autoplayAt: session.autoplayAt,
@@ -82,7 +91,7 @@ describe('[M1.sessions/a] one listening session per device', () => {
       ...value(onPhone),
       queues: {
         ...onPhone.queues,
-        music: { current: null, position: null, user: [queued], context: null },
+        music: { ...emptyQueue(), user: [queued] },
       },
     });
 
@@ -109,10 +118,10 @@ describe('[M1.sessions/a] one listening session per device', () => {
         ...value(session),
         queues: {
           ...session.queues,
-          spoken: { current: entry(book, 0), position: null, user: [], context: null },
+          spoken: { ...emptyQueue(), current: entry(book, 0) },
         },
         history: [{ seq: 0, queue: 'music', ref: song, playedAt: 1 }],
-        autoplay: { music: { after: { ref: song }, next: { ref: album } }, spoken: null },
+        autoplay: { music: { after: { ref: song }, picks: [entry(album)] }, spoken: null },
         radio: { seed: song, tracks: [album] },
       });
     }
@@ -153,11 +162,15 @@ describe('a listening session in the store', () => {
       active: 'music',
       switchAfterCurrent: null,
       queueStyle: 'youtube',
+      autoplayOn: { music: true, spoken: true },
       queues: {
-        music: { current: null, position: null, user: [], context: null },
-        spoken: { current: null, position: null, user: [], context: null },
+        music: emptyQueue(),
+        spoken: emptyQueue(),
       },
       history: [],
+      shuffle: false,
+      repeat: 'off',
+      musicFrom: 0,
       autoplay: { music: null, spoken: null },
       radio: null,
       autoplayAt: null,
@@ -176,31 +189,54 @@ describe('a listening session in the store', () => {
       active: 'spoken',
       switchAfterCurrent: 'music',
       queueStyle: 'spotify',
+      autoplayOn: { music: true, spoken: true },
       queues: {
         music: {
+          ...emptyQueue(),
           current: { ...entry(song), replayOf: 0 },
-          position: null,
           user: [
             { ...entry(song), walk: -1, replayOf: 0 },
             { ...entry(album), walk: 0, position: { ms: 4_000, takenAt: 1200 } },
-            entry(song),
+            { ...entry(song), place: 0 },
+            { ...entry(song), again: 2, heard: { seconds: 9.5, toldAt: 1400, playId: null } },
           ],
-          context: { from: { kind: 'album', ref: album }, items: [entry(song), entry(song)] },
+          context: {
+            group: 'playing',
+            from: { kind: 'album', ref: album },
+            items: [
+              { ...entry(song), place: 1, group: 'playing' },
+              { ...entry(song), place: 0, again: 1 },
+            ],
+          },
+          line: [{ ...entry(song), group: 'imported', asked: 'last' }],
+          groups: [
+            { id: 'imported', from: { kind: 'list', list: 'list-1' }, shuffled: true },
+            { id: 'playing', from: { kind: 'album', ref: album }, shuffled: false },
+          ],
         },
         spoken: {
-          current: { ...entry(book, 2), after: 1 },
+          ...emptyQueue(),
+          current: {
+            ...entry(book, 2),
+            after: 1,
+            heard: { seconds: 0, toldAt: null, playId: 'play-1' },
+          },
           position: { ms: 61_000, takenAt: 1500 },
           user: [entry(book, 3), entry(book, 4)],
-          context: null,
+          going: { kind: 'show', ref: show },
         },
       },
       history: [
         { seq: 0, queue: 'music', ref: song, playedAt: 10 },
         { seq: 1, queue: 'spoken', ref: book, chapter: 1, playedAt: 20, after: 0 },
+        { seq: 2, queue: 'music', ref: album, playedAt: 25, skipped: true },
       ],
+      shuffle: true,
+      repeat: 'queue',
+      musicFrom: 2,
       autoplay: {
-        music: { after: { ref: song }, next: { ref: album } },
-        spoken: { after: { ref: book, chapter: 2 }, next: null },
+        music: { after: { ref: song }, picks: [entry(album), entry(song)] },
+        spoken: { after: { ref: book, chapter: 2 }, picks: [] },
       },
       radio: { seed: song, tracks: [album, song] },
       autoplayAt: 1500,
@@ -234,7 +270,145 @@ describe('a listening session in the store', () => {
     ]);
   });
 
-  it('reads the queue style from its person’s settings, on every device, and a save leaves it alone', () => {
+  it('keeps a thing with no name, played from or lined up, live or put aside', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const digest = createList(db, user.id, { kind: 'digest', name: 'Science' });
+    const queue: SessionQueue = {
+      ...emptyQueue(),
+      context: { group: 'g', from: null, items: [{ ...entry(song), group: 'g' }] },
+      line: [{ ...entry(album), group: 'later', asked: 'last' }],
+      groups: [
+        { id: 'later', from: null, shuffled: true, out: [{ ref: song }] },
+        { id: 'g', from: null, shuffled: false },
+      ],
+    };
+    const written: SessionValue = {
+      ...value(start),
+      queues: { music: queue, spoken: emptyQueue() },
+      saved: [{ owner: digest.id, queue, autoplay: null, savedAt: 1 }],
+    };
+    saveSession(db, user.id, phone.id, start.rev, written);
+    const { queues, saved } = openSession(db, user.id, phone.id)!;
+    expect(queues.music).toEqual(queue);
+    expect(saved[0]!.queue).toEqual(queue);
+  });
+
+  it.each(['user', 'context', 'line'] as const)(
+    'keeps everything an entry carries in %s, live or put aside',
+    (list) => {
+      const { user, phone } = twoDevices();
+      const start = openSession(db, user.id, phone.id)!;
+      const digest = createList(db, user.id, { kind: 'digest', name: 'Science' });
+      const groups = [{ id: 'g', from: { kind: 'book' as const, ref: book }, shuffled: true }];
+      const full = (): SessionItem => ({
+        ...entry(book, 3),
+        walk: 0,
+        replayOf: 1,
+        position: { ms: 61_000, takenAt: 900 },
+        list: digest.id,
+        again: 2,
+        place: 4,
+        heard: { seconds: 9.5, toldAt: 1400, playId: 'play-1' },
+        group: 'g',
+        asked: 'next',
+        called: true,
+      });
+      const holding = (): SessionQueue => {
+        const items = [full(), { ...full(), asked: 'last' as const }, entry(song)];
+        return {
+          ...emptyQueue(),
+          ...(list === 'context'
+            ? { context: { group: 'g', from: { kind: 'book', ref: book }, items } }
+            : { [list]: items }),
+          groups,
+        };
+      };
+      const written: SessionValue = {
+        ...value(start),
+        queues: { music: holding(), spoken: holding() },
+        saved: [{ owner: digest.id, queue: holding(), autoplay: null, savedAt: 1 }],
+      };
+
+      const saved = saveSession(db, user.id, phone.id, start.rev, written)!;
+
+      expect(value(saved)).toEqual(written);
+      expect(openSession(db, user.id, phone.id)).toEqual(saved);
+    },
+  );
+
+  it('keeps what came with a current item, and only the groups its entries name', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const current: SessionItem = { ...entry(song), group: 'g', asked: 'last', called: true };
+    const group = { id: 'g', from: { kind: 'album' as const, ref: album }, shuffled: false };
+
+    const saved = saveSession(db, user.id, phone.id, start.rev, {
+      ...value(start),
+      queues: {
+        ...start.queues,
+        music: { ...emptyQueue(), current, groups: [group, { ...group, id: 'played' }] },
+      },
+    })!;
+
+    expect(saved.queues.music).toEqual({ ...emptyQueue(), current, groups: [group] });
+  });
+
+  it('[M2.layers/a] keeps which entry waits paused, what was taken out of a group and what a play came with', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const from = { kind: 'book' as const, ref: book };
+    const spoken: SessionQueue = {
+      ...emptyQueue(),
+      user: [{ ...entry(book, 2), group: 'g', paused: true }, entry(show)],
+      groups: [{ id: 'g', from, shuffled: false, out: [{ ref: book, chapter: 4 }, { ref: song }] }],
+    };
+    const played: SessionPlay = { seq: 0, queue: 'spoken', ref: book, playedAt: 5, group: 'g' };
+
+    saveSession(db, user.id, phone.id, start.rev, {
+      ...value(start),
+      queues: { ...start.queues, spoken },
+      history: [played],
+    });
+
+    const again = openSession(db, user.id, phone.id)!;
+    expect(again.queues.spoken).toEqual(spoken);
+    expect(again.history).toEqual([played]);
+  });
+
+  it('[M2.layers/e] keeps which entry a person moved, in a queue put aside too', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const moved: SessionQueue = { ...emptyQueue(), user: [{ ...entry(show), moved: true }] };
+    const written = saveSession(db, user.id, phone.id, start.rev, {
+      ...value(start),
+      queues: { ...start.queues, spoken: moved },
+      saved: [{ owner: null, queue: moved, autoplay: null, savedAt: 1 }],
+    })!;
+    const again = openSession(db, user.id, phone.id)!;
+    expect(again).toEqual(written);
+    expect([again.queues.spoken, again.saved[0]!.queue]).toEqual([moved, moved]);
+  });
+
+  it('keeps a list of a person’s own as what a queue plays from, under the id it has', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const from = { kind: 'list' as const, list: 'list-1' };
+    const music = {
+      ...emptyQueue(),
+      context: { group: 'g', from, items: [{ ...entry(song), group: 'g' }] },
+      groups: [{ id: 'g', from, shuffled: false }],
+    };
+
+    saveSession(db, user.id, phone.id, start.rev, {
+      ...value(start),
+      queues: { ...start.queues, music },
+    });
+
+    expect(openSession(db, user.id, phone.id)!.queues.music).toEqual(music);
+  });
+
+  it('reads the queue style and the autoplay switches from its person’s settings, on every device, and a save leaves it alone', () => {
     const { user, phone, laptop } = twoDevices();
     const start = openSession(db, user.id, phone.id)!;
     openSession(db, user.id, laptop.id);
@@ -242,12 +416,18 @@ describe('a listening session in the store', () => {
     const saved = saveSession(db, user.id, phone.id, start.rev, {
       ...value(start),
       queueStyle: 'spotify',
+      autoplayOn: { music: false, spoken: false },
     });
     expect(saved!.queueStyle).toBe('youtube');
+    expect(saved!.autoplayOn).toEqual({ music: true, spoken: true });
 
-    writeSettings(db, user.id, { queueStyle: 'spotify' }, 2000);
-    expect(openSession(db, user.id, phone.id)!.queueStyle).toBe('spotify');
-    expect(openSession(db, user.id, laptop.id)!.queueStyle).toBe('spotify');
+    writeSettings(db, user.id, { queueStyle: 'spotify', autoplay: { spoken: false } }, 2000);
+    for (const { id } of [phone, laptop]) {
+      expect(openSession(db, user.id, id)).toMatchObject({
+        queueStyle: 'spotify',
+        autoplayOn: { music: true, spoken: false },
+      });
+    }
     expect(openSession(db, user.id, phone.id)!.rev).toBe(saved!.rev);
   });
 
@@ -315,10 +495,9 @@ describe('a listening session in the store', () => {
     })!;
 
     const music = {
+      ...emptyQueue(),
       current: { ...entry(song), replayOf: 1 },
-      position: null,
       user: [{ ...entry(song), walk: 0, replayOf: 2 }],
-      context: null,
     };
     const walked = saveSession(db, user.id, phone.id, played.rev, {
       ...value(played),
@@ -402,10 +581,9 @@ describe('a listening session in the store', () => {
       queues: {
         ...start.queues,
         music: {
+          ...emptyQueue(),
           current: entry(song),
-          position: null,
-          user: [],
-          context: { from, items: [entry(song)] },
+          context: { group: 'g', from, items: [entry(song)] },
         },
       },
     })!;
@@ -414,12 +592,12 @@ describe('a listening session in the store', () => {
       ...value(playing),
       queues: {
         ...playing.queues,
-        music: { ...playing.queues.music, context: { from, items: [] } },
+        music: { ...playing.queues.music, context: { group: 'g', from, items: [] } },
       },
     })!;
 
-    expect(ranOut.queues.music.context).toEqual({ from, items: [] });
-    expect(openSession(db, user.id, phone.id)!.queues.music.context).toEqual({ from, items: [] });
+    expect(ranOut.queues.music.context).toMatchObject({ from, items: [] });
+    expect(openSession(db, user.id, phone.id)!.queues.music).toEqual(ranOut.queues.music);
   });
 
   it('keeps autoplay’s picks and radio run until the session drops them', () => {
@@ -427,21 +605,21 @@ describe('a listening session in the store', () => {
     const start = openSession(db, user.id, phone.id)!;
     const picked = saveSession(db, user.id, phone.id, start.rev, {
       ...value(start),
-      autoplay: { music: { after: { ref: song }, next: { ref: album } }, spoken: null },
+      autoplay: { music: { after: { ref: song }, picks: [entry(album)] }, spoken: null },
       radio: { seed: song, tracks: [] },
     })!;
     expect(openSession(db, user.id, phone.id)!.radio).toEqual({ seed: song, tracks: [] });
 
     saveSession(db, user.id, phone.id, picked.rev, {
       ...value(picked),
-      autoplay: { music: null, spoken: { after: { ref: book, chapter: 9 }, next: null } },
+      autoplay: { music: null, spoken: { after: { ref: book, chapter: 9 }, picks: [] } },
       radio: null,
     });
 
     const read = openSession(db, user.id, phone.id)!;
     expect(read.autoplay).toEqual({
       music: null,
-      spoken: { after: { ref: book, chapter: 9 }, next: null },
+      spoken: { after: { ref: book, chapter: 9 }, picks: [] },
     });
     expect(read.radio).toBeNull();
   });
@@ -454,7 +632,7 @@ describe('a listening session in the store', () => {
       ...value(start),
       queues: {
         ...start.queues,
-        music: { current: entry(song), position, user: [], context: null },
+        music: { ...emptyQueue(), current: entry(song), position },
       },
     })!;
 
@@ -462,7 +640,7 @@ describe('a listening session in the store', () => {
     expect(() =>
       saveSession(db, user.id, phone.id, saved.rev, {
         ...value(saved),
-        queues: { ...saved.queues, spoken: { current: null, position, user: [], context: null } },
+        queues: { ...saved.queues, spoken: { ...emptyQueue(), position } },
       }),
     ).toThrow(PositionWithoutItem);
     expect(openSession(db, user.id, phone.id)).toEqual(saved);
@@ -476,7 +654,7 @@ describe('a listening session in the store', () => {
       ...value(start),
       queues: {
         ...start.queues,
-        music: { current: playing, position: null, user: [], context: null },
+        music: { ...emptyQueue(), current: playing },
       },
     })!;
     const position = { ms: 61_000, takenAt: 7000 };
@@ -494,11 +672,45 @@ describe('a listening session in the store', () => {
     expect(read.rev).toBe(saved.rev);
   });
 
+  it('keeps a position in an entry that waits, in whichever list, leaving the current one’s alone', () => {
+    const { user, phone } = twoDevices();
+    const start = openSession(db, user.id, phone.id)!;
+    const at = { ms: 5_000, takenAt: 6000 };
+    const [next, playingFrom, linedUp] = [entry(album), entry(album), entry(album)];
+    const saved = saveSession(db, user.id, phone.id, start.rev, {
+      ...value(start),
+      queues: {
+        ...start.queues,
+        music: {
+          ...emptyQueue(),
+          current: entry(song),
+          position: at,
+          user: [next],
+          context: { group: 'g', from: { kind: 'album', ref: album }, items: [playingFrom] },
+          line: [linedUp],
+        },
+      },
+    })!;
+    const position = { ms: 61_000, takenAt: 7000 };
+
+    for (const { itemId } of [next, playingFrom, linedUp]) {
+      expect(savePosition(db, user.id, phone.id, 'music', itemId, position)).toBe(true);
+    }
+
+    const read = openSession(db, user.id, phone.id)!;
+    const { user: list, context, line, position: current } = read.queues.music;
+    expect([list, context!.items, line]).toEqual(
+      [next, playingFrom, linedUp].map((item) => [{ ...item, position }]),
+    );
+    expect(current).toEqual(at);
+    expect(read.rev).toBe(saved.rev);
+  });
+
   it('keeps autoplay worked out from the current revision, leaving it alone, and drops a stale one', () => {
     const { user, phone } = twoDevices();
     const start = openSession(db, user.id, phone.id)!;
     const picks = {
-      autoplay: { music: { after: { ref: song }, next: { ref: album } }, spoken: null },
+      autoplay: { music: { after: { ref: song }, picks: [entry(album)] }, spoken: null },
       radio: { seed: song, tracks: [album] },
       autoplayAt: 9000,
     };
@@ -522,16 +734,50 @@ describe('a listening session in the store', () => {
   });
 });
 
+describe('the commands a device has had applied', () => {
+  it('are known by their ids with what became of them, on that device alone, until they are 30 days old', () => {
+    const { user, phone, laptop } = twoDevices();
+    const first: CommandResult = {
+      id: randomUUID(),
+      outcome: 'applied',
+      entries: [{ itemId: randomUUID(), ref: song }],
+    };
+    const second: CommandResult = { id: randomUUID(), outcome: 'dropped', reason: 'gone' };
+    const third: CommandResult = { id: randomUUID(), outcome: 'applied' };
+    const known = (device: string, ...results: CommandResult[]) => [
+      ...answeredCommands(
+        db,
+        device,
+        results.map(({ id }) => id),
+      ).values(),
+    ];
+    rememberCommands(db, phone.id, [first, second], 1000);
+    rememberCommands(db, phone.id, [second], 2000);
+
+    expect(known(phone.id, first, second, third)).toEqual([first, second]);
+    expect(known(laptop.id, first)).toEqual([]);
+
+    rememberCommands(db, phone.id, [third], 1000 + COMMANDS_KEPT_MS);
+    expect(known(phone.id, first)).toEqual([first]);
+    rememberCommands(db, phone.id, [], 1001 + COMMANDS_KEPT_MS);
+    expect(known(phone.id, first, third)).toEqual([third]);
+
+    deleteDevice(db, user.id, phone.id);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM answered_commands').get()).toEqual({ n: 0 });
+  });
+});
+
 describe('a digest’s queue in a listening session', () => {
   function inDigest() {
     const { user, phone } = twoDevices();
     const digest = createList(db, user.id, { kind: 'digest', name: 'Science' });
     const start = openSession(db, user.id, phone.id, 1000)!;
     const own = {
+      ...emptyQueue(),
       current: { ...entry(book, 2), after: 0 },
       position: { ms: 61_000, takenAt: 900 },
       user: [{ ...entry(book, 3), walk: 0, position: { ms: 2_000, takenAt: 800 } }, entry(book, 4)],
-      context: { from: { kind: 'book' as const, ref: book }, items: [entry(book, 5)] },
+      context: { group: 'g', from: { kind: 'book' as const, ref: book }, items: [entry(book, 5)] },
     };
     const written: SessionValue = {
       ...value(start),
@@ -541,10 +787,9 @@ describe('a digest’s queue in a listening session', () => {
         ...start.queues,
         // The entries the digest's rule put there name it; the one put next does not.
         spoken: {
+          ...emptyQueue(),
           current: { ...entry(song), list: digest.id },
-          position: null,
           user: [entry(book), { ...entry(album), list: digest.id }],
-          context: null,
         },
       },
       history: [
@@ -555,7 +800,7 @@ describe('a digest’s queue in a listening session', () => {
         {
           owner: null,
           queue: own,
-          autoplay: { after: { ref: book, chapter: 2 }, next: { ref: book, chapter: 6 } },
+          autoplay: { after: { ref: book, chapter: 2 }, picks: [entry(book, 6)] },
           savedAt: 1500,
         },
         {
@@ -597,6 +842,7 @@ describe('a digest’s queue in a listening session', () => {
     const [first, second] = saved.history as [SessionPlay, SessionPlay];
 
     for (const history of [
+      [first, { ...second, skipped: true }],
       [{ ...first, list: second.list! }, second],
       [
         first,
@@ -671,7 +917,7 @@ describe('a digest’s queue in a listening session', () => {
       ...own.queue,
       current: { ...own.queue.current!, walk: 2 },
       user: [{ ...own.queue.user[0]!, ...marked }],
-      context: { from: own.queue.context!.from, items: [{ ...entry(book, 5), ...marked }] },
+      context: { ...own.queue.context!, items: [{ ...entry(book, 5), ...marked }] },
     };
 
     const resaved = saveSession(db, user.id, phone.id, saved.rev, {
@@ -681,12 +927,12 @@ describe('a digest’s queue in a listening session', () => {
 
     const { walk: _walk, ...current } = queue.current!;
     const { after: _after, ...userItem } = queue.user[0]!;
-    const { walk: _w, after: _a, ...contextItem } = queue.context!.items[0]! as SessionItem;
+    const { after: _a, ...contextItem } = queue.context!.items[0]! as SessionItem;
     expect(resaved.saved[0]!.queue).toEqual({
       ...queue,
       current,
       user: [userItem],
-      context: { from: queue.context!.from, items: [contextItem] },
+      context: { ...queue.context!, items: [contextItem] },
     });
   });
 
@@ -696,6 +942,23 @@ describe('a digest’s queue in a listening session', () => {
     deleteDevice(db, user.id, phone.id);
 
     expect(db.prepare('SELECT COUNT(*) AS n FROM saved_queues').get()).toEqual({ n: 0 });
+  });
+
+  it('reads a queue saved before queues had a third list, with nothing in it', () => {
+    const { user, phone, saved } = inDigest();
+    const before = saved.saved[0]!.queue;
+    const { line: _line, going: _going, groups: _groups, context: named, ...rest } = before;
+    const { group: _group, ...context } = named!;
+    const old = { ...rest, context };
+    db.prepare("UPDATE saved_queues SET queue = ? WHERE owner = ''").run(JSON.stringify(old));
+
+    expect(openSession(db, user.id, phone.id)!.saved[0]!.queue).toEqual({
+      ...old,
+      context: { ...context, group: expect.any(String) as string },
+      line: [],
+      going: null,
+      groups: [],
+    });
   });
 
   it('refuses a saved queue whose JSON no longer reads as one', () => {
@@ -719,6 +982,8 @@ describe('[M2.sorting] a user’s plays across devices', () => {
     write(user.id, phone.id, [
       { seq: 0, queue: 'spoken', ref: book, chapter: 1, playedAt: 10 },
       { seq: 1, queue: 'spoken', ref: album, playedAt: 40, after: 0, list: digest.id },
+      // Passed over, so it never played.
+      { seq: 2, queue: 'spoken', ref: book, chapter: 9, playedAt: 41, skipped: true },
     ]);
     write(user.id, laptop.id, [
       { seq: 0, queue: 'music', ref: song, playedAt: 20 },
@@ -789,10 +1054,9 @@ describe('[M2.sorting/b] what every digest’s queue holds, across a user’s de
     const news = createList(db, user.id, { kind: 'digest', name: 'News' });
     const otherDigest = createList(db, other.id, { kind: 'digest', name: 'Mine' });
     const queue = (current: SessionItem | null, user: SessionItem[] = []): SessionQueue => ({
+      ...emptyQueue(),
       current,
-      position: null,
       user,
-      context: null,
     });
     const write = (userId: string, deviceId: string, change: Partial<SessionValue>) => {
       const start = openSession(db, userId, deviceId)!;

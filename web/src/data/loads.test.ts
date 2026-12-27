@@ -9,7 +9,7 @@ import {
   loadList,
   loadLists,
   loadPodcasts,
-  loadQueues,
+  loadSession,
   loadSearch,
   loadSuggest,
   settledAddress,
@@ -40,6 +40,10 @@ const queue = (type: string) => ({
   position: null,
   user: [],
   context: null,
+  line: [],
+  going: null,
+  groups: [],
+  more: { user: 0, context: 0, line: 0 },
   digest: null,
   rev: 0,
   autoplay: null,
@@ -47,14 +51,17 @@ const queue = (type: string) => ({
 });
 
 const session = (over: object) => ({
-  deviceId: 'd1',
-  deviceName: 'Web browser',
-  thisDevice: true,
+  person: 'kara',
+  rev: 0,
+  style: 'youtube',
   active: 'spoken',
   switchAfterCurrent: null,
+  switchAtEnd: null,
+  shuffle: false,
+  repeat: 'off',
+  queues: { music: queue('music'), spoken: queue('spoken') },
   currents: { music: null, spoken: null },
-  rev: 0,
-  updatedAt: 1,
+  upcoming: [],
   ...over,
 });
 
@@ -85,27 +92,10 @@ describe('[M1.shell] what the pages read from the API', () => {
     expect(asked).toEqual(['/api/items/abs:b1']);
   });
 
-  it('reads the queue the controls drive, and the other one when the session moves over to it', async () => {
-    const one = api({
-      '/api/sessions': [200, { sessions: [session({ thisDevice: false }), session({})] }],
-      '/api/queues/spoken': [200, queue('spoken')],
-    });
-    expect(await loadQueues(one.client)).toEqual({ active: queue('spoken'), then: null });
-    const both = api({
-      '/api/sessions': [200, { sessions: [session({ switchAfterCurrent: 'music' })] }],
-      '/api/queues/spoken': [200, queue('spoken')],
-      '/api/queues/music': [200, queue('music')],
-    });
-    expect(await loadQueues(both.client)).toEqual({
-      active: queue('spoken'),
-      then: queue('music'),
-    });
-  });
-
-  it('reads no queue for a device with no session yet', async () => {
-    const { client, asked } = api({ '/api/sessions': [200, { sessions: [] }] });
-    expect(await loadQueues(client)).toBeNull();
-    expect(asked).toEqual(['/api/sessions']);
+  it("reads this device's session, its two queues and what plays next", async () => {
+    const { client, asked } = api({ '/api/sessions/this': [200, session({})] });
+    expect(await loadSession(client)).toEqual(session({}));
+    expect(asked).toEqual(['/api/sessions/this']);
   });
 });
 
@@ -147,6 +137,7 @@ describe('what search reads from the API', () => {
       books: [],
       albums: [],
       songs: [],
+      artists: [],
       podcasts: [],
       playlists: [],
       streaming: 'ok',
@@ -158,6 +149,7 @@ describe('what search reads from the API', () => {
       books: [],
       albums: [],
       songs: [],
+      artists: [],
       podcasts: [],
       playlists: [],
       streaming: 'ok',

@@ -35,6 +35,7 @@ import { absIndexedSince } from '../../libraryIndex/store.js';
 import type { Db } from '../../store/connection.js';
 import type { StoredRequest } from '../../store/requests.js';
 import { type ImportOutcome, type SearchOutcome, StepUnavailable } from '../steps.js';
+import type { Channels } from '../../youtube/channels.js';
 import { heldShow } from './held.js';
 import { PODCAST_SCHEDULE, podcastPaths } from './place.js';
 
@@ -54,11 +55,17 @@ const away = (error: unknown) =>
 export interface PodcastSearchDeps {
   feed: FeedFetch;
   provisioner: Pick<AbsProvisioner, 'podcastFeed'>;
+  /** YouTube's channels, while they can be followed. */
+  channels?: Pick<Channels, 'open'> | null;
 }
 
-export function podcastSearch({ feed, provisioner }: PodcastSearchDeps) {
+export function podcastSearch({ feed, provisioner, channels }: PodcastSearchDeps) {
   return async (request: StoredRequest): Promise<SearchOutcome> => {
-    const address = request.target.ids.feedUrl;
+    const { feedUrl: address, youtubeChannelId } = request.target.ids;
+    if (youtubeChannelId !== undefined) {
+      if (!channels) return { kind: 'none', reason: 'noRelease' };
+      return channelRelease(channels, provisioner, youtubeChannelId);
+    }
     if (address === undefined) return { kind: 'none', reason: 'noRelease' };
     let url: string;
     try {
@@ -81,15 +88,44 @@ export function podcastSearch({ feed, provisioner }: PodcastSearchDeps) {
       throw error;
     }
     if (show === null) return couldNotRead(feed, url);
-    const release = {
-      id: 'feed',
-      title: show.title,
-      source: 'Podcast feed',
-      size: null,
-      details: { feedUrl: url, show },
-    };
-    return { kind: 'picked', release, others: [] };
+    return picked('Podcast feed', url, show);
   };
+}
+
+const picked = (
+  source: string,
+  feedUrl: string,
+  show: NonNullable<Awaited<ReturnType<AbsProvisioner['podcastFeed']>>>,
+): SearchOutcome => ({
+  kind: 'picked',
+  release: { id: 'feed', title: show.title, source, size: null, details: { feedUrl, show } },
+  others: [],
+});
+
+/**
+ * A YouTube channel, as the feed this server makes of it: opened, so its newest video is in the feed, and
+ * then read by Audiobookshelf as any feed is. While YouTube turns the server away, the request waits.
+ */
+async function channelRelease(
+  channels: Pick<Channels, 'open'>,
+  provisioner: Pick<AbsProvisioner, 'podcastFeed'>,
+  channelId: string,
+): Promise<SearchOutcome> {
+  let url: string | null;
+  try {
+    url = await channels.open(channelId);
+  } catch (error) {
+    throw new StepUnavailable('YouTube is not answering', { cause: error });
+  }
+  if (url === null) return { kind: 'none', reason: 'noRelease' };
+  try {
+    const show = await provisioner.podcastFeed(url);
+    if (show !== null) return picked('YouTube', url, show);
+  } catch (error) {
+    if (!away(error)) throw error;
+    throw new StepUnavailable('Audiobookshelf is away', { cause: error });
+  }
+  throw new StepUnavailable('Audiobookshelf could not read the channel’s feed');
 }
 
 /**

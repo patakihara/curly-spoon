@@ -4,7 +4,7 @@
  *
  * - `order`: the channel's `itunes:type`, `serial` or `episodic`; null when the feed names
  *   neither, and the reader picks the default.
- * - Each item's date, guid and enclosure URL, in feed order, so an episode Audiobookshelf holds
+ * - Each item's title, date, guid and enclosure URL, in feed order, so an episode Audiobookshelf holds
  *   can be matched to its item. Audiobookshelf's own dates can be wrong (recorded: show 1's first
  *   part is dated by its year alone, 1 January), so the feed's are the ones that order.
  */
@@ -22,9 +22,9 @@ export const FEED_TIMEOUT_MS = 15_000;
 export type EpisodeOrder = 'serial' | 'episodic';
 
 export interface FeedEpisode {
+  /** The item's own title, which names its file (stubs/filename.ts). Empty when it has none. */
+  title: string;
   guid: string | null;
-  /** The item's own title, which names its file (stubs/filename.ts). */
-  title: string | null;
   description: string | null;
   enclosureUrl: string | null;
   /** The enclosure's declared `length` in bytes; null when absent or not a number. */
@@ -43,7 +43,7 @@ export interface Feed {
   episodes: FeedEpisode[];
 }
 
-const parser = new XMLParser({
+export const feedParser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
   parseTagValue: false,
@@ -52,10 +52,10 @@ const parser = new XMLParser({
 });
 
 /** An element given twice or more parses as an array; the first one counts. */
-const firstOf = (v: unknown): unknown => (Array.isArray(v) ? v[0] : v);
+export const firstOf = (v: unknown): unknown => (Array.isArray(v) ? v[0] : v);
 
 /** A text element, bare or carrying attributes (`<guid isPermaLink="false">…</guid>`). */
-const textOf = z
+export const textOf = z
   .preprocess(
     firstOf,
     z.union([z.string(), z.number(), z.object({ '#text': z.union([z.string(), z.number()]) })]),
@@ -64,7 +64,8 @@ const textOf = z
   .optional()
   .catch(undefined);
 
-const present = (v: string | undefined): string | null => (v === undefined || v === '' ? null : v);
+export const present = (v: string | undefined): string | null =>
+  v === undefined || v === '' ? null : v;
 
 /** `itunes:duration` as seconds: `1:02:03`, `62:03` or `3723`; null when it is none of them. */
 export function durationSeconds(value: string | null | undefined): number | null {
@@ -79,8 +80,8 @@ const attribute = z.string().optional().catch(undefined);
 
 const itemSchema = z
   .object({
-    guid: textOf,
     title: textOf,
+    guid: textOf,
     description: textOf,
     pubDate: textOf,
     'itunes:duration': textOf,
@@ -95,8 +96,8 @@ const itemSchema = z
     const at = item.pubDate === undefined ? NaN : Date.parse(item.pubDate);
     const length = Number(item.enclosure?.['@_length']?.trim());
     return {
+      title: item.title ?? '',
       guid: present(item.guid),
-      title: present(item.title),
       description: present(item.description),
       enclosureUrl: present(item.enclosure?.['@_url'].trim()),
       enclosureLength: Number.isSafeInteger(length) && length > 0 ? length : null,
@@ -129,7 +130,7 @@ const feedSchema = z
 
 /** Reads an RSS feed's text; throws when it is not XML or not an RSS channel. */
 export function parseFeed(xml: string): Feed {
-  return feedSchema.parse(parser.parse(xml, true));
+  return feedSchema.parse(feedParser.parse(xml, true));
 }
 
 /** Fetches and reads one show's feed, reading at most `FEED_MAX_BYTES`. */
@@ -155,11 +156,21 @@ export async function readFeed(fetch: FetchLike, url: string): Promise<Feed> {
  * Reads a feed address a client named, through `feedFetch`: at most `FEED_MAX_BYTES`, within
  * `FEED_TIMEOUT_MS`, or until `stop` aborts. Gives the feed and its address after permanent redirects.
  */
-export async function readNamedFeed(
+export const readNamedFeed = (fetch: FeedFetch, url: string, limits?: ReadLimits) =>
+  readNamedAs(parseFeed, fetch, url, limits);
+
+export interface ReadLimits {
+  timeoutMs?: number;
+  stop?: AbortSignal;
+}
+
+/** The same, read by `parse`. */
+export async function readNamedAs<T>(
+  parse: (xml: string) => T,
   fetch: FeedFetch,
   url: string,
-  { timeoutMs = FEED_TIMEOUT_MS, stop }: { timeoutMs?: number; stop?: AbortSignal } = {},
-): Promise<{ feed: Feed; url: string }> {
+  { timeoutMs = FEED_TIMEOUT_MS, stop }: ReadLimits = {},
+): Promise<{ feed: T; url: string }> {
   const call = 'GET feed';
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = stop === undefined ? timeout : AbortSignal.any([timeout, stop]);
@@ -180,7 +191,7 @@ export async function readNamedFeed(
   }
   if (read.bytes === null) throw new AdapterError('parse', call, 'past the byte cap');
   try {
-    return { feed: parseFeed(new TextDecoder().decode(read.bytes)), url: read.url };
+    return { feed: parse(new TextDecoder().decode(read.bytes)), url: read.url };
   } catch (cause) {
     throw new AdapterError('parse', call, 'not an RSS feed', undefined, { cause });
   }

@@ -56,9 +56,12 @@ const NEW: Record<ListKind, string> = {
   music: 'New playlist',
 };
 
-/** Whether list `list` was imported and its import is not running, so it can be imported again. */
-const reimportable = (list: ListDetail) =>
-  list.import !== null && (list.import.state === 'done' || list.import.state === 'stopped');
+/**
+ * Whether list `list`'s import can be run again: it is not running, and is not a finished one from
+ * Spotify's data export, which has nothing newer to read.
+ */
+const reimportable = ({ import: of }: ListDetail) =>
+  of !== null && (of.state === 'stopped' || (of.state === 'done' && !of.fromFile));
 
 /** List `list`'s own menu. */
 export function listMenu(list: ListDetail): MenuItem[] {

@@ -1,8 +1,8 @@
 /**
  * Moving everything Auralis holds of one item onto another, as when an album's lossless track
- * replaces a kept song: queues, history, autoplay, radio, lists, played marks, held progress,
- * library claims, unfollowed shows, requests' results, radio seeds and the spoken queues a digest put aside. One call
- * is one transaction.
+ * replaces a kept song: queues, history, autoplay, radio, lists, played marks and items, held
+ * progress, library claims, unfollowed shows, requests' results, radio seeds, kept shuffles and the
+ * spoken queues a digest put aside. One call is one transaction.
  *
  * Each place a reference lives is named below, and every other column that could hold one is named
  * with why it is left alone: the library index's own tables, which the index job rewrites from
@@ -27,7 +27,8 @@ export interface RefColumns {
 /** Every column pair Auralis keeps a reference in. */
 export const REF_COLUMNS: readonly RefColumns[] = [
   { table: 'queue_items', source: 'source', id: 'upstream_id' },
-  { table: 'playing_from', source: 'source', id: 'upstream_id' },
+  { table: 'queue_groups', source: 'source', id: 'upstream_id' },
+  { table: 'queue_going', source: 'source', id: 'upstream_id' },
   { table: 'play_history', source: 'source', id: 'upstream_id' },
   { table: 'autoplay_picks', source: 'after_source', id: 'after_upstream_id' },
   { table: 'autoplay_picks', source: 'source', id: 'upstream_id' },
@@ -36,15 +37,19 @@ export const REF_COLUMNS: readonly RefColumns[] = [
   { table: 'list_items', source: 'source', id: 'upstream_id' },
   { table: 'played_marks', source: 'source', id: 'upstream_id', keyed: true },
   { table: 'held_progress', source: 'source', id: 'item_id', keyed: true },
+  { table: 'played_items', source: 'source', id: 'item_id', keyed: true },
   { table: 'library_claims', source: 'source', id: 'item_id', keyed: true },
   { table: 'show_unfollows', source: 'source', id: 'item_id', keyed: true },
   { table: 'requests', source: 'result_source', id: 'result_id' },
   { table: 'streamed_seeds', source: null, id: 'jellyfin_id', keyed: true },
+  { table: 'imported_songs', source: 'source', id: 'id' },
+  { table: 'saved_shuffles', source: 'source', id: 'upstream_id', keyed: true },
 ];
 
 /** Columns holding references inside JSON: a `{source, id}` anywhere in the value. */
 export const REF_JSON: readonly { table: string; columns: readonly string[] }[] = [
   { table: 'saved_queues', columns: ['queue', 'autoplay'] },
+  { table: 'queue_groups', columns: ['taken_out'] },
 ];
 
 /** Columns that look like a reference's and are left alone, each with why. */
@@ -57,7 +62,10 @@ export const NOT_REFS: Readonly<Record<string, string>> = {
   'index_runs.source': 'which upstream an index run read, not an item',
   'extractor_versions.source': 'where an extractor version came from, not an item',
   'users.role_source': 'where a person’s role came from, not an item',
+  'browse_candidates.source': 'the service that named a candidate, not an item’s source',
   'list_imports.source': 'the service a list was imported from, not an item',
+  'play_imports.source': 'the service a history was exported from, not an item',
+  'imported_plays.source': 'the service a song was played on, its id being that service’s own',
 };
 
 /** One item becoming another. */

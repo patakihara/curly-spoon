@@ -36,9 +36,7 @@
                   "id": "489ce91b-6658-3307-9877-795b68554c98",
                   "disambiguation": "",
                   "type-id": null,
-                  "iso-3166-1-codes": [
-                    "US"
-                  ],
+                  "iso-3166-1-codes": ["US"],
                   "sort-name": "United States",
                   "type": null
                 },
@@ -366,9 +364,7 @@
                   "name": "[Worldwide]",
                   "type": null,
                   "sort-name": "[Worldwide]",
-                  "iso-3166-1-codes": [
-                    "XW"
-                  ]
+                  "iso-3166-1-codes": ["XW"]
                 }
               }
             ],
@@ -4207,9 +4203,7 @@
                   "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
                   "name": "[Worldwide]",
                   "type": null,
-                  "iso-3166-1-codes": [
-                    "XW"
-                  ],
+                  "iso-3166-1-codes": ["XW"],
                   "sort-name": "[Worldwide]"
                 },
                 "date": "2011-09-02"

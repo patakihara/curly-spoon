@@ -254,6 +254,8 @@ export const mediaProgressSchema = z
     isFinished: z.boolean(),
     /** When it last changed, in milliseconds since the epoch (recorded). */
     lastUpdate: z.number().optional(),
+    /** When it was finished, while it is (recorded). */
+    finishedAt: z.number().nullable().optional(),
     /** Removed from the person's Continue Listening shelf (recorded). */
     hideFromContinueListening: z.boolean().optional(),
   })
@@ -324,12 +326,14 @@ const bookMetadataSchema = z.object({
 
 /**
  * One audio file of an item; a book's length is the sum of the files it plays. `ino` names the
- * file an episode streams from, under its show (recorded).
+ * file an episode streams from, under its show (recorded). `metadata.path` is where Audiobookshelf has it.
  */
 const audioFileSchema = z.object({
   ino: inoSchema.optional(),
   duration: z.number().nullable().optional(),
+  mimeType: optionalString,
   exclude: z.boolean().optional(),
+  metadata: z.object({ path: z.string().optional() }).optional(),
 });
 
 /**

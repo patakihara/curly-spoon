@@ -181,6 +181,28 @@ describe('the Kotlin generator', () => {
     expect(kotlin).not.toContain('enum class HlsMime');
   });
 
+  it('refuses a union told apart by anything but `type`, or with a choice of no one type', () => {
+    const union = (propertyName: string, type: object) =>
+      generateKotlin(
+        {
+          components: {
+            schemas: {
+              Change: {
+                oneOf: [{ $ref: '#/components/schemas/Jump' }],
+                discriminator: { propertyName },
+              },
+              Jump: { type: 'object', properties: { id: { type: 'string' }, type } },
+            },
+          },
+        },
+        PACKAGE,
+      );
+    const jump = { type: 'string', enum: ['jump'] };
+    expect(union('type', jump)).toContain(') : Change\n');
+    expect(() => union('kind', jump)).toThrow(/^Change: /);
+    expect(() => union('type', { type: 'string' })).toThrow(/^Change: /);
+  });
+
   it('refuses a shape it cannot map', () => {
     const shapes: Record<string, object>[] = [
       { choice: { oneOf: [{ type: 'string' }, { type: 'integer' }] } },

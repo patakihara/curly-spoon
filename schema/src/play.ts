@@ -150,6 +150,9 @@ export type ProgressAnswer = z.infer<typeof ProgressAnswer>;
 export const ArtUrl = z.string().startsWith('/api/');
 export type ArtUrl = z.infer<typeof ArtUrl>;
 
+/** Set on a show that is a YouTube channel, and on its episodes; absent on everything else. */
+export const YoutubeFlag = z.boolean().optional();
+
 /** How a plan plays: music, or spoken (a book or an episode), with speed and the sleep timer. */
 export const PlaybackVariant = z.enum(['music', 'spoken']).openapi('PlaybackVariant');
 export type PlaybackVariant = z.infer<typeof PlaybackVariant>;
@@ -166,6 +169,7 @@ export const PlaybackMeta = z
     sub: z.string().nullable(),
     art: ArtUrl.nullable(),
     variant: PlaybackVariant,
+    youtube: YoutubeFlag,
   })
   .openapi('PlaybackMeta');
 export type PlaybackMeta = z.infer<typeof PlaybackMeta>;
@@ -186,6 +190,30 @@ export const PlaybackPlan = z
   })
   .openapi('PlaybackPlan');
 export type PlaybackPlan = z.infer<typeof PlaybackPlan>;
+
+/** The most plays told at once; a player with more waiting tells them in parts. */
+export const MOST_PLAYS_TOLD = 200;
+
+/**
+ * A song played, told once it is over: when it began (ms), the seconds spent playing it, and where in
+ * it, in seconds, it was left. `planned` is true when it was planned here, or told by commands, as it
+ * played: its upstream and the listening session then counted it too.
+ */
+export const SongPlay = z
+  .object({
+    ref: MediaRef,
+    at: z.number().int().positive(),
+    listened: z.number().nonnegative(),
+    position: z.number().nonnegative(),
+    planned: z.boolean(),
+  })
+  .openapi('SongPlay');
+export type SongPlay = z.infer<typeof SongPlay>;
+
+export const SongPlaysBody = z
+  .object({ plays: z.array(SongPlay).min(1).max(MOST_PLAYS_TOLD) })
+  .openapi('SongPlaysBody');
+export type SongPlaysBody = z.infer<typeof SongPlaysBody>;
 
 /** One track of an item, by the item's ref and the track's index in its plan, from 0. */
 export const MediaTrackParams = z.object({

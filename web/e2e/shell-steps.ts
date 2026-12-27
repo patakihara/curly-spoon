@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { CommandsAnswer, SessionView } from '@auralis/schema';
 import { expect, type Page } from '@playwright/test';
 import { type Recorded } from './recorded';
 
@@ -67,6 +69,15 @@ export async function signIn(
     await page.reload();
   }
   await fontsLoaded(page);
+}
+
+/** Signs in at `origin` as another person, by `name`, or as the recorded one when null. */
+export async function signInAs(page: Page, origin: string, name: string | null) {
+  const login = await page.request.get(`${origin}/api/auth/login`, { maxRedirects: 0 });
+  const authorize = new URL(login.headers().location!);
+  if (name !== null) authorize.searchParams.set('login_hint', name);
+  const back = await page.request.get(authorize.toString());
+  expect(back.ok()).toBe(true);
 }
 
 /** The title the server gives `ref` in `medium`'s list. */
@@ -144,3 +155,22 @@ export const goWithin = (page: Page, path: string) =>
 /** What the system's media controls say plays. */
 export const titlePlaying = (page: Page) =>
   page.evaluate(() => navigator.mediaSession.metadata?.title ?? null);
+
+/** This device's session, as the server answers it. */
+export async function sessionOf(page: Page, origin: string): Promise<SessionView> {
+  const answer = await page.request.get(`${origin}/api/sessions/this`);
+  expect(answer.status()).toBe(200);
+  return (await answer.json()) as SessionView;
+}
+
+/** Tells this device's session `told`, made now. */
+export async function tellSession(page: Page, origin: string, told: object) {
+  const now = Date.now();
+  const answer = await page.request.post(`${origin}/api/sessions/this/commands`, {
+    headers: { origin },
+    data: { sentAt: now, commands: [{ id: randomUUID(), at: now, ...told }] },
+  });
+  expect(answer.status(), await answer.text()).toBe(200);
+  const { results } = (await answer.json()) as CommandsAnswer;
+  expect(results.map(({ outcome }) => outcome)).toEqual(['applied']);
+}

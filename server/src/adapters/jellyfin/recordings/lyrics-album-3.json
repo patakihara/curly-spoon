@@ -32,9 +32,7 @@
             "Etag": "109543dc897c93ff0b90aa1ae87e48a2",
             "PremiereDate": "2022-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Metal"
-            ],
+            "Genres": ["Metal"],
             "RunTimeTicks": 34448457120,
             "ProductionYear": 2007,
             "ProviderIds": {
@@ -54,12 +52,8 @@
             ],
             "ParentLogoItemId": "887d27f9178d7358920fc66a189dd19c",
             "ParentBackdropItemId": "887d27f9178d7358920fc66a189dd19c",
-            "ParentBackdropImageTags": [
-              "da3e8a3059bd2995ae3f2fa3e5b0b5d9"
-            ],
-            "Artists": [
-              "Linkin Park"
-            ],
+            "ParentBackdropImageTags": ["da3e8a3059bd2995ae3f2fa3e5b0b5d9"],
+            "Artists": ["Linkin Park"],
             "ArtistItems": [
               {
                 "Name": "Linkin Park",

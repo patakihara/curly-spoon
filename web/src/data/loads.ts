@@ -9,16 +9,15 @@ import {
   ListDetail,
   type ListSummary,
   ListSummaryList,
-  ListeningSessionList,
   parseMediaRefKey,
-  type QueueType,
-  QueueView,
   RequestList,
   SearchResults,
+  SessionView,
   Settings,
   SuggestionList,
 } from '@auralis/schema';
 import { type ApiClient } from '../api/client';
+import { noteItem, noteSearch } from '../player/known';
 import { SignedOut } from './store';
 
 /**
@@ -138,9 +137,11 @@ export const loadItem = (
   if (ref === undefined || parseMediaRefKey(ref) === null) {
     return Promise.reject(new Error(`no item ${ref}`));
   }
-  return answer(api.GET('/api/items/{ref}', { params: { path: { ref }, query: ask } }), (d) =>
-    ItemDetail.parse(d),
-  );
+  return answer(api.GET('/api/items/{ref}', { params: { path: { ref }, query: ask } }), (d) => {
+    const item = ItemDetail.parse(d);
+    noteItem(item);
+    return item;
+  });
 };
 
 /** The list `id` names, as it sits in the page's address; else none. */
@@ -179,26 +180,9 @@ export async function loadPodcasts(
   return { library: library.value, lists: lists.value };
 }
 
-const loadQueue = (api: ApiClient, type: QueueType) =>
-  answer(api.GET('/api/queues/{type}', { params: { path: { type } } }), (d) => QueueView.parse(d));
-
-/**
- * This device's queue the controls drive and, when the session moves over to the other queue after
- * the current item, that one too; null with no session yet.
- */
-export async function loadQueues(
-  api: ApiClient,
-): Promise<{ active: QueueView; then: QueueView | null } | null> {
-  const { sessions } = await answer(api.GET('/api/sessions'), (d) => ListeningSessionList.parse(d));
-  const mine = sessions.find((s) => s.thisDevice);
-  if (mine === undefined) return null;
-  const switching = mine.switchAfterCurrent;
-  const [active, then] = await Promise.all([
-    loadQueue(api, mine.active),
-    switching === null ? null : loadQueue(api, switching),
-  ]);
-  return { active, then };
-}
+/** This device's session: its queues, and what plays next. */
+export const loadSession = (api: ApiClient): Promise<SessionView> =>
+  answer(api.GET('/api/sessions/this'), (d) => SessionView.parse(d));
 
 /** Suggestions for what is typed so far: recent searches alone while nothing is. */
 export const loadSuggest = (api: ApiClient, q: string): Promise<SuggestionList> =>
@@ -208,4 +192,8 @@ export const loadSuggest = (api: ApiClient, q: string): Promise<SuggestionList> 
 
 /** The results of searching for `q`, of every kind. */
 export const loadSearch = (api: ApiClient, q: string): Promise<SearchResults> =>
-  answer(api.GET('/api/search', { params: { query: { q } } }), (d) => SearchResults.parse(d));
+  answer(api.GET('/api/search', { params: { query: { q } } }), (d) => {
+    const found = SearchResults.parse(d);
+    noteSearch(found);
+    return found;
+  });

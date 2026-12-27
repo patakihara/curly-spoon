@@ -454,6 +454,11 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ COVERART_URL: 'ftp://covers.invalid' })).toThrow(/http or https/);
   });
 
+  it('gathers what Browse suggests hourly by default, and not at all at 0', () => {
+    expect(loadConfig({}).browse.everyMinutes).toBe(60);
+    expect(loadConfig({ BROWSE_EVERY_MINUTES: '0' }).browse.everyMinutes).toBe(0);
+  });
+
   it('reads each minutes setting as a plain whole number, blank as 0', () => {
     for (const name of ['INDEX_EVERY_MINUTES', 'LYRICS_EVERY_MINUTES', 'PLAY_IDLE_MINUTES']) {
       expect(() => loadConfig({ [name]: '0x10' }), name).toThrow(/whole number of minutes/);
@@ -473,7 +478,7 @@ describe('loadConfig', () => {
     // Node's timers hold at most 2^31 - 1 ms; a longer one fires after 1 ms instead.
     const longest = Math.floor((2 ** 31 - 1) / 60_000);
     expect(longest).toBe(35_791);
-    for (const name of ['INDEX_EVERY_MINUTES', 'LYRICS_EVERY_MINUTES']) {
+    for (const name of ['INDEX_EVERY_MINUTES', 'LYRICS_EVERY_MINUTES', 'BROWSE_EVERY_MINUTES']) {
       expect(() => loadConfig({ [name]: String(longest + 1) }), name).toThrow(
         /at most 35791 minutes/,
       );

@@ -253,7 +253,7 @@ const CHROME: Record<LayoutId, (go: ShellNav, playing: Playing | null) => Chrome
     player: (
       <>
         {playing !== null && (
-          <MiniPlayer title={playing.title} artist={playing.artist} image={playing.image} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant as Exclude<ComponentProps<typeof MiniPlayer>['variant'], undefined>} sleep={playing.sleep} platform="mobile" onOpen={() => go.open('/playing')} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />
+          <MiniPlayer title={playing.title} artist={playing.artist} image={playing.image} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant as Exclude<ComponentProps<typeof MiniPlayer>['variant'], undefined>} sleep={playing.sleep} platform="mobile" onOpen={() => go.open('/playing')} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} onShuffle={playing.onShuffle} onRepeat={playing.onRepeat} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />
         )}
         <BottomNav items={shell.nav.w0} active="" onChange={(key) => go.destination(key)} />
       </>
@@ -269,7 +269,7 @@ const CHROME: Record<LayoutId, (go: ShellNav, playing: Playing | null) => Chrome
       <IconButton icon="close" label="Close" onClick={() => go.close('browse')} />
     ),
     player: playing === null ? undefined : (
-      <MiniPlayer title={playing.title} artist={playing.artist} image={playing.image} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant as Exclude<ComponentProps<typeof MiniPlayer>['variant'], undefined>} sleep={playing.sleep} platform="desktop" onOpen={() => go.open('/playing')} queueOpen={go.panel() === 'queue'} onToggleQueue={() => go.togglePanel('queue')} lyricsOpen={go.panel() === 'lyrics'} onToggleLyrics={() => go.togglePanel('lyrics')} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />
+      <MiniPlayer title={playing.title} artist={playing.artist} image={playing.image} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant as Exclude<ComponentProps<typeof MiniPlayer>['variant'], undefined>} sleep={playing.sleep} platform="desktop" onOpen={() => go.open('/playing')} queueOpen={go.panel() === 'queue'} onToggleQueue={() => go.togglePanel('queue')} lyricsOpen={go.panel() === 'lyrics'} onToggleLyrics={() => go.togglePanel('lyrics')} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} onShuffle={playing.onShuffle} onRepeat={playing.onRepeat} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />
     ),
     sheetOpen: false,
   }),
@@ -282,7 +282,7 @@ const CHROME: Record<LayoutId, (go: ShellNav, playing: Playing | null) => Chrome
       <IconButton icon="close" label="Close" onClick={() => go.close('browse')} />
     ),
     player: playing === null ? undefined : (
-      <MiniPlayer title={playing.title} artist={playing.artist} image={playing.image} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant as Exclude<ComponentProps<typeof MiniPlayer>['variant'], undefined>} sleep={playing.sleep} platform="desktop" onOpen={() => go.open('/playing')} queueOpen={go.panel() === 'queue'} onToggleQueue={() => go.togglePanel('queue')} lyricsOpen={go.panel() === 'lyrics'} onToggleLyrics={() => go.togglePanel('lyrics')} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />
+      <MiniPlayer title={playing.title} artist={playing.artist} image={playing.image} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant as Exclude<ComponentProps<typeof MiniPlayer>['variant'], undefined>} sleep={playing.sleep} platform="desktop" onOpen={() => go.open('/playing')} queueOpen={go.panel() === 'queue'} onToggleQueue={() => go.togglePanel('queue')} lyricsOpen={go.panel() === 'lyrics'} onToggleLyrics={() => go.togglePanel('lyrics')} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} onShuffle={playing.onShuffle} onRepeat={playing.onRepeat} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />
     ),
     sheetOpen: false,
   }),
@@ -295,7 +295,7 @@ const CHROME: Record<LayoutId, (go: ShellNav, playing: Playing | null) => Chrome
       <IconButton icon="close" label="Close" onClick={() => go.close('browse')} />
     ),
     player: playing === null ? undefined : (
-      <MiniPlayer title={playing.title} artist={playing.artist} image={playing.image} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant as Exclude<ComponentProps<typeof MiniPlayer>['variant'], undefined>} sleep={playing.sleep} platform="desktop" onOpen={() => go.open('/playing')} queueOpen={go.panel() === 'queue'} onToggleQueue={() => go.togglePanel('queue')} lyricsOpen={go.panel() === 'lyrics'} onToggleLyrics={() => go.togglePanel('lyrics')} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />
+      <MiniPlayer title={playing.title} artist={playing.artist} image={playing.image} playing={playing.playing} progress={playing.progress} duration={playing.duration} variant={playing.variant as Exclude<ComponentProps<typeof MiniPlayer>['variant'], undefined>} sleep={playing.sleep} platform="desktop" onOpen={() => go.open('/playing')} queueOpen={go.panel() === 'queue'} onToggleQueue={() => go.togglePanel('queue')} lyricsOpen={go.panel() === 'lyrics'} onToggleLyrics={() => go.togglePanel('lyrics')} onTogglePlay={playing.onTogglePlay} onPrev={playing.onPrev} onNext={playing.onNext} onSkipBack={playing.onSkipBack} onSkipForward={playing.onSkipForward} onSeek={playing.onSeek} onShuffle={playing.onShuffle} onRepeat={playing.onRepeat} speed={playing.speed} onSpeed={playing.onSpeed} onSleep={playing.onSleep} />
     ),
     sheetOpen: playing !== null,
   }),

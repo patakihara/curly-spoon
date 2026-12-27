@@ -52,9 +52,7 @@
                 "authorNameLF": "Gordon, Aubrey",
                 "narratorName": "",
                 "seriesName": "",
-                "genres": [
-                  "Sociology"
-                ],
+                "genres": ["Sociology"],
                 "publishedYear": null,
                 "publishedDate": null,
                 "publisher": "Books on Tape",
@@ -103,9 +101,7 @@
                 "authorNameLF": "Duncan, Mike",
                 "narratorName": "Mike Duncan",
                 "seriesName": "",
-                "genres": [
-                  "Books & Spoken"
-                ],
+                "genres": ["Books & Spoken"],
                 "publishedYear": "2017",
                 "publishedDate": null,
                 "publisher": null,

@@ -258,6 +258,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell songs the person played, for what Home starts from; one told before adds nothing */
+        post: operations["tellPlays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/{ref}/tracks/{n}": {
         parameters: {
             query?: never;
@@ -336,7 +353,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in person's requests under way; podcasts never show, subscribing is instant */
+        /** The signed-in person's requests under way, the shows they are subscribing to apart */
         get: operations["listRequests"];
         put?: never;
         /** Request something for the household, or join the request already under way for it */
@@ -449,17 +466,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/queues/{type}": {
+    "/api/sessions/this": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** One of this device's queues as the queue page shows it: every entry labelled, autoplay's kept pick and the newest plays */
-        get: operations["getQueue"];
-        /** Reorder or remove entries of one of this device's queues */
-        put: operations["putQueue"];
+        /** This device's session: both queues as the queue page shows them, and what plays next */
+        get: operations["getSession"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -467,7 +483,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/queues/{type}/items": {
+    "/api/sessions/this/commands": {
         parameters: {
             query?: never;
             header?: never;
@@ -476,42 +492,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Play an item now, put it next, add it to the end, or do what its button does */
-        post: operations["addToQueue"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sessions/this/step": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Next or back on this device's session; a queue that runs out autoplays */
-        post: operations["stepSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sessions/this/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** The meta-queue switch: drive the other queue, pausing this one */
-        put: operations["setActiveQueue"];
-        post?: never;
+        /** Change this device's session: every change to a queue, live or made offline, in order */
+        post: operations["sendCommands"];
         delete?: never;
         options?: never;
         head?: never;
@@ -553,6 +535,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/music/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person's albums with every track of each, in one answer */
+        get: operations["listMusicTracks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed": {
         parameters: {
             query?: never;
@@ -562,6 +561,74 @@ export interface paths {
         };
         /** Browse's Up next and second-most-recent shelves for the signed-in person */
         get: operations["getFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the signed-in person played last and most, and what they left */
+        get: operations["getFeedHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the signed-in person might like that the library lacks */
+        get: operations["getFeedShelves"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the signed-in person played most */
+        get: operations["getFeedTop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/artists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The library’s artists that have a picture */
+        get: operations["getArtists"];
         put?: never;
         post?: never;
         delete?: never;
@@ -587,6 +654,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/{ref}/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What plays by itself after an episode or a book */
+        get: operations["getFollowing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{ref}/sort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the order of a show's episodes, for yourself on every device */
+        put: operations["sortShow"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/subscriptions/{ref}": {
         parameters: {
             query?: never;
@@ -600,6 +701,24 @@ export interface paths {
         post?: never;
         /** Unfollow a show: it leaves your library and your digests, for you alone */
         delete: operations["unfollowShow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/played/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark an episode played */
+        put: operations["markPlayed"];
+        post?: never;
+        /** Mark an episode unplayed */
+        delete: operations["markUnplayed"];
         options?: never;
         head?: never;
         patch?: never;
@@ -675,21 +794,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/search/albums/{mbid}/art": {
+    "/api/search/artists/albums": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The front cover of an album a search found, one the library lacks, from the Cover Art Archive */
+        /** The albums, EPs and singles of an artist that the library lacks */
+        get: operations["getArtistAlbums"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/albums/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An album a search found, with its songs, which play straight away */
+        get: operations["getSearchAlbum"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/albums/{id}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The front cover of an album a search found, one the library lacks, from where it was found */
         get: operations["getSearchAlbumArt"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
-        /** The front cover of an album a search found, one the library lacks, from the Cover Art Archive */
+        /** The front cover of an album a search found, one the library lacks, from where it was found */
         head: operations["getSearchAlbumArtHead"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/artists/{id}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of an artist a search found */
+        get: operations["getSearchArtistArt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** The picture of an artist a search found */
+        head: operations["getSearchArtistArtHead"];
         patch?: never;
         trace?: never;
     };
@@ -726,6 +897,24 @@ export interface paths {
         options?: never;
         /** The cover of a podcast iTunes' search found, from Apple's image hosts */
         head: operations["getSearchShowArtHead"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/channels/{channelId}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of a YouTube channel a search found, from YouTube's image hosts */
+        get: operations["getSearchChannelArt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** The picture of a YouTube channel a search found, from YouTube's image hosts */
+        head: operations["getSearchChannelArtHead"];
         patch?: never;
         trace?: never;
     };
@@ -810,7 +999,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Play a list now, in its order, on this device's spoken queue */
+        /** Play a list now, in its order, on this device's queue of its kind */
         post: operations["playList"];
         delete?: never;
         options?: never;
@@ -829,6 +1018,23 @@ export interface paths {
         put?: never;
         /** Import a public Spotify playlist as a music list of yours, in its order */
         post: operations["importList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lists/import/spotify-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import the playlists of Spotify's account data export as music lists of yours */
+        post: operations["importSpotifyFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -882,15 +1088,7 @@ export interface components {
             itemId: string;
             ref: components["schemas"]["MediaRef"];
             chapter?: number;
-        };
-        QueueViewItem: {
-            /** Format: uuid */
-            itemId: string;
-            ref: components["schemas"]["MediaRef"];
-            chapter?: number;
-            title: string;
-            sub: string | null;
-            duration: number | null;
+            again?: number;
         };
         QueuePosition: {
             ms: number;
@@ -898,12 +1096,33 @@ export interface components {
         };
         /** @enum {string} */
         PlayingFromKind: "album" | "playlist" | "show" | "book";
-        PlayingFrom: {
+        QueueFrom: {
             kind: components["schemas"]["PlayingFromKind"];
+            ref?: components["schemas"]["MediaRef"];
+            list?: string;
+            title: string | null;
+        };
+        /** @enum {string} */
+        Asked: "next" | "last";
+        QueueViewItem: {
+            /** Format: uuid */
+            itemId: string;
             ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            again?: number;
+            group?: string;
+            asked?: components["schemas"]["Asked"];
+            called?: boolean;
+            paused?: boolean;
+            back?: boolean;
+            title: string;
+            sub: string | null;
+            duration: number | null;
+            youtube?: boolean;
         };
         QueueViewContext: {
-            from: components["schemas"]["PlayingFrom"];
+            group: string;
+            from: components["schemas"]["QueueFrom"] | null;
             items: components["schemas"]["QueueViewItem"][];
         };
         QueueViewAutoplay: {
@@ -912,11 +1131,46 @@ export interface components {
             title: string;
             sub: string | null;
             duration: number | null;
+            youtube?: boolean;
         };
-        QueueContext: {
-            from: components["schemas"]["PlayingFrom"];
-            items: components["schemas"]["QueueItem"][];
+        PlaybackTrack: {
+            url: string;
+            mime: string;
+            duration: number;
+            offset: number;
+            title?: string;
+            sub?: string;
         };
+        UpcomingEntry: {
+            /** Format: uuid */
+            itemId: string;
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            again?: number;
+            group?: string;
+            asked?: components["schemas"]["Asked"];
+            called?: boolean;
+            paused?: boolean;
+            back?: boolean;
+            title: string;
+            sub: string | null;
+            duration: number | null;
+            youtube?: boolean;
+            queue: components["schemas"]["QueueType"];
+            art: string | null;
+            autoplay: boolean;
+            startAt: number;
+            endAt?: number;
+            tracks: components["schemas"]["PlaybackTrack"][] | null;
+        };
+        BrowseReason: {
+            title: string;
+            heard: boolean;
+        };
+        /** @enum {string} */
+        AlbumType: "album" | "ep" | "single" | "broadcast" | "other";
+        /** @enum {string} */
+        RequestStatus: "requested" | "searching" | "needsChoice" | "queued" | "downloading" | "importing" | "inLibrary" | "failed";
         /** @enum {string} */
         RequestMedium: "book" | "album" | "song" | "podcast";
         RequestIds: {
@@ -926,6 +1180,8 @@ export interface components {
             mbid?: string;
             /** Format: uri */
             feedUrl?: string;
+            youtubeChannelId?: string;
+            youtubeAlbumId?: string;
             youtubeMusicId?: string;
             itunesId?: string;
         };
@@ -938,18 +1194,26 @@ export interface components {
             medium: components["schemas"]["RequestMedium"];
             target: components["schemas"]["RequestTarget"];
         };
+        /** @enum {string} */
+        EpisodeOrder: "oldest" | "newest";
         SearchParent: {
             ref: components["schemas"]["MediaRef"];
             title: string;
         };
-        /** @enum {string} */
-        RequestStatus: "requested" | "searching" | "needsChoice" | "queued" | "downloading" | "importing" | "inLibrary" | "failed";
-        /** @enum {string} */
-        AlbumType: "album" | "ep" | "single" | "broadcast" | "other";
+        SearchAlbum: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            artist: string | null;
+            year: number | null;
+            type: components["schemas"]["AlbumType"] | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            kept: number;
+        };
         /** @enum {string} */
         LyricsSource: "jellyfin" | "lrclib";
-        /** @enum {string} */
-        EpisodeOrder: "oldest" | "newest";
         /** @enum {string} */
         ListImportStop: "playlist_not_found" | "spotify_unavailable" | "medium_unavailable";
         /** @enum {string} */
@@ -967,6 +1231,7 @@ export interface components {
         ListImport: {
             /** @enum {string} */
             source: "spotify";
+            fromFile: boolean;
             state: components["schemas"]["ListImportState"];
             done: number;
             total: number;
@@ -975,11 +1240,38 @@ export interface components {
             stopped: components["schemas"]["ListImportStop"] | null;
             importedAt: number;
         };
+        QueuedItem: {
+            /** Format: uuid */
+            itemId: string;
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            again?: number;
+            group?: string;
+            asked?: components["schemas"]["Asked"];
+            called?: boolean;
+            paused?: boolean;
+            back?: boolean;
+        };
+        QueueContext: {
+            group: string;
+            from: components["schemas"]["QueueFrom"] | null;
+            items: components["schemas"]["QueuedItem"][];
+        };
+        SpotifyFileTrack: {
+            trackName?: string | null;
+            artistName?: string | null;
+            albumName?: string | null;
+            trackUri?: string | null;
+        };
+        SpotifyFileOther: {
+            uri?: string | null;
+        };
         HealthResponse: {
             /** @enum {string} */
             status: "ok";
             commit: string | null;
             signOn: boolean;
+            libraryDiffers?: boolean;
         };
         SetupStatus: {
             configured: boolean;
@@ -1078,14 +1370,7 @@ export interface components {
             sub: string | null;
             art: string | null;
             variant: components["schemas"]["PlaybackVariant"];
-        };
-        PlaybackTrack: {
-            url: string;
-            mime: string;
-            duration: number;
-            offset: number;
-            title?: string;
-            sub?: string;
+            youtube?: boolean;
         };
         PlaybackChapter: {
             title: string;
@@ -1124,6 +1409,16 @@ export interface components {
             listened: number;
             paused: boolean;
         };
+        SongPlay: {
+            ref: components["schemas"]["MediaRef"];
+            at: number;
+            listened: number;
+            position: number;
+            planned: boolean;
+        };
+        SongPlaysBody: {
+            plays: components["schemas"]["SongPlay"][];
+        };
         Bookmark: {
             ref: components["schemas"]["MediaRef"];
             time: number;
@@ -1146,6 +1441,8 @@ export interface components {
             source: string;
             size: number | null;
         };
+        /** @enum {string} */
+        RequestWait: "youtube";
         RequestView: {
             id: string;
             medium: components["schemas"]["RequestMedium"];
@@ -1159,10 +1456,12 @@ export interface components {
             reason: components["schemas"]["RequestFailure"] | null;
             verbs: components["schemas"]["RequestVerb"][];
             candidates: components["schemas"]["RequestCandidate"][];
+            waiting?: components["schemas"]["RequestWait"];
         };
         RequestList: {
             inFlight: components["schemas"]["RequestView"][];
             needsChoice: components["schemas"]["RequestView"][];
+            subscribing?: components["schemas"]["RequestView"][];
         };
         QueueCurrents: {
             music: components["schemas"]["QueueItem"] | null;
@@ -1181,58 +1480,257 @@ export interface components {
         ListeningSessionList: {
             sessions: components["schemas"]["ListeningSession"][];
         };
+        /** @enum {string} */
+        QueueStyle: "youtube" | "spotify" | "auralis";
+        /** @enum {string} */
+        RepeatMode: "off" | "queue" | "one";
+        QueueGroup: {
+            id: string;
+            from: components["schemas"]["QueueFrom"] | null;
+            shuffled: boolean;
+        };
+        QueueMore: {
+            user: number;
+            context: number;
+            line: number;
+        };
         QueueViewPlayed: {
             seq: number;
             queue: components["schemas"]["QueueType"];
             ref: components["schemas"]["MediaRef"];
             chapter?: number;
             playedAt: number;
+            skipped?: boolean;
             title: string;
             sub: string | null;
             duration: number | null;
+            youtube?: boolean;
         };
         QueueView: {
             type: components["schemas"]["QueueType"];
-            current: components["schemas"]["QueueViewItem"] | null;
             position: components["schemas"]["QueuePosition"] | null;
-            user: components["schemas"]["QueueViewItem"][];
-            context: components["schemas"]["QueueViewContext"] | null;
+            going: components["schemas"]["QueueFrom"] | null;
+            groups: components["schemas"]["QueueGroup"][];
+            more: components["schemas"]["QueueMore"];
             digest: string | null;
             rev: number;
+            current: components["schemas"]["QueueViewItem"] | null;
+            user: components["schemas"]["QueueViewItem"][];
+            context: components["schemas"]["QueueViewContext"] | null;
+            line: components["schemas"]["QueueViewItem"][];
             autoplay: components["schemas"]["QueueViewAutoplay"] | null;
             played: components["schemas"]["QueueViewPlayed"][];
         };
-        Queue: {
-            type: components["schemas"]["QueueType"];
-            current: components["schemas"]["QueueItem"] | null;
-            position: components["schemas"]["QueuePosition"] | null;
-            user: components["schemas"]["QueueItem"][];
-            context: components["schemas"]["QueueContext"] | null;
-            digest: string | null;
-            rev: number;
+        QueueViews: {
+            music: components["schemas"]["QueueView"];
+            spoken: components["schemas"]["QueueView"];
         };
-        PutQueueBody: {
+        CurrentEntries: {
+            music: components["schemas"]["UpcomingEntry"] | null;
+            spoken: components["schemas"]["UpcomingEntry"] | null;
+        };
+        SessionView: {
+            person: string;
             rev: number;
-            user: string[];
-            /** @default [] */
-            context: string[];
+            style: components["schemas"]["QueueStyle"];
+            active: components["schemas"]["QueueType"];
+            switchAfterCurrent: components["schemas"]["QueueType"] | null;
+            switchAtEnd: components["schemas"]["QueueType"] | null;
+            shuffle: boolean;
+            repeat: components["schemas"]["RepeatMode"];
+            queues: components["schemas"]["QueueViews"];
+            currents: components["schemas"]["CurrentEntries"];
+            upcoming: components["schemas"]["UpcomingEntry"][];
+        };
+        /** @enum {string} */
+        CommandOutcome: "applied" | "repeated" | "dropped";
+        /** @enum {string} */
+        CommandReason: "gone" | "not_found" | "mixed_kinds" | "superseded";
+        CommandResult: {
+            /** Format: uuid */
+            id: string;
+            outcome: components["schemas"]["CommandOutcome"];
+            reason?: components["schemas"]["CommandReason"];
+            entries?: components["schemas"]["QueueItem"][];
+        };
+        CommandsAnswer: {
+            session: components["schemas"]["SessionView"];
+            results: components["schemas"]["CommandResult"][];
+        };
+        AddedRef: {
+            ref: components["schemas"]["MediaRef"];
+            /** Format: uuid */
+            itemId?: string;
         };
         /** @enum {string} */
         QueueHow: "now" | "next" | "end" | "default";
-        AddToQueueBody: {
-            ref: components["schemas"]["MediaRef"];
-            how: components["schemas"]["QueueHow"];
-            rev?: number;
-        };
         /** @enum {string} */
-        StepDirection: "next" | "back";
-        StepBody: {
-            direction: components["schemas"]["StepDirection"];
-            rev?: number;
+        AddedOfKind: "album" | "book" | "show" | "list";
+        AddedOf: {
+            kind: components["schemas"]["AddedOfKind"];
+            ref?: components["schemas"]["MediaRef"];
+            list?: string;
+            at?: number;
+            sort?: components["schemas"]["EpisodeOrder"];
+            unplayed?: boolean;
         };
-        ActiveQueueBody: {
+        AddCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "add";
+            refs: components["schemas"]["AddedRef"][];
+            how: components["schemas"]["QueueHow"];
+            start?: number;
+            from?: number;
+            of?: components["schemas"]["AddedOf"];
+            shuffle?: boolean;
+        };
+        NextCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "next";
+        };
+        BackCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "back";
+        };
+        JumpCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "jump";
+            /** Format: uuid */
+            itemId: string;
+            again?: number;
+        };
+        StartedCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "started";
+            /** Format: uuid */
+            itemId: string;
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            again?: number;
+        };
+        PositionCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "position";
+            /** Format: uuid */
+            itemId: string;
+            ms: number;
+            listened: number;
+            paused: boolean;
+            /** Format: uuid */
+            backTo?: string;
+        };
+        RemoveCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "remove";
+            itemIds: string[];
+        };
+        MoveCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "move";
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            before: string | null;
+        };
+        ClearCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "clear";
             queue: components["schemas"]["QueueType"];
+        };
+        SwitchCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "switch";
+            queue: components["schemas"]["QueueType"];
+        };
+        ShuffleCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shuffle";
+            on: boolean;
+            order?: string[];
+        };
+        RepeatCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "repeat";
+            mode: components["schemas"]["RepeatMode"];
+        };
+        Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"];
+        CommandsBody: {
             rev?: number;
+            person?: string;
+            sentAt: number;
+            commands: components["schemas"]["Command"][];
         };
         /** @enum {string} */
         Theme: "system" | "light" | "dark";
@@ -1240,8 +1738,6 @@ export interface components {
             music: boolean;
             spoken: boolean;
         };
-        /** @enum {string} */
-        QueueStyle: "youtube" | "spotify";
         Settings: {
             theme: components["schemas"]["Theme"];
             autoplay: components["schemas"]["AutoplaySwitches"];
@@ -1278,6 +1774,7 @@ export interface components {
             art: string | null;
             progress: number | null;
             availability: components["schemas"]["Availability"];
+            youtube?: boolean;
         };
         RequestedEntry: {
             id: string;
@@ -1297,6 +1794,25 @@ export interface components {
         };
         /** @enum {string} */
         LibraryMedium: "books" | "podcasts" | "music";
+        LibraryTrack: {
+            ref: components["schemas"]["MediaRef"];
+            title: string;
+            artists: string[];
+            number: number | null;
+            disc: number | null;
+            duration: number | null;
+        };
+        LibraryAlbum: {
+            ref: components["schemas"]["MediaRef"];
+            title: string;
+            artists: string[];
+            year: number | null;
+            art: string | null;
+            tracks: components["schemas"]["LibraryTrack"][];
+        };
+        LibraryMusic: {
+            albums: components["schemas"]["LibraryAlbum"][];
+        };
         /** @enum {string} */
         FeedShelfId: "up-next" | "second-recent";
         /** @enum {string} */
@@ -1318,6 +1834,133 @@ export interface components {
             shelves: components["schemas"]["FeedShelf"][];
         };
         /** @enum {string} */
+        HomeCardKind: "album" | "book" | "show";
+        HomeCard: {
+            ref: components["schemas"]["MediaRef"] | null;
+            kind: components["schemas"]["HomeCardKind"];
+            title: string;
+            sub: string | null;
+            art: string | null;
+            progress: number | null;
+        };
+        Home: {
+            quick: components["schemas"]["HomeCard"][];
+            forgotten: components["schemas"]["HomeCard"][];
+        };
+        /** @enum {string} */
+        BrowseShelfId: "quick-picks" | "because" | "albums" | "books" | "podcasts" | "lucky";
+        BrowseSong: {
+            ref: components["schemas"]["MediaRef"];
+            title: string;
+            artists: string[];
+            album: string | null;
+            duration: number;
+            art: string | null;
+            availability: components["schemas"]["Availability"];
+            because: components["schemas"]["BrowseReason"];
+        };
+        BrowseAlbum: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            artist: string | null;
+            year: number | null;
+            type: components["schemas"]["AlbumType"] | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            kept: number;
+            because: components["schemas"]["BrowseReason"];
+        };
+        BrowseBook: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            author: string | null;
+            narrator: string | null;
+            year: number | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            because: components["schemas"]["BrowseReason"];
+        };
+        BrowseShow: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            host: string | null;
+            episodes: number | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            item: components["schemas"]["MediaRef"] | null;
+            following: boolean;
+            youtube?: boolean;
+            subscribers?: number;
+            because: components["schemas"]["BrowseReason"];
+        };
+        BrowseShelf: {
+            id: components["schemas"]["BrowseShelfId"];
+            because: components["schemas"]["BrowseReason"] | null;
+            songs: components["schemas"]["BrowseSong"][];
+            albums: components["schemas"]["BrowseAlbum"][];
+            books: components["schemas"]["BrowseBook"][];
+            shows: components["schemas"]["BrowseShow"][];
+        };
+        BrowseFeature: {
+            ref: components["schemas"]["RequestRef"];
+            title: string;
+            author: string | null;
+            narrator: string | null;
+            year: number | null;
+            art: string | null;
+            status: components["schemas"]["RequestStatus"] | null;
+            progress: number | null;
+            item: components["schemas"]["MediaRef"] | null;
+            because: components["schemas"]["BrowseReason"];
+            description: string;
+            /** Format: date */
+            released: string | null;
+            duration: number;
+        };
+        /** @enum {string} */
+        HomeRowId: "pinned" | "quickPlay" | "continue" | "forgotten" | "quick-picks" | "features1" | "because" | "topSongs" | "albums" | "features2" | "topAlbums" | "upNext" | "added" | "features3" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
+        Browse: {
+            shelves: components["schemas"]["BrowseShelf"][];
+            features: components["schemas"]["BrowseFeature"][];
+            rows: components["schemas"]["HomeRowId"][];
+        };
+        TopSong: {
+            ref: components["schemas"]["MediaRef"] | null;
+            title: string;
+            artists: string[];
+            album: string | null;
+            duration: number | null;
+            art: string | null;
+            plays: number;
+        };
+        TopAlbum: {
+            ref: components["schemas"]["MediaRef"] | null;
+            title: string;
+            artist: string;
+            art: string | null;
+            plays: number;
+        };
+        Top: {
+            songs: components["schemas"]["TopSong"][];
+            albums: components["schemas"]["TopAlbum"][];
+        };
+        /**
+         * @default halfYear
+         * @enum {string}
+         */
+        TopPeriod: "halfYear" | "all";
+        ArtistPicture: {
+            name: string;
+            art: string;
+        };
+        ArtistPictures: {
+            artists: components["schemas"]["ArtistPicture"][];
+        };
+        /** @enum {string} */
         ItemKind: "book" | "show" | "episode" | "album";
         ItemEpisode: {
             ref: components["schemas"]["MediaRef"];
@@ -1327,6 +1970,7 @@ export interface components {
             duration: number | null;
             progress: number | null;
             finished: boolean;
+            played: boolean;
             absent: boolean;
         };
         ItemTrack: {
@@ -1341,6 +1985,7 @@ export interface components {
             description: string | null;
             publishedAt: number | null;
             finished: boolean;
+            played: boolean;
         };
         ItemDetail: {
             ref: components["schemas"]["MediaRef"];
@@ -1358,6 +2003,13 @@ export interface components {
             sort?: components["schemas"]["EpisodeOrder"];
             following?: boolean;
             request: components["schemas"]["RequestRef"] | null;
+            youtube?: boolean;
+        };
+        Following: {
+            items: components["schemas"]["FeedCard"][];
+        };
+        SortBody: {
+            sort: components["schemas"]["EpisodeOrder"] | null;
         };
         /** @enum {string} */
         ArtSize: "small" | "medium" | "large";
@@ -1386,6 +2038,7 @@ export interface components {
             publishedAt: number | null;
             availability: components["schemas"]["Availability"];
             inYourLibrary: boolean;
+            youtube?: boolean;
         };
         SearchBook: {
             ref: components["schemas"]["RequestRef"];
@@ -1398,18 +2051,6 @@ export interface components {
             progress: number | null;
             item: components["schemas"]["MediaRef"] | null;
         };
-        SearchAlbum: {
-            ref: components["schemas"]["RequestRef"];
-            title: string;
-            artist: string | null;
-            year: number | null;
-            type: components["schemas"]["AlbumType"] | null;
-            art: string | null;
-            status: components["schemas"]["RequestStatus"] | null;
-            progress: number | null;
-            item: components["schemas"]["MediaRef"] | null;
-            kept: number;
-        };
         SearchShow: {
             ref: components["schemas"]["RequestRef"];
             title: string;
@@ -1419,6 +2060,8 @@ export interface components {
             status: components["schemas"]["RequestStatus"] | null;
             item: components["schemas"]["MediaRef"] | null;
             following: boolean;
+            youtube?: boolean;
+            subscribers?: number;
         };
         SearchSong: {
             ref: components["schemas"]["MediaRef"];
@@ -1429,11 +2072,26 @@ export interface components {
             art: string | null;
             availability: components["schemas"]["Availability"];
         };
+        SearchArtist: {
+            name: string;
+            art: string | null;
+        };
         SearchPlaylist: {
             from: string;
             name: string;
             count: number;
             art: string | null;
+        };
+        /** @enum {string} */
+        BestKind: "result" | "book" | "album" | "podcast" | "song" | "artist";
+        SearchBest: {
+            kind: components["schemas"]["BestKind"];
+            result?: components["schemas"]["SearchResult"];
+            book?: components["schemas"]["SearchBook"];
+            album?: components["schemas"]["SearchAlbum"];
+            podcast?: components["schemas"]["SearchShow"];
+            song?: components["schemas"]["SearchSong"];
+            artist?: components["schemas"]["SearchArtist"];
         };
         /** @enum {string} */
         StreamingState: "ok" | "unavailable";
@@ -1444,9 +2102,21 @@ export interface components {
             albums: components["schemas"]["SearchAlbum"][];
             podcasts: components["schemas"]["SearchShow"][];
             songs: components["schemas"]["SearchSong"][];
+            artists: components["schemas"]["SearchArtist"][];
             playlists: components["schemas"]["SearchPlaylist"][];
+            best?: components["schemas"]["SearchBest"][];
             streaming: components["schemas"]["StreamingState"];
+            youtubeResting?: boolean;
             hasRequests: boolean;
+        };
+        /** @enum {string} */
+        SearchFrom: "library" | "songs" | "albums" | "artists" | "books" | "podcasts" | "best";
+        ArtistAlbums: {
+            albums: components["schemas"]["SearchAlbum"][];
+        };
+        SearchAlbumPage: {
+            album: components["schemas"]["SearchAlbum"] | null;
+            songs: components["schemas"]["SearchSong"][];
         };
         /** @enum {string} */
         LyricsStatus: "synced" | "plain" | "instrumental" | "none";
@@ -1527,12 +2197,48 @@ export interface components {
         PutListItemsBody: {
             refs: components["schemas"]["MediaRef"][];
         };
+        Queue: {
+            type: components["schemas"]["QueueType"];
+            position: components["schemas"]["QueuePosition"] | null;
+            going: components["schemas"]["QueueFrom"] | null;
+            groups: components["schemas"]["QueueGroup"][];
+            more: components["schemas"]["QueueMore"];
+            digest: string | null;
+            rev: number;
+            current: components["schemas"]["QueuedItem"] | null;
+            user: components["schemas"]["QueuedItem"][];
+            context: components["schemas"]["QueueContext"] | null;
+            line: components["schemas"]["QueuedItem"][];
+        };
         PlayListBody: {
             start?: components["schemas"]["MediaRef"];
             rev?: number;
         };
         ImportListBody: {
             from: string;
+        };
+        /** @enum {string} */
+        SpotifyFileSkip: "alreadyImported" | "noSongs";
+        SkippedPlaylist: {
+            name: string;
+            reason: components["schemas"]["SpotifyFileSkip"];
+        };
+        SpotifyFileImport: {
+            lists: components["schemas"]["ListSummary"][];
+            skipped: components["schemas"]["SkippedPlaylist"][];
+        };
+        SpotifyFileItem: {
+            track?: components["schemas"]["SpotifyFileTrack"] | null;
+            episode?: components["schemas"]["SpotifyFileOther"] | null;
+            audiobook?: components["schemas"]["SpotifyFileOther"] | null;
+            localTrack?: components["schemas"]["SpotifyFileOther"] | null;
+        };
+        SpotifyFilePlaylist: {
+            name: string;
+            items: components["schemas"]["SpotifyFileItem"][];
+        };
+        ImportSpotifyFileBody: {
+            playlists: components["schemas"]["SpotifyFilePlaylist"][];
         };
     };
     responses: never;
@@ -2219,6 +2925,57 @@ export interface operations {
         };
         responses: {
             /** @description The session is closed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tellPlays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SongPlaysBody"];
+            };
+        };
+        responses: {
+            /** @description The plays are kept, but for songs the server does not know. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3036,33 +3793,22 @@ export interface operations {
             };
         };
     };
-    getQueue: {
+    getSession: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                type: components["schemas"]["QueueType"];
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The queue, with the newer of where this device was and where the upstream says. */
+            /** @description The session, each queue's position the newer of where this device was and where the upstream says. Each of a queue's lists shows its first hundred entries, and `more` how many follow. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["QueueView"];
-                };
-            };
-            /** @description The request does not parse, or was refused. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["SessionView"];
                 };
             };
             /** @description No session. */
@@ -3085,113 +3831,7 @@ export interface operations {
             };
         };
     };
-    putQueue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                type: components["schemas"]["QueueType"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PutQueueBody"];
-            };
-        };
-        responses: {
-            /** @description The queue as it now is; 409 when `rev` is not the session revision. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Queue"];
-                };
-            };
-            /** @description The request does not parse, or was refused. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    addToQueue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                type: components["schemas"]["QueueType"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AddToQueueBody"];
-            };
-        };
-        responses: {
-            /** @description The queue as it now is; 400 `wrong_queue` for an item of the other queue, 404 for one not indexed. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Queue"];
-                };
-            };
-            /** @description The request does not parse, or was refused. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    stepSession: {
+    sendCommands: {
         parameters: {
             query?: never;
             header?: never;
@@ -3200,68 +3840,17 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["StepBody"];
+                "application/json": components["schemas"]["CommandsBody"];
             };
         };
         responses: {
-            /** @description This device's session, with each queue's current item. */
+            /** @description The session after them, as `getSession` answers it, and what became of each, by its id: one sent again applies once. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListeningSession"];
-                };
-            };
-            /** @description The request does not parse, or was refused. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Without the role this route needs, or sent from another site. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    setActiveQueue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActiveQueueBody"];
-            };
-        };
-        responses: {
-            /** @description This device's session, with each queue's current item. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListeningSession"];
+                    "application/json": components["schemas"]["CommandsAnswer"];
                 };
             };
             /** @description The request does not parse, or was refused. */
@@ -3434,6 +4023,44 @@ export interface operations {
             };
         };
     };
+    listMusicTracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The albums `GET /api/library/music` lists, by title, each with its tracks as the index holds them: for a player that keeps its own copy of the library. An album with no indexed track has none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryMusic"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getFeed: {
         parameters: {
             query?: never;
@@ -3472,6 +4099,169 @@ export interface operations {
             };
         };
     };
+    getFeedHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Home"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFeedShelves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Browse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFeedTop: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["TopPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Top"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getArtists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Each artist of the music library that has a picture, by name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistPictures"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getItem: {
         parameters: {
             query?: {
@@ -3485,13 +4275,115 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Its header, then a book's chapters, a show's episodes oldest or newest first as asked (the show's own order when not), an album's tracks, or an episode's show, notes and standing. */
+            /** @description Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ItemDetail"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFollowing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The episodes this device goes on to after it, as the person last listened to its show, or the next book of the series, worked out now; empty when nothing follows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Following"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sortShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SortBody"];
+            };
+        };
+        responses: {
+            /** @description The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with; 404 for anything but an indexed show. No upstream is asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description The request does not parse, or was refused. */
@@ -3584,6 +4476,104 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. 404 for anything but an indexed show. No upstream is asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    markPlayed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description You have finished the episode, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    markUnplayed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description You have never finished the episode and are at its start, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3769,6 +4759,8 @@ export interface operations {
             query: {
                 q: string;
                 kinds?: components["schemas"]["SearchKind"][];
+                from?: components["schemas"]["SearchFrom"][];
+                remember?: "yes" | "no";
             };
             header?: never;
             path?: never;
@@ -3908,6 +4900,107 @@ export interface operations {
             };
         };
     };
+    getArtistAlbums: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Albums first, then EPs and singles, each the newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistAlbums"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSearchAlbum: {
+        parameters: {
+            query?: {
+                title?: string;
+                artist?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The album as a row to request it from, and its songs in their order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAlbumPage"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getSearchAlbumArt: {
         parameters: {
             query?: {
@@ -3915,13 +5008,13 @@ export interface operations {
             };
             header?: never;
             path: {
-                mbid: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The image, as the archive holds it. */
+            /** @description The image, as it is held there. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3966,13 +5059,107 @@ export interface operations {
             };
             header?: never;
             path: {
-                mbid: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The image, as the archive holds it. */
+            /** @description The image, as it is held there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSearchArtistArt: {
+        parameters: {
+            query?: {
+                size?: components["schemas"]["ArtSize"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image, as it is held there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSearchArtistArtHead: {
+        parameters: {
+            query?: {
+                size?: components["schemas"]["ArtSize"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image, as it is held there. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4161,6 +5348,100 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The image, as Apple holds it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSearchChannelArt: {
+        parameters: {
+            query?: {
+                size?: components["schemas"]["ArtSize"];
+            };
+            header?: never;
+            path: {
+                channelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image, as YouTube holds it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSearchChannelArtHead: {
+        parameters: {
+            query?: {
+                size?: components["schemas"]["ArtSize"];
+            };
+            header?: never;
+            path: {
+                channelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image, as YouTube holds it. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4600,7 +5881,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The spoken queue: a listening list's or playlist's unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes, the first current and no playing-from; a finished `start` plays from its beginning. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`. */
+            /** @description The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list but a digest can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4651,13 +5932,64 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`. */
+            /** @description The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ListDetail"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    importSpotifyFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ImportSpotifyFileBody"];
+            };
+        };
+        responses: {
+            /** @description The lists made, one per playlist that holds a track, in the file's order, and the playlists skipped, each with why. Each list's songs fill in as an imported link's do, and its import stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. 409 `medium_unavailable` where importing is not set up, 413 past 8 MiB. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotifyFileImport"];
                 };
             };
             /** @description The request does not parse, or was refused. */
@@ -4700,7 +6032,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. 404 for a list not yours or not imported, 409 `importing` while its import runs, `medium_unavailable` while YouTube Music streaming is off. */
+            /** @description The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off. */
             200: {
                 headers: {
                     [name: string]: unknown;

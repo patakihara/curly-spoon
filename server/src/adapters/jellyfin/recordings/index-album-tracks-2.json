@@ -6,9 +6,10 @@
     "method": "GET",
     "path": "/Items",
     "query": {
-      "Fields": "ProviderIds,Genres,Etag",
+      "Fields": "ProviderIds,Genres,Etag,Path",
       "IncludeItemTypes": "Audio",
       "ParentId": "b9bdc5d1ae184251eabeeaf15bb5c4d6",
+      "Recursive": "true",
       "SortBy": "ParentIndexNumber,IndexNumber,SortName"
     },
     "headers": {
@@ -34,9 +35,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 1655333330,
             "ProductionYear": 1977,
             "IndexNumber": 1,
@@ -52,12 +51,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -104,9 +99,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 2573333330,
             "ProductionYear": 1977,
             "IndexNumber": 2,
@@ -122,12 +115,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -174,9 +163,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 1342000000,
             "ProductionYear": 1977,
             "IndexNumber": 3,
@@ -192,12 +179,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -244,9 +227,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 1928266669,
             "ProductionYear": 1977,
             "IndexNumber": 4,
@@ -262,12 +243,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -314,9 +291,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 2191733330,
             "ProductionYear": 1977,
             "IndexNumber": 5,
@@ -332,12 +307,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -384,9 +355,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 2012933330,
             "ProductionYear": 1977,
             "IndexNumber": 6,
@@ -402,12 +371,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -454,9 +419,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 2700400000,
             "ProductionYear": 1977,
             "IndexNumber": 7,
@@ -472,12 +435,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -524,9 +483,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 2168266670,
             "ProductionYear": 1977,
             "IndexNumber": 8,
@@ -542,12 +499,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -594,9 +547,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 1965333330,
             "ProductionYear": 1977,
             "IndexNumber": 9,
@@ -612,12 +563,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -664,9 +611,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 2330400000,
             "ProductionYear": 1977,
             "IndexNumber": 10,
@@ -682,12 +627,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",
@@ -734,9 +675,7 @@
             "Container": "flac",
             "PremiereDate": "1977-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Rock"
-            ],
+            "Genres": ["Rock"],
             "RunTimeTicks": 2927333330,
             "ProductionYear": 1977,
             "IndexNumber": 11,
@@ -752,12 +691,8 @@
             ],
             "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
             "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-            "ParentBackdropImageTags": [
-              "e915c33987ab7b9c747531cb6f10c217"
-            ],
-            "Artists": [
-              "Fleetwood Mac"
-            ],
+            "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
+            "Artists": ["Fleetwood Mac"],
             "ArtistItems": [
               {
                 "Name": "Fleetwood Mac",

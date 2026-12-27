@@ -2,14 +2,15 @@
  * Search and suggestions over the household's whole library index, read with no upstream call:
  * every result plays, through the person's own account or Auralis's, and says whether it is in
  * their own library. A search is kept among the
- * person's recent searches once its results are ready, unless they asked by HEAD; a suggestion
+ * person's recent searches once its results are ready, unless they asked by HEAD or with `remember=no`; a suggestion
  * keeps nothing. A search is kept even when its client has left: one that leaves right after
  * asking has its answer written before Node reads the close, and a written answer looks delivered
  * whether or not anyone reads it, so the server cannot tell it from one that read its results.
  * Either answer also says whether the person has any request, as the page offers them from there.
  *
  * A search, never a suggestion, also lists the books the library lacks, from the catalogue, while
- * books can be requested, and the albums it lacks, from MusicBrainz, while albums can. It waits for
+ * books can be requested, and the albums it lacks, from YouTube Music, or from MusicBrainz where that names
+ * none, while albums can. A call may ask for one source alone (`from`), and only then for artists. It waits for
  * each source only up to its catalogue's limit, and whatever goes
  * wrong there the library's results still answer. It lists the songs the library lacks the same way,
  * from YouTube Music, each playing straight away, and saying so when a keep the person is on is
@@ -28,13 +29,20 @@
  */
 import {
   getSearch,
+  getArtistAlbums,
+  getSearchAlbum,
+  getSearchShow,
   getSearchSuggest,
   mediaRefKey,
   searchAlbumArt,
+  searchArtistArt,
   searchBookArt,
+  searchChannelArt,
   searchPlaylistArt,
   searchShowArt,
   type SearchAlbum,
+  type SearchArtist,
+  type SearchFrom,
   type SearchShow,
   type SearchSong,
   type SearchBook,
@@ -43,12 +51,14 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { spotifyPlaylistId } from '../adapters/spotify/link.js';
 import { personalView } from '../library/personal.js';
-import { songRows } from '../music/catalogue.js';
+import { pageSongs, songRows } from '../music/catalogue.js';
 import type { Music } from '../music/index.js';
+import type { OutsideMusic } from '../music/outside.js';
 import { albumRows, type AlbumCatalogue } from '../requests/albums/catalogue.js';
 import { bookRows, type BookCatalogue } from '../requests/books/catalogue.js';
 import { clientGone, Refusal, serve, serveStream } from '../route.js';
 import { librarySource } from '../search/library.js';
+import { bestOf } from '../search/best.js';
 import { playlistRows, type SpotifyPlaylistSource } from '../search/playlists.js';
 import { holdsAny, isFeedAddress, showRows, type ShowCatalogue } from '../search/podcasts.js';
 import { rank, type SearchSource } from '../search/sources.js';
@@ -59,13 +69,31 @@ import { requestsListed } from '../store/requests.js';
 import type { User } from '../store/users.js';
 import { Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
+import { YoutubeResting } from '../youtube/channels.js';
+import { artAnswer, artRefusal } from './items.js';
 import type { UpstreamAccess } from './play.js';
 
 /** The kinds that name someone or a series, not an item. */
 const NAME_KINDS: readonly SearchKind[] = ['artist', 'author', 'series'];
 
+/** How long the one ranking waits for a source; one slower than that is left out of it. */
+const BEST_LIMIT_MS = 2_000;
+
 /** How a book or album row's cover is cached: a day, by the person's own client only. */
 const ART_CACHE = 'private, max-age=86400';
+
+/** The rows once they come, or none past the limit or when they fail. */
+async function soon<T>(rows: Promise<T[]>, limitMs: number): Promise<T[]> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<T[]>((resolve) => {
+    timer = setTimeout(() => resolve([]), limitMs);
+  });
+  try {
+    return await Promise.race([rows.catch(() => []), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function searchRoutes(
   app: FastifyInstance,
@@ -75,6 +103,8 @@ export function searchRoutes(
     catalogue?: BookCatalogue;
     albumCatalogue?: AlbumCatalogue;
     music?: Music | null;
+    /** Albums and artists from YouTube Music; without it albums come from MusicBrainz. */
+    outside?: OutsideMusic | null;
     /** Spotify, while a playlist can be imported: `importable` says whether it can now. */
     spotify?: { source: SpotifyPlaylistSource; importable: () => boolean } | null;
     /** The shows iTunes finds, while shows can be requested. */
@@ -86,6 +116,7 @@ export function searchRoutes(
   const { db, now, catalogue, albumCatalogue, shows } = options;
   const reach = new Reach(db, options.upstreams ?? null);
   const music = options.music ?? null;
+  const outside = options.outside ?? null;
   const spotify = options.spotify ?? null;
   const sources: readonly SearchSource[] = [librarySource(db)];
   const playlists =
@@ -96,6 +127,44 @@ export function searchRoutes(
           now,
           log: { warn: (details, message) => app.log.warn(details, message) },
         });
+
+  /**
+   * What a source is being asked for now, by who asks and for what. `best` looks everywhere a client asks
+   * beside it, so both share the one asking; it stops once everyone waiting for it has gone.
+   */
+  const asking = new Map<string, { rows: Promise<unknown>; stop: AbortController; here: number }>();
+  const shared = <T>(
+    key: string,
+    gone: AbortSignal,
+    ask: (stop: AbortSignal) => Promise<T>,
+  ): Promise<T> => {
+    let one = asking.get(key);
+    if (one === undefined) {
+      const stop = new AbortController();
+      const rows = ask(stop.signal).finally(() => {
+        if (asking.get(key)?.stop === stop) asking.delete(key);
+      });
+      one = { rows, stop, here: 0 };
+      asking.set(key, one);
+    }
+    const { stop } = one;
+    const mine = one;
+    mine.here += 1;
+    gone.addEventListener(
+      'abort',
+      () => {
+        mine.here -= 1;
+        if (mine.here > 0) return;
+        if (asking.get(key) === mine) asking.delete(key);
+        stop.abort();
+      },
+      { once: true },
+    );
+    return mine.rows as Promise<T>;
+  };
+
+  /** Read after the channels are, as finding them may be what YouTube refused. */
+  const resting = () => (shows?.youtubeResting() === true ? { youtubeResting: true } : {});
 
   /** The rows for this search; none for a search of other kinds, or when anything goes wrong. */
   const books = async (
@@ -126,6 +195,8 @@ export function searchRoutes(
       return [];
     }
     try {
+      const rows = await outside?.albums(q, userId, gone);
+      if (rows != null) return rows;
       const art = albumCatalogue.hasArt;
       return albumRows(db, userId, await albumCatalogue.search(q, gone), { art });
     } catch (err) {
@@ -184,8 +255,12 @@ export function searchRoutes(
   serve(app, getSearch, async (request, reply, _body, { query }) => {
     const user = signedIn(request);
     const gone = clientGone(reply);
+    const from = query.from;
+    /** Whether this call looks there: everywhere but for artists, unless it says where. */
+    const looks = (where: SearchFrom) =>
+      from === undefined ? where !== 'artists' : from.includes(where);
     const playlist = spotifyPlaylistId(query.q);
-    if (playlist !== null) {
+    if (playlist !== null && looks('library')) {
       const importable = playlists !== null && spotify?.importable() === true;
       return {
         query: query.q,
@@ -195,12 +270,13 @@ export function searchRoutes(
         albums: [],
         podcasts: [],
         songs: [],
+        artists: [],
         playlists: importable ? await playlists.row(playlist, gone) : [],
         streaming:
           music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
       };
     }
-    if (shows !== undefined && isFeedAddress(query.q)) {
+    if (shows !== undefined && isFeedAddress(query.q) && looks('podcasts')) {
       return {
         query: query.q,
         hasRequests: requestsListed(db, user.id).length > 0,
@@ -208,50 +284,109 @@ export function searchRoutes(
         books: [],
         albums: [],
         podcasts: await podcasts(request, query.q, query.kinds, user, gone),
+        ...resting(),
         songs: [],
+        artists: [],
         playlists: [],
         streaming:
           music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
       };
     }
     const asked = query.kinds === undefined ? { q: query.q } : { q: query.q, kinds: query.kinds };
-    const [lists, found, foundAlbums, foundShows, streamed] = await Promise.all([
-      Promise.all(sources.map((source) => source.search(asked, gone))),
-      books(request, query.q, query.kinds, user.id, gone),
-      albums(request, query.q, query.kinds, user.id, gone),
-      podcasts(request, query.q, query.kinds, user, gone),
-      songs(request, query.q, query.kinds, user, gone),
-    ]);
-    // A recent search is a convenience: failing to keep one never costs the results.
-    if (request.method === 'GET') {
-      try {
-        recordSearch(db, user.id, query.q, now());
-      } catch (err) {
-        request.log.warn({ err }, 'recent search not kept');
-      }
-    }
-    const view = personalView(db, user.id);
-    const results = rank(lists);
-    const names = results.some((r) => NAME_KINDS.includes(r.kind)) ? view.names() : null;
-    return {
-      query: query.q,
-      hasRequests: requestsListed(db, user.id).length > 0,
-      books: found,
-      albums: foundAlbums,
-      podcasts: foundShows,
-      songs: streamed,
-      playlists: [],
-      streaming:
-        music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
-      results: results.map((result) => {
+    const best = from?.includes('best') === true;
+    const { q, kinds } = query;
+    /** A source's rows where the search looks there, or only for the best matches, or none. */
+    const rows = async <T>(where: SearchFrom, ask: (stop: AbortSignal) => Promise<T[]>) => {
+      if (!looks(where) && !best) return { shown: [], ranked: [] };
+      const key = JSON.stringify([where, user.id, user.deviceId, q, kinds]);
+      const coming = shared(key, gone, ask);
+      const [shown, ranked] = await Promise.all([
+        looks(where) ? coming : [],
+        best ? soon(coming, BEST_LIMIT_MS) : [],
+      ]);
+      return { shown, ranked };
+    };
+    const held = async (stop: AbortSignal) => {
+      const results = rank(await Promise.all(sources.map((source) => source.search(asked, stop))));
+      const view = personalView(db, user.id);
+      const names = results.some((r) => NAME_KINDS.includes(r.kind)) ? view.names() : null;
+      return results.map((result) => {
         const top = result.parent?.ref ?? result.ref;
         const inYourLibrary =
           names !== null && NAME_KINDS.includes(result.kind)
             ? view.everyone || names.has(mediaRefKey(result.ref))
             : view.holds(top);
         return { ...result, inYourLibrary };
-      }),
+      });
     };
+    const [results, found, foundAlbums, foundShows, streamed, artists] = await Promise.all([
+      rows('library', held),
+      rows('books', (stop) => books(request, q, kinds, user.id, stop)),
+      rows('albums', (stop) => albums(request, q, kinds, user.id, stop)),
+      rows('podcasts', (stop) => podcasts(request, q, kinds, user, stop)),
+      rows('songs', (stop) => songs(request, q, kinds, user, stop)),
+      rows(
+        'artists',
+        async (stop): Promise<SearchArtist[]> => (await outside?.artists(q, stop)) ?? [],
+      ),
+    ]);
+    // A recent search is a convenience: failing to keep one never costs the results.
+    if (request.method === 'GET' && query.remember !== 'no' && looks('library')) {
+      try {
+        recordSearch(db, user.id, query.q, now());
+      } catch (err) {
+        request.log.warn({ err }, 'recent search not kept');
+      }
+    }
+    return {
+      query: query.q,
+      hasRequests: requestsListed(db, user.id).length > 0,
+      books: found.shown,
+      albums: foundAlbums.shown,
+      podcasts: foundShows.shown,
+      ...resting(),
+      songs: streamed.shown,
+      artists: artists.shown,
+      ...(best
+        ? {
+            best: bestOf(q, {
+              results: results.ranked,
+              books: found.ranked,
+              albums: foundAlbums.ranked,
+              podcasts: foundShows.ranked,
+              songs: streamed.ranked,
+              artists: artists.ranked,
+            }),
+          }
+        : {}),
+      playlists: [],
+      streaming:
+        music === null || music.state.available ? ('ok' as const) : ('unavailable' as const),
+      results: results.shown,
+    };
+  });
+
+  serve(app, getSearchShow, async (request, reply, _body, { query }) => {
+    const user = signedIn(request);
+    if ((query.feedUrl === undefined) === (query.youtubeChannelId === undefined)) {
+      throw new Refusal(400, 'one_address');
+    }
+    if (query.feedUrl !== undefined && !isFeedAddress(query.feedUrl)) {
+      throw new Refusal(400, 'not_an_address');
+    }
+    let page;
+    try {
+      page = (await shows?.page(query, clientGone(reply))) ?? null;
+    } catch (err) {
+      if (err instanceof YoutubeResting) throw new Refusal(503, 'youtube_resting');
+      request.log.warn({ err: err instanceof Error ? err.name : 'unknown' }, 'no show page');
+      throw new Refusal(502, 'upstream_unavailable');
+    }
+    if (page === null) throw new Refusal(404, 'not_found');
+    const own = holdsAny(db, [page.show]) ? await reach.ownAbs(user).catch(() => null) : null;
+    const [show] = showRows(db, user.id, [page.show], own);
+    if (show === undefined) throw new Refusal(404, 'not_found');
+    return { show, description: page.description, episodes: page.episodes };
   });
 
   serveStream(app, searchBookArt, async (request, { params, signal }) => {
@@ -269,9 +404,48 @@ export function searchRoutes(
     };
   });
 
+  serve(app, getSearchAlbum, async (request, _reply, _body, { params, query }) => {
+    const user = signedIn(request);
+    const page = await outside?.page(params.id, query, user.id).catch((err: unknown) => {
+      request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no album page');
+      throw new Refusal(502, 'upstream_unavailable');
+    });
+    if (page == null) throw new Refusal(404, 'not_found');
+    return { album: page.album, songs: pageSongs(db, user.id, page.songs) };
+  });
+
+  serve(app, getArtistAlbums, async (request, _reply, _body, { query }) => {
+    const user = signedIn(request);
+    try {
+      const rows = await outside?.albumsBy(query.name, user.id);
+      if (rows != null) return { albums: rows };
+    } catch (err) {
+      request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no artist page');
+    }
+    // MusicBrainz knows artists that YouTube Music does not, and answers in its own time.
+    if (albumCatalogue === undefined) return { albums: [] };
+    const hits = await albumCatalogue.albumsBy(query.name).catch(() => {
+      throw new Refusal(503, 'catalogue_busy');
+    });
+    return { albums: albumRows(db, user.id, hits, { art: albumCatalogue.hasArt }) };
+  });
+
+  /** A picture YouTube Music has, of an album or an artist it was asked about here. */
+  const pictured = async (id: string) => {
+    const url = outside?.artUrl(id) ?? null;
+    if (url === null || music === null) throw new Refusal(404, 'not_found');
+    return artAnswer(await music.openImage(url).catch(artRefusal));
+  };
+
+  serveStream(app, searchArtistArt, (request, { params }) => {
+    signedIn(request);
+    return pictured(params.id);
+  });
+
   serveStream(app, searchAlbumArt, async (request, { params, signal }) => {
     signedIn(request);
-    const art = await albumCatalogue?.art(params.mbid, signal);
+    if (params.id.startsWith('MPREb_')) return pictured(params.id);
+    const art = await albumCatalogue?.art(params.id, signal);
     if (art === undefined || art === null) throw new Refusal(404, 'not_found');
     return {
       status: 200,
@@ -287,6 +461,21 @@ export function searchRoutes(
   serveStream(app, searchShowArt, async (request, { params, signal }) => {
     signedIn(request);
     const art = await shows?.art(params.itunesId, signal);
+    if (art === undefined || art === null) throw new Refusal(404, 'not_found');
+    return {
+      status: 200,
+      headers: {
+        'content-type': art.type,
+        'content-length': String(art.bytes.byteLength),
+        'cache-control': ART_CACHE,
+      },
+      body: new Blob([art.bytes]).stream(),
+    };
+  });
+
+  serveStream(app, searchChannelArt, async (request, { params, signal }) => {
+    signedIn(request);
+    const art = await shows?.channelArt(params.channelId, signal);
     if (art === undefined || art === null) throw new Refusal(404, 'not_found');
     return {
       status: 200,

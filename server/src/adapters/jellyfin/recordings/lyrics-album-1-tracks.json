@@ -6,9 +6,10 @@
     "method": "GET",
     "path": "/Items",
     "query": {
-      "Fields": "ProviderIds,Genres,Etag",
+      "Fields": "ProviderIds,Genres,Etag,Path",
       "IncludeItemTypes": "Audio",
       "ParentId": "8dcbf3aa770d450e1988ccf23dca8a9b",
+      "Recursive": "true",
       "SortBy": "ParentIndexNumber,IndexNumber,SortName"
     },
     "headers": {
@@ -34,10 +35,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 2744078340,
             "ProductionYear": 2021,
             "IndexNumber": 1,
@@ -56,12 +54,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk",
@@ -108,10 +102,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 3221478910,
             "ProductionYear": 2021,
             "IndexNumber": 2,
@@ -130,12 +121,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk",
@@ -182,10 +169,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 5446945580,
             "ProductionYear": 2021,
             "IndexNumber": 3,
@@ -204,12 +188,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk",
@@ -256,10 +236,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 2284012240,
             "ProductionYear": 2021,
             "IndexNumber": 4,
@@ -278,12 +255,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk",
@@ -330,10 +303,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 3375478910,
             "ProductionYear": 2021,
             "IndexNumber": 5,
@@ -352,12 +322,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk feat. Julian Casablancas"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk feat. Julian Casablancas"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk feat. Julian Casablancas",
@@ -404,10 +370,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 3538678910,
             "ProductionYear": 2021,
             "IndexNumber": 6,
@@ -426,12 +389,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk feat. Pharrell Williams"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk feat. Pharrell Williams"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk feat. Pharrell Williams",
@@ -478,10 +437,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 4990145580,
             "ProductionYear": 2021,
             "IndexNumber": 7,
@@ -500,12 +456,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk feat. Paul Williams"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk feat. Paul Williams"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk feat. Paul Williams",
@@ -552,10 +504,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 3696145580,
             "ProductionYear": 2021,
             "IndexNumber": 8,
@@ -574,12 +523,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk feat. Pharrell Williams"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk feat. Pharrell Williams"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk feat. Pharrell Williams",
@@ -626,10 +571,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 2902145580,
             "ProductionYear": 2021,
             "IndexNumber": 9,
@@ -648,12 +590,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk",
@@ -700,10 +638,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 3416945579,
             "ProductionYear": 2021,
             "IndexNumber": 10,
@@ -722,12 +657,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk",
@@ -774,10 +705,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 2797478910,
             "ProductionYear": 2021,
             "IndexNumber": 11,
@@ -796,12 +724,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk feat. Todd Edwards"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk feat. Todd Edwards"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk feat. Todd Edwards",
@@ -848,10 +772,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 2513171090,
             "ProductionYear": 2021,
             "IndexNumber": 12,
@@ -870,12 +791,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk feat. Panda Bear"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk feat. Panda Bear"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk feat. Panda Bear",
@@ -922,10 +839,7 @@
             "Container": "flac",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 3815211790,
             "ProductionYear": 2021,
             "IndexNumber": 13,
@@ -944,12 +858,8 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
-            "Artists": [
-              "Daft Punk"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
+            "Artists": ["Daft Punk"],
             "ArtistItems": [
               {
                 "Name": "Daft Punk",

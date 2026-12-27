@@ -20,20 +20,28 @@ import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { bookmarkRoutes } from './routes/bookmarks.js';
 import { deviceRoutes } from './routes/devices.js';
+import { indexDiffers } from './libraryIndex/store.js';
+import { browseRoutes } from './routes/browse.js';
 import { feedRoutes } from './routes/feed.js';
 import { itemRoutes } from './routes/items.js';
+import { playedRoutes } from './routes/played.js';
 import { subscriptionRoutes } from './routes/subscriptions.js';
 import { libraryRoutes } from './routes/library.js';
 import { type ListImports, listRoutes } from './routes/lists.js';
 import type { Clock } from './adapters/musicbrainz/client.js';
 import type { YtSong } from './adapters/ytmusic/client.js';
+import { jellyfinOpens, type ListsContext, readerFor } from './lists/reader.js';
+import { getUserById } from './store/users.js';
 import { ImportJob, type SpotifyReader } from './lists/import/job.js';
 import { lyricsRoutes } from './routes/lyrics.js';
 import { OpenPlays } from './routes/openPlays.js';
 import type { Music } from './music/index.js';
+import type { OutsideMusic } from './music/outside.js';
 import { type PlaybackOptions, playRoutes, type UpstreamAccess } from './routes/play.js';
 import { Lyrics } from './lyrics/service.js';
 import { IndexLookup } from './queues/lookup.js';
+import { Listens } from './queues/listens.js';
+import { Positions } from './queues/positions.js';
 import { Sessions } from './queues/sessions.js';
 import { keepRoutes, songKeeper } from './routes/keep.js';
 import { AutoKeep } from './music/autoKeep.js';
@@ -41,6 +49,7 @@ import { requestRoutes } from './routes/requests.js';
 import { MOST_LIVE_REQUESTS } from './store/requests.js';
 import { searchRoutes } from './routes/search.js';
 import type { ShowCatalogue } from './search/podcasts.js';
+import type { Channels } from './youtube/channels.js';
 import type { SpotifyPlaylistSource } from './search/playlists.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
@@ -92,12 +101,16 @@ export interface BuildAppOptions {
   bookCatalogue?: BookCatalogue;
   /** What Search lists of the albums the library lacks, while albums can be requested. */
   albumCatalogue?: AlbumCatalogue;
+  /** YouTube's channels, and the media folder their episodes' files are seen in; null or absent while off. */
+  youtube?: { channels: Channels; mediaDir: string | null } | null;
   /** What Search lists of podcasts, while shows can be requested. */
   showCatalogue?: ShowCatalogue;
   /** How transcodes are held open and their segments waited for. */
   playback?: PlaybackOptions;
   /** Songs from outside the library. Null or absent, a streamed ref is not linked. */
   music?: Music | null;
+  /** Albums and artists outside the library, while YouTube Music can be asked. */
+  outside?: OutsideMusic | null;
   /**
    * Spotify playlist import: the reader, and, in place of `music`'s, YouTube Music's song search,
    * whether streaming is on, and the clock the searches are paced by (as a harness brings). Off
@@ -165,7 +178,12 @@ const realClock: Clock = {
  * The import job and what its routes ask, or null when import is off. The job goes on with what
  * was queued once the app is ready, and stops after its current place when the app closes.
  */
-function listImports(options: BuildAppOptions, app: FastifyInstance): ListImports | null {
+function listImports(
+  options: BuildAppOptions,
+  app: FastifyInstance,
+  context: ListsContext,
+  sessions: Sessions,
+): ListImports | null {
   const given = options.spotifyImport ?? null;
   const music = options.music ?? null;
   if (given === null) return null;
@@ -177,6 +195,14 @@ function listImports(options: BuildAppOptions, app: FastifyInstance): ListImport
     spotify: given.spotify,
     search,
     available,
+    opens: async (userId) => {
+      const user = getUserById(options.db, userId);
+      return user === null ? () => false : jellyfinOpens(context, user);
+    },
+    give: (userId, listId, found) => {
+      const user = getUserById(options.db, userId);
+      if (user !== null) sessions.giveFound(user, listId, found);
+    },
     clock: given.clock ?? realClock,
     log: { warn: (details, message) => app.log.warn(details, message) },
   });
@@ -213,7 +239,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const commit = options.commit ?? null;
   const signOn = (options.signOn ?? null) !== null;
-  serve(app, health, () => ({ status: 'ok' as const, commit, signOn }));
+  serve(app, health, () => ({
+    status: 'ok' as const,
+    commit,
+    signOn,
+    ...(indexDiffers(db) ? { libraryDiffers: true as const } : {}),
+  }));
   setupRoutes(app, { db, cookieSecure, setupCodeFile: options.setupCodeFile ?? null });
   signOnRoutes(app, {
     db,
@@ -230,8 +261,47 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const upstreams = options.upstreams ?? null;
   const plays = new OpenPlays({ now: options.now ?? Date.now });
   const markReach = new Reach(db, upstreams);
+  const wake = options.requests?.wake ?? new Wake();
+  const requestDeps = {
+    db,
+    steps: options.requests?.steps ?? new Map(),
+    log: app.log,
+    now: options.now ?? Date.now,
+    // With no steps registered, no step ever runs against this.
+    stepTimeoutMs: options.requests?.stepTimeoutMs ?? 0,
+    maxLive: options.requests?.maxLive ?? MOST_LIVE_REQUESTS,
+    ...(options.showCatalogue === undefined ? {} : { shows: options.showCatalogue }),
+    outside: options.outside ?? null,
+    channels: options.youtube?.channels ?? null,
+  };
+  const listens = new Listens({
+    db,
+    reach: markReach,
+    autoKeep: requestDeps.steps.has('song')
+      ? new AutoKeep({
+          db,
+          keep: songKeeper({ ...requestDeps, wake }),
+          now: options.now ?? Date.now,
+          log: app.log,
+        })
+      : null,
+    log: app.log,
+  });
+  const positions = new Positions({
+    db,
+    reach: markReach,
+    open: plays,
+    listens,
+    now: options.now ?? Date.now,
+    log: app.log,
+  });
+  const lists: ListsContext = { db, upstreams, now: options.now ?? Date.now };
   const sessions = new Sessions({
     db,
+    lists: (user, kind, named) => readerFor(lists, user, named, kind),
+    positions,
+    listens,
+    streamed: (id) => options.music?.mimeAhead(id) ?? null,
     lookup: new IndexLookup(db, app.log),
     clients: (caller) =>
       upstreams === null
@@ -244,7 +314,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     log: app.log,
     // Decision (M2.lists): an episode marked played has its play session closed first, so the
     // session's last sync never lands after the mark and undoes it.
-    closePlay: (caller, ref, before) => plays.closeHeld(caller.id, mediaRefKey(ref), before),
+    closePlay: async (caller, ref, before) => {
+      await positions.settled(caller, ref);
+      await plays.closeHeld(caller.id, mediaRefKey(ref), before);
+    },
     // What a Next plays now is fetched ahead, in place of whatever the change left behind.
     onChange: (caller, next) => {
       if (next?.source === 'ytmusic') options.music?.preload(caller.deviceId, next.id);
@@ -266,31 +339,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   // Marks still being sent finish before the server's store closes.
   app.addHook('onClose', () => sessions.settled());
   sessionRoutes(app, { sessions });
-  const wake = options.requests?.wake ?? new Wake();
-  const requestDeps = {
-    db,
-    steps: options.requests?.steps ?? new Map(),
-    log: app.log,
-    now: options.now ?? Date.now,
-    // With no steps registered, no step ever runs against this.
-    stepTimeoutMs: options.requests?.stepTimeoutMs ?? 0,
-    maxLive: options.requests?.maxLive ?? MOST_LIVE_REQUESTS,
-    ...(options.showCatalogue === undefined ? {} : { shows: options.showCatalogue }),
-  };
   playRoutes(app, {
     db,
     upstreams,
     sessions,
     open: plays,
     music: options.music ?? null,
-    autoKeep: requestDeps.steps.has('song')
-      ? new AutoKeep({
-          db,
-          keep: songKeeper({ ...requestDeps, wake }),
-          now: options.now ?? Date.now,
-          log: app.log,
-        })
-      : null,
+    listens,
+    positions,
+    youtube: options.youtube ?? null,
     ...(options.playback ? { playback: options.playback } : {}),
     ...(options.now ? { now: options.now } : {}),
   });
@@ -309,18 +366,21 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   itemRoutes(app, {
     db,
     upstreams,
+    sessions,
     music: options.music ?? null,
     albumRequests: requestDeps.steps.has('album'),
   });
   subscriptionRoutes(app, { db, now: options.now ?? Date.now });
-  const imports = listImports(options, app);
-  listRoutes(app, {
+  playedRoutes(app, {
     db,
     upstreams,
+    closePlays: (userId, refKey, before) => plays.closeHeld(userId, refKey, before),
     sessions,
     now: options.now ?? Date.now,
-    imports,
   });
+  const imports = listImports(options, app, lists, sessions);
+  listRoutes(app, { ...lists, sessions, imports });
+  browseRoutes(app, { db, now: options.now ?? Date.now });
   feedRoutes(app, { db, upstreams, now: options.now ?? Date.now });
   const lyrics =
     options.lyrics ??
@@ -339,6 +399,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     upstreams,
     now: options.now ?? Date.now,
     music: options.music ?? null,
+    outside: options.outside ?? null,
     // A playlist row is listed only while importing could take its tap.
     spotify:
       imports === null || playlistSummary === undefined || cover === undefined
@@ -357,7 +418,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   settingsRoutes(app, { db, sessions, now: options.now ?? Date.now });
 
-  requestRoutes(app, requestDeps);
+  requestRoutes(app, { ...requestDeps, wake });
   keepRoutes(app, { ...requestDeps, wake });
 
   if (options.requests !== undefined) {

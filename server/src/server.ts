@@ -6,9 +6,11 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Server as HttpServer } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
 import { AbsProvisioner } from './adapters/audiobookshelf/provision.js';
+import { readFeed } from './adapters/feed/client.js';
 import type { FetchLike } from './adapters/http/fetch.js';
 import { JellyfinClient } from './adapters/jellyfin/client.js';
 import {
@@ -20,8 +22,10 @@ import { JellyfinProvisioner } from './adapters/jellyfin/quickConnect.js';
 import { type BuildAppOptions, buildApp } from './app.js';
 import { OidcClient } from './auth/oidc.js';
 import { createProxyTrust } from './auth/proxy.js';
+import { startBrowseJob } from './browse/start.js';
 import type { AppConfig } from './config.js';
 import { loadSecretKey } from './crypto/secretBox.js';
+import { indexOneAbsItem } from './libraryIndex/job.js';
 import { startIndexJob } from './libraryIndex/start.js';
 import { lyricsService, startLyricsJob } from './lyrics/start.js';
 import { type Music, type MusicLog, ytMusic } from './music/index.js';
@@ -30,6 +34,7 @@ import { jellyfinPeople } from './requests/albums/replace.js';
 import type { AlbumCatalogue } from './requests/albums/catalogue.js';
 import { bookSteps } from './requests/books/index.js';
 import { Wake } from './requests/job.js';
+import { type AlbumPages, OutsideMusic } from './music/outside.js';
 import { musicBrainzOf } from './requests/musicBrainz.js';
 import { podcastSteps } from './requests/podcasts/index.js';
 import type { ShowCatalogue } from './search/podcasts.js';
@@ -45,11 +50,15 @@ import { spotifyTrackCache } from './store/spotifyTracks.js';
 import { issueSetupCode } from './store/setupCode.js';
 import { getUserById, hasAdmin } from './store/users.js';
 import { Linker, type Provisioner, upstreamFor } from './upstream/links.js';
+import type { ChannelsDeps } from './youtube/channels.js';
+import { youtubeChannels } from './youtube/index.js';
 
 export interface Server {
   /** Built and ready, not yet listening. */
   app: FastifyInstance;
-  /** Closes the app, stops the session sweep and both jobs, and closes the database. */
+  /** YouTube channels' feeds, on their own port, not yet listening; null while channels are off. */
+  feeds: { server: HttpServer; port: number } | null;
+  /** Closes the app, stops the session sweep and every job, and closes the database. */
   close(): Promise<void>;
 }
 
@@ -94,7 +103,10 @@ export async function assembleServer(
     /** What Search lists of the shows the household lacks, in place of the configured one. */
     showCatalogue?: ShowCatalogue;
     /** Songs from outside the library, in place of the configured extractor, as a harness brings. */
-    music?: (log: MusicLog, db: Db) => { music: Music; stop: () => void | Promise<void> };
+    music?: (
+      log: MusicLog,
+      db: Db,
+    ) => { music: Music; client?: AlbumPages; stop: () => void | Promise<void> };
     /** Spotify playlist import's reader, search and pace, in place of Spotify's own, as a harness brings. */
     spotifyImport?: NonNullable<BuildAppOptions['spotifyImport']>;
   },
@@ -168,6 +180,27 @@ export async function assembleServer(
   };
   // One MusicBrainz client, so songs and albums wait in one queue for its one call a second.
   const musicBrainz = musicBrainzOf(config, fetch);
+  // Makes no upstream call at start, so a server with no network still starts.
+  const musicLog: MusicLog & Pick<ChannelsDeps['log'], 'info'> = {
+    info: (details, message) => app.log.info(details, message),
+    warn: (details, message) => app.log.warn(details, message),
+    error: (details, message) => app.log.error(details, message),
+  };
+  const streamed =
+    deps.music?.(musicLog, db) ?? ytMusic(config, { db, fetch, log: musicLog, now: Date.now });
+
+  // Albums and artists come from YouTube Music, as songs do; MusicBrainz says which album to request.
+  const outside =
+    streamed?.client === undefined
+      ? null
+      : new OutsideMusic({
+          client: streamed.client,
+          db,
+          now: Date.now,
+          log: musicLog,
+          musicBrainz,
+        });
+
   const albums = albumSteps(config, {
     db,
     fetch,
@@ -176,22 +209,38 @@ export async function assembleServer(
     people: () => jellyfinPeople(db, jellyfinAs),
     musicBrainz,
     prowlarr,
+    ...(outside === null ? {} : { match: (id: string) => outside.match(id) }),
   });
+
+  const household = householdClients(config, fetch);
+  // Channels play through the songs' extractor and cache, so they are off without it.
+  const youtube =
+    streamed === null
+      ? null
+      : youtubeChannels(config, {
+          db,
+          fetch,
+          music: streamed.music,
+          log: musicLog,
+          now: Date.now,
+          ...(household.abs === null
+            ? {}
+            : {
+                reindex: async (showId: string) => {
+                  await indexOneAbsItem(db, household.abs!, showId, Date.now(), (url) =>
+                    readFeed(fetch, url),
+                  );
+                },
+              }),
+        });
 
   const podcasts = podcastSteps(config, {
     db,
     fetch,
     now: Date.now,
     log: { error: (details, message) => app.log.error(details, message) },
+    channels: youtube?.channels ?? null,
   });
-
-  // Makes no upstream call at start, so a server with no network still starts.
-  const musicLog: MusicLog = {
-    warn: (details, message) => app.log.warn(details, message),
-    error: (details, message) => app.log.error(details, message),
-  };
-  const streamed =
-    deps.music?.(musicLog, db) ?? ytMusic(config, { db, fetch, log: musicLog, now: Date.now });
 
   // The song steps wake the job, which only the app starts.
   const wake = new Wake();
@@ -230,10 +279,13 @@ export async function assembleServer(
       config: upstreamConfig,
       fetch,
       linker,
-      household: householdClients(config, fetch),
+      household,
     },
     playback: { idleMs: config.playIdleMinutes * 60_000 },
     music: streamed?.music ?? null,
+    outside,
+    youtube:
+      youtube === null ? null : { channels: youtube.channels, mediaDir: config.books.mediaDir },
     spotifyImport: deps.spotifyImport ?? { spotify },
     lyrics,
     // A medium with no steps here cannot be requested.
@@ -274,6 +326,8 @@ export async function assembleServer(
   if ('off' in books) app.log.info({ missing: books.off }, 'Books cannot be requested');
   if ('off' in albums) app.log.info({ missing: albums.off }, 'Albums cannot be requested');
   if ('off' in songs) app.log.info({ missing: songs.off }, 'Songs cannot be kept');
+  if (youtube === null)
+    app.log.info({ missing: 'FEEDS_ORIGIN' }, 'YouTube channels cannot be followed');
   if ('off' in podcasts) app.log.info({ missing: podcasts.off }, 'Shows cannot be requested');
 
   if (!hasAdmin(db)) {
@@ -282,14 +336,30 @@ export async function assembleServer(
   }
 
   const stopIndexJob = startIndexJob(config, { db, fetch, log: app.log });
+  const stopBrowseJob = startBrowseJob(config, {
+    db,
+    clients: (user) =>
+      upstreamFor({ db, key: secretKey, config: upstreamConfig, fetch, linker }, user),
+    fetch,
+    music: streamed?.music ?? null,
+    audible: 'steps' in books ? books.audible : null,
+    itunes: 'steps' in podcasts ? podcasts.itunes : null,
+    musicBrainz: 'steps' in albums ? musicBrainz : null,
+    log: app.log,
+  });
   const stopLyricsJob = startLyricsJob(config, { db, fetch, lyrics, log: app.log });
+
+  const stopYoutube = youtube?.start(app.log) ?? (() => undefined);
 
   return {
     app,
+    feeds: youtube === null ? null : { server: youtube.server, port: youtube.port },
     async close() {
       await app.close();
+      stopYoutube();
       stopSessionSweep();
       stopIndexJob();
+      stopBrowseJob();
       stopLyricsJob();
       await streamed?.stop();
       db.close();

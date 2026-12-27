@@ -81,6 +81,10 @@ const envSchema = z.object({
   OIDC_ISSUER: z.string().url().optional(),
   OIDC_CLIENT_ID: z.string().min(1).default('auralis'),
   OIDC_CLIENT_SECRET_FILE: z.string().min(1).optional(),
+  // YouTube channels as podcasts: the address Audiobookshelf reaches this server's feeds at, which only
+  // it and the podcast stubs should reach, and the port they are served on. Unset, channels are off.
+  FEEDS_ORIGIN: httpUrl.transform((value) => new URL(value).origin).optional(),
+  FEEDS_PORT: z.coerce.number().int().min(1).max(65535).default(8788),
   // Each upstream, with the file its admin-level key is in.
   ABS_URL: z.string().url().optional(),
   ABS_PROVISION_KEY_FILE: z.string().min(1).optional(),
@@ -94,6 +98,8 @@ const envSchema = z.object({
   // service it and the lyrics route ask, keyless; empty turns LRCLIB off.
   LYRICS_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   LRCLIB_URL: serviceUrl('https://lrclib.net'),
+  // Browse's job, which gathers what each person might like: how often it runs (0 turns it off).
+  BROWSE_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   // The request job: how often it moves each request a step, how long an imported item may stay
   // out of the index before its request fails, how long any one upstream step may go unanswered,
   // how long a download may stand still, how long an unreachable upstream may hold a request, and how
@@ -158,6 +164,7 @@ export interface AppConfig {
   jellyfin: UpstreamConfig | null;
   index: IndexConfig;
   lyrics: LyricsConfig;
+  browse: BrowseConfig;
   requests: RequestsConfig;
   books: BooksConfig;
   songs: SongsConfig;
@@ -165,6 +172,8 @@ export interface AppConfig {
   playIdleMinutes: number;
   /** The extractor the image brings, and the song its canary checks. */
   ytmusic: { extractorPath: string | null; canaryId: string; canaryQuery: string };
+  /** YouTube channels' feeds; null while channels are off. */
+  feeds: FeedsConfig | null;
   /** MiB the capped disk cache of streamed songs may hold. */
   streamCacheMib: number;
   secretKey: string | undefined;
@@ -193,6 +202,11 @@ export interface LyricsConfig {
   lrclibUrl: string | null;
 }
 
+export interface BrowseConfig {
+  /** 0 when Browse's job is off. */
+  everyMinutes: number;
+}
+
 export interface RequestsConfig {
   everySeconds: number;
   /** How long an imported item may stay out of the index before its request fails. */
@@ -205,6 +219,12 @@ export interface RequestsConfig {
   holdAfterMinutes: number;
   /** How many live requests of all media one person may be on. */
   maxLive: number;
+}
+
+export interface FeedsConfig {
+  /** Where Audiobookshelf reaches the feeds, with no trailing slash. */
+  origin: string;
+  port: number;
 }
 
 export interface UpstreamConfig {
@@ -299,6 +319,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       everyMinutes: parsed.LYRICS_EVERY_MINUTES,
       lrclibUrl: parsed.LRCLIB_URL === '' ? null : parsed.LRCLIB_URL,
     },
+    browse: { everyMinutes: parsed.BROWSE_EVERY_MINUTES },
     requests: {
       everySeconds: parsed.REQUESTS_EVERY_SECONDS,
       notIndexedAfterHours: parsed.REQUEST_NOT_INDEXED_HOURS,
@@ -319,6 +340,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       musicBrainzUrl: parsed.MUSICBRAINZ_URL === '' ? null : parsed.MUSICBRAINZ_URL,
       coverArtUrl: parsed.COVERART_URL === '' ? null : parsed.COVERART_URL,
     },
+    feeds:
+      parsed.FEEDS_ORIGIN === undefined
+        ? null
+        : { origin: parsed.FEEDS_ORIGIN, port: parsed.FEEDS_PORT },
     playIdleMinutes: parsed.PLAY_IDLE_MINUTES,
     streamCacheMib: parsed.STREAM_CACHE_MIB,
     ytmusic: {

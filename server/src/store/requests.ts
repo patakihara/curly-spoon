@@ -20,6 +20,7 @@ import type { JobLog } from '../jobs/schedule.js';
 import { onRoute, type RequestState, type WorkingStatus } from '../requests/machine.js';
 import { DownloadHandle, Release } from '../requests/steps.js';
 import type { Db } from './connection.js';
+import { statement } from './statements.js';
 
 /** A request as stored: its target, where it stands, and what its medium's steps keep. */
 export interface StoredRequest {
@@ -281,6 +282,12 @@ export const requestsListed = (db: Db, userId: string, log?: JobLog): StoredRequ
     ({ medium, state }) => medium !== 'podcast' && state.status !== 'inLibrary',
   );
 
+/** The shows a person asked for that have not landed: unlisted, and seen where they were asked for. */
+export const showsUnderWay = (db: Db, userId: string, log?: JobLog): StoredRequest[] =>
+  requestsOf(db, userId, log).filter(
+    ({ medium, state }) => medium === 'podcast' && state.status !== 'inLibrary',
+  );
+
 /** One of a person's requests, or null when it is not theirs, or is not there to read. */
 export function requestOf(db: Db, id: string, userId: string, log?: JobLog): StoredRequest | null {
   const row: unknown = db
@@ -299,13 +306,12 @@ export function requestOf(db: Db, id: string, userId: string, log?: JobLog): Sto
 export function arrivedRequests(db: Db, ref: RequestRef, log?: JobLog): StoredRequest[] {
   const keys = catalogueKeys(ref);
   return readableRows(
-    db
-      .prepare(
-        `SELECT DISTINCT ${COLUMNS} FROM arrived_keys k JOIN requests r ON r.id = k.request_id
-         WHERE k.medium = ? AND k.key IN (${keys.map(() => '?').join(', ')})
-         ORDER BY r.updated_at DESC, r.id`,
-      )
-      .all(ref.medium, ...keys) as unknown[],
+    statement(
+      db,
+      `SELECT DISTINCT ${COLUMNS} FROM arrived_keys k JOIN requests r ON r.id = k.request_id
+       WHERE k.medium = ? AND k.key IN (${keys.map(() => '?').join(', ')})
+       ORDER BY r.updated_at DESC, r.id`,
+    ).all(ref.medium, ...keys) as unknown[],
     log,
   );
 }
@@ -459,6 +465,35 @@ export function saveRequest(
  */
 export function noteHandle(db: Db, id: string, handle: Record<string, unknown>): void {
   db.prepare('UPDATE requests SET handle = ? WHERE id = ?').run(JSON.stringify(handle), id);
+}
+
+/**
+ * Gives a request the exact ids its search found it by. When another live request already is for that,
+ * everyone on this one moves there and this one goes: false. No save, as `noteHandle` is none.
+ */
+export function nameRequest(db: Db, id: string, ref: RequestRef): boolean {
+  return db.transaction(() => {
+    const other = liveRequest(db, {
+      ...ref,
+      target: { ...ref.target, ids: { mbid: ref.target.ids.mbid } },
+    });
+    if (other !== undefined && other.id !== id) {
+      db.prepare(
+        `INSERT INTO request_people (request_id, user_id, joined_at)
+         SELECT ?, user_id, joined_at FROM request_people WHERE request_id = ?
+         ON CONFLICT DO NOTHING`,
+      ).run(other.id, id);
+      deleteRequest(db, id);
+    }
+    const stays = other?.id ?? id;
+    const addKey = db.prepare(
+      'INSERT INTO request_keys (medium, key, request_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+    );
+    for (const key of catalogueKeys(ref)) addKey.run(ref.medium, key, stays);
+    if (stays !== id) return false;
+    db.prepare('UPDATE requests SET target = ? WHERE id = ?').run(JSON.stringify(ref.target), id);
+    return true;
+  })();
 }
 
 /** Deletes a request, as a cancel does, and everyone's place on it. */

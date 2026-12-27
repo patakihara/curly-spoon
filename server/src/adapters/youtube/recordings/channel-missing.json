@@ -1,0 +1,41 @@
+{
+  "upstream": "youtube",
+  "upstreamVersion": "InnerTube WEB, unversioned",
+  "call": "channel-missing",
+  "request": {
+    "method": "POST",
+    "path": "/youtubei/v1/browse",
+    "query": {
+      "prettyPrint": "false"
+    },
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "context": {
+          "client": {
+            "clientName": "WEB",
+            "clientVersion": "2.20261224.01.00",
+            "hl": "en",
+            "gl": "US"
+          }
+        },
+        "browseId": "UCaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=UTF-8"
+    },
+    "body": {
+      "json": {
+        "contents": [],
+        "trimmed": "Trimmed by the recorder: only the objects and fields Auralis reads are kept, and of rows the first few."
+      }
+    }
+  }
+}

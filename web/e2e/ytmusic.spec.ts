@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { type Recorded, serveRecorded } from './recorded';
-import { advances, fontsLoaded, goWithin, signIn, titlePlaying } from './shell-steps';
+import { advances, fontsLoaded, goWithin, sessionOf, signIn, titlePlaying } from './shell-steps';
 
 /**
  * Songs from outside the library, on the server with recorded upstreams and a stand-in YouTube Music
@@ -97,8 +97,7 @@ for (const { name, viewport } of SIZES) {
 
       await expect
         .poll(async () => {
-          const answer = await page.request.get(`${recorded.origin}/api/queues/music`);
-          return JSON.stringify(await answer.json());
+          return JSON.stringify((await sessionOf(page, recorded.origin)).queues.music);
         })
         .toContain(second!.ref.id);
 
@@ -192,8 +191,7 @@ test.describe('when a streamed song cannot play', () => {
     await songRow(page, songs.at(-1)!.title).getByRole('button', { name: 'Play next' }).click();
     await expect
       .poll(async () => {
-        const answer = await page.request.get(`${recorded.origin}/api/queues/music`);
-        return JSON.stringify(await answer.json());
+        return JSON.stringify((await sessionOf(page, recorded.origin)).queues.music);
       })
       .toContain(songs.at(-1)!.ref.id);
     await toTheEnd(page);
@@ -210,12 +208,11 @@ test.describe('when a streamed song cannot play', () => {
     await artPlay(page, first!.title);
     await expect.poll(() => titlePlaying(page)).toBe(first!.title);
     await advances(page);
-    const queue = await page.request.get(`${recorded.origin}/api/queues/music`);
-    const { autoplay } = (await queue.json()) as { autoplay: { ref: { id: string } } };
+    const { autoplay } = (await sessionOf(page, recorded.origin)).queues.music;
     // The server's own answer for a song barred where it plays, on the song radio picked.
     await page.route('**/api/play', async (route) => {
       const asked = route.request().postDataJSON() as { ref: { id: string } };
-      if (asked.ref.id !== autoplay.ref.id) return route.continue();
+      if (asked.ref.id !== autoplay!.ref.id) return route.continue();
       return route.fulfill({
         status: 422,
         contentType: 'application/json',
@@ -247,8 +244,7 @@ test.describe('when a streamed song cannot play', () => {
     await songRow(page, second!.title).getByRole('button', { name: 'Play next' }).click();
     await expect
       .poll(async () => {
-        const answer = await page.request.get(`${recorded.origin}/api/queues/music`);
-        return JSON.stringify(await answer.json());
+        return JSON.stringify((await sessionOf(page, recorded.origin)).queues.music);
       })
       .toContain(second!.ref.id);
     await toTheEnd(page);

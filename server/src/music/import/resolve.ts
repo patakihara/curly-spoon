@@ -1,7 +1,10 @@
 /**
- * A Spotify playlist's entries resolved, in order, each to a YouTube Music song or an unmatched
- * entry with its reason and place (`resolveEntries`).
+ * A Spotify playlist's entries resolved, in order, each to a song of the person's library, else a
+ * YouTube Music song, or an unmatched entry with its reason and place (`resolveEntries`).
  *
+ * - A track Spotify gives no metadata for is known by what its entry names (`named`, from an export
+ *   file), its length unknown. A song in the library (`library`) is taken with no search, and is
+ *   never kept in `spotify_matches`, which everyone shares; nor is what a file's own words matched.
  * - A track is searched by its name and first artist (`nameQuery`); only when that finds no match,
  *   or only a remaster more than 4 s off, and the track has an ISRC is the ISRC searched alone. A
  *   row within 4 s from the ISRC wins over the name query's remaster. No third query.
@@ -11,10 +14,10 @@
  * - Searches go one at a time, each starting at least `IMPORT_SEARCH_GAP_MS` after the last ended
  *   (`pacedSearch`), apart from the search route's own.
  * - Unmatched reasons: `noMatch` (searched, nothing passed; the nearest row and the rule it failed
- *   are kept), `notASong` (an episode or a local file), `unavailable` (Spotify has no metadata) and
+ *   are kept), `notASong` (an episode or a local file), `unavailable` (Spotify has no metadata, nor the entry a name) and
  *   `listFull` (past `LIST_ENTRIES_MAX`, never read or searched).
  */
-import { LIST_ENTRIES_MAX } from '@auralis/schema';
+import { LIST_ENTRIES_MAX, type MediaRef } from '@auralis/schema';
 import { z } from 'zod';
 import type { Clock } from '../../adapters/musicbrainz/client.js';
 import type { SpotifyEntry } from '../../adapters/spotify/client.js';
@@ -22,7 +25,13 @@ import type { SpotifyTrack } from '../../adapters/spotify/schemas.js';
 import type { YtSong } from '../../adapters/ytmusic/client.js';
 import type { Db } from '../../store/connection.js';
 import { rememberTracks, streamedTrack } from '../../store/streamedTracks.js';
-import { matchSpotifyTrack, nameQuery, type NearRow, withinLength } from './match.js';
+import {
+  matchSpotifyTrack,
+  nameQuery,
+  type NearRow,
+  type TrackToMatch,
+  withinLength,
+} from './match.js';
 
 /** The least time from one import search's end to the next one's start. */
 export const IMPORT_SEARCH_GAP_MS = 2_000;
@@ -37,7 +46,7 @@ export interface Unmatched {
   position: number;
   reason: UnmatchedReason;
   uri: string;
-  /** What Spotify names; null where it was never read. */
+  /** What Spotify, or the export file, names; null where neither was read. */
   title: string | null;
   artists: string[];
   album: string | null;
@@ -47,8 +56,13 @@ export interface Unmatched {
 }
 
 export type Resolved =
-  | { position: number; uri: string; youtubeId: string; unmatched: null }
-  | { position: number; uri: string; youtubeId: null; unmatched: Unmatched };
+  | { position: number; uri: string; song: MediaRef; unmatched: null }
+  | { position: number; uri: string; song: null; unmatched: Unmatched };
+
+/** An entry to resolve; one from an export file with what the file names it. */
+export type ImportEntry = SpotifyEntry & {
+  named?: Pick<SpotifyTrack, 'title' | 'artists' | 'album'>;
+};
 
 export interface ResolveDeps {
   db: Db;
@@ -57,6 +71,8 @@ export interface ResolveDeps {
   search: (query: string) => Promise<YtSong[]>;
   /** The track's Spotify metadata, or null when Spotify has none. */
   track: (id: string) => Promise<SpotifyTrack | null>;
+  /** The Jellyfin id of the person's own copy of the track, or null. */
+  library?: (track: TrackToMatch) => Promise<string | null>;
 }
 
 /** `search`, one at a time, each at least `IMPORT_SEARCH_GAP_MS` after the last one ended. */
@@ -136,16 +152,24 @@ function keep(db: Db, now: number, id: string, found: Kept): void {
   })();
 }
 
-function matched({ db, clock }: ResolveDeps, id: string, row: YtSong) {
-  rememberTracks(db, [row], clock.now());
-  const result = { youtubeId: row.id };
-  keep(db, clock.now(), id, result);
-  return result;
-}
-
-/** One Spotify track resolved: kept, or searched by name, then by ISRC. */
-export async function resolveTrack(deps: ResolveDeps, id: string, track: SpotifyTrack) {
+/**
+ * One Spotify track resolved: kept, or searched by name, then by ISRC. With no length, the track is
+ * only a file's word for it, so what it matched is not kept.
+ */
+export async function resolveTrack(
+  deps: ResolveDeps,
+  id: string,
+  track: TrackToMatch,
+): Promise<Kept> {
   const { db, clock } = deps;
+  const settle = (found: Kept): Kept => {
+    if (track.durationMs !== null) keep(db, clock.now(), id, found);
+    return found;
+  };
+  const matched = (row: YtSong) => {
+    rememberTracks(db, [row], clock.now());
+    return settle({ youtubeId: row.id });
+  };
   const known = kept(db, clock.now(), id);
   if (known) return known;
   const queries = [nameQuery(track), ...(track.isrc === null ? [] : [track.isrc])];
@@ -158,27 +182,25 @@ export async function resolveTrack(deps: ResolveDeps, id: string, track: Spotify
         remaster = found.match;
         continue;
       }
-      return matched(deps, id, found.match);
+      return matched(found.match);
     }
     // The name query's nearest row says more than the ISRC's, unless it found none.
     if (found.match === null && (n === 0 || near === null)) near = found.near;
   }
-  if (remaster !== null) return matched(deps, id, remaster);
-  const result = { youtubeId: null, near };
-  keep(db, clock.now(), id, result);
-  return result;
+  if (remaster !== null) return matched(remaster);
+  return settle({ youtubeId: null, near });
 }
 
 function unmatched(
   entry: SpotifyEntry,
   reason: UnmatchedReason,
-  track: SpotifyTrack | null = null,
+  track: TrackToMatch | null = null,
   near: NearRow | null = null,
 ): Resolved {
   return {
     position: entry.position,
     uri: entry.uri,
-    youtubeId: null,
+    song: null,
     unmatched: {
       position: entry.position,
       reason,
@@ -195,25 +217,34 @@ function unmatched(
 /** Each entry resolved, in the playlist's order, as it resolves. */
 export async function* resolveEntries(
   deps: ResolveDeps,
-  entries: readonly SpotifyEntry[],
+  entries: readonly ImportEntry[],
 ): AsyncGenerator<Resolved> {
   for (const entry of entries) {
-    if (entry.position >= LIST_ENTRIES_MAX) yield unmatched(entry, 'listFull');
+    const { position, uri } = entry;
+    if (position >= LIST_ENTRIES_MAX) yield unmatched(entry, 'listFull');
     else if (entry.kind === 'notASong') yield unmatched(entry, 'notASong');
     else {
-      const track = await deps.track(entry.id);
-      if (track === null) yield unmatched(entry, 'unavailable');
-      else {
-        const found = await resolveTrack(deps, entry.id, track);
-        yield found.youtubeId === null
-          ? unmatched(entry, 'noMatch', track, found.near)
-          : {
-              position: entry.position,
-              uri: entry.uri,
-              youtubeId: found.youtubeId,
-              unmatched: null,
-            };
+      const track: TrackToMatch | null =
+        (await deps.track(entry.id)) ??
+        (entry.named === undefined ? null : { ...entry.named, durationMs: null, isrc: null });
+      if (track === null) {
+        yield unmatched(entry, 'unavailable');
+        continue;
       }
+      const own = (await deps.library?.(track)) ?? null;
+      if (own !== null) {
+        yield { position, uri, song: { source: 'jellyfin', id: own }, unmatched: null };
+        continue;
+      }
+      const found = await resolveTrack(deps, entry.id, track);
+      yield found.youtubeId === null
+        ? unmatched(entry, 'noMatch', track, found.near)
+        : {
+            position,
+            uri,
+            song: { source: 'ytmusic', id: found.youtubeId },
+            unmatched: null,
+          };
     }
   }
 }

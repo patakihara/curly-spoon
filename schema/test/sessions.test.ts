@@ -7,9 +7,12 @@ const album = { source: 'jellyfin', id: '65de8562c54b89ceef199f91bacd8709' } as 
 const track = { source: 'jellyfin', id: '7c8b8e35000000000000000000000000' } as const;
 const next = { source: 'jellyfin', id: 'aa0cc2edfb53c73036b2da94640ea11d' } as const;
 
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const label = { title: 'A track', sub: 'An artist', duration: 242 };
+const thing = uuid(9);
+const from = { kind: 'album', ref: album, title: 'An album' };
 const entry = (n: number) => ({
-  itemId: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+  itemId: uuid(n),
   ref: track,
   ...label,
 });
@@ -25,8 +28,15 @@ const view = {
   type: 'music',
   current: entry(1),
   position: { ms: 12_000, takenAt: 1_760_000_000_000 },
-  user: [entry(2)],
-  context: { from: { kind: 'album', ref: album }, items: [entry(3)] },
+  user: [{ ...entry(2), asked: 'next', back: true }],
+  context: { group: thing, from, items: [{ ...entry(3), group: thing }] },
+  line: [{ ...entry(4), asked: 'last', called: true, paused: true }],
+  going: { kind: 'show', ref: next, title: null },
+  groups: [
+    { id: thing, from, shuffled: false },
+    { id: uuid(8), from: { kind: 'playlist', list: 'l1', title: 'Road trip' }, shuffled: true },
+  ],
+  more: { user: 0, context: 12, line: 0 },
   digest: null,
   rev: 4,
   autoplay: { ref: next, title: 'Next up', sub: null, duration: null },
@@ -34,7 +44,7 @@ const view = {
 };
 
 describe('the queue view', () => {
-  it('labels every entry, current, queued and from the context, with its title, sub and duration', () => {
+  it('labels every entry in every list, and says what each came with', () => {
     expect(QueueView.parse(view)).toEqual(view);
   });
 

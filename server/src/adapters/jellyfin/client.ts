@@ -14,6 +14,7 @@ import {
   type UpstreamFile,
 } from '../stream.js';
 import { buildAuthorizationHeader, type JellyfinDeviceInfo } from './auth.js';
+import { inDiscs } from './discs.js';
 import {
   baseItemDtoSchema,
   baseItemQueryResultSchema,
@@ -35,6 +36,14 @@ import {
   userListSchema,
   virtualFoldersSchema,
 } from './schemas.js';
+
+/** A track a person has played: how often, and when last, in milliseconds since the epoch. */
+export interface PlayedTrack {
+  id: string;
+  albumId: string | null;
+  plays: number;
+  playedAt: number | null;
+}
 
 /** The music library a song is kept in: its id, and the folders it reads on Jellyfin's host. */
 export interface MusicLibrary {
@@ -168,6 +177,15 @@ export class JellyfinClient {
     });
   }
 
+  /** How many albums and songs there are in one library, or under anything else. */
+  async musicTotals(parentId: string): Promise<{ albums: number; songs: number }> {
+    const count = async (type: string) => {
+      const query = { ParentId: parentId, Recursive: 'true', IncludeItemTypes: type, Limit: '1' };
+      return (await this.get('Items', indexQueryResultSchema, query)).TotalRecordCount;
+    };
+    return { albums: await count('MusicAlbum'), songs: await count('Audio') };
+  }
+
   /**
    * One album by id, or undefined when Jellyfin no longer has it: `GET /Items?Ids=` answers an
    * empty list for an unknown id (recorded), and needs no user, unlike `GET /Items/{id}`.
@@ -201,7 +219,7 @@ export class JellyfinClient {
   async getPlayedTracks(page: {
     limit: number;
     startIndex: number;
-  }): Promise<{ tracks: { id: string; albumId: string | null }[]; total: number }> {
+  }): Promise<{ tracks: PlayedTrack[]; total: number }> {
     const answer = await this.get('Items', playedTracksSchema, {
       Recursive: 'true',
       IncludeItemTypes: 'Audio',
@@ -212,20 +230,38 @@ export class JellyfinClient {
       Limit: String(page.limit),
     });
     return {
-      tracks: answer.Items.map(({ Id, AlbumId }) => ({ id: Id, albumId: AlbumId ?? null })),
+      tracks: answer.Items.map(({ Id, AlbumId, UserData }) => ({
+        id: Id,
+        albumId: AlbumId ?? null,
+        plays: UserData?.PlayCount ?? 1,
+        playedAt: UserData?.LastPlayedDate ? Date.parse(UserData.LastPlayedDate) : null,
+      })),
       total: answer.TotalRecordCount,
     };
   }
 
-  /** Every track of one album, in disc and track order. */
+  /** The artists who have a picture, `GET /Artists`. */
+  async artistsPictured(): Promise<{ id: string; name: string }[]> {
+    const answer = await this.get('Artists', indexQueryResultSchema, {
+      Recursive: 'true',
+      IncludeItemTypes: 'Audio,MusicAlbum',
+      EnableImageTypes: 'Primary',
+    });
+    return answer.Items.flatMap(({ Id, Name, ImageTags }) =>
+      ImageTags?.['Primary'] === undefined || !Name ? [] : [{ id: Id, name: Name }],
+    );
+  }
+
+  /** Every track of one album, those in a disc's own folder included, in disc and track order. */
   async getAlbumTracks(albumId: string): Promise<IndexItem[]> {
     const query = {
       ParentId: albumId,
+      Recursive: 'true',
       IncludeItemTypes: 'Audio',
       SortBy: 'ParentIndexNumber,IndexNumber,SortName',
-      Fields: INDEX_FIELDS,
+      Fields: `${INDEX_FIELDS},Path`,
     };
-    return (await this.get('Items', indexQueryResultSchema, query)).Items;
+    return inDiscs(albumId, (await this.get('Items', indexQueryResultSchema, query)).Items);
   }
 
   /**
@@ -318,15 +354,16 @@ export class JellyfinClient {
     return item;
   }
 
-  /** An album's tracks as the token's own user sees them, in Jellyfin's disc and track order. */
+  /** An album's tracks as the token's own user sees them, in disc and track order. */
   async getAlbumPlayables(albumId: string): Promise<PlayableItem[]> {
     const query = {
       ParentId: albumId,
+      Recursive: 'true',
       IncludeItemTypes: 'Audio',
       SortBy: 'ParentIndexNumber,IndexNumber,SortName',
-      Fields: 'MediaStreams',
+      Fields: 'MediaStreams,Path',
     };
-    return (await this.get('Items', playableQueryResultSchema, query)).Items;
+    return inDiscs(albumId, (await this.get('Items', playableQueryResultSchema, query)).Items);
   }
 
   /**

@@ -108,6 +108,7 @@ describe('[M1.shell] a show’s page from GET /api/items/{ref}', () => {
           duration: 3120,
           progress: 0.4,
           finished: false,
+          played: false,
           absent: false,
         },
         {
@@ -118,6 +119,7 @@ describe('[M1.shell] a show’s page from GET /api/items/{ref}', () => {
           duration: null,
           progress: null,
           finished: true,
+          played: true,
           absent: false,
         },
       ],
@@ -188,6 +190,7 @@ describe('[M3.podcasts] following a show from its page', () => {
     duration: null,
     progress: null,
     finished: false,
+    played: false,
     absent,
   });
   const page = (following: boolean) =>
@@ -333,6 +336,7 @@ describe('[M1.shell] an episode’s page from GET /api/items/{ref}', () => {
         description: 'A crossing logged at six hours.',
         publishedAt: Date.UTC(2026, 7, 12),
         finished: false,
+        played: false,
       },
     }),
     episodePage.placeholder,
@@ -369,6 +373,7 @@ describe('[M1.shell] an episode’s page from GET /api/items/{ref}', () => {
           description: null,
           publishedAt: null,
           finished: true,
+          played: true,
         },
       }),
       episodePage.placeholder,

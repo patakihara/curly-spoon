@@ -1,0 +1,60 @@
+{
+  "upstream": "audible",
+  "upstreamVersion": "Audible catalogue API 1.0",
+  "call": "search-unmarked",
+  "request": {
+    "method": "GET",
+    "path": "/1.0/catalog/products",
+    "query": {
+      "keywords": "You Just Need to Lose Weight Aubrey Gordon",
+      "num_results": "10",
+      "products_sort_by": "Relevance",
+      "response_groups": "contributors,series,product_attrs,product_desc,media"
+    },
+    "headers": {
+      "accept": "application/json"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "products": [
+          {
+            "asin": "B0BFJTMJ71",
+            "authors": [
+              {
+                "asin": "B088HBQC3W",
+                "name": "Aubrey Gordon"
+              }
+            ],
+            "content_delivery_type": "SinglePartBook",
+            "language": "english",
+            "merchandising_summary": "A NEW YORK TIMES BESTSELLER AN INDIE BESTSELLER “One of the great thinkers of our generation . . . I feel fresher and smarter and happier for sitting down with her.”—Jameela Jamil, iWeigh Podcast The co-host of the Maintenance Phase podcast and creator of Your Fat Friend equips you with...",
+            "narrators": [
+              {
+                "name": "Aubrey Gordon"
+              }
+            ],
+            "release_date": "2023-01-10",
+            "runtime_length_min": 431,
+            "series": [
+              {
+                "sequence": "",
+                "title": "Myths Made in America"
+              }
+            ],
+            "title": "\"You Just Need to Lose Weight\"",
+            "product_images": {
+              "500": "https://m.media-amazon.com/images/I/51H+3luMLTL._SL500_.jpg"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

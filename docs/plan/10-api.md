@@ -39,8 +39,8 @@ Each takes `?refresh` (pull to refresh)
 
 `POST /play` → PlaybackPlan\
 `POST /progress` · `POST /play/{id}/close`\
-`GET/PUT /queues/{type}` · `POST /queues/{type}/items` (now, next, end, default)\
-`POST /sessions/this/step` (next, back) · `PUT /sessions/this/active` (the meta-queue switch)\
+`GET /sessions/this` (both queues, what is current and next, ready to play)\
+`POST /sessions/this/commands` (every queue change but playing a digest, in order, each with its own id)\
 `GET/POST/DELETE /bookmarks`\
 `GET /lyrics/{ref}`
 :::
@@ -58,7 +58,7 @@ Each takes `?refresh` (pull to refresh)
 #### Library actions
 
 `POST/DELETE /favorites/{ref}`\
-`/lists` (CRUD) · `POST /lists/import` · `POST /lists/{id}/play`\
+`/lists` (CRUD) · `POST /lists/import[/spotify-file]` · `POST /lists/{id}/play`\
 `PUT/DELETE /subscriptions/{ref}` (a show held; a new feed or channel is an unlisted request)\
 `GET /feeds/youtube/{channel}.xml` · `/feeds/youtube/{channel}/{video}` (audio only)\
 `PUT /items/{ref}/played`
@@ -85,7 +85,7 @@ Each takes `?refresh` (pull to refresh)
 ::: card
 #### Settings
 
-`GET/PUT /settings` (theme, autoplay rules, queue style, first-run setup, artist-page catalogue, show everyone's library)\
+`GET/PUT /settings` (theme, autoplay switches, queue style, first-run setup, artist-page catalogue, show everyone's library)\
 `PUT/DELETE /settings/youtube-account` (connect or disconnect YouTube sync) · `GET /settings/youtube-account` (status, last sync, expired)\
 `GET/PUT /shows/{ref}/youtube` (SponsorBlock categories, Shorts and livestreams)
 :::

@@ -7,12 +7,12 @@
  * lone song: Instant Mix can name tracks the index has not reached yet. A streamed song plays as a
  * lone song too, when search or radio has named it.
  */
-import type { MediaRef, QueueType } from '@auralis/schema';
+import type { MediaRef } from '@auralis/schema';
 import { albumTracks, booksInSeries, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import type { QueueEntry, SessionValue } from '../store/listening.js';
 import { streamedTrack } from '../store/streamedTracks.js';
-import { ownPlays } from './autoplay.js';
+import { followed } from './autoplay.js';
 import type { Expansion } from './engine.js';
 
 /** One chapter of a book, in seconds from the start of the book. */
@@ -129,17 +129,29 @@ export class IndexLookup {
   }
 
   /**
-   * The books autoplay on the spoken queue may need chapters of: the book it follows (its current
-   * item, else its newest play of your own, as autoplay follows) and every book of that book's
-   * series.
+   * Which of the entries `ref` enters a queue as `ms` from its start falls in, by index, and the place
+   * itself: that entry's start when `ms` is before it or past the item's end. A chapter begins with the
+   * millisecond its start falls in, so its start rounded either way is in it.
+   */
+  at(ref: MediaRef, ms: number): { index: number; ms: number } {
+    const chapters = this.chapters(ref) ?? [];
+    const index = Math.max(
+      0,
+      chapters.findLastIndex(({ start }) => Math.floor(start * 1000) <= ms),
+    );
+    const start = Math.ceil((chapters[index]?.start ?? 0) * 1000);
+    const end = chapters.at(-1)?.end ?? this.endOf({ ref });
+    const past = end !== null && ms >= end * 1000;
+    return { index, ms: past ? start : Math.max(ms, start) };
+  }
+
+  /**
+   * The books autoplay on the spoken queue may need chapters of: the book it follows and every book
+   * of that book's series. One on the listening list has them read as it is picked.
    */
   autoplayBooks(session: SessionValue): MediaRef[] {
-    const queue: QueueType = 'spoken';
-    const newest = ownPlays(session)
-      .filter((h) => h.queue === queue)
-      .at(-1);
-    const followed = session.queues[queue].current?.ref ?? newest?.ref;
-    const row = followed === undefined ? null : this.book(followed);
+    const after = followed(session, 'spoken');
+    const row = after === null ? null : this.book(after.ref);
     if (row === null) return [];
     const series = row.series.flatMap((s) => booksInSeries(this.db, s.id));
     return [row, ...series].map((b) => ({ source: b.source, id: b.id }));

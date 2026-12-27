@@ -65,6 +65,7 @@ const all: AbsAccess = {
   heard: [],
   begun: [],
   hidden: () => false,
+  finished: [],
   seriesHidden: () => false,
 };
 const row = (id: string) => indexedRow(db, 'abs', id)!;

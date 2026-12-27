@@ -22,45 +22,10 @@ import {
 } from '@auralis/schema';
 import { type FastifyBaseLogger } from 'fastify';
 import { type JellyfinClient } from '../adapters/jellyfin/client.js';
+import { mimeOf } from '../adapters/jellyfin/formats.js';
 import { type UpstreamReport } from './openPlays.js';
 import { type PlayableItem } from '../adapters/jellyfin/schemas.js';
-import type { SUPPORTED_MIME_TYPES } from '../adapters/audiobookshelf/schemas.js';
 import { Refusal } from '../route.js';
-
-type Mime = (typeof SUPPORTED_MIME_TYPES)[number];
-
-/**
- * Jellyfin's container names for the formats the clients play: the mime type each plays as, and
- * the audio codecs (Jellyfin's names) the clients play inside it. ALAC in an m4a, say, is not.
- */
-const FORMAT_OF_CONTAINER: Readonly<Record<string, { mime: Mime; codecs: readonly string[] }>> = {
-  flac: { mime: 'audio/flac', codecs: ['flac'] },
-  mp3: { mime: 'audio/mpeg', codecs: ['mp3'] },
-  m4a: { mime: 'audio/mp4', codecs: ['aac'] },
-  m4b: { mime: 'audio/mp4', codecs: ['aac'] },
-  mp4: { mime: 'audio/mp4', codecs: ['aac'] },
-  mov: { mime: 'audio/mp4', codecs: ['aac'] },
-  aac: { mime: 'audio/aac', codecs: ['aac'] },
-  ogg: { mime: 'audio/ogg', codecs: ['vorbis', 'opus'] },
-  oga: { mime: 'audio/ogg', codecs: ['vorbis', 'opus'] },
-  opus: { mime: 'audio/ogg', codecs: ['opus'] },
-  webm: { mime: 'audio/webm', codecs: ['opus', 'vorbis'] },
-  webma: { mime: 'audio/webm', codecs: ['opus', 'vorbis'] },
-};
-
-/**
- * The mime type a track's file plays as, or null when the clients do not play it: its container
- * and its audio stream's codec must both be ones they play. An unnamed codec is not played.
- */
-function mimeOf(item: Pick<PlayableItem, 'Container' | 'MediaStreams'>): Mime | null {
-  const codec = item.MediaStreams?.find((s) => s.Type === 'Audio')?.Codec?.toLowerCase();
-  if (codec === undefined) return null;
-  for (const name of (item.Container ?? '').toLowerCase().split(',')) {
-    const format = FORMAT_OF_CONTAINER[name.trim()];
-    if (format?.codecs.includes(codec)) return format.mime;
-  }
-  return null;
-}
 
 /** The URL a Jellyfin track plays from, whichever plan it is in. */
 export const jellyfinTrackUrl = (trackId: string) => `/api/media/jellyfin:${trackId}/tracks/0`;

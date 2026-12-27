@@ -40,9 +40,7 @@
           "publishDate": "2022-02-21T22:00:00Z",
           "downloadUrl": "http://upstream.invalid/1/download?apikey=<token>&link=link-cd2ef9a18394",
           "infoUrl": "http://upstream.invalid/page-8360ec0c0752",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -106,9 +104,7 @@
           "publishDate": "2013-05-25T21:00:00Z",
           "downloadUrl": "http://upstream.invalid/1/download?apikey=<token>&link=link-51caeb340c1d",
           "infoUrl": "http://upstream.invalid/page-554de0559445",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3010,
@@ -141,9 +137,7 @@
           "publishDate": "2012-01-15T22:00:00Z",
           "downloadUrl": "http://upstream.invalid/1/download?apikey=<token>&link=link-6be03167d29c",
           "infoUrl": "http://upstream.invalid/page-7075d598c7a0",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3040,
@@ -176,9 +170,7 @@
           "publishDate": "2009-03-04T22:00:00Z",
           "downloadUrl": "http://upstream.invalid/1/download?apikey=<token>&link=link-7edd948d2579",
           "infoUrl": "http://upstream.invalid/page-627a6def818e",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3010,
@@ -211,9 +203,7 @@
           "tvMazeId": 0,
           "publishDate": "2013-09-07T18:50:48Z",
           "infoUrl": "http://upstream.invalid/page-bb9910724dec",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -279,9 +269,7 @@
           "tvMazeId": 0,
           "publishDate": "2009-11-03T16:12:25Z",
           "infoUrl": "http://upstream.invalid/page-59176aff7a56",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3040,
@@ -316,9 +304,7 @@
           "tvMazeId": 0,
           "publishDate": "2013-08-28T07:35:44Z",
           "infoUrl": "http://upstream.invalid/page-f5ab8216c2d3",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3040,
@@ -353,9 +339,7 @@
           "tvMazeId": 0,
           "publishDate": "2012-06-24T15:44:37Z",
           "infoUrl": "http://upstream.invalid/page-978be563d650",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -421,9 +405,7 @@
           "tvMazeId": 0,
           "publishDate": "2008-10-10T22:13:16Z",
           "infoUrl": "http://upstream.invalid/page-50289d409b64",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -489,9 +471,7 @@
           "tvMazeId": 0,
           "publishDate": "2009-06-01T14:14:51Z",
           "infoUrl": "http://upstream.invalid/page-733b5e9ffa99",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3040,
@@ -526,9 +506,7 @@
           "tvMazeId": 0,
           "publishDate": "2012-07-15T22:34:55Z",
           "infoUrl": "http://upstream.invalid/page-4c90502f94fd",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -594,9 +572,7 @@
           "tvMazeId": 0,
           "publishDate": "2010-06-08T21:47:09Z",
           "infoUrl": "http://upstream.invalid/page-fc21b4f7ee0c",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -662,9 +638,7 @@
           "tvMazeId": 0,
           "publishDate": "2008-02-10T15:21:21Z",
           "infoUrl": "http://upstream.invalid/page-503466ea4f83",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -730,9 +704,7 @@
           "tvMazeId": 0,
           "publishDate": "2008-04-27T09:09:48Z",
           "infoUrl": "http://upstream.invalid/page-f95dee4ed199",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -798,9 +770,7 @@
           "tvMazeId": 0,
           "publishDate": "2009-11-07T15:40:29Z",
           "infoUrl": "http://upstream.invalid/page-95efe6188354",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -866,9 +836,7 @@
           "tvMazeId": 0,
           "publishDate": "2008-01-10T01:39:32Z",
           "infoUrl": "http://upstream.invalid/page-5610a6a4abd0",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -934,9 +902,7 @@
           "tvMazeId": 0,
           "publishDate": "2009-07-30T01:54:44Z",
           "infoUrl": "http://upstream.invalid/page-c7a3c92a8a05",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1002,9 +968,7 @@
           "tvMazeId": 0,
           "publishDate": "2010-01-22T23:31:11Z",
           "infoUrl": "http://upstream.invalid/page-ec95ca1d1fbd",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1070,9 +1034,7 @@
           "tvMazeId": 0,
           "publishDate": "2010-10-25T19:26:34Z",
           "infoUrl": "http://upstream.invalid/page-939d4f0a3e32",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1138,9 +1100,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-2454565e1901",
           "infoUrl": "http://upstream.invalid/page-6f3048b3af61",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1204,9 +1164,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-9b10ee216687",
           "infoUrl": "http://upstream.invalid/page-8020dd10cc19",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1270,9 +1228,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-05d5b004ce79",
           "infoUrl": "http://upstream.invalid/page-e13da29d5f8c",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1336,9 +1292,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-7ffff2e46a4a",
           "infoUrl": "http://upstream.invalid/page-923116f2581e",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1402,9 +1356,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-49782625930f",
           "infoUrl": "http://upstream.invalid/page-16a41a4a8824",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1468,9 +1420,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-13f41915617f",
           "infoUrl": "http://upstream.invalid/page-e077354d8720",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1534,9 +1484,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-d4911811c647",
           "infoUrl": "http://upstream.invalid/page-796092452fd1",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1600,9 +1548,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-c21e71df6280",
           "infoUrl": "http://upstream.invalid/page-27d3bc0931c0",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1666,9 +1612,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-d28886d445f4",
           "infoUrl": "http://upstream.invalid/page-b1654a5a243f",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1732,9 +1676,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-709159773894",
           "infoUrl": "http://upstream.invalid/page-3754faef8dfa",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1798,9 +1740,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-8ae4d4e8a9a2",
           "infoUrl": "http://upstream.invalid/page-e2899d9cc00c",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1864,9 +1804,7 @@
           "publishDate": "2025-11-10T00:59:07Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-4e405fda44b2",
           "infoUrl": "http://upstream.invalid/page-0af36b2d7d5d",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -1929,9 +1867,7 @@
           "tvMazeId": 0,
           "publishDate": "2013-09-06T23:00:00Z",
           "infoUrl": "http://upstream.invalid/page-a404f28b8b34",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -2005,9 +1941,7 @@
           "tvMazeId": 0,
           "publishDate": "2013-08-28T07:35:44Z",
           "infoUrl": "http://upstream.invalid/page-5acf23a02d2a",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3040,
@@ -2081,9 +2015,7 @@
           "tvMazeId": 0,
           "publishDate": "2012-06-24T15:44:37Z",
           "infoUrl": "http://upstream.invalid/page-8ad801e4c695",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -2148,9 +2080,7 @@
           "tvMazeId": 0,
           "publishDate": "2010-06-08T21:47:09Z",
           "infoUrl": "http://upstream.invalid/page-b276310f1545",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -2215,9 +2145,7 @@
           "tvMazeId": 0,
           "publishDate": "2009-11-02T23:00:00Z",
           "infoUrl": "http://upstream.invalid/page-51eb180f2800",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -2291,9 +2219,7 @@
           "tvMazeId": 0,
           "publishDate": "2008-10-10T23:00:00Z",
           "infoUrl": "http://upstream.invalid/page-6653ffd91ec4",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -2367,9 +2293,7 @@
           "tvMazeId": 0,
           "publishDate": "2008-04-27T09:09:48Z",
           "infoUrl": "http://upstream.invalid/page-b9f9e2675830",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,

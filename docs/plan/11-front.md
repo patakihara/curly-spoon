@@ -9,7 +9,7 @@ part: How it's built
 Everything in the app starts as a Sonora component, and every page starts on the canvas.
 :::
 
-This is M5's work; until then the frontend is M1.shell's minimal shell.
+This is M5's work; until then, M1.shell's minimal shell.
 
 ### How you work on the design
 
@@ -30,7 +30,6 @@ This is M5's work; until then the frontend is M1.shell's minimal shell.
 #### The canvas: the app
 
 - The **navigation map** (every destination, route, parameter and back behaviour, per breakpoint) and every **page**, composed only of Sonora components, with real copy and states.
-- If a page needs something Sonora lacks, the component is added to Sonora first. The canvas never styles anything itself.
 :::
 :::
 
@@ -38,13 +37,12 @@ This is M5's work; until then the frontend is M1.shell's minimal shell.
 
 ### Sonora, pruned and ordered
 
-- **One hierarchy:** tokens → basic pieces (buttons, chips, inputs, cover art) → components (cards, rows, transport, headers) → page layouts (backdrop shell, sections, shelves, the player's pages). The artifact is organised the same way. Pages live only on the canvas.
+- **One hierarchy:** tokens → basic pieces (buttons, chips, inputs, cover art) → components (cards, rows, transport, headers) → page layouts (backdrop shell, sections, shelves, the player's pages).
 - **Pruned against the screens.** Each component lists the canvas pages that draw it, directly or inside a component they draw, and a test fails on one no page draws. A component a later milestone needs, such as the output device button for "Play on…", arrives with its page.
 - **No hard-coding, no copies.** Every size, colour, timing and layer is a token, and a component reuses another by composing it; a check refuses raw literals (M5.sonoraclean).
 - **Every app string is a token.** All app text, accessible names included, lives in one string table in `design/app`, generated for both apps. Pages and the shell pass its keys, Sonora components take text only as props, and the server sends UI text as keys with parameters (M5.strings).
 - **Times, dates, counts and sizes have one format spec** beside the string table, generated for both apps; the server sends raw values and nothing else formats them (M5.formats).
 - **Icon names are one fixed list** in Sonora's tokens, generated for both apps as a closed type: `Icon`, every `icon` prop and the pages take only its names (M5.icons).
-- **Input hands its handler the text.** `Input`'s `onChange` gets the new string, like every other form component, so `FieldRow`'s handler does too.
 - **Controls show Material's states.** Every interactive component has enabled, disabled, hovered, focused (an outer ring) and pressed, a ripple spreading from the press point without changing shape. One with no action attached is disabled, as is one set `disabled`.
 
 ### From design to both apps
@@ -62,7 +60,7 @@ This is M5's work; until then the frontend is M1.shell's minimal shell.
 #### What the rebuild does with it
 
 - **Web uses Sonora's components directly, not ports**: real React with typed props. `pnpm gen` rewrites Sonora's global-namespace lookups as imports in `web/src/generated/ui`, the app's UI package. The `.d.ts` files are the props, unchanged.
-- **Android**: `SonoraTokens.kt` as the theme, plus a same-named Compose component per Sonora component. Its props class is **generated from the same `.d.ts`**, so a required prop added in Sonora breaks the Android build until passed. Layout bodies are hand-written, as `export/README.md` spells out.
+- **Android**: `SonoraTokens.kt` as the theme, plus a same-named Compose component per Sonora component. Its props class is **generated from the same `.d.ts`**, so a required prop added in Sonora breaks the Android build until passed. Layout bodies are hand-written.
 :::
 :::
 
@@ -79,7 +77,7 @@ Your rule: Sonora, then the canvas, then code:
    - each page's screenshot on both platforms is checked against the design's render;
    - the "Published artifacts are current" job, and the Stop hook, fail while either artifact, or the code building it, differs from its recorded publish, or the canvas installs another Sonora;
    - the `auralis/no-hand-ui` lint refuses HTML elements, `style` and `className` in `web/src` outside `generated/`, and a test refuses `@Composable` functions outside Android's `generated` and `ui/sonora` packages, each with a documented allowlist.
-6. **The frontend build starts with navigation.** Both apps navigate the full generated map with placeholder data, compared against the design (M0.canvas), before any screen gets real content; without a household sign-on (`/api/health` says), placeholders stay.
+6. **The frontend build starts with navigation** (M0.canvas), before any screen gets real content; without a household sign-on (`/api/health` says), placeholders stay.
 
 - **Mantine** is optional, only inside a component needing a behaviour primitive (menus, focus traps), never as the visual layer.
 - **The app frame** is Sonora's backdrop shell (per `SPEC-backdrop.md`), a real Material 2 backdrop as Sonora Prime draws it.
@@ -95,7 +93,7 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 
 - **One accent, one play colour:** violet everywhere, rose (`--play`) only for Now Playing, the mini-player, transport, seek and progress fills, and Browse's media filter. Every control on rose has white content, your choice over AA.
 - **Theme follows the device:** light or dark from the system, unless Settings picks one. `data-theme` still themes any container, and each canvas page switches its mockups between both.
-- **Shapes never change meaning:** artists, authors and hosts are circles; all content is rounded squares. Don't copy Spotify's podcast-versus-album split.
+- **Shapes never change meaning:** artists, authors and hosts are circles; all content is rounded squares.
 - **Now Playing matches the content:** podcasts and books get speed and skip (Sonora's `TransportBar` _spoken_ variant); music gets shuffle and repeat, with speed tucked away, not removed.
 - **Tabs and menus:** a tab row opens on its first tab. On the phone a context menu is a modal bottom sheet over the bottom bar and mini-player; on desktop it hangs from its button.
 - **Lyrics:** a sync toggle always in the top corner. Sync off shows every line at full opacity, a dot marking the current line that the three-dot menu can switch off.
@@ -110,15 +108,15 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 | Book · Show · Episode · Album | `GET /items/{ref}` | MediaHeader data (actions, progress, rating), episodes, oldest or newest first, chapters or tracks, about text, related, a book's other narrations | <span class="pill t-lib">Sonora</span> S01–S02, S35 |
 | Artist · Author · Series | `GET /people/{ref}`, `GET /series/{ref}` | owned works grouped; unowned works greyed out (on by default) | <span class="pill t-req">mock only</span> |
 | Shelf ("See all") | `GET /feed/shelves/{id}` | paged items | <span class="pill t-lib">Sonora</span> UI kit collection screen |
-| Now Playing · mini-player · queue · lyrics | `POST /play`, `GET /queues`, `GET /lyrics/{ref}` | plan (with transport variant and direct or transcoded quality), per-type queues, synced lyrics, about cards | <span class="pill t-lib">Sonora</span> S33–S43 |
+| Now Playing · mini-player · queue · lyrics | `POST /play`, `GET /sessions/this`, `GET /lyrics/{ref}` | plan (with transport variant and direct or transcoded quality), per-type queues, synced lyrics, about cards | <span class="pill t-lib">Sonora</span> S33–S43 |
 | Requests | `GET /requests` | status, %, source, size, retry | <span class="pill t-req">mock only</span> |
 | Downloads (Android) | local, plus `GET /items/{ref}` | what's on the device, size, remove | <span class="pill t-req">parts</span> DownloadButton, no screen |
-| Settings · onboarding | `GET/PUT /settings`, `/setup`, `/auth` | theme, autoplay rules, services, providers, requests | <span class="pill t-lib">Sonora</span> UI kit settings screen |
+| Settings · onboarding | `GET/PUT /settings`, `/setup`, `/auth` | theme, autoplay switches, services, providers, requests | <span class="pill t-lib">Sonora</span> UI kit settings screen |
 
 ::: callout warn
-**Still to design on the Auralis canvas, before their milestone:** the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen. Everything else has a Sonora component and reference screen.
+**Still to design on the Auralis canvas, before their milestone:** the mix page, the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen.
 :::
 
 ### How parity stays true
 
-- Each screen has a shared set of recorded API responses (one per state: loading, empty, full, error). Web (Playwright) and Android (Paparazzi) render the same set as screenshots. Each page's render sits beside its Sonora UI kit render in a committed comparison under `design/app/compare`, differences listed; a test fails when a page changes without a fresh comparison.
+- Each screen has a shared set of recorded API responses (one per state: loading, empty, full, error). Web (Playwright) and Android (Paparazzi) render the same set as screenshots. Each page's render sits beside its Sonora UI kit render in a committed comparison under `design/app/compare`, as M0.canvas checks.

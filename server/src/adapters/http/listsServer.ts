@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { ListDetail, type ListItem, type MediaRef, ListSummaryList } from '@auralis/schema';
 import { expect } from 'vitest';
 import { AbsClient } from '../audiobookshelf/client.js';
+import { JellyfinClient } from '../jellyfin/client.js';
 import { itemSummarySchema, type ShowSummary } from '../audiobookshelf/schemas.js';
 import { parseFeed } from '../feed/client.js';
 import { type FetchLike } from './fetch.js';
@@ -163,12 +164,16 @@ export async function listsServer(
     me?: Recording;
     abs?: Recording[];
     household?: boolean;
+    /** Auralis's own Jellyfin account is set, so every Jellyfin library opens. */
+    householdJellyfin?: boolean;
+    /** kara's own Jellyfin is linked, its `GET /UserViews` answering this. */
+    views?: Recording;
     spotifyImport?: BuildAppOptions['spotifyImport'];
     music?: BuildAppOptions['music'];
   } = {},
 ) {
   const clock = { now: options.now ?? SEPT_15 };
-  const extra = options.abs ?? [];
+  const extra = [...(options.abs ?? []), ...(options.views === undefined ? [] : [options.views])];
   let kara = replayFetch([options.me ?? meFinished, ...PLAYS, ...extra]);
   /** Hands kara another `GET /api/me`, and the other answers given, from the next call on. */
   const karaAnswers = (me: Recording, more: Recording[] = extra) => {
@@ -215,6 +220,15 @@ export async function listsServer(
       kind: 'bearer',
     }).token;
   }
+  if (options.views !== undefined) {
+    saveLink(db, KEY, {
+      userId: users.kara!,
+      service: 'jellyfin',
+      upstreamUserId: 'jellyfin-kara',
+      token: 'jellyfin-token-kara',
+      state: 'linked',
+    });
+  }
   // kara's second device, called as `kara-phone`.
   const phone = createDevice(db, { userId: users.kara!, kind: 'web' });
   devices['kara-phone'] = phone.id;
@@ -236,11 +250,17 @@ export async function listsServer(
       key: KEY,
       config: { absUrl: UPSTREAM, jellyfinUrl: UPSTREAM },
       fetch,
-      ...(options.household === true
+      ...(options.household === true || options.householdJellyfin === true
         ? {
             household: {
-              abs: new AbsClient({ baseUrl: UPSTREAM, token: 'household', fetch }),
-              jellyfin: null,
+              abs:
+                options.household === true
+                  ? new AbsClient({ baseUrl: UPSTREAM, token: 'household', fetch })
+                  : null,
+              jellyfin:
+                options.householdJellyfin === true
+                  ? new JellyfinClient({ baseUrl: UPSTREAM, token: 'household', fetch })
+                  : null,
             },
           }
         : {}),

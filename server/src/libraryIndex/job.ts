@@ -28,10 +28,12 @@ import {
   type IndexSource,
   orderingFromFeed,
   type ShowOrdering,
-  trackRows,
+  albumTree,
 } from './rows.js';
 import {
   applyRow,
+  countIndexed,
+  indexedRow,
   applyTree,
   emptyCounts,
   type IndexCounts,
@@ -50,7 +52,8 @@ export const DEFAULT_REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
 export interface IndexJobOptions {
   db: Db;
   abs?: Pick<AbsClient, 'getLibraries' | 'getLibraryItems' | 'getItemSummary' | 'findItemSummary'>;
-  jellyfin?: Pick<JellyfinClient, 'getLibraries' | 'getAlbums' | 'getAlbumTracks' | 'findAlbum'>;
+  jellyfin?: Pick<JellyfinClient, 'getLibraries' | 'getAlbums' | 'getAlbumTracks' | 'findAlbum'> &
+    Partial<Pick<JellyfinClient, 'musicTotals'>>;
   /** Reads a show's feed from its URL. */
   feeds?: (url: string) => Promise<Feed>;
   now?: () => number;
@@ -65,6 +68,8 @@ export interface IndexJobOptions {
 
 export interface SourceRun {
   complete: boolean;
+  /** How the index differs from its upstream's own totals after a complete run; null when it does not. */
+  differs: string | null;
   error: string | null;
   counts: IndexCounts;
 }
@@ -124,13 +129,16 @@ async function removeGone(
  * A show's ordering from its feed. A feed that fails leaves what the index holds, else `unknown`.
  * A show with no feed to read keeps what the index holds, else none (the default order).
  */
-async function showOrdering(pass: Pass, item: ItemSummary): Promise<ShowOrdering | undefined> {
+async function showOrdering(
+  pass: Pick<Pass, 'db' | 'feeds' | 'counts'>,
+  item: ItemSummary,
+): Promise<ShowOrdering | undefined> {
   if (item.mediaType !== 'podcast') return undefined;
   const stored = storedOrdering(pass.db, item.id);
   const url = item.media.metadata.feedUrl;
   if (pass.feeds === undefined || !url) return stored?.order === 'unknown' ? undefined : stored;
   try {
-    return orderingFromFeed(item, await pass.feeds(url));
+    return orderingFromFeed(item, await pass.feeds(url), stored);
   } catch {
     pass.counts.feedsFailed += 1;
     return stored ?? { order: 'unknown', publishedAt: new Map() };
@@ -139,17 +147,21 @@ async function showOrdering(pass: Pass, item: ItemSummary): Promise<ShowOrdering
 
 /**
  * One Audiobookshelf item into the index now, as a pass would, so a request that placed it turns
- * `inLibrary` on its next turn and not the next run. The answer is what the request names.
+ * `inLibrary` on its next turn and not the next run. The answer is what the request names. A show whose
+ * feed is not given, or can't be read, keeps the ordering the index holds and is read again on the next run.
  */
 export async function indexOneAbsItem(
   db: Db,
   abs: Pick<AbsClient, 'getItemSummary'>,
   itemId: string,
   now: number,
+  feeds?: IndexJobOptions['feeds'],
 ): Promise<ItemSummary> {
   const summary = await abs.getItemSummary(itemId);
-  applyTree(db, absTree(summary), now, emptyCounts());
-  writeSync(db, 'abs', itemId, String(summary.updatedAt), now);
+  const counts = emptyCounts();
+  applyTree(db, absTree(summary, await showOrdering({ db, feeds, counts }, summary)), now, counts);
+  const unread = summary.mediaType === 'podcast' && (feeds === undefined || counts.feedsFailed > 0);
+  writeSync(db, 'abs', itemId, unread ? null : String(summary.updatedAt), now);
   return summary;
 }
 
@@ -168,7 +180,7 @@ export async function indexOneJellyfinAlbum(
   if (album === undefined) throw new Error('Jellyfin has no such album');
   const row = albumRow(album, libraryId);
   const tracks = await jellyfin.getAlbumTracks(albumId);
-  applyTree(db, { top: row, children: trackRows(albumId, libraryId, tracks) }, now, emptyCounts());
+  applyTree(db, albumTree(row, tracks), now, emptyCounts());
   writeSync(db, 'jellyfin', albumId, row.upstreamVersion, now);
 }
 
@@ -230,11 +242,16 @@ async function indexMusicLibrary(
       if (stale(pass, 'jellyfin', album.Id, row.upstreamVersion)) {
         const tracks = await jellyfin.getAlbumTracks(album.Id);
         pass.counts.fetched += 1;
-        const tree = { top: row, children: trackRows(album.Id, libraryId, tracks) };
-        applyTree(pass.db, tree, pass.now, pass.counts);
+        applyTree(pass.db, albumTree(row, tracks), pass.now, pass.counts);
         markRead(pass, 'jellyfin', album.Id, row.upstreamVersion);
       } else {
-        applyRow(pass.db, row, pass.now, pass.counts);
+        const held = row.creators.length > 0 ? null : indexedRow(pass.db, 'jellyfin', row.id);
+        applyRow(
+          pass.db,
+          { ...row, ...(held && { creators: held.creators }) },
+          pass.now,
+          pass.counts,
+        );
       }
     }
     if (listed.Items.length === 0 || (page + 1) * pass.size >= listed.TotalRecordCount) {
@@ -277,6 +294,24 @@ async function indexJellyfin(
   return complete;
 }
 
+/** How many albums and songs the index holds against Jellyfin's own totals, when they are not the same. */
+async function differsFromJellyfin(
+  db: Db,
+  jellyfin: NonNullable<IndexJobOptions['jellyfin']>,
+): Promise<string | null> {
+  if (jellyfin.musicTotals === undefined) return null;
+  const there = { album: 0, track: 0 };
+  for (const library of await jellyfin.getLibraries()) {
+    if (library.CollectionType !== 'music') continue;
+    const { albums, songs } = await jellyfin.musicTotals(library.Id);
+    there.album += albums;
+    there.track += songs;
+  }
+  const here = (kind: 'album' | 'track') => countIndexed(db, 'jellyfin', kind);
+  if (here('album') === there.album && here('track') === there.track) return null;
+  return `${here('album')} of ${there.album} albums, ${here('track')} of ${there.track} songs`;
+}
+
 /**
  * One run over every configured upstream. A failing upstream is recorded in `index_runs` and
  * leaves the other to run; what it indexed before failing stays.
@@ -305,14 +340,27 @@ export async function runIndex(options: IndexJobOptions): Promise<IndexRun> {
     };
     let complete = false;
     let error: string | null = null;
+    let differs: string | null = null;
     try {
       complete = await index(pass);
+      if (complete && source === 'jellyfin' && jellyfin) {
+        // The pass itself is done, so totals that cannot be read leave it unchecked, not failed.
+        differs = await differsFromJellyfin(options.db, jellyfin).catch(() => null);
+      }
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause);
     }
     const { counts } = pass;
-    recordRun(options.db, { source, startedAt, finishedAt: now(), complete, error, counts });
-    result[source] = { complete, error, counts };
+    recordRun(options.db, {
+      source,
+      startedAt,
+      finishedAt: now(),
+      complete,
+      error,
+      differs,
+      counts,
+    });
+    result[source] = { complete, error, differs, counts };
   }
   return result;
 }

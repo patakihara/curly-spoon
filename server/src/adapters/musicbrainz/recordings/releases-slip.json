@@ -40,9 +40,7 @@
                   "sort-name": "[Worldwide]",
                   "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
                   "type-id": null,
-                  "iso-3166-1-codes": [
-                    "XW"
-                  ]
+                  "iso-3166-1-codes": ["XW"]
                 }
               }
             ],
@@ -425,9 +423,7 @@
                   "sort-name": "[Worldwide]",
                   "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
                   "type-id": null,
-                  "iso-3166-1-codes": [
-                    "XW"
-                  ]
+                  "iso-3166-1-codes": ["XW"]
                 },
                 "date": "2008-06-12"
               }
@@ -445,9 +441,7 @@
                   "type-id": null,
                   "sort-name": "United States",
                   "type": null,
-                  "iso-3166-1-codes": [
-                    "US"
-                  ]
+                  "iso-3166-1-codes": ["US"]
                 },
                 "date": "2008-07-22"
               }
@@ -919,9 +913,7 @@
                   "id": "489ce91b-6658-3307-9877-795b68554c98",
                   "sort-name": "United States",
                   "type": null,
-                  "iso-3166-1-codes": [
-                    "US"
-                  ]
+                  "iso-3166-1-codes": ["US"]
                 },
                 "date": "2008-08-12"
               }
@@ -1203,9 +1195,7 @@
             "release-events": [
               {
                 "area": {
-                  "iso-3166-1-codes": [
-                    "JP"
-                  ],
+                  "iso-3166-1-codes": ["JP"],
                   "type": null,
                   "sort-name": "Japan",
                   "type-id": null,
@@ -1398,9 +1388,7 @@
                   "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
                   "disambiguation": "",
                   "name": "[Worldwide]",
-                  "iso-3166-1-codes": [
-                    "XW"
-                  ]
+                  "iso-3166-1-codes": ["XW"]
                 },
                 "date": "2025-12-17"
               }
@@ -1444,9 +1432,7 @@
             "release-events": [
               {
                 "area": {
-                  "iso-3166-1-codes": [
-                    "GB"
-                  ],
+                  "iso-3166-1-codes": ["GB"],
                   "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
                   "type-id": null,
                   "sort-name": "United Kingdom",

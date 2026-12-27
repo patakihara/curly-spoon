@@ -32,10 +32,7 @@
             "Etag": "a39737d0a2b28ed27f38ae96bf767b57",
             "PremiereDate": "2021-01-01T00:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Pop",
-              "Rock"
-            ],
+            "Genres": ["Pop", "Rock"],
             "RunTimeTicks": 44741916999,
             "ProductionYear": 2021,
             "ProviderIds": {
@@ -59,9 +56,7 @@
             ],
             "ParentLogoItemId": "9797844cbaa5d04632be1dbc456b01a5",
             "ParentBackdropItemId": "9797844cbaa5d04632be1dbc456b01a5",
-            "ParentBackdropImageTags": [
-              "f97e8f5658a61378dc9c5b56713438f2"
-            ],
+            "ParentBackdropImageTags": ["f97e8f5658a61378dc9c5b56713438f2"],
             "Artists": [
               "Daft Punk",
               "Daft Punk feat. Pharrell Williams",

@@ -7,18 +7,26 @@ import { z } from 'zod';
 import { itemSummarySchema, playSessionSchema } from '../adapters/audiobookshelf/schemas.js';
 import { recordingSchema } from '../adapters/http/recording.js';
 import { indexQueryResultSchema } from '../adapters/jellyfin/schemas.js';
-import type { QueueEntry, SessionValue } from '../store/listening.js';
+import { emptyQueue, type QueueEntry, type SessionValue } from '../store/listening.js';
 import {
   add,
+  type AddDeps,
+  clear,
   defaultAction,
   enterDigest,
+  jump,
+  move,
+  queued,
   resumeSaved,
   setQueueStyle,
+  setRepeat,
+  shuffle,
   step,
   switchTo,
   type EngineDeps,
   type Expansion,
 } from './engine.js';
+import { empty, name, player, playlist, ref } from './fixtures/player.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
 
@@ -86,7 +94,7 @@ const index = new Map<string, Expansion>([
   ],
 ]);
 
-function deps(autoplay: EngineDeps['autoplay'] = () => null): EngineDeps {
+function deps(autoplay: EngineDeps['autoplay'] = () => null): AddDeps {
   let id = 0;
   let clock = 1000;
   return {
@@ -94,24 +102,10 @@ function deps(autoplay: EngineDeps['autoplay'] = () => null): EngineDeps {
     autoplay,
     newId: () => `00000000-0000-4000-8000-${String(++id).padStart(12, '0')}`,
     now: () => (clock += 1000),
+    random: () => 0,
+    shuffled: () => false,
   };
 }
-
-const empty = (queueStyle: SessionValue['queueStyle'] = 'youtube'): SessionValue => ({
-  active: 'music',
-  switchAfterCurrent: null,
-  queueStyle,
-  queues: {
-    music: { current: null, position: null, user: [], context: null },
-    spoken: { current: null, position: null, user: [], context: null },
-  },
-  history: [],
-  autoplay: { music: null, spoken: null },
-  radio: null,
-  autoplayAt: null,
-  spokenDigest: null,
-  saved: [],
-});
 
 /** Runs each change in turn, failing on a ref the index does not hold. */
 function run(session: SessionValue, ...changes: ((s: SessionValue) => SessionValue | null)[]) {
@@ -131,8 +125,7 @@ const refOf = (item: QueueItem | null) =>
 const refs = (items: readonly QueueItem[]) => items.map(refOf);
 const order = (s: SessionValue, queue: QueueType) => [
   refOf(s.queues[queue].current),
-  ...refs(s.queues[queue].user),
-  ...refs(s.queues[queue].context?.items ?? []),
+  ...refs(queued(s.queues[queue])),
 ];
 
 describe('[M1.sessions/b] the music and spoken queues', () => {
@@ -271,6 +264,7 @@ describe('[M1.sessions/c] Play next and Add to queue', () => {
 
     expect(order(s, 'music')).toEqual([first.tracks[0], trackX, ...first.tracks.slice(1), trackY]);
     expect(s.queues.music.context).toEqual({
+      group: expect.any(String),
       from: { kind: 'album', ref: first.album },
       items: [],
     });
@@ -313,6 +307,7 @@ describe('[M1.sessions/c] Play next and Add to queue', () => {
     expect(refOf(s.queues.music.current)).toEqual(first.tracks[0]);
     expect(refs(s.queues.music.user)).toEqual([trackX, trackY]);
     expect(s.queues.music.context).toEqual({
+      group: expect.any(String),
       from: { kind: 'album', ref: first.album },
       items: expect.any(Array),
     });
@@ -365,9 +360,26 @@ describe('[M1.sessions/c] Play next and Add to queue', () => {
     expect(s.queueStyle).toBe('youtube');
     expect(order(s, 'music')).toEqual(order(spotify, 'music'));
     expect(s.queues.music.context).toEqual({
+      group: expect.any(String),
       from: { kind: 'album', ref: first.album },
       items: [],
     });
+  });
+
+  it('a style change to Auralis style keeps everything queued, in order, and again changes nothing', () => {
+    const d = deps();
+    const spotify = run(
+      empty('spotify'),
+      (s) => add(s, first.album, 'now', d),
+      (s) => add(s, trackX, 'end', d),
+    );
+
+    const s = setQueueStyle(spotify, 'auralis');
+
+    expect(s.queueStyle).toBe('auralis');
+    expect(order(s, 'music')).toEqual(order(spotify, 'music'));
+    // The autoplay switches bring it here too, with the style as it was.
+    expect(setQueueStyle(s, 'auralis')).toEqual(s);
   });
 });
 
@@ -749,13 +761,12 @@ describe('a digest’s own queue', () => {
         {
           owner: null,
           queue: {
+            ...emptyQueue(),
             current: { itemId: taken, ref: episodeE },
-            position: null,
             user: [
               { itemId: 'twice', ref: episodeF },
               { itemId: 'twice', ref: episodeG },
             ],
-            context: null,
           },
           autoplay: null,
           savedAt: 0,
@@ -772,5 +783,777 @@ describe('a digest’s own queue', () => {
     ].map((i) => i!.itemId);
     expect(new Set(ids).size).toBe(ids.length);
     expect(order(back, 'spoken')).toEqual([episodeE, episodeF, episodeG]);
+  });
+});
+
+describe('[M2.layers] where an add lands', () => {
+  /** What each queue holds before the add: A from song 9, x put next, y put last. */
+  const before = (style: SessionValue['queueStyle']) => {
+    const p = player(style);
+    p.play('A', 9);
+    p.next('x');
+    p.last('y');
+    return p;
+  };
+
+  it.each([
+    // style, button, thing, what plays, then: right after, playing from, lined up.
+    ['youtube', 'next', 's', 'A9', ['s x A10 y', '', '']],
+    ['youtube', 'next', 'B', 'A9', ['B1 B2 B3 x A10 y', '', '']],
+    ['youtube', 'last', 's', 'A9', ['x A10 y s', '', '']],
+    ['youtube', 'last', 'B', 'A9', ['x A10 y B1 B2 B3', '', '']],
+    ['youtube', 'play', 's', 's', ['x A10 y', '', '']],
+    ['youtube', 'play', 'B', 'B1', ['B2 B3 x y', '', '']],
+    ['spotify', 'next', 's', 'A9', ['s x y', 'A10', '']],
+    ['spotify', 'next', 'B', 'A9', ['B1 B2 B3 x y', 'A10', '']],
+    ['spotify', 'last', 's', 'A9', ['x y s', 'A10', '']],
+    ['spotify', 'last', 'B', 'A9', ['x y B1 B2 B3', 'A10', '']],
+    ['spotify', 'play', 's', 's', ['x y', 'A10', '']],
+    ['spotify', 'play', 'B', 'B1', ['x y', 'B2 B3 A10', '']],
+    ['auralis', 'next', 's', 'A9', ['x s', 'A10', 'y']],
+    ['auralis', 'next', 'B', 'A9', ['x', 'A10', 'B1 B2 B3 y']],
+    ['auralis', 'last', 's', 'A9', ['x', 'A10', 'y s']],
+    ['auralis', 'last', 'B', 'A9', ['x', 'A10', 'y B1 B2 B3']],
+    ['auralis', 'play', 's', 's', ['x', 'A10', 'y']],
+    ['auralis', 'play', 'B', 'B1', ['x', 'B2 B3', 'y']],
+  ] as const)('[M2.layers/a] %s style, %s %s', (style, button, thing, plays, lists) => {
+    const p = before(style);
+    p[button](thing);
+    expect(p.playing()).toBe(plays);
+    expect(p.lists()).toEqual(lists);
+  });
+
+  it.each([
+    ['youtube', ['K2 K3 K4 K5 e1', '', '']],
+    ['spotify', ['e1', 'K2 K3 K4 K5', '']],
+    ['auralis', ['', 'K2 K3 K4 K5', 'e1']],
+  ] as const)('[M2.layers/a] the spoken queue follows %s style too', (style, lists) => {
+    const p = player(style);
+    p.play('K');
+    p.last('e1');
+    expect(p.lists()).toEqual(lists);
+    // A single episode leaves what the queue plays from alone, its show no reason to change it.
+    if (style === 'youtube') return;
+    p.play('e2');
+    expect(p.lists()).toEqual(lists.map((list) => list.replace('K2', 'K1 K2')));
+    expect(p.queue.context?.from).toEqual({ kind: 'book', ref: ref('K') });
+  });
+
+  it.each(['youtube', 'spotify', 'auralis'] as const)(
+    '[M2.layers/a] with nothing playing, Play, Play next and Play last all play, in %s style',
+    (style) => {
+      for (const button of ['play', 'next', 'last'] as const) {
+        for (const [thing, first] of [
+          ['s', 's'],
+          ['B', 'B1'],
+          ['e1', 'e1'],
+          ['K', 'K1'],
+        ] as const) {
+          const p = player(style);
+          p[button](thing);
+          expect(p.playing(), `${button} ${thing}`).toBe(first);
+        }
+      }
+    },
+  );
+
+  type Player = ReturnType<typeof player>;
+  const A = (p: Player) => p.play('A', 3);
+  // The model's cases within one queue: what is done, and what plays, `*` for whatever comes between.
+  it.each<[string, (p: Player) => unknown, string]>([
+    ['Play song during album', (p) => (A(p), p.play('s')), 's A4'],
+    ['Play next song', (p) => (A(p), p.next('s')), 'A3 s A4'],
+    ['Play last song', (p) => (A(p), p.last('s')), 'A3 A4 A5 A6 A7 A8 A9 A10 s'],
+    ['two Play nexts, in order', (p) => (A(p), p.next('s'), p.next('t')), 'A3 s t A4'],
+    ['Play album drops the old one', (p) => (A(p), p.play('C')), 'C1 C2 -'],
+    ['Play next album waits', (p) => (p.play('A', 9), p.next('B')), 'A9 A10 B1 B2 B3 -'],
+    ['albums in order', (p) => (p.play('A', 10), p.next('D'), p.next('C')), 'A10 D1 C1 C2'],
+    ['next before last', (p) => (p.play('A', 10), p.last('D'), p.next('C')), 'A10 C1 C2 D1'],
+    ['a song on another album’s page', (p) => (A(p), p.play('B', 2)), 'B2 B3 -'],
+    [
+      'a playlist, an album waits',
+      (p) => (p.play(playlist(200), 199), p.next('B')),
+      'P199 P200 B1',
+    ],
+    ['a playlist, Play last', (p) => (p.play(playlist(10), 9), p.last('s')), 'P9 P10 s'],
+    ['Play next episode during book', (p) => (p.play('K', 3), p.next('e7')), 'K3 e7 K4'],
+    ['Play next book during book', (p) => (p.play('K', 4), p.next('M')), 'K4 K5 M1 M2 M3'],
+    ['song 7 from the page', (p) => (A(p), p.next('s'), p.play('A', 7)), 'A7 s A8'],
+    ['song 7 in the queue', (p) => (A(p), p.next('s'), p.jump('A7')), 'A7 A8'],
+    ['removed from the queue', (p) => (A(p), p.remove('A4')), 'A3 A5'],
+  ])('[M2.layers/a] Auralis style: %s', (_, make, want) => {
+    const p = player('auralis');
+    make(p);
+    const line = want.split(' ').map((entry) => (entry === '-' ? null : entry));
+    expect([p.playing(), ...p.steps(line.length - 1)]).toEqual(line);
+  });
+
+  it('[M2.layers/b] what you added survives Play on another album, song or book', () => {
+    const p = player('auralis');
+    p.play('A', 3);
+    p.next('x');
+    p.next('B');
+    p.last('y');
+    for (const [thing, rest] of [
+      ['C', 'C2'],
+      ['s', 'C2'],
+      ['D', ''],
+    ] as const) {
+      p.play(thing);
+      expect(p.lists(), thing).toEqual(['x', rest, 'B1 B2 B3 y']);
+    }
+    p.play('K');
+    expect(p.lists()).toEqual(['', 'K2 K3 K4 K5', '']);
+    p.change((s, d) => switchTo(s, 'music', d));
+    expect([p.playing(), ...p.steps(6)]).toEqual(['D1', 'x', 'B1', 'B2', 'B3', 'y', null]);
+  });
+
+  it('[M2.layers/a] a lined-up album reached is what the queue plays from, so nothing added lands inside it', () => {
+    const p = player('auralis');
+    p.play('D');
+    p.next('B');
+    p.last('C');
+    expect(p.steps(1)).toEqual(['B1']);
+    expect(p.queue.context?.from).toEqual({ kind: 'album', ref: ref('B') });
+    expect(p.queue.context?.group).toBe(p.queue.current?.group);
+    // It plays now: nothing marks it as put next any more.
+    expect(p.queue.context?.items.map(({ asked }) => asked)).toEqual([undefined, undefined]);
+
+    p.next('A');
+    p.next('s');
+
+    expect(p.lists()).toEqual(['s', 'B2 B3', 'A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 C1 C2']);
+  });
+
+  it('[M2.layers/a] a lined-up song reached leaves what the queue plays from', () => {
+    const p = player('auralis');
+    p.play('D');
+    p.last('s');
+    p.last('C');
+    p.steps(1);
+    expect(p.queue.context?.from).toEqual({ kind: 'album', ref: ref('D') });
+    expect(p.lists()).toEqual(['', '', 'C1 C2']);
+  });
+
+  it('[M2.layers/a] the same album lined up twice is two things', () => {
+    const p = player('auralis');
+    p.play('D');
+    p.last('C');
+    p.last('C');
+    expect(p.steps(1)).toEqual(['C1']);
+    expect(p.lists()).toEqual(['', 'C2', 'C1 C2']);
+  });
+
+  it.each(['auralis', 'spotify', 'youtube'] as const)(
+    '[M2.layers/a] song 7 on its album’s page plays on from there in %s style, those before neither played nor skipped',
+    (style) => {
+      const p = player(style);
+      p.play('s');
+      p.play('A', 7);
+      expect([p.playing(), ...p.steps(4)]).toEqual(['A7', 'A8', 'A9', 'A10', null]);
+      expect(p.history()).toEqual(['s', 'A7', 'A8', 'A9', 'A10']);
+    },
+  );
+
+  it('several loose songs played at once are what it plays from, in the place of the album before', () => {
+    const p = player('auralis');
+    p.play('A', 9);
+    p.next('x');
+    p.play({ kind: 'track', entries: ['s', 't'].map((id) => ({ ref: ref(id) })), from: null });
+    expect(p.lists()).toEqual(['x', 't', '']);
+  });
+
+  it('a jump into a lined-up album plays from it, in the queue that plays or the paused one', () => {
+    const lined = () => {
+      const p = player('auralis');
+      p.play('A', 9);
+      p.next('x');
+      p.next('B');
+      p.last('y');
+      return p;
+    };
+    const p = lined();
+    p.jump('B2');
+    expect([p.playing(), ...p.lists()]).toEqual(['B2', '', 'B3', 'y']);
+    expect(p.history()).toEqual(['A9', 'x skipped', 'A10 skipped', 'B1 skipped']);
+
+    const paused = lined();
+    paused.play('e1');
+    paused.jump('B2');
+    expect([paused.playing(), ...paused.lists()]).toEqual(['B2', '', 'B3', 'y']);
+    expect(paused.queue.context?.from).toEqual({ kind: 'album', ref: ref('B') });
+  });
+
+  it('Back walks out of a lined-up album and Forward comes back to it', () => {
+    const p = player('auralis');
+    p.play('A', 10);
+    p.next('B');
+    p.last('y');
+    p.steps(2);
+    expect(p.steps(2, 'back')).toEqual(['B1', 'A10']);
+    // Put next in a walk: after the ones put next before it, ahead of what Back stepped over.
+    p.next('s');
+    p.next('t');
+    p.next('C');
+    expect(p.lists()).toEqual(['s t B1 B2', 'B3', 'C1 C2 y']);
+    expect(p.steps(9)).toEqual(['s', 't', 'B1', 'B2', 'B3', 'C1', 'C2', 'y', null]);
+    expect(p.history()).toEqual(['A10', 'B1', 's', 't', 'B2', 'B3', 'C1', 'C2', 'y']);
+  });
+
+  it('a song put next that has begun lines nothing up behind it', () => {
+    const p = player('auralis');
+    p.play('A', 9);
+    p.next('s');
+    p.steps(1);
+    p.steps(1, 'back');
+    p.next('t');
+    expect(p.steps(3)).toEqual(['t', 's', 'A10']);
+  });
+
+  it('remove and Clear reach what is lined up', () => {
+    const p = before('auralis');
+    p.next('B');
+    p.remove('B2', 'x');
+    expect(p.lists()).toEqual(['', 'A10', 'B1 B3 y']);
+    p.change((s, d) => clear(s, 'music', d));
+    expect([p.playing(), ...p.lists()]).toEqual(['A9', '', '', '']);
+    expect(p.queue.context).toBeNull();
+  });
+
+  it('a chapter moved within a lined-up book keeps its order once the book is reached', () => {
+    const p = player('auralis');
+    p.play('e1');
+    p.last('M');
+    p.last('e2');
+    p.change((s) => move(s, p.id('M3'), p.id('M2'))!);
+    expect(p.steps(4)).toEqual(['M1', 'M3', 'M2', 'e2']);
+  });
+
+  it.each([
+    ['youtube', ['x A10 B1 B2 B3 y', '', '']],
+    ['spotify', ['x', 'A10 B1 B2 B3 y', '']],
+  ] as const)(
+    'a move from Auralis to %s style leaves nothing lined up, all in order',
+    (style, lists) => {
+      const p = before('auralis');
+      p.next('B');
+      p.change((s) => setQueueStyle(s, style));
+      expect(p.lists()).toEqual(lists);
+    },
+  );
+
+  it('a queue put aside for a digest comes back with all its lists, and follows a style change there', () => {
+    const p = player('auralis');
+    p.play('K', 3);
+    p.next('e1');
+    p.last('M');
+    const lists = p.lists();
+    p.change((s, d) =>
+      enterDigest(s, 'digest', [{ ref: ref('e8') }, { ref: ref('e9') }], undefined, d)!,
+    );
+    expect(p.lists()).toEqual(['e9', '', '']);
+    const aside = p.session;
+    p.change((s, d) => resumeSaved(s, null, d));
+    expect([p.playing(), ...p.lists()]).toEqual(['K3', ...lists]);
+    expect(p.steps(4)).toEqual(['e1', 'K4', 'K5', 'M1']);
+
+    p.change((_, d) => resumeSaved(setQueueStyle(aside, 'youtube'), null, d));
+    expect(p.lists()).toEqual(['e1 K4 K5 M1 M2 M3', '', '']);
+  });
+
+  it('names a whole thing once on all its entries, how each was asked for, and a single thing not at all', () => {
+    const p = before('auralis');
+    p.next('B');
+    const { current, user, context, line, groups } = p.queue;
+    expect(current?.group).toBe(context?.group);
+    expect(user.map(({ group, asked }) => [group, asked])).toEqual([[undefined, 'next']]);
+    const b = groups.find(({ from }) => from?.kind === 'album' && from.ref.id === 'B')!;
+    expect(line.map(({ group, asked }) => [group, asked])).toEqual([
+      ...[1, 2, 3].map(() => [b.id, 'next']),
+      [undefined, 'last'],
+    ]);
+  });
+
+  const STYLES = ['youtube', 'spotify', 'auralis'] as const;
+  /** Song 9 of A plays; chapter 3 of K is paused a minute in, with e1 put next and e2 put last there. */
+  const across = (style: SessionValue['queueStyle'], autoplay?: EngineDeps['autoplay']) => {
+    const p = player(style, autoplay);
+    p.play('K', 3);
+    p.next('e1');
+    p.last('e2');
+    p.change((s) => {
+      const spoken = { ...s.queues.spoken, position: { ms: 60_000, takenAt: 5 } };
+      return { ...s, queues: { ...s.queues, spoken } };
+    });
+    p.play('A', 9);
+    return p;
+  };
+  const paused = { position: { ms: 60_000, takenAt: 5 } };
+
+  describe('[M2.layers/a] Play next on the other queue’s item', () => {
+    it.each([
+      ['youtube', ['e8', 'e7']],
+      ['spotify', ['e8', 'e7']],
+      ['auralis', ['e7', 'e8']],
+    ] as const)(
+      'plays it when the current one ends, the paused item right behind, in %s style',
+      (style, first) => {
+        const p = across(style);
+        p.next('e7');
+        p.next('e8');
+        expect(p.playing()).toBe('A9');
+        expect(p.steps(3)).toEqual([...first, 'K3']);
+        expect(p.queue).toMatchObject(paused);
+        // The controls stay there, and music waits as it was.
+        const rest = style === 'spotify' ? ['e1', 'e2', 'K4', 'K5'] : ['e1', 'K4', 'K5', 'e2'];
+        expect(p.steps(5)).toEqual([...rest, null]);
+        expect(p.lists('music').join('')).toBe('A10');
+      },
+    );
+
+    it.each(STYLES)('takes a whole book there too, in %s style', (style) => {
+      const p = across(style);
+      p.next('M');
+      expect(p.steps(5)).toEqual(['M1', 'M2', 'M3', 'K3', 'e1']);
+    });
+
+    it('Auralis style: a book reached is played from, and the paused one gets its layers back', () => {
+      const p = across('auralis');
+      p.next('M');
+      p.steps(1);
+      expect(p.lists()).toEqual(['', 'M2 M3', 'K3 e1 K4 K5 e2']);
+      expect(p.queue.context?.from).toEqual({ kind: 'book', ref: ref('M') });
+      p.next('e7');
+      p.next('e8');
+      expect(p.steps(5)).toEqual(['e7', 'e8', 'M2', 'M3', 'K3']);
+      expect(p.lists()).toEqual(['e1', 'K4 K5', 'e2']);
+      expect(p.queue.context?.from).toEqual({ kind: 'book', ref: ref('K') });
+    });
+
+    it('Auralis style: one jumped to in the middle is played from as well', () => {
+      const p = across('auralis');
+      p.next('M');
+      p.jump('M2');
+      expect(p.lists()).toEqual(['', 'M3', 'K3 e1 K4 K5 e2']);
+    });
+
+    it('Auralis style: once it plays, a later Play next follows it, ahead of the paused item', () => {
+      const p = across('auralis');
+      p.next('e7');
+      p.steps(1);
+      p.next('e8');
+      p.next('e9');
+      expect(p.lists()).toEqual(['e8 e9 K3 e1', 'K4 K5', 'e2']);
+    });
+
+    it('Auralis style: Play on another book replaces the paused one, its paused chapter too', () => {
+      const p = across('auralis');
+      p.next('e7');
+      p.steps(1);
+      p.play('M');
+      expect([p.playing(), ...p.lists()]).toEqual(['M1', 'e1', 'M2 M3', 'e2']);
+    });
+
+    it('Auralis style: keeps the order added while Back is walked too', () => {
+      const p = across('auralis');
+      p.steps(1);
+      p.steps(1, 'back');
+      p.next('e7');
+      p.next('e8');
+      expect(p.steps(3)).toEqual(['e7', 'e8', 'A10']);
+    });
+
+    it.each(STYLES)('taken out again, nothing switches, in %s style', (style) => {
+      const p = across(style);
+      p.next('e7');
+      p.next('e8');
+      p.remove('e7');
+      expect(p.session.switchAfterCurrent).toBe('spoken');
+      p.remove('e8');
+      expect(p.steps(2)).toEqual(['A10', null]);
+      p.change((s, d) => switchTo(s, 'spoken', d));
+      expect(p.playing()).toBe('K3');
+      expect(p.queue).toMatchObject(paused);
+    });
+  });
+
+  describe('[M2.layers/a] The switch to a queue with something put next in it', () => {
+    it.each(STYLES)(
+      'brings it back as it was left, its paused item first and in its place, in %s style',
+      (style) => {
+        const p = across(style);
+        p.next('e7');
+        p.next('M');
+        p.last('e8');
+        p.change((s, d) => switchTo(s, 'spoken', d));
+        expect(p.playing()).toBe('K3');
+        expect(p.queue).toMatchObject(paused);
+        expect(p.queue.current).not.toHaveProperty('paused');
+        const next = style === 'auralis' ? ['e7', 'M1', 'M2', 'M3'] : ['M1', 'M2', 'M3', 'e7'];
+        expect(p.steps(4)).toEqual(next);
+        const rest =
+          style === 'spotify' ? ['e1', 'e2', 'e8', 'K4', 'K5'] : ['e1', 'K4', 'K5', 'e2', 'e8'];
+        expect(p.steps(5)).toEqual(rest);
+        expect(p.session.history.filter((h) => h.skipped)).toEqual([]);
+      },
+    );
+
+    it('has it play once the current item ends no more, and music waits where it was', () => {
+      const p = across('auralis');
+      p.next('e7');
+      p.change((s, d) => switchTo(s, 'spoken', d));
+      expect(p.session.switchAfterCurrent).toBeNull();
+      p.change((s, d) => switchTo(s, 'music', d));
+      expect([p.playing(), p.steps(2)]).toEqual(['A9', ['A10', null]]);
+    });
+  });
+
+  describe('[M2.layers/a] Play last on the other queue’s item', () => {
+    it.each(STYLES)(
+      'plays once this queue has only autoplay left, the paused item right behind, in %s style',
+      (style) => {
+        const p = across(style, (queue) => ({ ref: ref(queue === 'music' ? 'mix' : 'e9') }));
+        const rest = queued(p.session.queues.spoken).map(name);
+        p.last('e7');
+        p.last('M');
+        p.last('s');
+        expect(p.steps(2)).toEqual(style === 'spotify' ? ['s', 'A10'] : ['A10', 's']);
+        expect(p.steps(5)).toEqual(['e7', 'M1', 'M2', 'M3', 'K3']);
+        expect(p.queue).toMatchObject(paused);
+        expect(p.steps(5)).toEqual([...rest, 'e9']);
+        expect(p.session.queues.music.current).toBeNull();
+      },
+    );
+
+    it.each(STYLES)('is placed at that queue’s end, and waits there, in %s style', (style) => {
+      const p = across(style);
+      const [user, context, line] = p.lists('spoken');
+      p.last('e7');
+      p.last('M');
+      const added = ' e7 M1 M2 M3';
+      expect(p.lists('spoken')).toEqual(
+        style === 'auralis' ? [user, context, line + added] : [user + added, context, line],
+      );
+      expect(p.session.queues.spoken.current).not.toBeNull();
+      expect(p.session.switchAfterCurrent).toBeNull();
+    });
+
+    it.each(STYLES)('works the other way round, an album after a book, in %s style', (style) => {
+      const p = player(style);
+      p.play('A', 9);
+      p.play('K', 5);
+      p.last('s');
+      p.last('C');
+      expect(p.steps(6)).toEqual(['s', 'C1', 'C2', 'A9', 'A10', null]);
+    });
+
+    it.each(STYLES)(
+      'plays in its place once the person brings that queue back earlier, in %s style',
+      (style) => {
+        const ways: ((p: Player) => unknown)[] = [
+          (p) => p.change((s, d) => switchTo(s, 'spoken', d)),
+          (p) => p.jump('e1'),
+          (p) => (p.next('e8'), p.steps(1)),
+          (p) => p.play('e8'),
+        ];
+        for (const bring of ways) {
+          const p = across(style);
+          p.last('e7');
+          bring(p);
+          expect(p.session.active).toBe('spoken');
+          const order = queued(p.queue).map(name);
+          expect(order.indexOf('e7')).toBe(order.indexOf('e2') + 1);
+          // Nothing is called over any more.
+          p.change((s, d) => switchTo(s, 'music', d));
+          expect(p.steps(2)[1]).toBeNull();
+        }
+      },
+    );
+
+    it('both queues with something called over: each comes once, then its queue goes on', () => {
+      const p = player('auralis');
+      p.play('K', 5);
+      p.play('A', 10);
+      p.last('e7');
+      p.last('e8');
+      expect(p.steps(1)).toEqual(['e7']);
+      p.last('s');
+      expect(p.upcoming()).toEqual(['e8', 'K5', '> s']);
+      expect(p.steps(4)).toEqual(['e8', 'K5', 's', null]);
+      expect(p.session.active).toBe('music');
+    });
+
+    it('waits while the queue repeats, and comes once it no longer does', () => {
+      const p = player('auralis');
+      p.play('C');
+      p.last('e7');
+      p.change((s, d) => setRepeat(s, 'queue', d));
+      expect(p.upcoming()).toEqual(['C2', 'C1']);
+      expect(p.steps(4)).toEqual(['C2', 'C1', 'C2', 'C1']);
+      p.change((s, d) => setRepeat(s, 'off', d));
+      expect(p.steps(1)).toEqual(['e7']);
+    });
+
+    it('a queue called over goes round if it repeats', () => {
+      const p = player('auralis');
+      p.play('C');
+      p.change((s, d) => setRepeat(s, 'queue', d));
+      p.play('e7');
+      p.last('s');
+      expect(p.steps(5)).toEqual(['s', 'C1', 'C2', 'C1', 'C2']);
+    });
+
+    it('with nothing playing, plays at once, as Play next does, even with an item paused in the other', () => {
+      for (const button of ['next', 'last'] as const) {
+        const p = across('auralis');
+        p.steps(2);
+        expect(p.playing()).toBeNull();
+        p[button]('e7');
+        expect([p.playing(), ...p.steps(1)], button).toEqual(['e7', 'e1']);
+      }
+    });
+
+    it('comes after a digest runs out, and into a paused one, its episode right behind', () => {
+      const digest = [{ ref: ref('e8') }, { ref: ref('e9') }];
+      const p = across('auralis');
+      p.change((s, d) => enterDigest(s, 'digest', digest, undefined, d)!);
+      p.last('s');
+      expect(p.steps(3)).toEqual(['e9', 's', 'A9']);
+
+      const q = player('auralis');
+      q.change((s, d) => enterDigest(s, 'digest', digest, undefined, d)!);
+      q.play('D');
+      q.last('e7');
+      expect(q.steps(4)).toEqual(['e7', 'e8', 'e9', null]);
+      expect(q.session.spokenDigest).toBe('digest');
+    });
+
+    it('plays in its place in a queue put aside for a digest that comes back', () => {
+      const p = across('auralis');
+      p.last('e7');
+      p.change((s, d) => enterDigest(s, 'digest', [{ ref: ref('e8') }], undefined, d)!);
+      p.change((s, d) => resumeSaved(s, null, d));
+      expect(p.queue.line.map(({ called }) => called)).toEqual([undefined, undefined]);
+      expect(p.steps(6)).toEqual(['e1', 'K4', 'K5', 'e2', 'e7', null]);
+    });
+
+    it('is still called over after a Back into that queue and Forward again', () => {
+      const p = player('auralis');
+      p.play('e1');
+      p.steps(1);
+      p.play('A', 9);
+      p.last('e7');
+      expect(p.steps(1, 'back')).toEqual(['e1']);
+      expect(p.steps(4)).toEqual(['A9', 'A10', 'e7', null]);
+    });
+
+    it('stays first in line when music’s shuffle goes off', () => {
+      const p = player('youtube');
+      p.play('A', 7);
+      p.change((s, d) => shuffle(s, true, d));
+      p.play('e1');
+      for (const thing of ['s', 't', 'u']) p.last(thing);
+      p.last('C');
+      p.steps(1);
+      p.change((s, d) => shuffle(s, false, d));
+      expect([p.playing(), ...p.steps(2)]).toEqual(['s', 't', 'u']);
+      expect(p.steps(7).slice(2)).toEqual(['A7', 'A8', 'A9', 'A10', null]);
+    });
+  });
+
+  it.each(STYLES)(
+    '[M2.layers/a] what plays next shows the way over truly, the same on two reads, in %s style',
+    (style) => {
+      for (const add of [
+        (p: Player) => (p.last('e7'), p.last('M')),
+        (p: Player) => (p.next('e7'), p.next('M'), p.last('e8')),
+      ]) {
+        const p = across(style);
+        add(p);
+        const before = structuredClone(p.session);
+        const shown = p.upcoming();
+        expect(p.upcoming()).toEqual(shown);
+        expect(p.session).toEqual(before);
+        expect(shown.filter((entry) => entry.startsWith('> '))).toHaveLength(1);
+        expect(p.steps(shown.length + 1)).toEqual([
+          ...shown.map((entry) => entry.replace('> ', '')),
+          null,
+        ]);
+      }
+    },
+  );
+
+  describe('[M2.layers/a] a jump into the other queue', () => {
+    it('to an entry put last there switches at once, this queue as it was, the paused item behind it', () => {
+      const p = across('auralis');
+      p.last('e7');
+      p.last('e8');
+      p.last('e9');
+      p.jump('e8');
+      expect([p.playing(), ...p.lists()]).toEqual(['e8', 'e9 K3 e1', 'K4 K5', 'e2']);
+      expect(p.history()).toEqual(['e7 skipped']);
+      expect(name(p.session.queues.music.current)).toBe('A9');
+      expect(p.lists('music')).toEqual(['', 'A10', '']);
+    });
+
+    it('to the middle of a book put last there plays from that book, the paused one lined up behind it', () => {
+      const p = across('auralis');
+      p.last('M');
+      p.jump('M2');
+      expect([p.playing(), ...p.lists()]).toEqual(['M2', '', 'M3', 'K3 e1 K4 K5 e2']);
+    });
+
+    it('to another entry leaves this queue as it was too', () => {
+      const p = across('auralis');
+      p.last('e7');
+      p.jump('K4');
+      expect([p.playing(), ...p.lists()]).toEqual(['K4', '', 'K5', 'e2 e7']);
+      expect(p.lists('music')).toEqual(['', 'A10', '']);
+    });
+
+    it('to a pick of its autoplay skips all before it', () => {
+      const pick = { itemId: 'pick', ref: ref('e9') };
+      const p = across('auralis', (queue) => (queue === 'spoken' ? pick : null));
+      p.last('e7');
+      p.change((s, d) => jump(s, 'pick', d)!);
+      expect(p.playing()).toBe('e9');
+    });
+  });
+
+  describe('[M2.layers/b] a change of style', () => {
+    /** Both queues busy in the ways a style fills them, and one put aside. */
+    const busy = (style: SessionValue['queueStyle']) => {
+      const p = player(style);
+      p.play('M', 2);
+      p.next('e3');
+      p.last('K');
+      p.change((s, d) =>
+        enterDigest(s, 'digest', [{ ref: ref('e8') }, { ref: ref('e9') }], undefined, d)!,
+      );
+      p.next('e4');
+      p.play('A', 8);
+      p.next('x');
+      p.play('B');
+      p.next('C');
+      p.next('t');
+      p.last('y');
+      p.last('D');
+      p.last('e7');
+      return p;
+    };
+
+    it.each(STYLES.flatMap((from) => STYLES.map((to) => [from, to] as const)))(
+      'from %s to %s keeps the order in both queues and one put aside, and what plays',
+      (from, to) => {
+        for (const over of [false, true]) {
+          const p = busy(from);
+          if (over) p.next('K');
+          const was = p.session;
+          const all = (s: SessionValue) =>
+            [s.queues.music, s.queues.spoken, ...s.saved.map((q) => q.queue)].map((queue) => [
+              queue.current,
+              queue.position,
+              ...queued(queue).map(({ itemId }) => itemId),
+            ]);
+          const shown = p.upcoming();
+
+          p.change((s) => setQueueStyle(s, to));
+
+          expect(p.session.queueStyle).toBe(to);
+          expect(all(p.session)).toEqual(all(was));
+          expect({ ...p.session, queueStyle: from, queues: null, saved: null }).toEqual({
+            ...was,
+            queues: null,
+            saved: null,
+          });
+          expect(p.upcoming()).toEqual(shown);
+          if (from === to) expect(p.session).toEqual(was);
+        }
+      },
+    );
+
+    it('to Auralis style cuts the queue in three around what it plays from', () => {
+      const p = player('youtube');
+      p.play('A', 8);
+      p.play('B');
+      p.next('x');
+      p.last('C');
+      p.change((s) => setQueueStyle(s, 'auralis'));
+      expect(p.lists()).toEqual(['x', 'B2 B3', 'C1 C2']);
+      expect(p.queue.context?.group).toBe(p.queue.current?.group);
+      p.play('D');
+      expect(p.lists()).toEqual(['x', '', 'C1 C2']);
+
+      const q = player('spotify');
+      q.play('A', 8);
+      q.play('B');
+      q.next('x');
+      q.last('y');
+      q.change((s) => setQueueStyle(s, 'auralis'));
+      expect(q.lists()).toEqual(['x y', 'B2 B3', 'A9 A10']);
+    });
+
+    it('to Auralis style plays from the album a YouTube Music style queue went on to', () => {
+      const p = player('youtube');
+      p.play('D');
+      p.last('B');
+      p.last('y');
+      p.steps(1);
+      p.change((s) => setQueueStyle(s, 'auralis'));
+      expect(p.lists()).toEqual(['', 'B2 B3', 'y']);
+      expect(p.queue.context?.from).toEqual({ kind: 'album', ref: ref('B') });
+    });
+
+    it('to Auralis style with nothing to play from leaves all of it right after this', () => {
+      const p = player('youtube');
+      p.play('s');
+      p.last('x');
+      p.last('y');
+      p.change((s) => setQueueStyle(s, 'auralis'));
+      expect(p.lists()).toEqual(['x y', '', '']);
+    });
+
+    it('to Auralis style, a later Play next is right after what plays, not behind an older one deep in the list', () => {
+      const p = player('youtube');
+      p.play('A', 9);
+      p.next('w');
+      p.play('B');
+      p.next('x');
+      p.change((s) => setQueueStyle(s, 'auralis'));
+      expect(p.lists()).toEqual(['x', 'B2 B3', 'w']);
+      p.next('z');
+      p.next('C');
+      expect(p.lists()).toEqual(['x z', 'B2 B3', 'w C1 C2']);
+
+      const q = player('youtube');
+      q.play('t');
+      q.next('w');
+      q.play({ kind: 'track', entries: ['s', 'v'].map((id) => ({ ref: ref(id) })), from: null });
+      q.change((s) => setQueueStyle(s, 'auralis'));
+      q.next('z');
+      expect(q.lists()).toEqual(['z', 'v', 'w']);
+    });
+
+    it('in the middle of a walk leaves the walk in front', () => {
+      const p = player('youtube');
+      p.play('A', 7);
+      p.steps(2);
+      p.steps(2, 'back');
+      p.change((s) => setQueueStyle(s, 'auralis'));
+      expect(p.lists()).toEqual(['A8 A9', 'A10', '']);
+      expect(p.steps(4)).toEqual(['A8', 'A9', 'A10', null]);
+    });
+
+    it('of a shuffled queue keeps its order, and off puts what it plays from back in its own', () => {
+      const p = player('youtube');
+      p.play('A', 5);
+      p.shuffle(true);
+      p.last('x');
+      const was = queued(p.queue).map(name);
+      p.change((s) => setQueueStyle(setQueueStyle(s, 'spotify'), 'auralis'));
+      expect(queued(p.queue).map(name)).toEqual(was);
+      p.shuffle(false);
+      expect(p.lists()).toEqual(['', 'A6 A7 A8 A9 A10', 'x']);
+    });
   });
 });

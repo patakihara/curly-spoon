@@ -269,6 +269,13 @@ export class AbsClient {
     await this.call(path, markFinishedSchema, { method: 'PATCH', json: { isFinished: true } });
   }
 
+  /** Puts one episode of a show back at its start and not finished, for the person. */
+  async markEpisodeUnplayed(itemId: string, episodeId: string): Promise<void> {
+    const path = `api/me/progress/${encodeURIComponent(itemId)}/${encodeURIComponent(episodeId)}`;
+    const json = { isFinished: false, currentTime: 0 };
+    await this.call(path, markFinishedSchema, { method: 'PATCH', json });
+  }
+
   /** Makes a bookmark on a library item, at whole seconds `time`. */
   createBookmark(itemId: string, bookmark: { time: number; title: string }): Promise<AbsBookmark> {
     return this.call(`api/me/item/${encodeURIComponent(itemId)}/bookmark`, bookmarkSchema, {

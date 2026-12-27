@@ -71,7 +71,12 @@ describe('the Jellyfin client', () => {
     });
     expect(await jf.getPlayedTracks({ limit: 3, startIndex: 0 })).toEqual({
       tracks: [
-        { id: '7c8b8e35e6ec0f40736aadee1f8979bb', albumId: '65de8562c54b89ceef199f91bacd8709' },
+        {
+          id: '7c8b8e35e6ec0f40736aadee1f8979bb',
+          albumId: '65de8562c54b89ceef199f91bacd8709',
+          plays: 1,
+          playedAt: Date.parse('2026-11-04T01:45:43.462Z'),
+        },
       ],
       total: 1,
     });
@@ -166,9 +171,10 @@ describe('the Jellyfin client', () => {
     expect(await jf.getAlbumTracks('a1')).toEqual([track]);
     expect(Object.fromEntries(new URL(sent[0]?.url ?? '').searchParams)).toEqual({
       ParentId: 'a1',
+      Recursive: 'true',
       IncludeItemTypes: 'Audio',
       SortBy: 'ParentIndexNumber,IndexNumber,SortName',
-      Fields: 'ProviderIds,Genres,Etag',
+      Fields: 'ProviderIds,Genres,Etag,Path',
     });
   });
 

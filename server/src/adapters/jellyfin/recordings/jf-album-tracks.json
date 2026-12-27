@@ -6,9 +6,10 @@
     "method": "GET",
     "path": "/Items",
     "query": {
-      "Fields": "MediaStreams",
+      "Fields": "MediaStreams,Path",
       "IncludeItemTypes": "Audio",
       "ParentId": "65de8562c54b89ceef199f91bacd8709",
+      "Recursive": "true",
       "SortBy": "ParentIndexNumber,IndexNumber,SortName"
     },
     "headers": {
@@ -40,9 +41,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -51,9 +50,7 @@
               "Key": "<token>",
               "ItemId": "7c8b8e35e6ec0f40736aadee1f8979bb"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -179,9 +176,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -190,9 +185,7 @@
               "Key": "<token>",
               "ItemId": "5130cb0d529d7281f503eb95c427dd7b"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -318,9 +311,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -329,9 +320,7 @@
               "Key": "<token>",
               "ItemId": "a2978bfc8fdc396fc73070e889377ebf"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -457,9 +446,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -468,9 +455,7 @@
               "Key": "<token>",
               "ItemId": "06312a70f4aecee8a36a067f911786ca"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -596,9 +581,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -607,9 +590,7 @@
               "Key": "<token>",
               "ItemId": "c7c085df530eb76f5a0c88aaa2cf5127"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -735,9 +716,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -746,9 +725,7 @@
               "Key": "<token>",
               "ItemId": "3df20a2809be65eef5f1aff800df6f66"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -874,9 +851,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -885,9 +860,7 @@
               "Key": "<token>",
               "ItemId": "8071c881e99edc4711ee077b24c5b71a"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1013,9 +986,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -1024,9 +995,7 @@
               "Key": "<token>",
               "ItemId": "db34896fff52eedede3094f36a4c76dd"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1152,9 +1121,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -1163,9 +1130,7 @@
               "Key": "<token>",
               "ItemId": "060a2b21d35755ef6665948709ae221f"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1291,9 +1256,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -1302,9 +1265,7 @@
               "Key": "<token>",
               "ItemId": "fbe3731b93b760b0f612253d65f25c10"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1430,9 +1391,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -1441,9 +1400,7 @@
               "Key": "<token>",
               "ItemId": "e567a2069096b784d1ff5ba6e890187e"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1569,9 +1526,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -1580,9 +1535,7 @@
               "Key": "<token>",
               "ItemId": "f1decfd60e74d319136cdf27b2f59578"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1708,9 +1661,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -1719,9 +1670,7 @@
               "Key": "<token>",
               "ItemId": "08b94aec010ba3ac304d8c4552e91439"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1847,9 +1796,7 @@
             "Type": "Audio",
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
             "UserData": {
               "PlaybackPositionTicks": 0,
               "PlayCount": 0,
@@ -1858,9 +1805,7 @@
               "Key": "<token>",
               "ItemId": "82c29a9f186beddd099cbfea04079a80"
             },
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",

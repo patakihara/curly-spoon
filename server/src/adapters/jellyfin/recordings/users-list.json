@@ -233,9 +233,7 @@
             "EnableAllDevices": true,
             "EnabledChannels": [],
             "EnableAllChannels": true,
-            "EnabledFolders": [
-              "7e64e319657a9516ec78490da03edccb"
-            ],
+            "EnabledFolders": ["7e64e319657a9516ec78490da03edccb"],
             "EnableAllFolders": false,
             "InvalidLoginAttemptCount": 0,
             "LoginAttemptsBeforeLockout": -1,

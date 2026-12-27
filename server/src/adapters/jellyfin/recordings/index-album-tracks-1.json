@@ -6,9 +6,10 @@
     "method": "GET",
     "path": "/Items",
     "query": {
-      "Fields": "ProviderIds,Genres,Etag",
+      "Fields": "ProviderIds,Genres,Etag,Path",
       "IncludeItemTypes": "Audio",
       "ParentId": "65de8562c54b89ceef199f91bacd8709",
+      "Recursive": "true",
       "SortBy": "ParentIndexNumber,IndexNumber,SortName"
     },
     "headers": {
@@ -34,13 +35,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2197107260,
             "ProductionYear": 2023,
             "IndexNumber": 1,
@@ -71,12 +66,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -123,13 +114,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 1927209980,
             "ProductionYear": 2023,
             "IndexNumber": 2,
@@ -160,12 +145,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -212,13 +193,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2048570290,
             "ProductionYear": 2023,
             "IndexNumber": 3,
@@ -249,12 +224,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -301,13 +272,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2055200680,
             "ProductionYear": 2023,
             "IndexNumber": 4,
@@ -338,12 +303,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -390,13 +351,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2327962130,
             "ProductionYear": 2023,
             "IndexNumber": 5,
@@ -427,12 +382,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -479,13 +430,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 1838882769,
             "ProductionYear": 2023,
             "IndexNumber": 6,
@@ -516,12 +461,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -568,13 +509,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 1848411110,
             "ProductionYear": 2023,
             "IndexNumber": 7,
@@ -605,12 +540,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -657,13 +588,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2225780730,
             "ProductionYear": 2023,
             "IndexNumber": 8,
@@ -694,12 +619,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -746,13 +667,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 1871300680,
             "ProductionYear": 2023,
             "IndexNumber": 9,
@@ -783,12 +698,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -835,13 +746,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2226507480,
             "ProductionYear": 2023,
             "IndexNumber": 10,
@@ -872,12 +777,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -924,13 +825,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2580347390,
             "ProductionYear": 2023,
             "IndexNumber": 11,
@@ -961,12 +856,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1013,13 +904,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2110578230,
             "ProductionYear": 2023,
             "IndexNumber": 12,
@@ -1050,12 +935,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1102,13 +983,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 1980894780,
             "ProductionYear": 2023,
             "IndexNumber": 13,
@@ -1139,12 +1014,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",
@@ -1191,13 +1062,7 @@
             "Container": "flac",
             "PremiereDate": "2023-09-21T21:00:00.0000000Z",
             "ChannelId": null,
-            "Genres": [
-              "Indie Pop",
-              "Alt-Pop",
-              "Synth-Pop",
-              "Electropop",
-              "Pop Rock"
-            ],
+            "Genres": ["Indie Pop", "Alt-Pop", "Synth-Pop", "Electropop", "Pop Rock"],
             "RunTimeTicks": 2245839000,
             "ProductionYear": 2023,
             "IndexNumber": 14,
@@ -1228,12 +1093,8 @@
             ],
             "ParentLogoItemId": "87179c1db4d100f90591e4f9b0e341c8",
             "ParentBackdropItemId": "87179c1db4d100f90591e4f9b0e341c8",
-            "ParentBackdropImageTags": [
-              "9855482c023325ef94625c10994d5dc5"
-            ],
-            "Artists": [
-              "Chappell Roan"
-            ],
+            "ParentBackdropImageTags": ["9855482c023325ef94625c10994d5dc5"],
+            "Artists": ["Chappell Roan"],
             "ArtistItems": [
               {
                 "Name": "Chappell Roan",

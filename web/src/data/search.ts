@@ -101,7 +101,8 @@ const KINDS: Record<
 
 /** What a result is, who it is by, and its album or show: `Song · Chappell Roan · The Rise…`. */
 export function metaOf(result: SearchResult): string {
-  return [KIND_LABELS[result.kind], result.creators.join(', '), result.parent?.title ?? '']
+  const label = result.youtube === true ? 'YouTube' : KIND_LABELS[result.kind];
+  return [label, result.creators.join(', '), result.parent?.title ?? '']
     .filter((part) => part !== '')
     .join(' · ');
 }
@@ -219,7 +220,7 @@ const SUBSCRIBE = searchFrame.placeholder.outside.podcasts.flatMap(({ follows })
   .subscribe;
 
 /**
- * One podcast from iTunes as its row, in the list of the two that says what its button does. A show
+ * One podcast from iTunes, or one YouTube channel, as its row, in the list of the two that says what its button does. A show
  * the household lacks is asked for with Subscribe; while that request is on its way the row says
  * where it stands and asks nothing more, and once it failed its button asks again. A show the
  * household holds, already or brought by the request, opens its page and follows from its button.
@@ -228,7 +229,7 @@ export function showRowOf(show: SearchShow): ShowRow {
   const row = {
     title: show.title,
     meta: [
-      'Podcast',
+      show.youtube === true ? 'YouTube' : 'Podcast',
       show.host,
       show.episodes === null
         ? null
@@ -305,9 +306,11 @@ const COULD_NOT_PLAY = 'This song could not play.';
 
 /**
  * What the one banner says of a refusal: why, and for one met in a queue, that the music went on;
- * or that the music stopped, autoplay having nothing after the queue.
+ * or that the music stopped, autoplay having nothing after the queue, or the server out of reach.
  */
-function refusedMessage({ error, skipped, stoppedAfter, ranOut }: Refused): string {
+function refusedMessage({ error, skipped, stoppedAfter, ranOut, unreachable }: Refused): string {
+  if (unreachable === true)
+    return 'The server can’t be reached, and nothing more is loaded to play.';
   if (ranOut === true) return 'Stopped: autoplay found nothing to play after this song.';
   if (stoppedAfter !== undefined) {
     return `Stopped: ${stoppedAfter} songs in a row could not play.`;

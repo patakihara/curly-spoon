@@ -15,7 +15,7 @@
  * their upstream refuses reaches nothing.
  */
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
-import { libraryAccessSchema } from '../adapters/audiobookshelf/schemas.js';
+import { libraryAccessSchema, type MediaProgress } from '../adapters/audiobookshelf/schemas.js';
 import { AdapterError } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
@@ -24,6 +24,7 @@ import { accessCache } from '../routes/accessCache.js';
 import type { UpstreamAccess } from '../routes/play.js';
 import type { Db } from '../store/connection.js';
 import { heldProgressOf } from '../store/heldProgress.js';
+import { type Finished, keepPlayed } from '../store/played.js';
 import type { User } from '../store/users.js';
 import { type Upstreams, upstreamFor } from './links.js';
 
@@ -49,6 +50,8 @@ export interface AbsAccess {
   open(libraryId: string | null): boolean;
   /** A book's standing by its id, or an episode's by its own id. */
   standing(id: string): Standing;
+  /** The books and episodes finished now, by the id their standing goes by, each with when. */
+  finished: readonly Finished[];
   /**
    * Every book and episode begun, by time or share, or finished, that the person has not removed
    * from Continue Listening.
@@ -64,6 +67,12 @@ export interface AbsAccess {
   /** Whether the person removed a series from Continue Series, by its id. */
   seriesHidden(seriesId: string): boolean;
 }
+
+/** What `progress` says is finished now, by the episode's id or the book's. */
+export const finishedIn = (progress: readonly MediaProgress[]): Finished[] =>
+  progress
+    .filter((p) => p.isFinished)
+    .map((p) => ({ id: p.episodeId ?? p.libraryItemId, at: p.finishedAt ?? p.lastUpdate ?? 0 }));
 
 export async function absAccess(abs: AbsClient): Promise<AbsAccess> {
   const me = await abs.getMe();
@@ -95,6 +104,7 @@ export async function absAccess(abs: AbsClient): Promise<AbsAccess> {
       permissions.accessAllLibraries ||
       (libraryId !== null && librariesAccessible.includes(libraryId)),
     standing: (id) => standings.get(id) ?? { progress: null, finished: false, updatedAt: null },
+    finished: finishedIn(me.mediaProgress),
     heard: begun
       .filter((p) => p.hideFromContinueListening !== true)
       .map((p) => ({ id: p.episodeId ?? p.libraryItemId, updatedAt: p.lastUpdate ?? null })),
@@ -151,6 +161,7 @@ export function withHeld(
   return {
     open: (libraryId) => household || (own?.open(libraryId) ?? false),
     standing,
+    finished: own?.finished ?? [],
     heard: [...ownHeard.values()],
     begun: [...new Set([...(own?.begun ?? []), ...holders])],
     hidden: (id) => own?.hidden(id) ?? false,
@@ -200,7 +211,12 @@ export class Reach {
   async ownAbs(user: User, fresh = false): Promise<AbsAccess | null> {
     const abs = this.own(user).abs;
     if (abs === null) return null;
-    const read = () => absAccess(abs);
+    // Noted while Audiobookshelf still says so: it forgets a finish once the item is played again.
+    const read = async () => {
+      const access = await absAccess(abs);
+      keepPlayed(this.db, user.id, 'abs', access.finished);
+      return access;
+    };
     try {
       return await (fresh ? read() : this.kept(`${user.id}:abs`, read));
     } catch (error) {

@@ -3,14 +3,23 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AbsClient } from '../adapters/audiobookshelf/client.js';
-import { readFeed } from '../adapters/feed/client.js';
+import type { ShowSummary } from '../adapters/audiobookshelf/schemas.js';
+import { type Feed, parseFeed, readFeed } from '../adapters/feed/client.js';
 import { type FetchLike } from '../adapters/http/fetch.js';
 import { type Recording, recordingSchema } from '../adapters/http/recording.js';
 import { replayFetch } from '../adapters/http/replay.js';
 import { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { openDatabase, type Db } from '../store/connection.js';
-import { runIndex } from './job.js';
-import { booksInSeries, episodesInOrder, listIndexed, type StoredRow } from './store.js';
+import { indexOneAbsItem, runIndex } from './job.js';
+import { absTree, albumTree, orderingFromFeed } from './rows.js';
+import {
+  booksInSeries,
+  episodesInOrder,
+  listIndexed,
+  readSync,
+  type StoredRow,
+  indexDiffers,
+} from './store.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
 const HOUR = 60 * 60 * 1000;
@@ -705,6 +714,125 @@ describe("episode order from each show's feed", () => {
     expect(partOne?.publishedAt).toBe(Date.parse('Tue, 05 Sep 2023 04:00:00 +0000'));
   });
 
+  it('dates an episode Audiobookshelf only found as a file by the feed item its file is named after, and keeps its audio address', async () => {
+    const audio = (n: number) => `https://feeds.invalid/${n}.webm`;
+    const item = (n: number, title: string) =>
+      `<item><title>${title}</title><guid>g${n}</guid><pubDate>${n} Dec 2026 12:00:00 GMT</pubDate>` +
+      `<enclosure url="${audio(n)}" length="1" type="audio/webm"/></item>`;
+    const feed = parseFeed(
+      `<rss version="2.0"><channel><title>t</title>${[
+        item(4, 'Dune Was Right: The Mahdi, Explained?'),
+        item(3, 'Q&amp;A'),
+        item(2, 'Q &amp; A'),
+        item(1, 'AC/DC'),
+      ].join('')}</channel></rss>`,
+    );
+    const found = (id: string, title: string, file: string) => ({
+      id,
+      title,
+      updatedAt: 1,
+      audioFile: { metadata: { path: `/podcasts/t/${file}` } },
+    });
+    const recordedShow = body<ShowSummary>(recorded().abs['index-show-1']);
+    const show: ShowSummary = {
+      ...recordedShow,
+      media: {
+        ...recordedShow.media,
+        episodes: [
+          found('dune', 'a master name', 'Dune Was Right The Mahdi, Explained.webm'),
+          found('acdc', 'ACDC', 'ACDC.webm'),
+          found('qa', 'Q&A', 'Q&A.webm'),
+          found('other', 'Not in the feed', 'Not in the feed.webm'),
+        ],
+      },
+    };
+    const tree = absTree(show, orderingFromFeed(show, feed));
+    expect(tree.children.map((e) => [e.id, e.publishedAt, e.ids.enclosure_url])).toEqual([
+      ['dune', Date.UTC(2026, 11, 4, 12), audio(4)],
+      ['acdc', Date.UTC(2026, 11, 1, 12), audio(1)],
+      // Two feed items have this name, so neither is taken for it.
+      ['qa', null, undefined],
+      ['other', null, undefined],
+    ]);
+  });
+
+  /** The recorded show with only episodes Audiobookshelf found as files, each named after its title. */
+  function foundShow(episodes: { id: string; title: string; url?: string }[]): ShowSummary {
+    const show = body<ShowSummary>(recorded().abs['index-show-1']);
+    return {
+      ...show,
+      media: {
+        ...show.media,
+        episodes: episodes.map(({ id, title, url }) => ({
+          id,
+          title,
+          updatedAt: 1,
+          audioFile: { metadata: { path: `/podcasts/t/${id}/${title}.webm` } },
+          ...(url === undefined ? {} : { enclosure: { url } }),
+        })),
+      },
+    };
+  }
+  const videos = (...items: [n: number, title: string][]) =>
+    parseFeed(
+      `<rss version="2.0"><channel><title>t</title>${items
+        .map(
+          ([n, title]) =>
+            `<item><title>${title}</title><guid>g${n}</guid><pubDate>${n} Dec 2026 12:00:00 GMT</pubDate>` +
+            `<enclosure url="https://feeds.invalid/${n}.webm" length="1" type="audio/webm"/></item>`,
+        )
+        .join('')}</channel></rss>`,
+    );
+  const address = (n: number) => `https://feeds.invalid/${n}.webm`;
+
+  it('takes a feed item by name for one episode only, and for none where another is it already', () => {
+    const matched = (episodes: Parameters<typeof foundShow>[0]) => [
+      ...orderingFromFeed(foundShow(episodes), videos([4, 'Livestream'])).enclosureUrl!,
+    ];
+    const old = { id: 'old', title: 'Livestream' };
+    expect(matched([old])).toEqual([['old', address(4)]]);
+    expect(matched([old, { id: 'new', title: 'Livestream' }])).toEqual([]);
+    expect(matched([old, { id: 'new', title: 'Livestream', url: address(4) }])).toEqual([]);
+  });
+
+  it('keeps what an episode found as a file was matched to, when its item leaves the feed for one of its name', () => {
+    const old = { id: 'old', title: 'Livestream' };
+    const before = orderingFromFeed(foundShow([old]), videos([1, 'Livestream']));
+    const both = foundShow([old, { id: 'new', title: 'Livestream' }]);
+    const after = orderingFromFeed(both, videos([4, 'Livestream']), before);
+    expect(Object.fromEntries(after.enclosureUrl!)).toEqual({ old: address(1), new: address(4) });
+    expect(after.publishedAt.get('old')).toBe(Date.UTC(2026, 11, 1, 12));
+    expect(after.publishedAt.get('new')).toBe(Date.UTC(2026, 11, 4, 12));
+  });
+
+  it("dates a show's new episodes when it alone is read again, and keeps the others' dates", async () => {
+    const one = { id: 'one', title: 'One' };
+    const read = (episodes: Parameters<typeof foundShow>[0], feed?: () => Promise<Feed>) =>
+      indexOneAbsItem(
+        db,
+        { getItemSummary: () => Promise.resolve(foundShow(episodes)) },
+        foundShow([]).id,
+        T0,
+        feed,
+      );
+    const dates = () =>
+      Object.fromEntries(
+        listIndexed(db)
+          .filter((row) => row.kind === 'episode')
+          .map((e) => [e.id, [e.publishedAt, e.ids.enclosure_url]]),
+      );
+    const at = (n: number) => [Date.UTC(2026, 11, n, 12), address(n)];
+    await read([one], () => Promise.resolve(videos([1, 'One'])));
+    expect(dates()).toEqual({ one: at(1) });
+    const two = [one, { id: 'two', title: 'Two' }];
+    await read(two, () => Promise.reject(new Error('no answer')));
+    expect(dates()).toEqual({ one: at(1), two: [null, undefined] });
+    // Not taken as read, so the next run reads it.
+    expect(readSync(db, 'abs', foundShow([]).id)?.upstreamVersion).toBeNull();
+    await read(two, () => Promise.resolve(videos([2, 'Two'], [1, 'One'])));
+    expect(dates()).toEqual({ one: at(1), two: at(2) });
+  });
+
   it("leaves a show whose feed names no order episodic, Apple's default, newest first", async () => {
     const r = recorded();
     r.feed['show-1-feed'] = feedWith(r.feed['show-1-feed'], (xml) =>
@@ -849,5 +977,44 @@ describe('series order for books', () => {
     await done;
     const seriesId = books[0]!.media.metadata.series[0]!.id;
     expect(booksInSeries(db, seriesId).map((b) => b.id)).toEqual([books[1]!.id, books[0]!.id]);
+  });
+});
+
+describe('an index that holds other numbers than its source', () => {
+  it('is told of after a complete pass, until a pass finds them the same', async () => {
+    const db = openDatabase(':memory:');
+    let songs = 12;
+    const jellyfin = {
+      getLibraries: () => Promise.resolve([{ Id: 'm', Name: 'Music', CollectionType: 'music' }]),
+      getAlbums: () => Promise.resolve({ Items: [], TotalRecordCount: 0 }),
+      getAlbumTracks: () => Promise.resolve([]),
+      findAlbum: () => Promise.resolve(undefined),
+      musicTotals: () => Promise.resolve({ albums: 0, songs }),
+    } as unknown as NonNullable<Parameters<typeof runIndex>[0]['jellyfin']>;
+    const { jellyfin: run } = await runIndex({ db, jellyfin, now: () => 1 });
+    expect(run).toMatchObject({ complete: true, differs: '0 of 0 albums, 0 of 12 songs' });
+    expect(indexDiffers(db)).toBe(true);
+    songs = 0;
+    await runIndex({ db, jellyfin, now: () => 2 });
+    expect(indexDiffers(db)).toBe(false);
+  });
+});
+
+describe('an album Jellyfin names no artist of', () => {
+  const album = { id: 'a', kind: 'album', libraryId: 'm', title: 'A', creators: [] };
+  const track = (id: string, ...by: string[]) =>
+    ({
+      Id: id,
+      Name: id,
+      Type: 'Audio',
+      ArtistItems: by.map((n) => ({ Id: n, Name: n })),
+    }) as never;
+  const names = (...tracks: never[]) =>
+    albumTree(album as never, tracks).top.creators.map(({ name, role }) => [name, role]);
+
+  it('takes the artist on every track, and none when they differ', () => {
+    expect(names(track('1', 'x', 'y'), track('2', 'x'))).toEqual([['x', 'album-artist']]);
+    expect(names(track('1', 'x'), track('2', 'y'))).toEqual([]);
+    expect(names()).toEqual([]);
   });
 });

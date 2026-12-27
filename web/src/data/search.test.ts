@@ -118,6 +118,7 @@ describe('[M3.requests] the way to Requests from Search', () => {
       albums: [],
       songs: [],
       podcasts: [],
+      artists: [],
       playlists: [],
       streaming: 'ok',
       hasRequests,
@@ -151,6 +152,7 @@ describe('search’s data', () => {
       albums: [],
       songs: [],
       podcasts: [],
+      artists: [],
       playlists: [],
       streaming: 'ok',
       hasRequests: false,
@@ -174,6 +176,7 @@ describe('search’s data', () => {
       albums: [],
       songs: [],
       podcasts: [],
+      artists: [],
       playlists: [],
       streaming: 'ok',
       hasRequests: false,
@@ -201,6 +204,7 @@ describe('search’s data', () => {
         albums: [],
         songs: [],
         podcasts: [],
+        artists: [],
         playlists: [],
         streaming: 'ok',
         hasRequests: false,
@@ -311,6 +315,7 @@ describe('what search asks of the server', () => {
               albums: [],
               songs: [],
               podcasts: [],
+              artists: [],
               playlists: [],
               streaming: 'ok',
               hasRequests: false,
@@ -464,6 +469,7 @@ describe('[M3.books] a book the library lacks, in Search', () => {
       albums: [],
       songs: [],
       podcasts: [],
+      artists: [],
       playlists: [],
       streaming: 'ok',
       hasRequests: false,
@@ -590,6 +596,7 @@ describe('[M3.ytmusic] songs from outside the library', () => {
     albums: [],
     songs: [song],
     podcasts: [],
+    artists: [],
     playlists: [],
     streaming: 'ok',
     hasRequests: false,
@@ -702,6 +709,13 @@ describe('[M3.ytmusic] songs from outside the library', () => {
     ]);
   });
 
+  it('[M1.queue/e] says in the one banner that the server is out of reach', () => {
+    const refused = { ref, error: null, unreachable: true as const };
+    expect(searchHeard(searchData(answer(), empty), { music: false, refused }).errors).toEqual([
+      { message: 'The server can’t be reached, and nothing more is loaded to play.' },
+    ]);
+  });
+
   it('[M3.ytmusic] says in the one banner that a run of songs stopped the player', () => {
     const refused = { ref, error: null, skipped: { title: 'A' }, stoppedAfter: 5 };
     expect(searchHeard(searchData(answer(), empty), { music: false, refused }).errors).toEqual([
@@ -746,6 +760,7 @@ describe('[M3.keep] keeping a song from YouTube Music', () => {
     albums: [],
     songs,
     podcasts: [],
+    artists: [],
     playlists: [],
     streaming: 'ok',
     hasRequests: false,
@@ -880,6 +895,7 @@ describe('[M3.albums] an album the library lacks, in Search', () => {
       albums,
       songs: [],
       podcasts: [],
+      artists: [],
       playlists: [],
       streaming: 'ok',
       hasRequests: false,
@@ -996,6 +1012,7 @@ describe('[M3.spotify] a pasted Spotify playlist link in Search', () => {
       albums: [],
       podcasts: [],
       songs: [],
+      artists: [],
       playlists,
       streaming: 'ok',
       hasRequests: false,
@@ -1053,6 +1070,7 @@ describe('[M3.podcasts] a podcast in Search', () => {
       albums: [],
       songs: [],
       podcasts,
+      artists: [],
       playlists: [],
       streaming: 'ok',
       hasRequests: false,

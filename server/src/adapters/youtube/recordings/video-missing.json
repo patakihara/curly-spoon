@@ -1,0 +1,44 @@
+{
+  "upstream": "youtube",
+  "upstreamVersion": "InnerTube WEB, unversioned",
+  "call": "video-missing",
+  "request": {
+    "method": "POST",
+    "path": "/youtubei/v1/player",
+    "query": {
+      "prettyPrint": "false"
+    },
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "context": {
+          "client": {
+            "clientName": "WEB",
+            "clientVersion": "2.20261224.01.00",
+            "hl": "en",
+            "gl": "US"
+          }
+        },
+        "videoId": "aaaaaaaaaaa"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=UTF-8"
+    },
+    "body": {
+      "json": {
+        "playabilityStatus": {
+          "status": "ERROR",
+          "reason": "This video is unavailable"
+        },
+        "trimmed": "Trimmed by the recorder: only the objects and fields Auralis reads are kept, and of rows the first few."
+      }
+    }
+  }
+}

@@ -40,9 +40,7 @@
           "tvMazeId": 0,
           "publishDate": "2008-06-19T20:14:19Z",
           "infoUrl": "http://upstream.invalid/page-ecea873f61fe",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -108,9 +106,7 @@
           "publishDate": "2025-11-10T00:57:58Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-d4fd48f9b9da",
           "infoUrl": "http://upstream.invalid/page-84c3a23297be",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -174,9 +170,7 @@
           "publishDate": "2025-11-10T00:57:58Z",
           "downloadUrl": "http://upstream.invalid/6/download?apikey=<token>&link=link-ce08ee320d1f",
           "infoUrl": "http://upstream.invalid/page-fb7e2dd5b5c7",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,
@@ -239,9 +233,7 @@
           "tvMazeId": 0,
           "publishDate": "2008-06-18T23:00:00Z",
           "infoUrl": "http://upstream.invalid/page-904e742bd3e1",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3000,

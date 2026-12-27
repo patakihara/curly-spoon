@@ -12,25 +12,41 @@
  * - A list holds at most `LIST_ENTRIES_MAX` entries: 400 `list_full` past that.
  * - An entry named twice is kept once, where first named; adding one already on a list keeps it
  *   where it is.
- *
+ * - A music list's entries are not set while its import runs (409 `importing`), which would drop the
+ *   songs found since they were read, and those it does not show now are kept, last.
  * - A music list takes songs: a streamed song search or an import named, or a Jellyfin track the
  *   person may open; a song goes on no other list (400 `wrong_kind`).
+ * - A file of Spotify's data export makes lists and never changes one: a finished import of a file
+ *   has nothing newer to read, so importing it again is 409 `imported_from_file`, its songs kept.
+ *
+ * Autoplay goes by the listening list (lists/listening.ts), so a change to one works it out anew on each
+ * of the person's devices.
+ *
+ * A queue playing from a playlist or a music list follows each change to it, on each of the person's
+ * devices, written with it in one transaction (queues/followList.ts); once the list is deleted, its
+ * entries stay queued on their own. A queue never changes a list.
  *
  * Playing a listening list or playlist (lists/play.ts) plays it now on this device's spoken
- * queue, a music list on its music queue. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
+ * queue, a music list on its music queue, as the command `add` of the list does: while its import runs again, what that found and then the rest
+ * of what it had. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
  * queue was left: the spoken queue it replaces is saved, and comes back when its current item, or
  * its next once that finished, is played. Deleting a digest leaves its queue playing as your own,
  * so autoplay is worked out again for each of the person's devices.
  */
+import { randomUUID } from 'node:crypto';
 import {
   addListItem,
   createList,
   importList,
+  importSpotifyFile,
   reimportList,
+  type SkippedPlaylist,
   deleteList,
   getList,
   LIST_ENTRIES_MAX,
   listLists,
+  type ListDetail,
+  type ListSummary,
   type MediaRef,
   mediaRefKey,
   playList,
@@ -49,17 +65,29 @@ import {
   type Reader,
   readerFor,
   shown,
+  songs,
   wrongKind,
 } from '../lists/reader.js';
 import { NOT_A_SPOTIFY_PLAYLIST, spotifyPlaylistId } from '../adapters/spotify/link.js';
 import { SpotifyError } from '../adapters/spotify/client.js';
 import type { ImportJob, SpotifyReader } from '../lists/import/job.js';
-import { importFor, importOf, queueImport, requeueImport, running } from '../lists/import/state.js';
-import { listExpansion, listRun, nothingToPlay } from '../lists/play.js';
-import { addEntries, enterDigest, queueFor } from '../queues/engine.js';
+import {
+  asQueued,
+  filePlaylist,
+  given,
+  importFor,
+  importOf,
+  queueImport,
+  requeueImport,
+  running,
+} from '../lists/import/state.js';
+import { listRun, nothingToPlay, plays } from '../lists/play.js';
+import { enterDigest } from '../queues/engine.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve } from '../route.js';
 import * as store from '../store/lists.js';
+import { keepOffList } from '../store/runs.js';
+import type { User } from '../store/users.js';
 import { signedIn } from './auth.js';
 
 /** Spotify playlist import: the job, the reader, and whether YouTube Music streaming is on. */
@@ -67,6 +95,25 @@ export interface ListImports {
   job: ImportJob;
   spotify: SpotifyReader;
   available: () => boolean;
+}
+
+/** The largest export file taken; a real one is about 10 KB a playlist. */
+export const SPOTIFY_FILE_MAX_BYTES = 8 * 1024 * 1024;
+
+/** A list's summary, from its detail. */
+function summary(list: ListDetail): ListSummary {
+  const { shows: _shows, items: _items, import: _import, ...rest } = list;
+  return rest;
+}
+
+/**
+ * The songs on a music list that it does not show now, as the index lacks them or the person may not
+ * open them: a client never saw them, so setting the entries whole keeps them, last.
+ */
+function unseen(r: Reader, list: store.StoredList): MediaRef[] {
+  if (list.kind !== 'music') return [];
+  const seen = new Set(songs(r, list.items).map((song) => mediaRefKey(song.ref)));
+  return list.items.filter((ref) => !seen.has(mediaRefKey(ref)));
 }
 
 export function listRoutes(
@@ -92,10 +139,7 @@ export function listRoutes(
   serve(app, listLists, async (request) => {
     const r = await reader(request);
     return {
-      lists: store.listLists(db, r.userId).map((list) => {
-        const { shows: _shows, items: _items, import: _import, ...summary } = shown(r, list);
-        return summary;
-      }),
+      lists: store.listLists(db, r.userId).map((list) => summary(shown(r, list))),
     };
   });
 
@@ -155,13 +199,65 @@ export function listRoutes(
     const r = await reader(request);
     const list = owned(r, params.id);
     if (list.theDigest) throw fixedList();
-    written(() => (store.deleteList(db, r.userId, list.id, r.now) ? true : null));
-    const caller = signedIn(request);
-    for (const { deviceId } of sessions.list(caller)) {
-      void sessions.refreshAutoplay({ ...caller, deviceId });
-    }
+    const user = signedIn(request);
+    const followed = written(() =>
+      db.transaction(() =>
+        store.deleteList(db, r.userId, list.id, r.now)
+          ? sessions.followList(user, { deleted: list.id })
+          : null,
+      )(),
+    );
+    followed();
+    sessions.reworkAutoplay(user);
     return { ok: true };
   });
+
+  /**
+   * What a change to `list` sets off: autoplay goes by a listening list, so it is worked out anew, and a
+   * book taken off the one it plays from joins it no more in the run it is in.
+   */
+  const relisted = (user: User, list: store.StoredList, refs: readonly MediaRef[]) => {
+    if (list.kind !== 'listening') return;
+    if (store.listeningList(db, user.id)?.id === list.id) {
+      const kept = new Set(refs.map(mediaRefKey));
+      const off = list.items.filter((ref) => !kept.has(mediaRefKey(ref)));
+      keepOffList(
+        db,
+        user.id,
+        off.map(({ id }) => id),
+      );
+    }
+    sessions.reworkAutoplay(user);
+  };
+
+  /**
+   * Writes a change to the entries of `list`, and has the queues playing from it follow. A listening list
+   * is none: what it changes is autoplay (`relisted`). `whole`, the entries are all the list has from
+   * now on, whatever an import that stopped had yet to come to.
+   */
+  const edited = (
+    r: Reader,
+    user: User,
+    list: store.StoredList,
+    write: () => store.StoredList | null,
+    { whole = false } = {},
+  ): store.StoredList => {
+    let followed = () => {};
+    const now = written(() =>
+      db.transaction(() => {
+        const before = asQueued(db, list.id);
+        const set = write();
+        if (set === null || list.kind === 'listening') return set;
+        if (whole) given(db, list.id, { whole });
+        const edit = { list: list.id, before, after: asQueued(db, list.id) };
+        followed = sessions.followList(user, edit, (ref) => plays(r, list, ref));
+        return set;
+      })(),
+    );
+    followed();
+    relisted(user, list, now.items);
+    return now;
+  };
 
   /** A listening list or playlist of the person's, whose entries may be changed. */
   const entriesOf = (r: Reader, id: string): store.StoredList => {
@@ -178,20 +274,27 @@ export function listRoutes(
     const key = mediaRefKey(ref!);
     if (list.items.some((item) => mediaRefKey(item) === key)) return shown(r, list);
     if (list.items.length >= LIST_ENTRIES_MAX) throw listFull();
-    return shown(
-      r,
-      written(() => store.addListItem(db, r.userId, list.id, ref!, r.now)),
+    const added = edited(r, signedIn(request), list, () =>
+      store.addListItem(db, r.userId, list.id, ref!, r.now),
     );
+    return shown(r, added);
   });
 
   serve(app, setListItems, async (request, _reply, body, { params }) => {
     const r = await reader(request, body.refs);
     const list = entriesOf(r, params.id);
-    const refs = checked(r, list.kind, body.refs);
-    return shown(
+    const imported = importOf(db, list.id);
+    if (imported !== null && running(imported)) throw new Refusal(409, 'importing');
+    const refs = [...checked(r, list.kind, body.refs), ...unseen(r, list)];
+    if (refs.length > LIST_ENTRIES_MAX) throw listFull();
+    const set = edited(
       r,
-      written(() => store.setListItems(db, r.userId, list.id, refs, r.now)),
+      signedIn(request),
+      list,
+      () => store.setListItems(db, r.userId, list.id, refs, r.now),
+      { whole: true },
     );
+    return shown(r, set);
   });
 
   serve(app, playList, async (request, _reply, body, { params }) => {
@@ -220,20 +323,27 @@ export function listRoutes(
       });
       return sessions.queueOf(saved, 'spoken');
     }
-    const run = listRun(r, list, body.start);
-    await sessions.load(caller, run.refs);
-    const expansion = listExpansion(run, sessions.deps.expand);
-    const type = queueFor(expansion.kind);
-    const saved = sessions.change(caller, body.rev, (s) => {
-      const played = addEntries(s, expansion, 'now', sessions.deps);
-      if (played === null) throw new Error('invariant: a list play has entries');
-      const queue = played.queues[type];
-      queue.context = null;
-      // Started over a finished entry, it plays from its beginning, not its upstream end.
-      if (run.again) queue.position = { ms: 0, takenAt: r.now };
-      return played;
+    if (list.kind === 'music') sessions.giveFound(caller, list.id);
+    const tapped = body.start === undefined ? undefined : { ref: body.start };
+    const run = listRun(r, { ...list, items: asQueued(db, list.id) }, tapped);
+    if (run === 'gone') throw notFound();
+    if (run === 'empty') throw nothingToPlay();
+    const [played] = await sessions.apply(caller, {
+      ...(body.rev === undefined ? {} : { rev: body.rev }),
+      sentAt: r.now,
+      commands: [
+        {
+          id: randomUUID(),
+          at: r.now,
+          type: 'add',
+          refs: tapped === undefined ? [] : [tapped],
+          how: 'now',
+          of: { kind: 'list', list: list.id },
+        },
+      ],
     });
-    return sessions.queueOf(saved, type);
+    if (played?.outcome !== 'applied') throw nothingToPlay();
+    return sessions.queueOf(sessions.open(caller), list.kind === 'music' ? 'music' : 'spoken');
   });
 
   /** Import is on only while YouTube Music streaming is: 409 `medium_unavailable` otherwise. */
@@ -280,9 +390,43 @@ export function listRoutes(
     return shown(r, owned(r, made.id));
   });
 
+  serve(
+    app,
+    importSpotifyFile,
+    async (request, _reply, { playlists }) => {
+      // Streaming may be off: the songs the library holds need none.
+      const { imports } = context;
+      if (imports === null) throw new Refusal(409, 'medium_unavailable');
+      const r = await reader(request);
+      const made: store.StoredList[] = [];
+      const skipped: SkippedPlaylist[] = [];
+      db.transaction(() => {
+        for (const playlist of playlists) {
+          const { name } = playlist;
+          const { playlistId, entries, holdsSongs } = filePlaylist(playlist);
+          if (!holdsSongs) skipped.push({ name, reason: 'noSongs' });
+          else if (importFor(db, r.userId, playlistId) !== null) {
+            skipped.push({ name, reason: 'alreadyImported' });
+          } else {
+            const list = store.createList(db, r.userId, { kind: 'music', name }, r.now);
+            queueImport(db, { listId: list.id, userId: r.userId, playlistId, entries }, r.now);
+            made.push(list);
+          }
+        }
+      })();
+      imports.job.wake();
+      return { lists: made.map((list) => summary(shown(r, list))), skipped };
+    },
+    { bodyLimit: SPOTIFY_FILE_MAX_BYTES },
+  );
+
   serve(app, reimportList, async (request, _reply, _body, { params }) => {
-    const imports = importing();
     const r = await reader(request);
-    return reimported(r, imports, owned(r, params.id).id);
+    const { id } = owned(r, params.id);
+    const before = importOf(db, id);
+    if (before?.fromFile !== true) return reimported(r, importing(), id);
+    if (before.state === 'done') throw new Refusal(409, 'imported_from_file');
+    if (context.imports === null) throw new Refusal(409, 'medium_unavailable');
+    return reimported(r, context.imports, id);
   });
 }

@@ -1,0 +1,228 @@
+{
+  "upstream": "youtube",
+  "upstreamVersion": "InnerTube WEB, unversioned",
+  "call": "search-channels",
+  "request": {
+    "method": "POST",
+    "path": "/youtubei/v1/search",
+    "query": {
+      "prettyPrint": "false"
+    },
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "context": {
+          "client": {
+            "clientName": "WEB",
+            "clientVersion": "2.20261224.01.00",
+            "hl": "en",
+            "gl": "US"
+          }
+        },
+        "query": "tom scott",
+        "params": "EgIQAg=="
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=UTF-8"
+    },
+    "body": {
+      "json": {
+        "contents": [
+          {
+            "channelRenderer": {
+              "channelId": "UCBa659QWEk1AI4Tg--mrJ2A",
+              "title": {
+                "simpleText": "Tom Scott"
+              },
+              "thumbnail": {
+                "thumbnails": [
+                  {
+                    "url": "//yt3.ggpht.com/WxHs0Jf1Jp_4ZU84wxnRL0owNHkzaLUEiD-GIfgCrVjZ0JhgriPTdPfGrkf-U7zwIs5zQl9ccg=s88-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 88,
+                    "height": 88
+                  },
+                  {
+                    "url": "//yt3.ggpht.com/WxHs0Jf1Jp_4ZU84wxnRL0owNHkzaLUEiD-GIfgCrVjZ0JhgriPTdPfGrkf-U7zwIs5zQl9ccg=s176-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 176,
+                    "height": 176
+                  }
+                ]
+              },
+              "descriptionSnippet": {
+                "runs": [
+                  {
+                    "text": "Hi, I'm "
+                  },
+                  {
+                    "text": "Tom Scott",
+                    "bold": true
+                  },
+                  {
+                    "text": ". These are some of the things I've made and done. They'll probably come back to haunt me in a few years' time."
+                  }
+                ]
+              },
+              "subscriberCountText": {
+                "simpleText": "@TomScottGo"
+              }
+            }
+          },
+          {
+            "channelRenderer": {
+              "channelId": "UCHC4G4X-OR5WkY-IquRGa3Q",
+              "title": {
+                "simpleText": "Tom Scott plus"
+              },
+              "thumbnail": {
+                "thumbnails": [
+                  {
+                    "url": "//yt3.ggpht.com/PQWxnRqG91PlQs1ZVavoFjQqRYsAf62okFg6K29owSS1D2rZl_eT-bZQpQ0QbYg9kxFQzmEG=s88-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 88,
+                    "height": 88
+                  },
+                  {
+                    "url": "//yt3.ggpht.com/PQWxnRqG91PlQs1ZVavoFjQqRYsAf62okFg6K29owSS1D2rZl_eT-bZQpQ0QbYg9kxFQzmEG=s176-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 176,
+                    "height": 176
+                  }
+                ]
+              },
+              "descriptionSnippet": {
+                "runs": [
+                  {
+                    "text": "These are some of the things I've made and done, with friends. Unscripted, unrehearsed, experimental: this is "
+                  },
+                  {
+                    "text": "Tom Scott",
+                    "bold": true
+                  },
+                  {
+                    "text": ", plus ..."
+                  }
+                ]
+              },
+              "subscriberCountText": {
+                "simpleText": "@tomscottplus"
+              }
+            }
+          },
+          {
+            "channelRenderer": {
+              "channelId": "UCHqDTfIX-0DGaHlWvv6JZCw",
+              "title": {
+                "simpleText": "Lateral with Tom Scott"
+              },
+              "thumbnail": {
+                "thumbnails": [
+                  {
+                    "url": "//yt3.ggpht.com/H3bwq1AoszmMKmH9A2ck7h9gM6GsJpgg3FMSph_Le0ViO8T09AvKR33TYSnLbjq446Sd7DaQFQ=s88-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 88,
+                    "height": 88
+                  },
+                  {
+                    "url": "//yt3.ggpht.com/H3bwq1AoszmMKmH9A2ck7h9gM6GsJpgg3FMSph_Le0ViO8T09AvKR33TYSnLbjq446Sd7DaQFQ=s176-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 176,
+                    "height": 176
+                  }
+                ]
+              },
+              "descriptionSnippet": {
+                "runs": [
+                  {
+                    "text": "Award-winning comedy panel game about weird questions with wonderful answers, hosted by "
+                  },
+                  {
+                    "text": "Tom Scott",
+                    "bold": true
+                  },
+                  {
+                    "text": ". Full episodes are ..."
+                  }
+                ]
+              },
+              "subscriberCountText": {
+                "simpleText": "@lateralcast"
+              }
+            }
+          },
+          {
+            "channelRenderer": {
+              "channelId": "UCO-zhhas4n_kAPHaeLe1qnQ",
+              "title": {
+                "simpleText": "The Technical Difficulties"
+              },
+              "thumbnail": {
+                "thumbnails": [
+                  {
+                    "url": "//yt3.ggpht.com/7IbQk0hCglyI4M8YcqPJmgxBfXSuVAjBhtReT848Xq6QKEObV3cpVsq9LIUpt3daPaAIhVwTDA=s88-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 88,
+                    "height": 88
+                  },
+                  {
+                    "url": "//yt3.ggpht.com/7IbQk0hCglyI4M8YcqPJmgxBfXSuVAjBhtReT848Xq6QKEObV3cpVsq9LIUpt3daPaAIhVwTDA=s176-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 176,
+                    "height": 176
+                  }
+                ]
+              },
+              "descriptionSnippet": {
+                "runs": [
+                  {
+                    "text": "The home of "
+                  },
+                  {
+                    "text": "Tom Scott",
+                    "bold": true
+                  },
+                  {
+                    "text": ", Natalie Gray, Gary Brannan and Chris Joel. Previously we brought you Citation Needed and Two Of ..."
+                  }
+                ]
+              },
+              "subscriberCountText": {
+                "simpleText": "@techdif"
+              }
+            }
+          },
+          {
+            "channelRenderer": {
+              "channelId": "UCCgfA6vCdXalF3YqJS7ccZw",
+              "title": {
+                "simpleText": "Tom Scott - Topic"
+              },
+              "thumbnail": {
+                "thumbnails": [
+                  {
+                    "url": "https://yt3.ggpht.com/Gq4Hbh38INz0Mv0R9qCfDqeQwbXjN5cPX8YO1Esm2swO0-njDhe1U4f5pflltuEcxf9ko3EuGg=s88-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 88,
+                    "height": 88
+                  },
+                  {
+                    "url": "https://yt3.ggpht.com/Gq4Hbh38INz0Mv0R9qCfDqeQwbXjN5cPX8YO1Esm2swO0-njDhe1U4f5pflltuEcxf9ko3EuGg=s176-c-k-c0x00ffffff-no-rj-mo",
+                    "width": 176,
+                    "height": 176
+                  }
+                ]
+              },
+              "descriptionSnippet": {
+                "runs": [
+                  {
+                    "text": "Thomas Wright Scott is an American saxophonist, composer, and arranger. He was a member of the Blues Brothers and led the jazz ..."
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "trimmed": "Trimmed by the recorder: only the objects and fields Auralis reads are kept, and of rows the first few."
+      }
+    }
+  }
+}

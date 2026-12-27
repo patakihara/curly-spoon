@@ -1,120 +1,21 @@
-import { type MediaRef, type PlaybackPlan, type ProgressAnswer } from '@auralis/schema';
+import {
+  type Command,
+  type MediaRef,
+  type PlaybackPlan,
+  type ProgressAnswer,
+} from '@auralis/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '../api/client';
-import { type Player, type PlayerOptions, type ProgressReport } from '../playback';
+import { FakeClock, FakeEngine, settle } from './fakes';
+import { createCommandLog } from './log';
 import { type MediaControls } from './media-session';
 import {
-  type Clock,
   createPlayerStore,
   MOST_SKIPPED,
   type PlayerStore,
   SLEEP_STEPS,
   SPEED_STEPS,
 } from './store';
-
-/** A clock the test moves by hand: its time and the timers due by it. */
-class FakeClock implements Clock {
-  time = 1_000_000;
-  private timers = new Map<number, { at: number; fn: () => void }>();
-  private next = 0;
-  now() {
-    return this.time;
-  }
-  setTimeout(fn: () => void, ms: number) {
-    this.timers.set(++this.next, { at: this.time + ms, fn });
-    return this.next;
-  }
-  clearTimeout(handle: unknown) {
-    this.timers.delete(handle as number);
-  }
-  /** Moves on `ms`, running each timer as its time comes. */
-  async advance(ms: number) {
-    const end = this.time + ms;
-    for (;;) {
-      const due = [...this.timers.entries()]
-        .filter(([, t]) => t.at <= end)
-        .sort(([, a], [, b]) => a.at - b.at)[0];
-      if (due === undefined) break;
-      this.timers.delete(due[0]);
-      this.time = due[1].at;
-      due[1].fn();
-      await settle();
-    }
-    this.time = end;
-    await settle();
-  }
-}
-
-/**
- * Lets every pending promise and fetch answer run: 20 turns of the event loop, each a
- * `setImmediate`, never a real timer, so a fired fake timer costs no wall-clock time and a loaded
- * machine only slows the work, not the waiting.
- */
-const settle = async () => {
-  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
-};
-
-/** An engine stand-in: what the store asked of it, and its callbacks to fire. */
-class FakeEngine implements Player {
-  calls: string[] = [];
-  position: number;
-  paused = true;
-  rate = 1;
-  cut: number | null = null;
-  closedWith: ProgressReport | undefined | null = null;
-  /** Closing the play fails, as when the network is gone. */
-  closeFails = false;
-  constructor(
-    readonly plan: PlaybackPlan,
-    readonly options: PlayerOptions,
-  ) {
-    this.position = plan.startAt;
-  }
-  async play() {
-    this.calls.push('play');
-    if (this.cut !== null && this.position >= this.cut) {
-      this.options.onStop?.();
-      return;
-    }
-    this.paused = false;
-  }
-  pause() {
-    this.calls.push('pause');
-    this.paused = true;
-  }
-  async seek(position: number) {
-    this.calls.push(`seek ${position}`);
-    this.position = position;
-  }
-  setRate(rate: number) {
-    this.rate = rate;
-  }
-  stopAt(position: number | null) {
-    this.calls.push(`stopAt ${position}`);
-    this.cut = position;
-    if (position !== null && this.position >= position) {
-      this.paused = true;
-      this.options.onStop?.();
-    }
-  }
-  async destroy(report?: ProgressReport) {
-    this.closedWith = report;
-    if (this.closeFails) throw new TypeError('Failed to fetch');
-  }
-  /** Plays on to `position`, as timeupdate would say. */
-  at(position: number) {
-    this.position = position;
-    this.options.onPosition?.(position);
-  }
-  /** Its audio fails for good, as the element's `error` event says. */
-  fail() {
-    this.options.onFailed?.();
-  }
-  /** Its audio begins to be heard, as the element's `playing` event says. */
-  heard() {
-    this.options.onPlaying?.();
-  }
-}
 
 const meta = (variant: 'spoken' | 'music' = 'spoken') => ({
   title: 'The Salt Road',
@@ -163,7 +64,51 @@ interface Sent {
   body: Record<string, unknown> | null;
 }
 
-/** The server: plans, progress answers and steps, each request kept. */
+/** The commands sent to the session, in order. */
+const commandsIn = (sent: Sent[]) =>
+  sent
+    .filter(({ path }) => path === '/api/sessions/this/commands')
+    .flatMap(({ body }) => body!.commands as Command[]);
+
+/** What a queue says of what is lined up, and of the things its entries came with: nothing. */
+const NO_LISTS = { line: [], going: null, groups: [], more: { user: 0, context: 0, line: 0 } };
+
+/** This device's session with `current` in the queue its controls drive, and nothing after it. */
+const sessionOf = (
+  active: 'music' | 'spoken',
+  current: { ref: MediaRef; title: string } | null,
+) => {
+  const queue = (type: string) => ({
+    type,
+    current:
+      type !== active || current === null
+        ? null
+        : { itemId: crypto.randomUUID(), sub: null, duration: null, ...current },
+    position: null,
+    user: [],
+    context: null,
+    ...NO_LISTS,
+    digest: null,
+    rev: 1,
+    autoplay: null,
+    played: [],
+  });
+  return {
+    person: 'kara',
+    rev: 1,
+    style: 'youtube',
+    active,
+    switchAfterCurrent: null,
+    switchAtEnd: null,
+    shuffle: false,
+    repeat: 'off',
+    queues: { music: queue('music'), spoken: queue('spoken') },
+    currents: { music: null, spoken: null },
+    upcoming: [],
+  };
+};
+
+/** The server: plans, progress answers and commands, each request kept. */
 function rig(
   options: {
     answers?: (body: Record<string, unknown>) => ProgressAnswer | 404;
@@ -182,9 +127,11 @@ function rig(
   } = {},
 ) {
   const sent: Sent[] = [];
+  /** The reads of this device's session, beside them. */
+  const reads: string[] = [];
   /** Each request's `keepalive`, by the order sent. */
   const keptAlive: boolean[] = [];
-  /** This device's session as `GET /api/sessions` answers: its active queue's current, or none. */
+  /** This device's session as it is answered at first: its active queue's current, or none. */
   const saved: { current: MediaRef | null } = { current: null };
   /** What the page does when it is hidden. */
   const hidden: (() => void)[] = [];
@@ -211,29 +158,20 @@ function rig(
       const path = new URL(request.url).pathname;
       const text = await request.text();
       const body = text === '' ? null : (JSON.parse(text) as Record<string, unknown>);
+      const refused = options.refuses?.includes(path) === true;
+      // The session is read again after every change: what was asked of it is kept apart.
+      if (path === '/api/sessions/this' && !refused) {
+        reads.push(path);
+        const { current } = saved;
+        return Response.json(
+          current === null
+            ? sessionOf('music', walked)
+            : sessionOf('spoken', { ref: current, title: 'What a reload left' }),
+        );
+      }
       sent.push({ path, body });
       keptAlive.push(request.keepalive);
-      if (options.refuses?.includes(path)) {
-        return Response.json({ error: 'signed_out' }, { status: 401 });
-      }
-      if (path === '/api/sessions') {
-        const current =
-          saved.current === null ? null : { itemId: crypto.randomUUID(), ref: saved.current };
-        return Response.json({
-          sessions: [
-            {
-              deviceId: 'd',
-              deviceName: 'This browser',
-              thisDevice: true,
-              active: 'spoken',
-              switchAfterCurrent: null,
-              currents: { music: null, spoken: current },
-              rev: 1,
-              updatedAt: 0,
-            },
-          ],
-        });
-      }
+      if (refused) return Response.json({ error: 'signed_out' }, { status: 401 });
       if (path === '/api/play') {
         const ref = body!.ref as MediaRef;
         if (options.unplannable?.includes(ref.id)) {
@@ -251,52 +189,20 @@ function rig(
         if (answer === 404) return Response.json({ error: 'not_found' }, { status: 404 });
         return Response.json(answer);
       }
-      if (path === '/api/queues/music' && walked !== null) {
-        return Response.json({
-          type: 'music',
-          current: {
-            itemId: crypto.randomUUID(),
-            ref: walked.ref,
-            title: walked.title,
-            sub: null,
-            duration: null,
-          },
-          position: null,
-          user: [],
-          context: null,
-          digest: null,
-          rev: 1,
-          autoplay: null,
-          played: [],
-        });
-      }
-      if (path === '/api/sessions/this/step' && options.walk !== undefined) {
-        walked = options.walk.shift() ?? null;
-        const current = walked === null ? null : { itemId: crypto.randomUUID(), ref: walked.ref };
-        return Response.json({
-          deviceId: 'd',
-          deviceName: 'This browser',
-          thisDevice: true,
-          active: 'music',
-          switchAfterCurrent: null,
-          currents: { music: current, spoken: null },
-          rev: 1,
-          updatedAt: 0,
-        });
-      }
-      if (path === '/api/sessions/this/step') {
-        const ref = after[body!.direction as 'next' | 'back'];
-        const current = ref === null ? null : { itemId: crypto.randomUUID(), ref };
-        return Response.json({
-          deviceId: 'd',
-          deviceName: 'This browser',
-          thisDevice: true,
-          active: 'spoken',
-          switchAfterCurrent: null,
-          currents: { music: null, spoken: current },
-          rev: 1,
-          updatedAt: 0,
-        });
+      if (path === '/api/sessions/this/commands') {
+        const [command] = body!.commands as Command[];
+        const results = [{ id: command!.id, outcome: 'applied' }];
+        const { type } = command!;
+        if (type !== 'next' && type !== 'back') {
+          return Response.json({ session: sessionOf('spoken', null), results });
+        }
+        if (options.walk !== undefined) {
+          walked = options.walk.shift() ?? null;
+          return Response.json({ session: sessionOf('music', walked), results });
+        }
+        const ref = after[type];
+        const current = ref === null ? null : { ref, title: 'What plays now' };
+        return Response.json({ session: sessionOf('spoken', current), results });
       }
       const listPlay = /^\/api\/lists\/([^/]+)\/play$/.exec(path);
       if (listPlay !== null) {
@@ -309,18 +215,9 @@ function rig(
           position: null,
           user: [],
           context: null,
+          ...NO_LISTS,
           digest: null,
           rev: 2,
-        });
-      }
-      if (path.startsWith('/api/queues/')) {
-        return Response.json({
-          type: 'spoken',
-          current: null,
-          position: null,
-          user: [],
-          context: null,
-          rev: 1,
         });
       }
       return Response.json({ ok: true });
@@ -330,6 +227,7 @@ function rig(
     api,
     ...(options.browserClock === true ? {} : { clock }),
     controls: media,
+    log: (person) => createCommandLog(person, null),
     onPageHide: (send) => void hidden.push(send),
     onSignedOut: () => void signedOut++,
     createPlayer: (plan, opts) => {
@@ -345,6 +243,7 @@ function rig(
   return {
     store,
     sent,
+    reads,
     engines,
     engine,
     clock,
@@ -398,7 +297,7 @@ describe('[M1.shell] the web player store', () => {
     ]);
   });
 
-  it('[M1.shell] reports on pause, then not again while paused, and never counts paused time as listening', async () => {
+  it('[M1.shell] reports on pause and on playing again, not between, and never counts paused time as listening', async () => {
     const { store, clock, reports } = rig();
     await store.play(book);
     await clock.advance(4_000);
@@ -408,7 +307,8 @@ describe('[M1.shell] the web player store', () => {
     await clock.advance(10_000);
     expect(reports()).toEqual([
       { playId: 'play-0', seq: 0, position: 0, listened: 4, paused: true },
-      { playId: 'play-0', seq: 1, position: 0, listened: 10, paused: false },
+      { playId: 'play-0', seq: 1, position: 0, listened: 0, paused: false },
+      { playId: 'play-0', seq: 2, position: 0, listened: 10, paused: false },
     ]);
   });
 
@@ -464,8 +364,8 @@ describe('[M1.shell] the web player store', () => {
     ]);
   });
 
-  it('[M1.shell] plans again from the server’s start when its play is gone, and reports there', async () => {
-    let gone = true;
+  it('[M1.shell] plans again from the server’s start when its play is gone after a pause, and reports there', async () => {
+    let gone = false;
     const { store, engines, clock, reports, startAts } = rig({
       answers: (body) => {
         if (gone) {
@@ -476,7 +376,10 @@ describe('[M1.shell] the web player store', () => {
       },
     });
     await store.play(book);
+    await store.pause();
+    gone = true;
     startAts.push(250);
+    await store.resume();
     await clock.advance(10_000);
     expect(engines).toHaveLength(2);
     expect(engines[1]!.position).toBe(250);
@@ -505,7 +408,12 @@ describe('[M1.shell] the web player store', () => {
     await store.play(book);
     engines[0]!.at(100);
     await clock.advance(10_000);
-    expect(paths()).toEqual(['/api/play', '/api/progress', '/api/sessions/this/step', '/api/play']);
+    expect(paths()).toEqual([
+      '/api/play',
+      '/api/progress',
+      '/api/sessions/this/commands',
+      '/api/play',
+    ]);
     expect(engines[0]!.closedWith).toMatchObject({ position: 100, paused: true });
     expect(engines).toHaveLength(2);
     expect(store.getState().ref).toEqual(episode);
@@ -518,9 +426,7 @@ describe('[M1.shell] the web player store', () => {
     engines[0]!.at(600);
     engines[0]!.options.onEnded?.();
     await settle();
-    expect(sent.find((s) => s.path === '/api/sessions/this/step')?.body).toEqual({
-      direction: 'next',
-    });
+    expect(commandsIn(sent)).toEqual([expect.objectContaining({ type: 'next' })]);
     expect(sent.at(-1)).toEqual({ path: '/api/play', body: { ref: episode } });
     expect(engines[0]!.closedWith).toMatchObject({ position: 600, paused: true });
     expect(engines[1]!.calls).toContain('play');
@@ -559,9 +465,7 @@ describe('[M1.shell] the web player store', () => {
     await store.play(episode);
     await store.step('next');
     await store.step('back');
-    expect(
-      sent.filter((s) => s.path === '/api/sessions/this/step').map((s) => s.body!.direction),
-    ).toEqual(['next', 'back']);
+    expect(commandsIn(sent).map(({ type }) => type)).toEqual(['next', 'back']);
     expect(store.getState().ref).toEqual(book);
   });
 
@@ -687,24 +591,27 @@ describe('[M1.shell] the web player store', () => {
 
   it('[M1.shell] puts an item next in its queue, and plays it at once when nothing is loaded', async () => {
     const { store, sent } = rig();
-    await store.queueNext(episode, 'spoken');
+    await store.queueNext(episode);
     expect(sent.map((s) => s.path)).toEqual(['/api/play']);
-    await store.queueNext(book, 'spoken');
-    expect(sent.find((s) => s.path === '/api/queues/spoken/items')?.body).toEqual({
-      ref: book,
-      how: 'next',
-    });
+    await store.queueNext(book);
+    expect(commandsIn(sent)).toEqual([
+      expect.objectContaining({
+        type: 'add',
+        refs: [{ ref: book, itemId: expect.any(String) }],
+        how: 'next',
+      }),
+    ]);
   });
 
   it('[M1.shell] says where it is before putting an item next, so the cut lands after the part playing', async () => {
     const { store, engine, sent } = rig();
     await store.play(book);
     engine().at(230);
-    await store.queueNext(episode, 'spoken');
+    await store.queueNext(episode);
     const after = sent.slice(sent.findIndex((s) => s.path === '/api/play') + 1);
     expect(after.map((s) => s.path)).toEqual([
       '/api/progress',
-      '/api/queues/spoken/items',
+      '/api/sessions/this/commands',
       '/api/progress',
     ]);
     expect(after[0]!.body).toMatchObject({ position: 230 });
@@ -772,7 +679,7 @@ describe('[M1.shell] the web player store', () => {
       title: `Song ${n}`,
     });
     const stepsSent = (sent: { path: string }[]) =>
-      sent.filter(({ path }) => path === '/api/sessions/this/step').length;
+      sent.filter(({ path }) => path === '/api/sessions/this/commands').length;
 
     it.each([
       ['refused', 'song_region_blocked'],
@@ -843,7 +750,7 @@ describe('[M1.shell] the web player store', () => {
       title: `Song ${n}`,
     });
     const stepsSent = (sent: Sent[]) =>
-      sent.filter(({ path }) => path === '/api/sessions/this/step');
+      sent.filter(({ path }) => path === '/api/sessions/this/commands');
     /** Fails what plays `times` times, each answered before the next. */
     const failInTurn = async (engine: () => FakeEngine, times: number) => {
       for (let n = 0; n < times; n += 1) {
@@ -951,7 +858,7 @@ describe('[M1.shell] the web player store', () => {
       await store.step('back');
       engine().fail();
       await settle();
-      expect(stepsSent(sent).map(({ body }) => body!.direction)).toEqual(['back', 'back']);
+      expect(commandsIn(sent).map(({ type }) => type)).toEqual(['back', 'back']);
     });
 
     it('[M3.ytmusic] goes on forward once a song stepped back to has played', async () => {
@@ -961,7 +868,7 @@ describe('[M1.shell] the web player store', () => {
       engine().heard();
       engine().fail();
       await settle();
-      expect(stepsSent(sent).map(({ body }) => body!.direction)).toEqual(['back', 'next']);
+      expect(commandsIn(sent).map(({ type }) => type)).toEqual(['back', 'next']);
     });
 
     it('[M3.ytmusic] stays paused when it fails while paused', async () => {
@@ -1039,7 +946,7 @@ describe('[M1.shell] the web player store', () => {
     await kept.store.restore();
     expect(kept.store.getState()).toMatchObject({ restored: true, ref: book });
 
-    const refused = rig({ refuses: ['/api/sessions'] });
+    const refused = rig({ refuses: ['/api/sessions/this'] });
     await refused.store.restore();
     expect(refused.store.getState().restored).toBe(true);
   });
@@ -1049,7 +956,7 @@ describe('[M1.shell] the web player store', () => {
     saved.current = book;
     startAts.push(131);
     await store.restore();
-    expect(paths()).toEqual(['/api/sessions', '/api/play']);
+    expect(paths()).toEqual(['/api/play']);
     expect(store.getState()).toMatchObject({ ref: book, position: 131, playing: false });
     expect(engine().calls).not.toContain('play');
     await store.resume();
@@ -1059,7 +966,8 @@ describe('[M1.shell] the web player store', () => {
   it('[M1.shell] restores nothing when the session plays nothing, or something already plays', async () => {
     const idle = rig();
     await idle.store.restore();
-    expect(idle.paths()).toEqual(['/api/sessions']);
+    expect(idle.paths()).toEqual([]);
+    expect(idle.reads).toHaveLength(1);
     expect(idle.store.getState().plan).toBeNull();
 
     const busy = rig();
@@ -1067,11 +975,11 @@ describe('[M1.shell] the web player store', () => {
     await busy.store.play(book);
     await busy.store.restore();
     expect(busy.store.getState().ref).toEqual(book);
-    expect(busy.paths()).not.toContain('/api/sessions');
+    expect(busy.paths().filter((p) => p === '/api/play')).toHaveLength(1);
   });
 
   it('[M1.shell] restores nothing, and sends no one to sign in, where no one is signed in yet', async () => {
-    const { store, signedOut } = rig({ refuses: ['/api/sessions'] });
+    const { store, signedOut } = rig({ refuses: ['/api/sessions/this'] });
     await store.restore();
     expect(signedOut()).toBe(0);
     expect(store.getState().plan).toBeNull();
@@ -1082,7 +990,7 @@ describe('[M1.shell] the web player store', () => {
     saved.current = book;
     await Promise.all([store.restore(), store.restore()]);
     await store.restore();
-    expect(paths().filter((p) => p === '/api/sessions')).toHaveLength(1);
+    expect(paths().filter((p) => p === '/api/play')).toHaveLength(1);
   });
 
   it('[M1.shell] sends a last report as the page is hidden, one the browser keeps sending as it unloads', async () => {

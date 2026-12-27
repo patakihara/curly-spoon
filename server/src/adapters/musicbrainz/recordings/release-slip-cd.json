@@ -43,9 +43,7 @@
           {
             "date": "2008-07-22",
             "area": {
-              "iso-3166-1-codes": [
-                "US"
-              ],
+              "iso-3166-1-codes": ["US"],
               "name": "United States",
               "disambiguation": "",
               "sort-name": "United States",

@@ -1,3 +1,4 @@
+import { CommandsAnswer, CommandsBody, SessionView } from './commands.js';
 import {
   Account,
   AppToken,
@@ -22,13 +23,17 @@ import {
   BookmarksQuery,
   CreateBookmarkBody,
 } from './bookmarks.js';
-import { Feed } from './feed.js';
+import { Browse, Top, TopQuery } from './browse.js';
+import { Feed, Following } from './feed.js';
+import { Home } from './home.js';
 import { JobList, JobParams } from './jobs.js';
 import { HealthResponse } from './health.js';
 import {
   AddListItemBody,
   CreateListBody,
   ImportListBody,
+  ImportSpotifyFileBody,
+  SpotifyFileImport,
   ListDetail,
   ListParams,
   ListSummaryList,
@@ -38,12 +43,15 @@ import {
 } from './lists.js';
 import { Lyrics } from './lyrics.js';
 import {
+  ArtistPictures,
   ArtQuery,
   ImageBytes,
   ItemDetail,
   ItemParams,
   ItemQuery,
+  SortBody,
   LibraryList,
+  LibraryMusic,
   LibraryParams,
   LibraryQuery,
 } from './library.js';
@@ -56,6 +64,7 @@ import {
   PlayParams,
   ProgressAnswer,
   ProgressBody,
+  SongPlaysBody,
   ProgressReport,
 } from './play.js';
 import {
@@ -67,9 +76,17 @@ import {
   RequestView,
 } from './requests.js';
 import {
+  ArtistAlbums,
+  ArtistAlbumsQuery,
+  SearchAlbumPage,
   SearchAlbumParams,
+  SearchAlbumQuery,
+  SearchArtistParams,
   SearchPlaylistParams,
+  SearchChannelParams,
   SearchShowParams,
+  SearchShowPage,
+  SearchShowPageQuery,
   SearchBookParams,
   SearchQuery,
   SearchResults,
@@ -77,17 +94,7 @@ import {
   SuggestQuery,
 } from './search.js';
 import { Settings, SettingsBody } from './settings.js';
-import {
-  ActiveQueueBody,
-  AddToQueueBody,
-  ListeningSession,
-  ListeningSessionList,
-  PutQueueBody,
-  Queue,
-  QueueParams,
-  QueueView,
-  StepBody,
-} from './sessions.js';
+import { ListeningSessionList, Queue } from './sessions.js';
 import { type z } from './zod.js';
 
 /**
@@ -326,6 +333,17 @@ export const closePlay = {
   body: ProgressReport.optional(),
 } as const satisfies Route;
 
+export const tellPlays = {
+  method: 'POST',
+  path: '/api/plays',
+  operationId: 'tellPlays',
+  summary: 'Tell songs the person played, for what Home starts from; one told before adds nothing',
+  responseDescription: 'The plays are kept, but for songs the server does not know.',
+  response: Ok,
+  access: 'member',
+  body: SongPlaysBody,
+} as const satisfies Route;
+
 export const mediaHls = {
   method: 'GET',
   path: '/api/media/{ref}/hls/{playId}/{file}',
@@ -397,7 +415,7 @@ export const listRequests = {
   method: 'GET',
   path: '/api/requests',
   operationId: 'listRequests',
-  summary: "The signed-in person's requests under way; podcasts never show, subscribing is instant",
+  summary: "The signed-in person's requests under way, the shows they are subscribing to apart",
   responseDescription: 'Requests in flight, and those waiting for a choice of release.',
   response: RequestList,
   access: 'member',
@@ -458,64 +476,27 @@ export const listSessions = {
   access: 'member',
 } as const satisfies Route;
 
-export const getQueue = {
+export const getSession = {
   method: 'GET',
-  path: '/api/queues/{type}',
-  operationId: 'getQueue',
-  summary:
-    "One of this device's queues as the queue page shows it: every entry labelled, autoplay's kept pick and the newest plays",
+  path: '/api/sessions/this',
+  operationId: 'getSession',
+  summary: "This device's session: both queues as the queue page shows them, and what plays next",
   responseDescription:
-    'The queue, with the newer of where this device was and where the upstream says.',
-  response: QueueView,
+    "The session, each queue's position the newer of where this device was and where the upstream says. Each of a queue's lists shows its first hundred entries, and `more` how many follow.",
+  response: SessionView,
   access: 'member',
-  params: QueueParams,
 } as const satisfies Route;
 
-export const putQueue = {
-  method: 'PUT',
-  path: '/api/queues/{type}',
-  operationId: 'putQueue',
-  summary: "Reorder or remove entries of one of this device's queues",
-  responseDescription: 'The queue as it now is; 409 when `rev` is not the session revision.',
-  response: Queue,
-  access: 'member',
-  params: QueueParams,
-  body: PutQueueBody,
-} as const satisfies Route;
-
-export const addToQueue = {
+export const sendCommands = {
   method: 'POST',
-  path: '/api/queues/{type}/items',
-  operationId: 'addToQueue',
-  summary: 'Play an item now, put it next, add it to the end, or do what its button does',
+  path: '/api/sessions/this/commands',
+  operationId: 'sendCommands',
+  summary: "Change this device's session: every change to a queue, live or made offline, in order",
   responseDescription:
-    'The queue as it now is; 400 `wrong_queue` for an item of the other queue, 404 for one not indexed.',
-  response: Queue,
+    'The session after them, as `getSession` answers it, and what became of each, by its id: one sent again applies once. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.',
+  response: CommandsAnswer,
   access: 'member',
-  params: QueueParams,
-  body: AddToQueueBody,
-} as const satisfies Route;
-
-export const stepSession = {
-  method: 'POST',
-  path: '/api/sessions/this/step',
-  operationId: 'stepSession',
-  summary: "Next or back on this device's session; a queue that runs out autoplays",
-  responseDescription: "This device's session, with each queue's current item.",
-  response: ListeningSession,
-  access: 'member',
-  body: StepBody,
-} as const satisfies Route;
-
-export const setActiveQueue = {
-  method: 'PUT',
-  path: '/api/sessions/this/active',
-  operationId: 'setActiveQueue',
-  summary: 'The meta-queue switch: drive the other queue, pausing this one',
-  responseDescription: "This device's session, with each queue's current item.",
-  response: ListeningSession,
-  access: 'member',
-  body: ActiveQueueBody,
+  body: CommandsBody,
 } as const satisfies Route;
 
 export const getSettings = {
@@ -552,6 +533,17 @@ export const listLibrary = {
   query: LibraryQuery,
 } as const satisfies Route;
 
+export const listMusicTracks = {
+  method: 'GET',
+  path: '/api/library/music/tracks',
+  operationId: 'listMusicTracks',
+  summary: "The signed-in person's albums with every track of each, in one answer",
+  responseDescription:
+    'The albums `GET /api/library/music` lists, by title, each with its tracks as the index holds them: for a player that keeps its own copy of the library. An album with no indexed track has none.',
+  response: LibraryMusic,
+  access: 'member',
+} as const satisfies Route;
+
 export const getFeed = {
   method: 'GET',
   path: '/api/feed',
@@ -563,17 +555,86 @@ export const getFeed = {
   access: 'member',
 } as const satisfies Route;
 
+export const getFeedHome = {
+  method: 'GET',
+  path: '/api/feed/home',
+  operationId: 'getFeedHome',
+  summary: 'What the signed-in person played last and most, and what they left',
+  responseDescription:
+    'For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`.',
+  response: Home,
+  access: 'member',
+} as const satisfies Route;
+
+export const getFeedShelves = {
+  method: 'GET',
+  path: '/api/feed/shelves',
+  operationId: 'getFeedShelves',
+  summary: 'What the signed-in person might like that the library lacks',
+  responseDescription:
+    'Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.',
+  response: Browse,
+  access: 'member',
+} as const satisfies Route;
+
+export const getFeedTop = {
+  method: 'GET',
+  path: '/api/feed/top',
+  operationId: 'getFeedTop',
+  summary: 'What the signed-in person played most',
+  responseDescription:
+    'Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them.',
+  query: TopQuery,
+  response: Top,
+  access: 'member',
+} as const satisfies Route;
+
+export const getArtists = {
+  method: 'GET',
+  path: '/api/library/artists',
+  operationId: 'getArtists',
+  summary: 'The library\u2019s artists that have a picture',
+  responseDescription: 'Each artist of the music library that has a picture, by name.',
+  response: ArtistPictures,
+  access: 'member',
+} as const satisfies Route;
+
 export const getItem = {
   method: 'GET',
   path: '/api/items/{ref}',
   operationId: 'getItem',
   summary: 'One book, show, episode or album the signed-in person may open',
   responseDescription:
-    "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (the show's own order when not), an album's tracks, or an episode's show, notes and standing.",
+    "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing.",
   response: ItemDetail,
   access: 'member',
   params: ItemParams,
   query: ItemQuery,
+} as const satisfies Route;
+
+export const getFollowing = {
+  method: 'GET',
+  path: '/api/items/{ref}/following',
+  operationId: 'getFollowing',
+  summary: 'What plays by itself after an episode or a book',
+  responseDescription:
+    'The episodes this device goes on to after it, as the person last listened to its show, or the next book of the series, worked out now; empty when nothing follows.',
+  response: Following,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
+export const sortShow = {
+  method: 'PUT',
+  path: '/api/items/{ref}/sort',
+  operationId: 'sortShow',
+  summary: "Choose the order of a show's episodes, for yourself on every device",
+  responseDescription:
+    "The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with; 404 for anything but an indexed show. No upstream is asked.",
+  body: SortBody,
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
 } as const satisfies Route;
 
 export const followShow = {
@@ -595,6 +656,30 @@ export const unfollowShow = {
   summary: 'Unfollow a show: it leaves your library and your digests, for you alone',
   responseDescription:
     'You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. 404 for anything but an indexed show. No upstream is asked.',
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
+export const markPlayed = {
+  method: 'PUT',
+  path: '/api/played/{ref}',
+  operationId: 'markPlayed',
+  summary: 'Mark an episode played',
+  responseDescription:
+    'You have finished the episode, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.',
+  response: Ok,
+  access: 'member',
+  params: ItemParams,
+} as const satisfies Route;
+
+export const markUnplayed = {
+  method: 'DELETE',
+  path: '/api/played/{ref}',
+  operationId: 'markUnplayed',
+  summary: 'Mark an episode unplayed',
+  responseDescription:
+    'You have never finished the episode and are at its start, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.',
   response: Ok,
   access: 'member',
   params: ItemParams,
@@ -651,13 +736,61 @@ export const searchBookArt = {
   stream: 'image',
 } as const satisfies Route;
 
+export const getSearchAlbum = {
+  method: 'GET',
+  path: '/api/search/albums/{id}',
+  operationId: 'getSearchAlbum',
+  summary: 'An album a search found, with its songs, which play straight away',
+  responseDescription: 'The album as a row to request it from, and its songs in their order.',
+  response: SearchAlbumPage,
+  access: 'member',
+  params: SearchAlbumParams,
+  query: SearchAlbumQuery,
+} as const satisfies Route;
+
+export const getArtistAlbums = {
+  method: 'GET',
+  path: '/api/search/artists/albums',
+  operationId: 'getArtistAlbums',
+  summary: 'The albums, EPs and singles of an artist that the library lacks',
+  responseDescription: 'Albums first, then EPs and singles, each the newest first.',
+  response: ArtistAlbums,
+  access: 'member',
+  query: ArtistAlbumsQuery,
+} as const satisfies Route;
+
+export const getSearchShow = {
+  method: 'GET',
+  path: '/api/search/shows',
+  operationId: 'getSearchShow',
+  summary: 'A podcast or YouTube channel a search found, to look at before following it',
+  responseDescription:
+    'Its row, what it says of itself and its newest episodes; 404 when its address answers no show, 503 `youtube_resting` while YouTube turns the server away.',
+  response: SearchShowPage,
+  access: 'member',
+  query: SearchShowPageQuery,
+} as const satisfies Route;
+
+export const searchArtistArt = {
+  method: 'GET',
+  path: '/api/search/artists/{id}/art',
+  operationId: 'getSearchArtistArt',
+  summary: 'The picture of an artist a search found',
+  responseDescription: 'The image, as it is held there.',
+  response: ImageBytes,
+  access: 'member',
+  params: SearchArtistParams,
+  query: ArtQuery,
+  stream: 'image',
+} as const satisfies Route;
+
 export const searchAlbumArt = {
   method: 'GET',
-  path: '/api/search/albums/{mbid}/art',
+  path: '/api/search/albums/{id}/art',
   operationId: 'getSearchAlbumArt',
   summary:
-    'The front cover of an album a search found, one the library lacks, from the Cover Art Archive',
-  responseDescription: 'The image, as the archive holds it.',
+    'The front cover of an album a search found, one the library lacks, from where it was found',
+  responseDescription: 'The image, as it is held there.',
   response: ImageBytes,
   access: 'member',
   params: SearchAlbumParams,
@@ -687,6 +820,19 @@ export const searchShowArt = {
   response: ImageBytes,
   access: 'member',
   params: SearchShowParams,
+  query: ArtQuery,
+  stream: 'image',
+} as const satisfies Route;
+
+export const searchChannelArt = {
+  method: 'GET',
+  path: '/api/search/channels/{channelId}/art',
+  operationId: 'getSearchChannelArt',
+  summary: "The picture of a YouTube channel a search found, from YouTube's image hosts",
+  responseDescription: 'The image, as YouTube holds it.',
+  response: ImageBytes,
+  access: 'member',
+  params: SearchChannelParams,
   query: ArtQuery,
   stream: 'image',
 } as const satisfies Route;
@@ -792,9 +938,9 @@ export const playList = {
   method: 'POST',
   path: '/api/lists/{id}/play',
   operationId: 'playList',
-  summary: "Play a list now, in its order, on this device's spoken queue",
+  summary: "Play a list now, in its order, on this device's queue of its kind",
   responseDescription:
-    "The spoken queue: a listening list's or playlist's unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes, the first current and no playing-from; a finished `start` plays from its beginning. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.",
+    'The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list but a digest can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.',
   response: Queue,
   access: 'member',
   params: ListParams,
@@ -807,10 +953,22 @@ export const importList = {
   operationId: 'importList',
   summary: 'Import a public Spotify playlist as a music list of yours, in its order',
   responseDescription:
-    "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
+    "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
   response: ListDetail,
   access: 'member',
   body: ImportListBody,
+} as const satisfies Route;
+
+export const importSpotifyFile = {
+  method: 'POST',
+  path: '/api/lists/import/spotify-file',
+  operationId: 'importSpotifyFile',
+  summary: "Import the playlists of Spotify's account data export as music lists of yours",
+  responseDescription:
+    "The lists made, one per playlist that holds a track, in the file's order, and the playlists skipped, each with why. Each list's songs fill in as an imported link's do, and its import stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. 409 `medium_unavailable` where importing is not set up, 413 past 8 MiB.",
+  response: SpotifyFileImport,
+  access: 'member',
+  body: ImportSpotifyFileBody,
 } as const satisfies Route;
 
 export const reimportList = {
@@ -819,7 +977,7 @@ export const reimportList = {
   operationId: 'reimportList',
   summary: 'Import a list again from its Spotify playlist',
   responseDescription:
-    "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. 404 for a list not yours or not imported, 409 `importing` while its import runs, `medium_unavailable` while YouTube Music streaming is off.",
+    "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off.",
   response: ListDetail,
   access: 'member',
   params: ListParams,
@@ -844,6 +1002,7 @@ export const routes: readonly Route[] = [
   play,
   reportProgress,
   closePlay,
+  tellPlays,
   mediaTrack,
   mediaHls,
   listBookmarks,
@@ -857,25 +1016,35 @@ export const routes: readonly Route[] = [
   cancelRequest,
   chooseRelease,
   listSessions,
-  getQueue,
-  putQueue,
-  addToQueue,
-  stepSession,
-  setActiveQueue,
+  getSession,
+  sendCommands,
   getSettings,
   putSettings,
   listLibrary,
+  listMusicTracks,
   getFeed,
+  getFeedHome,
+  getFeedShelves,
+  getFeedTop,
+  getArtists,
   getItem,
+  getFollowing,
+  sortShow,
   followShow,
   unfollowShow,
+  markPlayed,
+  markUnplayed,
   mediaArt,
   getSearchSuggest,
   getSearch,
   searchBookArt,
+  getArtistAlbums,
+  getSearchAlbum,
   searchAlbumArt,
+  searchArtistArt,
   searchPlaylistArt,
   searchShowArt,
+  searchChannelArt,
   getLyrics,
   listLists,
   createList,
@@ -886,5 +1055,6 @@ export const routes: readonly Route[] = [
   setListItems,
   playList,
   importList,
+  importSpotifyFile,
   reimportList,
 ];

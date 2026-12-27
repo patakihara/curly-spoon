@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { type PlaybackPlan, type QueueView, type SearchResults } from '@auralis/schema';
+import { type PlaybackPlan, type SearchResults, type SessionView } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type FetchLike } from './adapters/http/fetch.js';
@@ -277,8 +277,8 @@ describe('[M3.keep] a kept song is its Jellyfin track', () => {
     await play();
     arrived(db, kara.id);
     const queue = (
-      await app.inject({ method: 'GET', url: '/api/queues/music', headers: kara.headers })
-    ).json<QueueView>();
+      await app.inject({ method: 'GET', url: '/api/sessions/this', headers: kara.headers })
+    ).json<SessionView>().queues.music;
     expect(queue.current).toEqual(
       expect.objectContaining({
         ref: { source: 'ytmusic', id: KEPT },
@@ -289,8 +289,8 @@ describe('[M3.keep] a kept song is its Jellyfin track', () => {
     const again = await play();
     expect(again.tracks[0]?.url).toBe(`/api/media/jellyfin:${TRACK_ID}/tracks/0`);
     const after = (
-      await app.inject({ method: 'GET', url: '/api/queues/music', headers: kara.headers })
-    ).json<QueueView>();
+      await app.inject({ method: 'GET', url: '/api/sessions/this', headers: kara.headers })
+    ).json<SessionView>().queues.music;
     expect(after.current?.ref).toEqual({ source: 'ytmusic', id: KEPT });
     expect(after.user).toEqual(queue.user);
   });

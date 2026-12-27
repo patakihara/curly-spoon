@@ -54,9 +54,7 @@
         "ChannelId": null,
         "Overview": "",
         "Taglines": [],
-        "Genres": [
-          "Rock"
-        ],
+        "Genres": ["Rock"],
         "CumulativeRunTimeTicks": 23795333319,
         "RunTimeTicks": 23795333319,
         "PlayAccess": "Full",
@@ -82,9 +80,7 @@
         ],
         "ParentLogoItemId": "aa0cc2edfb53c73036b2da94640ea11d",
         "ParentBackdropItemId": "aa0cc2edfb53c73036b2da94640ea11d",
-        "ParentBackdropImageTags": [
-          "e915c33987ab7b9c747531cb6f10c217"
-        ],
+        "ParentBackdropImageTags": ["e915c33987ab7b9c747531cb6f10c217"],
         "LocalTrailerCount": 0,
         "UserData": {
           "PlaybackPositionTicks": 0,
@@ -100,9 +96,7 @@
         "DisplayPreferencesId": "f13d7f51d4f1f8b6fcd620855eb88c1e",
         "Tags": [],
         "PrimaryImageAspectRatio": 1,
-        "Artists": [
-          "Fleetwood Mac"
-        ],
+        "Artists": ["Fleetwood Mac"],
         "ArtistItems": [
           {
             "Name": "Fleetwood Mac",

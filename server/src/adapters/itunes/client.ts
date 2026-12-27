@@ -7,6 +7,8 @@
  * same words ask nothing again that day. A failure is an `AdapterError`, kept for no time; Search
  * turns it into no rows.
  *
+ * `lookup(ids)` asks `GET /lookup` for shows by their iTunes ids, in the same queue, and keeps nothing.
+ *
  * A row is dropped when it has no `feedUrl`, or when its feed's address alone is refused
  * (`refusedFeedUrl`: http or https to a public host, no credentials), as a request for it would
  * be. No name is looked up per row. Art is kept only from
@@ -149,14 +151,27 @@ export class ItunesClient {
     return kept.show;
   }
 
-  private async ask(term: string): Promise<ItunesShow[]> {
+  /** The shows with these iTunes ids that can be subscribed to, in the order asked. */
+  async lookup(ids: readonly string[]): Promise<ItunesShow[]> {
+    if (ids.length === 0) return [];
+    const shows = await this.shows('lookup', { id: ids.join(','), entity: 'podcast' });
+    return ids.flatMap((id) => shows.find((show) => show.itunesId === id) ?? []);
+  }
+
+  private ask(term: string): Promise<ItunesShow[]> {
+    return this.shows('search', {
+      media: 'podcast',
+      entity: 'podcast',
+      term,
+      limit: String(ITUNES_SEARCH_LIMIT),
+    });
+  }
+
+  private async shows(path: string, params: Record<string, string>): Promise<ItunesShow[]> {
     await this.turn();
     const base = this.opts.baseUrl.endsWith('/') ? this.opts.baseUrl : `${this.opts.baseUrl}/`;
-    const url = new URL('search', base);
-    url.searchParams.set('media', 'podcast');
-    url.searchParams.set('entity', 'podcast');
-    url.searchParams.set('term', term);
-    url.searchParams.set('limit', String(ITUNES_SEARCH_LIMIT));
+    const url = new URL(path, base);
+    for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
     const rows = await requestJson(
       this.opts.fetch,
       url.toString(),

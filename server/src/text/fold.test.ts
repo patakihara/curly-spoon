@@ -70,6 +70,7 @@ describe('folding text for search', () => {
       titleKey("I'm never gonna give you up"),
     );
     expect(titleKey('Dreams - 2004 Remaster')).toBe('dreams');
+    expect(titleKey('Yeah - Bonus Track')).toBe('yeah');
   });
 
   it('[M3.spotify/a] a title compared drops a soundtrack note, dashed or bracketed', () => {

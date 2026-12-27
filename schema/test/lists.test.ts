@@ -133,6 +133,10 @@ describe('a list opened', () => {
       position: null,
       user: [],
       context: null,
+      line: [],
+      going: null,
+      groups: [],
+      more: { user: 0, context: 0, line: 0 },
       rev: 0,
     };
     expect(Queue.safeParse(queue).success).toBe(false);

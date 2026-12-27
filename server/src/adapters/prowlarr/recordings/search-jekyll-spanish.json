@@ -40,9 +40,7 @@
           "downloadUrl": "http://upstream.invalid/11/download?apikey=<token>&link=link-933c9311e517",
           "infoUrl": "http://upstream.invalid/abss/el-extrano-caso-del-dr-jekyll-y-mr-hyde-robert-louis-stevenson/",
           "posterUrl": "http://upstream.invalid/images/I/41zCB5cla5L._SL300_.jpg",
-          "indexerFlags": [
-            "freeleech"
-          ],
+          "indexerFlags": ["freeleech"],
           "categories": [
             {
               "id": 3030,

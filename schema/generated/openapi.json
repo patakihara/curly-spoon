@@ -107,50 +107,15 @@
           "chapter": {
             "type": "integer",
             "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
           }
         },
         "required": [
           "itemId",
           "ref"
-        ]
-      },
-      "QueueViewItem": {
-        "type": "object",
-        "properties": {
-          "itemId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ref": {
-            "$ref": "#/components/schemas/MediaRef"
-          },
-          "chapter": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "title": {
-            "type": "string"
-          },
-          "sub": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "duration": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "minimum": 0
-          }
-        },
-        "required": [
-          "itemId",
-          "ref",
-          "title",
-          "sub",
-          "duration"
         ]
       },
       "QueuePosition": {
@@ -178,7 +143,7 @@
           "book"
         ]
       },
-      "PlayingFrom": {
+      "QueueFrom": {
         "type": "object",
         "properties": {
           "kind": {
@@ -186,18 +151,105 @@
           },
           "ref": {
             "$ref": "#/components/schemas/MediaRef"
+          },
+          "list": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "kind",
-          "ref"
+          "title"
+        ]
+      },
+      "Asked": {
+        "type": "string",
+        "enum": [
+          "next",
+          "last"
+        ]
+      },
+      "QueueViewItem": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "group": {
+            "type": "string"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/Asked"
+          },
+          "called": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "itemId",
+          "ref",
+          "title",
+          "sub",
+          "duration"
         ]
       },
       "QueueViewContext": {
         "type": "object",
         "properties": {
+          "group": {
+            "type": "string"
+          },
           "from": {
-            "$ref": "#/components/schemas/PlayingFrom"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "items": {
             "type": "array",
@@ -207,6 +259,7 @@
           }
         },
         "required": [
+          "group",
           "from",
           "items"
         ]
@@ -236,6 +289,9 @@
               "null"
             ],
             "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -245,22 +301,169 @@
           "duration"
         ]
       },
-      "QueueContext": {
+      "PlaybackTrack": {
         "type": "object",
         "properties": {
-          "from": {
-            "$ref": "#/components/schemas/PlayingFrom"
+          "url": {
+            "type": "string"
           },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QueueItem"
-            }
+          "mime": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "number",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string"
+          },
+          "sub": {
+            "type": "string"
           }
         },
         "required": [
-          "from",
-          "items"
+          "url",
+          "mime",
+          "duration",
+          "offset"
+        ]
+      },
+      "UpcomingEntry": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "group": {
+            "type": "string"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/Asked"
+          },
+          "called": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueType"
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autoplay": {
+            "type": "boolean"
+          },
+          "startAt": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endAt": {
+            "type": "number",
+            "minimum": 0
+          },
+          "tracks": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlaybackTrack"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "itemId",
+          "ref",
+          "title",
+          "sub",
+          "duration",
+          "queue",
+          "art",
+          "autoplay",
+          "startAt",
+          "tracks"
+        ]
+      },
+      "BrowseReason": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "heard": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "heard"
+        ]
+      },
+      "AlbumType": {
+        "type": "string",
+        "enum": [
+          "album",
+          "ep",
+          "single",
+          "broadcast",
+          "other"
+        ]
+      },
+      "RequestStatus": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "searching",
+          "needsChoice",
+          "queued",
+          "downloading",
+          "importing",
+          "inLibrary",
+          "failed"
         ]
       },
       "RequestMedium": {
@@ -292,6 +495,14 @@
             "maxLength": 2048,
             "format": "uri",
             "pattern": "^https?:\\/\\/"
+          },
+          "youtubeChannelId": {
+            "type": "string",
+            "pattern": "^UC[\\w-]{22}$"
+          },
+          "youtubeAlbumId": {
+            "type": "string",
+            "pattern": "^MPREb_[\\w-]{5,40}$"
           },
           "youtubeMusicId": {
             "type": "string",
@@ -347,6 +558,13 @@
         ],
         "additionalProperties": false
       },
+      "EpisodeOrder": {
+        "type": "string",
+        "enum": [
+          "oldest",
+          "newest"
+        ]
+      },
       "SearchParent": {
         "type": "object",
         "properties": {
@@ -362,27 +580,85 @@
           "title"
         ]
       },
-      "RequestStatus": {
-        "type": "string",
-        "enum": [
-          "requested",
-          "searching",
-          "needsChoice",
-          "queued",
-          "downloading",
-          "importing",
-          "inLibrary",
-          "failed"
-        ]
-      },
-      "AlbumType": {
-        "type": "string",
-        "enum": [
-          "album",
-          "ep",
-          "single",
-          "broadcast",
-          "other"
+      "SearchAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlbumType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kept": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artist",
+          "year",
+          "type",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "kept"
         ]
       },
       "LyricsSource": {
@@ -390,13 +666,6 @@
         "enum": [
           "jellyfin",
           "lrclib"
-        ]
-      },
-      "EpisodeOrder": {
-        "type": "string",
-        "enum": [
-          "oldest",
-          "newest"
         ]
       },
       "ListImportStop": {
@@ -479,6 +748,9 @@
               "spotify"
             ]
           },
+          "fromFile": {
+            "type": "boolean"
+          },
           "state": {
             "$ref": "#/components/schemas/ListImportState"
           },
@@ -516,6 +788,7 @@
         },
         "required": [
           "source",
+          "fromFile",
           "state",
           "done",
           "total",
@@ -524,6 +797,114 @@
           "stopped",
           "importedAt"
         ]
+      },
+      "QueuedItem": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "group": {
+            "type": "string"
+          },
+          "asked": {
+            "$ref": "#/components/schemas/Asked"
+          },
+          "called": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "itemId",
+          "ref"
+        ]
+      },
+      "QueueContext": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueuedItem"
+            }
+          }
+        },
+        "required": [
+          "group",
+          "from",
+          "items"
+        ]
+      },
+      "SpotifyFileTrack": {
+        "type": "object",
+        "properties": {
+          "trackName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artistName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "albumName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackUri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SpotifyFileOther": {
+        "type": "object",
+        "properties": {
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "HealthResponse": {
         "type": "object",
@@ -542,6 +923,9 @@
             "pattern": "^[0-9a-f]{40}$"
           },
           "signOn": {
+            "type": "boolean"
+          },
+          "libraryDiffers": {
             "type": "boolean"
           }
         },
@@ -960,6 +1344,9 @@
           },
           "variant": {
             "$ref": "#/components/schemas/PlaybackVariant"
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -967,37 +1354,6 @@
           "sub",
           "art",
           "variant"
-        ]
-      },
-      "PlaybackTrack": {
-        "type": "object",
-        "properties": {
-          "url": {
-            "type": "string"
-          },
-          "mime": {
-            "type": "string"
-          },
-          "duration": {
-            "type": "number",
-            "minimum": 0
-          },
-          "offset": {
-            "type": "number",
-            "minimum": 0
-          },
-          "title": {
-            "type": "string"
-          },
-          "sub": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "mime",
-          "duration",
-          "offset"
         ]
       },
       "PlaybackChapter": {
@@ -1159,6 +1515,52 @@
           "paused"
         ]
       },
+      "SongPlay": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "at": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "listened": {
+            "type": "number",
+            "minimum": 0
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0
+          },
+          "planned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ref",
+          "at",
+          "listened",
+          "position",
+          "planned"
+        ]
+      },
+      "SongPlaysBody": {
+        "type": "object",
+        "properties": {
+          "plays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SongPlay"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "plays"
+        ]
+      },
       "Bookmark": {
         "type": "object",
         "properties": {
@@ -1255,6 +1657,12 @@
           "size"
         ]
       },
+      "RequestWait": {
+        "type": "string",
+        "enum": [
+          "youtube"
+        ]
+      },
       "RequestView": {
         "type": "object",
         "properties": {
@@ -1322,6 +1730,9 @@
             "items": {
               "$ref": "#/components/schemas/RequestCandidate"
             }
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/RequestWait"
           }
         },
         "required": [
@@ -1349,6 +1760,12 @@
             }
           },
           "needsChoice": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequestView"
+            }
+          },
+          "subscribing": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RequestView"
@@ -1450,6 +1867,70 @@
           "sessions"
         ]
       },
+      "QueueStyle": {
+        "type": "string",
+        "enum": [
+          "youtube",
+          "spotify",
+          "auralis"
+        ]
+      },
+      "RepeatMode": {
+        "type": "string",
+        "enum": [
+          "off",
+          "queue",
+          "one"
+        ]
+      },
+      "QueueGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shuffled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "shuffled"
+        ]
+      },
+      "QueueMore": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "context": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "user",
+          "context",
+          "line"
+        ]
+      },
       "QueueViewPlayed": {
         "type": "object",
         "properties": {
@@ -1470,6 +1951,9 @@
           "playedAt": {
             "type": "integer"
           },
+          "skipped": {
+            "type": "boolean"
+          },
           "title": {
             "type": "string"
           },
@@ -1485,6 +1969,9 @@
               "null"
             ],
             "minimum": 0
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1503,20 +1990,49 @@
           "type": {
             "$ref": "#/components/schemas/QueueType"
           },
-          "current": {
+          "position": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QueueViewItem"
+                "$ref": "#/components/schemas/QueuePosition"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "position": {
+          "going": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QueuePosition"
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueGroup"
+            }
+          },
+          "more": {
+            "$ref": "#/components/schemas/QueueMore"
+          },
+          "digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueViewItem"
               },
               {
                 "type": "null"
@@ -1539,15 +2055,11 @@
               }
             ]
           },
-          "digest": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "rev": {
-            "type": "integer",
-            "minimum": 0
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueViewItem"
+            }
           },
           "autoplay": {
             "anyOf": [
@@ -1569,105 +2081,207 @@
         },
         "required": [
           "type",
-          "current",
           "position",
-          "user",
-          "context",
+          "going",
+          "groups",
+          "more",
           "digest",
           "rev",
+          "current",
+          "user",
+          "context",
+          "line",
           "autoplay",
           "played"
         ]
       },
-      "Queue": {
+      "QueueViews": {
         "type": "object",
         "properties": {
-          "type": {
+          "music": {
+            "$ref": "#/components/schemas/QueueView"
+          },
+          "spoken": {
+            "$ref": "#/components/schemas/QueueView"
+          }
+        },
+        "required": [
+          "music",
+          "spoken"
+        ]
+      },
+      "CurrentEntries": {
+        "type": "object",
+        "properties": {
+          "music": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spoken": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "music",
+          "spoken"
+        ]
+      },
+      "SessionView": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "style": {
+            "$ref": "#/components/schemas/QueueStyle"
+          },
+          "active": {
             "$ref": "#/components/schemas/QueueType"
           },
-          "current": {
+          "switchAfterCurrent": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QueueItem"
+                "$ref": "#/components/schemas/QueueType"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "position": {
+          "switchAtEnd": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QueuePosition"
+                "$ref": "#/components/schemas/QueueType"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "user": {
+          "shuffle": {
+            "type": "boolean"
+          },
+          "repeat": {
+            "$ref": "#/components/schemas/RepeatMode"
+          },
+          "queues": {
+            "$ref": "#/components/schemas/QueueViews"
+          },
+          "currents": {
+            "$ref": "#/components/schemas/CurrentEntries"
+          },
+          "upcoming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingEntry"
+            },
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "person",
+          "rev",
+          "style",
+          "active",
+          "switchAfterCurrent",
+          "switchAtEnd",
+          "shuffle",
+          "repeat",
+          "queues",
+          "currents",
+          "upcoming"
+        ]
+      },
+      "CommandOutcome": {
+        "type": "string",
+        "enum": [
+          "applied",
+          "repeated",
+          "dropped"
+        ]
+      },
+      "CommandReason": {
+        "type": "string",
+        "enum": [
+          "gone",
+          "not_found",
+          "mixed_kinds",
+          "superseded"
+        ]
+      },
+      "CommandResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/CommandOutcome"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/CommandReason"
+          },
+          "entries": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QueueItem"
             }
-          },
-          "context": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueueContext"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "digest": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "rev": {
-            "type": "integer",
-            "minimum": 0
           }
         },
         "required": [
-          "type",
-          "current",
-          "position",
-          "user",
-          "context",
-          "digest",
-          "rev"
+          "id",
+          "outcome"
         ]
       },
-      "PutQueueBody": {
+      "CommandsAnswer": {
         "type": "object",
         "properties": {
-          "rev": {
-            "type": "integer",
-            "minimum": 0
+          "session": {
+            "$ref": "#/components/schemas/SessionView"
           },
-          "user": {
+          "results": {
             "type": "array",
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/CommandResult"
             }
-          },
-          "context": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "default": []
           }
         },
         "required": [
-          "rev",
-          "user"
+          "session",
+          "results"
+        ]
+      },
+      "AddedRef": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "ref"
         ]
       },
       "QueueHow": {
@@ -1679,60 +2293,533 @@
           "default"
         ]
       },
-      "AddToQueueBody": {
+      "AddedOfKind": {
+        "type": "string",
+        "enum": [
+          "album",
+          "book",
+          "show",
+          "list"
+        ]
+      },
+      "AddedOf": {
         "type": "object",
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AddedOfKind"
+          },
           "ref": {
             "$ref": "#/components/schemas/MediaRef"
+          },
+          "list": {
+            "type": "string"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sort": {
+            "$ref": "#/components/schemas/EpisodeOrder"
+          },
+          "unplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "AddCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "add"
+            ]
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddedRef"
+            },
+            "maxItems": 500
           },
           "how": {
             "$ref": "#/components/schemas/QueueHow"
           },
-          "rev": {
+          "start": {
             "type": "integer",
             "minimum": 0
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "of": {
+            "$ref": "#/components/schemas/AddedOf"
+          },
+          "shuffle": {
+            "type": "boolean"
           }
         },
         "required": [
-          "ref",
+          "id",
+          "at",
+          "type",
+          "refs",
           "how"
         ]
       },
-      "StepDirection": {
-        "type": "string",
-        "enum": [
-          "next",
-          "back"
-        ]
-      },
-      "StepBody": {
+      "NextCommand": {
         "type": "object",
         "properties": {
-          "direction": {
-            "$ref": "#/components/schemas/StepDirection"
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
-          "rev": {
+          "at": {
             "type": "integer",
             "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "next"
+            ]
           }
         },
         "required": [
-          "direction"
+          "id",
+          "at",
+          "type"
         ]
       },
-      "ActiveQueueBody": {
+      "BackCommand": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "back"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type"
+        ]
+      },
+      "JumpCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "jump"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemId"
+        ]
+      },
+      "StartedCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "started"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "again": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemId",
+          "ref"
+        ]
+      },
+      "PositionCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "position"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "listened": {
+            "type": "number",
+            "minimum": 0
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "backTo": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemId",
+          "ms",
+          "listened",
+          "paused"
+        ]
+      },
+      "RemoveCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "remove"
+            ]
+          },
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemIds"
+        ]
+      },
+      "MoveCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "move"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "itemId",
+          "before"
+        ]
+      },
+      "ClearCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "clear"
+            ]
+          },
           "queue": {
             "$ref": "#/components/schemas/QueueType"
-          },
-          "rev": {
-            "type": "integer",
-            "minimum": 0
           }
         },
         "required": [
+          "id",
+          "at",
+          "type",
           "queue"
+        ]
+      },
+      "SwitchCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "switch"
+            ]
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueType"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "queue"
+        ]
+      },
+      "ShuffleCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "shuffle"
+            ]
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "on"
+        ]
+      },
+      "RepeatCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "repeat"
+            ]
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RepeatMode"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "mode"
+        ]
+      },
+      "Command": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AddCommand"
+          },
+          {
+            "$ref": "#/components/schemas/NextCommand"
+          },
+          {
+            "$ref": "#/components/schemas/BackCommand"
+          },
+          {
+            "$ref": "#/components/schemas/JumpCommand"
+          },
+          {
+            "$ref": "#/components/schemas/StartedCommand"
+          },
+          {
+            "$ref": "#/components/schemas/PositionCommand"
+          },
+          {
+            "$ref": "#/components/schemas/RemoveCommand"
+          },
+          {
+            "$ref": "#/components/schemas/MoveCommand"
+          },
+          {
+            "$ref": "#/components/schemas/ClearCommand"
+          },
+          {
+            "$ref": "#/components/schemas/SwitchCommand"
+          },
+          {
+            "$ref": "#/components/schemas/ShuffleCommand"
+          },
+          {
+            "$ref": "#/components/schemas/RepeatCommand"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "add": "#/components/schemas/AddCommand",
+            "next": "#/components/schemas/NextCommand",
+            "back": "#/components/schemas/BackCommand",
+            "jump": "#/components/schemas/JumpCommand",
+            "started": "#/components/schemas/StartedCommand",
+            "position": "#/components/schemas/PositionCommand",
+            "remove": "#/components/schemas/RemoveCommand",
+            "move": "#/components/schemas/MoveCommand",
+            "clear": "#/components/schemas/ClearCommand",
+            "switch": "#/components/schemas/SwitchCommand",
+            "shuffle": "#/components/schemas/ShuffleCommand",
+            "repeat": "#/components/schemas/RepeatCommand"
+          }
+        }
+      },
+      "CommandsBody": {
+        "type": "object",
+        "properties": {
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "person": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Command"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "sentAt",
+          "commands"
         ]
       },
       "Theme": {
@@ -1756,13 +2843,6 @@
         "required": [
           "music",
           "spoken"
-        ]
-      },
-      "QueueStyle": {
-        "type": "string",
-        "enum": [
-          "youtube",
-          "spotify"
         ]
       },
       "Settings": {
@@ -1898,6 +2978,9 @@
           },
           "availability": {
             "$ref": "#/components/schemas/Availability"
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1997,6 +3080,109 @@
           "music"
         ]
       },
+      "LibraryTrack": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "disc": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artists",
+          "number",
+          "disc",
+          "duration"
+        ]
+      },
+      "LibraryAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryTrack"
+            }
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artists",
+          "year",
+          "art",
+          "tracks"
+        ]
+      },
+      "LibraryMusic": {
+        "type": "object",
+        "properties": {
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryAlbum"
+            }
+          }
+        },
+        "required": [
+          "albums"
+        ]
+      },
       "FeedShelfId": {
         "type": "string",
         "enum": [
@@ -2091,6 +3277,735 @@
           "shelves"
         ]
       },
+      "HomeCardKind": {
+        "type": "string",
+        "enum": [
+          "album",
+          "book",
+          "show"
+        ]
+      },
+      "HomeCard": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HomeCardKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sub": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "ref",
+          "kind",
+          "title",
+          "sub",
+          "art",
+          "progress"
+        ]
+      },
+      "Home": {
+        "type": "object",
+        "properties": {
+          "quick": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeCard"
+            },
+            "maxItems": 6
+          },
+          "forgotten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeCard"
+            },
+            "maxItems": 15
+          }
+        },
+        "required": [
+          "quick",
+          "forgotten"
+        ]
+      },
+      "BrowseShelfId": {
+        "type": "string",
+        "enum": [
+          "quick-picks",
+          "because",
+          "albums",
+          "books",
+          "podcasts",
+          "lucky"
+        ]
+      },
+      "BrowseSong": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artists",
+          "album",
+          "duration",
+          "art",
+          "availability",
+          "because"
+        ]
+      },
+      "BrowseAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlbumType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kept": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artist",
+          "year",
+          "type",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "kept",
+          "because"
+        ]
+      },
+      "BrowseBook": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "narrator": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "author",
+          "narrator",
+          "year",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "because"
+        ]
+      },
+      "BrowseShow": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "host": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "episodes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "following": {
+            "type": "boolean"
+          },
+          "youtube": {
+            "type": "boolean"
+          },
+          "subscribers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "host",
+          "episodes",
+          "art",
+          "status",
+          "item",
+          "following",
+          "because"
+        ]
+      },
+      "BrowseShelf": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/BrowseShelfId"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrowseReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseSong"
+            },
+            "maxItems": 20
+          },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseAlbum"
+            },
+            "maxItems": 20
+          },
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseBook"
+            },
+            "maxItems": 20
+          },
+          "shows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseShow"
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "id",
+          "because",
+          "songs",
+          "albums",
+          "books",
+          "shows"
+        ]
+      },
+      "BrowseFeature": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "narrator": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "because": {
+            "$ref": "#/components/schemas/BrowseReason"
+          },
+          "description": {
+            "type": "string"
+          },
+          "released": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "duration": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "author",
+          "narrator",
+          "year",
+          "art",
+          "status",
+          "progress",
+          "item",
+          "because",
+          "description",
+          "released",
+          "duration"
+        ]
+      },
+      "HomeRowId": {
+        "type": "string",
+        "enum": [
+          "pinned",
+          "quickPlay",
+          "continue",
+          "forgotten",
+          "quick-picks",
+          "features1",
+          "because",
+          "topSongs",
+          "albums",
+          "features2",
+          "topAlbums",
+          "upNext",
+          "added",
+          "features3",
+          "ownBooks",
+          "ownShows",
+          "books",
+          "podcasts",
+          "lucky"
+        ]
+      },
+      "Browse": {
+        "type": "object",
+        "properties": {
+          "shelves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseShelf"
+            }
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowseFeature"
+            },
+            "maxItems": 6
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeRowId"
+            }
+          }
+        },
+        "required": [
+          "shelves",
+          "features",
+          "rows"
+        ]
+      },
+      "TopSong": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plays": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artists",
+          "album",
+          "duration",
+          "art",
+          "plays"
+        ]
+      },
+      "TopAlbum": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plays": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "artist",
+          "art",
+          "plays"
+        ]
+      },
+      "Top": {
+        "type": "object",
+        "properties": {
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopSong"
+            },
+            "maxItems": 50
+          },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopAlbum"
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "songs",
+          "albums"
+        ]
+      },
+      "TopPeriod": {
+        "type": "string",
+        "enum": [
+          "halfYear",
+          "all"
+        ],
+        "default": "halfYear"
+      },
+      "ArtistPicture": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "art": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "art"
+        ]
+      },
+      "ArtistPictures": {
+        "type": "object",
+        "properties": {
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistPicture"
+            }
+          }
+        },
+        "required": [
+          "artists"
+        ]
+      },
       "ItemKind": {
         "type": "string",
         "enum": [
@@ -2139,6 +4054,9 @@
           "finished": {
             "type": "boolean"
           },
+          "played": {
+            "type": "boolean"
+          },
           "absent": {
             "type": "boolean"
           }
@@ -2151,6 +4069,7 @@
           "duration",
           "progress",
           "finished",
+          "played",
           "absent"
         ]
       },
@@ -2212,13 +4131,17 @@
           },
           "finished": {
             "type": "boolean"
+          },
+          "played": {
+            "type": "boolean"
           }
         },
         "required": [
           "show",
           "description",
           "publishedAt",
-          "finished"
+          "finished",
+          "played"
         ]
       },
       "ItemDetail": {
@@ -2299,6 +4222,9 @@
                 "type": "null"
               }
             ]
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2314,6 +4240,39 @@
           "episodes",
           "tracks",
           "request"
+        ]
+      },
+      "Following": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedCard"
+            },
+            "maxItems": 5
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SortBody": {
+        "type": "object",
+        "properties": {
+          "sort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EpisodeOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sort"
         ]
       },
       "ArtSize": {
@@ -2453,6 +4412,9 @@
           },
           "inYourLibrary": {
             "type": "boolean"
+          },
+          "youtube": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2541,87 +4503,6 @@
           "item"
         ]
       },
-      "SearchAlbum": {
-        "type": "object",
-        "properties": {
-          "ref": {
-            "$ref": "#/components/schemas/RequestRef"
-          },
-          "title": {
-            "type": "string"
-          },
-          "artist": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "year": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "type": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AlbumType"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "art": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RequestStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "progress": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "item": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MediaRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "kept": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "ref",
-          "title",
-          "artist",
-          "year",
-          "type",
-          "art",
-          "status",
-          "progress",
-          "item",
-          "kept"
-        ]
-      },
       "SearchShow": {
         "type": "object",
         "properties": {
@@ -2672,6 +4553,13 @@
           },
           "following": {
             "type": "boolean"
+          },
+          "youtube": {
+            "type": "boolean"
+          },
+          "subscribers": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -2730,6 +4618,24 @@
           "availability"
         ]
       },
+      "SearchArtist": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "art": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "art"
+        ]
+      },
       "SearchPlaylist": {
         "type": "object",
         "properties": {
@@ -2755,6 +4661,46 @@
           "name",
           "count",
           "art"
+        ]
+      },
+      "BestKind": {
+        "type": "string",
+        "enum": [
+          "result",
+          "book",
+          "album",
+          "podcast",
+          "song",
+          "artist"
+        ]
+      },
+      "SearchBest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/BestKind"
+          },
+          "result": {
+            "$ref": "#/components/schemas/SearchResult"
+          },
+          "book": {
+            "$ref": "#/components/schemas/SearchBook"
+          },
+          "album": {
+            "$ref": "#/components/schemas/SearchAlbum"
+          },
+          "podcast": {
+            "$ref": "#/components/schemas/SearchShow"
+          },
+          "song": {
+            "$ref": "#/components/schemas/SearchSong"
+          },
+          "artist": {
+            "$ref": "#/components/schemas/SearchArtist"
+          }
+        },
+        "required": [
+          "kind"
         ]
       },
       "StreamingState": {
@@ -2800,14 +4746,29 @@
               "$ref": "#/components/schemas/SearchSong"
             }
           },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchArtist"
+            }
+          },
           "playlists": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SearchPlaylist"
             }
           },
+          "best": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchBest"
+            }
+          },
           "streaming": {
             "$ref": "#/components/schemas/StreamingState"
+          },
+          "youtubeResting": {
+            "type": "boolean"
           },
           "hasRequests": {
             "type": "boolean"
@@ -2820,9 +4781,61 @@
           "albums",
           "podcasts",
           "songs",
+          "artists",
           "playlists",
           "streaming",
           "hasRequests"
+        ]
+      },
+      "SearchFrom": {
+        "type": "string",
+        "enum": [
+          "library",
+          "songs",
+          "albums",
+          "artists",
+          "books",
+          "podcasts",
+          "best"
+        ]
+      },
+      "ArtistAlbums": {
+        "type": "object",
+        "properties": {
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchAlbum"
+            }
+          }
+        },
+        "required": [
+          "albums"
+        ]
+      },
+      "SearchAlbumPage": {
+        "type": "object",
+        "properties": {
+          "album": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchAlbum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSong"
+            }
+          }
+        },
+        "required": [
+          "album",
+          "songs"
         ]
       },
       "LyricsStatus": {
@@ -3221,6 +5234,98 @@
           "refs"
         ]
       },
+      "Queue": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/QueueType"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueuePosition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "going": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueGroup"
+            }
+          },
+          "more": {
+            "$ref": "#/components/schemas/QueueMore"
+          },
+          "digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueuedItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueuedItem"
+            }
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueuedItem"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "position",
+          "going",
+          "groups",
+          "more",
+          "digest",
+          "rev",
+          "current",
+          "user",
+          "context",
+          "line"
+        ]
+      },
       "PlayListBody": {
         "type": "object",
         "properties": {
@@ -3244,6 +5349,128 @@
         },
         "required": [
           "from"
+        ]
+      },
+      "SpotifyFileSkip": {
+        "type": "string",
+        "enum": [
+          "alreadyImported",
+          "noSongs"
+        ]
+      },
+      "SkippedPlaylist": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SpotifyFileSkip"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ]
+      },
+      "SpotifyFileImport": {
+        "type": "object",
+        "properties": {
+          "lists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListSummary"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkippedPlaylist"
+            }
+          }
+        },
+        "required": [
+          "lists",
+          "skipped"
+        ]
+      },
+      "SpotifyFileItem": {
+        "type": "object",
+        "properties": {
+          "track": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotifyFileTrack"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotifyFileOther"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audiobook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotifyFileOther"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localTrack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotifyFileOther"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SpotifyFilePlaylist": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotifyFileItem"
+            },
+            "maxItems": 10000
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ]
+      },
+      "ImportSpotifyFileBody": {
+        "type": "object",
+        "properties": {
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotifyFilePlaylist"
+            },
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "playlists"
         ]
       }
     },
@@ -4196,6 +6423,71 @@
         }
       }
     },
+    "/api/plays": {
+      "post": {
+        "summary": "Tell songs the person played, for what Home starts from; one told before adds nothing",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "tellPlays",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SongPlaysBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The plays are kept, but for songs the server does not know.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/media/{ref}/tracks/{n}": {
       "get": {
         "summary": "One track of an item, with the signed-in person's own access, ranges and all",
@@ -4780,7 +7072,7 @@
         }
       },
       "get": {
-        "summary": "The signed-in person's requests under way; podcasts never show, subscribing is instant",
+        "summary": "The signed-in person's requests under way, the shows they are subscribing to apart",
         "security": [
           {
             "session": []
@@ -5231,9 +7523,9 @@
         }
       }
     },
-    "/api/queues/{type}": {
+    "/api/sessions/this": {
       "get": {
-        "summary": "One of this device's queues as the queue page shows it: every entry labelled, autoplay's kept pick and the newest plays",
+        "summary": "This device's session: both queues as the queue page shows them, and what plays next",
         "security": [
           {
             "session": []
@@ -5242,107 +7534,14 @@
             "bearer": []
           }
         ],
-        "operationId": "getQueue",
-        "parameters": [
-          {
-            "schema": {
-              "$ref": "#/components/schemas/QueueType"
-            },
-            "required": true,
-            "name": "type",
-            "in": "path"
-          }
-        ],
+        "operationId": "getSession",
         "responses": {
           "200": {
-            "description": "The queue, with the newer of where this device was and where the upstream says.",
+            "description": "The session, each queue's position the newer of where this device was and where the upstream says. Each of a queue's lists shows its first hundred entries, and `more` how many follow.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/QueueView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request does not parse, or was refused.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Without the role this route needs, or sent from another site.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "summary": "Reorder or remove entries of one of this device's queues",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "operationId": "putQueue",
-        "parameters": [
-          {
-            "schema": {
-              "$ref": "#/components/schemas/QueueType"
-            },
-            "required": true,
-            "name": "type",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PutQueueBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The queue as it now is; 409 when `rev` is not the session revision.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Queue"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request does not parse, or was refused.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/SessionView"
                 }
               }
             }
@@ -5370,9 +7569,9 @@
         }
       }
     },
-    "/api/queues/{type}/items": {
+    "/api/sessions/this/commands": {
       "post": {
-        "summary": "Play an item now, put it next, add it to the end, or do what its button does",
+        "summary": "Change this device's session: every change to a queue, live or made offline, in order",
         "security": [
           {
             "session": []
@@ -5381,163 +7580,23 @@
             "bearer": []
           }
         ],
-        "operationId": "addToQueue",
-        "parameters": [
-          {
-            "schema": {
-              "$ref": "#/components/schemas/QueueType"
-            },
-            "required": true,
-            "name": "type",
-            "in": "path"
-          }
-        ],
+        "operationId": "sendCommands",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AddToQueueBody"
+                "$ref": "#/components/schemas/CommandsBody"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The queue as it now is; 400 `wrong_queue` for an item of the other queue, 404 for one not indexed.",
+            "description": "The session after them, as `getSession` answers it, and what became of each, by its id: one sent again applies once. 409 `stale_revision`, with none applied, when `rev` is given and is not the session revision; 409 `other_person` when `person` is given and is not who is signed in.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Queue"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request does not parse, or was refused.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Without the role this route needs, or sent from another site.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sessions/this/step": {
-      "post": {
-        "summary": "Next or back on this device's session; a queue that runs out autoplays",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "operationId": "stepSession",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StepBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "This device's session, with each queue's current item.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListeningSession"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request does not parse, or was refused.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Without the role this route needs, or sent from another site.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sessions/this/active": {
-      "put": {
-        "summary": "The meta-queue switch: drive the other queue, pausing this one",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "operationId": "setActiveQueue",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ActiveQueueBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "This device's session, with each queue's current item.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListeningSession"
+                  "$ref": "#/components/schemas/CommandsAnswer"
                 }
               }
             }
@@ -5775,6 +7834,52 @@
         }
       }
     },
+    "/api/library/music/tracks": {
+      "get": {
+        "summary": "The signed-in person's albums with every track of each, in one answer",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "listMusicTracks",
+        "responses": {
+          "200": {
+            "description": "The albums `GET /api/library/music` lists, by title, each with its tracks as the index holds them: for a player that keeps its own copy of the library. An album with no indexed track has none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryMusic"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/feed": {
       "get": {
         "summary": "Browse's Up next and second-most-recent shelves for the signed-in person",
@@ -5794,6 +7899,210 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Feed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/home": {
+      "get": {
+        "summary": "What the signed-in person played last and most, and what they left",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFeedHome",
+        "responses": {
+          "200": {
+            "description": "For albums, books and podcasts apart, the one played last and the one played most in the last month; and those of each kind once played much or begun, and since left. When Audiobookshelf fails it answers 502 `upstream_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/shelves": {
+      "get": {
+        "summary": "What the signed-in person might like that the library lacks",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFeedShelves",
+        "responses": {
+          "200": {
+            "description": "Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for. A job gathers them from what the person listened to, so this asks no other service, and there are none until it has run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Browse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed/top": {
+      "get": {
+        "summary": "What the signed-in person played most",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFeedTop",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/TopPeriod"
+            },
+            "required": false,
+            "name": "period",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Songs and albums, the most played first, from the plays Airwyrm told of and the histories imported for them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Top"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/library/artists": {
+      "get": {
+        "summary": "The library’s artists that have a picture",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getArtists",
+        "responses": {
+          "200": {
+            "description": "Each artist of the music library that has a picture, by name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistPictures"
                 }
               }
             }
@@ -5854,11 +8163,154 @@
         ],
         "responses": {
           "200": {
-            "description": "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (the show's own order when not), an album's tracks, or an episode's show, notes and standing.",
+            "description": "Its header, then a book's chapters, a show's episodes oldest or newest first as asked (when not, as the person chose, else the show's own order), an album's tracks, or an episode's show, notes and standing.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/items/{ref}/following": {
+      "get": {
+        "summary": "What plays by itself after an episode or a book",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getFollowing",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:abs:[\\w-]{1,64}|jellyfin:[0-9a-f]{32}|ytmusic:[\\w-]{11})$"
+            },
+            "required": true,
+            "name": "ref",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The episodes this device goes on to after it, as the person last listened to its show, or the next book of the series, worked out now; empty when nothing follows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Following"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/items/{ref}/sort": {
+      "put": {
+        "summary": "Choose the order of a show's episodes, for yourself on every device",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "sortShow",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:abs:[\\w-]{1,64}|jellyfin:[0-9a-f]{32}|ytmusic:[\\w-]{11})$"
+            },
+            "required": true,
+            "name": "ref",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SortBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with; 404 for anything but an indexed show. No upstream is asked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
                 }
               }
             }
@@ -5987,6 +8439,138 @@
         "responses": {
           "200": {
             "description": "You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. 404 for anything but an indexed show. No upstream is asked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/played/{ref}": {
+      "put": {
+        "summary": "Mark an episode played",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "markPlayed",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:abs:[\\w-]{1,64}|jellyfin:[0-9a-f]{32}|ytmusic:[\\w-]{11})$"
+            },
+            "required": true,
+            "name": "ref",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "You have finished the episode, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Mark an episode unplayed",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "markUnplayed",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:abs:[\\w-]{1,64}|jellyfin:[0-9a-f]{32}|ytmusic:[\\w-]{11})$"
+            },
+            "required": true,
+            "name": "ref",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "You have never finished the episode and are at its start, on your Audiobookshelf too where your account reaches it; its open plays are closed first. 404 for anything but an indexed episode you may open.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6250,6 +8834,30 @@
             "required": false,
             "name": "kinds",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SearchFrom"
+              },
+              "minItems": 1
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "required": false,
+            "name": "remember",
+            "in": "query"
           }
         ],
         "responses": {
@@ -6417,9 +9025,172 @@
         }
       }
     },
-    "/api/search/albums/{mbid}/art": {
+    "/api/search/artists/albums": {
       "get": {
-        "summary": "The front cover of an album a search found, one the library lacks, from the Cover Art Archive",
+        "summary": "The albums, EPs and singles of an artist that the library lacks",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getArtistAlbums",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "name",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Albums first, then EPs and singles, each the newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistAlbums"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/albums/{id}": {
+      "get": {
+        "summary": "An album a search found, with its songs, which play straight away",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchAlbum",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^MPREb_[\\w-]{5,40}$"
+                },
+                {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              ]
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "title",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "artist",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The album as a row to request it from, and its songs in their order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAlbumPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/albums/{id}/art": {
+      "get": {
+        "summary": "The front cover of an album a search found, one the library lacks, from where it was found",
         "security": [
           {
             "session": []
@@ -6432,11 +9203,19 @@
         "parameters": [
           {
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^MPREb_[\\w-]{5,40}$"
+                },
+                {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              ]
             },
             "required": true,
-            "name": "mbid",
+            "name": "id",
             "in": "path"
           },
           {
@@ -6450,7 +9229,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The image, as the archive holds it.",
+            "description": "The image, as it is held there.",
             "content": {
               "image/*": {
                 "schema": {
@@ -6493,7 +9272,7 @@
         }
       },
       "head": {
-        "summary": "The front cover of an album a search found, one the library lacks, from the Cover Art Archive",
+        "summary": "The front cover of an album a search found, one the library lacks, from where it was found",
         "security": [
           {
             "session": []
@@ -6506,11 +9285,19 @@
         "parameters": [
           {
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^MPREb_[\\w-]{5,40}$"
+                },
+                {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              ]
             },
             "required": true,
-            "name": "mbid",
+            "name": "id",
             "in": "path"
           },
           {
@@ -6524,7 +9311,128 @@
         ],
         "responses": {
           "200": {
-            "description": "The image, as the archive holds it."
+            "description": "The image, as it is held there."
+          },
+          "400": {
+            "description": "The request does not parse, or was refused."
+          },
+          "401": {
+            "description": "No session."
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site."
+          }
+        }
+      }
+    },
+    "/api/search/artists/{id}/art": {
+      "get": {
+        "summary": "The picture of an artist a search found",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchArtistArt",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^UC[\\w-]{22}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ArtSize"
+            },
+            "required": false,
+            "name": "size",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as it is held there.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "summary": "The picture of an artist a search found",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchArtistArtHead",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^UC[\\w-]{22}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ArtSize"
+            },
+            "required": false,
+            "name": "size",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as it is held there."
           },
           "400": {
             "description": "The request does not parse, or was refused."
@@ -6767,6 +9675,127 @@
         "responses": {
           "200": {
             "description": "The image, as Apple holds it."
+          },
+          "400": {
+            "description": "The request does not parse, or was refused."
+          },
+          "401": {
+            "description": "No session."
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site."
+          }
+        }
+      }
+    },
+    "/api/search/channels/{channelId}/art": {
+      "get": {
+        "summary": "The picture of a YouTube channel a search found, from YouTube's image hosts",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchChannelArt",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^UC[\\w-]{22}$"
+            },
+            "required": true,
+            "name": "channelId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ArtSize"
+            },
+            "required": false,
+            "name": "size",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as YouTube holds it.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "summary": "The picture of a YouTube channel a search found, from YouTube's image hosts",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSearchChannelArtHead",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^UC[\\w-]{22}$"
+            },
+            "required": true,
+            "name": "channelId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ArtSize"
+            },
+            "required": false,
+            "name": "size",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image, as YouTube holds it."
           },
           "400": {
             "description": "The request does not parse, or was refused."
@@ -7319,7 +10348,7 @@
     },
     "/api/lists/{id}/play": {
       "post": {
-        "summary": "Play a list now, in its order, on this device's spoken queue",
+        "summary": "Play a list now, in its order, on this device's queue of its kind",
         "security": [
           {
             "session": []
@@ -7352,7 +10381,7 @@
         },
         "responses": {
           "200": {
-            "description": "The spoken queue: a listening list's or playlist's unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes, the first current and no playing-from; a finished `start` plays from its beginning. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.",
+            "description": "The queue it plays on, playing from the list: the same as an `add` of it with `how` `now` (`AddedOf`), which every list but a digest can be played by, offline too. A listening list or playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes; a finished `start` plays from its beginning. A music list plays every song from `start`. A digest plays in its own queue (`digest` names it), from `start` or the episode it was left on, at its position, then its other episodes; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played. 404 for a list not yours or a `start` not on it, 400 `nothing_to_play` when none is left, 409 `stale_revision`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7417,11 +10446,76 @@
         },
         "responses": {
           "200": {
-            "description": "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
+            "description": "The list, made at once with the playlist's name and its import `reading`; its songs fill in, in Spotify's order, as each is found in your library or else on YouTube Music, one import at a time across the server. Importing a playlist you imported before replaces that list's songs, keeping its id and name. 400 `not_a_spotify_playlist`, 404 `playlist_not_found` for a playlist gone or private, 409 `importing` while your import of it runs, `medium_unavailable` while YouTube Music streaming is off, 503 `spotify_unavailable`.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lists/import/spotify-file": {
+      "post": {
+        "summary": "Import the playlists of Spotify's account data export as music lists of yours",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "importSpotifyFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportSpotifyFileBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The lists made, one per playlist that holds a track, in the file's order, and the playlists skipped, each with why. Each list's songs fill in as an imported link's do, and its import stops as `medium_unavailable` at the first song your library lacks while YouTube Music streaming is off. A file never changes a list: a playlist imported from a file before is skipped, and one that changed since is a new list. 409 `medium_unavailable` where importing is not set up, 413 past 8 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyFileImport"
                 }
               }
             }
@@ -7485,7 +10579,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. 404 for a list not yours or not imported, 409 `importing` while its import runs, `medium_unavailable` while YouTube Music streaming is off.",
+            "description": "The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off.",
             "content": {
               "application/json": {
                 "schema": {

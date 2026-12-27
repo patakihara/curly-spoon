@@ -18,6 +18,7 @@ import { artOf } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
 import { rememberTracks, streamedTrack } from '../store/streamedTracks.js';
 import { searchFold, titleKey } from '../text/fold.js';
+import { nameQuery, wholeTitle } from './import/match.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;
@@ -55,7 +56,7 @@ export function ownedTracks(db: Db): OwnedTracks {
 const wordsOf = (name: string) => ` ${name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 
 /** Whether any name on one side is, or holds the words of, a name on the other. No names on a side is not sure. */
-function sameArtists(ours: readonly string[], theirs: readonly string[]): boolean {
+export function sameArtists(ours: readonly string[], theirs: readonly string[]): boolean {
   if (ours.length === 0 || theirs.length === 0) return true;
   const words = (names: readonly string[]) => names.map(wordsOf).filter((name) => name !== '  ');
   return words(ours).some((a) => words(theirs).some((b) => a.includes(b) || b.includes(a)));
@@ -114,6 +115,26 @@ export function songRows(db: Db, userId: string, songs: readonly YtSong[]): Sear
         availability: standing(db, userId, song.id),
       },
     ];
+  });
+}
+
+/** An album's songs in their order, each as the household's own track where it holds it. */
+export function pageSongs(db: Db, userId: string, songs: readonly YtSong[]): SearchSong[] {
+  const owned = ownedTracks(db);
+  return songs.filter(playable).map((song): SearchSong => {
+    const held = heldAs(db, owned, song);
+    const ref: MediaRef =
+      held === null ? { source: 'ytmusic', id: song.id } : { source: 'jellyfin', id: held };
+    const { title, artists, album, duration } = song;
+    return {
+      ref,
+      title,
+      artists,
+      album,
+      duration,
+      art: artOf(db, ref),
+      availability: held === null ? standing(db, userId, song.id) : { kind: 'owned' },
+    };
   });
 }
 
@@ -217,6 +238,24 @@ export class SongCatalogue {
         ? { source: 'ytmusic', id: song.id }
         : { source: 'jellyfin', id: track };
     });
+  }
+
+  /** The song by this name and artist: the household's own track of it, or a streamed one. */
+  async songNamed(title: string, artist: string): Promise<MediaRef | null> {
+    const found = await this.lookUp(nameQuery({ title, artists: [artist] }));
+    const named = { title, artists: [artist] };
+    // Else one whose title says the same words, a dash's note in a bracket: "Song - Ao Vivo".
+    const whole = wholeTitle(title);
+    const song =
+      found.find((one) => sameSong(named, one)) ??
+      found.find(
+        (one) =>
+          wholeTitle(one.title) === whole &&
+          sameArtists([searchFold(artist)], one.artists.map(searchFold)),
+      );
+    if (song === undefined) return null;
+    const held = heldAs(this.deps.db, ownedTracks(this.deps.db), song);
+    return held === null ? { source: 'ytmusic', id: song.id } : { source: 'jellyfin', id: held };
   }
 
   /** The song on YouTube Music that is this Jellyfin track, or null: its radio is what can follow. */

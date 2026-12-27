@@ -29,8 +29,8 @@ export function searchFold(text: string): string {
 
 /** Words in brackets: "(2002 Remaster)", "[Live]", "{feat. …}". */
 const BRACKETED = /\s*[([{][^)\]}]*[)\]}]/g;
-/** A dash's edition: "Song - 2002 Remaster", "Song - Radio Edit". */
-const EDITION = /\s+-\s+.*(?:remaster|version|edit|mono|stereo|mix|live).*$/i;
+/** A dash's edition: "Song - 2002 Remaster", "Song - Radio Edit", "Song - Bonus Track". */
+const EDITION = /\s+-\s+.*(?:remaster|version|edit|mono|stereo|mix|live|bonus track).*$/i;
 /** A dash's part number, which YouTube Music brackets: "White Wedding - Pt. 1", "Song - Part 2". */
 const PART = /\s+-\s+(?:pts?|parts?)\.?\s*\d.*$/i;
 /** An ellipsis, typed as three dots or one character, and the spaces around it. */

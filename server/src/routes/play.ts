@@ -45,6 +45,7 @@ import {
   closePlay,
   play,
   reportProgress,
+  tellPlays,
   type MediaRef,
   type PlaybackChapter,
   type PlaybackMeta,
@@ -59,29 +60,25 @@ import {
 } from '../adapters/audiobookshelf/client.js';
 import {
   type playSessionSchema,
+  type ShowSummary,
   SUPPORTED_MIME_TYPES,
 } from '../adapters/audiobookshelf/schemas.js';
 import { AdapterError, type FetchLike } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { RangeNotSatisfiable, type UpstreamFile } from '../adapters/stream.js';
-import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
+import { songOf } from '../browse/seeds.js';
+import { indexedRow } from '../libraryIndex/store.js';
+import type { Listens } from '../queues/listens.js';
+import type { Positions } from '../queues/positions.js';
 import type { Caller, HeldPlan, PlanEntry, Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
-import { addClaim, followShow } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
-import { dropHeld, heldOf, keepHeld } from '../store/heldProgress.js';
+import { dropHeld, heldOf, heldTaken, keepHeld, oweHeld } from '../store/heldProgress.js';
 import { type Linker, type UpstreamConfig, type Upstreams } from '../upstream/links.js';
 import { absAccess, Reach } from '../upstream/reach.js';
 import { artOf } from './art.js';
 import { signedIn } from './auth.js';
-import {
-  type JellyfinLine,
-  jellyfinLine,
-  type JellyfinPlan,
-  jellyfinReports,
-  planJellyfin,
-  planRun,
-} from './jellyfinPlay.js';
+import { type JellyfinPlan, jellyfinReports, planJellyfin, planRun } from './jellyfinPlay.js';
 import { type OpenPlays, type UpstreamReport } from './openPlays.js';
 import {
   MOST_SONG_SECONDS,
@@ -89,10 +86,15 @@ import {
   StreamingUnavailable,
   TrackRefused,
 } from '../music/index.js';
-import { RangeRefused } from '../music/streamCache.js';
+import { ExtractorFailure } from '../music/extractor.js';
+import { RangeRefused, StreamFailure } from '../music/streamCache.js';
 import { keptTrack } from '../requests/songs/kept.js';
-import type { AutoKeep } from '../music/autoKeep.js';
+import { keepAirwyrmPlays } from '../store/importedPlays.js';
 import { streamedTrack } from '../store/streamedTracks.js';
+import { type Channels, YoutubeResting } from '../youtube/channels.js';
+import { channelOfItem, youtubeFlag } from '../youtube/flag.js';
+import { videoOfAudio } from '../youtube/address.js';
+import { isStub } from '../youtube/stub.js';
 import { type z } from 'zod';
 
 /** What the server needs to act upstream as a person: their tokens' key and the upstreams. */
@@ -134,6 +136,8 @@ const DEFAULT_DIRECT_IDLE_MS = 60 * 60_000;
 const DEFAULT_SEGMENT_WAIT = { tries: 20, everyMs: 500 };
 /** How often held plays are checked for idleness, besides on every playback request. */
 const SWEEP_EVERY_MS = 60_000;
+/** A song left before this part of it was skipped. */
+const HEARD_WHOLE = 0.9;
 
 /** Waits `ms`, or less if `signal` aborts first. */
 const wait = (ms: number, signal: AbortSignal) =>
@@ -177,6 +181,7 @@ function absMeta(db: Db, session: AbsSession, ref: MediaRef, show: string | null
     sub: show === null ? (session.displayAuthor ?? null) : named,
     art: artOf(db, show === null ? ref : { source: 'abs', id: show }),
     variant: 'spoken',
+    ...youtubeFlag(db, ref),
   };
 }
 
@@ -278,6 +283,21 @@ export function songRefusal(error: unknown): never {
   throw error;
 }
 
+/** Why a YouTube channel's episode cannot play, as this server's answer. */
+function youtubeRefusal(error: unknown): never {
+  if (error instanceof YoutubeResting) {
+    const seconds = Math.max(1, Math.ceil((error.until - Date.now()) / 1000));
+    throw new Refusal(503, 'youtube_resting', { 'retry-after': String(seconds) });
+  }
+  if (error instanceof ExtractorFailure && error.reason !== 'unavailable') {
+    throw new Refusal(404, 'youtube_gone');
+  }
+  if (error instanceof ExtractorFailure || error instanceof StreamFailure) {
+    throw new Refusal(502, 'upstream_failed');
+  }
+  return songRefusal(error);
+}
+
 /** `body` as it is, telling `first` when its first bytes are read. */
 function onFirstBytes(
   body: ReadableStream<Uint8Array>,
@@ -314,25 +334,22 @@ export function playRoutes(
     playback?: PlaybackOptions;
     /** Songs from outside the library. Null or absent, a streamed ref is not linked. */
     music?: Music | null;
-    /** Keeps a song played far enough through; null or absent while songs cannot be kept. */
-    autoKeep?: AutoKeep | null;
+    /** Counts what is played, here and by a device on its own. */
+    listens: Listens;
+    /** What devices told of where they were, which may still be on its way upstream. */
+    positions: Positions;
+    /** YouTube's channels, and the media folder their episodes' files are seen in. */
+    youtube?: { channels: Channels; mediaDir: string | null } | null;
     now?: () => number;
   },
 ): void {
-  const { db, upstreams, sessions } = options;
+  const { db, upstreams, sessions, listens, positions } = options;
   const music = options.music ?? null;
   const segmentWait = options.playback?.segmentWait ?? DEFAULT_SEGMENT_WAIT;
   const transcodeIdleMs = options.playback?.idleMs ?? DEFAULT_IDLE_MS;
   const directIdleMs = options.playback?.directIdleMs ?? DEFAULT_DIRECT_IDLE_MS;
   const { open } = options;
-  /** Each device's line to Jellyfin, by `userId deviceId`, kept for every play it makes. */
-  const lines = new Map<string, JellyfinLine>();
-  const lineFor = (userId: string, deviceId: string) => {
-    const key = `${userId} ${deviceId}`;
-    const line = lines.get(key) ?? jellyfinLine(app.log);
-    lines.set(key, line);
-    return line;
-  };
+  const now = options.now ?? Date.now;
   const sweeper = setInterval(() => void open.sweep(), SWEEP_EVERY_MS);
   sweeper.unref();
   app.addHook('onClose', async () => {
@@ -386,6 +403,29 @@ export function playRoutes(
   };
 
   /**
+   * The YouTube video an episode plays from, because its file is still a stub; null when it plays
+   * from Audiobookshelf, as every other episode does.
+   */
+  const videoOf = (
+    episode: ShowSummary['media']['episodes'][number] | undefined,
+  ): string | null => {
+    if (!options.youtube || episode === undefined) return null;
+    // Audiobookshelf holds no address for an episode it found as a file; the index has its feed's.
+    const address = episode.enclosure?.url || indexedRow(db, 'abs', episode.id)?.ids.enclosure_url;
+    const video = videoOfAudio(address ?? '')?.videoId ?? null;
+    if (video === null) return null;
+    return isStub(options.youtube.mediaDir, episode.audioFile?.metadata?.path) ? video : null;
+  };
+  const episodeOf = async (abs: AbsClient, show: string, id: string) => {
+    const summary = await abs.getItemSummary(show).catch(refusalFor);
+    return summary.mediaType === 'podcast'
+      ? summary.media.episodes.find((e) => e.id === id)
+      : undefined;
+  };
+  const audioOf = (video: string, range?: string, signal?: AbortSignal) =>
+    options.youtube!.channels.audio(video, range, signal).catch(youtubeRefusal);
+
+  /**
    * Where a play's plan starts. A household play's own position is what Auralis holds. On the
    * person's own account, what it held from before their account reached the item counts while it
    * is the newer; Audiobookshelf says the rest. A finished item starts over.
@@ -401,7 +441,10 @@ export function playRoutes(
     if (household) return held === undefined || held.finished ? 0 : held.position;
     if (held === undefined) return upstream;
     const own = await absAccess(abs).catch(() => null);
-    if ((own?.standing(ref.id).updatedAt ?? 0) > held.updatedAt) return upstream;
+    if ((own?.standing(ref.id).updatedAt ?? 0) > held.updatedAt) {
+      dropHeld(db, userId, ref);
+      return upstream;
+    }
     return held.finished ? 0 : held.position;
   };
 
@@ -428,7 +471,7 @@ export function playRoutes(
         ref,
         heldBefore,
         entries,
-        { waitForAutoplay },
+        { waitForAutoplay, startAt: plan.startAt },
       );
       const last = plan.tracks[plan.tracks.length - 1]!;
       const length = last.offset + last.duration;
@@ -476,10 +519,14 @@ export function playRoutes(
   };
 
   /** Keeps where the device is in a play's plan on its session; a failure is only logged. */
-  const keepPosition = (caller: Caller, held: HeldPlan | null, position: number) => {
+  const keepPosition = (
+    caller: Caller,
+    held: HeldPlan | null,
+    { position, listened }: { position: number; listened: number },
+  ) => {
     if (held === null) return;
     try {
-      sessions.progress(caller, held, position);
+      sessions.progress(caller, held, position, listened);
     } catch (err) {
       app.log.warn({ err }, 'the listening session could not keep a position');
     }
@@ -504,17 +551,6 @@ export function playRoutes(
   };
 
   /**
-   * Playing a thing makes it the person's own: a track's album, or itself, as played. Playing an
-   * episode follows its show, even one they unfollowed.
-   */
-  const claimPlayed = (ref: MediaRef, userId: string) => {
-    const top = topLevelOf(db, ref);
-    const now = (options.now ?? Date.now)();
-    if (indexedRow(db, top.source, top.id)?.kind === 'show') followShow(db, userId, top, now);
-    else addClaim(db, userId, top, 'played', now);
-  };
-
-  /**
    * A streamed song's plan, from its own row and how its file is typed. It never waits for
    * autoplay: what plays after it is preloaded once the run is over. How it resolved and how long
    * it took is logged, without the song.
@@ -535,7 +571,8 @@ export function playRoutes(
     const playId = randomUUID().replace(/-/g, '');
     const entries: PlanEntry[] = [{ entry: { ref }, start: 0 }];
     const owner = { userId: caller.id, deviceId: caller.deviceId };
-    const heard = options.autoKeep?.play(caller.id, ref.id, song.duration) ?? (() => undefined);
+    const before = sessions.carriedOn(caller, ref) ?? 0;
+    const heard = listens.keeping(caller.id, ref.id, song.duration, before);
     await open.planOn(owner, async () => {
       await open.closeDevice(owner.userId, owner.deviceId);
       await open.open({
@@ -588,17 +625,19 @@ export function playRoutes(
       // A household play tells Jellyfin nothing: no one's account hears of it.
       const reports = household
         ? { start: () => undefined, report: () => undefined, close: () => undefined }
-        : jellyfinReports(client, played, playId, lineFor(userId, deviceId));
+        : jellyfinReports(client, played, playId, listens.line(userId, deviceId));
       // A kept song's track is queued as the song it was asked as.
       const entries = played.map((t): PlanEntry => ({
         entry: { ref: kept?.id === t.id ? body.ref : { source: 'jellyfin', id: t.id } },
         start: t.offset,
       }));
       const last = plan.tracks[plan.tracks.length - 1]!;
+      const counted = sessions.carriedOn(caller, body.ref) !== null;
       await open.planOn({ userId, deviceId }, async () => {
         // The device's track before stops before Jellyfin hears this one started.
         await open.closeDevice(userId, deviceId);
-        reports.start();
+        // Jellyfin counts a play at its start, so one counted as commands told of it has none.
+        if (!counted) reports.start();
         await open.open({
           playId,
           userId,
@@ -611,7 +650,7 @@ export function playRoutes(
           close: async (report) => reports.close(report),
         });
       });
-      claimPlayed(asked, caller.id);
+      listens.claim(caller.id, asked, now());
       return inSession(
         caller,
         { ...plan, progressTarget: { playId } },
@@ -620,9 +659,15 @@ export function playRoutes(
         entries,
       );
     }
+    await positions.settled(caller, body.ref);
     const { abs, household, userId, deviceId } = await absFor(request, body.ref);
     const show = showOf(body.ref.id);
     const device = { deviceId, clientVersion: CLIENT_VERSION };
+    if (show !== null && channelOfItem(db, body.ref) !== null) {
+      // Asked before the play starts, so a refusal is said in words and never as silence.
+      const video = videoOf(await episodeOf(abs, show, body.ref.id));
+      if (video !== null) await (await audioOf(video, 'bytes=-1')).body.cancel();
+    }
     const session = await (
       show === null ? abs.play(body.ref.id, device) : abs.playEpisode(show, body.ref.id, device)
     ).catch(refusalFor);
@@ -642,13 +687,28 @@ export function playRoutes(
         : [{ entry: { ref: body.ref }, start: 0 }];
     const last = plan.tracks[plan.tracks.length - 1]!;
     const duration = session.duration ?? last.offset + last.duration;
+    type Synced = ReturnType<typeof sync>;
     const sync = ({ position, listened }: UpstreamReport) => ({
       currentTime: position,
       timeListened: listened,
       duration,
     });
-    const hold = ({ position }: UpstreamReport, at = (options.now ?? Date.now)()) =>
+    const hold = ({ position }: UpstreamReport, at = now()) =>
       keepHeld(db, userId, body.ref, { position, duration }, at);
+    /** A report as Audiobookshelf is told it, with the listening it is owed; lets go once taken. */
+    const owing = async (report: UpstreamReport, tell: (synced: Synced) => Promise<void>) => {
+      const seconds = heldOf(db, userId, body.ref)?.untold ?? 0;
+      const at = now();
+      // No other report takes it along meanwhile.
+      if (seconds > 0) oweHeld(db, userId, body.ref, -seconds, at);
+      try {
+        await tell(sync({ ...report, listened: report.listened + seconds }));
+      } catch (error) {
+        if (seconds > 0) oweHeld(db, userId, body.ref, seconds, at);
+        throw error;
+      }
+      heldTaken(db, userId, body.ref, at);
+    };
     await open.planOn({ userId, deviceId }, () =>
       open.open({
         playId,
@@ -660,20 +720,19 @@ export function playRoutes(
         idleMs: plan.tracks[0]?.mime === HLS_MIME ? transcodeIdleMs : directIdleMs,
         report: async (report) => {
           if (household) return hold(report);
-          await abs.syncSession(playId, sync(report));
-          dropHeld(db, userId, body.ref);
+          await owing(report, (synced) => abs.syncSession(playId, synced));
         },
         close: async (report, reportedAt) => {
           if (household) {
             if (report !== undefined) hold(report, reportedAt);
             return abs.closeSession(playId);
           }
-          await abs.closeSession(playId, report && sync(report));
-          if (report !== undefined) dropHeld(db, userId, body.ref);
+          if (report === undefined) await abs.closeSession(playId);
+          else await owing(report, (synced) => abs.closeSession(playId, synced));
         },
       }),
     );
-    claimPlayed(body.ref, caller.id);
+    listens.claim(caller.id, body.ref, now());
     return inSession(caller, plan, body.ref, heldBefore, entries);
   });
 
@@ -685,7 +744,7 @@ export function playRoutes(
     const answer = await open.report(playId, owner, report).catch(refusalFor);
     if (answer === null) throw new Refusal(404, 'not_found');
     const held = open.planOf(playId, owner);
-    if (answer.taken) keepPosition(caller, held, report.position);
+    if (answer.taken) keepPosition(caller, held, report);
     const endAt = stopAt(caller, held, answer.taken ? report.position : undefined);
     return endAt === undefined ? answer : { ...answer, endAt };
   });
@@ -697,7 +756,19 @@ export function playRoutes(
     const held = open.planOf(params.playId, owner);
     const closed = await open.finish(params.playId, owner, body).catch(refusalFor);
     if (!closed) throw new Refusal(404, 'not_found');
-    if (body !== undefined) keepPosition(caller, held, body.position);
+    if (body !== undefined) keepPosition(caller, held, body);
+    return { ok: true };
+  });
+
+  serve(app, tellPlays, async (request, _reply, { plays }) => {
+    const known = plays.flatMap(({ ref, at, listened, position, planned }) => {
+      const song = songOf(db, ref);
+      if (song === null) return [];
+      const playedMs = Math.round(listened * 1000);
+      const skipped = song.duration !== null && position < song.duration * HEARD_WHOLE;
+      return [{ ...song, trackId: mediaRefKey(ref), at, playedMs, skipped, planned }];
+    });
+    keepAirwyrmPlays(db, signedIn(request).id, known, now());
     return { ok: true };
   });
 
@@ -736,11 +807,9 @@ export function playRoutes(
     if (show !== null) {
       // An episode is one file of its show, read as the index reads the show.
       if (params.n !== '0') throw new Refusal(404, 'not_found');
-      const summary = await abs.getItemSummary(show).catch(refusalFor);
-      const episode =
-        summary.mediaType === 'podcast'
-          ? summary.media.episodes.find((e) => e.id === ref.id)
-          : undefined;
+      const episode = await episodeOf(abs, show, ref.id);
+      const video = videoOf(episode);
+      if (video !== null) return audioOf(video, range, signal);
       const ino = episode?.audioFile?.ino;
       if (ino === undefined) throw new Refusal(404, 'not_found');
       return passOn(await abs.openFile({ itemId: show, ino }, range).catch(refusalFor));

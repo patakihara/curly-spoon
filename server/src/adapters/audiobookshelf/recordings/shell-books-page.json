@@ -52,9 +52,7 @@
                 "authorNameLF": "Le Guin, Ursula K.",
                 "narratorName": "Le Guin",
                 "seriesName": "",
-                "genres": [
-                  "Audio Book"
-                ],
+                "genres": ["Audio Book"],
                 "publishedYear": "2007",
                 "publishedDate": null,
                 "publisher": null,
@@ -103,9 +101,7 @@
                 "authorNameLF": "Le Guin, Ursula K.",
                 "narratorName": "Sandvold",
                 "seriesName": "Annals of the Western Shore (Ellison, Sandvold) #3",
-                "genres": [
-                  "Audio Book"
-                ],
+                "genres": ["Audio Book"],
                 "publishedYear": "2007",
                 "publishedDate": null,
                 "publisher": null,

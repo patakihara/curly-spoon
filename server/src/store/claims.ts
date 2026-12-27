@@ -81,6 +81,17 @@ export function unfollowed(db: Db, userId: string, show: MediaRef): boolean {
   );
 }
 
+/** Whether a person unfollowed a show after `at`, and has not followed it again. */
+export function unfollowedSince(db: Db, userId: string, show: MediaRef, at: number): boolean {
+  return (
+    db
+      .prepare(
+        'SELECT 1 FROM show_unfollows WHERE user_id = ? AND source = ? AND item_id = ? AND at > ?',
+      )
+      .get(userId, show.source, show.id, at) !== undefined
+  );
+}
+
 const ClaimRow = z
   .object({ source: MediaRef.shape.source, item_id: z.string(), reason: ClaimReason })
   .transform((row) => ({ ref: { source: row.source, id: row.item_id }, reason: row.reason }));

@@ -10,14 +10,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import {
-  type ListeningSession,
-  type PlaybackPlan,
-  type Queue,
-  type QueueView,
-} from '@auralis/schema';
+import { type CommandsAnswer, type PlaybackPlan, type SessionView } from '@auralis/schema';
 import { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { told } from './adapters/http/commands.js';
 import { type FetchLike } from './adapters/http/fetch.js';
 import { recordingSchema } from './adapters/http/recording.js';
 import { type YtSong } from './adapters/ytmusic/client.js';
@@ -25,7 +21,8 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { type Canary, type CanaryResult } from './music/canary.js';
 import { type SpawnLike } from './music/extractor.js';
-import { Music, type MusicDeps } from './music/index.js';
+import { atWidth, Music, type MusicDeps } from './music/index.js';
+import { REST_MS } from './music/state.js';
 import { assembleServer } from './server.js';
 import { openDatabase, type Db } from './store/connection.js';
 import { createDevice } from './store/devices.js';
@@ -394,6 +391,19 @@ describe("[M3.ytmusic/a] a song's art", () => {
     expect(res.headers['content-type']).toBe('image/jpeg');
   });
 
+  it.each([
+    ['https://yt3.googleusercontent.com/ab-C_d=w120-h120-l90-rj', 'ab-C_d=w720-h720-l90-rj'],
+    ['https://lh3.googleusercontent.com/ab=w120-h120-s-l90-rj', 'ab=w720-h720-s-l90-rj'],
+    ['https://yt3.googleusercontent.com/ab=w540-h225-p-l90-rj', 'ab=w720-h300-p-l90-rj'],
+  ])('[M3.ytmusic/a] %s is asked for 720 wide', (url, end) => {
+    expect(atWidth(url, 720).endsWith(`/${end}`)).toBe(true);
+  });
+
+  it('[M3.ytmusic/a] an address that names no size is asked as it is', () => {
+    const url = 'https://i.ytimg.com/vi/x/hq720.jpg?sqp=-w120-h120&rs=y';
+    expect(atWidth(url, 720)).toBe(url);
+  });
+
   it('[M3.ytmusic/a] a song with none says so in its plan, and answers 404', async () => {
     const { app, kara, play } = await server({ tracks: [song(ID, { artUrl: null })] });
     expect((await play()).json<PlaybackPlan>().meta.art).toBeNull();
@@ -410,9 +420,9 @@ describe('[M3.ytmusic/a] a song in a queue', () => {
   const add = (app: FastifyInstance, kara: object, id: string) =>
     app.inject({
       method: 'POST',
-      url: '/api/queues/music/items',
+      url: '/api/sessions/this/commands',
       headers: kara as Record<string, string>,
-      payload: { ref: { source: 'ytmusic', id }, how: 'next' },
+      payload: told({ type: 'add', refs: [{ ref: { source: 'ytmusic', id } }], how: 'next' }),
     });
 
   it('[M3.ytmusic/a] its row is labelled from the table, with no upstream call', async () => {
@@ -421,18 +431,40 @@ describe('[M3.ytmusic/a] a song in a queue', () => {
     const queued = await add(app, kara, OTHER);
     expect(queued.statusCode).toBe(200);
     const queue = (
-      await app.inject({ method: 'GET', url: '/api/queues/music', headers: kara })
-    ).json<Queue>();
+      await app.inject({ method: 'GET', url: '/api/sessions/this', headers: kara })
+    ).json<SessionView>().queues.music;
     const rows = JSON.stringify(queue);
     expect(rows).toContain(`The song ${OTHER}`);
     expect(rows).toContain('An Artist, Another');
     expect(upstreamCalls).toEqual([]);
   });
 
+  it('[M1.queue/b] what plays next lists a streamed song with a track that plays with no play opened for it', async () => {
+    const { app, kara, play } = await server();
+    await play();
+    await add(app, kara, OTHER);
+    const { upcoming } = (
+      await app.inject({ method: 'GET', url: '/api/sessions/this', headers: kara })
+    ).json<SessionView>();
+    expect(upcoming[0]).toMatchObject({ ref: { id: OTHER }, autoplay: false, startAt: 0 });
+    const [track] = upcoming[0]!.tracks!;
+
+    const bytes = await app.inject({
+      method: 'GET',
+      url: track!.url,
+      headers: { ...kara, range: 'bytes=0-99' },
+    });
+
+    expect(bytes.statusCode).toBe(206);
+    expect(bytes.headers['content-type']).toBe(track!.mime);
+  });
+
   it('[M3.ytmusic/a] one search and radio never named cannot be queued', async () => {
     const { app, kara, play } = await server({ tracks: [song(ID)] });
     await play();
-    expect((await add(app, kara, OTHER)).statusCode).toBe(404);
+    expect((await add(app, kara, OTHER)).json<CommandsAnswer>().results).toEqual([
+      { id: expect.any(String) as string, outcome: 'dropped', reason: 'not_found' },
+    ]);
   });
 
   it('[M3.ytmusic/a] plays next: its first two chunks are fetched ahead, once', async () => {
@@ -473,9 +505,9 @@ describe('[M3.ytmusic/a] a preload the queue moved past', () => {
   const add = (app: FastifyInstance, kara: object, id: string) =>
     app.inject({
       method: 'POST',
-      url: '/api/queues/music/items',
+      url: '/api/sessions/this/commands',
       headers: kara as Record<string, string>,
-      payload: { ref: { source: 'ytmusic', id }, how: 'next' },
+      payload: told({ type: 'add', refs: [{ ref: { source: 'ytmusic', id } }], how: 'next' }),
     });
 
   it('[M3.ytmusic/a] stops its upstream read when the queue changes, with nothing logged', async () => {
@@ -615,6 +647,19 @@ describe('[M3.ytmusic/a] streaming unavailable', () => {
     child.runs.mockClear();
     expect((await play()).statusCode).toBe(503);
     expect(child.runs).not.toHaveBeenCalled();
+  });
+
+  it('[M3.ytmusic/a] ten seconds after plays flip it songs are tried again, and one more failure rests again', async () => {
+    const clock = clockAt(NOW);
+    const { play, child, music } = await server({ say: failing(botWall), now: clock.now });
+    for (const id of [ID, OTHER, THIRD]) await play(id);
+    expect(music!.state.available).toBe(false);
+    clock.at.now += REST_MS;
+    child.runs.mockClear();
+    await play();
+    expect(child.runs).toHaveBeenCalled();
+    expect(music!.state.available).toBe(false);
+    expect(music!.job().state).toBe('unavailable');
   });
 
   it('[M3.ytmusic/a] two failures, or three spread over more than five minutes, do not', async () => {
@@ -886,10 +931,10 @@ describe('[M3.ytmusic/e] radio belongs to the person listening', () => {
   const pickOf = async (app: FastifyInstance, who: object) => {
     const view = await app.inject({
       method: 'GET',
-      url: '/api/queues/music',
+      url: '/api/sessions/this',
       headers: who as Record<string, string>,
     });
-    return view.json<QueueView>().autoplay?.ref.id;
+    return view.json<SessionView>().queues.music.autoplay?.ref.id;
   };
   const playAs = (app: FastifyInstance, who: object) =>
     app.inject({
@@ -910,12 +955,12 @@ describe('[M3.ytmusic/e] radio belongs to the person listening', () => {
 
     const stepped = await app.inject({
       method: 'POST',
-      url: '/api/sessions/this/step',
+      url: '/api/sessions/this/commands',
       headers: kara,
-      payload: { direction: 'next' },
+      payload: told({ type: 'next' }),
     });
     expect(stepped.statusCode).toBe(200);
-    expect(stepped.json<ListeningSession>().currents.music?.ref.id).toBe(PICK);
+    expect(stepped.json<CommandsAnswer>().session.queues.music.current?.ref.id).toBe(PICK);
     await vi.waitFor(async () => expect(await pickOf(app, kara)).toBe(LATER));
     expect(await pickOf(app, ada)).toBe(PICK);
   });

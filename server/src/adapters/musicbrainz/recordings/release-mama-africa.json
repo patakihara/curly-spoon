@@ -508,9 +508,7 @@
             "area": {
               "type": null,
               "sort-name": "United States",
-              "iso-3166-1-codes": [
-                "US"
-              ],
+              "iso-3166-1-codes": ["US"],
               "type-id": null,
               "disambiguation": "",
               "id": "489ce91b-6658-3307-9877-795b68554c98",

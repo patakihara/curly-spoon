@@ -63,9 +63,7 @@
         "release-events": [
           {
             "area": {
-              "iso-3166-1-codes": [
-                "XW"
-              ],
+              "iso-3166-1-codes": ["XW"],
               "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
               "type-id": null,
               "name": "[Worldwide]",

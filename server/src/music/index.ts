@@ -20,6 +20,7 @@ import { PLAYER_URL, YtPlayer } from '../adapters/ytmusic/player.js';
 import type { AppConfig } from '../config.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
 import type { Db } from '../store/connection.js';
+import { isEpisode } from '../store/youtube.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Canary, canaryOf, type CanaryResult } from './canary.js';
 import { MOST_SONG_SECONDS, SongCatalogue, type SongSource } from './catalogue.js';
@@ -46,6 +47,8 @@ import { ExtractorVersions, type VersionRow } from './versions.js';
 
 export { MOST_SONG_SECONDS };
 
+/** The type of the format a play prefers (schemas.ts), which nearly every song has. */
+const USUAL_MIME = 'audio/webm';
 const PRELOADED_CHUNKS = 2;
 const RESOLVED_AHEAD_MS = 5 * 60_000;
 const MOST_RESOLVED_AHEAD = 200;
@@ -67,6 +70,21 @@ export class TrackRefused extends Error {
 
 /** No song from outside the library can play now, held ones aside. */
 export class StreamingUnavailable extends Error {}
+
+/** Wide enough for a phone's full player, and light enough for a page of covers. */
+const PICTURE_WIDTH = 720;
+
+/**
+ * A YouTube Music picture's address, asking for it `width` wide. A song's row names its cover at 120
+ * pixels; the same address answers any size up to the picture's own. Any other address is unchanged.
+ */
+export function atWidth(url: string, width: number): string {
+  return url.replace(
+    /^(https:\/\/[a-z0-9]+\.(?:googleusercontent|ggpht)\.com\/.*=)w(\d+)-h(\d+)(?=-|$)/,
+    (_, before: string, w: string, h: string) =>
+      `${before}w${width}-h${Math.round((width * Number(h)) / Number(w))}`,
+  );
+}
 
 export interface MusicLog extends JobLog {
   warn: (details: Record<string, unknown>, message: string) => void;
@@ -94,6 +112,8 @@ export interface MusicDeps {
   direct?: DirectResolve;
   /** The visitor id YouTube Music's answers named last, which trims the extractor's plain run. */
   visitor?: () => string | null;
+  /** Lets that id go, once a URL got with it was refused. */
+  dropVisitor?: () => void;
   /** Looks up a stream's host as soon as its song resolves, ahead of the first fetch. */
   warmHost?: (url: StreamUrl) => void;
 }
@@ -148,7 +168,9 @@ export class Music {
       const audio = this.aheadOnly.has(id)
         ? await this.extractor.resolveAhead(id, options)
         : await this.extractor.resolve(id, options);
-      if (audio.duration > MOST_SONG_SECONDS) throw new TrackRefused('unsupported_format', 422);
+      if (audio.duration > MOST_SONG_SECONDS && !isEpisode(this.deps.db, id)) {
+        throw new TrackRefused('unsupported_format', 422);
+      }
       this.deps.warmHost?.(audio.url);
       return audio;
     },
@@ -172,6 +194,7 @@ export class Music {
       ...(spawn === undefined ? {} : { spawn }),
       ...(deps.direct === undefined ? {} : { direct: deps.direct }),
       ...(deps.visitor === undefined ? {} : { visitor: deps.visitor }),
+      ...(deps.dropVisitor === undefined ? {} : { onVisitorRefused: deps.dropVisitor }),
       onDirectFailed: (reason) =>
         log.warn({ reason }, 'the direct resolve did not answer, so the extractor does'),
     });
@@ -236,6 +259,16 @@ export class Music {
     }
   }
 
+  /**
+   * How a song's file is typed, with nothing asked: as the cache holds it, else as most songs are.
+   * Null while the song cannot play.
+   */
+  mimeAhead(id: string): string | null {
+    const whole = this.cache.whole(id);
+    if (whole !== null) return whole.mime;
+    return this.state.available ? (this.cache.mimeOf(id) ?? USUAL_MIME) : null;
+  }
+
   /** A client's range of a track, every byte through the cache. */
   async open(id: string, range: string | undefined, signal: AbortSignal): Promise<StreamAnswer> {
     this.aheadOnly.delete(id);
@@ -249,6 +282,20 @@ export class Music {
       if (error instanceof RangeRefused) throw error;
       throw this.refusalOf(error, id);
     }
+  }
+
+  /**
+   * A range of a YouTube channel's episode, of any length, through the same cache. Why it failed is
+   * thrown as it came, for the channels to weigh, and says nothing of streaming songs.
+   */
+  async openEpisode(id: string, range?: string, signal?: AbortSignal): Promise<StreamAnswer> {
+    this.aheadOnly.delete(id);
+    return this.cache.open(id, range, signal);
+  }
+
+  /** Whether an episode's audio is all on disk, so that no YouTube is needed to play it. */
+  holdsEpisode(id: string): boolean {
+    return this.cache.whole(id) !== null;
   }
 
   /**
@@ -286,10 +333,21 @@ export class Music {
   }
 
   /** A song's art, from the address its row holds, through the public-only fetch. */
-  async openArt(id: string): Promise<UpstreamFile<ImageHeaders>> {
+  async openArt(id: string, width?: number): Promise<UpstreamFile<ImageHeaders>> {
     const url = streamedTrack(this.deps.db, id)?.artUrl ?? null;
     if (url === null) throw new TrackRefused();
-    return openStream(this.deps.streamFetch, url, {}, undefined, imageHeadersSchema);
+    return this.openImage(url, width);
+  }
+
+  /** A picture at an address YouTube Music gave, `width` pixels wide, through the public-only fetch. */
+  openImage(url: string, width = PICTURE_WIDTH): Promise<UpstreamFile<ImageHeaders>> {
+    return openStream(
+      this.deps.streamFetch,
+      atWidth(url, width),
+      {},
+      undefined,
+      imageHeadersSchema,
+    );
   }
 
   /** The songs a search finds. While streaming is unavailable none is listed, and nothing is asked. */
@@ -389,17 +447,19 @@ export class Music {
     this.aheadChunks.delete(deviceId);
   }
 
-  /** What autoplay asks of YouTube Music; never throws for streaming being down. */
+  /** What autoplay and Browse ask of YouTube Music. Only `songNamed` throws when it does not answer. */
   readonly radio = {
     available: (): boolean => this.catalogue !== null && this.state.available,
     radio: (id: string): Promise<MediaRef[]> => this.catalogue?.radio(id) ?? Promise.resolve([]),
     seedFor: (jellyfinId: string): Promise<string | null> =>
       this.catalogue?.seedFor(jellyfinId) ?? Promise.resolve(null),
+    songNamed: (title: string, artist: string): Promise<MediaRef | null> =>
+      this.catalogue?.songNamed(title, artist) ?? Promise.resolve(null),
   };
 
   /** What a job tick does. While streaming is unavailable each one checks again, due or not. */
   tick(): Promise<UpdateOutcome> {
-    return this.once(() => (this.state.available ? this.update.tick() : this.update.run()));
+    return this.once(() => (this.state.reason === null ? this.update.tick() : this.update.run()));
   }
 
   /** The same run, now, as admin asks. One already going is joined. */
@@ -416,7 +476,7 @@ export class Music {
     direct: DirectState | null;
   } {
     return {
-      state: this.state.available ? 'ok' : 'unavailable',
+      state: this.state.reason === null ? 'ok' : 'unavailable',
       reason: this.state.reason,
       current: this.versions.now().version,
       versions: this.versions.rows(),
@@ -477,7 +537,7 @@ export interface MusicConfigDeps {
 export function ytMusic(
   config: AppConfig,
   deps: MusicConfigDeps,
-): { music: Music; stop: () => Promise<void> } | null {
+): { music: Music; client: YtMusicClient; stop: () => Promise<void> } | null {
   const { extractorPath, canaryId, canaryQuery } = config.ytmusic;
   if (extractorPath === null) return null;
   const { db, fetch, log, now } = deps;
@@ -513,6 +573,7 @@ export function ytMusic(
     client,
     direct,
     visitor: () => visitor.get(),
+    dropVisitor: () => visitor.drop(),
     warmHost: (url) => hosts.warm(url),
     canary: canaryOf({
       search: (query) => client.search(query),
@@ -531,6 +592,7 @@ export function ytMusic(
   );
   return {
     music,
+    client,
     // The job stops, then every chunk the cache still writes lands before the database closes.
     stop: async () => {
       stop();

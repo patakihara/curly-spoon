@@ -1,4 +1,7 @@
-/** OpenAPI 3.1 components to kotlinx.serialization data classes. Refuses what it cannot map. */
+/**
+ * OpenAPI 3.1 components to kotlinx.serialization data classes, a union told apart by `type` to a
+ * sealed interface its choices implement. Refuses what it cannot map.
+ */
 
 interface SchemaObject {
   $ref?: string;
@@ -12,6 +15,7 @@ interface SchemaObject {
   anyOf?: SchemaObject[];
   oneOf?: SchemaObject[];
   const?: unknown;
+  discriminator?: { propertyName: string };
 }
 
 export interface OpenApiDocument {
@@ -94,8 +98,44 @@ function enumClass(name: string, values: unknown[], where: string): string {
   return `@Serializable\nenum class ${name} {\n${lines.join('\n')}\n}\n`;
 }
 
+/** The property kotlinx.serialization tells a sealed type's classes apart by, as it comes. */
+const DISCRIMINATOR = 'type';
+
+const componentName = (ref: string) => ref.replace(/^#\/components\/schemas\//, '');
+
+/** A class of a sealed interface: the interface, and the `type` that names the class. */
+interface Member {
+  union: string;
+  type: string;
+}
+
+/**
+ * Each component that is one choice of a union told apart by `type`, by name. A choice is an object
+ * component of that union alone, whose `type` is one string.
+ */
+function unionMembers(schemas: Record<string, SchemaObject>): Map<string, Member> {
+  const members = new Map<string, Member>();
+  for (const [union, { oneOf, discriminator }] of Object.entries(schemas)) {
+    if (oneOf === undefined || discriminator === undefined) continue;
+    if (discriminator.propertyName !== DISCRIMINATOR)
+      throw new Error(`${union}: a union is told apart by ${DISCRIMINATOR} only`);
+    for (const { $ref } of oneOf) {
+      const name = componentName($ref ?? '');
+      const property = schemas[name]?.properties?.[DISCRIMINATOR];
+      const types = property?.const === undefined ? property?.enum : [property.const];
+      const [type] = types ?? [];
+      if (types?.length !== 1 || typeof type !== 'string')
+        throw new Error(`${union}: each choice is a component with one ${DISCRIMINATOR}`);
+      if (members.has(name)) throw new Error(`${name}: a choice of one union only`);
+      members.set(name, { union, type });
+    }
+  }
+  return members;
+}
+
 export function generateKotlin(doc: OpenApiDocument, packageName: string): string {
   const schemas = doc.components?.schemas ?? {};
+  const members = unionMembers(schemas);
   const blocks: string[] = [];
   const classNames = new Set(Object.keys(schemas));
   let usesSerialName = false;
@@ -112,7 +152,7 @@ export function generateKotlin(doc: OpenApiDocument, packageName: string): strin
     const ref = nullableRef(schema);
     if (ref !== undefined) return { type: typeOf(ref, owner, where).type, nullable: true };
     if (schema.$ref !== undefined) {
-      const name = schema.$ref.replace(/^#\/components\/schemas\//, '');
+      const name = componentName(schema.$ref);
       if (name === schema.$ref || !(name in schemas)) {
         throw new Error(`${where}: unresolvable $ref ${schema.$ref}`);
       }
@@ -172,12 +212,21 @@ export function generateKotlin(doc: OpenApiDocument, packageName: string): strin
       usesSerialName = true;
       continue;
     }
+    if (schema.oneOf !== undefined && schema.discriminator !== undefined) {
+      blocks.push(`@Serializable\nsealed interface ${name}\n`);
+      continue;
+    }
     if (schema.type !== 'object' || schema.properties === undefined) {
       throw new Error(`${name}: only objects with properties and string enums are supported`);
     }
     const required = new Set(schema.required ?? []);
     const at = blocks.length;
-    const props = Object.entries(schema.properties).map(([prop, propSchema]) => {
+    const member = members.get(name);
+    // kotlinx.serialization writes a choice's `type` itself, from its serial name.
+    const own = Object.entries(schema.properties).filter(
+      ([prop]) => member === undefined || prop !== DISCRIMINATOR,
+    );
+    const props = own.map(([prop, propSchema]) => {
       const where = `${name}.${prop}`;
       if (!PROPERTY_NAME.test(prop) || KOTLIN_KEYWORDS.has(prop)) {
         throw new Error(`${where}: not a Kotlin property name`);
@@ -187,7 +236,14 @@ export function generateKotlin(doc: OpenApiDocument, packageName: string): strin
       return `    val ${prop}: ${type}${nullable ? '?' : ''},`;
     });
     // The class goes before any inline enums its properties just emitted.
-    blocks.splice(at, 0, `@Serializable\ndata class ${name}(\n${props.join('\n')}\n)\n`);
+    const serial = member === undefined ? '' : `@SerialName(${JSON.stringify(member.type)})\n`;
+    const implemented = member === undefined ? '' : ` : ${member.union}`;
+    if (member !== undefined) usesSerialName = true;
+    blocks.splice(
+      at,
+      0,
+      `@Serializable\n${serial}data class ${name}(\n${props.join('\n')}\n)${implemented}\n`,
+    );
   }
 
   const imports = [

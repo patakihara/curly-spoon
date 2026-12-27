@@ -47,6 +47,10 @@ export const indexItemSchema = z.object({
   Etag: z.string().nullable().optional(),
   ParentId: z.string().nullable().optional(),
   AlbumId: z.string().nullable().optional(),
+  /** Where the file is on Jellyfin's host, whose folder can say a disc (discs.ts). */
+  Path: z.string().nullable().optional(),
+  /** The file's format (`flac`), a default field on Audio (recorded); its codec is not among them. */
+  Container: z.string().nullable().optional(),
   IndexNumber: z.number().int().nullable().optional(),
   ParentIndexNumber: z.number().int().nullable().optional(),
   RunTimeTicks: z.number().nullable().optional(),
@@ -79,6 +83,9 @@ export const playedTracksSchema = z.object({
     z.object({
       Id: z.string(),
       AlbumId: z.string().nullable().optional(),
+      UserData: z
+        .object({ PlayCount: z.number(), LastPlayedDate: z.string().nullable().optional() })
+        .optional(),
     }),
   ),
   TotalRecordCount: z.number().int().nonnegative(),
@@ -99,6 +106,7 @@ export const playableItemSchema = z.object({
   AlbumArtist: z.string().nullable().optional(),
   /** A track's album. */
   AlbumId: z.string().nullable().optional(),
+  Path: z.string().nullable().optional(),
   Container: z.string().nullable().optional(),
   /** The file's streams; the `Audio` one's `Codec` says what the container holds. */
   MediaStreams: z

@@ -1,5 +1,5 @@
 # fdroidserver app metadata for the self-hosted repo published by
-# `.github/workflows/fdroid-repo.yml`. See `docs/FDROID_REPO.md` for the operator's guide.
+# `.github/workflows/fdroid-index.yml`. See `docs/FDROID_REPO.md` for the operator's guide.
 #
 # This is a *binary* repo entry, not a source one: there is deliberately no `Builds:` list.
 # `fdroid update` matches a prebuilt APK already sitting in `repo/` to this file by
