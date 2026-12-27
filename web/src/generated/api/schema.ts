@@ -4700,7 +4700,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. 404 for anything but an indexed show. No upstream is asked. */
+            /** @description You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then. 404 for anything but an indexed show. */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -2015,6 +2015,20 @@ export const migrations: readonly Migration[] = [
         UPDATE list_items SET came = 0 WHERE list_id IN (SELECT list_id FROM list_imports);
       `),
   },
+  {
+    // The shows whose last follower unsubscribed, and when (library/leftShows.ts).
+    id: 76,
+    name: 'left_shows',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE left_shows (
+          source  TEXT NOT NULL CHECK (source IN ('abs')),
+          item_id TEXT NOT NULL,
+          left_at INTEGER NOT NULL,
+          PRIMARY KEY (source, item_id)
+        ) STRICT, WITHOUT ROWID;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

@@ -16,7 +16,6 @@
 import { open } from 'node:fs/promises';
 import {
   existsSync,
-  mkdirSync,
   linkSync,
   readdirSync,
   readlinkSync,
@@ -206,7 +205,6 @@ export async function writeStub(options: WriteStubOptions): Promise<StubWritten>
   if (looksLikeText(body)) throw new Error('the enclosure is a page, not audio');
   const length = totalFrom(answer.contentRange) ?? options.declaredLength ?? body.byteLength;
 
-  mkdirSync(dirname(options.path), { recursive: true });
   const partial = partialPath(options.path);
   try {
     // Opened off the main thread: in the sidecar, this process answers its own opens.

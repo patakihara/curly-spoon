@@ -484,6 +484,18 @@ export class AbsProvisioner {
     );
   }
 
+  /** Deletes a show with its files, as only an admin may; one that is already gone is fine. */
+  async deleteShow(itemId: string): Promise<void> {
+    const response = await this.opts.fetch(
+      this.url(`api/items/${encodeURIComponent(itemId)}?hard=1`),
+      { method: 'DELETE', headers: this.headers },
+    );
+    if (!response.ok && response.status !== 404) {
+      const { status } = response;
+      throw new AdapterError('status', 'DELETE api/items', `answered ${status}`, status);
+    }
+  }
+
   /** Deletes a key, as the provisioning key; one that is already gone is fine. */
   async revoke(keyId: string): Promise<void> {
     const call = 'DELETE api/api-keys';

@@ -39,7 +39,7 @@ One pipeline and status vocabulary for all three media, so every request renders
 
 ### Podcasts
 
-- **Podcasts are subscriptions**, and per your notes **you subscribe to listen**. Episodes of shows you don't follow are greyed out; playing one yourself subscribes you. Unsubscribing is yours alone, until nobody follows the show: then it and its downloaded episodes are deleted from Audiobookshelf. Shows already without followers stay. Subscribing gives you the whole show at once, played from the feed, and as Auralis's stubs in Audiobookshelf within the hour. Episodes live in Audiobookshelf, whose app keeps what's downloaded if Auralis breaks; stubs, like channels, need Auralis running.
+- **Podcasts are subscriptions**, and per your notes **you subscribe to listen**. Episodes of shows you don't follow are greyed out; playing one yourself subscribes you. Unsubscribing is yours alone, until nobody follows the show: a day later it and its downloaded episodes are deleted from Audiobookshelf. Shows already without followers stay. Subscribing gives you the whole show at once, played from the feed, and as Auralis's stubs in Audiobookshelf within the hour. Episodes live in Audiobookshelf, whose app keeps what's downloaded if Auralis breaks; stubs, like channels, need Auralis running.
 
 ### YouTube channels
 
