@@ -1,6 +1,6 @@
 /** A book's chapters through the real routes, and the job that asks for them. */
 import { randomUUID } from 'node:crypto';
-import type { ItemPage } from '@auralis/schema';
+import type { ItemDetail } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
 import { book, bookRef, chapters, server } from '../adapters/http/sessionsServer.js';
 import type { AudibleChapters } from '../adapters/audible/client.js';
@@ -20,7 +20,7 @@ const renamed = chapters.map(({ start, end }, i) => ({ title: `Poem ${i}, named`
 
 type Server = Awaited<ReturnType<typeof server>>;
 const page = async (s: Server) =>
-  (await s.ok<ItemPage>(s.call(PHONE, 'GET', `/api/items/abs:${bookRef.id}`))).chapters;
+  (await s.ok<ItemDetail>(s.call(PHONE, 'GET', `/api/items/abs:${bookRef.id}`))).chapters;
 const titles = (list: readonly { title: string }[]) => list.map(({ title }) => title);
 
 describe('[M2.chapters/c] one set of chapters wherever a book is shown', () => {
@@ -89,7 +89,10 @@ describe('[M2.chapters/d] the chapters job', () => {
     const run = (given: AudibleChapters | null, now: number) =>
       runChapters({
         db: s.db,
-        abs: { getBookDetail: () => Promise.resolve({ ...filed, authors: ['Ursula K. Le Guin'] }) },
+        abs: {
+          getBookDetail: () =>
+            Promise.resolve({ ...filed, chapters, authors: ['Ursula K. Le Guin'] }),
+        },
         audible: audible(given, asked),
         now: () => now,
         sleep: () => Promise.resolve(),
