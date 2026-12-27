@@ -502,6 +502,24 @@ export function placeLeft(
   return ms === 0 ? null : { ms, takenAt: heardAt };
 }
 
+/**
+ * Where their latest run has the person in a book, which may have moved on past what any player told of. Null
+ * with no run, or one that names no place; `isStart` when it is only on a chapter, and not in it yet.
+ */
+export function placeInRun(
+  reads: Reads,
+  book: StoredRow,
+  chapters: readonly { start: number }[] | null,
+): (QueuePosition & { finished: boolean; isStart: boolean }) | null {
+  const [run] = openRuns(reads.db, reads.userId, book.id);
+  if (run === undefined) return null;
+  const isStart = run.ms === 0;
+  const ms = isStart ? Math.ceil((chapters?.[run.chapter ?? 0]?.start ?? 0) * 1000) : run.ms;
+  if (ms === 0) return null;
+  const isFinished = isDone(run, book.duration, reads.finished().get(book.id));
+  return { ms, takenAt: run.heardAt, finished: isFinished, isStart };
+}
+
 /** Keeps the run that went on, now on `episode` at `ms`, and ends those that ended. */
 function keep(
   { db, userId }: Reads,

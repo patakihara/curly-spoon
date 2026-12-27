@@ -137,6 +137,7 @@ import {
   type Came,
   followPlay,
   hearRun,
+  placeInRun,
   placeLeft,
   Reads,
   showPlays,
@@ -681,7 +682,7 @@ export class Sessions {
     const deps: CommandDeps = {
       ...this.adding(caller),
       resume: (s, ref) => this.resumed(reads, s, this.options.lookup.covered(ref)),
-      place: (s, ref) => this.placeOf(caller, s, ref, standings.get(key(ref)) ?? null),
+      place: (s, ref) => this.placeOf(caller, reads, s, ref, standings.get(key(ref)) ?? null),
       at: (ref, ms) => this.options.lookup.at(ref, ms),
       episodeOf: (s, ref, page) => showPlays(reads, s, ref, now, page),
       list: (id, tapped, s) =>
@@ -1012,6 +1013,8 @@ export class Sessions {
         .flatMap((it) => it ?? [])
         .map(async (it) => {
           const ref = showPlays(reads, s, it, now(), of) ?? it;
+          // A play just closed is dated anew there.
+          await this.options.positions.settled(caller, ref);
           const [, own] = await this.standingsIn(caller, ref, false);
           if (own !== null) found.set(key(ref), own);
         });
@@ -1021,11 +1024,13 @@ export class Sessions {
   }
 
   /**
-   * Where the person is in `ref`, the newest of what `own` says, what Auralis holds and this device's
-   * place in it. Null when nothing says, or when its queue was stepped to it, which plays from its start.
+   * Where the person is in `ref`, the newest of what `own` says, what Auralis holds, this device's place in
+   * it and, for a book, their latest run, which a Next moves on with nothing told of a place. Null when
+   * nothing says, or when its queue was stepped to it, which plays from its start.
    */
   private placeOf(
     caller: Caller,
+    reads: Reads,
     s: SessionValue,
     ref: MediaRef,
     own: Standing | null,
@@ -1045,7 +1050,16 @@ export class Sessions {
       here === null
         ? null
         : { ...here, finished: end !== null && here.ms >= (end - ENDED_WITHIN_S) * 1000 };
-    const newest = newer(newer(own, this.heldFor(caller, ref)), kept);
+    const told = newer(newer(own, this.heldFor(caller, ref)), kept);
+    const { lookup } = this.options;
+    const row = indexedRow(reads.db, ref.source, ref.id);
+    const run = row?.kind === 'book' ? placeInRun(reads, row, lookup.chapters(ref)) : null;
+    // In a chapter it was only just moved on to, where they were in it before stands.
+    const isIn =
+      run?.isStart === true &&
+      told?.finished === false &&
+      lookup.at(ref, told.ms).index === lookup.at(ref, run.ms).index;
+    const newest = isIn ? told : newer<Standing>(told, run);
     if (newest === null) return null;
     return newest.finished ? 'finished' : { ms: newest.ms, takenAt: newest.takenAt };
   }
@@ -1063,8 +1077,9 @@ export class Sessions {
     const asked = [...refs].map(async ([refKey, ref]) => {
       const own = await this.ownPosition(caller, ref, true).catch(() => null);
       if (own === null) return;
-      const at = this.options.positions.madeAt(caller, ref, own.takenAt);
-      for (const t of told) if (key(t.entry.ref) === refKey && t.at < at) beaten.add(t.id);
+      for (const t of told) {
+        if (key(t.entry.ref) === refKey && t.at < own.takenAt) beaten.add(t.id);
+      }
     });
     await this.within(Promise.all(asked));
     return new Set(beaten);
@@ -2149,7 +2164,8 @@ export class Sessions {
           };
     };
     const asked = `${caller.id} ${key(ref)}`;
-    return kept ? this.places.get(asked, read) : this.places.anew(asked, read);
+    const own = await (kept ? this.places.get(asked, read) : this.places.anew(asked, read));
+    return own && { ...own, takenAt: this.options.positions.madeAt(caller, ref, own.takenAt) };
   }
 
   /**

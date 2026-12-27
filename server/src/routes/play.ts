@@ -795,7 +795,12 @@ export function playRoutes(
             return abs.closeSession(playId);
           }
           if (report === undefined) await abs.closeSession(playId);
-          else await owing(report, (synced) => abs.closeSession(playId, synced));
+          else {
+            await owing(report, (synced) => abs.closeSession(playId, synced));
+            if (reportedAt !== undefined) {
+              positions.closed({ id: userId }, abs, body.ref, reportedAt);
+            }
+          }
         },
       }),
     );

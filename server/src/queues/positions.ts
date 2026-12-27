@@ -140,10 +140,17 @@ export class Positions {
   }
 
   private queue(caller: Caller, ref: MediaRef, told: readonly ToldPosition[]): void {
-    const key = `${caller.id} ${mediaRefKey(ref)}`;
+    this.inTurn(caller, ref, () =>
+      ref.source === 'abs' ? this.pass(caller, ref, told) : this.songs(caller, told),
+    );
+  }
+
+  /** Does `tell` once what is being told of `ref` is; a failure is logged. */
+  private inTurn({ id }: Pick<Caller, 'id'>, ref: MediaRef, tell: () => Promise<void>): void {
+    const key = `${id} ${mediaRefKey(ref)}`;
     const before = this.telling.get(key) ?? Promise.resolve();
     const mine: Promise<void> = before
-      .then(() => (ref.source === 'abs' ? this.pass(caller, ref, told) : this.songs(caller, told)))
+      .then(tell)
       .catch((err: unknown) => this.options.log.warn({ err, ref }, POSITION_FAILED))
       .finally(() => {
         if (this.telling.get(key) === mine) this.telling.delete(key);
@@ -228,8 +235,16 @@ export class Positions {
     await this.noteSent(caller, client, ref, updatedAt);
   }
 
+  /**
+   * Notes that the play of `ref` Audiobookshelf just closed left it as it was at `at`. With no answer it
+   * stands as Audiobookshelf dates it.
+   */
+  closed(caller: Pick<Caller, 'id'>, abs: AbsClient, ref: MediaRef, at: number): void {
+    this.inTurn(caller, ref, () => this.noteSent(caller, abs, ref, at).catch(() => undefined));
+  }
+
   /** Notes the date Audiobookshelf gave what it was just told, made at `at`. */
-  private async noteSent(caller: Caller, abs: AbsClient, ref: MediaRef, at: number) {
+  private async noteSent(caller: Pick<Caller, 'id'>, abs: AbsClient, ref: MediaRef, at: number) {
     const lastUpdate = (await this.progress(abs, ref))?.lastUpdate;
     if (lastUpdate === undefined) return;
     this.sent.set(`${caller.id} ${mediaRefKey(ref)}`, { lastUpdate, at });
