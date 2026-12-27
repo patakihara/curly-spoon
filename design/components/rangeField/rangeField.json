@@ -6,7 +6,8 @@
     "fromLabel": "string",
     "toLabel": "string",
     "min": "number",
-    "max": "number"
+    "max": "number",
+    "step": "number"
   },
   "visuals": {
     "height": {

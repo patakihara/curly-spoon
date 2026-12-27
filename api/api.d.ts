@@ -91,7 +91,7 @@ export interface DataSourceRef { dataSource: SourceRef; params?: Record<string, 
 /** Fixed in config or fetched (the dataSource's items). Fixed values resolve as 'ready'. */
 export type Source<T> = T | DataSourceRef;
 export interface TitleFromItem { from: 'item'; field?: string }   // a template's title: the opening item's field (default 'title')
-export type Title = Source<string> | TitleFromItem | TextRef;
+export type Title = string | TitleFromItem | TextRef;
 
 export interface SupportedLocale { id: LocaleId; dir: Direction }
 export interface LocaleConfig { default: LocaleId; supported: SupportedLocale[] }
@@ -324,7 +324,7 @@ export interface ParamControlRowConfig {
   when?: Condition;                      // the whole line shows only while this holds
 }
 export interface ParamControlMoreConfig {
-  paramControls?: ParamControlRowConfig[];   // what the More shows; default: one row, a control for the same param with all its options
+  rows?: ParamControlRowConfig[];       // what the More shows; default: one row, a control for the same param with all its options
 }
 
 // ── Content. A shelf is an item holding entries (Browse's "Artists to know"). Data decides which shelves and entries exist;
@@ -348,14 +348,14 @@ export interface ContentConfig {
 /** Something that happens to a page, a deck or a layer. Written like an intent: a type, and details that narrow it. */
 export interface LifecycleEvent {
   type:
-    | 'enter' | 'return'
+    | 'return'
     | 'reselect'                         // the active deck's nav item, at its base page
     | 'scrollTop'                        // the content scrolled back to 0
     | 'scrollDown' | 'scrollUp'          // the content scrolled that way
     | 'conceal'                          // the back layer was concealed, however that came about
     | 'paramChange' | 'paramReselect'    // name: only this param's
-    | 'baseSwitch'                       // any of the next three
-    | 'deckSwitch' | 'layerOpen' | 'layerClose';
+    | 'baseSwitch'                       // either of the next two
+    | 'deckSwitch' | 'layerOpen';
   name?: ParamName;
 }
 /** An intent a reaction can wait for: its type, and any of its fields to narrow it ({ type: 'scroll', surface: 'panel' }). */
@@ -536,7 +536,7 @@ export type PageState = BackdropPageState | AppBarPageState | PlayerPageState;
 export interface StackEntry { page: PageState; openedFrom: ItemId | null }   // openedFrom: the item the page was opened from (not who sent the intent)
 export interface DeckState { stack: StackEntry[] }
 export interface LayerState { open: boolean; stack: StackEntry[] }
-export interface OverlayEntry { spec: OverlaySpec; openedFrom: NodeKey | null }   // openedFrom: the intent's sentBy; null: no component sent it
+export interface OverlayEntry { spec: OverlaySpec; sentBy: NodeKey | null }   // the opening intent's sentBy; null: no component sent it
 export interface NavSurface { kind: 'nav' }
 export interface DeckSurface { kind: 'backLayer' | 'frontLayer' | 'appBarPage'; deck: DeckId }
 export interface LayerSurface { kind: 'layer'; layer: LayerId }
@@ -595,7 +595,9 @@ export interface UrlCommand { command: 'url'; url: string; replace: boolean }
 export interface LoadAgainCommand { command: 'loadAgain'; dataSource: SourceRef; params: Record<string, unknown> }
 export interface FocusCommand { command: 'focus'; surface: Surface; element: NodeKey | null }
 export interface ExitCommand { command: 'exit' }
-export type PlatformCommand = UrlCommand | LoadAgainCommand | FocusCommand | ExitCommand;
+/** Close that overlay after ms (closeOverlay { id }). A newer command for the same id takes the place of the earlier one. */
+export interface CloseAfterCommand { command: 'closeAfter'; id: string; ms: number }
+export type PlatformCommand = UrlCommand | LoadAgainCommand | FocusCommand | ExitCommand | CloseAfterCommand;
 export type ModelEvent = StateChange | PlatformCommand;
 
 // ═════════════════════════════════════════════════════════════
@@ -629,8 +631,6 @@ export interface Queries {
   sideMode(state: AppState, config: AppConfig, layer: LayerId): SideMode | null;
   currentPage(state: AppState): PageState;
   underPage(state: AppState): BackdropPageState;
-  isBase(state: AppState): boolean;
-  frontPosition(state: AppState): FrontPosition;
   contentParams(page: PageState, content?: ContentConfig): Record<string, unknown>;   // content: a page sheet's; default the page's own
   paramOptions(state: AppState, config: AppConfig, page: PageState, name: ParamName): ParamOption[];
   paramTarget(state: AppState, intent: Intent): PageState | null;
@@ -669,7 +669,6 @@ export interface FrontLayerView { top: number; state: 'expanded' | 'partlyCollap
 //   (scroll − distance). Scrolling back: the content returns to its top first, then the bar expands. No expanded slot: distance 0.
 export interface BarView { height: number; progress: number; distance: number }   // a bar with an expanded slot: current height + collapse progress (0 … 1) + collapse distance
 export interface FrontLayerContext { measured?: Record<string, number> }
-export interface Measurements { itemRect?: Rect; targetRect?: Rect; origin?: Point; shared?: Record<string, Rect> }   // shared: element rects that move between pages (e.g. { image })
 // Directions in motion params are logical (+1 = toward the end side). Shells mirror them in RTL.
 
 // ═════════════════════════════════════════════════════════════
@@ -909,14 +908,13 @@ export interface HeaderSchema {
 }
 export interface HeaderContract extends ContractOf<HeaderSchema> {}
 
-// paramControl: value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max: the param's · more: it offers More
+// paramControl: value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max / step: the param's · more: it offers More
 export interface ParamControlSchema {
   needs: {
     params: PageParams
   }
   entity: {
     config: ParamControlConfig
-    data: ParamOption[]
     computed: {
       value: ParamValue
       options: ParamControlOption[]
@@ -925,6 +923,7 @@ export interface ParamControlSchema {
       placeholder: string | null
       min: number | null
       max: number | null
+      step: number | null
       more: boolean
     }
   }
@@ -937,6 +936,7 @@ export interface ParamControlSchema {
       placeholder: From<'computed.placeholder'>
       min: From<'computed.min'>
       max: From<'computed.max'>
+      step: From<'computed.step'>
       more: From<'computed.more'>
     }
     intents: SetParamsIntent | ToggleParamIntent | ApplyParamsIntent | DiscardParamsIntent | OpenMoreIntent
@@ -1430,7 +1430,7 @@ export interface OverlaySchema {
       cancel: From<'config.texts.cancel'>
       text: From<'config.texts.text'>
       action: From<'config.texts.action'>
-      openedFrom: From<'state.openedFrom'>
+      sentBy: From<'state.sentBy'>
     }
     slots: {
       items: Slot<ButtonContract[] | null, 'config.items'>

@@ -11,5 +11,6 @@ export interface RangeFieldProps extends InteractiveProps {
   toLabel: string;
   min: number;
   max: number;
+  step: number;
 }
 export type RangeFieldState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

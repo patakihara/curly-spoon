@@ -161,6 +161,12 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 - **Breaking:** a stack's and a layer's `open` state policy mean what every state policy means. `open` starts at its
   `default` and becomes what a reaction sets; a stack's default is its base page, so its policy is
   `StackPolicy { reactions: [{ on, set: 'default' }] }`, heard for any intent too.
+- A timed overlay: core asks for it to be closed (`closeAfter { id, ms }`, additive); the platform only runs the clock.
+- **Breaking:** `Title` is `string | TitleFromItem | TextRef` (no data source); the lifecycle events `enter` and
+  `layerClose`, the type `Measurements`, the queries `isBase` and `frontPosition` and paramControl's `data` are gone;
+  an overlay's `openedFrom` is `sentBy` (state and prop); More's `paramControls` is `rows`.
+- `ParamSpec.step` reaches the range field (additive: paramControl `step`). The seek node sends a player action, like
+  the transport buttons.
 
 ### Moving over to 18.0.0
 - Contract tree nodes: `children` → `given.slots`; `values.x` → `given.props.x` or, for the thing drawn, `entity.computed.x` / `entity.data` / `entity.state`;
@@ -168,7 +174,7 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 - `CONTRACTS` / `resolvedContracts` → `SCHEMAS` / `resolvedSchemas`.
 - State policies: `resetOn` and the per-field switches (toggle on tap, hide on scroll) → `reactions: [{ on, set }]`, where `on` is a lifecycle
   event or any intent. A policy's reactions answer any intent, after the intent's own change.
-- `dispatch` returns state changes `{ changed, id, from, to, by, details? }` and platform commands `{ command: 'url' | 'loadAgain' | 'focus' | 'exit' }`.
+- `dispatch` returns state changes `{ changed, id, from, to, by, details? }` and platform commands `{ command: 'url' | 'loadAgain' | 'focus' | 'exit' | 'closeAfter' }`.
   Named events are gone: match the changed field (pushed / popped → `deck.stack` or `layer.stack` and the direction of from → to; expandedChanged →
   `backLayer.expanded` / `pageSheet.expanded`; paramChanged → `page.params`; layerOpened / layerClosed → `layer.open`; overlayOpened / overlayClosed →
   `app.overlays`; sessionChanged → `app.session`; queued → `player.queue`; launched → `app.launch`).

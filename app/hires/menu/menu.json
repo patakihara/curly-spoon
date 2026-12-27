@@ -11,8 +11,8 @@
       ]
     },
     {
-      "prop": "openedFrom",
-      "from": "openedFrom"
+      "prop": "sentBy",
+      "from": "sentBy"
     },
     {
       "event": "close",

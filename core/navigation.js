@@ -33,7 +33,7 @@ export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck'
 const major = v => parseInt(String(v || '0').split('.')[0], 10);
 export function compatible(v) { return major(v) === major(CONTRACT_VERSION); }
 
-const BASE_SWITCH_CHILDREN = ['deckSwitch', 'layerOpen', 'layerClose'];
+const BASE_SWITCH_CHILDREN = ['deckSwitch', 'layerOpen'];
 // what a reaction waits for, a lifecycle event or an intent: its type, and every other field it names ('paramChange' without
 // a name: any param's)
 const heard = (on, ev) => Object.entries(on).every(([k, v]) => k === 'type' ? v === ev.type || (v === 'baseSwitch' && BASE_SWITCH_CHILDREN.includes(ev.type)) : v === ev[k]);
@@ -94,7 +94,7 @@ export const backRows = B => [...(B.controls || []), ...(B.panel || [])];
 // every control with a More in these rows, and in their Mores (a More may hold controls with their own)
 export function moreControls(rows, depth = 0) {
   if (depth > 8) return [];
-  return (rows || []).flatMap(r => r.controls || []).filter(x => x.more).flatMap(x => [x, ...moreControls(x.more.paramControls, depth + 1)]);
+  return (rows || []).flatMap(r => r.controls || []).filter(x => x.more).flatMap(x => [x, ...moreControls(x.more.rows, depth + 1)]);
 }
 
 export function groupKey(v, key) {
@@ -179,11 +179,6 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       return topOf(s.decks[s.activeDeck].stack).page;
     },
     underPage(s) { const st = s.decks[s.activeDeck].stack; return st[underIndex(st)].page; },
-    isBase(s) { return underIndex(s.decks[s.activeDeck].stack) === 0; },
-    frontPosition(s) {
-      const u = query.underPage(s);
-      return u.back.expanded ? u.config.front.collapse : 'expanded';
-    },
     visibleItems(page, content) { return (content && content.items) || []; },   // the data source applies the params
     presentation(page, cc = contentOf(page.config)) {
       if (!cc) return { key: 'default' };
@@ -897,9 +892,10 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       case 'openOverlay': {
         if (s.overlays.some(o => o.spec.id === intent.overlay.id)) break;
         const from = currentSurface(s);
-        s = { ...s, overlays: [...s.overlays, { spec: intent.overlay, openedFrom: intent.sentBy || null }] };
+        s = { ...s, overlays: [...s.overlays, { spec: intent.overlay, sentBy: intent.sentBy || null }] };
         if (intent.overlay.blocking) s = { ...s, focusReturns: [...s.focusReturns, { opened: { kind: 'overlay', id: intent.overlay.id }, surface: from, element: intent.sentBy || null }] };
         changed(ev, 'app.overlays', intent.overlay.id, s.overlays.length - 1, s.overlays.length);
+        if (intent.overlay.timeoutMs) ev.push({ command: 'closeAfter', id: intent.overlay.id, ms: intent.overlay.timeoutMs });
         break;
       }
       case 'closeOverlay': {

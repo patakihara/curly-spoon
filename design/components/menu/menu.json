@@ -2,10 +2,10 @@
   "extends": "surface",
   "props": {
     "items": "slot",
-    "openedFrom": "value"
+    "sentBy": "value"
   },
   "optional": [
-    "openedFrom"
+    "sentBy"
   ],
   "provides": {
     "content": {

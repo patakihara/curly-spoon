@@ -116,7 +116,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       case 'discardParams': return n.contract === 'paramControl' ? { type: 'discardParams', names: [config.bind], page: pid } : null;
       case 'openMore': return n.contract === 'paramControl' && config.more ? { type: 'openMore', name: config.bind, page: pid } : null;
       case 'closeMore': return n.contract === 'paramControlMore' ? { type: 'closeMore', page: pid } : null;
-      case 'seek': return { type: 'seek', positionMs: +payload || 0 };
+      case 'seek': return { action: { player: { type: 'seek', positionMs: +payload || 0 } } };
       case 'toggleExpanded': return { type: 'toggleExpanded' };
       case 'scroll': {   // a header's detail scrolls the surface below it: the back layer's panel while revealed, else the content; a back layer's own scroll is its panel's
         const panel = n.contract === 'backLayer' || n.contract === 'header' && page && page.config.kind === 'backdrop' && page.back.expanded && ((page.config.back.panel || []).length || (page.back.openMore || []).length);
@@ -203,15 +203,14 @@ export function contractTree(model, specs, composition, opts = {}) {
     const fetched = cfg.options ? sourceItems(cfg.options, page) : null;
     const raw = fetched ? fetched.map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
     const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : value === o.value }));
-    const computed = { value, options, pending: !!(page.pending && name in page.pending), label: labelOf(page, name), placeholder: spec.placeholder != null ? String(val(spec.placeholder, page) ?? '') : null, min: spec.min ?? null, max: spec.max ?? null, more: !!cfg.more };
-    const source = cfg.options || spec.options;
-    const entity = { config: cfg, ...(source && source.dataSource ? { data: fetched || sourceItems(source, page) } : {}), computed };
+    const computed = { value, options, pending: !!(page.pending && name in page.pending), label: labelOf(page, name), placeholder: spec.placeholder != null ? String(val(spec.placeholder, page) ?? '') : null, min: spec.min ?? null, max: spec.max ?? null, step: spec.step ?? null, more: !!cfg.more };
+    const entity = { config: cfg, computed };
     return node('paramControl', key, ctx, gifts, entity, undefined, { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
   }
   // the open More (the newest in BackLayerState.openMore): its rows, or one row with a control for the same param (all its options)
   function moreNode(B, page, key, ctx, gifts) {
     const name = (gifts.openMore || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
-    const rows = x.more.paramControls || [{ controls: [{ bind: name }] }];
+    const rows = x.more.rows || [{ controls: [{ bind: name }] }];
     return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, name), rows } },
       give => ({ paramControls: paramControlRows(rows, key + '.paramControls', inside(ctx, 'paramControlMore'), give('paramControls')) }));
   }

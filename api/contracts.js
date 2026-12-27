@@ -118,15 +118,14 @@ export const SCHEMAS = {
 
   // ── param controls: one control for one page param, in rows
   paramControl: {
-    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max: the param's · more: it offers More",
+    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · label / placeholder / min / max / step: the param's · more: it offers More",
     needs: { params: 'PageParams' },
     entity: {
       config: 'ParamControlConfig',
-      data: 'ParamOption[]',   // its choices, when they come from the backend
-      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', label: 'string | null', placeholder: 'string | null', min: 'number | null', max: 'number | null', more: 'boolean' },
+      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', label: 'string | null', placeholder: 'string | null', min: 'number | null', max: 'number | null', step: 'number | null', more: 'boolean' },
     },
     contract: {
-      props: computed('value', 'options', 'pending', 'label', 'placeholder', 'min', 'max', 'more'),
+      props: computed('value', 'options', 'pending', 'label', 'placeholder', 'min', 'max', 'step', 'more'),
       intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams', 'openMore'],
     },
   },
@@ -408,7 +407,7 @@ export const SCHEMAS = {
       state: 'OverlayEntry',
     },
     contract: {
-      props: { title: 'config.texts.title', body: 'config.texts.body', confirm: 'config.texts.confirm', cancel: 'config.texts.cancel', text: 'config.texts.text', action: 'config.texts.action', openedFrom: 'state.openedFrom' },
+      props: { title: 'config.texts.title', body: 'config.texts.body', confirm: 'config.texts.confirm', cancel: 'config.texts.cancel', text: 'config.texts.text', action: 'config.texts.action', sentBy: 'state.sentBy' },
       slots: { items: maybe(slots('button', 'config.items')) },
       intents: ['closeOverlay'],
     },

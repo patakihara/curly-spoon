@@ -23,9 +23,9 @@ const skip = msg => { throw new Skip(msg); };
 const need = (v, msg) => v || skip(msg);
 // a back layer's param-control rows, and the rows of every More inside them
 const backRowsOf = B => [...(B.controls || []), ...(B.panel || [])];   // a back layer's rows: controls, then panel
-const rowsDeep = (rows, k = 0) => k > 8 ? [] : (rows || []).flatMap(r => [r, ...r.controls.filter(x => x.more).flatMap(x => rowsDeep(x.more.paramControls, k + 1))]);
+const rowsDeep = (rows, k = 0) => k > 8 ? [] : (rows || []).flatMap(r => [r, ...r.controls.filter(x => x.more).flatMap(x => rowsDeep(x.more.rows, k + 1))]);
 
-const BASE_SWITCH = ['deckSwitch', 'layerOpen', 'layerClose'];
+const BASE_SWITCH = ['deckSwitch', 'layerOpen'];
 // a policy that goes back to its default on that lifecycle event
 const resets = (policy, ev) => !!policy && policy.reactions.some(r => r.set === 'default' && (r.on.type === ev || (r.on.type === 'baseSwitch' && BASE_SWITCH.includes(ev))));
 const reaction = (policy, type) => !!policy && policy.reactions.find(r => r.on.type === type);
@@ -396,15 +396,15 @@ export const INVARIANTS = [
     m.dispatch({ type: 'openOverlay', overlay: sn });
     assert(m.query.backAction(S(m), m.config) !== 'closeOverlay', 'snackbar captured back');
   }],
-  ['an overlay carries what sent it as its openedFrom prop; without a sender it is null; closing drops it', f => {
+  ['an overlay carries what sent it as its sentBy prop; without a sender it is null; closing drops it', f => {
     const dlg = need(f.sampleDialog, 'no sample dialog'), sn = need(f.sampleSnackbar, 'no sample snackbar');
     const Kt = need(f.contracts, 'no contract tree'), K = need(f.composition, 'no composition'), sender = 'deck:browse.back.header.items:menu';
-    const m = f.mk(dev.any(f)), at = id => { const n = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).overlays.find(x => x.key === 'overlay:' + id); return n ? n.given.props.openedFrom : undefined; };
+    const m = f.mk(dev.any(f)), at = id => { const n = Kt.contractTree(m, f.specs, K, { look: LOOK(m), data: f.data }).overlays.find(x => x.key === 'overlay:' + id); return n ? n.given.props.sentBy : undefined; };
     m.dispatch({ type: 'openOverlay', overlay: sn });
     assert(at(sn.id) === null, 'an overlay opened without a sender reads ' + JSON.stringify(at(sn.id)));
     m.dispatch({ type: 'openOverlay', overlay: dlg, sentBy: sender });
     assert(at(dlg.id) === sender, 'sentBy not carried to the overlay prop');
-    assert(S(m).overlays.find(o => o.spec.id === dlg.id).openedFrom === sender, 'sentBy not on the entry');
+    assert(S(m).overlays.find(o => o.spec.id === dlg.id).sentBy === sender, 'sentBy not on the entry');
     m.dispatch({ type: 'closeOverlay', id: dlg.id });
     assert(at(dlg.id) === undefined && !S(m).overlays.some(o => o.spec.id === dlg.id), 'closing did not drop the entry');
     m.dispatch({ type: 'openOverlay', overlay: dlg });

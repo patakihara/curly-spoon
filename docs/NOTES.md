@@ -1053,3 +1053,8 @@ the motion player).
 89. Closing an auto side sheet by tapping the page is config (2026-12-27): nowPlaying's `open` policy reacts to `focus` on
     each deck, limited by the new `Reaction.side: 'auto'`, and core does it in the `focus` intent. The shell previews the
     intent like any other, so the close plays its motion.
+90. What a review of the API found is fixed (2026-12-27): a content's retry asks for that content; a menu closes once an
+    item's action has run (core); a stack's and a layer's `open` policy are honoured like any state policy; core asks for
+    a timed overlay's close; `seek` is a player action; config and types that nothing read are gone (CHANGELOG 18.0.0).
+    Left for Sofia: prefs `theme` / `tokenOverrides` / `textScale`, param types `flag` / `date`, overlay kind
+    `actionSheet`, `discardParams`, `resetParams`.

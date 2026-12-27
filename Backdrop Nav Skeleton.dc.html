@@ -159,7 +159,7 @@ async function loadModules() {
 
 class Component extends DCLogic {
   state = { ready: false, layout: 'phone', log: ['start'] };
-  ovScrollRef = React.createRef(); measured = {};
+  ovScrollRef = React.createRef(); measured = {}; closeT = {};
   // the steps of an event's choreography rule; commit makes the state change (a swap makes it midway)
   playChange(event, commit, origin, done) { this.steps.play(this.P.stepsFor(event, this.specs, this.model ? this.ms.prefs : {}), { base: this.phoneRef.current, origin, event, commit, done }); }
   // AppConfig.launch: the shell reports 'launched' once state is restored and first data is in, after minMs
@@ -198,7 +198,7 @@ class Component extends DCLogic {
     this.setState({ ready: true });
     this.scheduleLaunch();
   }
-  componentWillUnmount() { clearTimeout(this.launchT); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
+  componentWillUnmount() { clearTimeout(this.launchT); Object.values(this.closeT).forEach(clearTimeout); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('storage', this.onStorage); }
 
   // ── side effects of model events (shell responsibilities) ──
   handleEvents(ev, origin, played) {
@@ -206,13 +206,9 @@ class Component extends DCLogic {
       if (e.command === 'loadAgain') { this.dataSrc.forget(e.dataSource, e.params); }
       if (e.command === 'focus' && e.element) this.places.focus(e.element);
       if (e.changed && !(played && e.changed === played.changed && e.id === played.id)) this.playChange(e, undefined, origin);   // the change is not drawn yet
-      if (e.changed === 'app.overlays' && e.to > e.from) {
-        const o = this.ms.overlays.find(x => x.spec.id === e.id);
-        if (o && o.spec.timeoutMs) setTimeout(() => { if (this.ms.overlays.some(x => x.spec.id === e.id)) this.dispatch({ type: 'closeOverlay', id: e.id }, 'snackbar timeout'); }, o.spec.timeoutMs);
-      }
+      if (e.command === 'closeAfter') { clearTimeout(this.closeT[e.id]); this.closeT[e.id] = setTimeout(() => { if (this.ms.overlays.some(x => x.spec.id === e.id)) this.dispatch({ type: 'closeOverlay', id: e.id }, 'snackbar timeout'); }, e.ms); }
     });
   }
-  playerCmd(i) { this.audio.run(this.player.dispatch(i)); }
   // ── keyboard shortcuts (pointer devices) ───────────────
   handleKey(e) {
     if (!this.model || /input|textarea/i.test((e.target && e.target.tagName) || '')) return;
@@ -382,7 +378,6 @@ class Component extends DCLogic {
       return;
     }
     const i = a.nav; if (!i) return;
-    if (i.type === 'seek') return this.playerCmd(i);
     if (i.type === 'scroll') return this.collapseScroll(i);
     this.send(i, i.type === 'open' ? e && e.currentTarget : i.type === 'openLayer' ? this.places.elementOf(i.sentBy) : undefined);
   }
@@ -496,7 +491,7 @@ class Component extends DCLogic {
     // moves, the frame and what covers its bottom, focus
     const SLN = TR.layers.find(n => n.contract === 'sheetLayer');
     if (SLN) { const d = this.drawn(SLN, SLN.given.props.form); v.sheetLayer = { props: { ...d.props, width: this.G.PW, height: this.G.PH, bottom: this.G.PH - this.G.H,
-      onFocus: () => this.focus('nowPlaying') } }; }
+      onFocus: () => this.focus(SLN.entity.config.id) } }; }
     // the other layers: each node drawn by its DC, plus the same platform props for all — which layer it is, the sides it leaves
     // free (the rail, a side sheet beside the content), the frame and focus
     // core lays out from the start and end sides; here is where they become left and right

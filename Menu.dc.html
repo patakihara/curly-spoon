@@ -16,10 +16,10 @@
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:300},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ items: object[] }&quot;},&quot;on&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ close: () =&gt; void }&quot;},&quot;openedFrom&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string | null&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:300},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ items: object[] }&quot;},&quot;on&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ close: () =&gt; void }&quot;},&quot;sentBy&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string | null&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component menu (overlay), drawn from its overlay node (platforms/web/draw.js): a bottom sheet or an
 // anchored popup by its `form` visual (design: layout), its rows (slot items, drawn as menuItem by MenuItem) and its scrim, which
-// sends the node's close. Props: the node's visuals, on (close), slots (items), openedFrom (the key of the node that opened it) and
+// sends the node's close. Props: the node's visuals, on (close), slots (items), sentBy (the key of the node that opened it) and
 // rectOf (platform: that node's control as a rectangle in the app frame): the popup hangs below it, its end edge on the control's
 // end edge, popupGap under it and at least popupMinEdge from the frame's end; the frame's width is this component's own width.
 // No values of its own.
@@ -30,7 +30,7 @@ class Component extends DCLogic {
   componentDidUpdate() { this.sync(); }
   sync() { const r = this.rootRef.current, w = r ? r.offsetWidth : 0, rtl = !!r && r.matches(':dir(rtl)'); if (w !== this.state.w || rtl !== this.state.rtl) this.setState({ w, rtl }); }
   renderVals() {
-    const p = this.props, v = p.visuals || {}, sheet = v.form !== 'popup', at = p.openedFrom && p.rectOf ? p.rectOf(p.openedFrom) : null, close = (p.on || {}).close || (() => {});
+    const p = this.props, v = p.visuals || {}, sheet = v.form !== 'popup', at = p.sentBy && p.rectOf ? p.rectOf(p.sentBy) : null, close = (p.on || {}).close || (() => {});
     const top = at ? at.top + at.h + (+v.popupGap || 0) : 0, end = at ? Math.max(+v.popupMinEdge || 0, this.state.rtl ? at.left : this.state.w - (at.left + at.w)) : 0;
     return { v, sheet, corner: this.state.rtl ? 'left' : 'right', items: ((p.slots || {}).items || []).filter(n => n.shown), onClose: e => close(undefined, e), stop: e => e.stopPropagation(),
       pos: sheet ? 'relative' : 'absolute', top: sheet ? 0 : top, end: sheet ? 0 : end, w: sheet ? '100%' : 'auto' };
