@@ -66,7 +66,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 
 ### Radios
 
-Endless, whatever autoplay's switch says, and played from layer 4:
+Endless, whatever autoplay's switch says; in every style, what you add plays first:
 
 - **From a song**: that song, then similar ones you own mixed with YouTube Music's radio.
 - **From a show or episode**: episodes of similar podcasts, followed or not. What a radio picks never subscribes you or adds a show to Audiobookshelf: it plays from its feed, and Auralis keeps your place.
