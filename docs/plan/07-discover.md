@@ -26,8 +26,6 @@ Browse, recommending what you don't own.
 
 **Your taste, and every provider's seeds, come from what you've listened to, weighted by how much, not what's in your library:** plays, progress and completions (Jellyfin, Audiobookshelf, Auralis), plus your Spotify and YouTube Music history. Owning something affects only how it's shown.
 
-Spotify, YouTube and open-source recommender techniques at small scale: no GPU, no model trained from scratch.
-
 | Phase | What it does | Why it fits |
 |---|---|---|
 | 1 · Seeded from your history | Import your Spotify streaming histories and YouTube takeout into one play-history table per user, merged with Jellyfin and Audiobookshelf plays. YouTube videos and Spotify incognito plays are never stored. From it: a **co-occurrence table** (what you play near what, within a listening session), weighted to damp popular items (PPMI), and a **next-item table** (what you tend to play after what). | Plain SQL; solves cold start. |
@@ -41,7 +39,7 @@ Spotify, YouTube and open-source recommender techniques at small scale: no GPU, 
 - **Per user**: every table is keyed by user.
 - **Measured, not guessed**: hold out your latest months of history and check whether each version would have put what you played next in its top 10; that score must not drop between versions.
 
-**Checked live:** only 7 of your 233 books carry an Audible ID, but Audible's search finds them by title and author, so a job backfills them. Audnexus has no "similar" field; it stays for metadata. Apple Podcasts is scraped, so fragile.
+**Checked live:** only 7 of your 233 books carry an Audible ID, but Audible's search finds them by title and author, so a job backfills them. Apple Podcasts is scraped, so fragile.
 
 ::: small muted
 **Not established:** music-to-book taste transfer (no prior art; an experiment). How fast the embedding and audio models run on this box (benchmark first).
