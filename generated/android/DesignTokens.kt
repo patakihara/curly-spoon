@@ -111,7 +111,6 @@ object DesignTokens {
     val SizeAppBarExpandedHeight = 240f
     val SizeFabMd = 40f
     val SizeFabLg = 64f
-    val SizeFabEdge = 20f
     val SizePeekHeight = 48f
     val SizePeekMaxWidth = 500f
     val SizeSideSheetWidth = 320f
@@ -252,7 +251,6 @@ object FrontLayerTokens {
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
     val ScrollThumbRadius = 2f
-    val FabEndPad = 6f
 }
 
 object BackLayerTokens {
@@ -1320,7 +1318,6 @@ object FabTokens {
     val Ink = {"variant":"tone","cases":{"accent":{"token":"color.onAccent"},"ink":{"token":"color.onInverseSurface"}}}
     val Elevation = 3f
     val ElevationPressed = 1f
-    val HeaderExtra = DesignTokens.SizeFabEdge
     val Shadow = {"variant":"tone","cases":{"accent":"0 3px 8px rgba(0,0,0,.25)","ink":"none"}}
     val ShadowPressed = {"variant":"tone","cases":{"accent":"0 1px 3px rgba(0,0,0,.25)","ink":"none"}}
 }

@@ -5,7 +5,6 @@
     "title": "slot",
     "end": "slot",
     "expanded": "slot",
-    "fab": "slot",
     "progress": "number",
     "bottom": "slot"
   },

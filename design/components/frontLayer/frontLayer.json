@@ -59,9 +59,6 @@
     },
     "scrollThumbRadius": {
       "default": 2
-    },
-    "fabEndPad": {
-      "default": 6
     }
   },
   "provides": {

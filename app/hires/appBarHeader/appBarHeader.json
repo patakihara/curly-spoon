@@ -52,25 +52,6 @@
       ]
     },
     {
-      "slot": "fab",
-      "fill": [
-        {
-          "from": "items",
-          "pick": [
-            {
-              "name": "playNow"
-            },
-            {
-              "name": "playNext"
-            },
-            {
-              "name": "playLast"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "slot": "expanded",
       "fill": [
         {

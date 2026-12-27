@@ -2,8 +2,7 @@
   "props": {
     "start": "slot",
     "title": "slot",
-    "end": "slot",
-    "fab": "slot"
+    "end": "slot"
   },
   "events": [
     {

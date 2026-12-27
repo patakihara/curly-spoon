@@ -38,13 +38,10 @@
   "pressableLogo",
   "playNowButton",
   "playNowFilled",
-  "playNowFab",
   "playNextButton",
   "playNextFilled",
-  "playNextFab",
   "playLastButton",
   "playLastFilled",
-  "playLastFab",
   "peekPlayPause",
   "peekNext",
   "shuffleButton",
@@ -633,26 +630,10 @@
   {
    "contract": "button",
    "match": {
-    "name": "playNow"
-   },
-   "within": "header",
-   "hire": "playNowFab"
-  },
-  {
-   "contract": "button",
-   "match": {
     "name": "playNext"
    },
    "within": "backLayer",
    "hire": "playNextButton"
-  },
-  {
-   "contract": "button",
-   "match": {
-    "name": "playNext"
-   },
-   "within": "header",
-   "hire": "playNextFab"
   },
   {
    "contract": "button",
@@ -685,14 +666,6 @@
    },
    "within": "backLayer",
    "hire": "playLastButton"
-  },
-  {
-   "contract": "button",
-   "match": {
-    "name": "playLast"
-   },
-   "within": "header",
-   "hire": "playLastFab"
   },
   {
    "contract": "text",

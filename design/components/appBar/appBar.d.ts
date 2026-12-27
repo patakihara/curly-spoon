@@ -9,7 +9,6 @@ export interface AppBarProps extends SurfaceProps {
   title: Slot;
   end: Slot;
   expanded: Slot;
-  fab: Slot;
   progress: number;
   bottom: Slot;
 }

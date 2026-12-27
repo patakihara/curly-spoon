@@ -105,7 +105,6 @@
   --size-appBar-expandedHeight: 240;
   --size-fab-md: 40;
   --size-fab-lg: 64;
-  --size-fab-edge: 20;
   --size-peek-height: 48;
   --size-peek-maxWidth: 500;
   --size-sideSheet-width: 320;
@@ -229,7 +228,6 @@
   --frontLayer-scrollThumbMin: 24;
   --frontLayer-scrollThumbInset: 2;
   --frontLayer-scrollThumbRadius: 2;
-  --frontLayer-fabEndPad: 6;
   --backLayer-radius: var(--radius-full);
   --backLayer-focusRing-keyboardFocus: [object Object];
   --backLayer-contentOpacity: 1;
@@ -1144,7 +1142,6 @@
   --fab-ink: [object Object];
   --fab-elevation: 3;
   --fab-elevation-pressed: 1;
-  --fab-headerExtra: var(--size-fab-edge);
   --fab-shadow: [object Object];
   --fab-shadow-pressed: [object Object];
   --dropdown-stateLayer-hover: var(--state-hover-opacity-default);

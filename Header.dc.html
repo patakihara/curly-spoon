@@ -54,7 +54,7 @@
 // sits on a light surface. Its pieces, for motion: row, find (the sheet's find field), sheet, expanded, and each item under its slot's
 // name (start, title, end, bottom). Props: progress, slots { start, title, end, expanded, bottom }, visuals, motions and animate (how its items, height, divider and title get where they
 // are drawn: design's steps on its row and slots), scroller; from a surface
-// holding the header: extra (px of the bar below its row), height (px of the whole bar, with a sheet), divider (over visuals
+// holding the header: height (px of the whole bar, with a sheet), divider (over visuals
 // divider), surfaceIx (a tap anywhere on the bar), titleIx (a tap on the title's place; without it a tap there reaches the bar). No values of its own.
 class Component extends DCLogic {
   state = { w: 0, field: 0 };
@@ -75,7 +75,7 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, h = +(v.row ?? v.height) || 0, prog = +(p.progress ?? 1);
     const [top, endPad = top, bottomPad = top, startPad = endPad] = String(v.padding || 0).split(' ');   // written top, end, bottom, start
     const startNodes = sl.start || [], X = (sl.expanded || [])[0], T = (sl.title || [])[0];
-    const hasSheet = !!v.sheetFill && !!(X || (sl.bottom || []).length), box = +(v.topHeight ?? h) + (+p.extra || 0);
+    const hasSheet = !!v.sheetFill && !!(X || (sl.bottom || []).length), box = +(v.topHeight ?? h);
     // the room a spanning find field takes: the bar less its inset and the other start items
     const others = startNodes.filter(d => d.contract !== 'find' && d.shown).reduce((s, d) => { const V = d.props.visuals || {}; return s + (+(V.slotWidth ?? V.size) || 0); }, 0);
     const span = Math.max(0, this.state.w - (+v.spanInset || 0) - others);

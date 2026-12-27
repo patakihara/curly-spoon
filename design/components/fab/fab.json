@@ -69,11 +69,6 @@
       "default": 3,
       "pressed": 1
     },
-    "headerExtra": {
-      "default": {
-        "token": "size.fab.edge"
-      }
-    },
     "shadow": {
       "default": {
         "variant": "tone",

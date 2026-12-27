@@ -10,7 +10,6 @@
 <div data-piece="surface" style="position:absolute;inset:0;background:{{ v.fill }};pointer-events:none;visibility:hidden"></div>
 <div data-piece="frontLayer" inert="{{ inert }}" style="position:absolute;z-index:0;left:0;right:0;bottom:0;top:{{ top }}px;box-sizing:border-box;background:{{ v.fill }};border-start-start-radius:{{ v.cornerTL }}px;border-start-end-radius:{{ v.cornerTR }}px;display:flex;flex-direction:column;overflow:hidden">
   <div data-piece="content" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative;transform-origin:50% 0;transform:translateX(0);opacity:{{ opacity }}">
-  <sc-for list="{{ fab }}" as="f" hint-placeholder-count="0"><div style="position:absolute;inset-inline-end:{{ f.end }}px;top:{{ f.top }}px;z-index:4"><dc-import name="Fab" ix="{{ f.props }}" icon="{{ f.props.icon }}" visuals="{{ f.props.visuals }}" hint-size="40px,40px"></dc-import></div></sc-for>
   <sc-for list="{{ header }}" as="h" hint-placeholder-count="1"><div style="flex:none;height:{{ h.height }}px"><dc-import name="Header" dc-props="{{ h.props }}" style="height:100%" hint-size="100%,48px"></dc-import></div></sc-for>
   <div ref="{{ refs.scroller }}" data-scroller="1" onScroll="{{ onScroll }}" style="flex:1;overflow:auto;position:relative"><div style="min-height:100%;box-sizing:border-box;padding-bottom:{{ bottom }}px">
     <sc-for list="{{ content }}" as="c" hint-placeholder-count="1">
@@ -28,13 +27,11 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;position&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;top&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component frontLayer, drawn from its node (platforms/web/draw.js): its frame at the node's top
-// (fill, top corners, visuals of its position), its header slot (design frontHeader, drawn by Header), the FAB of the
-// header's fab slot, the scrolling content (its content slot's layout: ListLayout, GridLayout or ScrollerLayout), the
-// alphabetical index, the scroll thumb and the scrim (parts index · scrim; the scrim shows while partly collapsed).
-// The header: the box holding it is headerHeight, plus the FAB's headerExtra while it holds one; a tap anywhere on it, and
-// on the scrim, is the header's own press (its surface named as its disclosure button is). The FAB (the first shown one; several share the place): top at
-// headerHeight, its end centred under the header's last shown end item (fabEndPad + half the size difference; a closed
-// find field: its button inside the field's padding). The alphabetical index shows while the content node says so (index)
+// (fill, top corners, visuals of its position), its header slot (design frontHeader, drawn by Header), the scrolling content
+// (its content slot's layout: ListLayout, GridLayout or ScrollerLayout), the alphabetical index, the scroll thumb and the
+// scrim (parts index · scrim; the scrim shows while partly collapsed).
+// The header: the box holding it is headerHeight; a tap anywhere on it, and on the scrim, is the header's own press (its
+// surface named as its disclosure button is). The alphabetical index shows while the content node says so (index)
 // and the front layer isn't partly collapsed: one key per group, offsetTop below the header and clipped there while the
 // front layer moves; a key scrolls its group to the top of the content.
 // The surface an app-bar page grows from (part surface of backdropPage) is seen only while motion reveals it.
@@ -44,26 +41,14 @@
 // without smooth scrolling), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals). No values of its own.
 class Component extends DCLogic {
   thumbRef = React.createRef();
-  // the header node as Header takes it, and the FAB its fab slot holds
+  // the header node as Header takes it
   headerView(n) {
-    const p = this.props, v = p.visuals || {}, sl = n.props.slots || {}, h = +v.headerHeight || 0;
-    const disclosure = (sl.start || [])[0];
-    const fab = (sl.fab || []).find(x => x.shown), extra = fab ? +fab.props.visuals.headerExtra || 0 : 0;
+    const p = this.props, v = p.visuals || {}, disclosure = ((n.props.slots || {}).start || [])[0];
     const surfaceIx = disclosure ? n.props.ixFor({ key: 'surface', event: 'press', component: 'listItem', label: disclosure.props.label }) : null;
     return {
-      header: [{ height: h + extra, props: { ...n.props, extra, divider: v.divider || 'transparent', surfaceIx } }],
-      fab: fab ? [{ props: fab.props, top: h, end: this.fabEnd(sl.end || [], +fab.props.visuals.size || 0) }] : [],
+      header: [{ height: +v.headerHeight || 0, props: { ...n.props, divider: v.divider || 'transparent', surfaceIx } }],
       press: n.props.on.press
     };
-  }
-  fabEnd(end, size) {
-    const pad = +(this.props.visuals || {}).fabEndPad || 0, last = end.filter(x => x.shown).pop();
-    if (!last) return pad;
-    if (last.contract === 'find') {
-      const from = (last.props.slots.from || [])[0], to = (last.props.slots.to || [])[0] || last;
-      return pad + (+to.props.visuals.padX || 0) + ((from ? +from.props.visuals.size || 0 : size) - size) / 2;
-    }
-    return pad + ((+last.props.visuals.size || size) - size) / 2;
   }
   // the index's jump: the key's group (the layout's [data-group]) to the top of the content
   go(key) {
@@ -72,11 +57,11 @@ class Component extends DCLogic {
   }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, parts = p.partVisuals || {};
-    const node = (sl.header || [])[0], H = node ? this.headerView(node) : { header: [], fab: [], press: null };
+    const node = (sl.header || [])[0], H = node ? this.headerView(node) : { header: [], press: null };
     const AV = parts.index || {}, C = ((sl.content || [])[0] || {}).props || {};
     return {
       refs: p.refs || {}, v, top: p.top || 0, opacity: p.covered ? 0 : 1, inert: p.covered ? '' : undefined,
-      header: H.header, fab: H.fab, content: sl.content || [], bottom: p.bottom || 0,
+      header: H.header, content: sl.content || [], bottom: p.bottom || 0,
       index: C.index && p.position !== 'partial' ? [{ keys: (C.groups || []).map(g => ({ key: g.key, go: () => this.go(g.key) })), visuals: AV, top: (+v.headerHeight || 0) + (+AV.offsetTop || 0) }] : [],
       thumbRef: this.thumbRef, onScroll: e => { const el = e.currentTarget; const t = this.thumbRef.current; if (p.scrolled && p.scrolled(el) && p.thumb(el, t, v) && p.animate) p.animate.run(t.parentElement, p.motions, 'scrollThumb'); },
       scrim: p.position === 'partial', scrimVis: parts.scrim || {}, onScrim: () => { if (H.press) H.press(); }
