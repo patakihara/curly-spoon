@@ -195,17 +195,24 @@ export class OutsideMusic {
   ): Promise<{ album: SearchAlbum | null; songs: YtSong[] } | null> {
     const here = id.startsWith('MPREb_') ? id : await this.pageOfGroup(id, hint);
     if (here === null) return null;
-    const found = await this.pages.get(here, async () => {
-      const page = await this.deps.client.album(here);
-      if (page !== null) {
-        this.remember([page.album]);
-        rememberTracks(this.deps.db, page.songs, this.deps.now());
-      }
-      return page;
-    });
+    const found = await this.read(here);
     if (found === null) return null;
     this.match(here).catch(() => undefined);
     return { album: this.rows(userId, [found.album])[0] ?? null, songs: found.songs };
+  }
+
+  /** An album's page and songs, to fetch it from: by its id here, or by its release group and names. */
+  async whole(wanted: {
+    youtubeAlbumId?: string | undefined;
+    mbid?: string | undefined;
+    title: string;
+    artist?: string | undefined;
+  }): Promise<{ album: YtAlbum; songs: YtSong[] } | null> {
+    const { youtubeAlbumId, mbid, title, artist } = wanted;
+    const here =
+      youtubeAlbumId ??
+      (mbid === undefined ? null : await this.pageOfGroup(mbid, { title, artist }));
+    return here === null ? null : this.read(here);
   }
 
   /**
@@ -226,6 +233,17 @@ export class OutsideMusic {
     const row = this.deps.db.prepare(`SELECT art_url FROM ${table} WHERE id = ?`).get(id) as
       { art_url: string | null } | undefined;
     return row?.art_url ?? null;
+  }
+
+  private read(here: string): Promise<{ album: YtAlbum; songs: YtSong[] } | null> {
+    return this.pages.get(here, async () => {
+      const page = await this.deps.client.album(here);
+      if (page !== null) {
+        this.remember([page.album]);
+        rememberTracks(this.deps.db, page.songs, this.deps.now());
+      }
+      return page;
+    });
   }
 
   private async asked(id: string): Promise<string | null> {

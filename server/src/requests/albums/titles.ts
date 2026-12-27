@@ -41,7 +41,7 @@ const FLAC =
 const MP3_320 = /(?<![\d.])320(?![\d.])/;
 const MP3 = /\bmp3\b|\bv0\b|\bvbr\b|(?<![\d.])(?:256|192)(?![\d.])/;
 
-const PACK = /\b(?:discography|complete|anthology|albums)\b/;
+const PACK = /\b(?:discograph(?:y|ie)|discografia|diskografi[ae]|complete|anthology|albums)\b/;
 
 /** Each marker, and the words in a title that show it. */
 const MARKERS: ReadonlyArray<readonly [string, RegExp]> = [

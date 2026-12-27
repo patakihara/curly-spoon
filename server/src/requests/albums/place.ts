@@ -6,8 +6,9 @@
  * Each file goes in by `link`, never `rename`, so no name that is taken is ever replaced. A position
  * holding a file that carries this track's `MUSICBRAINZ_RELEASETRACKID` is an earlier try's, and
  * stands as placed. A position whose number and title a household file already has, of any kind, is
- * skipped: the household has the track. A kept song's `.opus` is no household file; replacing it is
- * the import's next phase. Each path is noted before its link, as each folder is before it is made,
+ * skipped: the household has the track. A kept song's `.opus` is no household file to a torrent's;
+ * replacing it is the import's next phase. To an album from YouTube Music it is one, being the same
+ * stream. Each path is noted before its link, as each folder is before it is made,
  * so a try cut short is finished by the next one under the key.
  *
  * `cover.jpg` goes beside the files where the folder has none, or where the one there is the keep's:
@@ -38,7 +39,8 @@ export interface AlbumTrackFile {
   /** The number the name carries (`03`, `2-03`) and the title, by which a household file is known. */
   number: string;
   title: string;
-  releaseTrackId: string;
+  /** What a file placed by an earlier try carries: the release track's id, or its song's. */
+  mark: { releaseTrackId: string } | { youtubeMusicId: string };
 }
 
 /** The paths this import placed, as its request notes them; and noting one more. */
@@ -66,19 +68,21 @@ export interface PlacedAlbum {
   household: string[];
 }
 
-async function isOurs(path: string, releaseTrackId: string): Promise<boolean> {
+async function isOurs(path: string, mark: AlbumTrackFile['mark']): Promise<boolean> {
   const there = await lstat(path).catch(() => null);
   if (there === null || !there.isFile()) return false;
-  return (await trackFields(path).catch(() => null))?.releaseTrackId === releaseTrackId;
+  if ('youtubeMusicId' in mark) return (await keptIdOf(path)) === mark.youtubeMusicId;
+  return (await trackFields(path).catch(() => null))?.releaseTrackId === mark.releaseTrackId;
 }
 
-/** The household's file of the track, if it has one; a kept song's file is not. */
+/** The household's file of the track, if it has one; a kept song's is not, to a torrent's track. */
 async function householdFile(
   musicDir: string,
   folders: AlbumFolders,
   track: AlbumTrackFile,
 ): Promise<string | null> {
   for (const relPath of await filesOfTrack(musicDir, folders, track)) {
+    if ('youtubeMusicId' in track.mark) return relPath;
     if ((await keptIdOf(join(musicDir, relPath))) === null) return relPath;
   }
   return null;
@@ -119,7 +123,7 @@ export async function placeAlbum(input: PlaceAlbumInput): Promise<PlacedAlbum> {
     for (const track of tracks) {
       const relPath = posix.join(folders.artist, folders.album, track.file);
       const to = join(musicDir, relPath);
-      if (await isOurs(to, track.releaseTrackId)) {
+      if (await isOurs(to, track.mark)) {
         placed.ours.push(relPath);
         continue;
       }
@@ -134,7 +138,7 @@ export async function placeAlbum(input: PlaceAlbumInput): Promise<PlacedAlbum> {
         placing.note([...noted]);
       }
       await chmod(track.staged, FILE_MODE);
-      if ((await linkNew(track.staged, to)) || (await isOurs(to, track.releaseTrackId))) {
+      if ((await linkNew(track.staged, to)) || (await isOurs(to, track.mark))) {
         placed.ours.push(relPath);
       } else {
         placed.household.push(relPath);

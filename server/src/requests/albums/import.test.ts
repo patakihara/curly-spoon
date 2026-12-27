@@ -36,7 +36,7 @@ import { ALBUM_GROUPS } from '../../adapters/record-musicbrainz.js';
 import type { QbitTorrent } from '../../adapters/qbittorrent/schemas.js';
 import { indexedRow } from '../../libraryIndex/store.js';
 import { flacComments, readFlac } from '../../music/flac/blocks.js';
-import { remux } from '../../music/opus/remux.js';
+import { readOggOpus, remux } from '../../music/opus/remux.js';
 import { frameStrings, readId3Tag, ufid } from '../../music/id3/frames.js';
 import { openDatabase, type Db } from '../../store/connection.js';
 import { createRequest, getRequest, noteHandle, saveRequest } from '../../store/requests.js';
@@ -45,7 +45,8 @@ import { advanceRequests } from '../job.js';
 import { YOUTUBE_MUSIC_ID } from '../songs/tags.js';
 import { type MediumSteps, stepsRegistry } from '../steps.js';
 import { type Clone, reflinkClone } from './clone.js';
-import { ALBUM_STAGING, albumImport, type AlbumImportDeps } from './import.js';
+import { albumImport, type AlbumImportDeps } from './import.js';
+import { ALBUM_STAGING, youtubeDownload } from './youtube.js';
 import { AlbumRefused } from './refused.js';
 import { recordedAlbumEditions } from './fixtures/albums.js';
 
@@ -528,5 +529,87 @@ describe('[M3.albums/c] each file is cloned, never copied', () => {
     });
     expect(readdirSync(music)).toEqual([]);
     expect(readdirSync(join(media, ALBUM_STAGING))).toEqual([]);
+  });
+});
+
+describe('[M3.albums/d] an album from YouTube Music is imported', () => {
+  const songs = TITLES.map((title, i) => ({
+    id: `song${i}`,
+    title,
+    artists: ['Nine Inch Nails'],
+    duration: 1,
+  }));
+  const youtubeAlbum = {
+    youtubeAlbumId: 'MPREb_slip',
+    title: 'The Slip',
+    artist: 'Nine Inch Nails',
+    year: 2008,
+    songs,
+  };
+  const HANDLE = { key: 'start-key', youtubeAlbum };
+  const CLIP = join(adapters, 'googlevideo', 'recordings', 'opus-clip.webm');
+  const ART = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+
+  /** A request at `importing`, its songs staged as the download leaves them. */
+  function staged(of = youtubeAlbum): { id: string; deps: (fetch: FetchLike) => AlbumImportDeps } {
+    const folder = join(media, ALBUM_STAGING, HANDLE.key);
+    mkdirSync(folder, { recursive: true });
+    for (const { id } of of.songs) cpSync(CLIP, join(folder, `${id}.webm`));
+    const id = importing();
+    noteHandle(db, id, { ...HANDLE, youtubeAlbum: of });
+    const staging = youtubeDownload({
+      stream: { open: async () => Promise.reject(new Error('nothing is left to read')) },
+      mediaDir: media,
+      log: { error: () => undefined },
+    });
+    const art = async () => ({ mime: 'image/jpeg' as const, bytes: ART });
+    return { id, deps: (fetch) => importDeps(fetch, { youtube: { staging, art } }) };
+  }
+  const tagsOf = async (path: string) => {
+    const file = await open(path, 'r');
+    try {
+      const { comments } = (await readOggOpus(file)).tags;
+      return (key: string) => comments.find((c) => c.key === key)?.value;
+    } finally {
+      await file.close();
+    }
+  };
+
+  it('[M3.albums/d] as Opus with the edition’s MusicBrainz tags and its art, once Jellyfin lists it all', async () => {
+    const files = FILES.map((file) => file.replace(/flac$/, 'opus'));
+    let shown: string[] = [];
+    const { fetch, reports } = upstreams(() => shown);
+    const { id, deps } = staged();
+    const step = albumImport(deps(fetch));
+    expect(await step(getRequest(db, id)!, KEY)).toEqual({ kind: 'waiting' });
+    expect(readdirSync(join(music, ALBUM_FOLDER)).sort()).toEqual(
+      [...files.map((f) => f.split('/').at(-1)!), 'cover.jpg'].sort(),
+    );
+    const third = await tagsOf(join(music, files[2]!));
+    expect(third('TITLE')).toBe('Letting You');
+    expect(third('TRACKNUMBER')).toBe('3');
+    expect(third('MUSICBRAINZ_RELEASEGROUPID')).toBe(GROUP);
+    expect(third('MUSICBRAINZ_TRACKID')).toBe(releaseTracks[2]!.recording.id);
+    expect(third(YOUTUBE_MUSIC_ID)).toBe('song2');
+    expect(readFileSync(join(music, ALBUM_FOLDER, 'cover.jpg'))).toEqual(ART);
+    expect(reports[0]!.Updates.map(({ Path }) => Path)).toEqual(pathsOf(files));
+
+    shown = pathsOf(files);
+    expect(await step(getRequest(db, id)!, KEY)).toEqual({
+      kind: 'arrived',
+      ref: { source: 'jellyfin', id: ALBUM_ID },
+    });
+    expect(readdirSync(join(media, ALBUM_STAGING))).toEqual([]);
+  });
+
+  it('[M3.albums/d] on YouTube Music’s names when it is no edition MusicBrainz lists', async () => {
+    const { fetch } = upstreams(() => []);
+    const { id, deps } = staged({ ...youtubeAlbum, songs: songs.slice(0, 3) });
+    await albumImport(deps(fetch))(getRequest(db, id)!, KEY);
+    const third = await tagsOf(join(music, ALBUM_FOLDER, '03 - Letting You.opus'));
+    expect(third('ALBUM')).toBe('The Slip');
+    expect(third('TRACKTOTAL')).toBe('3');
+    expect(third('MUSICBRAINZ_TRACKID')).toBeUndefined();
+    expect(third('MUSICBRAINZ_RELEASEGROUPID')).toBe(GROUP);
   });
 });

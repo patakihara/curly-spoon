@@ -210,6 +210,8 @@ export async function assembleServer(
     musicBrainz,
     prowlarr,
     ...(outside === null ? {} : { match: (id: string) => outside.match(id) }),
+    youtube:
+      outside === null || streamed === null ? null : { pages: outside, music: streamed.music },
   });
 
   const household = householdClients(config, fetch);

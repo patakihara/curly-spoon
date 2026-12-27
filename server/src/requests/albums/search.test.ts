@@ -36,7 +36,7 @@ import {
   scoreRows,
   type ScoredRow,
 } from './score.js';
-import { albumSearch, queryForms } from './search.js';
+import { type AlbumSearchDeps, albumSearch, artistForm, queryForms } from './search.js';
 import { parseTitle } from './titles.js';
 
 const ADAPTERS = join(dirname(fileURLToPath(import.meta.url)), '../../adapters');
@@ -106,7 +106,7 @@ function prowlarrOn(fetch: FetchLike, asked: Asked) {
 const recorded = replayFetch(PROWLARR, { readBytes: standInsBeside(ADAPTERS) });
 
 /** The search step on the recordings, with what it asked of Prowlarr. */
-function searchOn(db: Db, fetch: FetchLike = recorded) {
+function searchOn(db: Db, fetch: FetchLike = recorded, youtube?: AlbumSearchDeps['youtube']) {
   const asked: Asked = { searches: [], links: [] };
   const clock = fakeClock();
   const prowlarr = new ProwlarrCache({
@@ -115,7 +115,7 @@ function searchOn(db: Db, fetch: FetchLike = recorded) {
     clock,
   });
   const editions = new AlbumEditions({ db, musicBrainz: musicBrainz(), now: clock.now });
-  return { search: albumSearch({ db, editions, prowlarr }), asked };
+  return { search: albumSearch({ db, editions, prowlarr, ...(youtube && { youtube }) }), asked };
 }
 
 const target = (group: string, title = 'a title a client sent'): RequestRef['target'] => ({
@@ -452,6 +452,108 @@ describe('[M3.albums/a] the search step runs the query forms one a turn', () => 
     const { search } = searchOn(db, down);
     await expect(search(asking(slip.group))).rejects.toBeInstanceOf(StepUnavailable);
     expect(db.prepare('SELECT COUNT(*) AS n FROM prowlarr_searches').get()).toEqual({ n: 0 });
+  });
+});
+
+describe('[M3.albums/d] an album no torrent of its own brings', () => {
+  const FROM_YOUTUBE: Release = {
+    id: 'MPREb_slip',
+    title: 'Nine Inch Nails - The Slip',
+    source: 'YouTube Music',
+    size: null,
+    details: {},
+  };
+  const onYoutube = async () => FROM_YOUTUBE;
+  let db: Db;
+  beforeEach(() => {
+    db = openDatabase(':memory:');
+  });
+  /** Prowlarr as recorded for these queries, and empty for every other. */
+  const only =
+    (...queries: string[]): FetchLike =>
+    async (url, init) => {
+      const { pathname, searchParams } = new URL(url);
+      return pathname !== '/api/v1/search' || queries.includes(searchParams.get('query') ?? '')
+        ? recorded(url, init)
+        : new Response('[]', { headers: { 'content-type': 'application/json' } });
+    };
+  const settle = async (search: MediumSteps['search'], group: string) => {
+    let found = await search(asking(group));
+    while (found.kind === 'waiting') found = await search(asking(group));
+    return found;
+  };
+
+  it('[M3.albums/d] takes a seeded discography with nobody asked, YouTube Music last', async () => {
+    const { search } = searchOn(db, only('Nine Inch Nails discography'), onYoutube);
+    const found = await settle(search, slip.group);
+    if (found.kind !== 'picked') throw new Error(`expected a pick, not ${found.kind}`);
+    expect(found.release.details).toMatchObject({ pack: true });
+    expect(found.others.length).toBeLessThanOrEqual(3);
+    expect(found.others.slice(0, -1).every((one) => one.details.pack === true)).toBe(true);
+    expect(found.others.at(-1)).toEqual(FROM_YOUTUBE);
+  });
+
+  it('[M3.albums/d] with no torrent at all, asks for the artist alone and then takes YouTube Music', async () => {
+    const { search, asked } = searchOn(db, only(), onYoutube);
+    expect(await settle(search, slip.group)).toEqual({
+      kind: 'picked',
+      release: FROM_YOUTUBE,
+      others: [],
+    });
+    expect(asked.searches.at(-1)).toBe('Nine Inch Nails');
+  });
+
+  it('[M3.albums/d] an album MusicBrainz does not have comes from YouTube Music, asked by its page', async () => {
+    const youtube = vi.fn(onYoutube);
+    const { search } = searchOn(db, recorded, youtube);
+    const request = {
+      target: { title: 'The Slip', creator: 'NIN', ids: { youtubeAlbumId: 'MPREb_slip' } },
+    } as unknown as StoredRequest;
+    expect(await search(request)).toMatchObject({ kind: 'picked', release: FROM_YOUTUBE });
+    expect(youtube).toHaveBeenCalledWith({
+      youtubeAlbumId: 'MPREb_slip',
+      mbid: undefined,
+      title: 'The Slip',
+      artist: 'NIN',
+    });
+  });
+
+  it('[M3.albums/d] a clear winner and a choice end on YouTube Music too, and a clear one does without', async () => {
+    const clear = await settle(searchOn(db, recorded, onYoutube).search, slip.group);
+    if (clear.kind !== 'picked') throw new Error(`expected a pick, not ${clear.kind}`);
+    expect(clear.release.source).not.toBe('YouTube Music');
+    expect(clear.others.at(-1)).toEqual(FROM_YOUTUBE);
+    const choice = await settle(searchOn(db, recorded, onYoutube).search, artificialHeart.group);
+    if (choice.kind !== 'choose') throw new Error(`expected a choice, not ${choice.kind}`);
+    expect(choice.candidates.at(-1)).toEqual(FROM_YOUTUBE);
+    expect(choice.candidates.length).toBeLessThanOrEqual(10);
+    const away = async () => Promise.reject(new StepUnavailable('ytmusic: away'));
+    expect((await settle(searchOn(db, recorded, away).search, slip.group)).kind).toBe('picked');
+  });
+
+  it('[M3.albums/d] a letter standing in for a Latin one is searched and matched as that letter', () => {
+    const credit = [{ name: 'Amor Electro', joinPhrase: '', artistId: 'amor' }];
+    const group = { title: 'Яevolução', artistCredit: credit };
+    expect(queryForms(group)[0]).toBe('Amor Electro Revolução');
+    expect(artistForm(group)).toBe('Amor Electro');
+    const edition = {
+      tracks: Array.from({ length: 10 }, (_, i) => ({
+        recordingId: `r${i}`,
+        title: `t${i}`,
+        length: 300_000,
+      })),
+      releases: [],
+    };
+    const album = albumFacts(group, [edition], edition);
+    const release = {
+      title: 'Amor Electro – Revolução (2013)',
+      source: 'Knaben',
+      size: 120_000_000,
+      seeders: 1,
+      files: null,
+      details: { link: '/1/download?link=x' },
+    } as unknown as ProwlarrRelease;
+    expect(rankAlbumRows([{ release }], album)).toHaveLength(1);
   });
 });
 

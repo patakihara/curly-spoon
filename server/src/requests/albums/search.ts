@@ -8,7 +8,9 @@
  *      hyphens (MusicBrainz writes "Ghosts I–IV" where torrents write "Ghosts I-IV");
  *   2. `<album>` alone, skipped for a title of one short word ("Discovery", "Rumours"), which then
  *      finds only noise, and always run for Various Artists;
- *   3. `<artist> discography`, not for Various Artists.
+ *   3. `<artist> discography`, not for Various Artists;
+ *   4. `<artist>` alone, only when the forms before found nothing that may be the album.
+ * A letter standing in for a Latin one is sent as that letter: "Яevolução" as "Revolução".
  * One search takes about 30 s (live) and a step may take 120 s, so a turn asks at most one thing of
  * Prowlarr: one form, or the links of the best few FLAC rows whose fit is unknown, which give a file
  * list (a `.torrent`) or a hash (a magnet) before any download. Whatever it already asked within
@@ -16,14 +18,17 @@
  *
  * A clear winner is picked with up to 3 others that are clear too, so a stall or a wrong release
  * goes on only to an equally clear one. Once every form is asked with none clear, a person chooses
- * from the best 10, lossy rows and packs included; none at all left is `noRelease`.
+ * from the best 10, lossy rows and packs included. With no single album among them, nobody is asked:
+ * the best seeded pack is picked, of which only the album is fetched. Every pick and choice ends on
+ * the album's page on YouTube Music, taken when no torrent brings it, and picked at once when there is
+ * none; with no page either it is `noRelease`.
  */
 import type { ProwlarrRelease } from '../../adapters/prowlarr/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import type { Db } from '../../store/connection.js';
 import { nameRequest, releasesOf, type StoredRequest } from '../../store/requests.js';
-import { plainTitle } from '../../text/fold.js';
-import type { MediumSteps, SearchOutcome } from '../steps.js';
+import { latinLookalikes, plainTitle } from '../../text/fold.js';
+import type { MediumSteps, Release, SearchOutcome } from '../steps.js';
 import { type AlbumEditions, targetEdition } from './editions.js';
 import type { ProwlarrCache } from './prowlarrCache.js';
 import {
@@ -37,7 +42,7 @@ import {
   VARIOUS_ARTISTS_ID,
 } from './score.js';
 
-/** The most a picked release takes along for when it fails. */
+/** The most a picked release takes along for when it fails, as many as the job starts by itself. */
 const MAX_OTHERS = 3;
 /** The most a person is offered. */
 const MAX_CANDIDATES = 10;
@@ -55,6 +60,16 @@ export interface AlbumSearchDeps {
   log?: JobLog;
   /** The release group of an album named by its page on YouTube Music; null when none surely is. */
   match?: (youtubeAlbumId: string) => Promise<string | null>;
+  /** The album on YouTube Music as a release; null when it is not there. */
+  youtube?: (album: WantedAlbum) => Promise<Release | null>;
+}
+
+/** An album as YouTube Music is asked for it: by its page there, or by its group and names. */
+export interface WantedAlbum {
+  youtubeAlbumId: string | undefined;
+  mbid: string | undefined;
+  title: string;
+  artist: string | undefined;
 }
 
 interface Group {
@@ -62,15 +77,21 @@ interface Group {
   artistCredit: readonly { name: string; joinPhrase: string; artistId: string }[];
 }
 
+const creditOf = (group: Group): string =>
+  group.artistCredit.map((credit) => `${credit.name}${credit.joinPhrase}`).join('');
+const asSent = (text: string): string => latinLookalikes(text).replace(DASHES, '-').trim();
+
+/** The artist alone, asked last; null for Various Artists or no artist. */
+export function artistForm(group: Group): string | null {
+  if (group.artistCredit[0]?.artistId === VARIOUS_ARTISTS_ID) return null;
+  return asSent(creditOf(group)) || null;
+}
+
 /** The query forms for a release group, in the order they are asked. */
 export function queryForms(group: Group): string[] {
   const various = group.artistCredit[0]?.artistId === VARIOUS_ARTISTS_ID;
-  const artist = group.artistCredit
-    .map((credit) => `${credit.name}${credit.joinPhrase}`)
-    .join('')
-    .replace(DASHES, '-')
-    .trim();
-  const title = plainTitle(group.title).replace(DASHES, '-');
+  const artist = asSent(creditOf(group));
+  const title = asSent(plainTitle(group.title));
   const oneShortWord = !/\s/.test(title) && title.length <= SHORT_WORD;
   return [
     ...(artist === '' ? [] : [`${artist} ${title}`]),
@@ -118,15 +139,12 @@ function linksWorthAsking(pool: readonly ProwlarrRelease[], album: AlbumFacts): 
     .flatMap((one) => one.row.links);
 }
 
-function picked(ranked: readonly ScoredRow[]): SearchOutcome | null {
-  const clear = ranked.filter(isClear);
-  const [best, ...others] = clear;
-  if (best === undefined) return null;
-  return {
-    kind: 'picked',
-    release: toRelease(best),
-    others: others.slice(0, MAX_OTHERS).map(toRelease),
-  };
+/** The first of `rows` picked, with the next few and YouTube Music's last; null for none of either. */
+function pick(rows: readonly ScoredRow[], youtube: Release | null): SearchOutcome | null {
+  const last = youtube === null ? [] : [youtube];
+  const torrents = rows.slice(0, 1 + MAX_OTHERS - last.length).map(toRelease);
+  const [release, ...others] = [...torrents, ...last];
+  return release === undefined ? null : { kind: 'picked', release, others };
 }
 
 /** The release group a request is for, looked up and noted on it when it names only a page. */
@@ -151,14 +169,36 @@ export function albumSearch(deps: AlbumSearchDeps): MediumSteps['search'] {
     // Another request turned out to be for the same album, so its people joined that one.
     if (groupId === 'joined') return { kind: 'waiting' };
     const found = groupId === undefined ? null : await deps.editions.read(groupId);
-    if (groupId === undefined || found === null) return { kind: 'none', reason: 'noRelease' };
+    const { ids, title, creator } = request.target;
+    const youtube = async (): Promise<Release | null> =>
+      (await deps.youtube?.({
+        youtubeAlbumId: ids.youtubeAlbumId,
+        mbid: groupId,
+        title: found?.group.title ?? title,
+        artist: (found === null ? creator : creditOf(found.group)) ?? undefined,
+      })) ?? null;
+    const none: SearchOutcome = { kind: 'none', reason: 'noRelease' };
+    if (groupId === undefined || found === null) return pick([], await youtube()) ?? none;
     const target = targetEdition(found.editions, keptRecordings(deps.db, groupId, deps.log));
-    if (target === null) return { kind: 'none', reason: 'noRelease' };
+    if (target === null) return pick([], await youtube()) ?? none;
     const album = albumFacts(found.group, found.editions, target);
+
+    /** The clear rows of the pool picked; YouTube Music, only a spare here, may be away. */
+    const clearPick = async (): Promise<SearchOutcome | null> => {
+      const clear = rankAlbumRows(withAnswers(deps, pool), album).filter(isClear);
+      if (clear.length === 0) return null;
+      const spare = await youtube().catch((err: unknown) => {
+        deps.log?.error({ request: request.id, err }, 'YouTube Music not asked for an album');
+        return null;
+      });
+      return pick(clear, spare);
+    };
 
     let asked = false;
     const pool: ProwlarrRelease[] = [];
-    for (const query of queryForms(found.group)) {
+    const last = artistForm(found.group);
+    for (const query of [...queryForms(found.group), ...(last === null ? [] : [last])]) {
+      if (query === last && rankAlbumRows(withAnswers(deps, pool), album).length > 0) break;
       let rows = await deps.prowlarr.kept(query);
       if (rows === null) {
         if (asked) return { kind: 'waiting' };
@@ -166,7 +206,7 @@ export function albumSearch(deps: AlbumSearchDeps): MediumSteps['search'] {
         asked = true;
       }
       pool.push(...rows);
-      const clear = picked(rankAlbumRows(withAnswers(deps, pool), album));
+      const clear = await clearPick();
       if (clear !== null) return clear;
 
       const links = linksWorthAsking(pool, album).filter(
@@ -176,11 +216,16 @@ export function albumSearch(deps: AlbumSearchDeps): MediumSteps['search'] {
       if (asked) return { kind: 'waiting' };
       for (const link of links) await deps.prowlarr.askLink(link);
       asked = true;
-      const proved = picked(rankAlbumRows(withAnswers(deps, pool), album));
+      const proved = await clearPick();
       if (proved !== null) return proved;
     }
     const ranked = rankAlbumRows(withAnswers(deps, pool), album);
-    if (ranked.length === 0) return { kind: 'none', reason: 'noRelease' };
-    return { kind: 'choose', candidates: ranked.slice(0, MAX_CANDIDATES).map(toRelease) };
+    const spare = await youtube();
+    if (ranked.every((one) => one.facts.pack)) {
+      const seeded = ranked.filter((one) => one.alive < 2);
+      return pick(seeded, spare) ?? none;
+    }
+    const offered = ranked.slice(0, MAX_CANDIDATES - (spare === null ? 0 : 1)).map(toRelease);
+    return { kind: 'choose', candidates: spare === null ? offered : [...offered, spare] };
   };
 }

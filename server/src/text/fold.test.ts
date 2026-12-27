@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { foldName, plainTitle, searchFold, searchTokens, titleKey } from './fold.js';
+import {
+  foldName,
+  latinLookalikes,
+  plainTitle,
+  searchFold,
+  searchTokens,
+  titleKey,
+} from './fold.js';
 
 describe('folding text for search', () => {
   it('drops accents, case and apostrophes, and collapses whitespace', () => {
@@ -26,6 +33,15 @@ describe('folding text for search', () => {
     }
     expect(titleKey('Dreams – 2004 Remaster')).toBe(titleKey('Dreams'));
     expect(searchTokens('Ghosts I–IV')).toEqual(searchTokens('Ghosts I-IV'));
+  });
+
+  it('[M3.albums] reads a letter standing in for a Latin one as that letter, so "Яevolução" is "Revolução"', () => {
+    expect(latinLookalikes('Яevolução')).toBe('Revolução');
+    expect(latinLookalikes('KoЯn')).toBe('KoRn');
+    expect(searchFold('Яevolução')).toBe(searchFold('Revolução'));
+    for (const own of ['Кино', 'Группа крови', 'Ελλάδα', 'Kino (Кино)', 'Revolução']) {
+      expect(latinLookalikes(own), own).toBe(own);
+    }
   });
 
   it('leaves the sign-in fold matching login names as they are spelled: ß and apostrophes stay', () => {
