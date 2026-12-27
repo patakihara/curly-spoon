@@ -136,12 +136,13 @@ export function testOnly(file) {
   );
 }
 
-/** What the image runs: the server by default, the stubs sidecar (compose names it) and the pass it starts, and the history import. */
+/** What the image runs: the server by default, the stubs sidecar (compose names it) and the pass it starts, the history import, and connecting a YouTube account. */
 const ENTRIES = [
   'server/src/main.ts',
   'server/src/stubs/main.ts',
   'server/src/stubs/runPass.ts',
   'server/src/history/main.ts',
+  'server/src/youtube/main.ts',
 ];
 
 const WORKSPACE = { '@auralis/schema': 'schema/src/index.ts' };
