@@ -67,6 +67,7 @@ import { AdapterError, type FetchLike } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { RangeNotSatisfiable, type UpstreamFile } from '../adapters/stream.js';
 import { songOf } from '../browse/seeds.js';
+import { cutTo, shownChapters } from '../chapters/kept.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Listens } from '../queues/listens.js';
 import type { Positions } from '../queues/positions.js';
@@ -155,22 +156,6 @@ const wait = (ms: number, signal: AbortSignal) =>
 type AbsSession = z.infer<typeof playSessionSchema>;
 
 /**
- * The item's chapters, at their absolute positions from the start of the whole item: ABS's
- * book-level chapters already are (recorded), so they are kept in order, cut to the item's length,
- * and dropped when nothing is left of them.
- */
-export function planChapters(session: AbsSession, length: number): PlaybackChapter[] {
-  return (session.chapters ?? [])
-    .map(({ title, start, end }) => ({
-      title,
-      start: Math.min(Math.max(start, 0), length),
-      end: Math.min(Math.max(end, 0), length),
-    }))
-    .filter((c) => c.end > c.start)
-    .sort((a, b) => a.start - b.start);
-}
-
-/**
  * What an Audiobookshelf play is, as its session names it: a book by its title and author, an
  * episode (of `show`) by its own title and its show's; with the book's or the show's art, where
  * this server serves it.
@@ -188,13 +173,15 @@ function absMeta(db: Db, session: AbsSession, ref: MediaRef, show: string | null
 
 /**
  * How to play what ABS answered, reporting to its session, or null when the clients cannot play
- * it: neither direct play of files in types they play, nor one transcode.
+ * it: neither direct play of files in types they play, nor one transcode. `chaptersOf` gives the
+ * chapters of a play of that length.
  */
 function planFor(
   session: AbsSession,
   ref: string,
   meta: PlaybackMeta,
   startAt: number,
+  chaptersOf: (length: number) => PlaybackChapter[],
 ): PlaybackPlan | null {
   const [first, ...rest] = session.audioTracks;
   const hls = first === undefined || rest.length > 0 ? null : hlsSessionOf(first.contentUrl);
@@ -209,7 +196,7 @@ function planFor(
           offset: 0,
         },
       ],
-      chapters: planChapters(session, first.duration),
+      chapters: chaptersOf(first.duration),
       startAt,
       progressTarget: { playId: hls },
     };
@@ -237,7 +224,7 @@ function planFor(
   return {
     meta,
     tracks,
-    chapters: planChapters(session, length),
+    chapters: chaptersOf(length),
     startAt,
     progressTarget: { playId: session.id },
   };
@@ -744,7 +731,14 @@ export function playRoutes(
       show === null ? abs.play(body.ref.id, device) : abs.playEpisode(show, body.ref.id, device)
     ).catch(refusalFor);
     const startAt = await startOf(abs, household, userId, body.ref, session.currentTime ?? 0);
-    const plan = planFor(session, ref, absMeta(db, session, body.ref, show), startAt);
+    const meta = absMeta(db, session, body.ref, show);
+    const own = session.chapters ?? [];
+    // The show's page lists no chapters, so an episode's stay as its file names them.
+    const plan = planFor(session, ref, meta, startAt, (length) =>
+      show === null
+        ? shownChapters(db, body.ref.id, { title: meta.title, duration: length, chapters: own })
+        : cutTo(own, length),
+    );
     if (plan === null) {
       // A failed close loses nothing.
       await abs.closeSession(session.id).catch(() => undefined);

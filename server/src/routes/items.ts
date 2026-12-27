@@ -5,7 +5,7 @@
  * under its show. Anything else, a track included, or with neither account able to read it, answers
  * 404 before any image or detail is asked for.
  *
- * - A book's page: its header, its length and its chapters from its own expanded answer.
+ * - A book's page: its header, its length and its chapters (chapters/kept.ts) from its own expanded answer.
  * - A show's page: its episodes in the order the person chose for it (`PUT …/sort`), else the show's
  *   own as the index holds it (oldest first when serial, newest first otherwise), or in the one
  *   this page alone asks for (`?sort`), undated and unnumbered episodes last either way, each with
@@ -39,7 +39,6 @@ import {
   mediaArt,
   type MediaRef,
   parseMediaRefKey,
-  type PlaybackChapter,
   sortShow,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -51,6 +50,7 @@ import {
   indexedRow,
   type StoredRow,
 } from '../libraryIndex/store.js';
+import { shownChapters } from '../chapters/kept.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
@@ -100,21 +100,6 @@ const notFound = () => new Refusal(404, 'not_found');
 function trackSub(row: StoredRow): string | null {
   const names = row.creators.filter((c) => c.role === 'artist').map((c) => c.name);
   return names.length > 0 ? names.join(', ') : null;
-}
-
-/** A book's chapters at their places in the whole book, in order, cut to its length. */
-function bookChapters(
-  chapters: { title: string; start: number; end: number }[],
-  length: number,
-): PlaybackChapter[] {
-  return chapters
-    .map(({ title, start, end }) => ({
-      title,
-      start: Math.min(Math.max(start, 0), length),
-      end: Math.min(Math.max(end, 0), length),
-    }))
-    .filter((c) => c.end > c.start)
-    .sort((a, b) => a.start - b.start);
 }
 
 function episodes(
@@ -291,7 +276,7 @@ export function itemRoutes(
       ...entry(row, 'book', item.access.standing(row.id).progress),
       duration: detail.duration,
       ...none,
-      chapters: bookChapters(detail.chapters, detail.duration),
+      chapters: shownChapters(db, row.id, detail),
     };
   });
 

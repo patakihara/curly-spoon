@@ -1,0 +1,83 @@
+{
+  "upstream": "audible",
+  "upstreamVersion": "Audible catalogue API 1.0",
+  "call": "chapters-cthulhu",
+  "request": {
+    "method": "GET",
+    "path": "/1.0/content/B0DBRJK13Y/metadata",
+    "query": {
+      "response_groups": "chapter_info"
+    },
+    "headers": {
+      "accept": "application/json"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "content_metadata": {
+          "chapter_info": {
+            "brandIntroDurationMs": 2043,
+            "brandOutroDurationMs": 5061,
+            "chapters": [
+              {
+                "length_ms": 26635,
+                "start_offset_ms": 0,
+                "start_offset_sec": 0,
+                "title": "Opening Credits"
+              },
+              {
+                "length_ms": 106544,
+                "start_offset_ms": 26635,
+                "start_offset_sec": 26,
+                "title": "The Call of Cthulhu"
+              },
+              {
+                "length_ms": 41480,
+                "start_offset_ms": 133179,
+                "start_offset_sec": 133,
+                "title": "The Call of Cthulhu"
+              },
+              {
+                "length_ms": 1247956,
+                "start_offset_ms": 174659,
+                "start_offset_sec": 174,
+                "title": "I. The Horror in Clay"
+              },
+              {
+                "length_ms": 2052305,
+                "start_offset_ms": 1422615,
+                "start_offset_sec": 1422,
+                "title": "II. The Tale of Inspector Legrasse"
+              },
+              {
+                "length_ms": 1767407,
+                "start_offset_ms": 3474920,
+                "start_offset_sec": 3474,
+                "title": "III. The Madness from the Sea"
+              },
+              {
+                "length_ms": 57626,
+                "start_offset_ms": 5242327,
+                "start_offset_sec": 5242,
+                "title": "End Credits"
+              }
+            ],
+            "is_accurate": true,
+            "runtime_length_ms": 5299953,
+            "runtime_length_sec": 5299
+          }
+        },
+        "response_groups": [
+          "always-returned",
+          "chapter_info"
+        ]
+      }
+    }
+  }
+}
