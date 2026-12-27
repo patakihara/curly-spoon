@@ -228,6 +228,7 @@
   --frontLayer-scrollThumbMin: 24;
   --frontLayer-scrollThumbInset: 2;
   --frontLayer-scrollThumbRadius: 2;
+  --frontLayer-collapseSlack: 40;
   --backLayer-radius: var(--radius-full);
   --backLayer-focusRing-keyboardFocus: [object Object];
   --backLayer-contentOpacity: 1;

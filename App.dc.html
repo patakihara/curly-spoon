@@ -37,7 +37,8 @@
 // before the sheet layer, NavBar after it), the other layers, and one overlay of each kind (Dialog, Menu, Snackbar), all in the
 // app's reading direction; over them the covers, a gate's page (SignInPage) and the splash. An expanded rail is not modal: it
 // pushes the page aside, the page's box moving with the rail's width.
-// Props from the node: dir, visuals, slots { navigation, deck, under, layers, overlays, splash, gate }, each node already holding what
+// What is covered is inert (the node's covered: page · sheet · layers).
+// Props from the node: dir, covered, visuals, slots { navigation, deck, under, layers, overlays, splash, gate }, each node already holding what
 // only the platform has for it. From the platform (the shell): insets { start, end } (px of the frame's sides the page leaves
 // free: the rail, a side sheet). No values of its own.
 class Component extends DCLogic {
@@ -47,14 +48,9 @@ class Component extends DCLogic {
     const page = under || deck, pushed = rail[0] && rail[0].props.expanded ? +rail[0].props.visuals.expandedWidth || 0 : null;
     const layers = sl.layers || [], overlay = dc => (sl.overlays || []).filter(n => n.dc === dc).slice(0, 1);
     const cover = list => (list || []).map(n => ({ props: { ...n.props, dir } }));
-    // What is concealed is inert. Under a gate's page or the splash (not while it leaves), a dialog, a menu or a modal
-    // drawer: the page, the sheet layer and the layers. Under an open fullscreen layer: the page and the sheet layer. Under an
-    // open bottom sheet or modal side sheet: the page.
-    const up = list => (list || []).some(n => !n.props.leaving), open = (c, f) => layers.some(n => n.contract === c && n.props.open && (!f || f(n.props)));
-    const veiled = up(sl.gate) || up(sl.splash) || !!(overlay('Dialog').length || overlay('Menu').length), drawer = open('drawerLayer', x => x.form !== 'rail');
-    const full = veiled || drawer || open('fullscreenLayer'), sheeted = full || open('sheetLayer', x => x.form === 'bottomSheet' || x.side === 'modal');
+    const covered = p.covered || {}, inert = k => covered[k] ? '' : undefined;
     return {
-      v: p.visuals || {}, pageInert: sheeted ? '' : undefined, sheetInert: full ? '' : undefined, layerInert: veiled ? '' : undefined, dir, rail, bar: nav.filter(n => n.is.NavBar),
+      v: p.visuals || {}, pageInert: inert('page'), sheetInert: inert('sheet'), layerInert: inert('layers'), dir, rail, bar: nav.filter(n => n.is.NavBar),
       backdrop: page ? [{ props: { ...page.props, start: pushed ?? (at.start || 0), end: at.end || 0, over: under ? deck.props : null } }] : [],
       sheets: layers.filter(n => n.contract === 'sheetLayer'), layers: layers.filter(n => n.contract !== 'sheetLayer'),
       dialog: overlay('Dialog'), menu: overlay('Menu'), snackbar: overlay('Snackbar'),

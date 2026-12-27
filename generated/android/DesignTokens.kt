@@ -251,6 +251,7 @@ object FrontLayerTokens {
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
     val ScrollThumbRadius = 2f
+    val CollapseSlack = 40f
 }
 
 object BackLayerTokens {

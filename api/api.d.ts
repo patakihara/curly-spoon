@@ -591,6 +591,7 @@ export interface DeckSurface { kind: 'backLayer' | 'frontLayer' | 'appBarPage'; 
 export interface LayerSurface { kind: 'layer'; layer: LayerId }
 export interface OverlaySurface { kind: 'overlay'; id: string }
 export type Surface = NavSurface | DeckSurface | LayerSurface | OverlaySurface;
+export interface Covered { page: boolean; sheet: boolean; layers: boolean }   // what takes no input: the decks' page and navigation · the sheet layer · the other layers
 export interface FocusReturn { opened: Surface; surface: Surface; element: NodeKey | null }   // element: the drawn thing that sent the open
 export interface NavRecord {
   kind: 'push' | 'deckSwitch' | 'layerOpen' | 'layerPush' | 'expand' | 'overlay' | 'param';
@@ -698,6 +699,7 @@ export interface Queries {
   intentForShortcut(state: AppState, config: AppConfig, keys: string): Intent | null;
   contentView(page: AnyPageState, data: ContentData, config: AppConfig, offline: boolean): ContentView;
   focusOrder(state: AppState, config: AppConfig): Surface[];
+  covered(state: AppState, config: AppConfig): Covered;
   supports(state: AppState, config: AppConfig, intent: Intent): boolean;
   derived(state: AppState, config: AppConfig, id: DerivedId, page: AnyPageState | null, of?: StatePath): unknown;
   condition(state: AppState, config: AppConfig, cond: Condition, page: AnyPageState | null, scope?: Scope): boolean;
@@ -1747,6 +1749,7 @@ export interface OverlayGiven extends GivenOf<OverlaySchema> {}
 // splash: while starting
 export interface AppComputed {
   dir: Direction;
+  covered: Covered;
 }
 export interface AppEntity {
   config: AppConfig;
@@ -1755,6 +1758,7 @@ export interface AppEntity {
 }
 export interface AppProps {
   dir: From<'computed.dir'>;
+  covered: From<'computed.covered'>;
 }
 export interface AppSlots {
   navigation: Slot<NavigationGiven, 'config.navigation', {

@@ -334,7 +334,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     derived(s, c, id, page, of) {
       const v = of ? pageValue(page, of) : undefined;
       switch (id) {
-        case 'deckName': { const nm = (deckCfg(s.activeDeck) || {}).name; return nm ? query.text(s, c, nm) : ''; }
+        case 'deckName': return query.value(s, c, deckCfg(s.activeDeck).label, page);
         case 'pageTitle': { const t = page && page.config.title; return typeof t === 'string' ? t : t && t.text ? query.text(s, c, t) : ''; }
         case 'total': {
           if (!page || !data) return 0;
@@ -424,21 +424,29 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     focusOrder(s, c) {
       const top = s.overlays.length ? s.overlays[s.overlays.length - 1] : null;
       if (top && top.spec.blocking) return [{ kind: 'overlay', id: top.spec.id }];
-      const wide = query.layoutClass(s, c) === 'wide';
-      for (const L of c.layers) {
-        if (!s.layers[L.id].open) continue;
-        const railForm = L.kind === 'drawer' && L.wide === 'rail' && wide;
-        if (railForm) continue;
-        const covering = L.kind !== 'sheet' || !wide || query.sideMode(s, c, L.id) !== 'beside';
-        if (covering) return [{ kind: 'layer', layer: L.id }];
-      }
+      const cover = c.layers.find(L => covering(s, c, L));
+      if (cover) return [{ kind: 'layer', layer: cover.id }];
       const d = s.activeDeck, st = s.decks[d].stack, order = [{ kind: 'nav' }];
       if (topOf(st).page.config.kind === 'appBar') order.push({ kind: 'appBarPage', deck: d });
       else order.push({ kind: 'backLayer', deck: d }, { kind: 'frontLayer', deck: d });
       c.layers.forEach(L => { if (s.layers[L.id].open) order.push({ kind: 'layer', layer: L.id }); });
       return order;
+    },
+    // what is covered, so takes no input. page: the decks' page and the navigation · sheet: the sheet layer · layers: the
+    // other layers. A gate's page, the splash and a blocking overlay cover all three; a covering drawer or fullscreen layer the
+    // first two; a covering sheet layer the page
+    covered(s, c) {
+      const layers = !!query.gate(s, c) || s.launch === 'starting' && !!c.launch || s.overlays.some(o => o.spec.blocking);
+      const sheet = layers || c.layers.some(L => L.kind !== 'sheet' && covering(s, c, L));
+      return { page: sheet || c.layers.some(L => covering(s, c, L)), sheet, layers };
     }
   });
+  // an open layer covers what is under it, unless it is the drawer as the rail, or a side sheet the content stays usable
+  // beside (beside, and auto: it is over the content only until the pointer leaves it)
+  function covering(s, c, L) {
+    const wide = query.layoutClass(s, c) === 'wide';
+    return s.layers[L.id].open && !(wide && L.kind === 'drawer' && L.wide === 'rail') && !(wide && L.kind === 'sheet' && query.sideMode(s, c, L.id) !== 'modal');
+  }
   // URL (§11): lowercase slugs, '-' for spaces in segments and option values; the top page's url params as ?name=value&…
   const enc = encodeURIComponent, dec = x => { try { return decodeURIComponent(x); } catch (e) { return x; } };
   // slug: lowercase; every run of characters other than letters, digits and '.' becomes one '-' (trimmed); non-ASCII letters percent-encoded

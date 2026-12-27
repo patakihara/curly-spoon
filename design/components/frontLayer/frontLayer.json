@@ -59,6 +59,9 @@
     },
     "scrollThumbRadius": {
       "default": 2
+    },
+    "collapseSlack": {
+      "default": 40
     }
   },
   "provides": {

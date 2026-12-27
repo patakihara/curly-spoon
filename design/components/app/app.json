@@ -7,7 +7,8 @@
     "overlays": "slot",
     "splash": "slot",
     "gate": "slot",
-    "dir": "string"
+    "dir": "string",
+    "covered": "value"
   },
   "visuals": {
     "ink": {

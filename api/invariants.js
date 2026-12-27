@@ -723,7 +723,7 @@ export const INVARIANTS = [
     const r = ev.find(e => e.command === 'focus');
     assert(r && r.element === 'btn-delete', 'focus not restored to opener element');
   }],
-  ['covering layers trap focus; beside layers join the order', f => {
+  ['covering layers trap focus; beside and auto side sheets join the order', f => {
     need(f.config.layers.length, 'no layers');
     f.devices.forEach(d => f.config.layers.forEach(L => {
       const m = f.mk(d);
@@ -731,7 +731,7 @@ export const INVARIANTS = [
       const order = m.query.focusOrder(S(m), m.config), side = m.query.sideMode(S(m), m.config, L.id);
       const railForm = L.kind === 'drawer' && L.wide === 'rail' && m.query.layoutClass(S(m), m.config) === 'wide';
       if (railForm) return;   // its own rule
-      const covering = L.kind === 'fullscreen' || m.query.layoutClass(S(m), m.config) === 'compact' || side !== 'beside';
+      const covering = L.kind === 'fullscreen' || m.query.layoutClass(S(m), m.config) === 'compact' || side === 'modal';
       if (covering) assert(order.length === 1 && order[0].layer === L.id, L.id + ' should trap focus @' + d.width);
       else assert(order.length > 1 && order.some(s => s.layer === L.id) && order.some(s => s.kind === 'frontLayer'), L.id + ' should join order @' + d.width);
     }));

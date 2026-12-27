@@ -472,10 +472,10 @@ export const SCHEMAS = {
     entity: {
       config: 'AppConfig',
       state: 'AppState',
-      computed: { dir: 'Direction' },   // the current locale's
+      computed: { dir: 'Direction', covered: 'Covered' },   // dir: the current locale's
     },
     contract: {
-      props: computed('dir'),
+      props: computed('dir', 'covered'),
       slots: {
         navigation: slot('navigation', 'config.navigation', { activeDeck: 'state.activeDeck', decks: 'config.decks' }),
         deck: slot('page', 'state.decks'),

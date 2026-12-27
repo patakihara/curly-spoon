@@ -377,7 +377,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   const deckNode = page => pageNode(page, deckPageKey(s.activeDeck, page.config.id), { within: [], page: null }, { deck: s.activeDeck });
   const deckPage = top(s.decks[s.activeDeck].stack), underPage = deckPage.config.kind === 'backdrop' ? null : q.underPage(s);
   const gid = q.gate(s, c), gate = gid ? c.session.gates.find(x => x.id === gid) : null, gatePage = gate ? newPageState(gate.page) : null;   // in no stack: as the page starts
-  const app = node('app', 'app', { within: [], page: null }, {}, { config: c, state: s, computed: { dir: q.dir(s, c) } }, give => ({
+  const app = node('app', 'app', { within: [], page: null }, {}, { config: c, state: s, computed: { dir: q.dir(s, c), covered: q.covered(s, c) } }, give => ({
     navigation: navigationNode(give('navigation')),
     deck: deckNode(deckPage),
     under: underPage ? deckNode(underPage) : null,
