@@ -1017,7 +1017,7 @@ the motion player).
   intents; the hire says how they map. Settings only core reads never cross. A config means the app's author writes the
   thing; a contract means it is drawn. Parts (what a component draws itself, listed in design/) are in no contract.
 - **From / Slot**: every prop and slot says the path it comes from (`From<'state.expanded'>`,
-  `Slot<HeaderContract, 'config.header', { title: 'needs.title' }>`). A path starts at the thing's own `needs` or entity.
+  `Slot<HeaderGiven, 'config.header', { title: 'needs.title' }>`). A path starts at the thing's own `needs` or entity.
   A path to a config value that is a rule (text, bind, derived, if) hands over its answer. A path through a written name
   (`params[bind]`) is checked with the config by api/invariants.js. Prop names match their field's unless they mean
   different things.
@@ -1108,3 +1108,9 @@ the motion player).
      counts those off their default, for the front header's "n filters"; a filter's extra fields (`years`, `published`)
      are part of it. Podcasts' publishing dates are the "From – to" choice of Released. A range is put in order when
      applied, a year typed out of bounds is held to them when the field is left, and a restore focuses the top layer.
+101. One way to inherit (Sofia, 2026-12-27). Schemas extend schemas and every part follows: `XEntity`, `XContract`,
+     `XSchema` and the named parts (`XNeeds`, `XComputed`, `XProps`, `XSlots`, `XIntents`) extend their parent's, so a
+     child writes only what it adds or narrows. `layer` and `page` are bases, never drawn; a slot holding one takes every
+     schema that extends it. Intents are an interface keyed by name, not a union, so that a child adds one with `extends`.
+     What a component is given is `XGiven`. Headers, items and param controls stay apart: they share too little (the two
+     headers only their items slot and two needs; their titles and intents differ).

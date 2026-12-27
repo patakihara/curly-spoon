@@ -357,6 +357,11 @@ The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, whic
 ## 18.0 — component contracts, from scratch
 - Config says what exists, as plain data (items, fixed back-layer regions, one header config, named presentations and overlay texts); no components, slots, sides, heights or widths.
 - Contracts as data (api/contracts.js) generate their TS; composition hires free components for them; the contract tree joins state, config and composition.
+- Schemas inherit one way (`extends` in contracts.js, TS `extends` in api.d.ts): a child writes only what it adds or
+  narrows, in `XEntity`, `XContract`, `XSchema` and the parts `XNeeds`, `XComputed`, `XProps`, `XSlots`, `XIntents`
+  (intents keyed by name). `layer` and `page` are bases, never drawn: a slot holding one takes every schema that extends
+  it. `XGiven` is what a component of the schema is given. Config, state and state policy types extend along the same
+  lines (`PageConfigBase`, `PageStateBase`, `PageStatePolicyBase`; `LayerConfig`).
 - A slot holds another drawn object, one with its own schema; a prop is a plain value about the object itself. Nothing
   crosses twice; `computed` is only for what is written nowhere (NOTES decision 91). A button written once in app.json
   is named where it is (a slot's path `app.buttons.…`).
