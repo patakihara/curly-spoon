@@ -15,8 +15,8 @@ import { parseArgs } from 'node:util';
 /**
  * What each artifact is built from: its content folders and the code that renders them, so a
  * generator change needs a republish as much as a content change does. The code is listed file by
- * file, the build's import closure without its tests and fixtures, which change no output. The
- * stamp code here is left out; a test keeps the lists equal to each build's imports. The plan page
+ * file: what the build imports, so an import added there is added here. The
+ * stamp code here is left out. The plan page
  * shows the outbox, so it is a source; it also lists docs/inbox, which is left out on purpose,
  * since filing an idea must not need a publish. The canvas ships the placeholder art its artboards
  * show. The merge check compares `sourcesTree` to the recorded `tree`.
@@ -25,11 +25,11 @@ export const SOURCES = {
   plan: [
     'docs/plan',
     'docs/outbox',
+    'scripts/plan/git.mjs',
     'scripts/plan/lint.mjs',
     'scripts/plan/parse.mjs',
     'scripts/plan/progress.mjs',
     'scripts/plan/render.mjs',
-    'scripts/plan/results.mjs',
   ],
   sonora: ['design/sonora', 'scripts/sonora/build.mjs'],
   canvas: [

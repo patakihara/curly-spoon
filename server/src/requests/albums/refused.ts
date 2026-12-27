@@ -12,6 +12,8 @@ export type AlbumRefusal =
   | 'unsafePath'
   /** A file is missing, or shorter than qBittorrent says. */
   | 'notARegularFile'
+  /** A song from YouTube Music is not staged and could not be read again. */
+  | 'notStaged'
   /** The release the files were matched to is gone from MusicBrainz. */
   | 'releaseGone'
   /** The filesystem cannot clone a file, and the album is never plainly copied. */

@@ -5,7 +5,7 @@ part: How it's built
 ---
 ## Architecture
 
-The shape you chose stays: **one container, one port**, a TypeScript backend holding every secret and talking to every service, and two clients on one API.
+**One container, one port**, a TypeScript backend holding every secret and talking to every service, and two clients on one API.
 
 ::: diagram arch
 
@@ -37,31 +37,31 @@ A job mirrors the Audiobookshelf and Jellyfin libraries into SQLite as shared me
 ::: card
 #### 4 · Recorded reality, not guesses
 
-Each adapter's `record` mode captures real responses from mediaserver, secrets scrubbed, as fixtures. A nightly re-record turns upstream drift into a failing diff. Recordings are made from the laptop with Auralis's own API keys, named Auralis in each service, kept in a 0600 file on mediaserver; no other service's key is reused. The ABS key belongs to `auralis`, a listen-only non-admin user. A second, admin ABS key, kept only on mediaserver, creates a member's missing ABS account and mints each person's key at first sign-in; Jellyfin's key (always admin) mints each person's session through Quick Connect. Upstream calls carry the person's own token, encrypted at rest.
+Each adapter's `record` mode captures real responses from mediaserver, secrets scrubbed, as fixtures. A nightly re-record fails on upstream drift. Recordings are made from the laptop with Auralis's own API keys, named Auralis in each service, kept in a 0600 file on mediaserver; no other service's key is reused. The ABS key belongs to `auralis`, a listen-only non-admin user. A second, admin ABS key, kept only on mediaserver, creates a member's missing ABS account and mints each person's key at first sign-in; Jellyfin's key (always admin) mints each person's session through Quick Connect. Upstream calls carry the person's own token, encrypted at rest.
 :::
 
 ::: card
 #### 5 · One request pipeline
 
-All three media share one state machine, table and status vocabulary. Only _search_ and _fulfil_ are per medium; music has two fulfil routes: a song kept from YouTube Music, an album torrented in lossless.
+All three media share one state machine, table and status vocabulary. Only _search_ and _fulfil_ are per medium; music has two fulfil routes: a song kept from YouTube Music, an album torrented, or taken from YouTube Music.
 :::
 
 ::: card
 #### 6 · Secure by default
 
-Setup claims the admin role once, with a one-time code the server writes to its data folder on first start; then only an admin can run it. Download URLs come only from the server's own search results; the one exception, a pasted podcast feed, reaches Audiobookshelf only once Auralis's guard finds every hop public; Audiobookshelf's filter guards the feed's cover. Forwarded headers are trusted only from the configured proxy; the cookie is `Secure` whenever the request came over HTTPS, so login works on LAN HTTP and behind Caddy. A signed-in write is refused unless its Origin (else Referer) is `PUBLIC_ORIGIN`, or when unset, the request's own origin.
+Setup claims the admin role once, with a one-time code the server writes to its data folder on first start; then only an admin can run it. Download URLs come only from the server's own search results; the one exception, a pasted podcast feed, reaches Audiobookshelf only once Auralis's guard finds every hop public; Audiobookshelf's filter guards the feed's cover. Forwarded headers are trusted only from the configured proxy; the cookie is `Secure` whenever the request came over HTTPS. A signed-in write is refused unless its Origin (else Referer) is `PUBLIC_ORIGIN`, or when unset, the request's own origin.
 :::
 
 ::: card
 #### 7 · The extractor lives in the server
 
-The server resolves streams itself: YouTube's own player API first, `yt-dlp` behind it. It should **point and forward**: no transcoding, bytes passed through, a small capped cache for streamed tracks (the next one preloaded, a recent one replayed, a song being kept) and cut channel episodes. Audiobooks always come from Audiobookshelf. A daily job promotes a new extractor only once a canary search-and-resolve passes, else keeps the last that passed; failures show on the admin jobs page. Android may later add NewPipeExtractor as an offline fallback.
+The server resolves streams itself: YouTube's own player API first, `yt-dlp` behind it. It never transcodes, and keeps a small capped cache for streamed tracks (the next one preloaded, a recent one replayed, a song being kept) and cut channel episodes. Audiobooks always come from Audiobookshelf. A daily job promotes a new extractor only once a canary search-and-resolve passes, else keeps the last that passed; failures show on the admin jobs page. Android may later add NewPipeExtractor as an offline fallback.
 :::
 
 ::: card
 #### 8 · Audio only, enforced
 
-No video path exists to switch on by mistake. The extractor adapter's type has only audio-only formats, and a test fails if a recorded response would hand a client a video stream. Web plays everything through audio elements; lint rejects `<video>`. Android builds Media3 with no video renderer, so a podcast episode published as video plays its soundtrack. Sonora has no video component, nor gets one.
+No video path exists to switch on by mistake. The extractor adapter's type has only audio-only formats, so no response can hand a client a video stream. Web plays everything through audio elements; lint rejects `<video>`. Android builds Media3 with no video renderer, so a podcast episode published as video plays its soundtrack. Sonora has no video component, nor gets one.
 :::
 :::
 
@@ -70,8 +70,8 @@ No video path exists to switch on by mistake. The extractor adapter's type has o
 | Type | What it is | Key fields |
 |---|---|---|
 | `MediaRef` | A pointer to anything: book, episode, show, track, album, artist, author, series, owned or not | `kind`, `source` (abs · jellyfin · ytmusic · external), `ids` (local id, ASIN, ISBN, MBID, feed GUID, provider id), `parentRef` (show, album or series, which is what the per-podcast dedupe keys on) |
-| `Availability` | Where you stand with it, on every card and row | `owned` · `streamable` (plays now, can be kept) · `requested{status, progress}` · `external{requestable}`. Maps straight onto Sonora's four tones: <span class="pill t-lib">In library</span> <span class="pill t-prog">Downloading · 87%</span> <span class="pill t-req">Not in library</span> <span class="pill t-err">Failed</span> |
-| `PlaybackPlan` | Everything a player needs to play one item, from the start or a resume point | ordered `tracks[]` (url, mime, duration, offset), `chapters[]`, `startAt`, `progressTarget` (where the server reports progress), `next` (the autoplay rule) |
-| `User` · `Device` | Who is listening, and on what | An Auralis user maps to their own Audiobookshelf and Jellyfin accounts, so progress and play history stay theirs upstream too. Each device (a browser or a phone) registers under a user. |
+| `Availability` | Where you stand with it, on every card and row | `owned` · `streamable` (plays now, can be kept) · `requested{status, progress}` · `external{requestable}`. Sonora's four tones: <span class="pill t-lib">In library</span> <span class="pill t-prog">Downloading · 87%</span> <span class="pill t-req">Not in library</span> <span class="pill t-err">Failed</span> |
+| `PlaybackPlan` | Everything a player needs to play one item, from the start or a resume point | ordered `tracks[]` (url, mime, duration, offset), `chapters[]`, `startAt`, `speed`, `progressTarget` (where the server reports progress), `next` (the autoplay rule) |
+| `User` · `Device` | Who is listening, and on what | An Auralis user maps to their own Audiobookshelf and Jellyfin accounts, so progress and play history stay theirs upstream too. |
 | `ListeningSession` | What's playing on one device | Owned by (user, device): its two queues (music and spoken, in the queue style's order), the active queue, position, and play history. |
 | `Shelf` | A carousel on Browse or a library home | `eyebrow` (a string key: "More like"), `title`, `subject` + `subjectArt` (what the shelf is about), `subtitle` (names the types in a mixed shelf), `items[]` of `MediaCard` or `FeatureCard` data, `mixed` flag |

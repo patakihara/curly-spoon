@@ -16,14 +16,19 @@
  *    the import is `waiting`; then the album goes into the index.
  * 5. **Replace kept songs** of the album (replace.ts), and the request names the album.
  *
+ * An album from YouTube Music (youtube.ts) comes the same way, but for these: its staged streams are
+ * remuxed to Ogg Opus, unchanged, and tagged with `YOUTUBE_MUSIC_ID` as a kept song is; an album that
+ * is no edition MusicBrainz lists keeps YouTube Music's names; its cover is the archive's, else
+ * YouTube Music's; and it replaces no kept song, being no better.
+ *
  * Folders made and paths placed are noted on the request's handle before each is made, and the
  * placing as a whole once it is done, so a repeat of the key finishes what a try cut short and
  * places nothing twice. The staging folder goes once the files are placed or the try fails.
  */
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, open, rm, writeFile } from 'node:fs/promises';
 import { basename, join, posix } from 'node:path';
 import { z } from 'zod';
-import type { CoverArtClient } from '../../adapters/coverart/client.js';
+import type { Cover, CoverArtClient } from '../../adapters/coverart/client.js';
 import { stepFailure } from '../../adapters/http/unavailable.js';
 import type { JellyfinClient, MusicLibrary } from '../../adapters/jellyfin/client.js';
 import type { FolderItem } from '../../adapters/jellyfin/schemas.js';
@@ -44,22 +49,23 @@ import {
   yearOf,
 } from '../../music/folders.js';
 import { writeId3Tags } from '../../music/id3/write.js';
+import { OpusRefused } from '../../music/opus/ebml.js';
+import { remux } from '../../music/opus/remux.js';
 import { type TrackTags, trackComments } from '../../music/tags.js';
 import type { Db } from '../../store/connection.js';
-import { noteHandle, type StoredRequest } from '../../store/requests.js';
+import { getRequest, noteHandle, type StoredRequest } from '../../store/requests.js';
 import type { TorrentFile } from '../download/torrentFiles.js';
 import { matchedOn } from '../songs/match.js';
-import { musicBrainzTags } from '../songs/tags.js';
-import type { ImportOutcome, MediumSteps } from '../steps.js';
+import { stagedPath } from '../songs/download.js';
+import { musicBrainzTags, YOUTUBE_MUSIC_ID } from '../songs/tags.js';
+import type { DownloadSteps, ImportOutcome, MediumSteps } from '../steps.js';
 import { type Clone, cloned, reflinkClone } from './clone.js';
-import type { AlbumEditions, Edition } from './editions.js';
+import { type AlbumEditions, type Edition, releaseFor } from './editions.js';
 import { checkedSource, downloadedTracks, matchEdition } from './match.js';
 import { type AlbumTrackFile, type PlacedAlbum, placeAlbum } from './place.js';
 import { type JellyfinPerson, Replacing, replaceKept } from './replace.js';
 import { AlbumRefused } from './refused.js';
-
-/** The folder beside Music where each import key stages its files. */
-export const ALBUM_STAGING = '.auralis-albums';
+import { ALBUM_STAGING, youtubeEdition, YoutubeHandle, youtubeTags } from './youtube.js';
 
 export interface AlbumImportDeps {
   db: Db;
@@ -84,6 +90,11 @@ export interface AlbumImportDeps {
   >;
   /** Everyone linked on Jellyfin, each with a client acting as them, for the kept songs replaced. */
   people: () => JellyfinPerson[];
+  /** YouTube Music's songs as staged, and a song's art there; null or absent without them. */
+  youtube?: {
+    staging: Pick<DownloadSteps, 'poll' | 'cancel'>;
+    art: (youtubeMusicId: string) => Promise<Cover | null>;
+  } | null;
   /** The clone into staging; only a test passes its own. */
   clone?: Clone;
   now: () => number;
@@ -92,12 +103,9 @@ export interface AlbumImportDeps {
 
 const placedSchema = z.object({ ours: z.array(z.string()), household: z.array(z.string()) });
 
-/** The torrent download's handle, with what the import notes on it. */
-const AlbumHandle = z
+/** What the import notes on a download's handle. */
+const Notes = z
   .object({
-    hash: z.string(),
-    key: z.string(),
-    releaseGroupId: z.string(),
     /** Folders made in Music, noted before each is made. */
     made: z.array(z.string()).optional(),
     /** Paths placed in Music, noted before each link. */
@@ -110,7 +118,22 @@ const AlbumHandle = z
     replacing: Replacing.optional(),
   })
   .passthrough();
-type AlbumHandle = z.infer<typeof AlbumHandle>;
+type Notes = z.infer<typeof Notes>;
+
+/** The torrent download's handle. */
+const TorrentHandle = z.object({ hash: z.string(), key: z.string(), releaseGroupId: z.string() });
+type TorrentHandle = z.infer<typeof TorrentHandle>;
+
+/** An album ready to stage: each track's tags and mark, how its file is written, and the cover. */
+interface Ready {
+  tracks: {
+    tags: TrackTags;
+    extension: 'flac' | 'mp3' | 'opus';
+    mark: AlbumTrackFile['mark'];
+    write: (to: string) => Promise<void>;
+  }[];
+  cover: (staging: string) => Promise<string | null>;
+}
 
 /** A torrent's own front image, by name, best first. */
 const OWN_COVER = /^(cover|folder|front)\.jpe?g$/i;
@@ -173,8 +196,40 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
   const reported = new Set<string>();
   const running = new Map<string, Promise<unknown>>();
 
+  /** The Cover Art Archive's front, of the release or its group; null for none, or no JPEG. */
+  const archiveCover = async (release: Release, to: string): Promise<string | null> => {
+    const { coverArt } = deps;
+    if (coverArt === null) return null;
+    const sources = [
+      ...(release.hasFrontCover ? [() => coverArt.releaseFront(release.id)] : []),
+      () => coverArt.groupFront(release.releaseGroup.id),
+    ];
+    for (const source of sources) {
+      const written = await writtenCover(source, to);
+      if (written !== null) return written === 'notJpeg' ? null : to;
+    }
+    return null;
+  };
+
+  /** Writes a source's cover to `to`; null when it has none or cannot be read. */
+  const writtenCover = async (
+    source: () => Promise<Cover | null>,
+    to: string,
+  ): Promise<'written' | 'notJpeg' | null> => {
+    try {
+      const cover = await source();
+      if (cover === null) return null;
+      if (cover.mime !== 'image/jpeg') return 'notJpeg';
+      await writeFile(to, cover.bytes, { flag: 'wx' });
+      return 'written';
+    } catch (error) {
+      deps.log.error({ reason: (error as Error).message }, 'an album’s cover could not be read');
+      return null;
+    }
+  };
+
   /** The cover to place: the torrent's own front, else the archive's; null for none. */
-  const coverOf = async (
+  const torrentCover = async (
     savePath: string,
     files: readonly TorrentFile[],
     release: Release,
@@ -193,33 +248,11 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
       await cloned(clone, await checkedSource(savePath, own), to);
       return to;
     }
-    const { coverArt } = deps;
-    if (coverArt === null) return null;
-    const sources = [
-      ...(release.hasFrontCover ? [() => coverArt.releaseFront(release.id)] : []),
-      () => coverArt.groupFront(release.releaseGroup.id),
-    ];
-    for (const source of sources) {
-      try {
-        const cover = await source();
-        if (cover === null) continue;
-        if (cover.mime !== 'image/jpeg') return null;
-        await writeFile(to, cover.bytes, { flag: 'wx' });
-        return to;
-      } catch (error) {
-        deps.log.error({ reason: (error as Error).message }, 'an album’s cover could not be read');
-      }
-    }
-    return null;
+    return archiveCover(release, to);
   };
 
-  /** Matches, clones, tags and places; or answers that the files are not the album. */
-  const place = async (
-    request: StoredRequest,
-    handle: AlbumHandle,
-    key: string,
-    signal: AbortSignal | undefined,
-  ): Promise<{ placed: PlacedAlbum; folders: AlbumFolders } | 'wrongRelease'> => {
+  /** The finished torrent's files as the edition they are; or that they are not the album. */
+  const fromTorrent = async (handle: TorrentHandle): Promise<Ready | 'wrongRelease'> => {
     const [row] = await deps.qbittorrent.withHashes([handle.hash]);
     if (row === undefined) throw new AlbumRefused('torrentGone');
     if (row.progress !== 1) throw new AlbumRefused('notComplete');
@@ -234,8 +267,91 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
     const release = await deps.musicBrainz.release(match.release.id);
     const tags = release === null ? null : tagsOf(release, match.edition);
     if (release === null || tags === null) throw new AlbumRefused('releaseGone');
+    return {
+      tracks: match.tracks.map((track, i) => ({
+        tags: tags[i]!,
+        extension: track.extension,
+        mark: { releaseTrackId: tags[i]!.releaseTrackId! },
+        write: async (to) => {
+          await cloned(clone, track.path, to);
+          if (track.extension === 'flac') await writeFlacTags(to, trackComments(tags[i]!));
+          else await writeId3Tags(to, tags[i]!);
+        },
+      })),
+      cover: (staging) => torrentCover(savePath, fetched, release, staging),
+    };
+  };
 
-    const first = tags[0]!;
+  /** The album's staged songs, as the edition they are, else on YouTube Music's names. */
+  const fromYoutube = async (
+    requestId: string,
+    { key, youtubeAlbum }: YoutubeHandle,
+    groupId: string | undefined,
+  ): Promise<Ready | 'staging'> => {
+    if (deps.youtube == null) throw new AlbumRefused('notStaged');
+    // A cancel took the staged songs with the request: they are not to be read again.
+    if (getRequest(deps.db, requestId) === null) throw new AlbumRefused('notStaged');
+    const { staging, art } = deps.youtube;
+    const staged = await staging.poll({ key, youtubeAlbum });
+    if (staged.kind === 'failed') throw new AlbumRefused('notStaged');
+    if (staged.kind !== 'done') return 'staging';
+    const { songs } = youtubeAlbum;
+    const album = groupId === undefined ? null : await deps.editions.read(groupId);
+    const edition = youtubeEdition(songs, album?.editions ?? []);
+    const release =
+      edition === null
+        ? null
+        : await deps.musicBrainz.release(releaseFor(edition, [songs.length]).id);
+    const matched = release === null || edition === null ? null : tagsOf(release, edition);
+    const tags = matched ?? youtubeTags(youtubeAlbum, groupId);
+    return {
+      tracks: songs.map(({ id }, i) => ({
+        tags: tags[i]!,
+        extension: 'opus',
+        mark: { youtubeMusicId: id },
+        write: async (to) => {
+          const comments = [...trackComments(tags[i]!), { key: YOUTUBE_MUSIC_ID, value: id }];
+          const source = stagedPath(join(deps.mediaDir, ALBUM_STAGING, key), id);
+          const from = await open(source, 'r');
+          try {
+            const file = await open(to, 'wx');
+            try {
+              await remux(from, file, comments);
+            } finally {
+              await file.close();
+            }
+          } catch (error) {
+            // Gone, so a retry reads the song afresh.
+            if (error instanceof OpusRefused) await rm(source, { force: true });
+            throw error;
+          } finally {
+            await from.close();
+          }
+        },
+      })),
+      cover: async (folder) => {
+        const to = join(folder, COVER_FILE);
+        const archived = matched === null ? null : await archiveCover(release!, to);
+        if (archived !== null) return archived;
+        return (await writtenCover(() => art(songs[0]!.id), to)) === 'written' ? to : null;
+      },
+    };
+  };
+
+  /** Tags in staging and places; or answers why there is nothing to place. */
+  const place = async (
+    request: StoredRequest,
+    handle: Notes,
+    key: string,
+    signal: AbortSignal | undefined,
+  ): Promise<{ placed: PlacedAlbum; folders: AlbumFolders } | 'wrongRelease' | 'staging'> => {
+    const youtube = YoutubeHandle.safeParse(handle);
+    const ready = youtube.success
+      ? await fromYoutube(request.id, youtube.data, request.target.ids.mbid)
+      : await fromTorrent(TorrentHandle.parse(handle));
+    if (ready === 'wrongRelease' || ready === 'staging') return ready;
+
+    const first = ready.tracks[0]!.tags;
     const year = yearOf(first.originalDate, first.date);
     const folders = await albumFolders(musicDir, albumPlace(first.albumArtist, first.album, year));
     const staging = join(deps.mediaDir, ALBUM_STAGING, key);
@@ -243,16 +359,13 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
     await mkdir(staging, { recursive: true });
     try {
       const files: AlbumTrackFile[] = [];
-      for (const [i, track] of match.tracks.entries()) {
-        const tag = tags[i]!;
-        const { file, number } = fileName(tag, track.extension);
+      for (const { tags, extension, mark, write } of ready.tracks) {
+        const { file, number } = fileName(tags, extension);
         const staged = join(staging, file);
-        await cloned(clone, track.path, staged);
-        if (track.extension === 'flac') await writeFlacTags(staged, trackComments(tag));
-        else await writeId3Tags(staged, tag);
-        files.push({ staged, file, number, title: tag.title, releaseTrackId: tag.releaseTrackId! });
+        await write(staged);
+        files.push({ staged, file, number, title: tags.title, mark });
       }
-      const cover = await coverOf(savePath, fetched, release, staging);
+      const cover = await ready.cover(staging);
       const notes = { ...handle };
       const placed = await placeAlbum({
         musicDir,
@@ -305,7 +418,8 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
   };
 
   return async (request, key, signal): Promise<ImportOutcome> => {
-    const handle = AlbumHandle.parse(request.handle);
+    const handle = Notes.parse(request.handle);
+    const youtube = YoutubeHandle.safeParse(handle);
     const music = await musicLibrary();
     const pathOf = (relPath: string) => posix.join(music.locations[0]!, relPath).normalize('NFC');
     const replace = replaceKept({
@@ -322,6 +436,7 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
     if (placed === undefined || folders === undefined) {
       const done = await placeOnce(request, handle, key, signal);
       if (done === 'wrongRelease') return { kind: 'failed', reason: 'wrongRelease' };
+      if (done === 'staging') return { kind: 'waiting' };
       ({ placed, folders } = done);
     }
 
@@ -341,9 +456,13 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
     await jellyfin(() =>
       indexOneJellyfinAlbum(deps.db, deps.jellyfin, albumId, music.id, deps.now()),
     );
+    if (youtube.success) {
+      await deps.youtube?.staging.cancel({ handle: youtube.data });
+      return { kind: 'arrived', ref: { source: 'jellyfin', id: albumId } };
+    }
     const replaced = await replace({
       requestId: request.id,
-      releaseGroupId: handle.releaseGroupId,
+      releaseGroupId: TorrentHandle.parse(handle).releaseGroupId,
       albumId,
       trackIds: tracks.map((track) => track!.Id),
     });

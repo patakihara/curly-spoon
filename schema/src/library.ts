@@ -145,6 +145,17 @@ export type ItemParams = z.infer<typeof ItemParams>;
 export const EpisodeOrder = z.enum(['oldest', 'newest']).openapi('EpisodeOrder');
 export type EpisodeOrder = z.infer<typeof EpisodeOrder>;
 
+/** How a show's episodes are sorted: by when each was published, or at random. */
+export const ShowSort = z.enum([...EpisodeOrder.options, 'random']).openapi('ShowSort');
+export type ShowSort = z.infer<typeof ShowSort>;
+
+/** What a random order of a show's episodes is made of. */
+export const EpisodeSeed = z
+  .number()
+  .int()
+  .min(0)
+  .max(2 ** 32 - 1);
+
 /**
  * How a show's page lists its episodes: oldest or newest first; when absent, as the person chose
  * for the show (`SortBody`), else in its own order (oldest first for a serial show, newest first
@@ -153,8 +164,11 @@ export type EpisodeOrder = z.infer<typeof EpisodeOrder>;
 export const ItemQuery = z.object({ sort: EpisodeOrder.optional() });
 export type ItemQuery = z.infer<typeof ItemQuery>;
 
-/** The order a person wants a show's episodes in; null puts the show's own order back. */
-export const SortBody = z.object({ sort: EpisodeOrder.nullable() }).openapi('SortBody');
+/**
+ * The order a person wants a show's episodes in; null puts the show's own order back. Random is one
+ * order that holds until random is asked for again, which makes another.
+ */
+export const SortBody = z.object({ sort: ShowSort.nullable() }).openapi('SortBody');
 export type SortBody = z.infer<typeof SortBody>;
 
 /**
@@ -261,7 +275,7 @@ export type ItemEpisodeAbout = z.infer<typeof ItemEpisodeAbout>;
  * A book, show, episode or album page: its header (title, author, host, show or artist, art, how
  * far through it you are, its length in seconds, where you stand with it), then a book's
  * chapters, a show's episodes in the order asked (`sort`, which a show's page alone carries:
- * the show's own order unless the other was asked, the episodes then exactly reversed), or an
+ * the show's own order unless another was asked or chosen; random has its `seed`), or an
  * album's tracks. The other two lists are empty. A show's page alone says whether you follow it
  * (`following`); everything counts as followed while you see everyone's library. An episode's page
  * lists none and carries `episode`; no other page does. `request` is what asks for an album's lossless copy, on an album
@@ -282,7 +296,9 @@ export const ItemDetail = z
     episodes: z.array(ItemEpisode),
     tracks: z.array(ItemTrack),
     episode: ItemEpisodeAbout.optional(),
-    sort: EpisodeOrder.optional(),
+    sort: ShowSort.optional(),
+    /** Of a show in random order alone. */
+    seed: EpisodeSeed.optional(),
     following: z.boolean().optional(),
     request: RequestRef.nullable(),
     youtube: YoutubeFlag,

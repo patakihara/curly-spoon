@@ -935,6 +935,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/skips/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The parts of a YouTube episode a player passes over by itself */
+        get: operations["getSkips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lists": {
         parameters: {
             query?: never;
@@ -1133,6 +1150,10 @@ export interface components {
             duration: number | null;
             youtube?: boolean;
         };
+        Speed: {
+            of: components["schemas"]["MediaRef"];
+            rate: number;
+        };
         PlaybackTrack: {
             url: string;
             mime: string;
@@ -1160,6 +1181,7 @@ export interface components {
             art: string | null;
             autoplay: boolean;
             startAt: number;
+            speed?: components["schemas"]["Speed"];
             endAt?: number;
             tracks: components["schemas"]["PlaybackTrack"][] | null;
         };
@@ -1195,7 +1217,7 @@ export interface components {
             target: components["schemas"]["RequestTarget"];
         };
         /** @enum {string} */
-        EpisodeOrder: "oldest" | "newest";
+        ShowSort: "oldest" | "newest" | "random";
         SearchParent: {
             ref: components["schemas"]["MediaRef"];
             title: string;
@@ -1214,6 +1236,8 @@ export interface components {
         };
         /** @enum {string} */
         LyricsSource: "jellyfin" | "lrclib";
+        /** @enum {string} */
+        EpisodeOrder: "oldest" | "newest";
         /** @enum {string} */
         ListImportStop: "playlist_not_found" | "spotify_unavailable" | "medium_unavailable";
         /** @enum {string} */
@@ -1385,6 +1409,7 @@ export interface components {
             tracks: components["schemas"]["PlaybackTrack"][];
             chapters: components["schemas"]["PlaybackChapter"][];
             startAt: number;
+            speed?: components["schemas"]["Speed"];
             progressTarget: components["schemas"]["ProgressTarget"];
             next?: components["schemas"]["MediaRef"];
         };
@@ -1571,7 +1596,8 @@ export interface components {
             ref?: components["schemas"]["MediaRef"];
             list?: string;
             at?: number;
-            sort?: components["schemas"]["EpisodeOrder"];
+            sort?: components["schemas"]["ShowSort"];
+            seed?: number;
             unplayed?: boolean;
         };
         AddCommand: {
@@ -1725,7 +1751,19 @@ export interface components {
             type: "repeat";
             mode: components["schemas"]["RepeatMode"];
         };
-        Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"];
+        SpeedCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "speed";
+            of: components["schemas"]["MediaRef"];
+            rate: number;
+        };
+        Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"] | components["schemas"]["SpeedCommand"];
         CommandsBody: {
             rev?: number;
             person?: string;
@@ -2000,7 +2038,8 @@ export interface components {
             episodes: components["schemas"]["ItemEpisode"][];
             tracks: components["schemas"]["ItemTrack"][];
             episode?: components["schemas"]["ItemEpisodeAbout"];
-            sort?: components["schemas"]["EpisodeOrder"];
+            sort?: components["schemas"]["ShowSort"];
+            seed?: number;
             following?: boolean;
             request: components["schemas"]["RequestRef"] | null;
             youtube?: boolean;
@@ -2009,7 +2048,7 @@ export interface components {
             items: components["schemas"]["FeedCard"][];
         };
         SortBody: {
-            sort: components["schemas"]["EpisodeOrder"] | null;
+            sort: components["schemas"]["ShowSort"] | null;
         };
         /** @enum {string} */
         ArtSize: "small" | "medium" | "large";
@@ -2129,6 +2168,17 @@ export interface components {
             status: components["schemas"]["LyricsStatus"];
             source: components["schemas"]["LyricsSource"] | null;
             lines: components["schemas"]["LyricLine"][];
+        };
+        /** @enum {string} */
+        SkipKind: "sponsor" | "selfpromo" | "reminder";
+        Skip: {
+            kind: components["schemas"]["SkipKind"];
+            start: number;
+            end: number;
+        };
+        Skips: {
+            ref: components["schemas"]["MediaRef"];
+            skips: components["schemas"]["Skip"][];
         };
         /** @enum {string} */
         ListKind: "listening" | "playlist" | "digest" | "music" | "mix";
@@ -5489,6 +5539,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Lyrics"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSkips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sponsors, self-promotion and reminders, as SponsorBlock has them now. Asked for as the episode begins, so nothing waits for it; 502 when SponsorBlock cannot be asked, and the episode plays whole. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Skips"];
                 };
             };
             /** @description The request does not parse, or was refused. */

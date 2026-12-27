@@ -9,13 +9,11 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    // The app, the Sonora gallery the screenshot test visits (src/gallery.tsx), and the states
-    // fixture the states test visits (src/states.tsx).
+    // The app, and the Sonora gallery (src/gallery.tsx).
     rollupOptions: {
       input: {
         main: page('index.html'),
         gallery: page('gallery.html'),
-        states: page('states.html'),
       },
     },
   },

@@ -4,9 +4,11 @@
  */
 import { createHash } from 'node:crypto';
 import type { EpisodeOrder, MediaRef, MediaSource } from '@auralis/schema';
+import { shuffled } from '../library/shuffled.js';
 import { searchText, writeSearchItem } from '../search/items.js';
 import type { Db } from '../store/connection.js';
 import { statement } from '../store/statements.js';
+import { keptIds } from '../store/youtube.js';
 import type {
   IndexFile,
   IndexKind,
@@ -433,6 +435,12 @@ export function indexedRow(db: Db, source: MediaSource, id: string): StoredRow |
   return ids(db, read.all(source, id) as RawRow[])[0];
 }
 
+/** What sits under an indexed item: a show's episodes, an album's tracks, in no order. */
+export function indexedChildren(db: Db, { source, id }: MediaRef): StoredRow[] {
+  const read = statement(db, 'SELECT * FROM index_items WHERE source = ? AND parent_id = ?');
+  return ids(db, read.all(source, id) as RawRow[]);
+}
+
 /**
  * The item a person holds by holding this one: a track's album, an episode's show, or itself, as
  * the index has it; itself when the index does not hold it.
@@ -468,10 +476,23 @@ export function albumTracks(db: Db, albumId: string): StoredRow[] {
  * undated ones, which come last, follow season and episode number in the same direction, with
  * unnumbered ones after the numbered. An episode with no season is in the show's season when the
  * show has only one; otherwise it follows those that have one. `order` asks the other direction
- * instead: the same keys turned round, undated and unnumbered episodes still last.
+ * instead: the same keys turned round, undated and unnumbered episodes still last. A number asks the
+ * random order of that seed.
  */
-export function episodesInOrder(db: Db, showId: string, order?: EpisodeOrder): StoredRow[] {
-  return ids(db, ordered<RawRow>(db, showId, order, 'index_items.*'));
+export function episodesInOrder(
+  db: Db,
+  showId: string,
+  order?: EpisodeOrder | number,
+): StoredRow[] {
+  if (typeof order !== 'number') {
+    return ids(db, ordered<RawRow>(db, showId, order, 'index_items.*'));
+  }
+  const rows = ordered<RawRow>(db, showId, 'oldest', 'index_items.*');
+  const keptId = keptIds(db);
+  return ids(
+    db,
+    shuffled(rows, order, (row) => keptId(row.upstream_id)),
+  );
 }
 
 /** An episode as what follows it is worked out: its length in seconds, and when it came out. */

@@ -6,7 +6,7 @@
  * Audiobookshelf keeps one position for a title, which is the latest run's: a run before it keeps its
  * own here. The latest is the one heard last. One that ended stays, and never plays by itself again.
  *
- * A digest's own run (`list_id`, migration 61) is no listen of the person's: what finds their runs here
+ * A digest's own run (`list_id`) is no listen of the person's: what finds their runs here
  * passes it over, so it is never a show's latest.
  */
 import { randomUUID } from 'node:crypto';
@@ -24,6 +24,7 @@ const Row = z
     chapter: z.number().nullable(),
     position_ms: z.number(),
     direction: z.enum(['newer', 'older']).nullable(),
+    seed: z.number().nullable(),
     unplayed_only: z.number(),
     listened: z.number(),
     listed: z.number(),
@@ -48,6 +49,8 @@ const Row = z
     ms: row.position_ms,
     /** Which way a show's goes; null in a book. */
     direction: row.direction,
+    /** What the random order a show's goes in is made of; null for one that goes by date, and a book's. */
+    seed: row.seed,
     /** It passes over every episode ever played. */
     unplayedOnly: row.unplayed_only === 1,
     /** Seconds listened to in it. */
@@ -107,12 +110,13 @@ export function keepRun(
 ): string {
   const id = run.id ?? randomUUID();
   db.prepare(
-    `INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, chapter, position_ms, direction,
+    `INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, chapter, position_ms, direction, seed,
        unplayed_only, listened, listed, started_at, heard_at, ended_at)
-     VALUES (@id, @userId, @kind, @title, @episode, @published, @began, @chapter, @ms, @direction, @unplayedOnly, @listened,
+     VALUES (@id, @userId, @kind, @title, @episode, @published, @began, @chapter, @ms, @direction, @seed, @unplayedOnly, @listened,
        @listed, @startedAt, @heardAt, @endedAt)
      ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id,
-       published_at = excluded.published_at, chapter = excluded.chapter,
+       published_at = excluded.published_at, began_on = excluded.began_on,
+       direction = excluded.direction, seed = excluded.seed, chapter = excluded.chapter,
        position_ms = excluded.position_ms, listened = excluded.listened, listed = excluded.listed,
        started_at = excluded.started_at, heard_at = excluded.heard_at, ended_at = excluded.ended_at`,
   ).run({

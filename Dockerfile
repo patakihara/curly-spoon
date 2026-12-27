@@ -10,7 +10,7 @@ RUN corepack enable
 WORKDIR /app
 
 # Every workspace dependency, dev ones included, to build web. No compiler: better-sqlite3
-# ships a prebuilt musl binary (scripts/repo/install.test.mjs).
+# ships a prebuilt musl binary.
 FROM base AS deps
 COPY . .
 RUN --mount=type=cache,id=auralis-pnpm-store,target=/root/.local/share/pnpm/store \
@@ -27,7 +27,7 @@ RUN --mount=type=cache,id=auralis-pnpm-store,target=/root/.local/share/pnpm/stor
 
 # yt-dlp's one-folder form: no Python to carry, and 0.7 s to start where the one-file form unpacks on
 # every call. Each platform's archive is pinned by its published SHA-256. Only FROM lines see a global
-# ARG: each stage that uses one names it again (scripts/guards/image.test.mjs).
+# ARG: each stage that uses one names it again.
 FROM node:${NODE_VERSION} AS extractor-amd64
 ARG YTDLP_VERSION
 ADD --checksum=sha256:c3a67f7c14d4cbf876e7801039237fc16b929a629c72f9c785ec3fdc8aa40748 \
@@ -57,7 +57,7 @@ COPY --chown=auralis:auralis schema/package.json ./schema/package.json
 COPY --chown=auralis:auralis schema/src ./schema/src
 COPY --chown=auralis:auralis server/package.json ./server/package.json
 # server/src arrives as main.ts and what it imports: .dockerignore keeps out its tests, the
-# recordings and the recorder (scripts/guards/image.test.mjs).
+# recordings and the recorder.
 COPY --chown=auralis:auralis server/src ./server/src
 COPY --from=build --chown=auralis:auralis /app/web/dist ./web/dist
 # Outside /app, owned by root: it only ever runs, and writes nowhere but its home in the data folder.
@@ -70,6 +70,7 @@ ENV EXTRACTOR_PATH=/opt/yt-dlp/${YTDLP_VERSION}/yt-dlp
 ARG AURALIS_COMMIT
 ENV AURALIS_COMMIT=${AURALIS_COMMIT} \
     NODE_ENV=production \
+    UV_THREADPOOL_SIZE=8 \
     PORT=8787 \
     DATA_DIR=/data \
     WEB_DIST_DIR=/app/web/dist
@@ -85,5 +86,10 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 # Node itself is PID 1, with tsx as its loader, so docker stop's SIGTERM reaches main.ts, which
 # closes the database before it exits. The tsx CLI would relay it and SIGKILL a slow child.
+# The image's second entry is the stubs sidecar, which compose runs as root with CAP_SYS_ADMIN, no
+# port and the media mounted: `node --import tsx src/stubs/main.ts`. Its fanotify reader holds one
+# libuv thread while it waits for events, so the image runs 8 (UV_THREADPOOL_SIZE above), not 4:
+# libuv reads it once, before any thread starts, so it is set here and not in code. Its fanotify, xattr and
+# fallocate calls go through koffi's prebuilt musl binary (server/src/stubs/libc.ts).
 WORKDIR /app/server
 CMD ["node", "--import", "tsx", "src/main.ts"]

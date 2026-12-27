@@ -74,6 +74,13 @@ export interface YtAlbum {
   artUrl: string | null;
 }
 
+export interface YtAlbumPage {
+  album: YtAlbum;
+  songs: YtSong[];
+  /** Rows that are no song that plays, such as a greyed-out track. */
+  missing: number;
+}
+
 export interface YtArtist {
   id: string;
   name: string;
@@ -266,8 +273,11 @@ export class YtMusicClient {
     );
   }
 
-  /** An album's page: the album, and its songs in their order. Null when there is no such page. */
-  async album(id: string): Promise<{ album: YtAlbum; songs: YtSong[] } | null> {
+  /**
+   * An album's page: the album, its songs in their order, and how many of its rows are no song that
+   * plays. Null when there is no such page.
+   */
+  async album(id: string): Promise<YtAlbumPage | null> {
     const answer = await this.ask('browse', { browseId: id }, browseAnswerSchema);
     if (answer === null) return null;
     const head = headSchema.safeParse(inside(answer, 'musicResponsiveHeaderRenderer')[0]);
@@ -285,7 +295,8 @@ export class YtMusicClient {
     };
     const by = artistsOf(straplineTextOne?.runs ?? []);
     const shelf = inside(answer, 'musicShelfRenderer')[0];
-    const songs = inside(shelf, 'musicResponsiveListItemRenderer').flatMap((raw): YtSong[] => {
+    const rows = inside(shelf, 'musicResponsiveListItemRenderer');
+    const songs = rows.flatMap((raw): YtSong[] => {
       const row = albumSongSchema.safeParse(raw);
       if (!row.success) return [];
       const [name, credit] = row.data.flexColumns;
@@ -306,7 +317,7 @@ export class YtMusicClient {
       const { title: named, artUrl } = album;
       return [{ id: videoId, title: textOf(runs), artists, album: named, duration, artUrl, type }];
     });
-    return { album, songs };
+    return { album, songs, missing: rows.length - songs.length };
   }
 
   /** Every album, then every EP and single, on an artist's page. */

@@ -5,10 +5,10 @@
  * under its show. Anything else, a track included, or with neither account able to read it, answers
  * 404 before any image or detail is asked for.
  *
- * - A book's page: its header, its length and its chapters from its own expanded answer.
+ * - A book's page: its header, its length and its chapters (chapters/kept.ts) from its own expanded answer.
  * - A show's page: its episodes in the order the person chose for it (`PUT …/sort`), else the show's
  *   own as the index holds it (oldest first when serial, newest first otherwise), or in the one
- *   this page alone asks for (`?sort`), undated and unnumbered episodes last either way, each with
+ *   this page alone asks for (`?sort`), undated and unnumbered episodes last in any but a random one, each with
  *   how far through the person is and whether they finished it, from their `GET /api/me` and what
  *   Auralis holds for them, and whether they ever did (`store/played.ts`). Autoplay and Up next start
  *   from the top of the order chosen, never of one only asked for.
@@ -37,8 +37,8 @@ import {
   type ItemEpisode,
   type ItemTrack,
   mediaArt,
+  type MediaRef,
   parseMediaRefKey,
-  type PlaybackChapter,
   sortShow,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -50,10 +50,11 @@ import {
   indexedRow,
   type StoredRow,
 } from '../libraryIndex/store.js';
+import { shownChapters } from '../chapters/kept.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
-import { chooseSort, sortFor } from '../store/episodeSorts.js';
+import { chooseSort, type Sorted, sortFor } from '../store/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
 import { playedOf } from '../store/played.js';
 import { type AbsAccess, Reach, withHeld } from '../upstream/reach.js';
@@ -64,6 +65,7 @@ import { entry } from './library.js';
 import { type Music, TrackRefused } from '../music/index.js';
 import { refusalFor, type UpstreamAccess } from './play.js';
 import { follows } from '../library/follows.js';
+import { awaitedVideo, videoNotes } from '../youtube/awaited.js';
 
 /** Pixel widths the art route asks the upstream for, by size. */
 export const ART_WIDTH: Record<ArtSize, number> = { small: 192, medium: 512, large: 1024 };
@@ -100,31 +102,16 @@ function trackSub(row: StoredRow): string | null {
   return names.length > 0 ? names.join(', ') : null;
 }
 
-/** A book's chapters at their places in the whole book, in order, cut to its length. */
-function bookChapters(
-  chapters: { title: string; start: number; end: number }[],
-  length: number,
-): PlaybackChapter[] {
-  return chapters
-    .map(({ title, start, end }) => ({
-      title,
-      start: Math.min(Math.max(start, 0), length),
-      end: Math.min(Math.max(end, 0), length),
-    }))
-    .filter((c) => c.end > c.start)
-    .sort((a, b) => a.start - b.start);
-}
-
 function episodes(
   db: Db,
   userId: string,
   show: StoredRow,
   access: AbsAccess,
-  sort: EpisodeOrder,
+  order: EpisodeOrder | number,
   absent: boolean,
 ): ItemEpisode[] {
   const played = playedOf(db, userId, 'abs');
-  return episodesInOrder(db, show.id, sort).map((row) => {
+  return episodesInOrder(db, show.id, order).map((row) => {
     const { progress, finished } = access.standing(row.id);
     return {
       ref: { source: 'abs', id: row.id },
@@ -233,7 +220,12 @@ export function itemRoutes(
     userId: string,
     { row, show, abs, access }: Extract<Openable, { kind: 'episode' }>,
   ): Promise<ItemDetail> => {
-    const description = await abs.getEpisodeNotes(show.id, row.id).catch(refusalFor);
+    const ref: MediaRef = { source: 'abs', id: row.id };
+    const description =
+      videoNotes(db, ref) ??
+      (awaitedVideo(ref) === null
+        ? await abs.getEpisodeNotes(show.id, row.id).catch(refusalFor)
+        : null);
     const { progress, finished } = access.standing(row.id);
     const played = finished || playedOf(db, userId, 'abs').has(row.id);
     const head = entry(show, 'show', progress);
@@ -266,15 +258,20 @@ export function itemRoutes(
       };
     }
     if (item.kind === 'show') {
-      const sort = query.sort ?? sortFor(db, signedIn(request).id, row);
+      const { sort, seed }: Sorted =
+        query.sort === undefined
+          ? sortFor(db, signedIn(request).id, row)
+          : { sort: query.sort, seed: null };
+      const order = sort === 'random' ? seed : sort;
       const { following } = item;
-      const list = episodes(db, signedIn(request).id, row, item.access, sort, !following);
+      const list = episodes(db, signedIn(request).id, row, item.access, order, !following);
       return {
         ...entry(row, 'show', null),
         duration: null,
         ...none,
         episodes: list,
         sort,
+        ...(seed === null ? {} : { seed }),
         following,
       };
     }
@@ -284,7 +281,7 @@ export function itemRoutes(
       ...entry(row, 'book', item.access.standing(row.id).progress),
       duration: detail.duration,
       ...none,
-      chapters: bookChapters(detail.chapters, detail.duration),
+      chapters: shownChapters(db, row.id, detail),
     };
   });
 

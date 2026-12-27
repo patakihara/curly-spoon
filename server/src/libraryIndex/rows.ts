@@ -96,7 +96,7 @@ export interface ShowOrdering {
 }
 
 /** A title's letters and digits: what is left of it in the name of the file made for it. */
-const nameKey = (title: string): string => searchTokens(title).join('');
+export const nameKey = (title: string): string => searchTokens(title).join('');
 
 const fileName = (path: string | undefined): string | undefined =>
   path === undefined ? undefined : basename(path, extname(path));

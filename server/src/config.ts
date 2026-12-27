@@ -4,6 +4,7 @@ import { CommitId } from '@auralis/schema';
 import { z } from 'zod';
 import { AUDIBLE_URL } from './adapters/audible/client.js';
 import { AUDNEXUS_URL } from './adapters/audnexus/client.js';
+import { SPONSORBLOCK_URL } from './adapters/sponsorblock/client.js';
 import { COVERART_URL } from './adapters/coverart/client.js';
 import { MUSICBRAINZ_URL } from './adapters/musicbrainz/client.js';
 import { isProxyEntry } from './auth/proxy.js';
@@ -94,12 +95,17 @@ const envSchema = z.object({
   // listen-only Audiobookshelf key, which it reads the libraries with. Jellyfin's key is above.
   INDEX_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   ABS_API_KEY_FILE: z.string().min(1).optional(),
+  // SponsorBlock, the public service that says what players pass over in a YouTube episode, keyless;
+  // empty plays every episode whole.
+  SPONSORBLOCK_URL: serviceUrl(SPONSORBLOCK_URL),
   // The lyrics backfill: how often it runs (0 turns it off), and LRCLIB, the public lyrics
   // service it and the lyrics route ask, keyless; empty turns LRCLIB off.
   LYRICS_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   LRCLIB_URL: serviceUrl('https://lrclib.net'),
   // Browse's job, which gathers what each person might like: how often it runs (0 turns it off).
   BROWSE_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
+  // The chapters job, which asks Audible for books' chapters: how often it runs (0 turns it off).
+  CHAPTERS_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   // The request job: how often it moves each request a step, how long an imported item may stay
   // out of the index before its request fails, how long any one upstream step may go unanswered,
   // how long a download may stand still, how long an unreachable upstream may hold a request, and how
@@ -165,6 +171,7 @@ export interface AppConfig {
   index: IndexConfig;
   lyrics: LyricsConfig;
   browse: BrowseConfig;
+  chapters: ChaptersConfig;
   requests: RequestsConfig;
   books: BooksConfig;
   songs: SongsConfig;
@@ -174,6 +181,8 @@ export interface AppConfig {
   ytmusic: { extractorPath: string | null; canaryId: string; canaryQuery: string };
   /** YouTube channels' feeds; null while channels are off. */
   feeds: FeedsConfig | null;
+  /** Null when SponsorBlock is switched off. */
+  sponsorblockUrl: string | null;
   /** MiB the capped disk cache of streamed songs may hold. */
   streamCacheMib: number;
   secretKey: string | undefined;
@@ -204,6 +213,11 @@ export interface LyricsConfig {
 
 export interface BrowseConfig {
   /** 0 when Browse's job is off. */
+  everyMinutes: number;
+}
+
+export interface ChaptersConfig {
+  /** 0 when the chapters job is off. */
   everyMinutes: number;
 }
 
@@ -320,6 +334,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       lrclibUrl: parsed.LRCLIB_URL === '' ? null : parsed.LRCLIB_URL,
     },
     browse: { everyMinutes: parsed.BROWSE_EVERY_MINUTES },
+    chapters: { everyMinutes: parsed.CHAPTERS_EVERY_MINUTES },
     requests: {
       everySeconds: parsed.REQUESTS_EVERY_SECONDS,
       notIndexedAfterHours: parsed.REQUEST_NOT_INDEXED_HOURS,
@@ -344,6 +359,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       parsed.FEEDS_ORIGIN === undefined
         ? null
         : { origin: parsed.FEEDS_ORIGIN, port: parsed.FEEDS_PORT },
+    sponsorblockUrl: parsed.SPONSORBLOCK_URL === '' ? null : parsed.SPONSORBLOCK_URL,
     playIdleMinutes: parsed.PLAY_IDLE_MINUTES,
     streamCacheMib: parsed.STREAM_CACHE_MIB,
     ytmusic: {

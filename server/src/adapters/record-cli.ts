@@ -112,6 +112,9 @@
  * `--only youtube` records what YouTube answers about one public channel for M3.ytshows, with no key
  * (record-youtube.ts). Nothing goes on stdin.
  *
+ * `--only sponsorblock` records what SponsorBlock answers about one public video, with no key
+ * (record-sponsorblock.ts). Nothing goes on stdin.
+ *
  * `--only itunes` records M3.podcasts' iTunes podcast searches, with no key: a show by name, a
  * broad word whose rows include some without a feed, and words nothing matches, each 3 s after the
  * last, every row cut to the fields parsed (record-podcasts.ts).
@@ -121,6 +124,12 @@
  * Auralis reads it, then the libraries, the feed as Audiobookshelf reads it and its refusal of a
  * private address, the show made and made again, and the item read back, 3 s apart, the folder
  * written as `/data/Podcasts` (record-podcasts.ts). It needs ABS_API_KEY and ABS_PROVISION_KEY.
+ *
+ * `--only abs-stubs --abs <url> --abs-folder <path> --abs-version <v> --show <id> --show-folder <path>`
+ * records what M3.stubs' job reads, on the same throwaway: the test feed's two oldest enclosures
+ * read as a stub's first read, two stubs written from them, then the show's scan, the libraries,
+ * the Podcasts library's shows and the show's episodes (record-podcasts.ts). It needs
+ * ABS_PROVISION_KEY.
  *
  * `--only browse` records M4.providers' lists of things people also liked, with no key: Audible's for
  * a book, Apple Podcasts' for a show and iTunes' lookup of its first two (record-browse.ts).
@@ -160,7 +169,9 @@ import { recordQbit } from './record-qbit.js';
 import { recordExtractor } from './record-extractor.js';
 import { recordSpotify, recordSpotifyMisfires, recordSpotifyYtMusic } from './record-spotify.js';
 import { recordYtMusic, SERVER_ECHO_ARGV } from './record-ytmusic.js';
+import { recordSponsorblock } from './record-sponsorblock.js';
 import { recordYoutube } from './record-youtube.js';
+import { SPONSORBLOCK_URL } from './sponsorblock/client.js';
 import { YOUTUBE_URL } from './youtube/client.js';
 import { YTMUSIC_URL } from './ytmusic/client.js';
 import { recordHousehold } from './record-household.js';
@@ -179,7 +190,7 @@ import { MUSICBRAINZ_URL } from './musicbrainz/client.js';
 import { COVERART_URL } from './coverart/client.js';
 import { ITUNES_URL } from './itunes/client.js';
 import { recordBrowse } from './record-browse.js';
-import { recordAbsPodcasts, recordItunes } from './record-podcasts.js';
+import { recordAbsPodcasts, recordAbsStubs, recordItunes } from './record-podcasts.js';
 
 /**
  * The index calls record one page of two items from each library. The fifth page holds the
@@ -203,10 +214,10 @@ Records Audiobookshelf's and Jellyfin's calls into server/src/adapters/*/recordi
                      the track to mark if the test user has played nothing
   --only <name>      record only abs, jellyfin, index, play, episode, jfplay, progress,
                      sessions, shell, lyrics, lists, played, books, albums, shelf, qbit, ytmusic,
-                     youtube,
+                     youtube, sponsorblock,
                      extractor, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, spotify,
-                     spotify-ytmusic, spotify-misfires, coverart, keep, itunes, abs-podcasts or
-                     browse; or
+                     spotify-ytmusic, spotify-misfires, coverart, keep, itunes, abs-podcasts,
+                     abs-stubs or browse; or
                      oidc, a sign-in and its links
   --lrclib <url>     LRCLIB's base URL, for --only lyrics
   --prowlarr <url>   Prowlarr's base URL, for --only books and albums
@@ -749,6 +760,8 @@ export async function runRecord(io: RecordIo): Promise<number> {
       feed: { type: 'string' },
       'abs-version': { type: 'string' },
       'itunes-id': { type: 'string' },
+      show: { type: 'string' },
+      'show-folder': { type: 'string' },
       qbittorrent: { type: 'string' },
       torrent: { type: 'string' },
       'long-track': { type: 'string' },
@@ -795,6 +808,7 @@ export async function runRecord(io: RecordIo): Promise<number> {
       'qbit',
       'ytmusic',
       'youtube',
+      'sponsorblock',
       'extractor',
       'github',
       'musicbrainz',
@@ -809,11 +823,12 @@ export async function runRecord(io: RecordIo): Promise<number> {
       'spotify-misfires',
       'itunes',
       'abs-podcasts',
+      'abs-stubs',
       'browse',
     ].includes(only)
   ) {
     io.err(
-      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, youtube, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, abs-podcasts or browse, not ${only}`,
+      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, youtube, sponsorblock, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, abs-podcasts, abs-stubs or browse, not ${only}`,
     );
     return 2;
   }
@@ -850,12 +865,14 @@ export async function runRecord(io: RecordIo): Promise<number> {
   if (only === 'albums-live') return runAlbumsLive(io, values, root);
   if (only === 'coverart') return runCoverArt(io, root);
   if (only === 'youtube') return runYoutube(io, root);
+  if (only === 'sponsorblock') return runSponsorblock(io, root);
   if (only === 'itunes') return runItunes(io, root);
   if (only === 'browse') {
     const { written } = await recordBrowse({ fetch: io.fetch, out: io.out, root });
     return scanWritten(io, written, []);
   }
   if (only === 'abs-podcasts') return runAbsPodcasts(io, values, parseKeys(io.stdin), root);
+  if (only === 'abs-stubs') return runAbsStubs(io, values, parseKeys(io.stdin), root);
   if (only === 'keep') return runKeep(io, values, parseKeys(io.stdin), root);
   const wantIndex = only === undefined || only === 'index';
   const wantAbs = only !== 'jellyfin';
@@ -1443,6 +1460,16 @@ async function runYoutube(io: RecordIo, root: string): Promise<number> {
   return scanWritten(io, written, []);
 }
 
+async function runSponsorblock(io: RecordIo, root: string): Promise<number> {
+  const { written } = await recordSponsorblock({
+    fetch: io.fetch,
+    out: io.out,
+    root,
+    baseUrl: SPONSORBLOCK_URL,
+  });
+  return scanWritten(io, written, []);
+}
+
 async function runItunes(io: RecordIo, root: string): Promise<number> {
   const { written } = await recordItunes({
     fetch: io.fetch,
@@ -1487,6 +1514,41 @@ async function runAbsPodcasts(
     absVersion: values['abs-version'] as string,
   });
   return scanWritten(io, written, [keys.ABS_API_KEY as string, keys.ABS_PROVISION_KEY as string]);
+}
+
+async function runAbsStubs(
+  io: RecordIo,
+  values: Record<string, string | boolean | undefined>,
+  keys: Record<string, string>,
+  root: string,
+): Promise<number> {
+  const need = {
+    '--abs': values.abs,
+    '--abs-folder': values['abs-folder'],
+    '--abs-version': values['abs-version'],
+    '--show': values.show,
+    '--show-folder': values['show-folder'],
+    'ABS_PROVISION_KEY on stdin': keys.ABS_PROVISION_KEY,
+  };
+  const missing = Object.entries(need)
+    .filter(([, v]) => typeof v !== 'string' || v === '')
+    .map(([k]) => k);
+  if (missing.length > 0) {
+    io.err(`missing ${missing.join(', ')}\n\n${USAGE}`);
+    return 2;
+  }
+  const { written } = await recordAbsStubs({
+    fetch: io.fetch,
+    out: io.out,
+    root,
+    absUrl: values.abs as string,
+    provisionKey: keys.ABS_PROVISION_KEY as string,
+    folder: values['abs-folder'] as string,
+    absVersion: values['abs-version'] as string,
+    showId: values.show as string,
+    showFolder: values['show-folder'] as string,
+  });
+  return scanWritten(io, written, [keys.ABS_PROVISION_KEY as string]);
 }
 
 async function runAlbumGroups(io: RecordIo, root: string): Promise<number> {

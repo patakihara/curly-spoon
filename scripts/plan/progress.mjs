@@ -1,18 +1,17 @@
 /**
- * Plan progress, computed from the repo and never written to it: each criterion's status from
- * test results (results.mjs) or its sign-off tag, items in flight from plan/<ID> branches, the
- * outbox, recent Decision: lines, recently sorted inbox ideas, and the "What this plan hasn't
- * verified" lines whose item is done.
+ * Plan progress, computed from the repo and never written to it: finished items from the `Done:`
+ * and `Reopened:` lines of commits, sign-offs from their tags, items in flight from plan/<ID>
+ * branches, the outbox, recent Decision: lines, recently sorted inbox ideas, and the "What this
+ * plan hasn't verified" lines whose item is done.
  *
- * CLI: node scripts/plan/progress.mjs [--summary] [--local|--no-results] [--json] [--root <dir>]
- *   [--gh-deadline <epoch ms>]
+ * CLI: node scripts/plan/progress.mjs [--summary] [--json] [--root <dir>]
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { readPlan, unverifiedLines } from './parse.mjs';
-import { defaultExec, git, loadResults } from './results.mjs';
+import { defaultExec, git } from './git.mjs';
 
 const tryGit = (exec, root, ...args) => {
   try {
@@ -23,22 +22,17 @@ const tryGit = (exec, root, ...args) => {
 };
 
 /**
- * `failed` if any tagged test failed; `passed` if one passed and none was skipped, since a todo or
- * skipped test is a check not yet made; else `missing`. `unknown` without results.
+ * The ids of the items finished as of HEAD: a commit's `Done: <ID>` line finishes an item, a later
+ * commit's `Reopened: <ID>` opens it again, and the newest line about an item stands.
  */
-export function criterionStatus(tests, resultsError) {
-  if (resultsError) return 'unknown';
-  if (tests.some((t) => t.status === 'failed')) return 'failed';
-  if (tests.some((t) => t.status === 'skipped')) return 'missing';
-  if (tests.some((t) => t.status === 'passed')) return 'passed';
-  return 'missing';
-}
-
-/** `done` if every criterion passed, `failing` if any failed, else `open`. */
-export function itemStatus(criteria) {
-  if (criteria.length && criteria.every((c) => c.status === 'passed')) return 'done';
-  if (criteria.some((c) => c.status === 'failed')) return 'failing';
-  return 'open';
+export function finishedItems(exec, root) {
+  const log =
+    tryGit(exec, root, 'log', '-E', '--grep=^(Done|Reopened): M', '--format=%B%x1e') ?? '';
+  const newest = new Map();
+  for (const body of log.split('\x1e'))
+    for (const m of body.matchAll(/^(Done|Reopened): (M\S+)$/gm))
+      if (!newest.has(m[2])) newest.set(m[2], m[1]);
+  return new Set([...newest].filter(([, word]) => word === 'Done').map(([id]) => id));
 }
 
 /** plan/<ID> and plan/<ID>-<anything> branches, local first, then origin-only. */
@@ -147,13 +141,10 @@ function readSortedIdeas(exec, root) {
   return ideas.slice(0, 8);
 }
 
-/**
- * Computes the plan's progress for the repo at `root`. `results`: 'ci' (default), 'local' or
- * 'none'. Returns the JSON-serialisable Progress object that --json prints.
- */
-export function computeProgress({ root, results = 'ci', exec = defaultExec, ghDeadline }) {
+/** Computes the plan's progress for the repo at `root`: the JSON-serialisable object --json prints. */
+export function computeProgress({ root, exec = defaultExec }) {
   const plan = readPlan(join(root, 'docs', 'plan'), []);
-  const loaded = loadResults({ root, mode: results, exec, ghDeadline });
+  const finished = finishedItems(exec, root);
   const signoffs = new Set(
     (tryGit(exec, root, 'tag', '-l', 'signoff/*') ?? '').split('\n').filter(Boolean),
   );
@@ -161,27 +152,16 @@ export function computeProgress({ root, results = 'ci', exec = defaultExec, ghDe
 
   const milestones = plan.milestones.map((m) => {
     const items = m.items.map((item) => {
-      const criteria = item.criteria.map((c) => {
-        if (c.kind === 'signoff') {
-          return {
-            ...c,
-            status: signoffs.has(`signoff/${item.id}`) ? 'passed' : 'missing',
-            tests: [],
-          };
-        }
-        const tests = loaded.tests.filter((t) => t.item === item.id && t.criterion === c.label);
-        return {
-          ...c,
-          status: criterionStatus(tests, loaded.error),
-          tests: tests.map((t) => t.name),
-        };
-      });
+      const criteria = item.criteria.map((c) => ({
+        ...c,
+        done: c.kind === 'signoff' ? signoffs.has(`signoff/${item.id}`) : finished.has(item.id),
+      }));
       const own = branchesFor(item.id, branches);
       return {
         id: item.id,
         text: item.text,
         isExit: item.isExit,
-        status: itemStatus(criteria),
+        status: criteria.length && criteria.every((c) => c.done) ? 'done' : 'open',
         inProgress: own.length > 0,
         branches: own,
         criteria,
@@ -212,17 +192,11 @@ export function computeProgress({ root, results = 'ci', exec = defaultExec, ghDe
   return {
     commit: tryGit(exec, root, 'rev-parse', 'HEAD'),
     commitDate: tryGit(exec, root, 'log', '-1', '--format=%cs'),
-    results: { sources: loaded.sources, error: loaded.error },
     milestones,
     current: currentMs?.id ?? null,
     next,
     inFlight: all.flatMap((i) =>
       i.branches.map((b) => ({ item: i.id, branch: b.name, note: b.note })),
-    ),
-    failing: all.flatMap((i) =>
-      i.criteria
-        .filter((c) => c.status === 'failed')
-        .map((c) => ({ item: i.id, criterion: c.label, tests: c.tests })),
     ),
     outbox,
     overAsking: outbox.length > 5,
@@ -233,17 +207,6 @@ export function computeProgress({ root, results = 'ci', exec = defaultExec, ghDe
       .map((u) => ({ ...u, done: u.items.filter((id) => doneIds.has(id)) }))
       .filter((u) => u.done.length),
   };
-}
-
-/** "CI@1a2b3c4 (2 behind HEAD)" per source, or null when results are unavailable. */
-export function sourcesLine(progress) {
-  if (progress.results.error) return null;
-  return progress.results.sources
-    .map(
-      (s) =>
-        `${s.workflow}@${s.commit.slice(0, 7)} (${s.behind ? `${s.behind} behind HEAD` : 'at HEAD'})`,
-    )
-    .join(', ');
 }
 
 const plain = (text, max = 110) => {
@@ -258,16 +221,13 @@ export const SUMMARY_LINES = 25;
  * so they alone are cut to fit; every other line, stale "hasn't verified" lines included, stays.
  */
 export function formatSummary(p) {
-  const checks = p.results.error
-    ? `checks unavailable: ${p.results.error}`
-    : `checks from ${sourcesLine(p)}`;
   const current = p.milestones.find((m) => m.id === p.current);
   const head = [];
-  if (!p.milestones.length) head.push(`Auralis plan · no milestones yet · ${checks}`);
-  else if (!current) head.push(`Auralis plan · every milestone done · ${checks}`);
+  if (!p.milestones.length) head.push('Auralis plan · no milestones yet');
+  else if (!current) head.push('Auralis plan · every milestone done');
   else
     head.push(
-      `Auralis plan · current ${current.id} ${current.title} · ${current.done}/${current.total} done · ${checks}`,
+      `Auralis plan · current ${current.id} ${current.title} · ${current.done}/${current.total} done`,
     );
   const done = p.milestones.flatMap((m) => m.items).filter((i) => i.status === 'done');
   head.push(
@@ -276,9 +236,6 @@ export function formatSummary(p) {
   head.push(`Next: ${p.next ? `${p.next.id}: ${plain(p.next.text)}` : 'nothing'}`);
   const inFlight = `In flight: ${p.inFlight.map((f) => `${f.branch}: "${f.note}"`).join(' · ') || 'nothing'}`;
   const tail = [];
-  tail.push(
-    `Failing: ${p.failing.map((f) => `${f.item} (${f.criterion}): ${f.tests.join(', ')}`).join(' · ') || 'nothing'}`,
-  );
   if (p.staleUnverified.length)
     tail.push(
       `Stale "hasn't verified" lines (${p.staleUnverified.length}): ${p.staleUnverified
@@ -311,15 +268,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     options: {
       summary: { type: 'boolean' },
       json: { type: 'boolean' },
-      local: { type: 'boolean' },
-      'no-results': { type: 'boolean' },
       root: { type: 'string' },
-      'gh-deadline': { type: 'string' },
     },
   });
   const root = values.root ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
-  const results = values['no-results'] ? 'none' : values.local ? 'local' : 'ci';
-  const ghDeadline = values['gh-deadline'] ? Number(values['gh-deadline']) : undefined;
-  const progress = computeProgress({ root, results, ghDeadline });
+  const progress = computeProgress({ root });
   console.log(values.json ? JSON.stringify(progress, null, 2) : formatSummary(progress));
 }

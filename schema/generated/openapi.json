@@ -301,6 +301,23 @@
           "duration"
         ]
       },
+      "Speed": {
+        "type": "object",
+        "properties": {
+          "of": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "rate": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "of",
+          "rate"
+        ]
+      },
       "PlaybackTrack": {
         "type": "object",
         "properties": {
@@ -399,6 +416,9 @@
           "startAt": {
             "type": "number",
             "minimum": 0
+          },
+          "speed": {
+            "$ref": "#/components/schemas/Speed"
           },
           "endAt": {
             "type": "number",
@@ -558,11 +578,12 @@
         ],
         "additionalProperties": false
       },
-      "EpisodeOrder": {
+      "ShowSort": {
         "type": "string",
         "enum": [
           "oldest",
-          "newest"
+          "newest",
+          "random"
         ]
       },
       "SearchParent": {
@@ -666,6 +687,13 @@
         "enum": [
           "jellyfin",
           "lrclib"
+        ]
+      },
+      "EpisodeOrder": {
+        "type": "string",
+        "enum": [
+          "oldest",
+          "newest"
         ]
       },
       "ListImportStop": {
@@ -1411,6 +1439,9 @@
           "startAt": {
             "type": "number",
             "minimum": 0
+          },
+          "speed": {
+            "$ref": "#/components/schemas/Speed"
           },
           "progressTarget": {
             "$ref": "#/components/schemas/ProgressTarget"
@@ -2319,7 +2350,12 @@
             "minimum": 0
           },
           "sort": {
-            "$ref": "#/components/schemas/EpisodeOrder"
+            "$ref": "#/components/schemas/ShowSort"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
           },
           "unplayed": {
             "type": "boolean"
@@ -2737,6 +2773,40 @@
           "mode"
         ]
       },
+      "SpeedCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "speed"
+            ]
+          },
+          "of": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "rate": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "of",
+          "rate"
+        ]
+      },
       "Command": {
         "oneOf": [
           {
@@ -2774,6 +2844,9 @@
           },
           {
             "$ref": "#/components/schemas/RepeatCommand"
+          },
+          {
+            "$ref": "#/components/schemas/SpeedCommand"
           }
         ],
         "discriminator": {
@@ -2790,7 +2863,8 @@
             "clear": "#/components/schemas/ClearCommand",
             "switch": "#/components/schemas/SwitchCommand",
             "shuffle": "#/components/schemas/ShuffleCommand",
-            "repeat": "#/components/schemas/RepeatCommand"
+            "repeat": "#/components/schemas/RepeatCommand",
+            "speed": "#/components/schemas/SpeedCommand"
           }
         }
       },
@@ -4208,7 +4282,12 @@
             "$ref": "#/components/schemas/ItemEpisodeAbout"
           },
           "sort": {
-            "$ref": "#/components/schemas/EpisodeOrder"
+            "$ref": "#/components/schemas/ShowSort"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
           },
           "following": {
             "type": "boolean"
@@ -4263,7 +4342,7 @@
           "sort": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/EpisodeOrder"
+                "$ref": "#/components/schemas/ShowSort"
               },
               {
                 "type": "null"
@@ -4897,6 +4976,53 @@
           "status",
           "source",
           "lines"
+        ]
+      },
+      "SkipKind": {
+        "type": "string",
+        "enum": [
+          "sponsor",
+          "selfpromo",
+          "reminder"
+        ]
+      },
+      "Skip": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SkipKind"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "end"
+        ]
+      },
+      "Skips": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "skips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Skip"
+            }
+          }
+        },
+        "required": [
+          "ref",
+          "skips"
         ]
       },
       "ListKind": {
@@ -9840,6 +9966,73 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Lyrics"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skips/{ref}": {
+      "get": {
+        "summary": "The parts of a YouTube episode a player passes over by itself",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getSkips",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:abs:[\\w-]{1,64}|jellyfin:[0-9a-f]{32}|ytmusic:[\\w-]{11})$"
+            },
+            "required": true,
+            "name": "ref",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sponsors, self-promotion and reminders, as SponsorBlock has them now. Asked for as the episode begins, so nothing waits for it; 502 when SponsorBlock cannot be asked, and the episode plays whole.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Skips"
                 }
               }
             }

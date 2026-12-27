@@ -36,7 +36,8 @@ data class AddedOf(
     val ref: MediaRef? = null,
     val list: String? = null,
     val at: Long? = null,
-    val sort: EpisodeOrder? = null,
+    val sort: ShowSort? = null,
+    val seed: Long? = null,
     val unplayed: Boolean? = null,
 )
 
@@ -556,7 +557,8 @@ data class ItemDetail(
     val episodes: List<ItemEpisode>,
     val tracks: List<ItemTrack>,
     val episode: ItemEpisodeAbout? = null,
-    val sort: EpisodeOrder? = null,
+    val sort: ShowSort? = null,
+    val seed: Long? = null,
     val following: Boolean? = null,
     val request: RequestRef?,
     val youtube: Boolean? = null,
@@ -1045,6 +1047,7 @@ data class PlaybackPlan(
     val tracks: List<PlaybackTrack>,
     val chapters: List<PlaybackChapter>,
     val startAt: Double,
+    val speed: Speed? = null,
     val progressTarget: ProgressTarget,
     val next: MediaRef? = null,
 )
@@ -1697,6 +1700,16 @@ data class SetupStatus(
 )
 
 @Serializable
+enum class ShowSort {
+    @SerialName("oldest")
+    OLDEST,
+    @SerialName("newest")
+    NEWEST,
+    @SerialName("random")
+    RANDOM,
+}
+
+@Serializable
 @SerialName("shuffle")
 data class ShuffleCommand(
     val id: String,
@@ -1706,9 +1719,32 @@ data class ShuffleCommand(
 ) : Command
 
 @Serializable
+data class Skip(
+    val kind: SkipKind,
+    val start: Double,
+    val end: Double,
+)
+
+@Serializable
+enum class SkipKind {
+    @SerialName("sponsor")
+    SPONSOR,
+    @SerialName("selfpromo")
+    SELFPROMO,
+    @SerialName("reminder")
+    REMINDER,
+}
+
+@Serializable
 data class SkippedPlaylist(
     val name: String,
     val reason: SpotifyFileSkip,
+)
+
+@Serializable
+data class Skips(
+    val ref: MediaRef,
+    val skips: List<Skip>,
 )
 
 @Serializable
@@ -1727,8 +1763,23 @@ data class SongPlaysBody(
 
 @Serializable
 data class SortBody(
-    val sort: EpisodeOrder?,
+    val sort: ShowSort?,
 )
+
+@Serializable
+data class Speed(
+    val of: MediaRef,
+    val rate: Double,
+)
+
+@Serializable
+@SerialName("speed")
+data class SpeedCommand(
+    val id: String,
+    val at: Long,
+    val of: MediaRef,
+    val rate: Double,
+) : Command
 
 @Serializable
 data class SpotifyFileImport(
@@ -1914,6 +1965,7 @@ data class UpcomingEntry(
     val art: String?,
     val autoplay: Boolean,
     val startAt: Double,
+    val speed: Speed? = null,
     val endAt: Double? = null,
     val tracks: List<PlaybackTrack>?,
 )

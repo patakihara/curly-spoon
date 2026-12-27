@@ -22,10 +22,17 @@ export const FEED_TIMEOUT_MS = 15_000;
 export type EpisodeOrder = 'serial' | 'episodic';
 
 export interface FeedEpisode {
-  /** Empty when it has none. */
+  /** The item's own title, which names its file (stubs/filename.ts). Empty when it has none. */
   title: string;
   guid: string | null;
+  /** The item's notes; its `itunes:summary` when it has no description. */
+  description: string | null;
   enclosureUrl: string | null;
+  /** The enclosure's declared `length` in bytes; null when absent or not a number. */
+  enclosureLength: number | null;
+  enclosureType: string | null;
+  /** Seconds, from `itunes:duration` (`hh:mm:ss`, `mm:ss` or seconds). */
+  duration: number | null;
   /** Milliseconds since the epoch, from `pubDate`. */
   publishedAt: number | null;
 }
@@ -37,7 +44,9 @@ export interface Feed {
   episodes: FeedEpisode[];
 }
 
+/** `htmlEntities` decodes numeric codes too (`He&#39;s`): a title names its episode's file. */
 export const feedParser = new XMLParser({
+  htmlEntities: true,
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
   parseTagValue: false,
@@ -61,19 +70,43 @@ export const textOf = z
 export const present = (v: string | undefined): string | null =>
   v === undefined || v === '' ? null : v;
 
+/** `itunes:duration` as seconds: `1:02:03`, `62:03` or `3723`; null when it is none of them. */
+export function durationSeconds(value: string | null | undefined): number | null {
+  if (value == null || !/^\d+(\.\d+)?(:\d+(\.\d+)?){0,2}$/.test(value.trim())) return null;
+  return value
+    .trim()
+    .split(':')
+    .reduce((total, part) => total * 60 + Number(part), 0);
+}
+
+const attribute = z.string().optional().catch(undefined);
+
 const itemSchema = z
   .object({
     title: textOf,
     guid: textOf,
+    description: textOf,
     pubDate: textOf,
-    enclosure: z.preprocess(firstOf, z.object({ '@_url': z.string() }).optional()).catch(undefined),
+    'itunes:duration': textOf,
+    'itunes:summary': textOf,
+    enclosure: z
+      .preprocess(
+        firstOf,
+        z.object({ '@_url': z.string(), '@_length': attribute, '@_type': attribute }).optional(),
+      )
+      .catch(undefined),
   })
   .transform((item): FeedEpisode => {
     const at = item.pubDate === undefined ? NaN : Date.parse(item.pubDate);
+    const length = Number(item.enclosure?.['@_length']?.trim());
     return {
       title: item.title ?? '',
       guid: present(item.guid),
+      description: present(item.description) ?? present(item['itunes:summary']),
       enclosureUrl: present(item.enclosure?.['@_url'].trim()),
+      enclosureLength: Number.isSafeInteger(length) && length > 0 ? length : null,
+      enclosureType: present(item.enclosure?.['@_type']?.trim()),
+      duration: durationSeconds(item['itunes:duration']),
       publishedAt: Number.isNaN(at) ? null : at,
     };
   });
@@ -132,6 +165,8 @@ export const readNamedFeed = (fetch: FeedFetch, url: string, limits?: ReadLimits
 
 export interface ReadLimits {
   timeoutMs?: number;
+  /** `FEED_MAX_BYTES` unless given. */
+  maxBytes?: number;
   stop?: AbortSignal;
 }
 
@@ -140,7 +175,7 @@ export async function readNamedAs<T>(
   parse: (xml: string) => T,
   fetch: FeedFetch,
   url: string,
-  { timeoutMs = FEED_TIMEOUT_MS, stop }: ReadLimits = {},
+  { timeoutMs = FEED_TIMEOUT_MS, maxBytes = FEED_MAX_BYTES, stop }: ReadLimits = {},
 ): Promise<{ feed: T; url: string }> {
   const call = 'GET feed';
   const timeout = AbortSignal.timeout(timeoutMs);
@@ -151,7 +186,7 @@ export async function readNamedAs<T>(
       headers: { accept: 'application/rss+xml, application/xml' },
       signal,
     });
-    const bytes = response.ok ? await readCapped(response, FEED_MAX_BYTES) : new Uint8Array();
+    const bytes = response.ok ? await readCapped(response, maxBytes) : new Uint8Array();
     read = { bytes, url: named, status: response.status };
   } catch (cause) {
     if (signal.aborted) throw new AdapterError('timeout', call, 'timed out', undefined, { cause });

@@ -2,7 +2,7 @@
  * What a command does to a session, live or sent once a player is back from offline: each is one of
  * the engine's changes, made as of when it happened. Pure like the engine, and one command at a time;
  * whoever applies a batch hands each the session the last one left, and knows which it has applied
- * before. A `position` is no change to what is queued, so it is not among them.
+ * before. A `position` or a `speed` is no change to what is queued, so neither is among them.
  */
 import {
   type AddedOf,
@@ -10,12 +10,12 @@ import {
   type Command,
   type CommandReason,
   entryIds,
-  type EpisodeOrder,
   groupId,
   type MediaRef,
   mediaRefKey,
   type QueueItem,
   type QueuePosition,
+  type ShowSort,
 } from '@auralis/schema';
 import { type Tapped, tappedIn } from '../lists/play.js';
 import type { QueueEntry, SessionItem, SessionValue } from '../store/listening.js';
@@ -48,7 +48,7 @@ import {
 } from './engine.js';
 
 /** A command that changes what is queued or what plays. */
-export type QueueCommand = Exclude<Command, { type: 'position' }>;
+export type QueueCommand = Exclude<Command, { type: 'position' | 'speed' }>;
 
 export interface CommandDeps extends AddDeps {
   /** The session with the queue put aside that a Play now of `ref` brings back; null for none. */
@@ -68,7 +68,12 @@ export interface CommandDeps extends AddDeps {
 }
 
 /** How the page of a show has its episodes: in which order, and whether only those unplayed. */
-export type ShowPage = { sort?: EpisodeOrder | undefined; unplayed?: boolean | undefined };
+export type ShowPage = {
+  sort?: ShowSort | undefined;
+  /** What a random `sort` is made of; undefined from a player that does not say. */
+  seed?: number | undefined;
+  unplayed?: boolean | undefined;
+};
 
 /** A whole thing going in, which of its entries was tapped, and whether that was played before. */
 export interface Whole {
@@ -417,7 +422,7 @@ function addNamed(
 ): Applied {
   const { how, start } = command;
   const [only] = command.refs;
-  const page: ShowPage = of === null ? {} : { sort: of.sort, unplayed: of.unplayed };
+  const page: ShowPage = of === null ? {} : { sort: of.sort, seed: of.seed, unplayed: of.unplayed };
   const plays =
     command.refs.length === 1 && actionOf(session, how, 'episode') === 'now'
       ? deps.episodeOf(session, only!.ref, page)

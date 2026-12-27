@@ -15,24 +15,19 @@ import { itemsOf } from '../store/lists.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { followed } from './autoplay.js';
 import type { Expansion } from './engine.js';
-
-/** One chapter of a book, in seconds from the start of the book. */
-export interface BookChapter {
-  title: string;
-  start: number;
-  end: number;
-}
+import type { BookChapter, FiledBook } from '../chapters/choose.js';
+import { shownChapters } from '../chapters/kept.js';
 
 /** What reads a book's chapters, as the person. */
 export interface ChapterSource {
-  getBookDetail(itemId: string): Promise<{ chapters: BookChapter[] }>;
+  getBookDetail(itemId: string): Promise<FiledBook>;
 }
 
 const key = (ref: MediaRef) => `${ref.source}:${ref.id}`;
 
 export class IndexLookup {
-  /** Each book's chapters, by ref key, with the index version of the book they were read for. */
-  private readonly read = new Map<string, { version: number; chapters: BookChapter[] }>();
+  /** Each book as its files give it, by ref key, with the index version it was read for. */
+  private readonly read = new Map<string, { version: number; book: FiledBook }>();
 
   constructor(
     private readonly db: Db,
@@ -51,8 +46,8 @@ export class IndexLookup {
         const row = this.book(ref);
         if (row === null || this.read.get(key(ref))?.version === row.version) return;
         try {
-          const { chapters } = await abs.getBookDetail(ref.id);
-          this.read.set(key(ref), { version: row.version, chapters });
+          const { title, duration, chapters } = await abs.getBookDetail(ref.id);
+          this.read.set(key(ref), { version: row.version, book: { title, duration, chapters } });
         } catch (err) {
           this.log.warn({ err, ref }, "a book's chapters could not be read; it plays as one entry");
         }
@@ -110,11 +105,12 @@ export class IndexLookup {
     return new Set([key(ref), ...tracks.map((t) => key({ source: t.source, id: t.id }))]);
   }
 
-  /** A book's chapters as last read for its current index version; null when none were read. */
+  /** A book's chapters as shown, when it was read for its current index version; else null. */
   chapters(ref: MediaRef): readonly BookChapter[] | null {
     const row = this.book(ref);
     const held = this.read.get(key(ref));
-    return row !== null && held?.version === row.version ? held.chapters : null;
+    if (row === null || held?.version !== row.version) return null;
+    return shownChapters(this.db, row.id, held.book);
   }
 
   /**

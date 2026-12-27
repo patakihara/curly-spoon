@@ -15,8 +15,8 @@ The rule: **the server works out how to play something; the clients just play th
 - **Dirty-streamed tracks** (YouTube Music) are resolved by the server when the plan is built and passed through the same range proxy, untranscoded. The next queued track is fetched ahead in ranged chunks into a small capped cache. A streamed play feeds the taste profile like a Jellyfin play.
 - **Episodes don't wait for files.** One still a stub, or unstubbed, plays from its feed enclosure through the range proxy.
 - **Transcodes** proxy Audiobookshelf's `/hls/` playlist and segments, played with `hls.js` on web and Media3's HLS module on Android. Downloads always use the original files.
-- **Controls on both platforms:** speed (pitch preserved), sleep timer (including "end of chapter"), bookmarks synced to Audiobookshelf, next/previous, shuffle and repeat for music; spoken: skip back/forward, next/previous only at episode/chapter start/end. Lock screen and notification controls match.
-- **SponsorBlock, live.** On a YouTube channel's episode, players skip segments submitted after the cut.
+- **Controls on both platforms:** speed (pitch preserved; each book, podcast and channel keeps yours, on every device), sleep timer (including "end of chapter"), bookmarks synced to Audiobookshelf, next/previous, shuffle and repeat for music; spoken: skip back/forward, next/previous only at episode/chapter start/end. Lock screen and notification controls match.
+- **SponsorBlock, live.** On a YouTube channel's episode, players skip its segments (`GET /skips/{ref}`). One that can't get them plays the episode whole.
 
 ### Queues and autoplay
 
@@ -59,7 +59,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 | Autoplay | What it plays |
 |---|---|
 | Music | Similar music you own (Jellyfin's Instant Mix); from M3, YouTube Music's radio for the last track (not personalised) joins it. Then Discovery's algorithm takes over. Without a Jellyfin account, Instant Mix uses Auralis's own. When no source has anything, music stops and says why. |
-| Podcast | The run's next episode, towards newer ones if any are unplayed, keeping the filter it started with; then the run before it, from where it stopped; then the first unplayed from the top of the page as sorted (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
+| Podcast | The run's next episode, towards newer ones, or down a page sorted Random, if any are unplayed, keeping the filter it started with; then the run before it, from where it stopped; then the first unplayed from the top of the page as sorted (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
 | Book | Your oldest listening list's top, else the next in the series. A book 10 minutes into a run joins the top by itself; a podcast never does. |
 
 **The server decides, the player plays ahead.** Each session answer lists what is current and the next entries, autoplay's included, ready to play. Offline the player goes down that list as far as it holds the audio, and sends each change on reconnecting, applied through the same queue rules. What played always counts, what plays is never interrupted, and a command applies once.

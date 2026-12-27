@@ -106,6 +106,7 @@ import { followTurns, mixAhead, mixGoing, mixPlays, type Went } from '../lists/m
 import { keptReader, knownTo, nothingPlayed, type Reader } from '../lists/reader.js';
 import { keepPlayed } from '../store/played.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
+import { keepSpeed, speedOf } from '../store/speeds.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import {
@@ -171,6 +172,7 @@ import {
   switchAtEnd,
   titleOf,
 } from './shown.js';
+import { awaitedVideo } from '../youtube/awaited.js';
 import { type EntryTracks, tracksOf } from './tracks.js';
 import { type Reached, upcoming } from './upcoming.js';
 
@@ -666,6 +668,11 @@ export class Sessions {
       let began: number | null = null;
       const answer = (command: Command): CommandResult => {
         const { id } = command;
+        if (command.type === 'speed') {
+          return keepSpeed(db, caller.id, command, Math.min(command.at, now))
+            ? { id, outcome: 'applied' }
+            : { id, outcome: 'dropped', reason: 'not_found' };
+        }
         if (command.type === 'position') {
           const place = placeOf(value, command.itemId);
           if (place === null) return { id, outcome: 'dropped', reason: 'gone' };
@@ -1105,10 +1112,14 @@ export class Sessions {
     return ref.source === 'abs' && row?.kind === 'episode' ? row.parentId : null;
   }
 
-  /** Whether a mark on an indexed episode waits in Auralis, since their own account lacks it. */
+  /**
+   * Whether a mark on an indexed episode waits in Auralis, since their own account lacks it, or
+   * Audiobookshelf itself does yet.
+   */
   private async markWaits(caller: Caller, ref: MediaRef): Promise<boolean> {
     const { householdAbs, ownReaches, db } = this.options;
     const row = indexedRow(db, ref.source, ref.id);
+    if (awaitedVideo(ref) !== null) return true;
     if (householdAbs == null || ownReaches === undefined || row === undefined) return false;
     return !(await ownReaches(caller, row));
   }
@@ -1855,12 +1866,14 @@ export class Sessions {
       playable: (id: string) => this.playable(caller, id).catch(() => null),
       streamed: (id: string) => this.options.streamed?.(id) ?? null,
     });
+    const speed = speedOf(db, caller.id, item.ref);
     return {
       ...shownItem(item),
       queue,
       art: artOf(db, topLevelOf(db, item.ref)),
       autoplay,
       startAt: startAt(played, position),
+      ...(speed === undefined ? {} : { speed }),
       ...(played.end === undefined ? {} : { endAt: played.end }),
       tracks: played.tracks,
     };
@@ -1996,7 +2009,7 @@ export class Sessions {
     kept: boolean,
   ): Promise<Standing | null> {
     const abs: AbsClient | null = this.options.clients(caller).abs;
-    if (ref.source !== 'abs' || abs === null) return null;
+    if (ref.source !== 'abs' || abs === null || awaitedVideo(ref) !== null) return null;
     const read = async (): Promise<Standing | null> => {
       const row = indexedRow(this.options.db, ref.source, ref.id);
       const progress =

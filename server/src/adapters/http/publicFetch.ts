@@ -178,6 +178,11 @@ export interface FeedFetchOptions {
   lookup: (host: string) => Promise<string[]>;
   /** The request each scheme goes through, so a test can hold a connection to a local server. */
   requests?: Record<'http:' | 'https:', PinnedRequest>;
+  /**
+   * The one origin allowed though it is not public: this household's own feeds (`FEEDS_ORIGIN`). Only
+   * an address given at it counts, never a redirect to it.
+   */
+  ownOrigin?: string | undefined;
 }
 
 /** The feed's answer, and its address after permanent redirects (301, 308) only. */
@@ -194,6 +199,7 @@ export type FeedFetch = (
 export function feedFetch({
   lookup,
   requests = { 'http:': httpRequest as unknown as PinnedRequest, 'https:': httpsRequest },
+  ownOrigin,
 }: FeedFetchOptions): FeedFetch {
   return async (input, init) => {
     let url = new URL(input);
@@ -201,11 +207,14 @@ export function feedFetch({
     let permanent = true;
     for (let hop = 0; ; hop++) {
       const refused = refusedFeedUrl(url);
-      if (refused !== null) throw new FeedRefused(refused);
-      const addresses = await publicAddresses(url, lookup).catch((error: unknown) => {
-        if (error instanceof Error && error.message === PRIVATE) throw new FeedRefused(PRIVATE);
-        throw codeOf(error) === 'ENOTFOUND' ? new FeedRefused('an unknown host') : error;
-      });
+      const isOwn = hop === 0 && url.origin === ownOrigin && (refused ?? PRIVATE) === PRIVATE;
+      if (refused !== null && !isOwn) throw new FeedRefused(refused);
+      const addresses = await (isOwn ? lookup(hostOf(url)) : publicAddresses(url, lookup)).catch(
+        (error: unknown) => {
+          if (error instanceof Error && error.message === PRIVATE) throw new FeedRefused(PRIVATE);
+          throw codeOf(error) === 'ENOTFOUND' ? new FeedRefused('an unknown host') : error;
+        },
+      );
       const request = requests[url.protocol as 'http:' | 'https:'];
       const response = await pinnedGet(url, addresses, init, request).catch((error: unknown) => {
         throw codeOf(error) === 'ECONNREFUSED'
@@ -242,4 +251,32 @@ export async function readCapped(response: Response, cap: number): Promise<Uint8
     }
     chunks.push(value);
   }
+}
+
+/** What an enclosure read asks: the client's `Range`, if any, and a way to stop it. */
+export interface EnclosureInit {
+  readonly range?: string | null;
+  readonly signal?: AbortSignal;
+}
+
+/** An episode's audio from its feed's enclosure address. */
+export type EnclosureFetch = (url: string, init?: EnclosureInit) => Promise<Response>;
+
+/**
+ * Reads an enclosure as `feedFetch` reads a feed (http or https, every hop's every address public,
+ * pinned, redirects by hand, no credentials), passing on a `Range` and streaming the body: nothing
+ * is buffered or capped, so a whole episode flows straight to its reader. A server that ignores
+ * `Range` answers 200, passed on as is.
+ */
+export function enclosureFetch(options: FeedFetchOptions): EnclosureFetch {
+  const fetchFeed = feedFetch(options);
+  return async (url, init = {}) => {
+    const headers: Record<string, string> = { 'user-agent': 'auralis-stubs' };
+    if (init.range != null) headers['range'] = init.range;
+    const { response } = await fetchFeed(url, {
+      headers,
+      ...(init.signal ? { signal: init.signal } : {}),
+    });
+    return response;
+  };
 }

@@ -1,12 +1,12 @@
 /**
- * The plan checks: structure, directives, raw HTML, item grammar, orphan test tags, size,
+ * The plan checks: structure, directives, raw HTML, item grammar, size,
  * no dated notes, the standing rules for subagents, "What this plan hasn't verified" naming real
- * items, and the outbox format. `pnpm test` runs them through lint.test.mjs.
+ * items, and the outbox format. `pnpm lint` runs them.
  *
  * CLI: node scripts/plan/lint.mjs   (prints errors and the word count; exit 1 on errors)
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   markdownLines,
@@ -42,17 +42,6 @@ const DATED = [
 const COMMIT_CITATION = /`[0-9a-f]{7,40}` \(\d{4}-\d\d-\d\d/g;
 const CODE_SPAN = /(`+)[\s\S]*?\1/g;
 const QUOTED = /"[^"]*"|“[^”]*”/g;
-
-const JS_TAG = /\[(M[0-6]\.[a-z][a-z0-9]{1,15})\/([a-f])\]/g;
-const KT_TAG = /fun\s+`?(M[0-6])_([a-z][a-z0-9]{1,15})_([a-f])(?=[_\s`(]|$)/g;
-const JS_TEST_FILE = /\.(test|spec)\.(ts|tsx|js|mjs)$/;
-const KT_TEST_FILE = /^android\/.+\/src\/(test|testDebug|androidTest)\/.+\.kt$/;
-const SKIP_DIRS = new Set(['node_modules', 'build', '.git', '.cache', 'dist', 'coverage']);
-const SKIP_PATHS = new Set([
-  '.claude/worktrees',
-  'scripts/plan/fixtures',
-  'scripts/plan/test-fixtures',
-]);
 
 const OUTBOX_KIND = /^kind: (product call|name|published|irreversible|physical)$/;
 const OUTBOX_DEFAULT = /^default: \S.*$/;
@@ -151,47 +140,6 @@ function checkDirectives(plan, dir, errors) {
   }
 }
 
-function* testSources(root, dir = root) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    const rel = relative(root, path).split('\\').join('/');
-    if (entry.isDirectory()) {
-      if (SKIP_DIRS.has(entry.name) || SKIP_PATHS.has(rel)) continue;
-      yield* testSources(root, path);
-    } else if (JS_TEST_FILE.test(entry.name) || KT_TEST_FILE.test(rel)) {
-      yield rel;
-    }
-  }
-}
-
-function checkOrphanTags(root, plan, errors) {
-  const criteria = new Map();
-  for (const m of plan.milestones) {
-    for (const item of m.items) criteria.set(item.id, item.criteria);
-  }
-  for (const rel of testSources(root)) {
-    const lines = readFileSync(join(root, rel), 'utf8').split('\n');
-    const pattern = rel.endsWith('.kt') ? KT_TAG : JS_TAG;
-    for (const [index, text] of lines.entries()) {
-      for (const m of text.matchAll(pattern)) {
-        const [item, letter] = rel.endsWith('.kt') ? [`${m[1]}.${m[2]}`, m[3]] : [m[1], m[2]];
-        const shown = `${item}/${letter}`;
-        const list = criteria.get(item);
-        if (!list) {
-          errors.push(at(rel, index + 1, `tag ${shown}: ${item} is no such item in ${PLAN}`));
-          continue;
-        }
-        const criterion = list.find((c) => c.label === letter);
-        if (!criterion || criterion.kind !== 'test') {
-          errors.push(
-            at(rel, index + 1, `tag ${shown}: (${letter}) is not a test criterion of ${item}`),
-          );
-        }
-      }
-    }
-  }
-}
-
 /** Every subagent brief begins with the standing rules, so the plan must hold them. */
 function checkStandingRules(plan, errors) {
   const rules = standingRules(plan);
@@ -281,7 +229,6 @@ export function lintPlan(root) {
       words += countWords(lines);
     }
     checkDirectives(plan, dir, errors);
-    checkOrphanTags(root, plan, errors);
     checkStandingRules(plan, errors);
     checkUnverified(plan, errors);
     if (words > WORD_LIMIT)

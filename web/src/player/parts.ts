@@ -83,7 +83,7 @@ export function planOf(line: readonly UpcomingEntry[]): { plan: PlaybackPlan; pa
     run.push(entry);
   }
   const tracks = [...new Map(run.flatMap((e) => e.tracks).map((t) => [t.url, t])).values()];
-  const { title, sub, art, youtube, chapter } = first;
+  const { title, sub, art, youtube, chapter, speed } = first;
   const book = chapter !== undefined && sub !== null;
   let start = tracks[0]!.offset;
   const parts = run.map((entry): Part => {
@@ -109,6 +109,7 @@ export function planOf(line: readonly UpcomingEntry[]): { plan: PlaybackPlan; pa
       tracks,
       chapters: [],
       startAt: first.startAt,
+      ...(speed === undefined ? {} : { speed }),
       progressTarget: { playId: '' },
     },
     parts,

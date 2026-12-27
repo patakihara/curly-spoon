@@ -71,7 +71,7 @@ interface Read {
 }
 
 /** The size a `bytes=N-` answer names. */
-function sizeOf(answer: StreamAnswer): number {
+export function sizeOf(answer: StreamAnswer): number {
   const total = /\/(\d+)$/.exec(answer.headers['content-range'] ?? '')?.[1];
   if (total === undefined) throw new Error('a stream answered with no size');
   return Number(total);
@@ -85,7 +85,7 @@ function held(error: unknown): unknown {
 }
 
 /** A read's failure as a poll answers it: a song refused fails the download. */
-function failedRead(error: unknown): PollOutcome {
+export function failedRead(error: unknown): PollOutcome {
   if (error instanceof TrackRefused) return { kind: 'failed', reason: 'downloadFailed' };
   throw held(error);
 }

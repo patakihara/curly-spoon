@@ -72,7 +72,7 @@ export interface SongArt {
 }
 
 /** A song's art as a cover: null when it has none; refused past the cover's own cap. */
-async function artCover(music: SongArt, id: string): Promise<Cover | null> {
+export async function artCover(music: SongArt, id: string): Promise<Cover | null> {
   let file: UpstreamFile<ImageHeaders>;
   try {
     file = await music.openArt(id);
