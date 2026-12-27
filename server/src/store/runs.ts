@@ -6,8 +6,9 @@
  * Audiobookshelf keeps one position for a title, which is the latest run's: a run before it keeps its
  * own here. The latest is the one heard last. One that ended stays, and never plays by itself again.
  *
- * A digest's own run (`list_id`) is no listen of the person's: what finds their runs here
- * passes it over, so it is never a show's latest.
+ * A digest's own run (`list_id`), at most one of a show, is no listen of the person's: what finds their
+ * runs here passes it over, so it is never a show's latest. It says only where the digest is in the show;
+ * how it moves is `lists/digests.ts`'s to say.
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -102,18 +103,46 @@ export function endedOn(db: Db, userId: string, episode: string, since: number):
   return read(rows)[0] ?? null;
 }
 
-/** Keeps a run as it is now; one with no id is new. Answers its id. */
+/** The run of `show` that the digest `list` has of its own; null for none. */
+export function digestRun(db: Db, list: string, show: string): StoredRun | null {
+  const rows = db.prepare('SELECT * FROM runs WHERE list_id = ? AND title_id = ?').all(list, show);
+  return read(rows)[0] ?? null;
+}
+
+/** Takes the digest `list`'s runs of all shows but `kept` away. */
+export function dropDigestRuns(db: Db, list: string, kept: readonly string[] = []): void {
+  db.prepare(
+    `DELETE FROM runs WHERE list_id = ? AND title_id NOT IN (SELECT value FROM json_each(?))`,
+  ).run(list, JSON.stringify(kept));
+}
+
+/**
+ * The digest `list` is played anew: what it was in the middle of is where each show begins, and a show whose
+ * run ended goes from its first again.
+ */
+export function restartDigestRuns(db: Db, list: string): void {
+  db.prepare('DELETE FROM runs WHERE list_id = ? AND ended_at IS NOT NULL').run(list);
+  db.prepare('UPDATE runs SET began_on = episode_id WHERE list_id = ?').run(list);
+}
+
+/** Takes one run away. */
+export function dropRun(db: Db, id: string): void {
+  db.prepare('DELETE FROM runs WHERE id = ?').run(id);
+}
+
+/** Keeps a run as it is now; one with no id is new, the digest `list`'s own where that is given. Answers its id. */
 export function keepRun(
   db: Db,
   userId: string,
   run: Omit<StoredRun, 'id'> & { id: string | null },
+  list: string | null = null,
 ): string {
   const id = run.id ?? randomUUID();
   db.prepare(
     `INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, chapter, position_ms, direction, seed,
-       unplayed_only, listened, listed, started_at, heard_at, ended_at)
+       unplayed_only, listened, listed, started_at, heard_at, ended_at, list_id)
      VALUES (@id, @userId, @kind, @title, @episode, @published, @began, @chapter, @ms, @direction, @seed, @unplayedOnly, @listened,
-       @listed, @startedAt, @heardAt, @endedAt)
+       @listed, @startedAt, @heardAt, @endedAt, @list)
      ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id,
        published_at = excluded.published_at, began_on = excluded.began_on,
        direction = excluded.direction, seed = excluded.seed, chapter = excluded.chapter,
@@ -123,6 +152,7 @@ export function keepRun(
     ...run,
     id,
     userId,
+    list,
     unplayedOnly: run.unplayedOnly ? 1 : 0,
     listed: run.listed ? 1 : 0,
   });

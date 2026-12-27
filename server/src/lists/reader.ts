@@ -33,7 +33,8 @@ import * as store from '../store/lists.js';
 import { playedOf } from '../store/played.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import type { User } from '../store/users.js';
-import type { Knows } from './listening.js';
+import { digestAhead } from './digests.js';
+import type { Titles } from './mixes.js';
 import { upstreamFor } from '../upstream/links.js';
 import {
   type AbsAccess,
@@ -43,7 +44,7 @@ import {
   withHeld,
 } from '../upstream/reach.js';
 import { importOf, shownImport } from './import/state.js';
-import { digestEpisodes, isPlayed, showFinished, subscribedShows } from './rules.js';
+import { isPlayed, newEpisodes, showFinished, subscribedShows } from './rules.js';
 
 /** What each kind of list takes as an entry, by the index's kind; a music list also takes streamed songs. */
 export const TAKES: Record<ListKind, readonly string[]> = {
@@ -188,14 +189,19 @@ export function keptReader(db: Db, userId: string, now: number): Reader {
   };
 }
 
-/** What `r` knows of the person, for what plays next in a list of theirs. */
-export const knownTo = (r: Reader): Knows => ({
+/** What `r` knows of the person, for what plays next in a list of theirs; what they played, by now. */
+export const knownTo = (r: Reader): Omit<Titles, 'books'> => ({
   plays: (row) => opens(r, row),
   stands: (book) => {
     const { progress, finished, updatedAt } = standing(r, book.id);
     if (updatedAt === null) return null;
     const ms = Math.round((progress ?? 0) * (book.duration ?? 0) * 1000);
     return { ms, takenAt: updatedAt, finished };
+  },
+  news: (digest) => newEpisodes(r.db, digestShows(r, digest), digest.order ?? 'oldest', r.now),
+  hasPlayed: (episode) => {
+    const ref: MediaRef = { source: episode.source, id: episode.id };
+    return isPlayed(standing(r, episode.id), store.playedMark(r.db, r.userId, ref));
   },
 });
 
@@ -368,12 +374,9 @@ export function digestShows(r: Reader, list: store.StoredList): StoredRow[] {
   );
 }
 
-/** A digest's episodes now, in its order: its shows' new ones the person has not played. */
-export function digestRows(r: Reader, list: store.StoredList): StoredRow[] {
-  return digestEpisodes(r.db, digestShows(r, list), list.order ?? 'oldest', r.now, (row) =>
-    played(r, row),
-  );
-}
+/** A digest's episodes now, its shows' new ones the person has not played, in the order a play of it has them. */
+export const digestRows = (r: Reader, list: store.StoredList): StoredRow[] =>
+  digestAhead(r.reads, list, [], Infinity, knownTo(r), { anew: true });
 
 /** A list as it stands now, by its rules. */
 export function shown(r: Reader, list: store.StoredList): ListDetail {

@@ -9,6 +9,9 @@
  * else is played, and Back, end none, and that title is first once the mix goes on. While the mix keeps
  * going, any entry of one of its titles is that one's turn, and one a jump passed over has had its turn but
  * stays where it is in its title.
+ *
+ * A digest is one too, whose titles are the shows its rule finds something new in, and whose runs are its
+ * own (`digests.ts`): only an entry that is the digest's has a turn in it, and the person's runs stay.
  */
 import type { MediaRef } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
@@ -23,22 +26,32 @@ import {
 } from '../queues/bookmarks.js';
 import { queued, sameEntry } from '../queues/engine.js';
 import type { IndexLookup } from '../queues/lookup.js';
-import type { QueueEntry, SessionQueue, SessionValue } from '../store/listening.js';
+import type { QueueEntry, SessionItem, SessionQueue, SessionValue } from '../store/listening.js';
 import { beginTurn, endTurn, getList, type StoredList, turnsOf } from '../store/lists.js';
 import { openRuns } from '../store/runs.js';
+import { beginIn, digestAhead, endIn } from './digests.js';
 import { type Knows, placeIn } from './listening.js';
 import { turns } from './turns.js';
 
 /** What says which chapters books have, their chapters read first. */
 export type Books = Pick<IndexLookup, 'expand' | 'at' | 'chapters'>;
 
-/** The mix that keeps the spoken queue of `s` going; null for none. */
+/** What says how the titles of a mix stand for the person. */
+export interface Titles extends Knows {
+  books: Books;
+  /** What is new in each show of a digest, by the show's id, played or not, in the digest's order. */
+  news(digest: StoredList): ReadonlyMap<string, readonly StoredRow[]>;
+  /** Whether they have played this episode by now. */
+  hasPlayed(episode: StoredRow): boolean;
+}
+
+/** The mix or digest that keeps the spoken queue of `s` going; null for none. */
 export const mixGoing = (reads: Reads, s: SessionValue): StoredList | null =>
   mixOf(reads, s.queues.spoken);
 
 function mixOf(reads: Reads, { going }: SessionQueue): StoredList | null {
   const list = going?.kind === 'list' ? getList(reads.db, reads.userId, going.list) : null;
-  return list?.kind === 'mix' ? list : null;
+  return list?.kind === 'mix' || list?.kind === 'digest' ? list : null;
 }
 
 /** The book or the show an entry is of. */
@@ -47,8 +60,10 @@ const titleOf = (reads: Reads, { ref }: QueueEntry): string | null => {
   return row?.kind === 'episode' ? row.parentId : (row?.id ?? null);
 };
 
+const entryOfRow = ({ source, id }: StoredRow): QueueEntry => ({ ref: { source, id } });
+
 /** What the spoken queue of `s` holds, the current entry first. */
-const heldBy = ({ queues: { spoken } }: SessionValue): QueueEntry[] => [
+const heldBy = ({ queues: { spoken } }: SessionValue): SessionItem[] => [
   ...(spoken.current === null ? [] : [spoken.current]),
   ...queued(spoken),
 ];
@@ -60,8 +75,11 @@ export function mixAhead(
   mix: StoredList,
   most: number,
   now: number,
-  knows: Knows & { books: Books },
+  knows: Titles,
 ): QueueEntry[] {
+  if (mix.kind === 'digest') {
+    return digestAhead(reads, mix, heldBy(s), most, knows).map(entryOfRow);
+  }
   const refs = new Map(mix.items.map((ref) => [ref.id, ref]));
   const left = new Map<string, QueueEntry[]>();
   const take = (title: string): QueueEntry | null => {
@@ -75,7 +93,9 @@ export function mixAhead(
 
 /**
  * What Play on `mix` plays: the entry of the title whose turn it is, or of the one `tapped`. A turn that
- * was interrupted is still that title's. Null when nothing is left, or the mix has no such title.
+ * was interrupted is still that title's. A digest is played anew: `tapped` is an episode of it, and with
+ * none it plays what its queue was left on while that is still one of them. Null when nothing is left, or
+ * the mix has no such title.
  */
 export function mixPlays(
   reads: Reads,
@@ -83,11 +103,25 @@ export function mixPlays(
   mix: StoredList,
   tapped: MediaRef | undefined,
   now: number,
-  knows: Knows & { books: Books },
+  knows: Titles,
 ): QueueEntry | null {
+  if (mix.kind === 'digest') {
+    const episodes = digestAhead(reads, mix, [], Infinity, knows, { anew: true });
+    const wanted = tapped ?? leftOn(s, mix.id);
+    const found = episodes.find(({ id }) => id === wanted?.id);
+    const plays = found ?? (tapped === undefined ? episodes[0] : undefined);
+    return plays === undefined ? null : entryOfRow(plays);
+  }
   const items = mix.items.filter(({ id }) => tapped === undefined || id === tapped.id);
   return mixAhead(reads, unheld(s), { ...mix, items }, 1, now, knows)[0] ?? null;
 }
+
+/** What the queue of `digest` in `s`, live or put aside, was left on; undefined for nothing. */
+const leftOn = (s: SessionValue, digest: string): MediaRef | undefined =>
+  (s.spokenDigest === digest
+    ? s.queues.spoken
+    : s.saved.find(({ owner }) => owner === digest)?.queue
+  )?.current?.ref;
 
 /** The next `most` entries of one title, from its latest run; what the queue holds already is passed over. */
 function titleAhead(
@@ -96,7 +130,7 @@ function titleAhead(
   ref: MediaRef,
   most: number,
   now: number,
-  knows: Knows & { books: Books },
+  knows: Titles,
 ): QueueEntry[] {
   const row = indexedRow(reads.db, ref.source, ref.id);
   if (row === undefined || !knows.plays(row)) return [];
@@ -117,7 +151,7 @@ function titleAhead(
 function entryIn(
   reads: Reads,
   book: StoredRow,
-  { books, stands }: Knows & { books: Books },
+  { books, stands }: Pick<Titles, 'books' | 'stands'>,
 ): number | null {
   const { db, userId } = reads;
   const ref: MediaRef = { source: book.source, id: book.id };
@@ -135,7 +169,8 @@ function entryIn(
 /**
  * The turns of a mix as the device went from `before` to `after`, at `at`. Going `forward` ends that of each
  * title it went past: it comes last from then on, and the latest run of one that played moves on to what
- * follows in it. Going anywhere else ends only that of an entry as good as over. A title that plays from now
+ * follows in it. Going anywhere else ends only that of an entry as good as over. A digest's own run moves in
+ * place of that, over what was passed over too, as nothing else says it was. A title that plays from now
  * on has its turn, and is first until that ends. True when any ended. Call it in the transaction that writes `after`,
  * before the runs follow what plays there (`followPlay`).
  */
@@ -156,9 +191,14 @@ export function followTurns(
     const turn = turnOf(reads, queue, entry);
     if (turn === null) continue;
     ended = true;
-    endTurn(db, turn.mix, turn.title);
-    if (!played) continue;
+    endTurn(db, turn.mix.id, turn.title);
     const row = indexedRow(db, entry.ref.source, entry.ref.id)!;
+    if (turn.mix.kind === 'digest') {
+      // Only what playback went on from is marked played.
+      endIn(reads, turn.mix, row, played && forward, at);
+      continue;
+    }
+    if (!played) continue;
     if (row.kind === 'episode') endEpisode(reads, after, row, at);
     else {
       const starts = books.chapters(entry.ref)?.map(({ start }) => start) ?? null;
@@ -168,7 +208,12 @@ export function followTurns(
   const { spoken } = after.queues;
   const on = playsAnew(before, after) ? spoken.current : null;
   const turn = on === null ? null : turnOf(reads, spoken, on);
-  if (turn !== null) beginTurn(db, turn.mix, turn.title);
+  if (turn !== null) {
+    beginTurn(db, turn.mix.id, turn.title);
+    if (turn.mix.kind === 'digest') {
+      beginIn(reads, turn.mix, indexedRow(db, on!.ref.source, on!.ref.id)!, forward, at);
+    }
+  }
   return ended;
 }
 
@@ -198,13 +243,14 @@ export interface Went {
 function turnOf(
   reads: Reads,
   queue: SessionQueue,
-  entry: QueueEntry,
-): { mix: string; title: string } | null {
+  entry: QueueEntry & Pick<SessionItem, 'list'>,
+): { mix: StoredList; title: string } | null {
   const mix = mixOf(reads, queue);
   const title = mix === null ? null : titleOf(reads, entry);
-  return title !== null && mix!.items.some(({ id }) => id === title)
-    ? { mix: mix!.id, title }
-    : null;
+  if (mix === null || title === null) return null;
+  const isIts =
+    mix.kind === 'digest' ? entry.list === mix.id : mix.items.some(({ id }) => id === title);
+  return isIts ? { mix, title } : null;
 }
 
 /** The entries of `queue`, the spoken one, the device went past, in order, and whether each played or was passed over. */
@@ -212,7 +258,7 @@ function leftBehind(
   before: SessionValue,
   { current }: SessionQueue,
   after: SessionValue,
-): { entry: QueueEntry; played: boolean }[] {
+): { entry: QueueEntry & Pick<SessionItem, 'list'>; played: boolean }[] {
   const newest = before.history.at(-1)?.seq ?? -1;
   const passed = after.history
     .filter(({ seq, queue }) => seq > newest && queue === 'spoken')

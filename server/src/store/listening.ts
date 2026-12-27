@@ -35,7 +35,7 @@ export const HISTORY_KEPT = 500;
  * is the play (its `seq`) the entry plays again: it is already in history, so ending it records
  * nothing. `after`, on a current item that is no replay, is the play that played immediately
  * before it, where Back returns. `position` is where the device was in a queued entry when it was
- * last current. `list` is the digest whose rule put the entry in its queue; anything
+ * last current. `list` is the digest the entry plays as an episode of; anything
  * else in that queue plays as your own. `again` counts how often music's repeat put the entry at the
  * queue's end once it ended. `place` is where an entry music's shuffle moved stood before, among the
  * entries of its list shuffled with it. `heard` is there once its play counts as one. `group` is the
@@ -716,8 +716,8 @@ export function userPlays(db: Db, userId: string): UserPlay[] {
 
 /**
  * The current and queued entries of the digest's queue each of this user's devices plays now, as
- * its spoken queue. A digest's queue put aside does not count, and only entries a digest's rule put
- * there do: anything else in that queue plays as your own.
+ * its spoken queue. A digest's queue put aside does not count, and only entries that play as the digest's
+ * do: anything else in that queue plays as your own.
  */
 export function digestQueued(db: Db, userId: string): MediaRef[] {
   return z

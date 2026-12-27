@@ -10,11 +10,11 @@
  * never more than about two minutes stale while something plays. A pick keeps its id from run to run,
  * and none is a song or episode the queue already holds.
  *
- * The newest play a queue follows is of your own: one played in
- * a digest's queue never moves your place, nor does an entry a jump passed over (`ownPlays`).
+ * The newest play your own queue follows is of your own: one played in
+ * a digest's queue never moves your place, nor does an entry a jump passed over (`isOwnPlay`).
  *
  * Spoken: the coming turns of the mix that keeps the queue going (`lists/mixes.ts`), whatever autoplay's
- * switch says. Else, in Auralis style, the next episodes of the show that keeps it going. Else, for an
+ * switch says, and in a digest's queue those of the digest and nothing else. Else, in Auralis style, the next episodes of the show that keeps it going. Else, for an
  * episode, those the person's runs of its show go on to (`bookmarks.ts`), and for a book its next
  * chapters, then the first unfinished thing on their listening list (`lists/listening.ts`), then the first
  * unfinished book after it in its series. What they have finished is read from Audiobookshelf as the
@@ -31,9 +31,8 @@
  * An upstream that fails or times out leaves the queue with no pick for this step, logged; the
  * next pass asks again.
  *
- * A digest's queue autoplays nothing: it already holds all of the digest's episodes, so when it
- * runs out it stops, with nothing to wait for. Nor does music while its whole queue repeats, nor a
- * queue whose switch is off in the person's settings: any picks it still keeps go unread.
+ * Music autoplays nothing while its whole queue repeats, nor does a queue whose switch is off in the
+ * person's settings: any picks it still keeps go unread.
  */
 import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@auralis/schema';
 import { type AbsMe, libraryAccessSchema } from '../adapters/audiobookshelf/schemas.js';
@@ -41,14 +40,14 @@ import { INSTANT_MIX_LIMIT } from '../adapters/jellyfin/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { type Knows, listAhead } from '../lists/listening.js';
-import { type Books, mixAhead, mixGoing } from '../lists/mixes.js';
+import { mixAhead, mixGoing, type Titles } from '../lists/mixes.js';
 import type { Db } from '../store/connection.js';
 import type { AutoplayPicks, QueueEntry, SessionPlay, SessionValue } from '../store/listening.js';
 import type { Expansion } from './engine.js';
 import { queued } from './engine.js';
 import { laterInSeries } from './next.js';
 import { episodesAhead, Reads } from './bookmarks.js';
-import { listeningList } from '../store/lists.js';
+import { listeningList, type StoredList } from '../store/lists.js';
 import { keepPlayed } from '../store/played.js';
 import { finishedIn } from '../upstream/reach.js';
 
@@ -61,8 +60,8 @@ export interface AutoplayDeps {
   expand(ref: MediaRef): Expansion | null;
   /** Which of a book's entries is `ms` from its start, by index, its chapters read first. */
   entryAt(book: MediaRef, ms: number): Promise<number>;
-  /** The chapters of a mix's books, read by then. */
-  books: Books;
+  /** How the titles of a mix stand for the person now, the chapters of its books read by then; never fails. */
+  titles(mix: StoredList): Promise<Titles>;
   /** Audiobookshelf as the user, for what they have finished. */
   abs: { getMe(): Promise<AbsMe> };
   /** Auralis has an Audiobookshelf account of its own, which plays what the person's does not reach. */
@@ -106,31 +105,28 @@ const sameEntry = (a: QueueEntry, b: QueueEntry) =>
   key(a.ref) === key(b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
 
 /**
- * Whether `queue` never runs on into autoplay: one switched off, unless a mix, which a person started,
- * keeps it going; a digest's queue; and music while it all repeats.
+ * Whether `queue` never runs on into autoplay: one switched off, unless a mix or a digest, which a person
+ * started, keeps it going; and music while it all repeats.
  */
 export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
   queue === 'music'
     ? !s.autoplayOn.music || s.repeat === 'queue'
-    : s.spokenDigest !== null || (!s.autoplayOn.spoken && s.queues.spoken.going?.kind !== 'list');
+    : !s.autoplayOn.spoken && s.queues.spoken.going?.kind !== 'list';
 
-/** Whether `play` is your own: any play but one made in a digest's queue, or one passed over. */
+/**
+ * Whether `play` is your own: any play but one of a digest's, or one passed over. A digest marks what it
+ * plays played, but never moves your place in a show; Up next and autoplay find that place by these.
+ */
 export const isOwnPlay = (play: SessionPlay): boolean =>
   play.list === undefined && play.skipped !== true;
 
-/**
- * The session's plays that are your own, in history order: every play but those in a digest's
- * queue and the entries a jump passed over. A digest marks what it plays played, but never moves your place in a show; Up next and
- * autoplay find that place here.
- */
-export const ownPlays = (s: SessionValue): SessionPlay[] => s.history.filter(isOwnPlay);
-
-/** The newest of your own plays on `queue`. */
-const newestPlay = (s: SessionValue, queue: QueueType): SessionPlay | undefined =>
-  ownPlays(s).reduce<SessionPlay | undefined>(
-    (newest, h) => (h.queue === queue && (newest === undefined || h.seq > newest.seq) ? h : newest),
-    undefined,
+/** The newest play on `queue`: of your own, or while a digest's stands in for it, any. */
+function newestPlay(s: SessionValue, queue: QueueType): SessionPlay | undefined {
+  const isDigest = queue === 'spoken' && s.spokenDigest !== null;
+  return s.history.findLast(
+    (play) => play.queue === queue && (isDigest ? play.skipped !== true : isOwnPlay(play)),
   );
+}
 
 /**
  * The entry autoplay on `queue` follows: the last one queued, else its current item, else its newest
@@ -269,10 +265,12 @@ async function spokenPicks(
   deps: AutoplayDeps,
 ): Promise<QueueEntry[]> {
   const { db, userId } = deps;
-  const turns = await mixPicks(s, deps);
-  if (turns.length > 0) return turns;
-  // With nothing left in a mix, only what the switch allows follows.
-  if (!s.autoplayOn.spoken) return [];
+  const reads = new Reads(db, userId);
+  const mix = mixGoing(reads, s);
+  const turns =
+    mix === null ? [] : mixAhead(reads, s, mix, UPCOMING_PICKS, deps.now(), await deps.titles(mix));
+  // With nothing left in a mix, only what the switch allows follows, and after a digest nothing.
+  if (turns.length > 0 || s.spokenDigest !== null || !s.autoplayOn.spoken) return turns;
   const row = indexedRow(db, after.ref.source, after.ref.id);
   const goes = s.queueStyle === 'auralis' && s.queues.spoken.going?.kind === 'show';
   // An episode its server no longer has may still be where a run of its show is.
@@ -292,18 +290,6 @@ async function spokenPicks(
   if (rest.length > 0) return rest;
   if (row?.kind !== 'book') return [];
   return (await listPicks(s, after.ref, deps)) ?? nextBook(row, deps);
-}
-
-/** The coming turns of the mix that keeps the spoken queue going; none without one, or with nothing left. */
-async function mixPicks(s: SessionValue, deps: AutoplayDeps): Promise<QueueEntry[]> {
-  const { db, userId } = deps;
-  const mix = mixGoing(new Reads(db, userId), s);
-  if (mix === null) return [];
-  const me = await deps.abs.getMe();
-  // Noted, so that a run moved by the pick later goes the way it was picked.
-  keepPlayed(db, userId, 'abs', finishedIn(me.mediaProgress));
-  const knows = { ...knownOf(me, deps), books: deps.books };
-  return mixAhead(new Reads(db, userId), s, mix, UPCOMING_PICKS, deps.now(), knows);
 }
 
 /** What the person's own account says of them, and what else Auralis's plays for them. */

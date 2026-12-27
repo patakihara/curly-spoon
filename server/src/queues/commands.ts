@@ -27,6 +27,7 @@ import {
   type AddDeps,
   clear,
   endMix,
+  enterDigest,
   type Expansion,
   goOnWith,
   idsFor,
@@ -59,8 +60,8 @@ export interface CommandDeps extends AddDeps {
   episodeOf(session: SessionValue, ref: MediaRef, page: ShowPage): MediaRef | null;
   /**
    * What a list of the person's puts in a queue, from the one `tapped` when there is one, or the turn a mix
-   * begins with; null for a list not theirs, a digest, one with nothing left to play, or one that no longer
-   * holds what was tapped and nothing says where it was.
+   * or a digest begins with; null for a list not theirs, one with nothing left to play, or one that no
+   * longer holds what was tapped and nothing says where it was.
    */
   list(list: string, tapped: Tapped | undefined, session: SessionValue): Whole | Turn | null;
   /** Which of the item's entries a place in it falls in, and the place kept within the item. */
@@ -85,6 +86,8 @@ export interface Whole {
 /** The entry a `mix` plays now, all that goes in of it: what follows is worked out as it plays. */
 export interface Turn {
   mix: string;
+  /** It is a digest's, which plays in a queue of its own. */
+  isDigest: boolean;
   entry: QueueEntry;
 }
 
@@ -101,6 +104,8 @@ export interface Applied {
   came?: Came;
   /** The page of the show it was played on. */
   page?: ShowPage;
+  /** The digest an `add` plays anew. */
+  digest?: string;
 }
 
 /** Applies `command` to `session`, as of when it happened; a time still to come counts as now. */
@@ -321,12 +326,13 @@ function wholeOf(
 /**
  * Plays a mix, which keeps the spoken queue going from then on, as Play on a show's page has the show do. It
  * begins with `entry`, which plays on when it plays already, where the person is in it. A mix has no end, so
- * it goes in nowhere behind what plays: put next or last, it is not found.
+ * it goes in nowhere behind what plays: put next or last, it is not found. A digest does so in a queue of its
+ * own (`enterDigest`).
  */
 function playMix(
   session: SessionValue,
   command: Add,
-  { mix, entry }: Turn,
+  { mix, isDigest, entry }: Turn,
   tapped: AddedRef | undefined,
   deps: CommandDeps,
 ): Applied {
@@ -336,7 +342,7 @@ function playMix(
   if (actionOf(session, command.how, kind) !== 'now') {
     return { session, outcome: 'dropped', reason: 'not_found' };
   }
-  const own = leaveDigest(session, deps);
+  const own = isDigest ? enterDigest(session, mix, deps) : leaveDigest(session, deps);
   const keeps = command.how !== 'now';
   const { current } = own.queues.spoken;
   const isOn = current !== null && sameEntry(current, entry);
@@ -344,7 +350,7 @@ function playMix(
   const ids = idsOf(command.id, [{ itemId: tapped?.itemId, expansion }]);
   const played = isOn
     ? switchTo(own, 'spoken', deps)
-    : addEntries(own, expansion, 'now', deps, { ids, keeps })!;
+    : addEntries(own, expansion, 'now', deps, { ids, keeps, ofDigest: isDigest })!;
   const { spoken } = played.queues;
   if (spoken.position === null) {
     const place = deps.place(own, entry.ref);
@@ -354,10 +360,15 @@ function playMix(
       spoken.position = { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };
     }
   }
+  const entries = [named(spoken.current!)];
+  if (isDigest) {
+    spoken.current!.list = mix;
+    return { session: played, outcome: 'applied', entries, digest: mix };
+  }
   return {
     session: goOnWith(played, { kind: 'list', list: mix }, { page: true, keeps }),
     outcome: 'applied',
-    entries: [named(spoken.current!)],
+    entries,
   };
 }
 

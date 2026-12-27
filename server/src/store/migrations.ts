@@ -1863,7 +1863,7 @@ export const migrations: readonly Migration[] = [
     },
   },
   {
-    id: 68,
+    id: 69,
     name: 'mixes',
     up: (db) => {
       // A list may be a mix, of books and shows, and a list may keep a queue going. mix_turns orders a
@@ -1946,7 +1946,239 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 70,
+    name: 'digests_as_mixes',
+    up: digestsAsMixes,
+  },
 ];
+
+/** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */
+interface SavedEntry {
+  itemId: string;
+  ref: { source: string; id: string };
+  chapter?: number;
+  list?: string;
+  group?: string;
+  asked?: string;
+  walk?: number;
+  replayOf?: number;
+  called?: boolean;
+  paused?: boolean;
+  position?: object;
+}
+
+/** A queue put aside, as its JSON has it: one from before a queue had `line` and `going` has neither. */
+interface SavedQueueJson {
+  current: SavedEntry | null;
+  position: object | null;
+  user: SavedEntry[];
+  context: { items: SavedEntry[] } | null;
+  line?: SavedEntry[];
+  going?: object | null;
+}
+
+/** What autoplay's picks follow, and what a pick is, as a row of `queue_items` or `play_history` has it. */
+interface PickedRow {
+  item_id: string;
+  source: string;
+  upstream_id: string;
+  chapter: number | null;
+}
+
+/**
+ * A digest keeps its queue going as a mix does, instead of holding all its episodes. So of each digest's
+ * queue, playing or put aside, those of its episodes that only wait leave it: the first ten are the picks
+ * that play next, under the ids they have, and the digest's rule finds the rest again. What plays, what Back
+ * went past, what is paused or part heard, and all a person put there stays. Each row not of these is
+ * compared with what it was, and anything lost, made or changed throws, which rolls it all back.
+ */
+function digestsAsMixes(db: Database.Database): void {
+  /** As many picks as autoplay keeps. */
+  const most = 10;
+  const tables = db
+    .prepare<[], { name: string }>(
+      `SELECT name FROM sqlite_master
+       WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> '_migrations'`,
+    )
+    .all()
+    .map(({ name }) => name);
+  const count = (table: string) =>
+    db.prepare<[], { n: number }>(`SELECT COUNT(*) AS n FROM "${table}"`).get()!.n;
+  const had = new Map(tables.map((table) => [table, count(table)]));
+  const newestPlay = db.prepare<[string], PickedRow>(
+    `SELECT '' AS item_id, source, upstream_id, chapter FROM play_history
+     WHERE device_id = ? AND queue = 'spoken' AND skipped = 0 ORDER BY seq DESC LIMIT 1`,
+  );
+  const orThrow = (after: PickedRow | undefined, device: string): PickedRow => {
+    if (after === undefined) {
+      throw new Error(`digest queue of device ${device}: its episodes wait behind nothing`);
+    }
+    return after;
+  };
+
+  db.exec(`
+    CREATE TEMP TABLE digest_devices AS
+      SELECT device_id, spoken_digest AS list_id FROM listening_sessions
+      WHERE spoken_digest IS NOT NULL;
+    CREATE TEMP TABLE keep_items AS SELECT * FROM queue_items;
+    CREATE TEMP TABLE keep_going AS SELECT * FROM queue_going;
+    CREATE TEMP TABLE keep_picks AS SELECT * FROM autoplay_picks
+      WHERE queue <> 'spoken' OR device_id NOT IN (SELECT device_id FROM digest_devices);
+    CREATE TEMP TABLE digest_waiting AS
+      SELECT device_id, item_id, source, upstream_id, chapter,
+        ROW_NUMBER() OVER (PARTITION BY device_id ORDER BY
+          CASE segment WHEN 'user' THEN 0 WHEN 'context' THEN 1 ELSE 2 END, ord) - 1 AS ord
+      FROM queue_items JOIN digest_devices USING (device_id, list_id)
+      WHERE queue = 'spoken' AND segment <> 'current' AND walk IS NULL AND replay_of IS NULL
+        AND paused = 0 AND called = 0 AND asked IS NULL AND group_id IS NULL
+        AND position_ms IS NULL;
+    CREATE TEMP TABLE digest_next AS
+      SELECT device_id, ord, item_id, source, upstream_id, chapter
+      FROM digest_waiting WHERE ord < ${most};
+    DELETE FROM queue_items WHERE EXISTS (SELECT 1 FROM digest_waiting AS w
+      WHERE w.device_id = queue_items.device_id AND w.item_id = queue_items.item_id);
+    DELETE FROM autoplay_picks
+      WHERE queue = 'spoken' AND device_id IN (SELECT device_id FROM digest_devices);
+    INSERT INTO queue_going (device_id, queue, kind, list_id)
+      SELECT device_id, 'spoken', 'list', list_id FROM digest_devices;
+  `);
+  // What the picks follow: the last entry queued that is not to be called over, else what plays.
+  const last = db.prepare<[string], PickedRow>(
+    `SELECT item_id, source, upstream_id, chapter FROM queue_items
+     WHERE device_id = ? AND queue = 'spoken'
+     ORDER BY called, CASE segment WHEN 'line' THEN 0 WHEN 'context' THEN 1 WHEN 'user' THEN 2 ELSE 3 END,
+       ord DESC LIMIT 1`,
+  );
+  const addPicks = db.prepare(
+    `INSERT INTO autoplay_picks (device_id, queue, ord, after_source, after_upstream_id, after_chapter,
+       item_id, source, upstream_id, chapter)
+     SELECT device_id, 'spoken', ord, ?, ?, ?, item_id, source, upstream_id, chapter
+     FROM digest_next WHERE device_id = ?`,
+  );
+  const playing = db
+    .prepare<[], { device: string }>('SELECT DISTINCT device_id AS device FROM digest_next')
+    .all();
+  for (const { device } of playing) {
+    const after = orThrow(last.get(device) ?? newestPlay.get(device), device);
+    addPicks.run(after.source, after.upstream_id, after.chapter, device);
+  }
+
+  mustEqual(
+    db,
+    'keep_items',
+    `(SELECT * FROM queue_items UNION ALL SELECT * FROM keep_items AS k
+      WHERE EXISTS (SELECT 1 FROM digest_waiting AS w
+        WHERE w.device_id = k.device_id AND w.item_id = k.item_id))`,
+  );
+  mustEqual(
+    db,
+    'keep_going',
+    `(SELECT * FROM queue_going
+      WHERE queue <> 'spoken' OR device_id NOT IN (SELECT device_id FROM digest_devices))`,
+  );
+  mustEqual(
+    db,
+    'keep_picks',
+    `(SELECT * FROM autoplay_picks
+      WHERE queue <> 'spoken' OR device_id NOT IN (SELECT device_id FROM digest_devices))`,
+  );
+  mustEqual(
+    db,
+    'digest_next',
+    `(SELECT * FROM autoplay_picks
+      WHERE queue = 'spoken' AND device_id IN (SELECT device_id FROM digest_devices))`,
+  );
+
+  const moved = (table: string, by: number) => had.set(table, had.get(table)! + by);
+  moved('queue_items', -count('digest_waiting'));
+  moved('queue_going', count('digest_devices'));
+  moved('autoplay_picks', count('keep_picks') + count('digest_next') - had.get('autoplay_picks')!);
+  for (const table of ['digest_devices', 'keep_items', 'keep_going', 'keep_picks']) {
+    db.exec(`DROP TABLE temp.${table}`);
+  }
+  db.exec('DROP TABLE temp.digest_next; DROP TABLE temp.digest_waiting');
+
+  setAsideAsMixes(db, most, (device) => orThrow(newestPlay.get(device), device));
+
+  for (const [table, rows] of had) {
+    const has = count(table);
+    if (has !== rows) throw new Error(`${table}: ${has} rows, not the ${rows} there should be`);
+  }
+}
+
+/** As `digestsAsMixes`, of the digests' queues put aside, each kept as JSON; your own are left alone. */
+function setAsideAsMixes(
+  db: Database.Database,
+  most: number,
+  newestPlay: (device: string) => PickedRow,
+): void {
+  const queuedIn = ({ user, context, line = [] }: SavedQueueJson) => [
+    ...user,
+    ...(context?.items ?? []),
+    ...line,
+  ];
+  const saved = db
+    .prepare<[], { device: string; owner: string; queue: string }>(
+      `SELECT device_id AS device, owner, queue FROM saved_queues WHERE owner <> ''`,
+    )
+    .all();
+  const isDigest = db.prepare("SELECT 1 FROM lists WHERE id = ? AND kind = 'digest'");
+  const write = db.prepare(
+    'UPDATE saved_queues SET queue = ?, autoplay = ? WHERE device_id = ? AND owner = ?',
+  );
+  const written = db.prepare<[string, string], { queue: string; autoplay: string | null }>(
+    'SELECT queue, autoplay FROM saved_queues WHERE device_id = ? AND owner = ?',
+  );
+  for (const { device, owner, queue } of saved) {
+    const where = `queue of ${owner} put aside on device ${device}`;
+    if (isDigest.get(owner) === undefined) throw new Error(`${where}: it is no digest's`);
+    const was = JSON.parse(queue) as SavedQueueJson;
+    if (was.going != null) throw new Error(`${where}: something keeps it going already`);
+    const waits = (item: SavedEntry) =>
+      item.list === owner &&
+      [item.walk, item.replayOf, item.asked, item.group, item.position].every(
+        (one) => one === undefined,
+      ) &&
+      !item.paused &&
+      !item.called;
+    const stays = (items: SavedEntry[]) => items.filter((item) => !waits(item));
+    const is: SavedQueueJson = {
+      ...was,
+      user: stays(was.user),
+      context: was.context && { ...was.context, items: stays(was.context.items) },
+      ...(was.line === undefined ? {} : { line: stays(was.line) }),
+      going: { kind: 'list', list: owner },
+    };
+    const next = queuedIn(was).filter(waits).slice(0, most);
+    const entryOf = ({ ref, chapter }: Pick<SavedEntry, 'ref' | 'chapter'>) => ({
+      ref,
+      ...(chapter === undefined ? {} : { chapter }),
+    });
+    const behind = () => {
+      const left = queuedIn(is);
+      const item = left.findLast(({ called }) => !called) ?? is.current ?? left.at(-1);
+      if (item !== undefined) return entryOf(item);
+      const { source, upstream_id: id, chapter } = newestPlay(device);
+      return { ref: { source, id }, ...(chapter === null ? {} : { chapter }) };
+    };
+    const picks = next.map((item) => ({ itemId: item.itemId, ...entryOf(item) }));
+    const autoplay = next.length === 0 ? null : JSON.stringify({ after: behind(), picks });
+    write.run(JSON.stringify(is), autoplay, device, owner);
+
+    const kept = written.get(device, owner)!;
+    const now = JSON.parse(kept.queue) as SavedQueueJson;
+    const picked = (JSON.parse(kept.autoplay ?? '{"picks":[]}') as { picks: SavedEntry[] }).picks;
+    const text = (one: unknown) => JSON.stringify(one);
+    const idsOf = (items: readonly SavedEntry[]) => items.map(({ itemId }) => itemId);
+    const isSame =
+      text([now.current, now.position]) === text([was.current, was.position]) &&
+      text(queuedIn(now)) === text(stays(queuedIn(was))) &&
+      text(idsOf(picked)) === text(idsOf(next)) &&
+      queuedIn(now).length + queuedIn(was).filter(waits).length === queuedIn(was).length;
+    if (!isSame) throw new Error(`${where}: it is not what it was`);
+  }
+}
 
 /**
  * Throws, which rolls the migration back, unless `copy` holds exactly the rows of `table`: as many,
