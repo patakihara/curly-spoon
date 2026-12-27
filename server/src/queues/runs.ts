@@ -9,20 +9,27 @@
  * unfinished, and it has ended; with no run left, the first unplayed from the top of the page starts one,
  * going the way the page is sorted.
  *
- * Play on an episode starts a run towards newer ones, however the page is sorted: with none of those
- * unplayed it has nothing left its way, and the rules above say what follows. So the page's order only
- * counts as a run starts from its top, and changing it later turns no run round.
+ * Play on an episode starts a run towards newer ones, however the page is sorted by date: with none of
+ * those unplayed it has nothing left its way, and the rules above say what follows. On a page sorted at
+ * random it goes on down the page. The page's order only counts as a run starts, and changing it later, or
+ * shuffling it again, turns no run round.
  */
-import type { EpisodeOrder } from '@auralis/schema';
+import type { ShowSort } from '@auralis/schema';
+import { shuffled } from '../library/shuffled.js';
 
 export type Direction = 'newer' | 'older';
 
-export interface Run {
+/** The way a run goes: by date, or down the random order of `seed`, whatever `direction` says then. */
+interface Way {
+  direction: Direction;
+  seed: number | null;
+}
+
+export interface Run extends Way {
   /** Null for one that starts only with this. */
   id: string | null;
   /** The episode it is on. */
   at: string;
-  direction: Direction;
   /** It passes over every episode ever played. */
   unplayedOnly: boolean;
   startedAt: number;
@@ -37,7 +44,9 @@ export interface Show {
   oldest: readonly string[];
   newest: readonly string[];
   /** How its page is sorted for them. */
-  sort: EpisodeOrder;
+  sort: ShowSort;
+  /** What a random `sort` is made of; null in any other. */
+  seed: number | null;
   /** Those ever finished or marked played, each with when it last was. */
   finished: ReadonlyMap<string, number>;
   /** Those that played on this device, each with when its last play ended. */
@@ -54,9 +63,23 @@ export interface Went {
   ended: readonly string[];
 }
 
+/** The show's episodes the way a run goes. */
+const inWay = ({ direction, seed }: Way, show: Show): readonly string[] =>
+  seed !== null
+    ? shuffled(show.oldest, seed, (id) => id)
+    : direction === 'newer'
+      ? show.oldest
+      : show.newest;
+
+/** The way the show's page goes, from its top. */
+const wayOf = ({ sort, seed }: Show): Way => ({
+  direction: sort === 'newest' ? 'older' : 'newer',
+  seed: sort === 'random' ? seed : null,
+});
+
 /** The next episode `run` goes on to; null when nothing its way is unplayed. */
 function nextIn(run: Run, show: Show): string | null {
-  const order = run.direction === 'newer' ? show.oldest : show.newest;
+  const order = inWay(run, show);
   const at = order.indexOf(run.at);
   if (at === -1) return null;
   const since = (times: ReadonlyMap<string, number>, id: string) =>
@@ -72,17 +95,16 @@ function nextIn(run: Run, show: Show): string | null {
 const isLeft = ({ at, done }: Run, show: Show): boolean =>
   !done && show.oldest.includes(at) && !show.held.has(at);
 
-const starting = (at: string, direction: Direction, now: number, unplayedOnly = false): Run => ({
+const starting = (at: string, way: Way, now: number, unplayedOnly = false): Run => ({
   id: null,
   at,
-  direction,
+  ...way,
   unplayedOnly,
   startedAt: now,
   began: at,
   done: false,
 });
 
-const wayOf = (sort: EpisodeOrder): Direction => (sort === 'newest' ? 'older' : 'newer');
 const idsOf = (runs: readonly Run[]) => runs.flatMap(({ id }) => id ?? []);
 
 /**
@@ -100,11 +122,11 @@ function goOn(runs: readonly Run[], show: Show, now: number): Went | null {
     };
   }
   const heard = new Set(runs.filter(({ done }, n) => n === 0 || done).map(({ at }) => at));
-  const top = show[show.sort].find(
+  const top = inWay(wayOf(show), show).find(
     (id) => !show.finished.has(id) && !show.passed.has(id) && !show.held.has(id) && !heard.has(id),
   );
   if (top === undefined) return null;
-  return { episode: top, runs: [starting(top, wayOf(show.sort), now)], ended: idsOf(runs) };
+  return { episode: top, runs: [starting(top, wayOf(show), now)], ended: idsOf(runs) };
 }
 
 /**
@@ -124,16 +146,17 @@ export function playOn(
   const held = new Set([...show.held].filter((id) => id !== episode));
   const next = latest === undefined ? null : goOn(runs, { ...show, held }, now);
   if (next?.episode === episode && (latest!.done || next.runs[0]!.id === latest!.id)) return next;
+  const way: Way = { ...wayOf(show), direction: 'newer' };
   return {
     episode,
-    runs: [{ ...starting(episode, 'newer', now, unplayedOnly), startedAt: since }, ...runs],
+    runs: [{ ...starting(episode, way, now, unplayedOnly), startedAt: since }, ...runs],
     ended: [],
   };
 }
 
 /** Whether `run` has been through `episode`: it is from where it began up to, not on, where it is. */
 export function isBehind(run: Run, episode: string, show: Show): boolean {
-  const order = run.direction === 'newer' ? show.oldest : show.newest;
+  const order = inWay(run, show);
   const [began, at, on] = [run.began, episode, run.at].map((id) => order.indexOf(id));
   return began! !== -1 && began! <= at! && at! < on!;
 }
@@ -206,7 +229,7 @@ export function resume(runs: readonly Run[], show: Show, now: number): Went | nu
   }
   const next = goOn(runs, show, now);
   if (next !== null) return next;
-  const top = show[show.sort].find((id) => !show.held.has(id));
+  const top = inWay(wayOf(show), show).find((id) => !show.held.has(id));
   if (top === undefined) return null;
-  return { episode: top, runs: [starting(top, wayOf(show.sort), now)], ended: idsOf(runs) };
+  return { episode: top, runs: [starting(top, wayOf(show), now)], ended: idsOf(runs) };
 }

@@ -4,6 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { EpisodeOrder, MediaRef, MediaSource } from '@auralis/schema';
+import { shuffled } from '../library/shuffled.js';
 import { searchText, writeSearchItem } from '../search/items.js';
 import type { Db } from '../store/connection.js';
 import { statement } from '../store/statements.js';
@@ -474,10 +475,22 @@ export function albumTracks(db: Db, albumId: string): StoredRow[] {
  * undated ones, which come last, follow season and episode number in the same direction, with
  * unnumbered ones after the numbered. An episode with no season is in the show's season when the
  * show has only one; otherwise it follows those that have one. `order` asks the other direction
- * instead: the same keys turned round, undated and unnumbered episodes still last.
+ * instead: the same keys turned round, undated and unnumbered episodes still last. A number asks the
+ * random order of that seed.
  */
-export function episodesInOrder(db: Db, showId: string, order?: EpisodeOrder): StoredRow[] {
-  return ids(db, ordered<RawRow>(db, showId, order, 'index_items.*'));
+export function episodesInOrder(
+  db: Db,
+  showId: string,
+  order?: EpisodeOrder | number,
+): StoredRow[] {
+  if (typeof order !== 'number') {
+    return ids(db, ordered<RawRow>(db, showId, order, 'index_items.*'));
+  }
+  const rows = ordered<RawRow>(db, showId, 'oldest', 'index_items.*');
+  return ids(
+    db,
+    shuffled(rows, order, (row) => row.upstream_id),
+  );
 }
 
 /** An episode as what follows it is worked out: its length in seconds, and when it came out. */

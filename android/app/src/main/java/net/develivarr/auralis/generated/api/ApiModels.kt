@@ -36,7 +36,7 @@ data class AddedOf(
     val ref: MediaRef? = null,
     val list: String? = null,
     val at: Long? = null,
-    val sort: EpisodeOrder? = null,
+    val sort: ShowSort? = null,
     val unplayed: Boolean? = null,
 )
 
@@ -556,7 +556,7 @@ data class ItemDetail(
     val episodes: List<ItemEpisode>,
     val tracks: List<ItemTrack>,
     val episode: ItemEpisodeAbout? = null,
-    val sort: EpisodeOrder? = null,
+    val sort: ShowSort? = null,
     val following: Boolean? = null,
     val request: RequestRef?,
     val youtube: Boolean? = null,
@@ -1695,6 +1695,16 @@ data class SetupStatus(
 )
 
 @Serializable
+enum class ShowSort {
+    @SerialName("oldest")
+    OLDEST,
+    @SerialName("newest")
+    NEWEST,
+    @SerialName("random")
+    RANDOM,
+}
+
+@Serializable
 @SerialName("shuffle")
 data class ShuffleCommand(
     val id: String,
@@ -1725,7 +1735,7 @@ data class SongPlaysBody(
 
 @Serializable
 data class SortBody(
-    val sort: EpisodeOrder?,
+    val sort: ShowSort?,
 )
 
 @Serializable

@@ -1,4 +1,10 @@
-import { type EpisodeOrder, type ItemDetail, mediaRefKey, parseMediaRefKey } from '@auralis/schema';
+import {
+  type EpisodeOrder,
+  type ItemDetail,
+  mediaRefKey,
+  parseMediaRefKey,
+  type ShowSort,
+} from '@auralis/schema';
 import { type ApiClient } from '../api/client';
 import { type AlbumData } from '../generated/pages/Album';
 import { type BookData } from '../generated/pages/Book';
@@ -66,8 +72,8 @@ export function bookData(detail: ItemDetail, page: BookData): BookData {
   };
 }
 
-/** A show's sort, in the page's words, naming `order`'s, or none. */
-function sortNamed(sort: ShowData['sort'], order: EpisodeOrder | undefined): string {
+/** A show's sort, in the page's words, naming `order`'s, or none, as for random, which this page lacks. */
+function sortNamed(sort: ShowData['sort'], order: ShowSort | undefined): string {
   return sort.options.find((o) => o.key === order)?.label ?? '';
 }
 

@@ -4,7 +4,7 @@
  * id, so one sent twice applies once, and the time it happened. The answer is the session whole,
  * with what plays next ready to play, so a player plays on without asking.
  */
-import { EpisodeOrder } from './library.js';
+import { ShowSort } from './library.js';
 import { ArtUrl, MediaRef, PlaybackTrack } from './play.js';
 import {
   EntryLabel,
@@ -80,7 +80,7 @@ export const AddedOf = z
     ref: MediaRef.optional(),
     list: z.string().optional(),
     at: z.number().int().nonnegative().optional(),
-    sort: EpisodeOrder.optional(),
+    sort: ShowSort.optional(),
     unplayed: z.boolean().optional(),
   })
   .openapi('AddedOf');

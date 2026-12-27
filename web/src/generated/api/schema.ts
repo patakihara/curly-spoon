@@ -1195,7 +1195,7 @@ export interface components {
             target: components["schemas"]["RequestTarget"];
         };
         /** @enum {string} */
-        EpisodeOrder: "oldest" | "newest";
+        ShowSort: "oldest" | "newest" | "random";
         SearchParent: {
             ref: components["schemas"]["MediaRef"];
             title: string;
@@ -1214,6 +1214,8 @@ export interface components {
         };
         /** @enum {string} */
         LyricsSource: "jellyfin" | "lrclib";
+        /** @enum {string} */
+        EpisodeOrder: "oldest" | "newest";
         /** @enum {string} */
         ListImportStop: "playlist_not_found" | "spotify_unavailable" | "medium_unavailable";
         /** @enum {string} */
@@ -1571,7 +1573,7 @@ export interface components {
             ref?: components["schemas"]["MediaRef"];
             list?: string;
             at?: number;
-            sort?: components["schemas"]["EpisodeOrder"];
+            sort?: components["schemas"]["ShowSort"];
             unplayed?: boolean;
         };
         AddCommand: {
@@ -2000,7 +2002,7 @@ export interface components {
             episodes: components["schemas"]["ItemEpisode"][];
             tracks: components["schemas"]["ItemTrack"][];
             episode?: components["schemas"]["ItemEpisodeAbout"];
-            sort?: components["schemas"]["EpisodeOrder"];
+            sort?: components["schemas"]["ShowSort"];
             following?: boolean;
             request: components["schemas"]["RequestRef"] | null;
             youtube?: boolean;
@@ -2009,7 +2011,7 @@ export interface components {
             items: components["schemas"]["FeedCard"][];
         };
         SortBody: {
-            sort: components["schemas"]["EpisodeOrder"] | null;
+            sort: components["schemas"]["ShowSort"] | null;
         };
         /** @enum {string} */
         ArtSize: "small" | "medium" | "large";

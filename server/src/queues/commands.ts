@@ -10,12 +10,12 @@ import {
   type Command,
   type CommandReason,
   entryIds,
-  type EpisodeOrder,
   groupId,
   type MediaRef,
   mediaRefKey,
   type QueueItem,
   type QueuePosition,
+  type ShowSort,
 } from '@auralis/schema';
 import { type Tapped, tappedIn } from '../lists/play.js';
 import type { SessionItem, SessionValue } from '../store/listening.js';
@@ -64,7 +64,7 @@ export interface CommandDeps extends AddDeps {
 }
 
 /** How the page of a show has its episodes: in which order, and whether only those unplayed. */
-export type ShowPage = { sort?: EpisodeOrder | undefined; unplayed?: boolean | undefined };
+export type ShowPage = { sort?: ShowSort | undefined; unplayed?: boolean | undefined };
 
 /** A whole thing going in, which of its entries was tapped, and whether that was played before. */
 export interface Whole {

@@ -558,11 +558,12 @@
         ],
         "additionalProperties": false
       },
-      "EpisodeOrder": {
+      "ShowSort": {
         "type": "string",
         "enum": [
           "oldest",
-          "newest"
+          "newest",
+          "random"
         ]
       },
       "SearchParent": {
@@ -666,6 +667,13 @@
         "enum": [
           "jellyfin",
           "lrclib"
+        ]
+      },
+      "EpisodeOrder": {
+        "type": "string",
+        "enum": [
+          "oldest",
+          "newest"
         ]
       },
       "ListImportStop": {
@@ -2319,7 +2327,7 @@
             "minimum": 0
           },
           "sort": {
-            "$ref": "#/components/schemas/EpisodeOrder"
+            "$ref": "#/components/schemas/ShowSort"
           },
           "unplayed": {
             "type": "boolean"
@@ -4208,7 +4216,7 @@
             "$ref": "#/components/schemas/ItemEpisodeAbout"
           },
           "sort": {
-            "$ref": "#/components/schemas/EpisodeOrder"
+            "$ref": "#/components/schemas/ShowSort"
           },
           "following": {
             "type": "boolean"
@@ -4263,7 +4271,7 @@
           "sort": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/EpisodeOrder"
+                "$ref": "#/components/schemas/ShowSort"
               },
               {
                 "type": "null"

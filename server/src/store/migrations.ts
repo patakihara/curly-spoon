@@ -1818,6 +1818,19 @@ export const migrations: readonly Migration[] = [
       db.exec('ALTER TABLE youtube_videos ADD COLUMN episode_id TEXT');
     },
   },
+  {
+    // What the random order of a show's episodes is made of, in the person's sort of it and in each run
+    // that goes that way; null in any other order. One with a seed is random, whatever its sort or its
+    // direction says.
+    id: 65,
+    name: 'random_episodes',
+    up: (db) => {
+      db.exec(`
+        ALTER TABLE episode_sorts ADD COLUMN seed INTEGER;
+        ALTER TABLE runs ADD COLUMN seed INTEGER;
+      `);
+    },
+  },
 ];
 
 /**

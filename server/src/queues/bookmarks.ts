@@ -124,6 +124,7 @@ function known(
     id: run.id,
     at: run.episode!,
     direction: run.direction!,
+    seed: run.seed,
     unplayedOnly: run.unplayedOnly,
     startedAt: run.startedAt,
     began: run.began!,
@@ -149,7 +150,9 @@ function known(
     show: {
       oldest,
       newest,
-      sort: sort ?? sortFor(db, userId, row),
+      ...(sort === undefined || sort === 'random'
+        ? sortFor(db, userId, row)
+        : { sort, seed: null }),
       finished,
       passed: new Map(
         (s?.history ?? [])
@@ -375,8 +378,8 @@ function movedTo(
     const ended =
       played === undefined ? null : endedOn(reads.db, reads.userId, episode.id, played.playedAt);
     if (ended !== null) {
-      const { id, direction, unplayedOnly, startedAt, began } = ended;
-      const run = { id, direction: direction!, unplayedOnly, startedAt, began: began! };
+      const { id, direction, seed, unplayedOnly, startedAt, began } = ended;
+      const run = { id, direction: direction!, seed, unplayedOnly, startedAt, began: began! };
       return { ...onto({ ...run, at: episode.id, done: false }), stored: [...stored, ended] };
     }
     return leaves === undefined ? null : onto(leaves);
@@ -435,6 +438,7 @@ function keep(
     chapter: null,
     ms: place ?? (stays ? was.ms : 0),
     direction: run!.direction,
+    seed: run!.seed,
     unplayedOnly: run!.unplayedOnly,
     listened: was?.listened ?? 0,
     listed: false,
@@ -493,6 +497,7 @@ function followBook(
       ? { chapter: run.chapter, ms: run.ms }
       : { chapter, ms }),
     direction: null,
+    seed: null,
     unplayedOnly: false,
     listened: run?.listened ?? 0,
     listed: run?.listed ?? false,

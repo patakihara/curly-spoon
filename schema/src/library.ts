@@ -145,6 +145,10 @@ export type ItemParams = z.infer<typeof ItemParams>;
 export const EpisodeOrder = z.enum(['oldest', 'newest']).openapi('EpisodeOrder');
 export type EpisodeOrder = z.infer<typeof EpisodeOrder>;
 
+/** How a show's episodes are sorted: by when each was published, or at random. */
+export const ShowSort = z.enum([...EpisodeOrder.options, 'random']).openapi('ShowSort');
+export type ShowSort = z.infer<typeof ShowSort>;
+
 /**
  * How a show's page lists its episodes: oldest or newest first; when absent, as the person chose
  * for the show (`SortBody`), else in its own order (oldest first for a serial show, newest first
@@ -153,8 +157,11 @@ export type EpisodeOrder = z.infer<typeof EpisodeOrder>;
 export const ItemQuery = z.object({ sort: EpisodeOrder.optional() });
 export type ItemQuery = z.infer<typeof ItemQuery>;
 
-/** The order a person wants a show's episodes in; null puts the show's own order back. */
-export const SortBody = z.object({ sort: EpisodeOrder.nullable() }).openapi('SortBody');
+/**
+ * The order a person wants a show's episodes in; null puts the show's own order back. Random is one
+ * order that holds until random is asked for again, which makes another.
+ */
+export const SortBody = z.object({ sort: ShowSort.nullable() }).openapi('SortBody');
 export type SortBody = z.infer<typeof SortBody>;
 
 /**
@@ -282,7 +289,7 @@ export const ItemDetail = z
     episodes: z.array(ItemEpisode),
     tracks: z.array(ItemTrack),
     episode: ItemEpisodeAbout.optional(),
-    sort: EpisodeOrder.optional(),
+    sort: ShowSort.optional(),
     following: z.boolean().optional(),
     request: RequestRef.nullable(),
     youtube: YoutubeFlag,

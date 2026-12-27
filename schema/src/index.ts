@@ -141,6 +141,7 @@ export {
   ItemEpisodeAbout,
   ItemKind,
   EpisodeOrder,
+  ShowSort,
   ItemParams,
   ItemQuery,
   SortBody,

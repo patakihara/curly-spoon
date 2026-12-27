@@ -8,7 +8,7 @@
  * - A book's page: its header, its length and its chapters from its own expanded answer.
  * - A show's page: its episodes in the order the person chose for it (`PUT …/sort`), else the show's
  *   own as the index holds it (oldest first when serial, newest first otherwise), or in the one
- *   this page alone asks for (`?sort`), undated and unnumbered episodes last either way, each with
+ *   this page alone asks for (`?sort`), undated and unnumbered episodes last in any but a random one, each with
  *   how far through the person is and whether they finished it, from their `GET /api/me` and what
  *   Auralis holds for them, and whether they ever did (`store/played.ts`). Autoplay and Up next start
  *   from the top of the order chosen, never of one only asked for.
@@ -54,7 +54,7 @@ import {
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
-import { chooseSort, sortFor } from '../store/episodeSorts.js';
+import { chooseSort, type Sorted, sortFor } from '../store/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
 import { playedOf } from '../store/played.js';
 import { type AbsAccess, Reach, withHeld } from '../upstream/reach.js';
@@ -122,11 +122,11 @@ function episodes(
   userId: string,
   show: StoredRow,
   access: AbsAccess,
-  sort: EpisodeOrder,
+  order: EpisodeOrder | number,
   absent: boolean,
 ): ItemEpisode[] {
   const played = playedOf(db, userId, 'abs');
-  return episodesInOrder(db, show.id, sort).map((row) => {
+  return episodesInOrder(db, show.id, order).map((row) => {
     const { progress, finished } = access.standing(row.id);
     return {
       ref: { source: 'abs', id: row.id },
@@ -273,9 +273,13 @@ export function itemRoutes(
       };
     }
     if (item.kind === 'show') {
-      const sort = query.sort ?? sortFor(db, signedIn(request).id, row);
+      const { sort, seed }: Sorted =
+        query.sort === undefined
+          ? sortFor(db, signedIn(request).id, row)
+          : { sort: query.sort, seed: null };
+      const order = sort === 'random' ? seed : sort;
       const { following } = item;
-      const list = episodes(db, signedIn(request).id, row, item.access, sort, !following);
+      const list = episodes(db, signedIn(request).id, row, item.access, order, !following);
       return {
         ...entry(row, 'show', null),
         duration: null,
