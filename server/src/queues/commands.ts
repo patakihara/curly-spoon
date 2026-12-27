@@ -71,12 +71,11 @@ export interface CommandDeps extends AddDeps {
   at(ref: MediaRef, ms: number): { index: number; ms: number };
 }
 
-/** How the page of a show has its episodes: in which order, and whether only those unplayed. */
+/** In which order the page of a show has its episodes. */
 export type ShowPage = {
   sort?: ShowSort | undefined;
   /** What a random `sort` is made of; undefined from a player that does not say. */
   seed?: number | undefined;
-  unplayed?: boolean | undefined;
 };
 
 /** A whole thing going in, which of its entries was tapped, and whether that was played before. */
@@ -458,7 +457,7 @@ function addNamed(
 ): Applied {
   const { how, start } = command;
   const [only] = command.refs;
-  const page: ShowPage = of === null ? {} : { sort: of.sort, seed: of.seed, unplayed: of.unplayed };
+  const page: ShowPage = of === null ? {} : { sort: of.sort, seed: of.seed };
   const plays =
     command.refs.length === 1 && actionOf(session, how, 'episode') === 'now'
       ? deps.episodeOf(session, only!.ref, page)

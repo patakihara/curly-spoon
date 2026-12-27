@@ -72,10 +72,9 @@ export type AddedOfKind = z.infer<typeof AddedOfKind>;
  * item still plays, then what is there now from that place on; without `at`, it plays on its own.
  *
  * For a show, `sort` is how its page is sorted, which is where Play on the show begins while no listen
- * of it is under way, and `unplayed` says the page shows only unplayed episodes: a listen that begins
- * with this command then never plays one heard before. With `sort`, a listen under way that this command
- * goes on with turns to the page's order if one of the two is random. `seed` is the page's own, of its
- * random order, which counts even if the show was shuffled again since; without it, the order now does.
+ * of it is under way. A listen under way that a command with `sort` goes on with turns to the page's order
+ * if one of the two is random. `seed` is the page's own, of its random order, which counts even if the
+ * show was shuffled again since; without it, the order now does.
  */
 export const AddedOf = z
   .object({
@@ -85,7 +84,6 @@ export const AddedOf = z
     at: z.number().int().nonnegative().optional(),
     sort: ShowSort.optional(),
     seed: EpisodeSeed.optional(),
-    unplayed: z.boolean().optional(),
   })
   .openapi('AddedOf');
 export type AddedOf = z.infer<typeof AddedOf>;

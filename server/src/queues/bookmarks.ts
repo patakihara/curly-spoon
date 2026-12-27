@@ -33,7 +33,7 @@ import type {
   SessionValue,
 } from '../store/listening.js';
 import { itemsOf, joinListeningList } from '../store/lists.js';
-import { type Finished, finishedTimes } from '../store/played.js';
+import { type Finished, type FinishedTimes, finishedTimes } from '../store/played.js';
 import {
   endedOn,
   endRuns,
@@ -63,6 +63,9 @@ interface Known {
 export const isDone = (run: StoredRun, length: number | null, finishedAt = 0): boolean =>
   finishedAt > run.heardAt || (length !== null && run.ms >= (length - FINISHED_WITHIN_S) * 1000);
 
+/** A place this near the end, in seconds, played to it: Play then starts over, and does not go on. */
+export const ENDED_WITHIN_S = 2;
+
 /** A show's run as `runs.ts` takes it, the episode it is on heard to its end when `done`. */
 const asRun = (run: StoredRun, done: boolean): Run => ({
   id: run.id,
@@ -81,7 +84,7 @@ const asRun = (run: StoredRun, done: boolean): Run => ({
  * `deviceId` the device what plays is on, for one that follows it.
  */
 export class Reads {
-  private times: ReadonlyMap<string, number> | null = null;
+  private times: FinishedTimes | null = null;
   private kept: ((episode: string) => string) | null = null;
   private readonly shows = new Map<string, ReturnType<typeof episodeSpans>>();
 
@@ -94,10 +97,22 @@ export class Reads {
 
   /** When they last finished each thing they ever did, 0 where nothing says. */
   finished(): ReadonlyMap<string, number> {
+    return this.finishedTimes().last;
+  }
+
+  /** When they first finished each of those. */
+  firstFinished(): ReadonlyMap<string, number> {
+    return this.finishedTimes().first;
+  }
+
+  private finishedTimes(): FinishedTimes {
     if (this.times === null) {
-      const times = finishedTimes(this.db, this.userId);
-      for (const { id, at } of this.also) times.set(id, Math.max(at, times.get(id) ?? 0));
-      this.times = times;
+      this.times = finishedTimes(this.db, this.userId);
+      const { first, last } = this.times;
+      for (const { id, at } of this.also) {
+        last.set(id, Math.max(at, last.get(id) ?? 0));
+        if (!first.has(id)) first.set(id, at);
+      }
     }
     return this.times;
   }
@@ -191,6 +206,7 @@ function known(
     keptId: reads.keptId,
     ...pageOf(sort, seed, sortFor(db, userId, row)),
     finished,
+    firstFinished: reads.firstFinished(),
     passed: new Map(
       (s?.history ?? [])
         .filter((h) => h.queue === 'spoken' && h.skipped !== true)
@@ -323,8 +339,8 @@ export interface Spot {
 }
 
 /**
- * Notes in the person's runs that the device went from `before` to `after` at `at`. An episode played on
- * its show's `page` starts a run that keeps to those unplayed when the page did. True when a run changed.
+ * Notes in the person's runs that the device went from `before` to `after` at `at`.
+ * `page` says how the show's page it was played on is sorted. True when a run changed.
  */
 export function followPlay(
   reads: Reads,
@@ -361,7 +377,7 @@ export function followPlay(
     return false;
   }
   const s = { ...before, queues: { ...before.queues, spoken: left.queue } };
-  const { sort, seed, unplayed = false } = page;
+  const { sort, seed } = page;
   const isPicked = typeof came === 'object';
   const isAnew = came === 'show' || isPicked;
   const of = known(reads, row.parentId, isAnew ? unheld(s) : s, { sort, seed });
@@ -384,12 +400,20 @@ export function followPlay(
     keep(reads, row, found, ms, at);
     return true;
   }
+  const length = row.duration ?? Infinity;
+  const isSamePlay =
+    left.queue.current?.itemId === item.itemId &&
+    after.history.length === before.history.length &&
+    ms !== null &&
+    ms > 0 &&
+    ms < (length - ENDED_WITHIN_S) * 1000;
   const shown = came === 'show' ? resume(of.runs, of.show, at) : null;
-  const went = shown?.episode === row.id ? shown : playOn(of.runs, row.id, of.show, at);
+  const went =
+    shown?.episode === row.id
+      ? shown
+      : playOn(of.runs, row.id, of.show, at, { goesOn: isSamePlay });
   // The one gone on with may be a run before the latest.
   if (sort !== undefined) went.runs = turned(went.runs, of.show);
-  const [run, ...others] = went.runs;
-  if (unplayed && run!.id === null) went.runs = [{ ...run!, unplayedOnly: true }, ...others];
   keep(reads, row, { went, stored: of.stored }, ms, at);
   return true;
 }

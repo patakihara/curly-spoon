@@ -1646,7 +1646,6 @@ export interface components {
             at?: number;
             sort?: components["schemas"]["ShowSort"];
             seed?: number;
-            unplayed?: boolean;
         };
         AddCommand: {
             /** Format: uuid */

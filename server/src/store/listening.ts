@@ -42,7 +42,7 @@ export const HISTORY_KEPT = 500;
  * whole thing it came with, by its id among its queue's `groups`; `asked` is how a person put it there,
  * absent when Play did; `called` marks one put last from the other queue, waiting to be called over
  * once that one runs out; `paused` is on its queue's current item while something plays ahead of it.
- * `addedAt` is when an episode was put next or last, which what follows it goes by. `moved` marks one a
+ * `addedAt` is when an episode went in, which what follows it goes by. `moved` marks one a
  * person moved among the rest of what it came with, which an edit of its list leaves there.
  */
 export interface SessionItem extends QueueItem {
