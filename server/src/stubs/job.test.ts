@@ -1,7 +1,7 @@
 /**
  * The hourly stubbing pass, on the test feed and the Podcasts library recorded on a throwaway
  * Audiobookshelf 2.37.2 (record-podcasts.ts `abs-stubs`): the test show, holding two stubs, and a
- * show whose feed is one of Auralis's own channel feeds.
+ * show whose feed is a YouTube channel's, which Auralis serves.
  */
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -38,14 +38,13 @@ const absCalls = ['stubs-libraries', 'stubs-shows', 'stubs-episodes', 'stubs-sca
   recording('audiobookshelf', c),
 );
 const SHOW = 'bcb80cce-6c45-4a55-9a09-847b6f19ac35';
-const CHANNEL_PREFIX = 'https://upstream.invalid/feeds/youtube/';
+const isChannel = (url: string) => new URL(url).pathname.startsWith('/feeds/youtube/');
 
 let media: string;
 let control: string;
 let showFolder: string;
 let logs: string[];
 let scans: string[];
-let feedsRead: string[];
 
 beforeEach(async () => {
   media = mkdtempSync(join(tmpdir(), 'auralis-stubs-job-'));
@@ -54,7 +53,6 @@ beforeEach(async () => {
   mkdirSync(join(media, 'Podcasts', 'Test Channel'), { recursive: true });
   logs = [];
   scans = [];
-  feedsRead = [];
   // The folder as it was when the library was recorded: the two oldest episodes stubbed.
   const feed = parseFeed(feedText);
   const held = feed.episodes.slice(-2).reverse();
@@ -70,7 +68,18 @@ beforeEach(async () => {
 
 afterEach(() => rmSync(media, { recursive: true, force: true }));
 
-function options(feed: (url: string) => Feed = () => parseFeed(feedText)): JobOptions {
+/** The test show's feed is the recorded one; the channel's has no episode unless a test gives it some. */
+const recorded = (url: string): Feed => {
+  const feed = parseFeed(feedText);
+  return isChannel(url) ? { ...feed, episodes: [] } : feed;
+};
+
+/** The test show with these episodes instead. */
+const only =
+  (...episodes: FeedEpisode[]) =>
+  (url: string): Feed => ({ ...recorded(url), episodes: isChannel(url) ? [] : episodes });
+
+function options(feed: (url: string) => Feed = recorded): JobOptions {
   const provisioner = new AbsProvisioner({
     baseUrl: 'http://upstream.invalid',
     provisionKey: 'key',
@@ -81,18 +90,15 @@ function options(feed: (url: string) => Feed = () => parseFeed(feedText)): JobOp
       podcastShows: () => provisioner.podcastShows(),
       showEpisodes: (id) => provisioner.showEpisodes(id),
       scanItem: async (id) => {
-        await provisioner.scanItem(id);
+        // Only the test show's scan was recorded.
+        if (id === SHOW) await provisioner.scanItem(id);
         scans.push(id);
       },
     },
-    readFeed: async (url) => {
-      feedsRead.push(url);
-      return feed(url);
-    },
+    readFeed: async (url) => feed(url),
     rangeGet: async () => range(1),
     absRoot: '/data',
     mediaRoot: media,
-    channelFeedPrefix: CHANNEL_PREFIX,
     pauseMarker: join(control, 'pause-hydration'),
     log: (line) => logs.push(line),
     sleep: async () => {},
@@ -100,7 +106,7 @@ function options(feed: (url: string) => Feed = () => parseFeed(feedText)): JobOp
 }
 
 describe('[M3.stubs/a] the hourly job stubs each subscribed show’s episodes', () => {
-  it('[M3.stubs/a] writes a stub for each episode without a file, none for the channel, scans the show, and a second run does nothing', async () => {
+  it('[M3.stubs/a] writes a stub for each episode without a file, scans the show, and a second run does nothing', async () => {
     const episodes = parseFeed(feedText).episodes;
     const first = await runStubJob(options());
     expect(first.written).toBe(episodes.length - 2);
@@ -108,15 +114,33 @@ describe('[M3.stubs/a] the hourly job stubs each subscribed show’s episodes', 
     expect(scans).toEqual([SHOW]);
     for (const e of episodes) {
       const file = join(showFolder, episodeFilenames(e.title, e.enclosureUrl!)[0]!);
-      expect(isStub(file), e.title ?? '').toBe(true);
+      expect(isStub(file), e.title).toBe(true);
     }
-    expect(readdirSync(join(media, 'Podcasts', 'Test Channel'))).toEqual([]);
-    expect(feedsRead.every((url) => !url.startsWith(CHANNEL_PREFIX))).toBe(true);
     expect(readdirSync(control)).toEqual([]);
 
     const second = await runStubJob(options());
     expect(second).toMatchObject({ written: 0, adopted: 0, removed: 0, scanned: [] });
     expect(scans).toEqual([SHOW]);
+  });
+
+  it('[M3.stubs/a] stubs a followed YouTube channel’s episodes as any show’s', async () => {
+    const audio = 'http://auralis:8788/feeds/youtube/UCaaaaaaaaaaaaaaaaaaaaaa/video000001.webm';
+    const video: FeedEpisode = {
+      ...parseFeed(feedText).episodes[0]!,
+      title: 'What is a Cat? | Explained',
+      enclosureUrl: audio,
+      enclosureType: 'audio/webm',
+    };
+    const result = await runStubJob(
+      options((url) => ({ ...recorded(url), episodes: isChannel(url) ? [video] : [] })),
+    );
+    expect(result).toMatchObject({ written: 1, failed: 0 });
+    const folder = join(media, 'Podcasts', 'Test Channel');
+    expect(readdirSync(folder)).toEqual(['What is a Cat Explained.webm']);
+    expect(readStubState(join(folder, 'What is a Cat Explained.webm'))).toMatchObject({
+      kind: 'stub',
+      url: audio,
+    });
   });
 
   it('[M3.stubs/a] never writes a stub beside a file the old stubgen named with a trailing space', async () => {
@@ -151,7 +175,7 @@ describe('[M3.stubs/a] the hourly job stubs each subscribed show’s episodes', 
       declaredLength: null,
       rangeGet: async () => range(1),
     });
-    const result = await runStubJob(options(() => ({ ...feed, episodes: [teaser, renamed] })));
+    const result = await runStubJob(options(only(teaser, renamed)));
     expect(result).toMatchObject({ written: 0, removed: 1, skippedTeaser: 2 });
     expect(readdirSync(showFolder)).not.toContain(
       episodeFilenames(teaser.title, teaser.enclosureUrl!)[0],
@@ -161,9 +185,7 @@ describe('[M3.stubs/a] the hourly job stubs each subscribed show’s episodes', 
 
   it('[M3.stubs/a] skips and logs an item whose title sanitizes to nothing', async () => {
     const feed = parseFeed(feedText);
-    const result = await runStubJob(
-      options(() => ({ ...feed, episodes: [{ ...feed.episodes[0]!, title: 'con' }] })),
-    );
+    const result = await runStubJob(options(only({ ...feed.episodes[0]!, title: 'con' })));
     expect(result).toMatchObject({ written: 0, skippedNoName: 1 });
     expect(logs.some((l) => l.includes('leaves no file name'))).toBe(true);
   });
@@ -189,7 +211,7 @@ describe('[M3.stubs/a] the hourly job stubs each subscribed show’s episodes', 
         throw new Error('GET https://www.patreon.com/rss/show?auth=secret-token answered 500');
       }),
     );
-    expect(result).toMatchObject({ failed: 1, written: 0 });
+    expect(result).toMatchObject({ failed: 2, written: 0 });
     expect(logs.join('\n')).not.toMatch(/\?|secret-token/);
     const broken = { ...feed, episodes: [{ ...feed.episodes[0]!, title: 'Fresh' }] };
     const failing = await runStubJob({
@@ -230,6 +252,21 @@ describe('[M3.stubs/a] a Patreon feed’s reposts are not stubbed twice', () => 
       [held('Roe v. Wade', '2025-01-01', 3599), held('Bonus Episode', '2025-01-03', 300)],
     );
     expect([...skip]).toEqual([repost]);
+  });
+
+  it('[M3.stubs/a] a public preview of a held premium episode is a duplicate, by its title words', () => {
+    const preview = item('The Lochner Era, a preview', '2025-01-03', 300);
+    const other = item('Quite another matter', '2025-01-03', 310);
+    const skip = premiumDuplicates([preview, other], [held('The Lochner Era', '2025-01-03', 3600)]);
+    expect([...skip]).toEqual([preview]);
+  });
+
+  it('[M3.stubs/a] a show back from Patreon skips a new episode only on its title', () => {
+    const sameDay = item('Something else entirely', '2025-01-02', 3601);
+    const reposted = item('Roe v. Wade', '2025-01-02', 3600);
+    const have = [held('Original', '2025-01-02', 3600), held('Roe v. Wade', '2024-06-01', 3600)];
+    expect([...premiumDuplicates([sameDay, reposted], have, at('2025-01-01'))]).toEqual([reposted]);
+    expect(premiumDuplicates([sameDay], have, at('2025-01-02')).has(sameDay)).toBe(true);
   });
 
   it('[M3.stubs/a] the same audio under another title, within a day and 2 s, is a duplicate', () => {
