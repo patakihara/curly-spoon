@@ -26,7 +26,8 @@
   "stacks": "all",
   "pageFields": [
    "params",
-   "front.scroll"
+   "front.scroll",
+   "scroll"
   ],
   "layers": "recordedOnly"
  },

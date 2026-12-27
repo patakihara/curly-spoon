@@ -1019,7 +1019,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           const pages = snap.decks[id].pages;
           let stack = stackFromSegs(D.page, pages.slice(1).map((p, k) => lastSegment(p.id, pages[k].id)));
           stack = stack.map((e, k) => {
-            const f = pages[k] && pages[k].fields; if (!f || e.page.config.kind !== 'backdrop') return e;
+            const f = pages[k] && pages[k].fields; if (!f) return e;
             let p = e.page; Object.keys(f).forEach(path => { p = setIn(p, path, clone(f[path])); });
             return { ...e, page: p };
           });
