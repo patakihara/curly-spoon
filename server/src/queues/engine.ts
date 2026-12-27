@@ -403,11 +403,23 @@ function goesOnAgain(queue: SessionQueue): void {
   queue.going = null;
 }
 
-/** `session` once what the spoken queue is on is played there. */
-export function playedOn(session: SessionValue): SessionValue {
+/**
+ * `session` once what the spoken queue is on is played there. After Clear, the rest of its book, all of
+ * whose chapters are `chapters`, is queued again, each with that of `ids` at its place.
+ */
+export function playedOn(
+  session: SessionValue,
+  chapters: readonly QueueEntry[],
+  deps: EngineDeps,
+  ids: readonly (string | undefined)[] = [],
+): SessionValue {
   if (!session.queues.spoken.cleared) return session;
   const s = structuredClone(session);
+  const { current } = s.queues.spoken;
   goesOnAgain(s.queues.spoken);
+  if (current?.chapter === undefined) return s;
+  const on = chapters.findIndex((chapter) => sameEntry(chapter, current));
+  if (on !== -1) queueRest(s, current, chapters, on, deps, ids);
   return s;
 }
 
@@ -853,7 +865,6 @@ export function seekTo(
     return null;
   const from = chapters.findIndex((chapter) => sameEntry(chapter, left));
   if (from === -1 || from === to) return null;
-  const idOf = (at: number, s: SessionValue) => idsFor(s, [ids[at]], deps)[0]!;
   if (to < from) {
     return movedBack(session, 'spoken', chapters, to, from, deps, { beforeWalk: true, ids });
   }
@@ -866,18 +877,29 @@ export function seekTo(
   const found = gone.find((item) => sameEntry(item, target));
   takeOut(s, 'spoken', (item) => gone.includes(item) && item !== found, deps);
   keepOnly(queue, (item) => item !== found);
-  const came = cameWith(left);
-  start(queue, found ?? { ...target, itemId: idOf(to, s), ...came }, after);
+  const itemId = idsFor(s, [ids[to]], deps)[0]!;
+  start(queue, found ?? { ...target, itemId, ...cameWith(left) }, after);
   queue.position = null;
-  if (its.length === 0 && !playsAlone(session)) {
-    const rest = chapters.slice(to + 1).flatMap((chapter, n): SessionItem[] => {
-      if (isElsewhere(queue, left, chapter)) return [];
-      return [{ ...chapter, itemId: idOf(to + 1 + n, s), ...came }];
-    });
-    putRest(s, queue, left, chapters, rest);
-  }
+  if (its.length === 0 && !playsAlone(session)) queueRest(s, left, chapters, to, deps, ids);
   settle(s);
   return s;
+}
+
+/** Queues what follows the one at `on` of `chapters`, the book that `left` is of, each with that of `ids`. */
+function queueRest(
+  s: SessionValue,
+  left: SessionItem,
+  chapters: readonly QueueEntry[],
+  on: number,
+  deps: EngineDeps,
+  ids: readonly (string | undefined)[],
+): void {
+  const queue = s.queues.spoken;
+  const rest = chapters.slice(on + 1).flatMap((chapter, n): SessionItem[] => {
+    if (isElsewhere(queue, left, chapter)) return [];
+    return [{ ...chapter, itemId: idsFor(s, [ids[on + 1 + n]], deps)[0]!, ...cameWith(left) }];
+  });
+  putRest(s, queue, left, chapters, rest);
 }
 
 /** What an entry brings of the thing it came with. */
