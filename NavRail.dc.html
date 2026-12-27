@@ -13,7 +13,7 @@
   <div style="height:{{ groupGap }}px;flex:none"></div>
   <sc-for list="{{ nav }}" as="n" hint-placeholder-count="3">
     <sc-if value="{{ n.is.NavItem }}" hint-placeholder-val="{{ true }}"><div style="flex:none;display:flex;justify-content:center"><dc-import name="NavItem" dc-props="{{ n.props }}" hint-size="64px,56px"></dc-import></div></sc-if>
-    <sc-if value="{{ n.is.DrawerItem }}" hint-placeholder-val="{{ false }}"><div style="flex:none;display:flex;flex-direction:column;padding:0 {{ padX }}px"><dc-import name="DrawerItem" dc-props="{{ n.props }}" filled="{{ n.fill }}" bg="{{ n.bg }}" width="100%" hint-size="100%,48px"></dc-import></div></sc-if>
+    <sc-if value="{{ n.is.DrawerItem }}" hint-placeholder-val="{{ false }}"><div style="flex:none;display:flex;flex-direction:column;padding:0 {{ padX }}px"><dc-import name="DrawerItem" dc-props="{{ n.props }}" filled="{{ n.fill }}" bg="{{ n.bg }}" ink="{{ n.ink }}" width="100%" hint-size="100%,48px"></dc-import></div></sc-if>
   </sc-for>
   <div style="flex:1"></div>
   <sc-for list="{{ bottom }}" as="rb" hint-placeholder-count="2"><div style="flex:none;display:flex;flex-direction:column;padding:0 {{ padX }}px"><dc-import name="DrawerItem" dc-props="{{ rb.props }}" collapsed="{{ collapsed }}" width="100%" hint-size="48px,48px"></dc-import></div></sc-for>
@@ -33,7 +33,8 @@ class Component extends DCLogic {
     const shown = k => (sl[k] || []).filter(n => n.shown);
     const nav = (sl.destinations || []).map(n => {
       const q = n.props, status = q.resolve ? q.resolve({}).status : [], on = status.includes('selected');
-      return { ...n, fill: on ? 1 : 0, bg: on && q.look ? q.look('enabled', status).indicator : 'transparent' };
+      const lit = on && q.look ? q.look('enabled', status) : {};
+      return { ...n, fill: on ? 1 : 0, bg: lit.indicator || 'transparent', ink: lit.ink || '' };
     });
     return { top: shown('top'), nav, bottom: shown('bottom'), collapsed: !ex,
       w: (ex ? +v.expandedWidth : +v.width) || 0, align: ex ? 'stretch' : 'center', padX: ex ? +v.itemInset || 0 : 0, shadow: ex ? v.expandedShadow || 'none' : 'none',

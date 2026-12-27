@@ -76,6 +76,9 @@
     "ink": {
       "default": {
         "role": "content"
+      },
+      "selected": {
+        "token": "color.accentInk"
       }
     },
     "scale": {

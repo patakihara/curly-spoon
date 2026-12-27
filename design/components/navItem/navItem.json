@@ -11,19 +11,13 @@
         "role": "contentVariant"
       },
       "selected": {
-        "role": "content"
+        "token": "color.accentInk"
       }
     },
     "indicator": {
       "default": "transparent",
       "selected": {
-        "variant": "form",
-        "cases": {
-          "bar": "transparent",
-          "rail": {
-            "token": "color.navIndicator"
-          }
-        }
+        "token": "color.navIndicator"
       }
     },
     "width": {
@@ -48,7 +42,7 @@
       "default": 12
     },
     "fontWeight": {
-      "default": "inherit"
+      "default": 700
     },
     "iconSize": {
       "default": {
@@ -57,6 +51,17 @@
     },
     "iconGap": {
       "default": 2
+    },
+    "indicatorWidth": {
+      "default": 56
+    },
+    "indicatorHeight": {
+      "default": 32
+    },
+    "indicatorRadius": {
+      "default": {
+        "token": "radius.full"
+      }
     }
   },
   "variants": {
