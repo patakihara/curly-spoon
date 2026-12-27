@@ -20,7 +20,7 @@ import {
 import { type Tapped, tappedIn } from '../lists/play.js';
 import type { QueueEntry, SessionItem, SessionValue } from '../store/listening.js';
 import { bookPicked } from './autoplay.js';
-import type { Came } from './bookmarks.js';
+import type { Came, Picked } from './bookmarks.js';
 import {
   actionOf,
   addEntries,
@@ -59,6 +59,8 @@ export interface CommandDeps extends AddDeps {
   place(session: SessionValue, ref: MediaRef): QueuePosition | 'finished' | null;
   /** The episode Play on a show plays, its page being as `page` says; null for one with none, or anything else. */
   episodeOf(session: SessionValue, ref: MediaRef, page: ShowPage): MediaRef | null;
+  /** What a listen of the title `ref` plays, by its id or `new`; null for none. */
+  listen(session: SessionValue, ref: MediaRef, listen: string): Picked | null;
   /**
    * What a list of the person's puts in a queue, from the one `tapped` when there is one, or the turn a mix
    * or a digest begins with; null for a list not theirs, one with nothing left to play, or one that no
@@ -186,7 +188,8 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
  * over; else its chapters queued before give way to those played now. A book whose chapter plays as a mix's
  * turn plays whole from there. The show of an episode keeps the queue going, as one Play was pressed on its
  * `page` or elsewhere does, and a mix it takes the place of ends, but not in a queue brought back. Put next
- * or last, and playing now only as nothing else did, it takes the place of nothing.
+ * or last, and playing now only as nothing else did, it takes the place of nothing. Played `anew`, it is
+ * another play even of what its queue is on.
  */
 function playFrom(
   session: SessionValue,
@@ -194,7 +197,7 @@ function playFrom(
   { ref, itemId }: AddedRef,
   expansion: Expansion,
   deps: CommandDeps,
-  { page, came }: { page: boolean; came: Came },
+  { page, came, anew = false }: { page: boolean; came: Came; anew?: boolean },
 ): Applied {
   const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
   const back = deps.resume(session, ref);
@@ -204,7 +207,7 @@ function playFrom(
   const { current } = resumed.queues.spoken;
   const plays = current !== null && mine(current) ? indexIn(expansion, current) : -1;
   const isTurnOfMix = isTurn(resumed) && !resumed.queues.spoken.cleared;
-  const on = expansion.kind === 'book' && !mixStays && isTurnOfMix ? -1 : plays;
+  const on = anew || (expansion.kind === 'book' && !mixStays && isTurnOfMix) ? -1 : plays;
   const spot = place === null || place === 'finished' ? null : deps.at(ref, place.ms);
   const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, plays));
   const wanted = expansion.entries.length === 1 ? itemId : undefined;
@@ -283,7 +286,8 @@ type Add = Extract<Command, { type: 'add' }>;
  * entries, from there. An entry it no longer holds plays on its own when nothing says where it was.
  */
 function addAll(session: SessionValue, command: Add, deps: CommandDeps): Applied {
-  const { of } = command;
+  const { of, listen } = command;
+  if (listen !== undefined) return addListen(session, command, listen, deps);
   if (of === undefined) return addNamed(session, command, deps);
   const [first] = command.refs;
   const tapped = of.ref !== undefined && first && isSame(first.ref, of.ref) ? undefined : first;
@@ -302,6 +306,25 @@ function addAll(session: SessionValue, command: Add, deps: CommandDeps): Applied
   if (tapped === undefined) return { session, outcome: 'dropped', reason: 'not_found' };
   const alone = addNamed(session, command, deps);
   return alone.outcome === 'dropped' ? alone : { ...alone, reason: 'gone' };
+}
+
+/** Plays the book or show an `add` names in its listen `listen`, as Play on the title's page does. */
+function addListen(
+  session: SessionValue,
+  command: Add,
+  listen: string,
+  deps: CommandDeps,
+): Applied {
+  const { ref, itemId } = command.refs[0]!;
+  const picked = deps.listen(session, ref, listen);
+  const expansion = picked && deps.expand(picked.ref);
+  if (picked === null || expansion === null || expansion.entries.length === 0) {
+    return { session, outcome: 'dropped', reason: 'not_found' };
+  }
+  const from = { ...command, from: picked.ms };
+  const added = { ref: picked.ref, itemId };
+  const came = { listen };
+  return playFrom(session, from, added, expansion, deps, { page: true, came, anew: !picked.isOn });
 }
 
 /** The album or list an `add` is `of`, from the entry `tapped`; null for none that can go in so. */
