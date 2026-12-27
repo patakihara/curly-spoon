@@ -228,8 +228,13 @@ export function contractTree(model, specs, composition, opts = {}) {
     return (rows || []).map((r, j) => [r, j]).filter(([r]) => holds(r, page)).map(([r, j]) => {
       const held = r.controls.map((x, i) => [x, i]).filter(([x]) => holds(x, page)), controls = held.filter(([x]) => !unavailable(x, page));
       if (held.length && !controls.length) return null;
-      return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed: { label: controls.length && specOf(page, controls[0][0]).type !== 'flag' ? labelOf(page, controls[0][0]) : null } },
-        give => ({ controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls'))) }),
+      // the params of this row whose value waits: Apply and Cancel act on them (a text param applies on submit)
+      const waiting = controls.map(([x]) => x).filter(x => x.bind && page.pending && x.bind in page.pending && specOf(page, x).type !== 'text').map(x => x.bind);
+      const computed = { label: controls.length && specOf(page, controls[0][0]).type !== 'flag' ? labelOf(page, controls[0][0]) : null,
+        apply: waiting.length ? c.buttons.applyParams : null, cancel: waiting.length ? c.buttons.discardParams : null };
+      const button = (cfg, slot) => buttonNode(cfg, key + ':' + j + '.' + slot, rw, { params: waiting });
+      return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed },
+        give => ({ controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls'))), apply: button(computed.apply, 'apply'), cancel: button(computed.cancel, 'cancel') }),
         group ? { at: { name: group } } : {});
     }).filter(Boolean);
   }
@@ -280,6 +285,7 @@ export function contractTree(model, specs, composition, opts = {}) {
           actions: items(B.actions, k + '.actions', bw, give('actions')),
           controls: paramControlRows(B.controls, k + '.controls', bw, give('controls'), 'controls'),
           panel: paramControlRows(B.panel, k + '.panel', bw, give('panel'), 'panel'),
+          panelActions: items(B.panelActions, k + '.panelActions', bw, give('panelActions')),
           more: moreNode(B, page, k + '.more', bw, give('more')),
         }));
       const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts, { config: H },

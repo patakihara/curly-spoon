@@ -79,6 +79,7 @@
   "sheetTabs",
   "dropdown",
   "rangeField",
+  "dateField",
   "searchField",
   "suggestionList",
   "paramControlRow",
@@ -656,6 +657,30 @@
   {
    "contract": "button",
    "match": {
+    "name": "applyParams"
+   },
+   "within": "paramControlRow",
+   "hire": "outlinedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "discardParams"
+   },
+   "within": "paramControlRow",
+   "hire": "cancelButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "clearFilters"
+   },
+   "within": "backLayer",
+   "hire": "outlinedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
     "name": "playLast"
    },
    "within": "backLayer",
@@ -738,6 +763,13 @@
     "type": "number"
    },
    "hire": "rangeField"
+  },
+  {
+   "contract": "paramControl",
+   "param": {
+    "type": "date"
+   },
+   "hire": "dateField"
   },
   {
    "contract": "content",

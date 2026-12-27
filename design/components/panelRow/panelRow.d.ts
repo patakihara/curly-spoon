@@ -5,4 +5,5 @@ export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
 export interface PanelRowProps {
   text: string;
   content: Slot;
+  actions: Slot;
 }

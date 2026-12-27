@@ -42,6 +42,7 @@ export function placesOf(config) {
     out.push({ contract: 'paramControlRow', page: page.id, within, ...(group ? { name: group } : {}) });
     r.controls.forEach(x => {
       control(page, ['paramControlRow', ...within], x);
+      if (x.bind && ((page.params || {})[x.bind] || {}).apply === 'onApply') [config.buttons.applyParams, config.buttons.discardParams].forEach(b => item(page, ['paramControlRow', ...within], b));
       if (x.more) item(page, ['paramControl', 'paramControlRow', ...within], config.buttons.openMore);
       if (x.more && depth < 8) { const m = ['paramControlMore', ...within.slice(within.indexOf('backLayer'))]; out.push({ contract: 'paramControlMore', page: page.id, within: m.slice(1) }); item(page, m, config.buttons.closeMore); rows(page, m, x.more.paramControls || [{ controls: [{ bind: x.bind }] }], depth + 1); }
     });
@@ -55,6 +56,7 @@ export function placesOf(config) {
       out.push({ contract: 'backLayer', page: p.id, within: w }, { contract: 'frontLayer', page: p.id, within: w }, { contract: 'frontHeader', page: p.id, within: fr });
       header(p, b, p.back.header);
       (p.back.actions || []).forEach(i => item(p, b, i));
+      (p.back.panelActions || []).forEach(i => item(p, b, i));
       rows(p, b, p.back.controls, 0, 'controls'); rows(p, b, p.back.panel, 0, 'panel');
       item(p, ['frontHeader', ...fr], config.buttons.disclosure);
       p.front.header.items.forEach(i => item(p, ['frontHeader', ...fr], i));

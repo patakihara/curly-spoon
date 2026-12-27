@@ -21,6 +21,7 @@
     <div ref="{{ panelRef }}" style="box-sizing:border-box;padding:{{ panelPad }};border-top:1px solid {{ panelLine }};display:flex;flex-direction:column;gap:{{ gap }}px">
       <sc-for list="{{ more }}" as="m" hint-placeholder-count="0"><dc-import name="MorePanel" dc-props="{{ m.props }}" hint-size="100%,240px"></dc-import></sc-for>
       <sc-for list="{{ panelRows }}" as="row" hint-placeholder-count="3"><dc-import name="PanelRow" dc-props="{{ row.props }}" hint-size="100%,48px"></dc-import></sc-for>
+      <sc-if value="{{ hasPanelButtons }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:center;gap:{{ gap }}px"><sc-for list="{{ panelButtons }}" as="b" hint-placeholder-count="1"><dc-import name="Button" dc-props="{{ b.props }}" hint-size="88px,40px"></dc-import></sc-for></div></sc-if>
     </div>
   </div></sc-for>
 </div>
@@ -30,11 +31,11 @@
 // Layout.regions — where each sits, how tall, whether it shows, takes input or scrolls) in the order header · controls · actions ·
 // panel, moved and shown by the choreography's steps. The header region holds its
 // header slot (Header); the controls region its controls rows, each the region's height over the rows, padded by basicPadding;
-// the actions region its buttons, centred; the panel its panel rows, or an open More in their place (morePanel; its padding and
+// the actions region its buttons, centred; the panel its panel rows and under them its own buttons, or an open More in their place (morePanel; its padding and
 // divider then). The panel is a scroll surface (collapse-first, its scroll event: the engine's panel scroll) and reports its
 // content's height (measure 'panel': Layout needs it). Tapping the layer outside any control sends tap. Each region is a piece
 // for motion, under its slot's name (header · controls · actions · panel), the whole layer as backLayer. Props: regions, slots { header, actions, controls,
-// panel, more }, visuals, on, measure, scroller; from the page holding it: covered (an app-bar page lies over it). No values of its own.
+// panel, panelActions, more }, visuals, on, measure, scroller; from the page holding it: covered (an app-bar page lies over it). No values of its own.
 class Component extends DCLogic {
   scrollRef = React.createRef();
   panelRef = React.createRef();
@@ -57,11 +58,13 @@ class Component extends DCLogic {
     const box = r => ({ top: r.top, height: r.height, op: r.opacity, ev: r.interactive ? 'auto' : 'none', inert: r.interactive ? undefined : '', h: r.scrolls ? r.height + 'px' : 'auto', ov: r.scrolls ? 'auto' : 'visible' });
     const of = name => (p.regions || []).filter(r => r.region === name).map(box);
     const controls = of('controls'), rows = sl.controls || [], more = (sl.more || []).filter(Boolean);
+    const panelButtons = more.length ? [] : (sl.panelActions || []).filter(b => b.shown);
     return { inert: p.covered ? '' : undefined, scrollRef: this.scrollRef, panelRef: this.panelRef, v, ink: v.ink || 'inherit', gap: +v.panelGap || 0,
       header: of('header'), headerNodes: sl.header || [],
       controls, controlRows: rows, rowH: rows.length && controls.length ? controls[0].height / rows.length : 0,
       actions: of('actions'), buttons: (sl.actions || []).filter(b => b.shown),
       panel: of('panel'), more, panelRows: more.length ? [] : sl.panel || [],
+      panelButtons, hasPanelButtons: panelButtons.length > 0,
       panelPad: more.length ? v.morePadding : v.panelPadding, panelLine: more.length ? v.moreDivider : v.panelDivider,
       onTap: e => { if (e.target.closest && e.target.closest('button,input,textarea,select,a,[role="button"]')) return; if (on.press) on.press(undefined, e); } };
   }

@@ -170,7 +170,9 @@
     "year": "string",
     "find": "string",
     "sort": "string",
-    "years": "string"
+    "years": "string",
+    "published": "string",
+    "downloaded": "string"
    },
    "gives": [
     "person",
@@ -907,7 +909,26 @@
       "max": 2026,
       "step": 1,
       "url": true,
-      "motion": "swap"
+      "motion": "swap",
+      "apply": "onApply"
+     },
+     "published": {
+      "type": "date",
+      "range": true,
+      "url": true,
+      "motion": "swap",
+      "apply": "onApply",
+      "label": {
+       "text": "library.published"
+      }
+     },
+     "downloaded": {
+      "type": "flag",
+      "url": true,
+      "motion": "swap",
+      "label": {
+       "text": "library.downloaded"
+      }
      }
     },
     "back": {
@@ -1013,6 +1034,72 @@
        "when": {
         "path": "params.year",
         "equals": "range"
+       }
+      },
+      {
+       "controls": [
+        {
+         "bind": "published"
+        }
+       ],
+       "when": {
+        "path": "params.tab",
+        "equals": "podcasts"
+       }
+      },
+      {
+       "controls": [
+        {
+         "bind": "downloaded"
+        }
+       ]
+      }
+     ],
+     "panelActions": [
+      {
+       "kind": "button",
+       "name": "clearFilters",
+       "label": {
+        "text": "filters.clear"
+       },
+       "action": {
+        "nav": {
+         "type": "resetParams",
+         "names": [
+          "genre",
+          "year",
+          "years",
+          "published",
+          "downloaded"
+         ],
+         "page": {
+          "bind": "$here.page"
+         }
+        }
+       },
+       "when": {
+        "any": [
+         {
+          "derived": "changed",
+          "of": "params.genre",
+          "equals": true
+         },
+         {
+          "derived": "changed",
+          "of": "params.year",
+          "equals": true
+         },
+         {
+          "derived": "changed",
+          "of": "params.published",
+          "equals": true
+         },
+         {
+          "derived": "changed",
+          "of": "params.downloaded",
+          "equals": true
+         }
+        ]
        }
       }
      ]
@@ -1201,6 +1288,19 @@
         2000,
         2026
        ],
+       "reactions": [],
+       "scope": "params.tab"
+      },
+      "published": {
+       "default": [
+        "",
+        ""
+       ],
+       "reactions": [],
+       "scope": "params.tab"
+      },
+      "downloaded": {
+       "default": false,
        "reactions": [],
        "scope": "params.tab"
       }
@@ -4656,6 +4756,42 @@
    "action": {
     "nav": {
      "type": "closeMore",
+     "page": {
+      "bind": "$here.page"
+     }
+    }
+   }
+  },
+  "applyParams": {
+   "kind": "button",
+   "name": "applyParams",
+   "label": {
+    "text": "params.apply"
+   },
+   "action": {
+    "nav": {
+     "type": "applyParams",
+     "names": {
+      "bind": "$here.params"
+     },
+     "page": {
+      "bind": "$here.page"
+     }
+    }
+   }
+  },
+  "discardParams": {
+   "kind": "button",
+   "name": "discardParams",
+   "label": {
+    "text": "params.cancel"
+   },
+   "action": {
+    "nav": {
+     "type": "discardParams",
+     "names": {
+      "bind": "$here.params"
+     },
      "page": {
       "bind": "$here.page"
      }

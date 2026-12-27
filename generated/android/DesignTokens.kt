@@ -956,6 +956,7 @@ object PanelRowTokens {
     val TextTransform = "none"
     val Opacity = 0.8f
     val Gap = 12f
+    val Direction = {"variant":"place","cases":{"panel":"column","controls":"row"}}
     val WrapOptions = {"variant":"place","cases":{"panel":true,"controls":false}}
 }
 
@@ -1371,6 +1372,33 @@ object RangeFieldTokens {
     val FontSize = 14f
     val PadX = 10f
     val SeparatorOpacity = 0.8f
+}
+
+object DateFieldTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusSm
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Scale = 1f
+    val ScalePressed = 0.97f
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Height = 40f
+    val Border = DesignTokens.ColorChipOutline
+    val Ink = {"role":"content"}
+    val Width = 148f
+    val Gap = 8f
+    val FontSize = 14f
+    val PadX = 10f
+    val SeparatorOpacity = 0.8f
+    val Scheme = "dark"
 }
 
 object SeekBarTokens {

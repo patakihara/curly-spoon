@@ -1,0 +1,22 @@
+{
+  "hires": "dateField",
+  "contract": "paramControl",
+  "clauses": [
+    {
+      "prop": "label",
+      "from": "label"
+    },
+    {
+      "prop": "fromLabel",
+      "text": "range.from"
+    },
+    {
+      "prop": "toLabel",
+      "text": "range.to"
+    },
+    {
+      "event": "change",
+      "send": "setParams"
+    }
+  ]
+}

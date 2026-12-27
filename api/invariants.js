@@ -751,7 +751,7 @@ export const INVARIANTS = [
     const atoms = v => v && typeof v === 'object' ? ('if' in v ? [...conds(v.if), ...atoms(v.then), ...atoms(v.else)] : 'text' in v ? Object.values(v.args || {}).flatMap(atoms) : [v]) : [];
     const inPolicy = (policy, path) => path.split('.').some((_, k, a) => { const n = rp(policy, a.slice(0, k + 1).join('.')); return n && typeof n === 'object' && 'reactions' in n; });
     // 18.0: every item of every page (header items, back actions, body), its when and its values
-    const itemsOf = p => p.kind === 'backdrop' ? [...p.back.header.items, ...(p.back.actions || []), ...p.front.header.items] : [...p.header.items, ...(p.body || [])];
+    const itemsOf = p => p.kind === 'backdrop' ? [...p.back.header.items, ...(p.back.actions || []), ...(p.back.panelActions || []), ...p.front.header.items] : [...p.header.items, ...(p.body || [])];
     // param controls: rows and controls (their when, their own options' source params) and the params' words
     const controlsOf = p => [...(p.kind === 'backdrop' ? rowsDeep(backRowsOf(p.back)).flatMap(r => [{ name: 'row', when: r.when }, ...r.controls]) : p.sheet && p.sheet.paramControl ? [p.sheet.paramControl] : [])
       .map(x => ({ name: x.name || x.bind, when: x.when, source: x.options && !Array.isArray(x.options) ? Object.values(x.options.params || {}) : [] })),

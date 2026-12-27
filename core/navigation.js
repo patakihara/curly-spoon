@@ -27,7 +27,7 @@ export function formatMessage(msg, args = {}, locale = 'en') {
   }
   return out;
 }
-export const DERIVED_IDS = ['deckName', 'pageTitle', 'contentSummary', 'total', 'count', 'summary', 'scrolled'];
+export const DERIVED_IDS = ['deckName', 'pageTitle', 'contentSummary', 'total', 'count', 'summary', 'scrolled', 'changed'];
 export const PARAM_TYPES = ['choice', 'choices', 'text', 'flag', 'number', 'date'];
 // the key of a deck page's node in the contract tree (core/contracts.js)
 export const deckPageKey = (deck, page) => 'deck:' + deck + '.page:' + page;
@@ -125,6 +125,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   const allowed = (S, v) => S.type === 'flag' ? typeof v === 'boolean'
     : S.type === 'number' ? Number.isFinite(v) && (S.min == null || v >= S.min) && (S.max == null || v <= S.max) && (!S.step || Math.abs((v - (S.min || 0)) / S.step - Math.round((v - (S.min || 0)) / S.step)) < 1e-6)
     : (S.options || []).some(o => o.value === v);
+  const withPrefs = (s, prefs) => ({ ...s, prefs: { ...s.prefs, ...Object.fromEntries(Object.entries(prefs || {}).filter(([k, v]) => config.prefs[k] && allowed(config.prefs[k], v))) } });
   const DEFAULT_SESSION = { signedIn: true, onboarded: true, permissions: {} };
   let state = {
     launch: config.launch ? 'starting' : 'ready',
@@ -207,6 +208,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       if (c.layers.some(L => L.kind === 'drawer' && s.layers[L.id].open)) return 'closeDrawer';   // drawers are transient: back closes them first (also on pointer)
       if (!(s.layers[s.focus] && s.layers[s.focus].open) && topOf(s.decks[s.activeDeck].stack).page.config.kind === 'backdrop' && (query.underPage(s).back.openMore || []).length) return 'closeMore';   // so is an open More
       if (!s.device.touch) return lastValidRecord(s) >= 0 ? 'undoRecord' : 'exit';
+      if (findOpened(s)) return 'closeFind';
       const f = s.focus;
       if (s.layers[f] && s.layers[f].open) { const lt = topOf(s.layers[f].stack).page; return lt.sheet && lt.sheet.expanded ? 'collapseSheet' : s.layers[f].stack.length > 1 ? 'popLayer' : 'closeLayer'; }
       const st = s.decks[s.activeDeck].stack, top = topOf(st).page, u = query.underPage(s);
@@ -255,7 +257,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       });
       const layers = {};
       if (P.layers !== 'none') c.layers.forEach(L => { if (P.layers === 'all' || query.historyMode(s, c, L) === 'record') layers[L.id] = s.layers[L.id].open ? s.layers[L.id].stack.map(e => e.page.config.id) : []; });
-      return { version: 1, contractVersion: CONTRACT_VERSION, activeDeck: s.activeDeck, decks, layers };
+      return { version: 1, contractVersion: CONTRACT_VERSION, activeDeck: s.activeDeck, decks, layers, prefs: { ...s.prefs } };
     },
     intentForShortcut(s, c, keys) {
       const sc = (c.shortcuts || []).find(x => x.keys === keys && (x.when !== 'pointer' || !s.device.touch));
@@ -340,6 +342,10 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         case 'scrolled': {
           if (!page) return false;
           return (page.config.kind === 'appBar' ? getField(page, 'scroll') : getField(page, 'front.scroll')) > 0;
+        }
+        case 'changed': {
+          const name = of && of.startsWith('params.') ? of.slice(7) : null, pol = name && page && (page.config.statePolicy.params || {})[name];
+          return !!pol && !same(pageValue(page, 'pending.' + name), pol.default);
         }
         case 'count': return Array.isArray(v) ? v.length : v == null || v === '' || v === false ? 0 : 1;
         case 'summary': {
@@ -446,7 +452,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   function decParam(S, raw, page, name) {
     const o = optionValues(page, name), okNum = x => Number.isFinite(x) && (S.min == null || x >= S.min) && (S.max == null || x <= S.max);
     const pick = r => { const k = dec(r).toLowerCase(); return o ? o.find(v => dec(slug(v)) === k) : dec(r); };   // options match by slug, case-insensitive
-    const one = r => S.type === 'number' ? (r.trim() !== '' && okNum(+r) ? +r : undefined) : S.type === 'date' ? (DATE.test(dec(r)) ? dec(r) : undefined) : dec(r);
+    const one = r => S.type === 'number' ? (r.trim() !== '' && okNum(+r) ? +r : undefined) : S.type === 'date' ? (DATE.test(dec(r)) || (S.range && r === '') ? dec(r) : undefined) : dec(r);
     switch (S.type) {
       case 'choice': return pick(raw);
       case 'choices': { const v = raw ? raw.split(',').map(pick) : []; return v.every(x => x !== undefined) ? v : undefined; }
@@ -455,7 +461,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       default: {
         if (!S.range) return one(raw);
         const p = raw.split('..'); if (p.length !== 2) return undefined;
-        const a = one(p[0]), b = one(p[1]); return a === undefined || b === undefined || a > b ? undefined : [a, b];
+        const a = one(p[0]), b = one(p[1]); return a === undefined || b === undefined || (a > b && b !== '') ? undefined : [a, b];
       }
     }
   }
@@ -630,6 +636,9 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     let np = P; moved.forEach(k => { np = setField(np, 'params.' + k, clone(vals[k])); });
     const skip = new Set(moved.map(k => 'params.' + k));
     moved.forEach(k => { np = applyEvent(np, { type: 'paramChange', name: k }, skip); });
+    // a waiting value belongs to the scope it was set in: it goes when that scope's param moves
+    const stays = Object.entries(np.pending || {}).filter(([k]) => !skip.has((np.config.statePolicy.params[k] || {}).scope));
+    if (stays.length < Object.keys(np.pending || {}).length) np = withPending(np, Object.fromEntries(stays));
     s = loc.patch(() => np);
     moved.forEach(k => {
       const S = D[k], was = paramValue(P, k), def = paramDefault(P, k);
@@ -672,16 +681,22 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     return s;
   }
 
+  // the current page's find box, opened or holding text (not merely shown by scrolling): a back closes it
+  function findOpened(s) {
+    const page = query.currentPage(s), app = page.config.kind === 'appBar';
+    const F = app ? page.find : page.front.find, item = (app ? page.config : page.config.front).header.items.find(x => x.kind === 'find');
+    return !!(item && F && (F.opened || String(paramValue(page, item.param) || '')));
+  }
+
   // what a dismissing back closes, as the intent that closes it (the find box: 'closeFind'): the topmost blocking overlay,
   // a drawer, an open More, an opened find box, an expanded sheet, a layer (its opened page first). null: nothing is open
   function dismissal(s) {
     const over = s.overlays.filter(o => o.spec.blocking).pop(); if (over) return { type: 'closeOverlay', id: over.spec.id };
     const drawer = config.layers.find(L => L.kind === 'drawer' && s.layers[L.id].open); if (drawer) return { type: 'closeLayer', layer: drawer.id };
     const layer = s.layers[s.focus] && s.layers[s.focus].open ? s.layers[s.focus] : null;
-    const page = query.currentPage(s), app = page.config.kind === 'appBar';
-    if (!layer && !app && (query.underPage(s).back.openMore || []).length) return { type: 'closeMore' };
-    const F = app ? page.find : page.front.find, item = (app ? page.config : page.config.front).header.items.find(x => x.kind === 'find');
-    if (item && F && (F.opened || String(paramValue(page, item.param) || ''))) return 'closeFind';
+    const page = query.currentPage(s);
+    if (!layer && page.config.kind !== 'appBar' && (query.underPage(s).back.openMore || []).length) return { type: 'closeMore' };
+    if (findOpened(s)) return 'closeFind';
     if (page.sheet && page.sheet.expanded) return { type: 'setExpanded', expanded: false };
     if (!layer) return null;
     return layer.stack.length > 1 ? { type: 'up', target: { layer: s.focus } } : { type: 'closeLayer', layer: s.focus };
@@ -727,6 +742,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         }
         const a = query.backAction(s, config);
         if (a === 'exit') { ev.push({ command: 'exit' }); break; }
+        if (a === 'closeFind') return reduce(s, { type: 'closeFind' });
         if (a === 'closeOverlay') { const k = s.overlays.map(o => o.spec.blocking).lastIndexOf(true); const id = s.overlays[k].spec.id; s = { ...s, overlays: s.overlays.filter((_, j) => j !== k) }; changed(ev, 'app.overlays', id, s.overlays.length + 1, s.overlays.length); s = restoreFocus(s, { kind: 'overlay', id }, ev); break; }
         if (a === 'undoRecord') {
           const k = lastValidRecord(s), r = s.history[k];
@@ -926,7 +942,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (ref) ev.push({ command: 'loadAgain', dataSource: ref, params: query.contentParams(page, cc) });
         break;
       }
-      case 'setPrefs': s = { ...s, prefs: { ...s.prefs, ...Object.fromEntries(Object.entries(intent.prefs || {}).filter(([k, v]) => config.prefs[k] && allowed(config.prefs[k], v))) } }; break;
+      case 'setPrefs': s = withPrefs(s, intent.prefs); break;
       case 'openOverlay': {
         if (s.overlays.some(o => o.spec.id === intent.overlay.id)) break;
         const from = currentSurface(s);
@@ -1008,6 +1024,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           s = patchLayer(s, id, () => ({ open: true, stack: ids.map(pid => ({ page: newPageState(Object.values(L.pages.set).find(p => p.id === pid) || L.pages.set[L.pages.base]), openedFrom: null })) }));
         });
         if (snap.activeDeck && s.decks[snap.activeDeck]) s = { ...s, activeDeck: snap.activeDeck, focus: snap.activeDeck };
+        if (snap.prefs) s = withPrefs(s, snap.prefs);
         break;
       }
     }
@@ -1020,7 +1037,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     const before = config.routes ? query.url(state, config) : null;
     pushNext = false; cause = intent;
     const r = reduce(state, intent), next = hear(r.state, intent, r.events);
-    const paramIntent = intent.type === 'setParams' || intent.type === 'toggleParam' || intent.type === 'resetParams';
+    const paramIntent = intent.type === 'setParams' || intent.type === 'toggleParam' || intent.type === 'resetParams' || intent.type === 'applyParams';
     if (config.routes && intent.type !== 'scroll') {
       const after = query.url(next, config);
       if (after !== before) r.events.push({ command: 'url', url: after, replace: intent.type === 'navigateUrl' || intent.type === 'restore' || (paramIntent && !pushNext) });

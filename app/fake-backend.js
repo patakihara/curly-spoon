@@ -74,7 +74,7 @@ SHOWS.forEach(([name, genre, shows], k) => {
   const a = { id: name };   // hosts aren't in the catalog (no data source for them)
   shows.forEach(([t, eps]) => {
     const sh = add('collections', { id: t, title: t, domain: 'podcasts', genre, year: 2024, by: a.id, sub: name + ' · ' + eps.length + ' episodes' });
-    eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
+    eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', published: new Date(Date.UTC(2026, 11, 27) - (i * (i < 2 ? 3 : 11) + k) * 864e5).toISOString().slice(0, 10), of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
   });
 });
 const byId = id => C.people.find(x => x.id === id) || C.collections.find(x => x.id === id) || C.tracks.find(x => x.id === id);
@@ -92,6 +92,10 @@ const DOMAIN = {
   audiobooks: { people: 'Authors', collections: 'Books', tracks: 'Chapters', genres: ['Fiction', 'Mystery', 'Science', 'History', 'Biography'], when: ['any', 'new', 'classic', 'range'], whenLabel: { any: 'Any time', new: 'New releases', classic: 'Classics', range: 'From – to' } },
   podcasts: { people: 'Hosts', collections: 'Shows', tracks: 'Episodes', genres: ['News', 'Comedy', 'Science', 'True crime', 'Culture'], when: ['any', 'week', 'month'], whenLabel: { any: 'Any time', week: 'This week', month: 'This month' } }
 };
+// every third thing counts as downloaded (by its id, so it stays the same)
+const downloaded = x => [...x.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 3 === 0;
+// a podcast item's episodes: itself, a show's, a host's. A from - to filter keeps what has one published inside it ('': open)
+const publishedIn = (x, [from, to]) => (x.published ? [x] : C.tracks.filter(t => t.of === x.id || t.by === x.id)).some(e => (!from || e.published >= from) && (!to || e.published <= to));
 const whenOf = (x, d) => d === 'music' ? decade(x.year) : d === 'audiobooks' ? age(x.year) : (x.fresh || 'month');
 
 // an item of the catalog as the engine sees it (tag = its subtitle line)
@@ -133,6 +137,8 @@ const SOURCES = {
     const d = p.tab || 'music', kind = p.kind || 'collections';
     let xs = (C[kind] || []).filter(x => x.domain === d);
     if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre));
+    if (p.downloaded) xs = xs.filter(downloaded);
+    if (d === 'podcasts' && Array.isArray(p.published) && (p.published[0] || p.published[1])) xs = xs.filter(x => publishedIn(x, p.published));
     if (p.year === 'range' && Array.isArray(p.years)) xs = xs.filter(x => x.year >= p.years[0] && x.year <= p.years[1]);
     else if (p.year && p.year !== 'any') xs = xs.filter(x => whenOf(x, d) === p.year);
     if (p.sort === 'name') xs = [...xs].sort((a, b) => a.title.localeCompare(b.title));
@@ -206,7 +212,7 @@ export function simulateAudio(player, changed) {
 // the mockup's simulated data layer over `data`: offline · slow · failing (the harness toggles `flags`). Offline, only what
 // was loaded before is there; a query whose filters leave none of those saved items answers empty, not unsaved.
 // changed(): a slow load has finished.
-const FILTERS = ['genre', 'year', 'years', 'find'];
+const FILTERS = ['genre', 'year', 'years', 'downloaded', 'published', 'find'];
 export function simulate(changed) {
   const flags = { offline: false, slow: false, fail: false }, loaded = new Set(), pending = new Set(), cache = {}, saved = {};
   const keyOf = (ref, params) => ref + JSON.stringify(params);

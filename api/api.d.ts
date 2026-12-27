@@ -65,6 +65,7 @@ export type DerivedId = string;          // the engine's list: DERIVED_IDS
 export declare const DERIVED_IDS: readonly DerivedId[];
 //   'deckName' · 'pageTitle' · 'contentSummary' (item count text) · 'total' (number of content items) ·
 //   'count' (of: list length; other values 1 unless empty) · 'summary' (of a param: its option labels / its value) ·
+//   'changed' (of a param: what its control shows differs from its default) ·
 //   'scrolled' (the page's content is scrolled off the top; changes only when it crosses 0)
 export type QueueRelation = 'empty' | 'contains' | 'absent';   // the queue is empty · holds every track of `of` · lacks some of them
 export interface PathEquals { path: StatePath; equals: unknown }     // deep equality; page paths must lie in a field the state policy declares
@@ -163,7 +164,7 @@ export interface PersistPolicy {
 }
 export interface PageSnapshot { id: PageId; fields: Record<string, unknown> }
 export interface DeckSnapshot { pages: PageSnapshot[] }
-export interface Snapshot { version: number; contractVersion?: SemVer; activeDeck: DeckId; decks: Record<DeckId, DeckSnapshot>; layers?: Record<LayerId, PageId[]> }
+export interface Snapshot { version: number; contractVersion?: SemVer; activeDeck: DeckId; decks: Record<DeckId, DeckSnapshot>; layers?: Record<LayerId, PageId[]>; prefs?: Prefs }
 // Invariant: restore(snapshot(state)) equals state on every persisted field.
 // ── D4. Player (§13) — OPTIONAL domain. Core owns WHAT plays; shells make sound and report facts.
 // Without a player, player actions are unavailable, '$player' paths are undefined and PlayerIs conditions are false.
@@ -309,6 +310,8 @@ export interface AppButtons {
   closeFind: ButtonConfig;               // and its field
   openMore: ButtonConfig;                // a param control with a More (the param: $here.param)
   closeMore: ButtonConfig;               // the open More
+  applyParams: ButtonConfig;             // a param-control row holding a pending value (the params: $here.params)
+  discardParams: ButtonConfig;           // and its cancel
 }
 export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue<string>; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
 export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue<string>; when?: Condition }
@@ -329,13 +332,20 @@ export interface HeaderConfig { items: HeaderItemConfig[]; detail?: DetailConfig
 //   A control with `more` offers "More": opening it turns the back layer's panel into the More's controls (BackLayerState.openMore).
 //   How many options a control shows before "More" is design's choice; their order is config's.
 // recursive: refers to ParamControlMoreConfig (defined below)
-export interface ParamControlConfig {
-  bind?: ParamName;                      // the page param it shows and changes · exactly one of bind and pref
-  pref?: PrefName;                       // the preference it shows and changes (AppConfig.prefs)
+export interface ParamControlShared {
   options?: Source<ParamOption[]>;       // the choices this control shows; default: the param's own (search suggestions, a popular subset)
   when?: Condition;                      // shown only while this holds
   more?: ParamControlMoreConfig;         // offers "More"; at most one control per page param has one
 }
+export interface ParamBindConfig extends ParamControlShared {
+  bind: ParamName;                       // the page param it shows and changes
+  pref?: never;
+}
+export interface ParamPrefConfig extends ParamControlShared {
+  pref: PrefName;                        // the preference it shows and changes (AppConfig.prefs)
+  bind?: never;
+}
+export type ParamControlConfig = ParamBindConfig | ParamPrefConfig;
 export interface ParamControlRowConfig {
   controls: ParamControlConfig[];        // one or more on this line, in order
   when?: Condition;                      // the whole line shows only while this holds
@@ -411,6 +421,7 @@ export interface BackLayerConfig {
   actions?: ButtonConfig[];
   controls?: ParamControlRowConfig[];    // param-control rows shown concealed and revealed, top to bottom
   panel?: ParamControlRowConfig[];       // param-control rows shown only revealed, top to bottom; they scroll when taller than the room
+  panelActions?: ButtonConfig[];         // buttons under the panel's rows
 }
 export interface FrontHeaderConfig { title: PropValue<string>; items: HeaderItemConfig[] }
 export type FrontCollapse = 'partial' | 'full';
@@ -641,7 +652,7 @@ export interface ContentView { state: ContentViewState; showItems: boolean; plac
 // ═════════════════════════════════════════════════════════════
 // L. QUERIES (derived — never stored)
 // ═════════════════════════════════════════════════════════════
-export type BackAction = 'closeOverlay' | 'closeDrawer' | 'closeMore' | 'collapse' | 'collapseSheet' | 'resetParam' | 'pop' | 'popLayer' | 'closeLayer' | 'startDeck' | 'undoRecord' | 'exit';
+export type BackAction = 'closeOverlay' | 'closeDrawer' | 'closeMore' | 'closeFind' | 'collapse' | 'collapseSheet' | 'resetParam' | 'pop' | 'popLayer' | 'closeLayer' | 'startDeck' | 'undoRecord' | 'exit';
 export type SideMode = 'beside' | 'modal' | 'auto';
 export type FrontPosition = 'expanded' | 'partial' | 'full';
 export interface ItemGroup { key: string; items: ItemData[] }
@@ -971,7 +982,7 @@ export interface ParamControlSchema {
 }
 export interface ParamControlContract extends ContractOf<ParamControlSchema> {}
 
-// paramControlRow: its controls whose when holds · label: its first control's (design decides whether the row draws it; none for a flag, whose switch says it)
+// paramControlRow: its controls whose when holds · label: its first control's (design decides whether the row draws it; none for a flag, whose switch says it) · apply / cancel: null while none of its controls holds a pending value (a text param applies on submit)
 export interface ParamControlRowSchema {
   needs: {
     params: PageParams
@@ -980,6 +991,8 @@ export interface ParamControlRowSchema {
     config: ParamControlRowConfig
     computed: {
       label: string | null
+      apply: ButtonConfig | null
+      cancel: ButtonConfig | null
     }
   }
   contract: {
@@ -988,6 +1001,8 @@ export interface ParamControlRowSchema {
     }
     slots: {
       controls: Slot<ParamControlContract[], 'config.controls', { params: 'needs.params' }>
+      apply: Slot<ButtonContract | null, 'computed.apply'>
+      cancel: Slot<ButtonContract | null, 'computed.cancel'>
     }
     intents: never
   }
@@ -1127,6 +1142,7 @@ export interface BackLayerSchema {
       actions: Slot<ButtonContract[], 'config.actions'>
       controls: Slot<ParamControlRowContract[], 'config.controls', { params: 'needs.params' }>
       panel: Slot<ParamControlRowContract[], 'config.panel', { params: 'needs.params' }>
+      panelActions: Slot<ButtonContract[], 'config.panelActions'>
       more: Slot<ParamControlMoreContract | null, 'state.openMore' | 'config.controls' | 'config.panel', { params: 'needs.params'; openMore: 'state.openMore' }>
     }
     intents: ToggleExpandedIntent | ScrollIntent

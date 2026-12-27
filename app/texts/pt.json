@@ -100,5 +100,10 @@
   "pref.locale": "Idioma",
   "theme.light": "Claro",
   "theme.dark": "Escuro",
-  "theme.system": "Como o dispositivo"
+  "theme.system": "Como o dispositivo",
+  "library.published": "Publicado",
+  "library.downloaded": "Só transferidos",
+  "params.apply": "Aplicar",
+  "params.cancel": "Cancelar",
+  "filters.clear": "Limpar filtros"
 }

@@ -100,5 +100,10 @@
   "pref.locale": "Language",
   "theme.light": "Light",
   "theme.dark": "Dark",
-  "theme.system": "Like the device"
+  "theme.system": "Like the device",
+  "library.published": "Published",
+  "library.downloaded": "Downloaded only",
+  "params.apply": "Apply",
+  "params.cancel": "Cancel",
+  "filters.clear": "Clear filters"
 }

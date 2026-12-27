@@ -1,10 +1,12 @@
 {
   "props": {
     "text": "string",
-    "content": "slot"
+    "content": "slot",
+    "actions": "slot"
   },
   "optional": [
-    "text"
+    "text",
+    "actions"
   ],
   "variants": {
     "place": {
@@ -37,6 +39,15 @@
     },
     "gap": {
       "default": 12
+    },
+    "direction": {
+      "default": {
+        "variant": "place",
+        "cases": {
+          "panel": "column",
+          "controls": "row"
+        }
+      }
     },
     "wrapOptions": {
       "default": {

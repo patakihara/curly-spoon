@@ -1,0 +1,14 @@
+{
+  "extends": "rangeField",
+  "props": {
+    "label": "string"
+  },
+  "visuals": {
+    "width": {
+      "default": 148
+    },
+    "scheme": {
+      "default": "dark"
+    }
+  }
+}

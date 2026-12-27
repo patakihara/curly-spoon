@@ -100,5 +100,10 @@
   "pref.locale": "Sprache",
   "theme.light": "Hell",
   "theme.dark": "Dunkel",
-  "theme.system": "Wie das Gerät"
+  "theme.system": "Wie das Gerät",
+  "library.published": "Veröffentlicht",
+  "library.downloaded": "Nur heruntergeladene",
+  "params.apply": "Anwenden",
+  "params.cancel": "Abbrechen",
+  "filters.clear": "Filter zurücksetzen"
 }

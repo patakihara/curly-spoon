@@ -19,7 +19,7 @@
 // Whatever is pressed and drawn as a button is a button in a slot. One that belongs to one object is written with it; one
 // that is the same everywhere is written once (app.json buttons): its slot's path names it there (app.buttons.…), and only
 // one that is offered sometimes is held by computed. In its binds,
-// $here is where the button sits: page · dataSource · param · placeholder.
+// $here is where the button sits: page · dataSource · param · params · placeholder.
 
 // slot(holds, from, gives?): one drawn object · slots(…): a list of them · maybe(slot): may be empty
 // holds: a schema, or a named union of them (UNIONS) · from: a path, or several that decide it together · gives: its need → my path
@@ -145,16 +145,18 @@ export const SCHEMAS = {
     },
   },
   paramControlRow: {
-    note: "its controls whose when holds · label: its first control's (design decides whether the row draws it; none for a flag, whose switch says it)",
+    note: "its controls whose when holds · label: its first control's (design decides whether the row draws it; none for a flag, whose switch says it) · apply / cancel: null while none of its controls holds a pending value (a text param applies on submit)",
     needs: { params: 'PageParams' },
     entity: {
       config: 'ParamControlRowConfig',
-      computed: { label: 'string | null' },
+      computed: { label: 'string | null', apply: 'ButtonConfig | null', cancel: 'ButtonConfig | null' },
     },
     contract: {
       props: computed('label'),
       slots: {
         controls: slots('paramControl', 'config.controls', { params: 'needs.params' }),
+        apply: maybe(slot('button', 'computed.apply')),
+        cancel: maybe(slot('button', 'computed.cancel')),
       },
     },
   },
@@ -234,6 +236,7 @@ export const SCHEMAS = {
         actions: slots('button', 'config.actions'),
         controls: slots('paramControlRow', 'config.controls', { params: 'needs.params' }),
         panel: slots('paramControlRow', 'config.panel', { params: 'needs.params' }),
+        panelActions: slots('button', 'config.panelActions'),
         more: maybe(slot('paramControlMore', ['state.openMore', 'config.controls', 'config.panel'], { params: 'needs.params', openMore: 'state.openMore' })),
       },
       intents: ['toggleExpanded', 'scroll'],

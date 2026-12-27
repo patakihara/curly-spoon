@@ -9,6 +9,17 @@
           "from": "controls"
         }
       ]
+    },
+    {
+      "slot": "actions",
+      "fill": [
+        {
+          "from": "apply"
+        },
+        {
+          "from": "cancel"
+        }
+      ]
     }
   ]
 }
