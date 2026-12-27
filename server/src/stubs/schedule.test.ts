@@ -3,6 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NEW_EPISODES_FILE, tellStubs } from '../youtube/index.js';
+import { processIn, takeTurn } from './oneAtATime.js';
+import { startPass } from './passProcess.js';
 import { rangeGet } from './rangeGet.js';
 import { askForPass, REQUESTS_FOLDER, takeRequests } from './requests.js';
 import { LOOK_EVERY_MS, nextHalfPast, schedulePasses } from './schedule.js';
@@ -60,6 +63,50 @@ describe('[M3.stubs/b] a pass runs', () => {
     stop();
   });
 
+  it('[M3.stubs/b] for each show asked for, though one before it fails', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-27T12:00:00Z') });
+    const runs: (string | undefined)[] = [];
+    const logs: string[] = [];
+    const stop = schedulePasses({
+      take: () => ({ all: false, items: runs.length === 0 ? ['a', 'b', 'c'] : [] }),
+      run: async (item) => {
+        runs.push(item);
+        if (item === 'a') throw new Error('the pass ended with 1');
+      },
+      log: (line) => logs.push(line),
+    });
+    await vi.advanceTimersByTimeAsync(LOOK_EVERY_MS * 2);
+    stop();
+    expect(runs).toEqual(['a', 'b', 'c']);
+    expect(logs).toEqual(['stubs: a pass failed: Error: the pass ended with 1']);
+  });
+
+  it('[M3.stubs/b] once another, started by hand, has ended, and never waits for one that was killed', async () => {
+    const lock = join(dir, 'pass.pid');
+    let running = true;
+    writeFileSync(lock, '4242\n');
+    const waits: number[] = [];
+    const giveUp = await takeTurn(lock, {
+      isRunning: (pid) => pid === 4242 && running,
+      sleep: async (ms) => {
+        waits.push(ms);
+        running = waits.length < 3;
+      },
+      log: () => {},
+    });
+    expect(waits).toHaveLength(3);
+    expect(processIn(lock)).toBe(process.pid);
+    giveUp();
+    expect(existsSync(lock)).toBe(false);
+  });
+
+  it('[M3.stubs/b] when a followed channel lists new episodes', async () => {
+    await tellStubs(dir);
+    expect(takeRequests(join(dir, REQUESTS_FOLDER), () => {})).toEqual({ all: true, items: [] });
+    // The host's own stubs watch this one until Auralis's take over.
+    expect(existsSync(join(dir, NEW_EPISODES_FILE))).toBe(true);
+  });
+
   it('[M3.stubs/b] for no other file in the folder, nor for one that cannot be taken away', async () => {
     writeFileSync(join(dir, 'notes'), '');
     writeFileSync(join(dir, 'run-item-..'), '');
@@ -68,6 +115,28 @@ describe('[M3.stubs/b] a pass runs', () => {
     expect(existsSync(join(dir, 'notes'))).toBe(true);
     expect(takeRequests(join(dir, 'missing'), () => {})).toEqual({ all: false, items: [] });
     await expect(askForPass(dir, '../run-all')).rejects.toThrow('not an item id');
+  });
+});
+
+describe('[M3.stubs/b] a pass in its own process', () => {
+  it('[M3.stubs/b] is told of a file that could not be freed, and the sidecar goes on', async () => {
+    const script = join(dir, 'pass.mjs');
+    writeFileSync(
+      script,
+      `process.on('message', ({ n, error }) => process.exit(n === 7 && /gone/.test(error) ? 0 : 3));
+       process.send({ n: 7, file: { path: '/gone.mp3', progress: [] } });`,
+    );
+    const { ended } = startPass(script, () => {
+      throw new Error('it is gone');
+    });
+    await expect(ended).resolves.toBeUndefined();
+  });
+
+  it('[M3.stubs/b] that fails says so', async () => {
+    const script = join(dir, 'pass.mjs');
+    writeFileSync(script, 'process.exit(1);');
+    const { ended } = startPass(script, async () => 'dehydrated');
+    await expect(ended).rejects.toThrow('the pass ended with 1');
   });
 });
 

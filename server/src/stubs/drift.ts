@@ -5,8 +5,9 @@
  * does not notice a change inside a file, so the episode would keep the stub's length and never
  * finish. A scan of the show puts it right. Only sizes are read, so nothing hydrates.
  */
-import { readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import type { HeldEpisode } from '../adapters/audiobookshelf/provision.js';
+import { readNotes, writeNotes } from './controlFile.js';
 import { describe } from './logs.js';
 
 /** How long a pass waits for Audiobookshelf to probe the files again, and how often it looks. */
@@ -43,16 +44,6 @@ export function drifted(
   return found;
 }
 
-/** The files a scan did not mend, by the size they had: left alone until it changes. */
-function readStuck(file: string): Record<string, unknown> {
-  try {
-    const read: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    return typeof read === 'object' && read !== null ? { ...read } : {};
-  } catch {
-    return {};
-  }
-}
-
 export interface RescanOptions {
   readonly abs: {
     showEpisodes(itemId: string): Promise<HeldEpisode[]>;
@@ -79,7 +70,8 @@ export async function rescanDrifted(
   options: RescanOptions,
 ): Promise<number> {
   const { abs, local, pause, log } = options;
-  const stuck = readStuck(options.stuckFile);
+  // The files a scan did not mend, by the size they had: left alone until it changes.
+  const stuck = readNotes(options.stuckFile);
   const waiting = new Map<string, Map<string, number>>();
   let count = 0;
   for (const { id, name, episodes } of shows) {
@@ -123,10 +115,6 @@ export async function rescanDrifted(
 
   const left = [...waiting.values()].flatMap((files) => [...files]);
   log(`stubs job: ${left.length} files still not probed, left alone until their size changes`);
-  writeFileSync(
-    `${options.stuckFile}.tmp`,
-    `${JSON.stringify({ ...stuck, ...Object.fromEntries(left) }, null, 1)}\n`,
-  );
-  renameSync(`${options.stuckFile}.tmp`, options.stuckFile);
+  writeNotes(options.stuckFile, { ...stuck, ...Object.fromEntries(left) });
   return count;
 }

@@ -7,7 +7,7 @@
  *   carries `url`, `length` and `prefix_len`.
  * - A **hydrated** file holds the whole episode. It carries `orig_url`, `orig_length`,
  *   `orig_prefix` and `hydrated_at` (seconds); `url` and `length` are gone. An adopted file (one
- *   Audiobookshelf downloaded itself) looks the same, with `hydrated_at` its mtime.
+ *   Audiobookshelf downloaded itself) looks the same, with `hydrated_at` when it was adopted.
  * - `keep` (any value) exempts a file from dehydration for good.
  *
  * Writing an attribute never moves a file's mtime or atime: Audiobookshelf's watcher would take it
@@ -242,18 +242,22 @@ function restoreTimes(path: string, before: { atimeNs: bigint; mtimeNs: bigint }
 
 /**
  * Brings a whole file Audiobookshelf downloaded itself into the dehydration cycle without reading
- * it: `orig_*` from its size, `hydrated_at` from its mtime, its times kept. A file already a stub,
+ * it: `orig_*` from its size, `hydrated_at` now, whatever its own date, its times kept. A file already a stub,
  * hydrated or adopted is left exactly as it is; the answer says whether anything was written.
  * With `keep` it stays whole for good, set first so that it is never adopted without it.
  */
-export function adoptFile(path: string, enclosureUrl: string, { keep = false } = {}): boolean {
+export function adoptFile(
+  path: string,
+  enclosureUrl: string,
+  { keep = false, now = Date.now() } = {},
+): boolean {
   if (isKnown(path)) return false;
   const st = statSync(path, { bigint: true });
   if (keep) setxattr(path, XATTR.keep, '1');
   setxattr(path, XATTR.origUrl, enclosureUrl);
   setxattr(path, XATTR.origLength, String(st.size));
   setxattr(path, XATTR.origPrefix, String(DEFAULT_PREFIX));
-  setxattr(path, XATTR.hydratedAt, String(st.mtimeNs / 1_000_000_000n));
+  setxattr(path, XATTR.hydratedAt, String(Math.floor(now / 1000)));
   restoreTimes(path, st);
   return true;
 }

@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   truncateSync,
@@ -26,7 +27,7 @@ import {
   XATTR,
 } from './format.js';
 import { getxattr, setxattr } from './libc.js';
-import { type PassOptions, runPass } from './pass.js';
+import { KEEP_FREE_BYTES, type PassOptions, retryAfterMs, runPass } from './pass.js';
 
 const DAY_MS = 24 * 3600 * 1000;
 const NOW = Date.UTC(2026, 11, 27);
@@ -54,6 +55,17 @@ const played = (n: number, more: Partial<ListenerProgress> = {}): ListenerProgre
   ...more,
 });
 
+const item = (title: string): FeedEpisode => ({
+  title,
+  guid: null,
+  description: 'About it',
+  enclosureUrl: 'https://cdn.invalid/fresh.mp3',
+  enclosureLength: SIZE,
+  enclosureType: 'audio/mpeg',
+  duration: 3600,
+  publishedAt: NOW,
+});
+
 let media: string;
 let folder: string;
 let control: string;
@@ -76,7 +88,7 @@ const whole = (n: number, days = 8): string => {
   writeFileSync(file(n), Buffer.alloc(SIZE, 7));
   const at = (NOW - days * DAY_MS) / 1000;
   utimesSync(file(n), at, at);
-  adoptFile(file(n), `https://cdn.invalid/${n}.mp3`);
+  adoptFile(file(n), `https://cdn.invalid/${n}.mp3`, { now: at * 1000 });
   return file(n);
 };
 const stub = (n: number): string => {
@@ -116,6 +128,8 @@ const options = ({
   mediaRoot: media,
   pauseMarker: join(control, 'pause-hydration'),
   stuckFile: join(control, 'drift-stuck.json'),
+  failedFile: join(control, 'prefetch-failed.json'),
+  freeSpace: () => 100 * 1024 ** 3,
   dehydrate: ({ path, progress: rows }) => dehydrateIfDue(path, { now: NOW, progress: rows }),
   // As the sidecar answers the read of a stub: once it is whole.
   readFirst: async (path) => {
@@ -157,6 +171,52 @@ describe('[M3.stubs/b] a pass returns a played file to a stub after 7 days', () 
     expect(statSync(file(1)).blocks * 512).toBeLessThan(SIZE);
   });
 
+  it('[M3.stubs/b] leaves whole one no episode names, and finds one whose name is written another way', async () => {
+    const accented = join(folder, 'Café.mp3'.normalize('NFD'));
+    whole(1);
+    whole(2);
+    renameSync(file(2), accented);
+    const listened = { ...held(2), path: '/data/Show/Café.mp3'.normalize('NFC') };
+    const run = (rows: ListenerProgress[]) =>
+      runPass(
+        options({ episodes: [held(1, { path: null }), listened], progress: async () => rows }),
+      );
+    expect((await run([played(2, { isFinished: false, currentTime: 60 })])).dehydrated).toBe(0);
+    expect((await run([])).dehydrated).toBe(1);
+    expect(isStub(accented)).toBe(true);
+    expect(isStub(file(1))).toBe(false);
+  });
+
+  it('[M3.stubs/b] leaves whole one that is next for somebody, and all of them while hydration is off', async () => {
+    for (const n of [1, 2, 9]) whole(n);
+    const all = {
+      episodes: [held(1), held(2), held(9)],
+      progress: async () => [played(1), played(9)],
+    };
+    const off = await runPass(options({ ...all, passive: true }));
+    expect(off).toMatchObject({ dehydrated: 0, prefetched: 0 });
+    // 1 and 9 are finished; 2 comes after 1, and is the newest unfinished.
+    await runPass(options(all));
+    expect([1, 2, 9].map((n) => isStub(file(n)))).toEqual([true, false, true]);
+    expect(told).toEqual([]);
+  });
+
+  it('[M3.stubs/b] counts the 7 days of a file it adopts from then, however old the file is', async () => {
+    writeFileSync(file(1), Buffer.alloc(SIZE, 7));
+    utimesSync(file(1), 1_600_000_000, 1_600_000_000);
+    const url = held(1).enclosureUrl!;
+    const feed = [{ ...item('Episode 1'), enclosureUrl: url }];
+    const pass = (now: number) =>
+      runPass(options({ episodes: [held(1)], feed, now: () => now, dehydrate: at(now) }));
+    const at =
+      (now: number): PassOptions['dehydrate'] =>
+      ({ path, progress }) =>
+        dehydrateIfDue(path, { now, progress });
+    expect(await pass(NOW)).toMatchObject({ job: { adopted: 1 }, dehydrated: 0 });
+    expect((await pass(NOW + 6 * DAY_MS)).dehydrated).toBe(0);
+    expect((await pass(NOW + 7 * DAY_MS)).dehydrated).toBe(1);
+  });
+
   it('[M3.stubs/b] frees and reads ahead nothing when progress cannot be read', async () => {
     whole(1);
     stub(2);
@@ -191,6 +251,38 @@ describe('[M3.stubs/b] a pass fills what people are about to reach', () => {
     );
     // From 3 or 5, whichever is met first of the two played last: unfinished alone.
     expect(told).toEqual(['4', '6', '7', '8', '10'].map((n) => `read Episode ${n}.mp3`));
+  });
+});
+
+describe('[M3.stubs/b] reading ahead', () => {
+  const next = (more: Partial<PassOptions> = {}) =>
+    runPass(options({ episodes: [held(1), held(2)], progress: async () => [played(1)], ...more }));
+
+  it('[M3.stubs/b] waits longer after each failure, a week at most, and forgets them once it works', async () => {
+    whole(1, 1);
+    stub(2);
+    let clock = NOW;
+    let tries = 0;
+    const failing = { now: () => clock, readFirst: async () => void (tries += 1) };
+    const triedAt: number[] = [];
+    for (let hour = 0; hour < 24; hour += 1) {
+      const before = tries;
+      await next(failing);
+      if (tries > before) triedAt.push(hour);
+      clock += 3600_000;
+    }
+    expect(triedAt).toEqual([0, 2, 6, 14]);
+    expect(retryAfterMs(50)).toBe(7 * DAY_MS);
+    clock += 7 * DAY_MS;
+    expect((await next({ now: () => clock })).prefetched).toBe(1);
+    expect(JSON.parse(readFileSync(join(control, 'prefetch-failed.json'), 'utf8'))).toEqual({});
+  });
+
+  it('[M3.stubs/b] stops before the media disk is full', async () => {
+    whole(1, 1);
+    stub(2);
+    expect((await next({ freeSpace: () => KEEP_FREE_BYTES + SIZE - 1 })).prefetched).toBe(0);
+    expect((await next({ freeSpace: () => KEEP_FREE_BYTES + SIZE })).prefetched).toBe(1);
   });
 });
 
@@ -242,16 +334,7 @@ describe('[M3.stubs/b] a file that changed size since it was probed', () => {
 });
 
 describe('[M3.stubs/b] a pass', () => {
-  const fresh: FeedEpisode = {
-    title: 'Fresh',
-    guid: null,
-    description: 'About it',
-    enclosureUrl: 'https://cdn.invalid/fresh.mp3',
-    enclosureLength: SIZE,
-    enclosureType: 'audio/mpeg',
-    duration: 3600,
-    publishedAt: NOW,
-  };
+  const fresh = item('Fresh');
   const everything = () => ({
     feed: [fresh, { ...fresh, title: 'Named', enclosureUrl: 'https://cdn.invalid/3.mp3' }],
     episodes: [

@@ -5,22 +5,24 @@
  *    again (drift.ts);
  * 2. hydration going again, fill in what Audiobookshelf does not know (backfill.ts);
  * 3. return files whole for 7 days to stubs (sweep.ts), then fill those people are about to reach
- *    (prefetch.ts), after it so that none of them is freed again. Both need everyone's progress: when
- *    it cannot be read, neither happens.
+ *    (prefetch.ts), none of which is freed first. Both need everyone's progress: when it cannot be
+ *    read, neither happens; nor does either while hydration is off (`passive`).
  *
  * A pass for one show, just subscribed to, does the stubbing and the filling in alone. A dry run says
  * what a pass would do and changes nothing, on disk or in Audiobookshelf.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, statfsSync, statSync } from 'node:fs';
 import { open } from 'node:fs/promises';
+import { z } from 'zod';
 import type { ListenerProgress } from '../adapters/audiobookshelf/provision.js';
 import { type FillAbs, fillEpisodes } from './backfill.js';
+import { readNotes, writeNotes } from './controlFile.js';
 import { drifted, type HeldShow, rescanDrifted } from './drift.js';
 import { type DehydrateOutcome, isStub } from './format.js';
 import { type JobAbs, type JobOptions, type JobResult, localPath, runStubJob } from './job.js';
 import { describe } from './logs.js';
 import { upcoming } from './prefetch.js';
-import { type DueFile, dueFiles } from './sweep.js';
+import { type DueFile, dueFiles, samePath } from './sweep.js';
 
 export interface PassAbs extends JobAbs, FillAbs {
   listenerProgress(): Promise<ListenerProgress[]>;
@@ -29,6 +31,12 @@ export interface PassAbs extends JobAbs, FillAbs {
 export interface PassOptions extends Omit<JobOptions, 'abs' | 'whilePaused'> {
   readonly abs: PassAbs;
   readonly stuckFile: string;
+  /** Which files could not be read ahead, how often and when last: `/control/prefetch-failed.json`. */
+  readonly failedFile: string;
+  /** Nothing is hydrated (`STUBS_MODE=passive`), so nothing is freed or read ahead. */
+  readonly passive?: boolean;
+  /** Free bytes on the media disk. */
+  readonly freeSpace?: () => number;
   /** Returns one due file to a stub, in the process that hydrates; null when there is none. */
   readonly dehydrate: ((file: DueFile) => Promise<DehydrateOutcome>) | null;
   /** Reads a stub's first byte, which waits until it is filled. */
@@ -42,6 +50,17 @@ export interface PassResult {
   dehydrated: number;
   prefetched: number;
 }
+
+/** Reading ahead leaves this much of the media disk free. */
+export const KEEP_FREE_BYTES = 10 * 1024 ** 3;
+const HOUR_MS = 3600 * 1000;
+const MOST_WAIT_MS = 7 * 24 * HOUR_MS;
+
+/** How long one is left after so many failures in a row: 2 hours, doubling, to a week. */
+export const retryAfterMs = (failures: number): number =>
+  Math.min(MOST_WAIT_MS, HOUR_MS * 2 ** Math.min(failures, 10));
+
+const Failed = z.object({ times: z.number().int().positive(), at: z.number() });
 
 async function readFirstByte(path: string): Promise<void> {
   const file = await open(path, 'r');
@@ -124,37 +143,78 @@ export async function runPass(
     result.filled = await fillEpisodes(job.read, { abs, log });
   });
 
-  if (onlyItem === undefined) {
-    await step('the sweep and the prefetch', async () => {
+  const freeSpace =
+    options.freeSpace ??
+    (() => {
+      const { bavail, bsize } = statfsSync(options.mediaRoot);
+      return bavail * bsize;
+    });
+  const sweep = async (due: readonly DueFile[]) => {
+    for (const file of due) {
+      if (dryRun) {
+        result.dehydrated += 1;
+        continue;
+      }
+      if (options.dehydrate === null) return;
+      try {
+        const outcome = await options.dehydrate(file);
+        if (outcome === 'dehydrated') result.dehydrated += 1;
+        else log(`stubs job: ${file.path}: stays whole: ${outcome}`);
+      } catch (error) {
+        log(`stubs job: ${file.path}: could not return to a stub: ${describe(error)}`);
+      }
+    }
+  };
+  const readAhead = async (paths: readonly string[]) => {
+    const before = readNotes(options.failedFile);
+    const failed: Record<string, unknown> = {};
+    let isFull = false;
+    for (const path of paths) {
+      if (!existsSync(path) || !isStub(path)) continue;
+      const last = Failed.safeParse(before[path]).data;
+      if (last !== undefined && (isFull || now() - last.at < retryAfterMs(last.times))) {
+        failed[path] = last;
+        continue;
+      }
+      if (isFull) continue;
+      if (freeSpace() - statSync(path).size < KEEP_FREE_BYTES) {
+        log('stubs job: the media disk is nearly full, so nothing more is read ahead');
+        isFull = true;
+        if (last !== undefined) failed[path] = last;
+        continue;
+      }
+      if (dryRun) {
+        result.prefetched += 1;
+        continue;
+      }
+      let why = 'it is still a stub';
+      try {
+        await (options.readFirst ?? readFirstByte)(path);
+      } catch (error) {
+        why = describe(error);
+      }
+      if (!isStub(path)) result.prefetched += 1;
+      else {
+        const times = (last?.times ?? 0) + 1;
+        failed[path] = { times, at: now() };
+        log(
+          `stubs job: ${path}: could not be read ahead, tried again in ` +
+            `${retryAfterMs(times) / HOUR_MS} h: ${why}`,
+        );
+      }
+    }
+    // Only those still next for somebody are remembered.
+    const isChanged = JSON.stringify(failed) !== JSON.stringify(before);
+    if (!dryRun && isChanged) writeNotes(options.failedFile, failed);
+  };
+
+  if (onlyItem === undefined && options.passive !== true) {
+    await step('the sweep and reading ahead', async () => {
       const progress = await abs.listenerProgress();
       const shows = await heldShows();
-      const { dehydrate } = options;
-      for (const file of dueFiles(shows, progress, local, now())) {
-        if (dryRun) {
-          result.dehydrated += 1;
-          continue;
-        }
-        if (dehydrate === null) break;
-        try {
-          const outcome = await dehydrate(file);
-          if (outcome === 'dehydrated') result.dehydrated += 1;
-          else log(`stubs job: ${file.path}: stays whole: ${outcome}`);
-        } catch (error) {
-          log(`stubs job: ${file.path}: could not return to a stub: ${describe(error)}`);
-        }
-      }
-      for (const absPath of upcoming(shows, progress, now())) {
-        const path = local(absPath);
-        if (path === null || !existsSync(path) || !isStub(path)) continue;
-        try {
-          if (!dryRun) await (options.readFirst ?? readFirstByte)(path);
-          if (!dryRun && isStub(path)) {
-            log(`stubs job: ${path}: is next for somebody, and could not be filled`);
-          } else result.prefetched += 1;
-        } catch (error) {
-          log(`stubs job: ${path}: could not be read ahead: ${describe(error)}`);
-        }
-      }
+      const next = upcoming(shows, progress, now()).flatMap((path) => local(path) ?? []);
+      await sweep(dueFiles(shows, progress, local, now(), new Set(next.map(samePath))));
+      await readAhead(next);
     });
   }
   log(

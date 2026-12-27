@@ -3,10 +3,11 @@
  *
  * - `STUBS_ROOT` (default `/media`): the media, as this process sees it; `STUBS_ABS_ROOT` (default
  *   `/data`): the same folder as Audiobookshelf names it;
- * - `STUBS_CONTROL` (default `/control`): the pause marker and the files a scan did not mend. The
- *   sidecar is root, so nothing else may write here;
+ * - `STUBS_CONTROL` (default `/control`): the pause marker and a pass's notes. The sidecar is root, so
+ *   nothing else may write here. Never on the media disk, where the sidecar's own process, which
+ *   answers every read, would wait for itself;
  * - `STUBS_REQUESTS` (default `/requests`): where the server asks for a pass (requests.ts);
- * - `STUBS_MODE=passive`: allow every read, hydrate nothing;
+ * - `STUBS_MODE=passive`: allow every read, hydrate nothing, and so return nothing to a stub;
  * - `STUBS_DRY_RUN=1`: a pass says what it would do and changes nothing;
  * - `STUBS_BACK_FROM_PATREON`: shows back on their public feed, `<item id>=<YYYY-MM-DD>` by commas,
  *   each with the day it came back;
@@ -21,7 +22,10 @@ export interface StubsSettings {
   pauseMarker: string;
   stuckFile: string;
   requests: string;
+  failedFile: string;
+  lock: string;
   mode: string | undefined;
+  passive: boolean;
   dryRun: boolean;
   backFromPatreon: ReadonlyMap<string, number>;
   abs: { url: string; keyFile: string } | null;
@@ -53,7 +57,10 @@ export function stubsSettings(env: Readonly<Record<string, string | undefined>>)
     pauseMarker: join(control, 'pause-hydration'),
     stuckFile: join(control, 'drift-stuck.json'),
     requests: env['STUBS_REQUESTS'] || '/requests',
+    failedFile: join(control, 'prefetch-failed.json'),
+    lock: join(control, 'pass.pid'),
     mode: env['STUBS_MODE'],
+    passive: env['STUBS_MODE']?.trim().toLowerCase() === 'passive',
     dryRun: !['', '0', 'false', 'no'].includes(dryRun),
     backFromPatreon: backFromPatreon(env['STUBS_BACK_FROM_PATREON'] ?? ''),
     abs: url && keyFile ? { url, keyFile } : null,

@@ -21,6 +21,11 @@ import { feedServer } from './server.js';
  */
 export const NEW_EPISODES_FILE = 'new-channel-episodes';
 
+export async function tellStubs(dataDir: string): Promise<void> {
+  await writeFile(join(dataDir, NEW_EPISODES_FILE), '');
+  await askForPass(dataDir);
+}
+
 export interface YoutubeDeps extends Pick<
   ChannelsDeps,
   'db' | 'music' | 'now' | 'log' | 'reindex'
@@ -50,10 +55,7 @@ export function youtubeChannels(
     ...rest,
     client,
     origin,
-    tell: async () => {
-      await writeFile(join(config.dataDir, NEW_EPISODES_FILE), '');
-      await askForPass(config.dataDir);
-    },
+    tell: () => tellStubs(config.dataDir),
   });
   const server = feedServer({ channels, now, log });
   return {

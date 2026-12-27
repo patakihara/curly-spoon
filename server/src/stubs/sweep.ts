@@ -13,12 +13,20 @@ export interface DueFile {
   readonly progress: ProgressRow[];
 }
 
-/** The due files under the shows' folders, subfolders included. Attributes alone are read. */
+/** A path as it is compared: Audiobookshelf and the disk can write one accented letter two ways. */
+export const samePath = (path: string): string => path.normalize('NFC');
+
+/**
+ * The due files under the shows' folders, subfolders included. Attributes alone are read. A file no
+ * episode of Audiobookshelf's names is left whole, since nobody can say who is listening to it, and so
+ * is one in `next`, which a pass would only fill again.
+ */
 export function dueFiles(
   shows: readonly { readonly folder: string; readonly episodes: readonly HeldEpisode[] }[],
   progress: readonly ListenerProgress[],
   local: (absPath: string) => string | null,
   now: number,
+  next: ReadonlySet<string> = new Set(),
 ): DueFile[] {
   const rowsOf = new Map<string, ProgressRow[]>();
   for (const row of progress) {
@@ -29,7 +37,8 @@ export function dueFiles(
     // Audiobookshelf can hold one file as several episodes: progress on any of them counts.
     const byPath = new Map<string, ProgressRow[]>();
     for (const { id, path } of episodes) {
-      const here = path === null ? null : local(path);
+      const found = path === null ? null : local(path);
+      const here = found === null ? null : samePath(found);
       if (here !== null) byPath.set(here, [...(byPath.get(here) ?? []), ...(rowsOf.get(id) ?? [])]);
     }
     for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
@@ -38,7 +47,9 @@ export function dueFiles(
       const state = readStubState(path);
       if (state.kind !== 'hydrated' || state.keep || state.hydratedAt === null) continue;
       if (now - state.hydratedAt * 1000 < DEHYDRATE_AFTER_MS) continue;
-      due.push({ path, progress: byPath.get(path) ?? [] });
+      const rows = byPath.get(samePath(path));
+      if (rows === undefined || next.has(samePath(path))) continue;
+      due.push({ path, progress: rows });
     }
   }
   return due;

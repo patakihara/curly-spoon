@@ -15,7 +15,7 @@
  * writes through them. SIGTERM ends a running pass, closes the group, which allows anything still
  * waiting, and exits 0.
  */
-import { closeSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { closeSync, existsSync, rmSync, statSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { enclosureFetch } from '../adapters/http/publicFetch.js';
@@ -40,6 +40,7 @@ import {
   pollReadable,
   readFanotifyEvents,
 } from './libc.js';
+import { isPass, processIn } from './oneAtATime.js';
 import { type PassProcess, startPass } from './passProcess.js';
 import { takeRequests } from './requests.js';
 import { schedulePasses } from './schedule.js';
@@ -53,20 +54,18 @@ const WAIT_MS = 1000;
 
 /**
  * Clears the marker a killed pass left, or a sidecar that stopped with a pass running, which ends
- * with it. Audiobookshelf may still be probing what that pass wrote, so it stands a minute longer.
- * With `pid`, only that pass's own is cleared: one run by hand may have its own.
+ * with it. Audiobookshelf may still be probing what that pass wrote, so it stands a minute longer. The
+ * marker of a pass still running, one started by hand too, is that pass's to clear.
  */
-async function clearLeftMarker(pid?: number): Promise<void> {
+async function clearLeftMarker(): Promise<void> {
   const isLeft = () => {
-    try {
-      return pid === undefined || parseInt(readFileSync(pauseMarker, 'utf8'), 10) === pid;
-    } catch {
-      return false;
-    }
+    const pid = processIn(pauseMarker);
+    return existsSync(pauseMarker) && (pid === null || !isPass(pid));
   };
-  if (!existsSync(pauseMarker) || !isLeft()) return;
+  if (!isLeft()) return;
   await sleep(PROBES_SETTLE_MS);
-  if (isLeft()) rmSync(pauseMarker, { force: true });
+  if (!isLeft()) return;
+  rmSync(pauseMarker, { force: true });
   log('stubs: cleared the pause marker a killed pass left');
 }
 
@@ -109,7 +108,8 @@ async function read(): Promise<void> {
 }
 void read();
 
-const dehydrate = ({ path, progress }: DueFile) =>
+// Async, so that a file gone since the pass listed it fails its own asking and nothing else.
+const dehydrate = async ({ path, progress }: DueFile) =>
   hydrator.locks.run(inodeKey(statSync(path)), () =>
     dehydrateIfDue(path, { now: Date.now(), progress }),
   );
@@ -138,7 +138,7 @@ else {
         await started.ended;
       } finally {
         pass = null;
-        await clearLeftMarker(started.pid);
+        await clearLeftMarker();
       }
     },
     log,

@@ -151,18 +151,19 @@ describe('[M3.stubs/b] the old podcast-stubs’ files are adopted unchanged', ()
     expect([stub, hydrated, adopted, kept].map(snapshot)).toEqual(before);
   });
 
-  it('[M3.stubs/b] a download with no attributes is adopted: orig_* from its size, hydrated_at its mtime, its times kept to the nanosecond', () => {
+  it('[M3.stubs/b] a download with no attributes is adopted: orig_* from its size, hydrated_at the moment, its times kept to the nanosecond', () => {
     const path = seed('Downloaded.mp3', episodeBytes(300_000), {}, 1_700_000_123.456789);
     const before = statSync(path, { bigint: true });
 
     expect(readStubState(path)).toEqual({ kind: 'plain' });
-    expect(adoptFile(path, 'https://cdn.example.org/show/ep-5.mp3')).toBe(true);
+    const now = 1_790_000_000_999;
+    expect(adoptFile(path, 'https://cdn.example.org/show/ep-5.mp3', { now })).toBe(true);
 
     expect(attrs(path)).toEqual({
       [XATTR.origUrl]: 'https://cdn.example.org/show/ep-5.mp3',
       [XATTR.origLength]: '300000',
       [XATTR.origPrefix]: '131072',
-      [XATTR.hydratedAt]: '1700000123',
+      [XATTR.hydratedAt]: '1790000000',
     });
     const after = statSync(path, { bigint: true });
     expect(after.mtimeNs).toBe(before.mtimeNs);
@@ -380,7 +381,7 @@ describe('[M3.stubs/b] a hydrated file returns to a stub after 7 days unplayed',
     const path = join(dir, 'bought.mp3');
     writeFileSync(path, episodeBytes(300_000));
     utimesSync(path, 1_700_000_000, 1_700_000_000);
-    adoptFile(path, 'https://www.patreon.com/media-u/token/1.mp3');
+    adoptFile(path, 'https://www.patreon.com/media-u/token/1.mp3', { now: 1_700_000_000_000 });
     const before = readFileSync(path);
     expect(await dehydrateIfDue(path, { now: Date.now(), progress: [] })).toBe('kept');
     expect(readFileSync(path).equals(before)).toBe(true);
@@ -390,7 +391,7 @@ describe('[M3.stubs/b] a hydrated file returns to a stub after 7 days unplayed',
     const path = join(dir, 'crash.mp3');
     writeFileSync(path, episodeBytes(300_000));
     utimesSync(path, 1_700_000_000, 1_700_000_000);
-    adoptFile(path, 'https://cdn.example.org/ep.mp3');
+    adoptFile(path, 'https://cdn.example.org/ep.mp3', { now: 1_700_000_000_000 });
     const before = readFileSync(path);
     const seen: (string | null)[] = [];
     const failing = () => {

@@ -213,6 +213,15 @@ describe('[M3.stubs/a] the hourly job stubs each subscribed show’s episodes', 
     expect(readStubState(path)).toMatchObject({ kind: 'hydrated', origUrl: newest.enclosureUrl });
   });
 
+  it('[M3.stubs/a] leaves the pause marker another pass set over its own', async () => {
+    const marker = join(control, 'pause-hydration');
+    await runStubJob({
+      ...options(),
+      whilePaused: async () => writeFileSync(marker, '4242 another pass'),
+    });
+    expect(readFileSync(marker, 'utf8')).toBe('4242 another pass');
+  });
+
   it('[M3.stubs/a] a failed feed leaves the other shows running, and no log line holds a query', async () => {
     const feed = parseFeed(feedText);
     const result = await runStubJob(

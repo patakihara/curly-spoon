@@ -85,6 +85,17 @@ describe('reading a show’s feed', () => {
     ]);
   });
 
+  it('decodes a title’s character codes, once, and those in an address', () => {
+    const [episode] = parseFeed(
+      rss(
+        `<item><title>He&#39;s &#34;just&#34; not &#x2019;t &#128512; &amp;#39;</title>` +
+          `<enclosure url="https://a.invalid/1.mp3?a=1&#38;b=2"/></item>`,
+      ),
+    ).episodes;
+    expect(episode?.title).toBe(`He's "just" not ’t 😀 &#39;`);
+    expect(episode?.enclosureUrl).toBe('https://a.invalid/1.mp3?a=1&b=2');
+  });
+
   it('takes the summary as the notes of an item with no description', () => {
     const summary = '<itunes:summary>Short</itunes:summary>';
     const feed = parseFeed(

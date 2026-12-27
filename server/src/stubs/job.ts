@@ -39,6 +39,7 @@ import {
 import { getxattr } from './libc.js';
 import { describe, hostForLog } from './logs.js';
 import { addressBook, byKey, holdsEpisode } from './match.js';
+import { processIn } from './oneAtATime.js';
 import { isPreviewOf, normTitle, premiumDuplicates, stem } from './premium.js';
 
 /** Titles never stubbed (the household's call: Patreon shows post a short teaser of each episode). */
@@ -192,8 +193,11 @@ export async function runStubJob(
   } finally {
     if (paused) {
       await sleep(PROBES_SETTLE_MS);
-      rmSync(options.pauseMarker, { force: true });
-      options.log('stubs job: hydration resumed');
+      // Another pass may have set its own over it.
+      if (processIn(options.pauseMarker) === process.pid) {
+        rmSync(options.pauseMarker, { force: true });
+        options.log('stubs job: hydration resumed');
+      }
     }
   }
   options.log(
@@ -317,7 +321,10 @@ async function stubShow(
         pause();
         if (
           options.dryRun === true ||
-          adoptFile(existing, episode.enclosureUrl, { keep: isPremium })
+          adoptFile(existing, episode.enclosureUrl, {
+            keep: isPremium,
+            now: (options.now ?? Date.now)(),
+          })
         ) {
           result.adopted += 1;
           changed = true;

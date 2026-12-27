@@ -3,12 +3,16 @@
  * sidecar. Run by hand it does the same, save returning files to stubs, which only the sidecar can.
  */
 import { lookup } from 'node:dns/promises';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { AbsProvisioner } from '../adapters/audiobookshelf/provision.js';
 import { readNamedFeed } from '../adapters/feed/client.js';
 import { enclosureFetch, feedFetch } from '../adapters/http/publicFetch.js';
 import { readSecretFile } from '../secretFile.js';
 import { describe } from './logs.js';
 import { runPass } from './pass.js';
+import { takeTurn } from './oneAtATime.js';
 import { askSidecar } from './passProcess.js';
 import { rangeGet } from './rangeGet.js';
 import { stubsSettings } from './settings.js';
@@ -17,7 +21,7 @@ import { stubsSettings } from './settings.js';
 const FEED_MAX_BYTES = 64 * 1024 * 1024;
 const FEED_TIMEOUT_MS = 60_000;
 
-const { abs, ownOrigin, ...settings } = stubsSettings(process.env);
+const { abs, ownOrigin, lock, ...settings } = stubsSettings(process.env);
 if (abs === null) throw new Error('a pass needs ABS_URL and ABS_PROVISION_KEY_FILE');
 
 const guard = {
@@ -27,6 +31,8 @@ const guard = {
 const readFeed = feedFetch(guard);
 const log = (line: string) => void process.stdout.write(`${line}\n`);
 let failed = false;
+mkdirSync(dirname(lock), { recursive: true });
+const giveUpTurn = await takeTurn(lock, { sleep, log });
 await runPass(
   {
     ...settings,
@@ -48,4 +54,5 @@ await runPass(
   log(`stubs job: the pass failed: ${describe(error)}`);
 });
 // The channel to the sidecar would keep this process waiting for messages.
+giveUpTurn();
 process.exit(failed ? 1 : 0);

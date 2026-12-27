@@ -21,11 +21,16 @@ interface Answer {
 }
 
 export interface PassProcess {
-  readonly pid: number | undefined;
   /** Resolves when the pass has ended well; rejects when it has not. */
   readonly ended: Promise<void>;
   stop(): void;
 }
+
+/**
+ * A pass's heap, in MB: the feeds it reads leave much behind, and uncapped it grew past 330 MB in all.
+ * With 96 it still got through every show of the household; this leaves room for longer feeds.
+ */
+const HEAP_MB = 160;
 
 /** Starts `script` as a pass, over every show or the one named, answering what it asks. */
 export function startPass(
@@ -33,13 +38,17 @@ export function startPass(
   dehydrate: (file: DueFile) => Promise<DehydrateOutcome>,
   onlyItem?: string,
 ): PassProcess {
-  const child: ChildProcess = fork(script, onlyItem === undefined ? [] : [onlyItem]);
+  const child: ChildProcess = fork(script, onlyItem === undefined ? [] : [onlyItem], {
+    execArgv: [...process.execArgv, `--max-old-space-size=${HEAP_MB}`],
+  });
   child.on('message', (message) => {
     const { n, file } = message as Ask;
     const answer = (what: Omit<Answer, 'n'>) => {
       if (child.connected) child.send({ n, ...what } satisfies Answer, () => undefined);
     };
-    dehydrate(file).then(
+    // Whatever goes wrong with one file is that file's answer, never the end of this process.
+    const freed = Promise.resolve().then(() => dehydrate(file));
+    freed.then(
       (outcome) => answer({ outcome }),
       (error: unknown) => answer({ error: String(error) }),
     );
@@ -51,7 +60,7 @@ export function startPass(
       else reject(new Error(`the pass ended with ${signal ?? code}`));
     });
   });
-  return { pid: child.pid, ended, stop: () => void child.kill() };
+  return { ended, stop: () => void child.kill() };
 }
 
 /** In a pass's process: how it asks for a file to return to a stub; null when nobody started it. */

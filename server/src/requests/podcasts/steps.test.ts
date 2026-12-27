@@ -2,7 +2,8 @@
  * A podcast request through the real job, store and index, on recorded answers: iTunes' search,
  * the feed as Auralis read it, and a throwaway Audiobookshelf 2.37.2's subscribe calls.
  */
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { RequestRef } from '@auralis/schema';
@@ -16,6 +17,8 @@ import { replayFetch } from '../../adapters/http/replay.js';
 import { ItunesClient } from '../../adapters/itunes/client.js';
 import { indexOneAbsItem } from '../../libraryIndex/job.js';
 import { emptyCounts, indexedRow, listIndexed, recordRun } from '../../libraryIndex/store.js';
+import { loadConfig } from '../../config.js';
+import { REQUESTS_FOLDER, takeRequests } from '../../stubs/requests.js';
 import { claimsOf, unfollowShow } from '../../store/claims.js';
 import { type Db, openDatabase } from '../../store/connection.js';
 import { createRequest, getRequest, peopleOn } from '../../store/requests.js';
@@ -23,6 +26,7 @@ import { upsertUser } from '../../store/users.js';
 import { advanceRequests, type RequestJobDeps, retryRequest } from '../job.js';
 import { stepsRegistry } from '../steps.js';
 import { heldShow } from './held.js';
+import { podcastSteps } from './index.js';
 import { podcastImport, podcastSearch } from './steps.js';
 
 const ADAPTERS = fileURLToPath(new URL('../../adapters/', import.meta.url));
@@ -385,5 +389,42 @@ describe('[M3.podcasts/a] subscribing to a show the household lacks', () => {
 
     const done = await settle(deps, request.id);
     expect(done.state.status).toBe('inLibrary');
+  });
+
+  it('[M3.stubs/b] asks the stubs for the new show at once, and subscribes though they cannot be asked', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'auralis-subscribe-'));
+    try {
+      const key = join(dataDir, 'key');
+      writeFileSync(key, 'a key', { mode: 0o600 });
+      const subscribe = async (into: string) => {
+        const { fetch } = absServer(['podcasts-create']);
+        const config = loadConfig({
+          DATA_DIR: into,
+          ABS_URL: BASE,
+          ABS_PROVISION_KEY_FILE: key,
+          ABS_API_KEY_FILE: key,
+        });
+        const log = { error: () => undefined };
+        const podcasts = podcastSteps(config, {
+          db,
+          fetch,
+          now: () => clock,
+          log,
+          feed: recordedFeed,
+        });
+        if ('off' in podcasts) throw new Error(podcasts.off);
+        const { request } = createRequest(db, ana, await searchedRef(), clock);
+        const deps = { ...job(fetch), steps: stepsRegistry([podcasts.steps]) };
+        return (await settle(deps, request.id)).state.status;
+      };
+      // A file where the folder should be made: nothing can be asked.
+      expect(await subscribe(key)).toBe('inLibrary');
+      db.exec('DELETE FROM requests; DELETE FROM index_items');
+      expect(await subscribe(dataDir)).toBe('inLibrary');
+      const asked = takeRequests(join(dataDir, REQUESTS_FOLDER), () => undefined);
+      expect(asked).toEqual({ all: false, items: [ITEM] });
+    } finally {
+      rmSync(dataDir, { recursive: true, force: true });
+    }
   });
 });

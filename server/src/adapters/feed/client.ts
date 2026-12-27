@@ -44,7 +44,9 @@ export interface Feed {
   episodes: FeedEpisode[];
 }
 
+/** `htmlEntities` decodes numeric codes too (`He&#39;s`): a title names its episode's file. */
 export const feedParser = new XMLParser({
+  htmlEntities: true,
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
   parseTagValue: false,
