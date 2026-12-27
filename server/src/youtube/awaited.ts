@@ -10,11 +10,14 @@
  * one moves to the other (`store/refs.ts`), where the person is in it included, which their own
  * account is then told (`queues/positions.ts`). It waits while somebody plays it, `PLAYING_MS` after
  * the last place told, since a player given another address in the middle would stop. An app may still
- * name the old id: `renamedRef` says what it has become.
+ * name the old id: `renamedRef` says what it has become. When Audiobookshelf has the episode no more, or
+ * has it under another id, what is held moves again. A place Audiobookshelf was already told is no
+ * longer held here, so that one goes with its episode.
  */
 import type { MediaRef } from '@auralis/schema';
-import type { IndexRow, IndexTree } from '../libraryIndex/rows.js';
+import { type IndexRow, type IndexTree, nameKey } from '../libraryIndex/rows.js';
 import { applyTree, type IndexCounts, indexedChildren, indexedRow } from '../libraryIndex/store.js';
+import { DIRECT_IDLE_MS } from '../routes/openPlays.js';
 import type { Db } from '../store/connection.js';
 import { type RefMove, moveRefs } from '../store/refs.js';
 import {
@@ -24,12 +27,14 @@ import {
   listedVideos,
   videoArrived,
 } from '../store/youtube.js';
-import { searchTokens } from '../text/fold.js';
 import { channelOfFeed, videoOfAudio } from './address.js';
 import { notesOf } from './feed.js';
 
-/** How long after a place was last told of an episode it counts as being played. */
-export const PLAYING_MS = 10 * 60_000;
+/**
+ * How long after a place was last told of an episode it counts as being played: until its play, which
+ * knows it by the old id, is sure to be closed.
+ */
+export const PLAYING_MS = DIRECT_IDLE_MS + 5 * 60_000;
 
 /** What a video's audio is, most often, before YouTube has said. */
 const USUAL_MIME = 'audio/webm';
@@ -72,34 +77,49 @@ export function renameRefs(db: Db, sent: unknown): unknown {
   return Object.fromEntries(Object.entries(sent).map(([name, one]) => [name, renameRefs(db, one)]));
 }
 
-const nameOf = (title: string) => searchTokens(title).join('');
+/**
+ * How far an episode's length may be from its video's, in seconds: YouTube lists whole seconds, and
+ * a file's own length differs a little.
+ */
+const LENGTH_OFF_S = 3;
 
 /**
- * Which of a show's episodes is which video: by the address or the guid its feed gave it, else, for
- * one that has neither, by its title, the nearest in length where several share one.
+ * Which of a show's episodes is which video: by the address or the guid its feed gave it. One that has
+ * neither stays the video it was; else it is the one video of its title and length, and no video at
+ * all where another would fit as well, since what is held of the one then moves to the other.
  */
 function arrivals(
   episodes: readonly IndexRow[],
   videos: readonly ListedVideo[],
 ): Map<string, string> {
   const found = new Map<string, string>();
+  const known = new Map(videos.map((video) => [video.arrivedAs, video.id]));
   const unnamed: IndexRow[] = [];
-  for (const { id, ids, ...row } of episodes) {
+  for (const episode of episodes) {
+    const { id, ids } = episode;
     const video =
       videoOfAudio(ids.enclosure_url ?? '')?.videoId ?? GUID.exec(ids.guid ?? '')?.[1] ?? null;
-    if (video !== null) found.set(video, id);
-    else unnamed.push({ id, ids, ...row });
+    if (video === null) unnamed.push(episode);
+    else if (!found.has(video) || known.get(id) === video) found.set(video, id);
   }
-  if (unnamed.length === 0) return found;
-  const names = new Map(videos.map(({ id, title }) => [id, nameOf(title)]));
-  for (const episode of unnamed) {
-    const name = nameOf(episode.title);
-    const off = (video: ListedVideo) =>
-      Math.abs(video.duration - (episode.duration ?? video.duration));
-    const [video] = videos
-      .filter(({ id }) => !found.has(id) && names.get(id) === name)
-      .sort((a, b) => off(a) - off(b));
-    if (video !== undefined) found.set(video.id, episode.id);
+  const fresh = unnamed.filter(({ id }) => {
+    const video = known.get(id);
+    if (video === undefined || found.has(video)) return true;
+    found.set(video, id);
+    return false;
+  });
+  if (fresh.length === 0) return found;
+  const fits = (episode: IndexRow, video: ListedVideo) =>
+    episode.duration !== null &&
+    Math.abs(video.duration - episode.duration) <= LENGTH_OFF_S &&
+    nameKey(episode.title) !== '' &&
+    nameKey(episode.title) === nameKey(video.title);
+  const left = videos.filter(({ id }) => !found.has(id));
+  for (const episode of fresh) {
+    const [video, ...others] = left.filter((one) => fits(episode, one));
+    if (video === undefined || others.length > 0) continue;
+    if (fresh.some((other) => other !== episode && fits(other, video))) continue;
+    found.set(video.id, episode.id);
   }
   return found;
 }
@@ -128,6 +148,19 @@ function awaitedRow(show: IndexRow, video: ListedVideo): IndexRow {
     hasLyrics: false,
     files: [{ mime: video.mime ?? USUAL_MIME, duration: video.duration }],
   };
+}
+
+/** Whether somebody has a place in a video's awaited episode, or has it queued. */
+export function awaitedInUse(db: Db, videoId: string): boolean {
+  const id = awaitedId(videoId);
+  return (
+    db
+      .prepare(
+        `SELECT 1 FROM held_progress WHERE source = 'abs' AND item_id = ?
+         UNION ALL SELECT 1 FROM queue_items WHERE source = 'abs' AND upstream_id = ? LIMIT 1`,
+      )
+      .get(id, id) !== undefined
+  );
 }
 
 /** Whether anybody told where they are in this item within `PLAYING_MS`. */
@@ -159,13 +192,21 @@ export function applyAbsTree(db: Db, tree: IndexTree, now: number, counts: Index
         continue;
       }
       videoArrived(db, id, episode);
-      if (episode === null) continue;
+      // One that never showed as awaited has nothing to move.
+      if (known === null && !isNew) continue;
       moves.push({
-        from: { source: 'abs', id: awaitedId(id) },
-        to: { source: 'abs', id: episode },
+        from: { source: 'abs', id: known ?? awaitedId(id) },
+        to: { source: 'abs', id: episode ?? awaitedId(id) },
       });
     }
-    if (moves.length > 0) moveRefs(db, moves);
+    // An episode that turns out to be another video gives up what is held of the first before it takes
+    // the second's.
+    const back = ({ to }: RefMove) => (awaitedVideo(to) === null ? 1 : 0);
+    if (moves.length > 0)
+      moveRefs(
+        db,
+        moves.sort((a, b) => back(a) - back(b)),
+      );
     const hidden = new Set([...held].map((id) => arrived.get(id)));
     const newestDated = Math.min(
       ...videos.flatMap((v) => (v.publishedAt === null ? [] : [v.place])),

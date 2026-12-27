@@ -17,8 +17,9 @@ import { type Told, told } from '../adapters/http/commands.js';
 import { index, listsServer, ref } from '../adapters/http/listsServer.js';
 import type { IndexRow } from '../libraryIndex/rows.js';
 import { emptyCounts, episodesInOrder, indexedRow } from '../libraryIndex/store.js';
+import { DIRECT_IDLE_MS } from '../routes/openPlays.js';
 import { type Db, openDatabase } from '../store/connection.js';
-import { heldOf, owedSince } from '../store/heldProgress.js';
+import { heldOf, keepHeld, owedSince } from '../store/heldProgress.js';
 import { keepChannel, keepUploads, videoLeftOut, videoReady } from '../store/youtube.js';
 import { applyAbsTree, PLAYING_MS, showAwaited } from './awaited.js';
 import { YoutubeResting } from './channels.js';
@@ -137,6 +138,7 @@ describe('[M3.ytshows] a channel’s videos Audiobookshelf has no episode of yet
       video(1),
       video(2),
     );
+    db.prepare('UPDATE youtube_videos SET duration = 7200 WHERE video_id = ?').run(video(2));
     read([]);
     read([
       real(4),
@@ -144,6 +146,41 @@ describe('[M3.ytshows] a channel’s videos Audiobookshelf has no episode of yet
       real(1, { title: 'Livestream', ids: {}, duration: 1001.4 }),
     ]);
     expect(new Set(shown())).toEqual(new Set(['real-4', 'real-3', 'real-1', awaited(2).id]));
+  });
+
+  it('stay where a title alone does not say which video an episode is', () => {
+    const named = db.prepare('UPDATE youtube_videos SET title = ? WHERE video_id = ?');
+    for (const [n, title] of [
+      [1, 'Livestream'],
+      [2, 'Livestream'],
+      [3, '???'],
+    ] as const) {
+      named.run(title, video(n));
+    }
+    const file = (n: number, more: Partial<IndexRow>) => real(n, { ids: {}, ...more });
+    const all = [4, 3, 2, 1].map((n) => awaited(n).id);
+    for (const episode of [
+      file(1, { title: 'Livestream', duration: 7200 }),
+      file(1, { title: 'Livestream', duration: 1001.5 }),
+      file(1, { title: 'Video 4', duration: null }),
+      file(3, { title: '!!!' }),
+    ]) {
+      read([episode]);
+      expect(shown()).toEqual(expect.arrayContaining([episode.id, ...all]));
+    }
+    // Two files of one video: neither is known to be it.
+    read([file(4, {}), file(4, { id: 'copy' })]);
+    expect(shown()).toEqual(expect.arrayContaining(['real-4', 'copy', ...all]));
+  });
+
+  it('stay the episode they were once matched to, until its address says it is another video', () => {
+    read([real(4, { ids: {} })]);
+    expect(shown()).not.toContain(awaited(4).id);
+    read([real(4, { ids: {}, title: 'Renamed', duration: 9 })]);
+    expect(shown()).not.toContain(awaited(4).id);
+    read([real(4, { ids: real(3).ids })]);
+    expect(shown()).toContain(awaited(4).id);
+    expect(shown()).not.toContain(awaited(3).id);
   });
 
   it('are nothing to a show that is no channel', () => {
@@ -272,9 +309,49 @@ describe('[M3.ytshows] an episode Audiobookshelf does not have yet', () => {
     expect(s.youtube.asked).toEqual([`${video(4)} whole`]);
   });
 
-  it('comes back when Audiobookshelf has it no more', () => {
+  it('takes its place and its mark back when Audiobookshelf has it no more, and on to a new id', async () => {
+    const s = await server();
+    const place = (at: MediaRef) => heldOf(db, s.kara, at)?.position;
+    const hold = (at: MediaRef, position: number, when: number) =>
+      keepHeld(db, s.kara, at, { position, duration: 1004 }, when);
+    hold(awaited(4), 300, NOW - 2 * PLAYING_MS);
+    await s.call('PUT', `/played/abs:youtube-${video(3)}`);
+    s.clock.now += PLAYING_MS;
+    read([real(4), real(3)], s.clock.now);
+    expect(place(ref('real-4'))).toBe(300);
+
+    read([], s.clock.now);
+    expect(place(awaited(4))).toBe(300);
+    expect((await s.page(awaited(3))).episode).toMatchObject({ played: true });
+
+    // Listened on meanwhile: the newest place wins over one still held of the old episode.
+    hold(ref('real-4'), 300, NOW - 2 * PLAYING_MS);
+    hold(awaited(4), 700, s.clock.now);
+    s.clock.now += PLAYING_MS;
+    read([real(4)], s.clock.now);
+    expect(place(ref('real-4'))).toBe(700);
+
+    read([real(4, { id: 'again-4' })], s.clock.now);
+    expect(place(ref('again-4'))).toBe(700);
+    expect(place(ref('real-4'))).toBeUndefined();
+  });
+
+  it('is found by its old id in a query too', async () => {
+    const s = await server();
     read([real(4)]);
-    read([]);
-    expect(shown()).toContain(awaited(4).id);
+    const old = await s.call('GET', `/bookmarks?ref=${mediaRefKey(awaited(4))}`);
+    expect(old).toEqual(await s.call('GET', '/bookmarks?ref=abs:real-4'));
+  });
+
+  it('is still played by a play open when it could move, which its session follows', async () => {
+    const s = await server();
+    await s.tell({ type: 'add', refs: [{ ref: awaited(4) }], how: 'now' });
+    const plan = await s.play(awaited(4));
+    s.clock.now += 60_000;
+    await s.report(plan.progressTarget.playId, 1, 300);
+    s.clock.now += DIRECT_IDLE_MS;
+    read([real(4)], s.clock.now);
+    await s.report(plan.progressTarget.playId, 2, 360);
+    expect(db.prepare('SELECT position_ms FROM runs').pluck().all()).toEqual([360_000]);
   });
 });

@@ -79,7 +79,7 @@ import { absAccess, Reach } from '../upstream/reach.js';
 import { artOf } from './art.js';
 import { signedIn } from './auth.js';
 import { type JellyfinPlan, jellyfinReports, planJellyfin, planRun } from './jellyfinPlay.js';
-import { type OpenPlays, type UpstreamReport } from './openPlays.js';
+import { DIRECT_IDLE_MS, type OpenPlays, type UpstreamReport } from './openPlays.js';
 import {
   MOST_SONG_SECONDS,
   type Music,
@@ -133,7 +133,6 @@ export interface PlaybackOptions {
 }
 
 const DEFAULT_IDLE_MS = 10 * 60_000;
-const DEFAULT_DIRECT_IDLE_MS = 60 * 60_000;
 const DEFAULT_SEGMENT_WAIT = { tries: 20, everyMs: 500 };
 /** How often held plays are checked for idleness, besides on every playback request. */
 const SWEEP_EVERY_MS = 60_000;
@@ -348,7 +347,7 @@ export function playRoutes(
   const music = options.music ?? null;
   const segmentWait = options.playback?.segmentWait ?? DEFAULT_SEGMENT_WAIT;
   const transcodeIdleMs = options.playback?.idleMs ?? DEFAULT_IDLE_MS;
-  const directIdleMs = options.playback?.directIdleMs ?? DEFAULT_DIRECT_IDLE_MS;
+  const directIdleMs = options.playback?.directIdleMs ?? DIRECT_IDLE_MS;
   const { open } = options;
   const now = options.now ?? Date.now;
   const sweeper = setInterval(() => void open.sweep(), SWEEP_EVERY_MS);

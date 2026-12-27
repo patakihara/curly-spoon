@@ -2,6 +2,7 @@
  * Moving one item's references onto another, on the real schema: every column of a reference is
  * named, every named one is moved, and a person's keyed row already on the new item wins.
  */
+import type { MediaRef } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
 import { openDatabase, type Db } from './connection.js';
 import { moveRefs, NOT_REFS, REF_COLUMNS, REF_JSON } from './refs.js';
@@ -167,6 +168,27 @@ describe('[M3.albums/c] every reference to a replaced track is moved', () => {
       .pluck()
       .get();
     expect(JSON.parse(out as string)).toEqual([{ ref: NEW }]);
+    db.close();
+  });
+
+  it('[M3.ytshows] of two places one person has, the newest is kept', () => {
+    const db = looseDb();
+    const at = (user_id: string, { source, id }: MediaRef, updated_at: number) =>
+      seed(db, 'held_progress', { user_id, source, item_id: id, updated_at });
+    at('u', OLD, 2);
+    at('u', NEW, 1);
+    at('v', OLD, 1);
+    at('v', NEW, 2);
+    at('w', NEW, 1);
+    moveRefs(db, [{ from: OLD, to: NEW }]);
+    const kept = db.prepare(
+      'SELECT user_id, item_id, updated_at FROM held_progress ORDER BY user_id',
+    );
+    expect(kept.raw().all()).toEqual([
+      ['u', NEW.id, 2],
+      ['v', NEW.id, 2],
+      ['w', NEW.id, 1],
+    ]);
     db.close();
   });
 

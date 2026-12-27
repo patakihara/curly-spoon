@@ -8,6 +8,7 @@ import type { StreamAnswer } from '../music/streamCache.js';
 import { episodesInOrder } from '../libraryIndex/store.js';
 import { addClaim } from '../store/claims.js';
 import { type Db, openDatabase } from '../store/connection.js';
+import { keepHeld } from '../store/heldProgress.js';
 import { upsertUser } from '../store/users.js';
 import {
   Channels,
@@ -239,6 +240,30 @@ describe('[M3.ytshows] the job', () => {
     }
     expect(listed()).toEqual([video(2), video(1)]);
     expect(tube.asked.filter((asked) => asked === `audio ${video(3)}`)).toHaveLength(4);
+  });
+
+  it('keeps one somebody is in the middle of, and counts no refusal against a video', async () => {
+    await channels.open(CHANNEL);
+    follow();
+    const state = (n: number) =>
+      db.prepare('SELECT state, tries FROM youtube_videos WHERE video_id = ?').get(video(n));
+    tube.blocked = true;
+    for (let day = 0; day < 6; day += 1) {
+      at += 86_400_000;
+      await channels.turn();
+    }
+    expect(state(2)).toEqual({ state: 'found', tries: 0 });
+    tube.blocked = false;
+    const ben = upsertUser(db, { username: 'ben', role: 'member' }).id;
+    const half = { source: 'abs', id: `youtube-${video(2)}` } as const;
+    keepHeld(db, ben, half, { position: 300, duration: 1000 }, at);
+    tube.audio = () => new ExtractorFailure('unavailable');
+    for (let day = 0; day < 12; day += 1) {
+      at += 86_400_000;
+      for (let n = 0; n < 4; n += 1) await channels.turn();
+    }
+    expect(state(2)).toMatchObject({ state: 'found' });
+    expect(state(1)).toMatchObject({ state: 'leftOut' });
   });
 });
 

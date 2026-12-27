@@ -34,13 +34,14 @@ import {
   readAgainAt,
   readyVideos,
   videoFailed,
+  videoWaits,
   videoLeftOut,
   videoReady,
   videoToReady,
 } from '../store/youtube.js';
 import { emptyCounts } from '../libraryIndex/store.js';
 import { channelFeedUrl } from './address.js';
-import { showAwaited } from './awaited.js';
+import { awaitedInUse, showAwaited } from './awaited.js';
 import { channelFeed } from './feed.js';
 import { type FollowedChannel, followedChannels } from './flag.js';
 
@@ -373,12 +374,14 @@ export class Channels {
     } catch (error) {
       if (error instanceof YoutubeResting) {
         // It may be this video that is refused, so it does not stay first in line for ever.
-        videoFailed(db, next.id, error.until + FIRST_RETRY_MS);
+        videoWaits(db, next.id, error.until + FIRST_RETRY_MS);
         throw error;
       }
       const reason = reasonOf(error);
-      if (NEVER.has(reason) || next.tries + 1 >= MOST_TRIES) videoLeftOut(db, next.id);
-      else videoFailed(db, next.id, now() + FIRST_RETRY_MS * 2 ** next.tries);
+      const given = next.tries + 1 >= MOST_TRIES;
+      // One somebody is in the middle of or has queued is not taken from them: it may well play.
+      if (NEVER.has(reason) || (given && !awaitedInUse(db, next.id))) videoLeftOut(db, next.id);
+      else videoFailed(db, next.id, now() + FIRST_RETRY_MS * 2 ** Math.min(next.tries, MOST_TRIES));
       log.warn({ reason }, 'a YouTube video could not be made an episode');
     }
     return next.channelId;

@@ -152,6 +152,11 @@ export function videoLeftOut(db: Db, id: string): void {
   db.prepare("UPDATE youtube_videos SET state = 'leftOut' WHERE video_id = ?").run(id);
 }
 
+/** Tries a video again from `tryAt`, for a failure that says nothing of it. */
+export function videoWaits(db: Db, id: string, tryAt: number): void {
+  db.prepare('UPDATE youtube_videos SET try_at = ? WHERE video_id = ?').run(tryAt, id);
+}
+
 export function videoFailed(db: Db, id: string, tryAt: number): void {
   db.prepare('UPDATE youtube_videos SET tries = tries + 1, try_at = ? WHERE video_id = ?').run(
     tryAt,

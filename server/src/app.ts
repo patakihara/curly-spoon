@@ -242,6 +242,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.addHook('preValidation', (request, _reply, done) => {
     if (request.routeOptions.url !== '/api/media/:ref/tracks/:n') {
       request.params = renameRefs(db, request.params);
+      request.query = renameRefs(db, request.query);
       request.body = renameRefs(db, request.body);
     }
     done();
