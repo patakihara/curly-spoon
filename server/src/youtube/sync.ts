@@ -96,6 +96,25 @@ export interface YoutubeSyncDeps {
   };
 }
 
+/** Keeps a browser's cookies as a person's YouTube account, once YouTube says they are signed in. */
+export async function connectYoutube(
+  { db, key, fetch, now }: Pick<YoutubeSyncDeps, 'db' | 'key' | 'fetch' | 'now'>,
+  userId: string,
+  text: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const cookies = readCookies(text, now());
+  if (cookies === null) throw new NoYoutubeCookies('no YouTube sign-in in the text');
+  const client = new YoutubeAccountClient({
+    fetch,
+    cookies,
+    now,
+    ...(signal === undefined ? {} : { signal }),
+  });
+  const accountId = await client.signedIn();
+  connectAccount(db, key, userId, { cookies: client.cookies, accountId }, now());
+}
+
 /** A place as both sides are compared by; null for none. Near enough the end is finished. */
 function placeOf(position: number, duration: number, finished: boolean): YtPlace | null {
   if (finished || (duration > 0 && position >= duration - FINISHED_WITHIN_S)) {
@@ -150,22 +169,15 @@ export class YoutubeSync {
 
   /** Connects a person's account with a browser's cookies, once YouTube says they are signed in. */
   async connect(userId: string, text: string): Promise<void> {
-    const { db, key, fetch, now } = this.deps;
-    const cookies = readCookies(text, now());
-    if (cookies === null) throw new NoYoutubeCookies();
     const until = this.resting(userId);
     if (until !== null) throw new YoutubeResting(until);
-    const { signal } = this.stopping;
-    const client = new YoutubeAccountClient({ fetch, cookies, now, signal });
-    let accountId: string | null;
     try {
-      accountId = await client.signedIn();
+      await connectYoutube(this.deps, userId, text, this.stopping.signal);
     } catch (error) {
       if (error instanceof YoutubeBlocked) throw new YoutubeResting(this.rest(userId));
       throw error;
     }
     this.rests.delete(userId);
-    connectAccount(db, key, userId, { cookies: client.cookies, accountId }, now());
   }
 
   /** Looks at each connected account whose hour is over. */
