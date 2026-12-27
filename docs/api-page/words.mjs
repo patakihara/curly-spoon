@@ -9,10 +9,17 @@ export const GROUPS = [
   ['Lists and what is in them', 'The part of a page that comes from the backend.', ['content', 'item', 'contentState']],
   ['The app-bar page', 'A plainer page with a bar at the top, such as an album. Now playing is one with a sheet inside.', ['appBarPage', 'playerPage', 'pageSheet']],
   ['Layers', 'Things that open over the whole app. Each keeps its own stack of pages.', ['sheetLayer', 'drawerLayer', 'fullscreenLayer', 'overlay']],
-  ['Around the app', 'What is there whichever page is open.', ['navigation', 'destination', 'splash']],
+  ['Around the app', 'What is there whichever page is open.', ['app', 'navigation', 'destination', 'splash']],
 ];
 
+// the bases: never drawn, shown once as what their children share
+export const SHARED = {
+  page: { name: 'What every page shares', what: 'A title and params in its config, a state that keeps the params, and a state policy.' },
+  layer: { name: 'What every layer shares', what: 'It is open or not, and draws the newest page of its stack.' },
+};
+
 export const OBJECTS = {
+  app: { name: 'App', what: 'The root: it holds everything else on the screen.', where: ['deck', 0, 0, 90, 160] },
   backLayer: { name: 'Back layer', what: 'The coloured layer behind the page. Concealed, it shows its header and a row or two. Revealed, it also shows its panel, such as the genre filter in Library.', where: ['deck', 0, 0, 90, 70] },
   frontLayer: { name: 'Front layer', what: 'The white sheet with the page\'s content. It slides down to reveal the back layer.', where: ['deck', 0, 60, 90, 84] },
   frontHeader: { name: 'Front header', what: 'The strip at the top of the front layer: a title, a few items, and the arrow that reveals or conceals.', where: ['deck', 0, 60, 90, 18] },

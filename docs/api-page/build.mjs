@@ -2,7 +2,7 @@
 // What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app.json (the examples), design/ (the animations). The words: words.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolvedSchemas, SCHEMAS, UNIONS, INTENT_TS } from '../../api/contracts.js';
-import { GROUPS, OBJECTS, FILES } from './words.mjs';
+import { GROUPS, OBJECTS, SHARED, FILES } from './words.mjs';
 import { loadDesign } from '../../design/load.js';
 import { stepsFor } from '../../core/layout.js';
 
@@ -49,20 +49,23 @@ const json = (v, ind = 0) => {
   return typeof v === 'string' ? `'${v}'` : String(v);
 };
 
-// ── the schema of one object, as it is written in the API
+// ── the schema of one object, as it is written in the API: its section of the generated block
 function schemaCode(id) {
-  const X = S[id], L = [`interface ${pascal(id)}Schema {`], { computed, ...parts } = X.entity;
-  const block = (ind, name, rows) => { if (rows.length) L.push(`${ind}${name}: {`, ...rows.map(r => ind + '  ' + r), `${ind}}`); };
-  block('  ', 'needs', Object.entries(X.needs).map(([k, t]) => `${k}: ${t}`));
-  L.push('  entity: {', ...Object.entries(parts).map(([k, t]) => `    ${k}: ${t}`)); block('    ', 'computed', Object.entries(computed).map(([k, t]) => `${k}: ${t}`)); L.push('  }');
-  L.push('  contract: {');
-  block('    ', 'props', Object.entries(X.contract.props).map(([k, p]) => `${k}: From<'${p}'>`));
-  block('    ', 'slots', Object.entries(X.contract.slots).flatMap(([k, s]) => {
-    const g = Object.entries(s.gives), holds = `${pascal(s.holds)}Contract${s.list ? '[]' : ''}${s.optional ? ' | null' : ''}`, from = s.from.map(p => `'${p}'`).join(' | ');
-    return g.length ? [`${k}: Slot<${holds}, ${from}, {`, ...g.map(([n, p]) => `  ${n}: '${p}'`), '}>'] : [`${k}: Slot<${holds}, ${from}>`];
-  }));
-  L.push(`    intents: ${X.contract.intents.map(t => INTENT_TS[t]).join(' | ') || 'never'}`, '  }', '}');
-  return L.join('\n');
+  const m = new RegExp(`\n// ── ${id}\\b[^\n]*\n([\\s\\S]*?)(?=\n\n)`).exec(dts);
+  return m[0].trim();
+}
+// what a schema has from those it extends, nearest first: [who, the names it does not write itself]
+function inherited(id) {
+  const out = [], have = new Set(), names = X => {
+    const { computed, ...parts } = X.entity || {}, C = X.contract;
+    return [...Object.keys(parts), ...Object.keys(computed || {}), ...Object.keys(X.needs || {}).map(k => k.replace('?', '')), ...Object.keys(C.props || {}), ...Object.keys(C.slots || {}), ...(C.intents || []).map(t => t === 'action' ? 'its own action' : t)];
+  };
+  names(SCHEMAS[id]).forEach(n => have.add(n));
+  for (let c = SCHEMAS[id].extends; c; c = SCHEMAS[c].extends) {
+    const fresh = names(SCHEMAS[c]).filter(n => !have.has(n)); fresh.forEach(n => have.add(n));
+    if (fresh.length) out.push([c, fresh]);
+  }
+  return out;
 }
 
 // ── the drawing of one object: what it is made of on the left, what crosses to its component on the right
@@ -119,6 +122,14 @@ SCENES.dialog = SCENES.deck + '<rect class="fr2" x="12" y="52" width="66" height
 const phone = id => { const [sc, x, y, w, h] = OBJECTS[id].where; return `<svg class="phone" viewBox="-3 -3 96 166" role="img" aria-label="Where it is on the screen"><g clip-path="url(#ph)">${SCENES[sc]}</g><rect class="rim" width="90" height="160" rx="10"/><rect class="mark" x="${x - 1}" y="${y - 1}" width="${w + 2}" height="${h + 2}" rx="4"/></svg>`; };
 
 // ── one object
+const who = id => SCHEMAS[id].base ? `<a href="#every-${id}">every ${id}</a>` : link(id);
+const inherits = id => inherited(id).map(([from, names]) => `From ${who(from)}: ${list(names.map(n => `<code>${n}</code>`))}.`).join(' ');
+// ── a base: what its children share
+const shared = id => `<article id="every-${id}"><h3>${esc(SHARED[id].name)}</h3><p>${esc(SHARED[id].what)}</p>
+<p class="meta">Shared by ${list(UNIONS[id].map(link))}.</p>
+<details><summary>The schema they extend</summary>${code(schemaCode(id))}</details></article>`;
+// each base once, above the first group that has a child of it
+const sharedIn = ids => Object.keys(SHARED).filter(b => GROUPS.find(g => g[2].some(id => UNIONS[b].includes(id)))[2] === ids).map(shared).join('');
 const holders = id => Object.entries(S).filter(([, X]) => Object.values(X.contract.slots).some(s => s.holds === id || (UNIONS[s.holds] || []).includes(id))).map(([k]) => k);
 const link = id => `<a href="#${id}">${esc(OBJECTS[id].name.toLowerCase())}</a>`;
 const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
@@ -135,7 +146,7 @@ function object(id) {
   const O = OBJECTS[id], X = S[id], E = X.entity, h = holders(id);
   const types = [...new Set(['config', 'data', 'state', 'statePolicy'].filter(k => E[k]).flatMap(k => E[k].split('|').map(t => t.trim().replace(/\[\]$/, ''))))].map(typeCode).filter(Boolean);
   return `<article id="${id}"><div class="top"><div><h3>${esc(O.name)}</h3><p>${esc(O.what)}</p>
-<p class="meta">${h.length ? 'Sits in ' + list(h.map(link)) + '.' : 'Core places it itself.'}</p></div>${phone(id)}</div>
+<p class="meta">${h.length ? 'Sits in ' + list(h.map(link)) + '.' : 'Core places it itself.'}</p>${X.extends ? `<p class="meta">${inherits(id)}</p>` : ''}</div>${phone(id)}</div>
 <figure>${drawing(id)}</figure>
 ${intentsOf(id)}
 <details${id === 'backLayer' ? ' open' : ''}><summary>The schema</summary>${code(schemaCode(id))}</details>
@@ -217,6 +228,7 @@ const n = Object.keys(S).length;
 const intentsAll = [...new Set(Object.values(SCHEMAS).flatMap(X => X.contract.intents || []))].filter(t => t !== 'action');
 const fields = {}; intentsAll.forEach(t => changesOf(t).forEach(f => (fields[f] = fields[f] || []).push(t)));
 const [hsName, hs] = Object.entries(app.dataHandshakes).find(([k]) => k === 'collection') || Object.entries(app.dataHandshakes)[0], dt = [].concat(hs.gives)[0];
+for (const id of Object.keys(SCHEMAS)) if (SCHEMAS[id].base && !SHARED[id]) throw new Error('words.mjs has nothing on ' + id);
 for (const id of Object.keys(S)) if (!OBJECTS[id] || !GROUPS.some(g => g[2].includes(id))) throw new Error('words.mjs has nothing on ' + id);
 
 const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['objects', 'The objects'], ['data', 'Data'], ['motion', 'Animations'], ['judge', 'To judge']];
@@ -232,7 +244,7 @@ const page = `<!DOCTYPE html>
 <section id="files"><h2>The files</h2><p>Five folders, each with one job.</p>${tree}</section>
 <section id="connect"><h2>How they connect</h2><p>Core sits in the middle. The app-config and the backend tell it what there is, and the contract is where it meets the components.</p><figure>${connect}</figure>
 <p>A <b>hire</b> is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another.</p></section>
-<section id="shape"><h2>The shape of a thing</h2><p>All ${n} objects have this shape. A thing only has the parts it uses.</p><figure>${shape}</figure>
+<section id="shape"><h2>The shape of a thing</h2><p>All ${n} objects have this shape. A thing only has the parts it uses. Things that share parts extend one schema: each then writes only what it adds or narrows.</p><figure>${shape}</figure>
 <p>Every prop and slot in a contract says where it comes from, as a path into the same schema: <code>From&lt;'state.expanded'&gt;</code>. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.</p>
 <p>A value in the app-config may be a rule, such as one label while playing and another while paused. A path to it, <code>From&lt;'config.label'&gt;</code>, hands the component the rule's answer. <b>computed</b> is only for what is written nowhere.</p></section>
 <section id="change"><h2>How something changes</h2><p>A component can't change anything. It sends an <b>intent</b>, and core decides.</p><figure>${loop}</figure>
@@ -251,7 +263,7 @@ ${code(`expanded: {
 <h3>Which intents change which state</h3><ul class="asks two">${Object.entries(fields).sort().map(([f, ts]) => `<li><code>${f}</code><span>${ts.map(t => `<code>${t}</code>`).join(', ')}</span></li>`).join('')}</ul></section>
 <section id="objects"><h2>The objects</h2><p>In each drawing, what the thing is made of is on the left and its contract is on the right.</p>
 <ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
-${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${ids.map(object).join('')}`).join('')}</section>
+${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${sharedIn(ids)}${ids.map(object).join('')}`).join('')}</section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
 <p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up, in these same shapes.</p></section>
