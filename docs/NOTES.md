@@ -967,6 +967,8 @@ the motion player).
 - [x] back, up, a deck switch and a reselect take their motion from what core says they would change.
 - [x] Tapping the deck closes an auto side sheet: the sheet's `open` policy reacts to the `focus` intent; the shell only
       sends `focus`.
+- [ ] The app's frame: the shell's template places navigation, layers, overlays and covers itself and draws the
+      backdropPage box. The contract tree's root has `contract: null`: an app contract, its component and hire don't exist.
 
 ### Stays (platform mechanics or harness, not app UI)
 - Module loading, design overrides from the Specs Editor, keyboard shortcut input, launch and snackbar timers,
