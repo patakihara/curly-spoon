@@ -97,6 +97,8 @@ const downloaded = x => [...x.id].reduce((n, ch) => n * 31 + ch.charCodeAt(0) >>
 // a podcast item's episodes: itself, a show's, a host's. A from - to filter keeps what has one published inside it ('': open)
 const publishedIn = (x, [from, to]) => (x.published ? [x] : C.tracks.filter(t => t.of === x.id || t.by === x.id)).some(e => (!from || e.published >= from) && (!to || e.published <= to));
 const whenOf = (x, d) => d === 'music' ? decade(x.year) : d === 'audiobooks' ? age(x.year) : (x.fresh || 'month');
+const daysAgo = n => new Date(Date.UTC(2026, 11, 27) - n * 864e5).toISOString().slice(0, 10);   // from the mock's today
+const SINCE = { week: daysAgo(7), month: daysAgo(30) };   // "This week" / "This month" on what has no date of its own
 
 // an item of the catalog as the engine sees it (tag = its subtitle line)
 function toItem(x) {
@@ -140,7 +142,7 @@ const SOURCES = {
     if (p.downloaded) xs = xs.filter(downloaded);
     if (p.year === 'range' && d === 'podcasts') { if (Array.isArray(p.published) && (p.published[0] || p.published[1])) xs = xs.filter(x => publishedIn(x, p.published)); }
     else if (p.year === 'range') { if (Array.isArray(p.years)) xs = xs.filter(x => x.year >= p.years[0] && x.year <= p.years[1]); }
-    else if (p.year && p.year !== 'any') xs = xs.filter(x => whenOf(x, d) === p.year);
+    else if (p.year && p.year !== 'any') xs = xs.filter(x => d === 'podcasts' && !x.published ? publishedIn(x, [SINCE[p.year], '']) : whenOf(x, d) === p.year);   // a show: by its newest episode
     if (p.sort === 'name') xs = [...xs].sort((a, b) => a.title.localeCompare(b.title));
     if (p.sort === 'year') xs = [...xs].sort((a, b) => (b.year || 0) - (a.year || 0) || a.title.localeCompare(b.title));
     if (p.sort === 'added') xs = [...xs].reverse();
