@@ -120,10 +120,46 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": 600,
-          "row": 600,
-          "peek": 500,
-          "player": 600
+          "column": 900,
+          "row": 900,
+          "peek": 600,
+          "player": 900
+        }
+      }
+    },
+    "titleFamily": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": {
+            "token": "font.title.family"
+          },
+          "row": {
+            "token": "font.title.family"
+          },
+          "peek": {
+            "token": "font.text.family"
+          },
+          "player": {
+            "token": "font.title.family"
+          }
+        }
+      }
+    },
+    "titleStretch": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": {
+            "token": "font.title.stretch"
+          },
+          "row": {
+            "token": "font.title.stretch"
+          },
+          "peek": "normal",
+          "player": {
+            "token": "font.title.stretch"
+          }
         }
       }
     },
@@ -136,11 +172,6 @@
           "peek": 1.2,
           "player": "normal"
         }
-      }
-    },
-    "subFamily": {
-      "default": {
-        "token": "font.subtitle.family"
       }
     },
     "subSize": {

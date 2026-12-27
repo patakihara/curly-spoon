@@ -3,11 +3,6 @@
     "text": "string"
   },
   "visuals": {
-    "fontFamily": {
-      "default": {
-        "token": "font.subtitle.family"
-      }
-    },
     "fontSize": {
       "default": {
         "token": "font.subtitle.size"

@@ -54,12 +54,7 @@
       "default": 14
     },
     "titleWeight": {
-      "default": 500
-    },
-    "subFamily": {
-      "default": {
-        "token": "font.subtitle.family"
-      }
+      "default": 600
     },
     "subSize": {
       "default": {

@@ -7,6 +7,7 @@
 </head>
 <body>
 <x-dc>
+<div style="display:contents;font-family:{{ v.fontFamily }};font-weight:{{ v.fontWeight }}">
 <div ref="{{ rootRef }}" data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1);color:{{ v.ink }};font-size:{{ v.fontSize }}px;color-scheme:{{ v.scheme }}">
   <div data-covers="page" inert="{{ pageInert }}" style="display:contents">
   <sc-for list="{{ backdrop }}" as="b" hint-placeholder-count="0"><dc-import name="BackdropPage" dc-props="{{ b.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
@@ -30,6 +31,7 @@
 </div>
 <sc-for list="{{ gate }}" as="c" hint-placeholder-count="0"><dc-import name="SignInPage" dc-props="{{ c.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
 <sc-for list="{{ splash }}" as="c" hint-placeholder-count="0"><dc-import name="Splash" dc-props="{{ c.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:720},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;dir&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;}}">
 // Web implementation of design component app, drawn from the contract tree's root (platforms/web/draw.js): the backdrop page

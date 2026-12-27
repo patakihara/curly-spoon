@@ -750,7 +750,7 @@ export function createSteps({ slow, components }) {
     [g, ...g.querySelectorAll('[data-piece]')].forEach(x => x.removeAttribute('data-piece'));
     g.style.removeProperty('inset-inline-start');
     Object.assign(g.style, { position: 'absolute', left: r.left + 'px', top: r.top + 'px', right: 'auto', bottom: 'auto', width: r.w + 'px', height: r.h + 'px', maxWidth: 'none', margin: '0', zIndex: String(ABOVE - 1), pointerEvents: 'none', transition: 'none',
-      color: cs.color, fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, lineHeight: cs.lineHeight, direction: cs.direction, boxSizing: 'border-box' });
+      color: cs.color, fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStretch: cs.fontStretch, lineHeight: cs.lineHeight, direction: cs.direction, boxSizing: 'border-box' });
     g.inert = true;
     return g;
   }

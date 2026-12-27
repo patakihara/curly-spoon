@@ -347,7 +347,7 @@ class Component extends DCLogic {
       case 'appBar': { const h = +V().height || 56; return [frame([sym('arrow_back'), txt('Paper Satellites', { flex: 1, size: 20, weight: 500 }), sym('search'), sym('more_vert')], { h, bg: '#fff', gap: 14, caption: h + 'px' })]; }
       case 'title': return [frame([txt('Library', { size: 20, weight: 500 })], D)];
       case 'label': return [frame([txt('2 filters', { size: 11, color: '#777' })])];
-      case 'panelRow': { const v = V(); return [frame([txt('Sort by', { size: +v.fontSize || 11, ls: v.letterSpacing || 'normal', op: v.opacity ?? 1 })], { ...D, caption: 'font ' + (v.fontFamily || '') + ' · ' + (v.fontSize || '') + 'px · ' + (v.textTransform || 'none') })]; }
+      case 'panelRow': { const v = V(); return [frame([txt('Sort by', { size: +v.fontSize || 11, ls: v.letterSpacing || 'normal', op: v.opacity ?? 1 })], { ...D, caption: (v.fontSize || '') + 'px · ' + (v.textTransform || 'none') })]; }
       case 'tabBar': return [frame([txt('MUSIC', { flex: 1, align: 'center', size: 14, weight: 500 }), txt('AUDIOBOOKS', { flex: 1, align: 'center', size: 14, op: .7 }), txt('PODCASTS', { flex: 1, align: 'center', size: 14, op: .7 })], { ...D, h: 52, caption: 'indicator slides (move)' })];
       case 'filterChips': return [frame(chips(['Pop', 'Rock', 'Jazz', 'Folk'], [0, 2]), { ...D, h: 56, caption: 'choices: any number selected' })];
       case 'choiceChips': return [frame(chips(['All', 'Music', 'Audiobooks'], [0]), { ...D, h: 56, caption: 'choice: one selected' })];

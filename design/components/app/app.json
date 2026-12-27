@@ -17,6 +17,14 @@
     "fontSize": {
       "default": 16
     },
+    "fontFamily": {
+      "default": {
+        "token": "font.text.family"
+      }
+    },
+    "fontWeight": {
+      "default": 500
+    },
     "frameHeight": {
       "default": 720
     },

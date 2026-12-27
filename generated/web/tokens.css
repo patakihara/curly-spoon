@@ -110,7 +110,9 @@
   --grid-gutter-wide: 16;
   --grid-margin-compact: 16;
   --grid-margin-wide: 24;
-  --font-subtitle-family: ui-monospace, Menlo, monospace;
+  --font-text-family: Inter, sans-serif;
+  --font-title-family: Archivo, Inter, sans-serif;
+  --font-title-stretch: 112%;
   --font-subtitle-size: 11;
   --icon-mirrored: arrow_back,arrow_outward,chevron_left,chevron_right,menu_open,playlist_play,queue_music,view_list;
   --icon-menu: menu;
@@ -149,6 +151,8 @@
 
   --app-ink: var(--color-onSurface);
   --app-fontSize: 16;
+  --app-fontFamily: var(--font-text-family);
+  --app-fontWeight: 500;
   --app-frameHeight: 720;
   --app-placeholders: 6;
   --app-scheme: var(--scheme);
@@ -395,8 +399,8 @@
   --listRow-padX: 16;
   --listRow-textGap: 6;
   --listRow-titleSize: 14;
+  --listRow-titleWeight: 600;
   --listRow-subGap: 6;
-  --listRow-subFont: var(--font-subtitle-family);
   --listRow-subSize: var(--font-subtitle-size);
   --listRow-subColor: var(--color-onSurfaceVariant);
   --listRow-subIconSize: 14;
@@ -422,7 +426,7 @@
   --dialog-maxWidth: 320;
   --dialog-shadow: 0 12px 32px rgba(0,0,0,.2);
   --dialog-titleSize: 20;
-  --dialog-titleWeight: 500;
+  --dialog-titleWeight: 600;
   --dialog-bodySize: 14;
   --dialog-bodyInk: var(--color-onSurfaceVariant);
   --dialog-actionsGap: 8;
@@ -467,7 +471,9 @@
   --signInPage-gap: 16;
   --signInPage-padding: 32;
   --signInPage-titleSize: 22;
-  --signInPage-titleWeight: 500;
+  --signInPage-titleWeight: 700;
+  --signInPage-titleFamily: var(--font-title-family);
+  --signInPage-titleStretch: var(--font-title-stretch);
   --signInPage-textSize: 13;
   --signInPage-textInk: var(--color-onSurfaceVariant);
   --signInPage-textMaxWidth: 260;
@@ -618,15 +624,16 @@
   --logo-frameHeight: var(--size-logo-height);
   --logo-smallImage: assets/logo-small-4x.png;
   --logo-smallBelow: 64;
-  --label-fontFamily: var(--font-subtitle-family);
   --label-fontSize: var(--font-subtitle-size);
   --label-color: [object Object];
   --label-padX: 8;
   --label-slotMaxWidth: 120;
   --label-slotWidth: 72;
   --title-fontSize: [object Object];
+  --title-fontFamily: [object Object];
+  --title-fontStretch: [object Object];
   --title-fontWeight: [object Object];
-  --title-letterSpacing: [object Object];
+  --title-letterSpacing: normal;
   --title-padStart: [object Object];
   --title-color: [object Object];
   --filterChips-height: 48;
@@ -690,7 +697,7 @@
   --gridCard-bodyPad: 8px 12px 12px;
   --gridCard-bodyGap: 4;
   --gridCard-titleSize: 14;
-  --gridCard-subFont: var(--font-subtitle-family);
+  --gridCard-titleWeight: 600;
   --gridCard-subSize: var(--font-subtitle-size);
   --gridCard-subColor: var(--color-onSurfaceVariant);
   --contentBlock-stateLayer-hover: var(--state-hover-opacity-default);
@@ -720,8 +727,7 @@
   --contentBlock-bodyGap: 2;
   --contentBlock-bodyPad: 0 2px 4px;
   --contentBlock-titleSize: 16;
-  --contentBlock-titleWeight: 500;
-  --contentBlock-subFont: var(--font-subtitle-family);
+  --contentBlock-titleWeight: 600;
   --contentBlock-subSize: var(--font-subtitle-size);
   --contentBlock-subColor: var(--color-onSurfaceVariant);
   --chip-stateLayer-hover: var(--state-hover-opacity-default);
@@ -848,7 +854,6 @@
   --caret-slotMaxWidth: 48;
   --caret-fill: transparent;
   --caret-rotation: [object Object];
-  --panelRow-fontFamily: var(--font-subtitle-family);
   --panelRow-fontSize: var(--font-subtitle-size);
   --panelRow-letterSpacing: .4px;
   --panelRow-textTransform: none;
@@ -932,7 +937,7 @@
   --morePanel-gap: 8;
   --morePanel-fontFamily: inherit;
   --morePanel-fontSize: 16;
-  --morePanel-fontWeight: 500;
+  --morePanel-fontWeight: 600;
   --morePanel-closeOffset: -12;
   --morePanel-pinned: true;
   --morePanel-fill: var(--color-backLayer);
@@ -1045,8 +1050,7 @@
   --nowPlaying-padEnd: 12;
   --nowPlaying-textGap: 2;
   --nowPlaying-titleSize: 14;
-  --nowPlaying-titleWeight: 500;
-  --nowPlaying-subFamily: var(--font-subtitle-family);
+  --nowPlaying-titleWeight: 600;
   --nowPlaying-subSize: var(--font-subtitle-size);
   --nowPlaying-subColor: [object Object];
   --nowPlaying-controlGap: 2;
@@ -1116,8 +1120,8 @@
   --carousel-headingHeight: 44;
   --carousel-headingGap: 8;
   --carousel-titleSize: 17;
-  --carousel-titleWeight: 500;
-  --carousel-subFont: var(--font-subtitle-family);
+  --carousel-titleWeight: 900;
+  --carousel-titleFamily: var(--font-title-family);
   --carousel-subSize: var(--font-subtitle-size);
   --carousel-subColor: var(--color-onSurfaceVariant);
   --carousel-chevron: chevron_right;
@@ -1125,6 +1129,7 @@
   --carousel-chevronColor: var(--color-onSurfaceVariant);
   --carousel-entryGap: 6;
   --carousel-entryFontSize: 13;
+  --carousel-entryTitleWeight: 600;
   --carousel-entryArtRadius: 6;
   --carousel-entryArtRadiusCircle: 999;
   --carousel-entryAlignCircle: center;
@@ -1261,8 +1266,9 @@
   --detailHeader-padBottom: [object Object];
   --detailHeader-titleSize: [object Object];
   --detailHeader-titleWeight: [object Object];
+  --detailHeader-titleFamily: [object Object];
+  --detailHeader-titleStretch: [object Object];
   --detailHeader-titleLineHeight: [object Object];
-  --detailHeader-subFamily: var(--font-subtitle-family);
   --detailHeader-subSize: [object Object];
   --detailHeader-subOpacity: [object Object];
   --detailHeader-subColor: [object Object];
@@ -1319,8 +1325,8 @@
   --queueRow-padX: 16;
   --queueRow-textGap: 6;
   --queueRow-titleSize: 14;
+  --queueRow-titleWeight: 600;
   --queueRow-subGap: 6;
-  --queueRow-subFont: var(--font-subtitle-family);
   --queueRow-subSize: var(--font-subtitle-size);
   --queueRow-subColor: var(--color-onSurfaceVariant);
   --queueRow-subIconSize: 14;

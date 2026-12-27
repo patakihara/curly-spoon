@@ -86,7 +86,6 @@
   - Layer mistakes (platform code holding design / config values): carousel heading inset 16, rail item padding 12 / pill 48, menu popup row 44 / font 14, detailHeader title / meta font sizes, alpha index sizes, FAB 40 / edge offsets, front-header title font 14. These belong in design visuals (tokens) and should move there.
   - Person page: expandedHeight 272 (config) — the info needed room; detailHeader artSize 96, gap 8, padBottom 24 (design).
   - Now playing reviewed: no divider under its app bar; tab labels one line; tapping the current tab toggles the sheet (config: sheet.expanded on paramReselect tab → toggle; core emits expandedChanged for sheet reactions); expanded sheet leaves a mini player (art, title, play / next) above it; empty Up next says "Nothing playing". Album title vs subtitle overlap seen in screenshots: measured in the browser — no overlap (title 159–183, subtitle 187–201); a screenshot-tool wrap artifact. Shared image on app-bar opens measures the laid-out target and flies with transforms (was choppy).
-  - Subtitles everywhere are monospace (token font.subtitle; not nav labels): list rows, grid cards, content blocks, carousel headings, detail header subtitle + meta, app-bar detail, Now playing (page + mini + peek), account. The shell still hard-codes the family per place — to read from the token.
   - Now playing sheet: white, same shadow as the other sheets, peek 69 (handle + tabs, config), anchored to the bottom; tabs inset 16 with one divider (selected underline overlaps it); queue rows without dividers; with the sheet open the app bar collapses and the mini player sits at the top.
   - Fixed: transitions stayed off after a scroll (fade-through and front-layer move looked gone); detail info wasn't part of the back-layer fade.
   - Up next drag-to-reorder: `move` intent exists; no drag UI / emitting path (needs a role event — propose).
@@ -1147,3 +1146,8 @@ the motion player).
     surface. Violet is `color.accent` everywhere else, a shade deeper than Sonora's so that white text on it reads at 4.5:1.
     Filled buttons are violet. On desktop the old header row is gone before the search bar crosses its buttons' place,
     and the new one fades in after it has left.
+108. The type is Sonora's (Sofia, 2026-12-28). Text is Inter (`font.text.family`, set on the app at weight 500, card and list
+    titles 600); page titles, section headings and big detail titles are Archivo (`font.title.family`; page and detail
+    titles at `font.title.stretch`, 112 %). Subtitles are the text font too: `font.subtitle.size` stays, the mono family is
+    gone. Sizes are unchanged. The fonts are in `design/assets/fonts`, cut to the app's languages; Hebrew is the system
+    font.

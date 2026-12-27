@@ -23,25 +23,48 @@
         }
       }
     },
+    "fontFamily": {
+      "default": {
+        "variant": "size",
+        "cases": {
+          "sm": {
+            "token": "font.text.family"
+          },
+          "lg": {
+            "token": "font.title.family"
+          },
+          "xl": {
+            "token": "font.title.family"
+          }
+        }
+      }
+    },
+    "fontStretch": {
+      "default": {
+        "variant": "size",
+        "cases": {
+          "sm": "normal",
+          "lg": {
+            "token": "font.title.stretch"
+          },
+          "xl": {
+            "token": "font.title.stretch"
+          }
+        }
+      }
+    },
     "fontWeight": {
       "default": {
         "variant": "size",
         "cases": {
-          "sm": 500,
-          "lg": 500,
+          "sm": 600,
+          "lg": 700,
           "xl": 700
         }
       }
     },
     "letterSpacing": {
-      "default": {
-        "variant": "size",
-        "cases": {
-          "sm": "normal",
-          "lg": ".15px",
-          "xl": "normal"
-        }
-      }
+      "default": "normal"
     },
     "padStart": {
       "default": {

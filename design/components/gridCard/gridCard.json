@@ -43,10 +43,8 @@
     "titleSize": {
       "default": 14
     },
-    "subFont": {
-      "default": {
-        "token": "font.subtitle.family"
-      }
+    "titleWeight": {
+      "default": 600
     },
     "subSize": {
       "default": {

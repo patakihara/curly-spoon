@@ -47,7 +47,17 @@
       "default": 22
     },
     "titleWeight": {
-      "default": 500
+      "default": 700
+    },
+    "titleFamily": {
+      "default": {
+        "token": "font.title.family"
+      }
+    },
+    "titleStretch": {
+      "default": {
+        "token": "font.title.stretch"
+      }
     },
     "textSize": {
       "default": 13

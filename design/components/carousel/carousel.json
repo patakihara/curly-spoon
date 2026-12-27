@@ -40,11 +40,11 @@
       "default": 17
     },
     "titleWeight": {
-      "default": 500
+      "default": 900
     },
-    "subFont": {
+    "titleFamily": {
       "default": {
-        "token": "font.subtitle.family"
+        "token": "font.title.family"
       }
     },
     "subSize": {
@@ -73,6 +73,9 @@
     },
     "entryFontSize": {
       "default": 13
+    },
+    "entryTitleWeight": {
+      "default": 600
     },
     "entryArtRadius": {
       "default": 6

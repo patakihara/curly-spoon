@@ -236,7 +236,9 @@ json.dump({'names': names, 'font': base64.b64encode(out.getvalue()).decode()}, s
 const icons = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c', SUBSET_PY, path.join(SRC, 'design/assets/fonts/material-symbols-rounded.woff2')],
   { input: JSON.stringify(iconNames()), encoding: 'utf8', maxBuffer: 1 << 26 }));
 const fontCss = rewrite('fonts.css', read('design/assets/fonts/fonts.css').replace(/\/\*[\s\S]*?\*\//g, ''),
-  [{ from: /url\('\.\/material-symbols-rounded\.woff2'\)/g, to: `url('data:font/woff2;base64,${icons.font}')`, n: 1 }]);
+  [{ from: /url\('\.\/material-symbols-rounded\.woff2'\)/g, to: `url('data:font/woff2;base64,${icons.font}')`, n: 1 },
+    ...['inter', 'archivo'].flatMap(f => ['latin', 'latin-ext'].map(part => ({ from: new RegExp(`url\\('\\./${f}-${part}\\.woff2'\\)`, 'g'),
+      to: `url('data:font/woff2;base64,${fs.readFileSync(path.join(SRC, `design/assets/fonts/${f}-${part}.woff2`), 'base64')}')`, n: 1 })))]);
 
 // ── the wrapper page ─────────────────────────────────────────────────────────
 // The navigation keeps the look of the site's front page (Backdrop Nav.html), whose styles are taken from there.

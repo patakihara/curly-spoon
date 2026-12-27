@@ -12,7 +12,7 @@
   <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ v.gap }}px;padding:{{ v.padding }}px;text-align:center;color:{{ v.ink }}">
     <div style="display:flex;color:{{ v.logo }}"><dc-import name="Logo" size="{{ v.logoSize }}" playing="{{ false }}" visuals="{{ logoVis }}" motions="{{ logoMotions }}" animate="{{ animate }}" label="" hint-size="42px,64px"></dc-import></div>
     <div data-piece="text" style="display:flex;flex-direction:column;align-items:center;gap:{{ v.gap }}px">
-      <div style="font-size:{{ v.titleSize }}px;font-weight:{{ v.titleWeight }}">{{ title }}</div>
+      <div style="font-family:{{ v.titleFamily }};font-stretch:{{ v.titleStretch }};font-size:{{ v.titleSize }}px;font-weight:{{ v.titleWeight }}">{{ title }}</div>
       <div style="font-size:{{ v.textSize }}px;color:{{ v.textInk }};max-width:{{ v.textMaxWidth }}px">{{ text }}</div>
       <dc-import name="Button" dc-props="{{ ix }}" text="{{ button }}" hint-size="120px,40px"></dc-import>
     </div>

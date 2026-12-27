@@ -116,7 +116,9 @@ object DesignTokens {
     val GridGutterWide = 16f
     val GridMarginCompact = 16f
     val GridMarginWide = 24f
-    val FontSubtitleFamily = "ui-monospace, Menlo, monospace"
+    val FontTextFamily = "Inter, sans-serif"
+    val FontTitleFamily = "Archivo, Inter, sans-serif"
+    val FontTitleStretch = "112%"
     val FontSubtitleSize = 11f
     val IconMirrored = listOf("arrow_back", "arrow_outward", "chevron_left", "chevron_right", "menu_open", "playlist_play", "queue_music", "view_list")
     val IconMenu = "menu"
@@ -157,6 +159,8 @@ object DesignTokens {
 object AppTokens {
     val Ink = DesignTokens.ColorOnSurface
     val FontSize = 16f
+    val FontFamily = DesignTokens.FontTextFamily
+    val FontWeight = 500f
     val FrameHeight = 720f
     val Placeholders = 6f
     val Scheme = DesignTokens.Scheme
@@ -442,8 +446,8 @@ object ListRowTokens {
     val PadX = 16f
     val TextGap = 6f
     val TitleSize = 14f
+    val TitleWeight = 600f
     val SubGap = 6f
-    val SubFont = DesignTokens.FontSubtitleFamily
     val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = DesignTokens.ColorOnSurfaceVariant
     val SubIconSize = 14f
@@ -472,7 +476,7 @@ object DialogTokens {
     val MaxWidth = 320f
     val Shadow = "0 12px 32px rgba(0,0,0,.2)"
     val TitleSize = 20f
-    val TitleWeight = 500f
+    val TitleWeight = 600f
     val BodySize = 14f
     val BodyInk = DesignTokens.ColorOnSurfaceVariant
     val ActionsGap = 8f
@@ -523,7 +527,9 @@ object SignInPageTokens {
     val Gap = 16f
     val Padding = 32f
     val TitleSize = 22f
-    val TitleWeight = 500f
+    val TitleWeight = 700f
+    val TitleFamily = DesignTokens.FontTitleFamily
+    val TitleStretch = DesignTokens.FontTitleStretch
     val TextSize = 13f
     val TextInk = DesignTokens.ColorOnSurfaceVariant
     val TextMaxWidth = 260f
@@ -701,7 +707,6 @@ object LogoTokens {
 }
 
 object LabelTokens {
-    val FontFamily = DesignTokens.FontSubtitleFamily
     val FontSize = DesignTokens.FontSubtitleSize
     val Color = {"role":"contentVariant"}
     val PadX = 8f
@@ -711,8 +716,10 @@ object LabelTokens {
 
 object TitleTokens {
     val FontSize = {"variant":"size","cases":{"sm":14,"lg":20,"xl":32}}
-    val FontWeight = {"variant":"size","cases":{"sm":500,"lg":500,"xl":700}}
-    val LetterSpacing = {"variant":"size","cases":{"sm":"normal","lg":".15px","xl":"normal"}}
+    val FontFamily = {"variant":"size","cases":{"sm":{"token":"font.text.family"},"lg":{"token":"font.title.family"},"xl":{"token":"font.title.family"}}}
+    val FontStretch = {"variant":"size","cases":{"sm":"normal","lg":{"token":"font.title.stretch"},"xl":{"token":"font.title.stretch"}}}
+    val FontWeight = {"variant":"size","cases":{"sm":600,"lg":700,"xl":700}}
+    val LetterSpacing = "normal"
     val PadStart = {"variant":"size","cases":{"sm":0,"lg":4,"xl":0}}
     val Color = {"role":"content"}
 }
@@ -788,7 +795,7 @@ object GridCardTokens {
     val BodyPad = "8px 12px 12px"
     val BodyGap = 4f
     val TitleSize = 14f
-    val SubFont = DesignTokens.FontSubtitleFamily
+    val TitleWeight = 600f
     val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = DesignTokens.ColorOnSurfaceVariant
 }
@@ -821,8 +828,7 @@ object ContentBlockTokens {
     val BodyGap = 2f
     val BodyPad = "0 2px 4px"
     val TitleSize = 16f
-    val TitleWeight = 500f
-    val SubFont = DesignTokens.FontSubtitleFamily
+    val TitleWeight = 600f
     val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = DesignTokens.ColorOnSurfaceVariant
 }
@@ -964,7 +970,6 @@ object CaretTokens {
 }
 
 object PanelRowTokens {
-    val FontFamily = DesignTokens.FontSubtitleFamily
     val FontSize = DesignTokens.FontSubtitleSize
     val LetterSpacing = ".4px"
     val TextTransform = "none"
@@ -1075,7 +1080,7 @@ object MorePanelTokens {
     val Gap = 8f
     val FontFamily = "inherit"
     val FontSize = 16f
-    val FontWeight = 500f
+    val FontWeight = 600f
     val CloseOffset = -12f
     val Pinned = true
     val Fill = DesignTokens.ColorBackLayer
@@ -1206,8 +1211,7 @@ object NowPlayingTokens {
     val PadEnd = 12f
     val TextGap = 2f
     val TitleSize = 14f
-    val TitleWeight = 500f
-    val SubFamily = DesignTokens.FontSubtitleFamily
+    val TitleWeight = 600f
     val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = {"role":"contentVariant"}
     val ControlGap = 2f
@@ -1283,8 +1287,8 @@ object CarouselTokens {
     val HeadingHeight = 44f
     val HeadingGap = 8f
     val TitleSize = 17f
-    val TitleWeight = 500f
-    val SubFont = DesignTokens.FontSubtitleFamily
+    val TitleWeight = 900f
+    val TitleFamily = DesignTokens.FontTitleFamily
     val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = DesignTokens.ColorOnSurfaceVariant
     val Chevron = "chevron_right"
@@ -1292,6 +1296,7 @@ object CarouselTokens {
     val ChevronColor = DesignTokens.ColorOnSurfaceVariant
     val EntryGap = 6f
     val EntryFontSize = 13f
+    val EntryTitleWeight = 600f
     val EntryArtRadius = 6f
     val EntryArtRadiusCircle = 999f
     val EntryAlignCircle = "center"
@@ -1451,9 +1456,10 @@ object DetailHeaderTokens {
     val PadTop = {"variant":"layout","cases":{"column":0,"row":8,"peek":0,"player":0}}
     val PadBottom = {"variant":"layout","cases":{"column":24,"row":24,"peek":0,"player":0}}
     val TitleSize = {"variant":"layout","cases":{"column":22,"row":20,"peek":15,"player":22}}
-    val TitleWeight = {"variant":"layout","cases":{"column":600,"row":600,"peek":500,"player":600}}
+    val TitleWeight = {"variant":"layout","cases":{"column":900,"row":900,"peek":600,"player":900}}
+    val TitleFamily = {"variant":"layout","cases":{"column":{"token":"font.title.family"},"row":{"token":"font.title.family"},"peek":{"token":"font.text.family"},"player":{"token":"font.title.family"}}}
+    val TitleStretch = {"variant":"layout","cases":{"column":{"token":"font.title.stretch"},"row":{"token":"font.title.stretch"},"peek":"normal","player":{"token":"font.title.stretch"}}}
     val TitleLineHeight = {"variant":"layout","cases":{"column":1.2,"row":1.2,"peek":1.2,"player":"normal"}}
-    val SubFamily = DesignTokens.FontSubtitleFamily
     val SubSize = {"variant":"layout","cases":{"column":12,"row":12,"peek":11,"player":13}}
     val SubOpacity = {"variant":"layout","cases":{"column":0.8,"row":1,"peek":1,"player":1}}
     val SubColor = {"variant":"layout","cases":{"column":{"role":"contentVariant"},"row":{"role":"contentVariant"},"peek":{"role":"contentVariant"},"player":{"token":"color.onSurfaceVariant"}}}
@@ -1522,8 +1528,8 @@ object QueueRowTokens {
     val PadX = 16f
     val TextGap = 6f
     val TitleSize = 14f
+    val TitleWeight = 600f
     val SubGap = 6f
-    val SubFont = DesignTokens.FontSubtitleFamily
     val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = DesignTokens.ColorOnSurfaceVariant
     val SubIconSize = 14f
