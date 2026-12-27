@@ -7,7 +7,6 @@ export interface GridCardProps extends ListItemProps {
   title: string;
   subtitle: string;
   image: string;
-  navigable: boolean;
   placeholder: boolean;
   shape: string;
 }

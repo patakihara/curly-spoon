@@ -11,6 +11,10 @@
 //              value may be a rule (text, bind, derived, if): a path to one (config.…) hands over its answer
 //              slots: holes other drawn objects go in → slot(what goes there, where it comes from, what it is given)
 //              intents: what the component may ask core for ('action': the config's own action)
+//
+// A slot holds another drawn object, one with its own schema. A prop is a plain value about the object itself. Nothing
+// crosses twice: not as a prop and a slot, not in a parent's prop and again in its child's. computed is only for what is
+// written nowhere: neither config nor data.
 
 // slot(holds, from, gives?): one drawn object · slots(…): a list of them · maybe(slot): may be empty
 // holds: a schema, or a named union of them (UNIONS) · from: a path, or several that decide it together · gives: its need → my path
@@ -161,14 +165,14 @@ export const SCHEMAS = {
 
   // ── content
   item: {
-    note: "action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's",
+    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's",
     needs: { 'itemAction?': 'Actions' },
     entity: {
       data: 'ItemData',
-      computed: { opens: 'string | null', subtitle: 'string | null', image: 'string | null', shape: 'ItemShape', current: 'boolean', navigable: 'boolean', placeholder: 'boolean' },
+      computed: { placeholder: 'boolean' },   // core makes the stand-ins of a loading list
     },
     contract: {
-      props: { title: 'data.title', ...computed('opens', 'subtitle', 'image', 'shape', 'current', 'navigable', 'placeholder') },
+      props: { title: 'data.title', subtitle: 'data.subtitle', image: 'data.image', shape: 'data.shape', current: 'data.current', opens: 'data.opens.kind', ...computed('placeholder') },
       slots: {
         entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction' })),
       },

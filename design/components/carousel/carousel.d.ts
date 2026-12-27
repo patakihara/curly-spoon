@@ -8,7 +8,6 @@ export interface CarouselProps extends ListItemProps {
   title: string;
   subtitle: string;
   image: string;
-  navigable: boolean;
   placeholder: boolean;
   entries: Slot;
 }

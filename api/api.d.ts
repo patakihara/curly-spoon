@@ -208,10 +208,10 @@ export interface OverlayTexts { title?: PropValue<string>; body?: PropValue<stri
 export interface OverlaySpec { id: string; kind: OverlayKind; texts: OverlayTexts; items?: ButtonConfig[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
 // ── D6. Items — content. The engine reads only id and opens; other fields are for components ('$item.<field>').
 // What an item opens: a page template (AppConfig.pages) or a page of a layer's fixed set. Where: decided by origin, never by item type.
-export interface PageLink { template: PageTemplateId }
+export interface PageLink { kind: 'page'; template: PageTemplateId }
 export interface LayerPageSpec { kind: 'layerPage'; page: PageId }
 export type ItemLink = PageLink | LayerPageSpec;
-export interface ItemData { id: ItemId; title: string; subtitle?: string | null; image?: string | null; shape?: ItemShape; current?: boolean; opens: ItemLink | null; entries?: ItemData[]; [field: string]: unknown }   // opens null = not navigable · entries: a shelf's · OPEN: the other fields are the backend's
+export interface ItemData { id: ItemId; title: string; subtitle: string | null; image: string | null; shape: ItemShape; current: boolean; opens: ItemLink | null; entries?: ItemData[]; [field: string]: unknown }   // opens null = not navigable · entries: a shelf's · OPEN: the other fields are the backend's
 export interface DeckTarget { deck: DeckId }
 export interface LayerTarget { layer: LayerId }
 export type Origin = DeckTarget | LayerTarget;
@@ -992,7 +992,7 @@ export interface ParamControlMoreSchema {
 }
 export interface ParamControlMoreContract extends ContractOf<ParamControlMoreSchema> {}
 
-// item: action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's
+// item: opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's
 export interface ItemSchema {
   needs: {
     itemAction?: Actions
@@ -1000,24 +1000,17 @@ export interface ItemSchema {
   entity: {
     data: ItemData
     computed: {
-      opens: string | null
-      subtitle: string | null
-      image: string | null
-      shape: ItemShape
-      current: boolean
-      navigable: boolean
       placeholder: boolean
     }
   }
   contract: {
     props: {
       title: From<'data.title'>
-      opens: From<'computed.opens'>
-      subtitle: From<'computed.subtitle'>
-      image: From<'computed.image'>
-      shape: From<'computed.shape'>
-      current: From<'computed.current'>
-      navigable: From<'computed.navigable'>
+      subtitle: From<'data.subtitle'>
+      image: From<'data.image'>
+      shape: From<'data.shape'>
+      current: From<'data.current'>
+      opens: From<'data.opens.kind'>
       placeholder: From<'computed.placeholder'>
     }
     slots: {

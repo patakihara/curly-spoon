@@ -668,7 +668,7 @@ export const INVARIANTS = [
 
   // ── content states (§17)
   ['content states: loading/empty/error/offline map to the right view', f => {
-    const m = f.mk(dev.any(f)), page = m.query.underPage(S(m)), cfg = m.config, items = [{ id: 'x', title: 'x', opens: null }];
+    const m = f.mk(dev.any(f)), page = m.query.underPage(S(m)), cfg = m.config, items = [{ id: 'x', title: 'x', subtitle: null, image: null, shape: 'square', current: false, opens: null }];
     const v = (d, off = false) => m.query.contentView(page, d, cfg, off);
     const L = v({ status: 'loading', items: [] });
     assert(L.state === 'loading' && !L.showItems && L.placeholders > 0, 'loading');
@@ -696,7 +696,7 @@ export const INVARIANTS = [
       const p = n.given.props;
       assert(p.placeholder === true, n.key + ' is not marked a placeholder');
       assert(!['listRow', 'queueRow', 'gridCard', 'contentBlock', 'carousel'].includes(n.component) || n.props.placeholder === true, n.key + ': ' + n.component + ' is not told it is a placeholder');
-      assert(p.title === '' && p.subtitle === null && p.image === null && !p.navigable, n.key + ' shows content');
+      assert(p.title === '' && p.subtitle === null && p.image === null && p.opens === null, n.key + ' shows content');
       Object.values(n.events).forEach(e => assert(e(null) === null, n.key + ' opens something'));
     });
     const ready = tree(f.data).given.slots.items;

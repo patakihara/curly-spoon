@@ -4,7 +4,7 @@
     "title": "string",
     "subtitle": "string",
     "image": "string",
-    "navigable": "boolean",
+    "opens": "string",
     "trailing": "string",
     "placeholder": "boolean",
     "shape": "string"

@@ -4,7 +4,6 @@
     "title": "string",
     "subtitle": "string",
     "image": "string",
-    "navigable": "boolean",
     "placeholder": "boolean",
     "shape": "string"
   },

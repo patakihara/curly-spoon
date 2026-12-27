@@ -14,6 +14,9 @@ _Unreleased (no contract change):_ shared image: plain morph from the source as 
 _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLayer, AppBarPage, NowPlayingSheet, UpNextSheet, PeekCard, DededeLayer, AccountLayer DCs; content runs under the peek / nav bar; one fade through for detail / app-bar push and pop; app-bar push: only the sheet moves (revealBand); dropIntoPeek semicircle path. Design: motion params fadeMs (expandFromItem), revealBand (expandSurface), msPerPx / riseHeight / cutOverlap (dropIntoPeek). API comment header version fixed (15.0.0). Design checks (design/checks.js): motion params all valued; component parts (design) + manifest parts (platform). Player keyframe positions / order → dropIntoPeek / fade params.
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
+- A contract says nothing twice (NOTES decision 91). **Breaking:** an item's data arrives complete (`ItemData.subtitle`,
+  `image`, `shape`, `current` are required) and `PageLink` has `kind: 'page'`; the item contract reads them from the data,
+  `opens` is the kind of what it opens (null: nothing) and the prop `navigable` is gone (component prop: `opens`).
 - Plan, decisions to review and what is open: docs/NOTES.md "Component contracts, from scratch".
 - Component motions as steps, additive: `TweenStep.reduced`; MotionProp + `background`, `outlineColor`, `fontSize`;
   `componentSteps` drops the steps not marked `reduced` under reduced motion. New parts and tokens: NOTES decision 86. `Loop.period` may be a list. The visuals `scrollThumbInMs`,

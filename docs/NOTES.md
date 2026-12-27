@@ -1058,3 +1058,7 @@ the motion player).
     a timed overlay's close; `seek` is a player action; config and types that nothing read are gone (CHANGELOG 18.0.0).
     Left for Sofia: prefs `theme` / `tokenOverrides` / `textScale`, param types `flag` / `date`, overlay kind
     `actionSheet`, `discardParams`, `resetParams`.
+91. A contract says nothing twice (2026-12-27): a slot holds another drawn object, one with its own schema; a prop is a
+    plain value about the object itself. Nothing crosses twice, not as a prop and a slot, not in a parent's prop and again
+    in its child's. `computed` is only for what is written nowhere, neither config nor data. An item's data therefore
+    arrives complete from the data handshake, and a component tells whether it opens something by `opens`.

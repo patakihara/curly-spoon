@@ -169,13 +169,18 @@ const LAYER = {
 };
 const DEDEDE = ['Fliboo', 'Granto', 'Pesquil', 'Wumbel', 'Zorrit', 'Quimbo'];
 const toPage = (label, page) => ({ id: label, title: label, image: 'mock:' + label, opens: { kind: 'layerPage', page } });
+// the handshake: the backend's answer as ours, every field of an item there (null: no subtitle, image or link)
+const toData = i => ({
+  ...i, subtitle: i.subtitle ?? null, image: i.image ?? null, shape: i.shape || 'square', current: !!i.current,
+  opens: i.opens ? { kind: 'page', ...i.opens } : null, ...(i.entries ? { entries: i.entries.map(toData) } : {})
+});
 export const data = {
   get(dataSource, params = {}) {
     let items = SOURCES[dataSource] ? SOURCES[dataSource](params) : LAYER[dataSource] ? LAYER[dataSource]() : null;
     if (!items) return { status: 'error', items: [] };
     const q = String(params.find || '').trim().toLowerCase();   // local search (the page's 'find' param)
     if (q) items = items.filter(i => String(i.title || '').toLowerCase().includes(q) || String(i.subtitle || '').toLowerCase().includes(q));
-    return { status: 'ready', items };
+    return { status: 'ready', items: items.map(toData) };
   }
 };
 
