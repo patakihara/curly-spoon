@@ -2,7 +2,7 @@
  * What a command does to a session, live or sent once a player is back from offline: each is one of
  * the engine's changes, made as of when it happened. Pure like the engine, and one command at a time;
  * whoever applies a batch hands each the session the last one left, and knows which it has applied
- * before. A `position` is no change to what is queued, so it is not among them.
+ * before. A `position` or a `speed` is no change to what is queued, so neither is among them.
  */
 import {
   type AddedOf,
@@ -44,7 +44,7 @@ import {
 } from './engine.js';
 
 /** A command that changes what is queued or what plays. */
-export type QueueCommand = Exclude<Command, { type: 'position' }>;
+export type QueueCommand = Exclude<Command, { type: 'position' | 'speed' }>;
 
 export interface CommandDeps extends AddDeps {
   /** The session with the queue put aside that a Play now of `ref` brings back; null for none. */
