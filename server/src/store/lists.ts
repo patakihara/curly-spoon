@@ -279,6 +279,24 @@ export function deleteList(db: Db, userId: string, id: string, now: number = Dat
   })();
 }
 
+/** When each title of a mix last ended its turn, by the title's id: a count that goes up, no time. */
+export function turnsOf(db: Db, listId: string): Map<string, number> {
+  const rows = z
+    .array(z.object({ title_id: z.string(), turned: z.number().int() }))
+    .parse(db.prepare('SELECT title_id, turned FROM mix_turns WHERE list_id = ?').all(listId));
+  return new Map(rows.map((row) => [row.title_id, row.turned]));
+}
+
+/** Notes that the turn of the title `titleId` of a mix ended, after every other so far. */
+export function endTurn(db: Db, listId: string, titleId: string): void {
+  db.prepare(
+    `INSERT INTO mix_turns (list_id, title_id, turned)
+     VALUES (@listId, @titleId,
+       (SELECT COALESCE(MAX(turned), 0) + 1 FROM mix_turns WHERE list_id = @listId))
+     ON CONFLICT (list_id, title_id) DO UPDATE SET turned = excluded.turned`,
+  ).run({ listId, titleId });
+}
+
 /**
  * An episode Auralis marked played: when, whether the upstream has taken the mark, when it was
  * last sent there (null: never), and how many sends the upstream refused.
