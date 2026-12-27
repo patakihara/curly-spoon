@@ -2275,6 +2275,9 @@
             "items": {
               "$ref": "#/components/schemas/QueueItem"
             }
+          },
+          "stands": {
+            "$ref": "#/components/schemas/QueuePosition"
           }
         },
         "required": [

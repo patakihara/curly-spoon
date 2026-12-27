@@ -1862,6 +1862,29 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    // Listening that no open play reports, by when it was, until Audiobookshelf has it as a session of
+    // its own under `id` (store/lateListens.ts). item_id is the book's or the episode's own id.
+    id: 68,
+    name: 'late_listens',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE late_listens (
+          id         TEXT PRIMARY KEY,
+          user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          device_id  TEXT NOT NULL,
+          item_id    TEXT NOT NULL,
+          started_at INTEGER NOT NULL,
+          ended_at   INTEGER NOT NULL,
+          began_from REAL NOT NULL CHECK (began_from >= 0),
+          position   REAL NOT NULL CHECK (position >= 0),
+          listened   REAL NOT NULL CHECK (listened >= 0),
+          told       INTEGER NOT NULL DEFAULT 0 CHECK (told IN (0, 1)),
+          tried_at   INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX late_listens_item ON late_listens (user_id, item_id, ended_at);
+      `),
+  },
 ];
 
 /**

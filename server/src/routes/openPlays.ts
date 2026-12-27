@@ -158,6 +158,15 @@ export class OpenPlays {
     return { playId: held.playId, been: held.been.has(entryAt(held, start)) };
   }
 
+  /**
+   * Up to when the play a device holds of what `place` finds in it has counted listening (ms); what is
+   * told of a later time is its to count. Null when it holds none.
+   */
+  countedTo(owner: Owner, place: Place): number | null {
+    const held = this.heldOn(owner);
+    return held === undefined || place(planHeld(held)) === null ? null : held.lastReportAt;
+  }
+
   private heldOn(owner: Owner): Held | undefined {
     return [...this.held.values()].find(
       (h) => h.userId === owner.userId && h.deviceId === owner.deviceId,

@@ -653,9 +653,16 @@ export class Sessions {
           }
           requeued ||= back !== null;
           placed.add(command.itemId);
-          const stands = positions.hold(caller, one) && newest;
+          const isHeld = positions.hold(caller, one);
           reads.finishedMore();
-          return { id, outcome: 'applied', ...(stands ? {} : { reason: 'superseded' }) };
+          if (isHeld && newest) return { id, outcome: 'applied' };
+          const stands = newer(place.position, this.heldFor(caller, entry.ref));
+          return {
+            id,
+            outcome: 'applied',
+            reason: 'superseded',
+            ...(stands !== null && { stands: { ms: stands.ms, takenAt: stands.takenAt } }),
+          };
         }
         const { session: moved, came, page, ...result } = applyCommand(value, command, deps);
         const then = Math.min(command.at, now);
@@ -713,7 +720,8 @@ export class Sessions {
     }
     if (reworks) this.reworkAutoplay(caller, after === null ? undefined : caller.deviceId);
     // Asked before Audiobookshelf is told, which dates its progress anew.
-    const beaten = told.length === 0 ? new Set<string>() : await this.beaten(caller, told);
+    const beaten =
+      told.length === 0 ? new Map<string, QueuePosition>() : await this.beaten(caller, told);
     // Told before the marks, which wait for it, so no position undoes one.
     positions.tell(caller, told);
     positions.resend(caller);
@@ -722,8 +730,10 @@ export class Sessions {
       this.markPlayed(caller, left);
     }
     if (beaten.size === 0) return results;
-    const late = <T extends CommandResult>(result: T): T =>
-      beaten.has(result.id) ? { ...result, reason: 'superseded' as const } : result;
+    const late = <T extends CommandResult>(result: T): T => {
+      const stands = beaten.get(result.id);
+      return stands === undefined ? result : { ...result, reason: 'superseded' as const, stands };
+    };
     rememberCommands(db, caller.deviceId, fresh.map(late), now);
     return results.map(late);
   }
@@ -856,23 +866,24 @@ export class Sessions {
   }
 
   /**
-   * The ids of the positions `told` that Audiobookshelf knows newer ones than, as of at most a minute
-   * ago; none when it does not say in time.
+   * The newer position Audiobookshelf knows for each of those `told`, by id, as of at most a minute ago;
+   * none when it knows none, or does not say in time.
    */
   private async beaten(
     caller: Caller,
     told: readonly (ToldPosition & { id: string })[],
-  ): Promise<ReadonlySet<string>> {
-    const beaten = new Set<string>();
+  ): Promise<ReadonlyMap<string, QueuePosition>> {
+    const beaten = new Map<string, QueuePosition>();
     const refs = new Map(told.map(({ entry: { ref } }) => [key(ref), ref]));
     const asked = [...refs].map(async ([refKey, ref]) => {
       const own = await this.ownPosition(caller, ref, true).catch(() => null);
       if (own === null) return;
       const at = this.options.positions.madeAt(caller, ref, own.takenAt);
-      for (const t of told) if (key(t.entry.ref) === refKey && t.at < at) beaten.add(t.id);
+      const stands = { ms: own.ms, takenAt: at };
+      for (const t of told) if (key(t.entry.ref) === refKey && t.at < at) beaten.set(t.id, stands);
     });
     await this.within(Promise.all(asked));
-    return new Set(beaten);
+    return new Map(beaten);
   }
 
   /**

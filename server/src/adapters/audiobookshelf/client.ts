@@ -36,6 +36,8 @@ import {
   meSchema,
   newestItemsSchema,
   libraryItemsSchema,
+  type LocalSession,
+  localSessionSchema,
   markFinishedSchema,
   type PlayRequest,
   playSessionSchema,
@@ -45,6 +47,9 @@ import {
   SUPPORTED_MIME_TYPES,
   syncSessionSchema,
 } from './schemas.js';
+
+/** ABS's `PlayMethod.LOCAL`: played from the device's own files. */
+const PLAYED_LOCALLY = 3;
 
 /** The session an HLS track's `contentUrl` names; null for anything else. */
 export function hlsSessionOf(contentUrl: string): string | null {
@@ -234,6 +239,26 @@ export class AbsClient {
     await this.call(`api/session/${encodeURIComponent(sessionId)}/close`, closeSessionSchema, {
       method: 'POST',
       ...(sync === undefined ? {} : { json: sync }),
+    });
+  }
+
+  /** Tells of listening by when it was; one told again under its id stays one. */
+  async syncLocalSession(
+    session: LocalSession,
+    device: { deviceId: string; clientVersion: string },
+  ): Promise<void> {
+    await this.call('api/session/local', localSessionSchema, {
+      method: 'POST',
+      json: {
+        ...session,
+        playMethod: PLAYED_LOCALLY,
+        mediaPlayer: 'html5',
+        deviceInfo: {
+          clientName: 'Auralis',
+          clientVersion: device.clientVersion,
+          deviceId: device.deviceId,
+        },
+      },
     });
   }
 

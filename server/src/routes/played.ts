@@ -66,7 +66,7 @@ export function playedRoutes(
       if (!acting.household) oweHeld(db, user.id, ref, 0, now());
     } else {
       await acting.client.markEpisodeFinished(show, ref.id).catch(refusalFor);
-      dropHeld(db, user.id, ref);
+      dropHeld(db, user.id, ref, now());
       keepPlayed(db, user.id, ref.source, [{ id: ref.id, at: now() }]);
     }
     sessions.reworkAutoplay(user);
@@ -78,7 +78,7 @@ export function playedRoutes(
     if (!held) {
       await acting.client.markEpisodeUnplayed(show, ref.id).catch(refusalFor);
     }
-    dropHeld(db, user.id, ref);
+    dropHeld(db, user.id, ref, now());
     dropPlayed(db, user.id, ref);
     restartOn(db, user.id, ref.id);
     sessions.reworkAutoplay(user);

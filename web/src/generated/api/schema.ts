@@ -1577,6 +1577,7 @@ export interface components {
             outcome: components["schemas"]["CommandOutcome"];
             reason?: components["schemas"]["CommandReason"];
             entries?: components["schemas"]["QueueItem"][];
+            stands?: components["schemas"]["QueuePosition"];
         };
         CommandsAnswer: {
             session: components["schemas"]["SessionView"];

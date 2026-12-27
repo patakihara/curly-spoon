@@ -341,6 +341,7 @@ data class CommandResult(
     val outcome: CommandOutcome,
     val reason: CommandReason? = null,
     val entries: List<QueueItem>? = null,
+    val stands: QueuePosition? = null,
 )
 
 @Serializable

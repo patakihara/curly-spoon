@@ -430,7 +430,7 @@ export function playRoutes(
     if (held === undefined) return upstream;
     const own = await absAccess(abs).catch(() => null);
     if ((own?.standing(ref.id).updatedAt ?? 0) > held.updatedAt) {
-      dropHeld(db, userId, ref);
+      dropHeld(db, userId, ref, now());
       return upstream;
     }
     return held.finished ? 0 : held.position;
