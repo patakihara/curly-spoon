@@ -641,9 +641,9 @@ export function playRoutes(
           hold(report);
           if (report.paused) options.youtubeSync?.send(userId, ref, report.position, duration);
         },
-        close: async (report, reportedAt) => {
+        close: async (report, last) => {
           if (report === undefined) return;
-          hold(report, reportedAt);
+          hold(report, last?.at);
           options.youtubeSync?.send(userId, ref, report.position, duration);
         },
       }),
@@ -801,22 +801,20 @@ export function playRoutes(
           else await owing(report, (synced) => abs.syncSession(playId, synced));
           if (report.paused) toYoutube(report);
         },
-        close: async (report, reportedAt) => {
+        close: async (report, last) => {
           if (household) {
             if (report !== undefined) {
-              hold(report, reportedAt);
+              hold(report, last?.at);
               toYoutube(report);
             }
             return abs.closeSession(playId);
           }
-          if (report === undefined) await abs.closeSession(playId);
+          if (report === undefined || last?.isTold === true) await abs.closeSession(playId);
           else {
             await owing(report, (synced) => abs.closeSession(playId, synced));
-            if (reportedAt !== undefined) {
-              positions.closed({ id: userId }, abs, body.ref, reportedAt);
-            }
-            toYoutube(report);
+            if (last !== undefined) positions.closed({ id: userId }, abs, body.ref, last.at);
           }
+          if (report !== undefined) toYoutube(report);
         },
       }),
     );

@@ -66,6 +66,8 @@ const MOST_PAGES = 20;
 /** How many places one look sends, and how far apart: the rest wait for the next. */
 const MOST_SENDS = 20;
 const SEND_GAP_MS = 3_000;
+/** For this long after a send, the history may still name the place before it. */
+const HISTORY_LAG_MS = 10 * 60_000;
 /** A video whose place YouTube did not take waits this long, twice as long each time after. */
 const FIRST_RETRY_MS = 3_600_000;
 const LONGEST_RETRY_MS = 7 * 86_400_000;
@@ -141,6 +143,9 @@ export class YoutubeSync {
   /** By person and video, when a place YouTube did not take may be sent again. */
   private readonly refused = new Map<string, { until: number; length: number }>();
 
+  /** By person and video, when a place was last sent. */
+  private readonly sent = new Map<string, number>();
+
   constructor(private readonly deps: YoutubeSyncDeps) {}
 
   /** Connects a person's account with a browser's cookies, once YouTube says they are signed in. */
@@ -196,7 +201,7 @@ export class YoutubeSync {
       const place = placeOf(position, duration, false);
       const channel = video === null ? null : channelOfItem(db, renamedRef(db, ref));
       if (video === null || place === null || channel === null) return;
-      if (!this.channelsOf(userId).includes(channel)) return;
+      if (!this.channelsOf(userId).some(({ id }) => id === channel)) return;
       const waiting = this.waiting.get(userId) ?? new Map<string, YtPlace>();
       waiting.set(video, place);
       if (this.waiting.has(userId)) return;
@@ -214,15 +219,29 @@ export class YoutubeSync {
     await Promise.all(this.turns.values());
   }
 
-  /** The channels a person has added: the shows they hold a claim on, whatever else they can see. */
-  private channelsOf(userId: string): string[] {
+  /** The channels a person has added, and when: the shows they hold a claim on, whatever else they see. */
+  private channelsOf(userId: string): { id: string; at: number }[] {
     const { db } = this.deps;
-    const shows = new Set(
-      claimsOf(db, userId).flatMap(({ ref }) => (ref.source === 'abs' ? [ref.id] : [])),
+    const shows = new Map(
+      claimsOf(db, userId).flatMap(({ ref, at }) => (ref.source === 'abs' ? [[ref.id, at]] : [])),
     );
-    return followedChannels(db)
-      .filter(({ showId }) => shows.has(showId))
-      .map(({ channelId }) => channelId);
+    return followedChannels(db).flatMap(({ showId, channelId }) => {
+      const at = shows.get(showId);
+      return at === undefined ? [] : [{ id: channelId, at }];
+    });
+  }
+
+  /** Sends a place, and keeps it as last seen on both sides. */
+  private async place({ client, account }: Asked, video: string, place: YtPlace): Promise<void> {
+    const { db, now } = this.deps;
+    await client.place(video, place);
+    this.sent.set(`${account.userId} ${video}`, now());
+    keepSeen(db, account, video, { youtube: place, own: place });
+  }
+
+  /** Whether a place was sent so lately that the history may not name it yet. */
+  private isJustSent(userId: string, video: string): boolean {
+    return this.deps.now() - (this.sent.get(`${userId} ${video}`) ?? 0) < HISTORY_LAG_MS;
   }
 
   /** Does `work` once what is being done for the person is; a failure is only logged. */
@@ -306,17 +325,19 @@ export class YoutubeSync {
         waiting.delete(video);
         const seen = seenPlaces(db, userId).get(video);
         if (seen !== undefined && isSame(seen.youtube, place) && isSame(seen.own, place)) continue;
-        await this.asking(userId, async ({ client, account, isCurrent }) => {
+        await this.asking(userId, async (asked) => {
+          const { client, account, isCurrent } = asked;
           // Read first: a video finished there since the last look is for the next look to take.
-          const read = (await client.history(new Set([video]), 1)).get(video);
+          const read = this.isJustSent(userId, video)
+            ? undefined
+            : (await client.history(new Set([video]), 1)).get(video);
           const youtube = read ?? seen?.youtube ?? null;
           if (!isCurrent()) return;
           if (isSame(youtube, place)) {
             return keepSeen(db, account, video, { youtube, own: place });
           }
           if (youtube?.finished === true && !isSame(youtube, seen?.youtube ?? null)) return;
-          await client.place(video, place);
-          keepSeen(db, account, video, { youtube: place, own: place });
+          await this.place(asked, video, place);
         });
       }
     } finally {
@@ -327,7 +348,14 @@ export class YoutubeSync {
   /** Where a person is here in each episode, by its id: the newest of what says so. */
   private async ownPlaces(user: User): Promise<(ref: MediaRef, duration: number) => OwnPlace> {
     const { db, reach } = this.deps;
-    const me = await reach.own(user).abs?.getMe();
+    // An account that takes the person no longer says nothing of where they are.
+    const me = await reach
+      .own(user)
+      .abs?.getMe()
+      .catch((error: unknown) => {
+        if (error instanceof AdapterError && (error.status === 401 || error.status === 403)) return;
+        throw error;
+      });
     const told = new Map(me?.mediaProgress.map((p) => [p.episodeId ?? p.libraryItemId, p]));
     const held = heldProgressOf(db, user.id, 'abs');
     const marks = playedMarks(db, user.id);
@@ -353,13 +381,21 @@ export class YoutubeSync {
   }
 
   /** Reads both sides, and tells each what only the other has moved to. */
-  private async look(user: User, { client, account, isCurrent }: Asked): Promise<void> {
+  private async look(user: User, asked: Asked): Promise<void> {
     const { db, open, sessions, now, log } = this.deps;
+    const { client, account, isCurrent } = asked;
+    const startedAt = now();
+    const channels = this.channelsOf(user.id);
     const videos = new Map(
-      videosOf(db, this.channelsOf(user.id)).map(({ id, duration }) => [id, duration]),
+      videosOf(
+        db,
+        channels.map(({ id }) => id),
+      ).map(({ id, duration }) => [id, duration]),
     );
-    const isLongAway = now() - (account.lastSyncedAt ?? 0) > LONG_AWAY_MS;
-    const history = await client.history(new Set(videos.keys()), isLongAway ? MOST_PAGES : 1);
+    const lastAt = account.lastSyncedAt ?? 0;
+    // A channel added since the last look has its older videos looked for too.
+    const isDeep = startedAt - lastAt > LONG_AWAY_MS || channels.some(({ at }) => at >= lastAt);
+    const history = await client.history(new Set(videos.keys()), isDeep ? MOST_PAGES : 1);
     const readAt = now();
     const ownOf = await this.ownPlaces(user);
     if (!isCurrent()) return;
@@ -379,9 +415,11 @@ export class YoutubeSync {
       const duration = videos.get(video)!;
       const last = seen.get(video) ?? { youtube: null, own: null };
       const read = history.get(video);
-      // One the history does not name is where it was.
+      // One the history does not name, or may name late, is where it was.
       const youtube =
-        read === undefined ? last.youtube : placeOf(read.position, duration, read.finished);
+        read === undefined || this.isJustSent(user.id, video)
+          ? last.youtube
+          : placeOf(read.position, duration, read.finished);
       const here = ownOf(refOf(video), duration);
       const { place: own, at } = here;
       const isMovedHere = !isSame(own, last.own);
@@ -424,8 +462,7 @@ export class YoutubeSync {
       if (isPlaying(video)) continue;
       const key = `${user.id} ${video}`;
       try {
-        await client.place(video, own);
-        keepSeen(db, account, video, { youtube: own, own });
+        await this.place(asked, video, own);
         this.refused.delete(key);
       } catch (error) {
         if (this.isAccounts(error)) throw error;
@@ -435,7 +472,7 @@ export class YoutubeSync {
         this.refused.set(key, { until: now() + length, length });
       }
     }
-    accountSynced(db, account, now());
+    accountSynced(db, account, startedAt);
     if (failed > 0) log.warn({ failed }, 'some places could not be synced with YouTube');
   }
 
