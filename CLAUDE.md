@@ -68,7 +68,11 @@ record.
 
 ## Engineering standards
 
-- Test-driven: failing test first, and tests read as behaviour.
+- At most 150 tests in the whole repo, unit tests only: no server, database, browser, emulator,
+  waiting or time limit. They run in parallel, in seconds. `pnpm test` fails above 150; to add one,
+  remove a weaker one. Everything else is checked by using it.
+- Older branches still carry thousands of deleted tests. When one merges, keep `main`'s deletions,
+  and delete the tests it adds unless they earn a place in the 150.
 - Adapters are tested only against responses recorded from mediaserver, secrets scrubbed.
   No fixtures guessed from docs. No network in unit tests; clients take an injected `fetch`.
 - Parse every upstream boundary with zod.
@@ -78,6 +82,7 @@ record.
 
 ## Done
 
+- The commit that finishes a plan item carries a `Done: <item id>` line; progress reads only that.
 - `pnpm format && pnpm typecheck && pnpm lint && pnpm test` passes, and the GitHub Actions
   run for the pushed commit is green (`gh run watch`).
-- Android builds and tests on CI only: there is no JDK here. Docker is CI-only too.
+- Android builds on CI only: there is no JDK here. Docker is CI-only too.

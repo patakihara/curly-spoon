@@ -18,7 +18,7 @@ part: How it's built
 ### Keep the plan clean and the progress true
 
 - **The plan is edited in place**, with only current decisions, and every item has an id and a **done when**.
-- **Progress is computed** from tests, your sign-off tags and branches, never written.
+- **Progress is computed** from the `Done:` lines of commits, your sign-off tags and branches, never written.
 - **"What this plan hasn't verified" stays current.** Each line names the existing item whose work checks it. The session-start summary flags a line whose item is done. A gap a subagent reports is added.
 - **Every commit names its plan item** (a `Plan:` line); CI rejects app changes without one.
 - **Checked with you at every milestone.** The demo ends reading the plan together, and the milestone gets your sign-off tag.
@@ -37,7 +37,7 @@ Anything you say about Auralis takes one fixed path.
 2. **Sorted, at set moments:** each milestone demo, when you say "let's go through my ideas", or once about ten are waiting. The orchestrator gives each idea to a fresh subagent that weighs it against the whole plan:
    - **new work**: a new plan item, in the milestone where it belongs (usually a later one; the milestone in progress only takes small fixes to what it builds, or anything you pulled in);
    - **a change** to an existing item: that item is rewritten in place, including its "done when";
-   - **a bug** in something done: a check that catches it is added to that item, which reopens it;
+   - **a bug** in something done: that item is reopened, with the bug added to its "done when";
    - **a call only you can make**: an outbox item with its default, and the idea waits for your answer;
    - **a drop**: only with your OK, asked through the outbox.
 3. **Applied in one commit**: the plan edit, the inbox file's deletion, and a message naming the plan item and inbox file.

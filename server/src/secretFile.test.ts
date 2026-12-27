@@ -16,7 +16,7 @@ function file(text: string): string {
   return path;
 }
 
-describe('[M0.sso/c] reading an upstream key from its file', () => {
+describe('reading an upstream key from its file', () => {
   it('takes the named line of a shared keys file', () => {
     const path = file('ABS_API_KEY=listen\nABS_PROVISION_KEY=mint\n');
     expect(readSecretFile(path, 'ABS_PROVISION_KEY')).toBe('mint');

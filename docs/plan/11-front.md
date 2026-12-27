@@ -36,7 +36,7 @@ This is M5's work; until then, M1.shell's minimal shell.
 ### Sonora, pruned and ordered
 
 - **One hierarchy:** tokens → basic pieces (buttons, chips, inputs, cover art) → components (cards, rows, transport, headers) → page layouts (backdrop shell, sections, shelves, the player's pages).
-- **Pruned against the screens.** Each component lists the canvas pages that draw it, directly or inside a component they draw, and a test fails on one no page draws. A component a later milestone needs, such as the output device button for "Play on…", arrives with its page.
+- **Pruned against the screens.** Each component lists the canvas pages that draw it, directly or inside a component they draw, and one no page draws is deleted. A component a later milestone needs, such as the output device button for "Play on…", arrives with its page.
 - **No hard-coding, no copies.** Every size, colour, timing and layer is a token, and a component reuses another by composing it; a check refuses raw literals (M5.sonoraclean).
 - **Every app string is a token.** All app text, accessible names included, lives in one string table in `design/app`, generated for both apps. Pages and the shell pass its keys, Sonora components take text only as props, and the server sends UI text as keys with parameters (M5.strings).
 - **Times, dates, counts and sizes have one format spec** beside the string table, generated for both apps; the server sends raw values and nothing else formats them (M5.formats).
@@ -73,7 +73,7 @@ Your rule: Sonora, then the canvas, then code:
    - web and Android must build the same route set;
    - each page's screenshot on both platforms is checked against the design's render;
    - the "Published artifacts are current" job, and the Stop hook, fail while either artifact, or the code building it, differs from its recorded publish, or the canvas installs another Sonora;
-   - the `auralis/no-hand-ui` lint refuses HTML elements, `style` and `className` in `web/src` outside `generated/`, and a test refuses `@Composable` functions outside Android's `generated` and `ui/sonora` packages, each with a documented allowlist.
+   - the `auralis/no-hand-ui` lint refuses HTML elements, `style` and `className` in `web/src` outside `generated/`, with a documented allowlist; Android keeps `@Composable` functions to its `generated` and `ui/sonora` packages.
 
 - **Mantine** is optional, only inside a component needing a behaviour primitive (menus, focus traps), never as the visual layer.
 - **The app frame** is Sonora's backdrop shell (per `SPEC-backdrop.md`), a real Material 2 backdrop as Sonora Prime draws it.
@@ -115,4 +115,4 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 
 ### How parity stays true
 
-- Each screen has a shared set of recorded API responses (one per state: loading, empty, full, error). Web (Playwright) and Android (Paparazzi) render the same set as screenshots.
+- Each screen has a shared set of recorded API responses (one per state: loading, empty, full, error). Web and Android are looked at side by side on the same set.

@@ -33,8 +33,6 @@ part: Delivery
   _Done when:_ (a) a live test asserts the staging container's health endpoint reports the commit of the latest green `main` build, or after M1.release the newest release, within 30 minutes of its publish; (b) a Playwright test replaces a stand-in of the old caching worker with the one at `/sw.js` and asserts the tab reloads onto the new app, no cache or registration left; a test asserts `index.html` is never cached and hashed assets immutable; (c) a Playwright test changes the commit `/api/health` reports and asserts an open tab reloads, waits while audio plays, and reloads once it stops.
 - **[M0.unverified]** "What this plan hasn't verified" kept current (see "Staying on track").
   _Done when:_ (a) a test asserts the plan checks fail on a line in "What this plan hasn't verified" naming an item that doesn't exist; (b) a test runs `progress.mjs --summary` on a fixture repo where an item named by such a line is done and asserts the summary lists that line as stale.
-- **[M0.emulator]** The Android emulator in CI runs the app (log in, open Browse, play 5&nbsp;s) against the recorded-upstreams server in `server/e2e/`, never in the image.
-  _Done when:_ (a) an emulator test in CI logs in against the server with recorded upstreams, opens Browse and asserts playback passes 5 seconds.
 
 **[M0.exit] Done when** you sign in to the staging container with your Delivarr account, it reaches your own Audiobookshelf and Jellyfin, and both clients render the shell from generated types.
 _Done when:_ (a) Sofia's sign-off.

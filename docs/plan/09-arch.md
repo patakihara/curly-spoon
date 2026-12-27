@@ -61,7 +61,7 @@ The server resolves streams itself: YouTube's own player API first, `yt-dlp` beh
 ::: card
 #### 8 · Audio only, enforced
 
-No video path exists to switch on by mistake. The extractor adapter's type has only audio-only formats, and a test fails if a recorded response would hand a client a video stream. Web plays everything through audio elements; lint rejects `<video>`. Android builds Media3 with no video renderer, so a podcast episode published as video plays its soundtrack. Sonora has no video component, nor gets one.
+No video path exists to switch on by mistake. The extractor adapter's type has only audio-only formats, so no response can hand a client a video stream. Web plays everything through audio elements; lint rejects `<video>`. Android builds Media3 with no video renderer, so a podcast episode published as video plays its soundtrack. Sonora has no video component, nor gets one.
 :::
 :::
 

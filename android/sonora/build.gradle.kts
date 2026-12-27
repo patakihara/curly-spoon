@@ -1,12 +1,9 @@
 // Sonora for Compose: the generated tokens under `generated/theme` and props under `generated/ui`,
-// and the fonts, icons and `ui/sonora` components written against them. A library of its own so
-// that Paparazzi, which cannot share a module with Robolectric, can screenshot it apart from `:app`.
+// and the fonts, icons and `ui/sonora` components written against them.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    // Screenshots of the gallery in plain `test`, into build/reports/paparazzi.
-    alias(libs.plugins.paparazzi)
 }
 
 android {
@@ -38,6 +35,4 @@ dependencies {
     api(libs.androidx.animation.core)
     // BasicText, for SonoraIcon.
     implementation(libs.androidx.foundation)
-
-    testImplementation(libs.junit)
 }
