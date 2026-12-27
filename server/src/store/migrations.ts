@@ -1989,6 +1989,22 @@ export const migrations: readonly Migration[] = [
         ) STRICT, WITHOUT ROWID;
       `),
   },
+  {
+    // When each thing was first finished. A listen of a show under way passes over finished episodes from
+    // now on, unless it is known to have begun on one.
+    id: 74,
+    name: 'relistens',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE played_items ADD COLUMN first_at INTEGER NOT NULL DEFAULT 0;
+        UPDATE played_items SET first_at = finished_at;
+        UPDATE runs SET unplayed_only = 1
+          WHERE kind = 'show' AND ended_at IS NULL AND NOT EXISTS (
+            SELECT 1 FROM played_items p
+              WHERE p.user_id = runs.user_id AND p.source = 'abs' AND p.item_id = runs.began_on
+                AND p.finished_at BETWEEN 1 AND runs.started_at);
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */
