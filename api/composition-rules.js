@@ -45,7 +45,7 @@ export function placesOf(written) {
       control(page, ['paramControlRow', ...within], x);
       if (x.bind && ((page.params || {})[x.bind] || {}).apply === 'onApply') [r.apply, r.cancel].forEach(b => item(page, ['paramControlRow', ...within], b));
       if (x.more) item(page, ['paramControl', 'paramControlRow', ...within], x.openMore);
-      if (x.more && depth < 8) { const m = ['paramControlMore', ...within.slice(within.indexOf('backLayer'))]; out.push({ contract: 'paramControlMore', page: page.id, within: m.slice(1) }); item(page, m, x.more.close); rows(page, m, x.more.paramControls || filledRows([{ controls: [{ bind: x.bind }] }], config.buttons), depth + 1); }
+      if (x.more && depth < 8) { const m = ['paramControlMore', ...within.slice(within.indexOf('backLayer'))]; out.push({ contract: 'paramControlMore', page: page.id, within: m.slice(1) }); item(page, m, x.more.close); rows(page, m, x.more.rows || filledRows([{ controls: [{ bind: x.bind }] }], config.buttons), depth + 1); }
     });
   });
   const pageOf = (p, within = []) => {
