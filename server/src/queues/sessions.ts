@@ -159,6 +159,7 @@ import {
   goOnWith,
   idsFor,
   isShuffled,
+  isTurn,
   lineLength,
   listsOf,
   movedBack,
@@ -1483,7 +1484,7 @@ export class Sessions {
         const placed = entries.find((e) => sameEntry(e.entry, current!));
         return { ms: Math.ceil((placed?.start ?? 0) * 1000), takenAt: this.options.now() };
       }
-      if (kept === null && s.queues[queue].going?.kind === 'list') {
+      if (kept === null && queue === 'spoken' && isTurn(s)) {
         return this.startOfTurn(caller, current!, entries);
       }
       return kept === null ? null : newer(kept, await this.upstreamPosition(caller, ref));
