@@ -77,7 +77,7 @@ function drawing(id) {
     ['needs', 'given by what holds it', Object.keys(X.needs).map(k => k.replace('?', ''))],
     ...['config', 'data', 'state'].filter(k => E[k]).map(k => [k, { config: 'you write it', data: 'from the backend', state: 'core keeps it' }[k], typeFields(E[k]).filter(n => !['statePolicy', 'kind', 'id', 'name', 'config', 'opener', 'template'].includes(n) || C.props.deck === k + '.' + n)]),
     ['computed', 'core works it out', Object.keys(E.computed).map(k => k.replace('?', ''))],
-    ['app', 'written once for all', Object.values(C.slots).flatMap(s => s.from).filter(p => p.startsWith('app.')).map(p => p.split('.').pop())],
+    ['app', "from app.json's buttons", Object.values(C.slots).flatMap(s => s.from).filter(p => p.startsWith('app.')).map(p => p.split('.').pop())],
   ].filter(g => g[2].length);
   // when nothing crosses straight from the other parts, computed goes on top, so the lines stay short
   if (![...Object.values(C.props), ...Object.values(C.slots).flatMap(s => s.from)].some(p => !p.startsWith('computed.'))) groups.unshift(groups.pop());
@@ -107,7 +107,7 @@ function drawing(id) {
   props.forEach(r => r.from.forEach(p => curve(p, r, 'lp')));
   slots.forEach(r => { r.from.forEach(p => curve(p, r, 'lq')); [...new Set(r.gives)].filter(p => !r.from.includes(p)).forEach(p => curve(p, r, 'lg')); });
   intents.forEach(r => r.to.forEach(p => curve(p, r, 'ln', true)));
-  return `<svg class="flow" viewBox="0 0 360 ${H}" role="img" aria-label="${esc(OBJECTS[id].name)}: where each prop and slot comes from"><rect class="side" x="${col - 14}" y="0" width="${360 - col + 14}" height="${H}" rx="8"/>${lines.join('')}${L.join('')}${right.join('')}</svg>`;
+  return `<svg class="flow" viewBox="0 0 360 ${H}" role="img" aria-label="${esc(OBJECTS[id].name)}: where each prop and slot comes from"><rect class="side" x="${col - 14}" y="0" width="${360 - col + 14}" height="${H}" rx="8"/>${lines.join('')}${L.join('')}<g class="out">${right.join('')}</g></svg>`;
 }
 
 // ── a small phone, with the object marked
