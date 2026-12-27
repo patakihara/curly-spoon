@@ -2206,6 +2206,11 @@ export interface components {
         };
         /** @enum {string} */
         ListItemKind: "book" | "show" | "episode" | "song";
+        ListItemNext: {
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            title: string;
+        };
         ListItem: {
             ref: components["schemas"]["MediaRef"];
             kind: components["schemas"]["ListItemKind"];
@@ -2216,6 +2221,7 @@ export interface components {
             duration: number | null;
             progress: number | null;
             finished: boolean;
+            next?: components["schemas"]["ListItemNext"];
         };
         ListDetail: {
             id: string;

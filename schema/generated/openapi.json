@@ -5147,6 +5147,25 @@
           "song"
         ]
       },
+      "ListItemNext": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "title"
+        ]
+      },
       "ListItem": {
         "type": "object",
         "properties": {
@@ -5194,6 +5213,9 @@
           },
           "finished": {
             "type": "boolean"
+          },
+          "next": {
+            "$ref": "#/components/schemas/ListItemNext"
           }
         },
         "required": [

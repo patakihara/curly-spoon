@@ -858,6 +858,7 @@ data class ListItem(
     val duration: Double?,
     val progress: Double?,
     val finished: Boolean,
+    val next: ListItemNext? = null,
 )
 
 @Serializable
@@ -871,6 +872,13 @@ enum class ListItemKind {
     @SerialName("song")
     SONG,
 }
+
+@Serializable
+data class ListItemNext(
+    val ref: MediaRef,
+    val chapter: Long? = null,
+    val title: String,
+)
 
 @Serializable
 enum class ListKind {

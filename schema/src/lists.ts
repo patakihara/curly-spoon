@@ -74,11 +74,25 @@ export const ListSummaryList = z.object({ lists: z.array(ListSummary) }).openapi
 export type ListSummaryList = z.infer<typeof ListSummaryList>;
 
 /**
+ * What a title of a mix plays at its turn: an episode of a show, or a book's chapter by its number from
+ * 0, with the title of that. A book with no chapters plays whole, under its own title.
+ */
+export const ListItemNext = z
+  .object({
+    ref: MediaRef,
+    chapter: z.number().int().nonnegative().optional(),
+    title: z.string(),
+  })
+  .openapi('ListItemNext');
+export type ListItemNext = z.infer<typeof ListItemNext>;
+
+/**
  * One entry of a list: its title, its author or host, an episode's show, or a song's artists
  * (`sub`), its art (an episode's is its show's), when an episode was published (milliseconds since
  * the epoch; null on anything else), its length in seconds (null on a show), how far through it
  * you are, and whether you finished it: a book, an episode, or a show whose every episode you
- * finished. A song is never in progress or finished.
+ * finished. A song is never in progress or finished. A mix opened says what each of its titles plays
+ * next (`next`), as Play on that title plays it; absent on one with nothing left, and on any other list.
  */
 export const ListItem = z
   .object({
@@ -91,6 +105,7 @@ export const ListItem = z
     duration: z.number().nonnegative().nullable(),
     progress: Fraction.nullable(),
     finished: z.boolean(),
+    next: ListItemNext.optional(),
   })
   .openapi('ListItem');
 export type ListItem = z.infer<typeof ListItem>;

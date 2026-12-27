@@ -28,7 +28,8 @@
  * anew from what it is now, and once it is deleted, none. A queue never changes a list.
  *
  * Playing a mix (lists/mixes.ts) plays the title whose turn it is, or `start`, one of its titles, and keeps
- * the spoken queue going from then on, as the command `add` of it does. Playing a listening list or
+ * the spoken queue going from then on, as the command `add` of it does; opened, it says what each title plays
+ * then, by the same rule. Playing a listening list or
  * playlist (lists/play.ts) plays it now on this device's spoken queue, a music list on its music queue, as
  * the command `add` of the list does: while its import runs again, what that found and then the rest of what
  * it had. A digest plays as a mix does, from `start` (one of its episodes), but in a queue of its own: the
@@ -108,12 +109,13 @@ function summary(list: ListDetail): ListSummary {
 }
 
 /**
- * The songs on a music list that it does not show now, as the index lacks them or the person may not
- * open them: a client never saw them, so setting the entries whole keeps them, last.
+ * The entries of a music list or a mix that it does not show now, as the index lacks them or the person
+ * may not open them: a client never saw them, so setting the entries whole keeps them, last.
  */
 function unseen(r: Reader, list: store.StoredList): MediaRef[] {
-  if (list.kind !== 'music') return [];
-  const seen = new Set(songs(r, list.items).map((song) => mediaRefKey(song.ref)));
+  if (list.kind !== 'music' && list.kind !== 'mix') return [];
+  const rows = list.kind === 'music' ? songs(r, list.items) : shown(r, list).items;
+  const seen = new Set(rows.map((row) => mediaRefKey(row.ref)));
   return list.items.filter((ref) => !seen.has(mediaRefKey(ref)));
 }
 
@@ -124,6 +126,24 @@ export function listRoutes(
   const { db, sessions } = context;
   const reader = (request: FastifyRequest, named: readonly MediaRef[] = []) =>
     readerFor(context, signedIn(request), named);
+
+  /** One list opened; a mix with what each of its titles plays next on this device. */
+  const opened = async (
+    request: FastifyRequest,
+    r: Reader,
+    list: store.StoredList,
+  ): Promise<ListDetail> => {
+    const detail = shown(r, list);
+    if (list.kind !== 'mix') return detail;
+    const plays = await sessions.nextIn(signedIn(request), list, r);
+    const items = detail.items.map((item) => {
+      const next = plays.get(mediaRefKey(item.ref));
+      if (next === undefined) return item;
+      const { ref, chapter, title } = next;
+      return { ...item, next: { ref, ...(chapter === undefined ? {} : { chapter }), title } };
+    });
+    return { ...detail, items };
+  };
 
   /** A store write, its `FixedList` answered as a refusal, and a list gone since as 404. */
   const written = <T>(write: () => T | null): T => {
@@ -146,7 +166,7 @@ export function listRoutes(
 
   serve(app, getList, async (request, _reply, _body, { params }) => {
     const r = await reader(request);
-    return shown(r, owned(r, params.id));
+    return opened(request, r, owned(r, params.id));
   });
 
   serve(app, createList, async (request, _reply, body) => {
@@ -166,7 +186,7 @@ export function listRoutes(
       },
       r.now,
     );
-    return shown(r, made);
+    return opened(request, r, made);
   });
 
   serve(app, updateList, async (request, _reply, body, { params }) => {
@@ -199,7 +219,7 @@ export function listRoutes(
       })(),
     );
     followed();
-    return shown(r, updated);
+    return opened(request, r, updated);
   });
 
   serve(app, deleteList, async (request, _reply, _body, { params }) => {
@@ -278,12 +298,12 @@ export function listRoutes(
     const list = entriesOf(r, params.id);
     const [ref] = checked(r, list.kind, [body.ref]);
     const key = mediaRefKey(ref!);
-    if (list.items.some((item) => mediaRefKey(item) === key)) return shown(r, list);
+    if (list.items.some((item) => mediaRefKey(item) === key)) return opened(request, r, list);
     if (list.items.length >= LIST_ENTRIES_MAX) throw listFull();
     const added = edited(r, signedIn(request), list, () =>
       store.addListItem(db, r.userId, list.id, ref!, r.now),
     );
-    return shown(r, added);
+    return opened(request, r, added);
   });
 
   serve(app, setListItems, async (request, _reply, body, { params }) => {
@@ -300,7 +320,7 @@ export function listRoutes(
       () => store.setListItems(db, r.userId, list.id, refs, r.now),
       { whole: true },
     );
-    return shown(r, set);
+    return opened(request, r, set);
   });
 
   serve(app, playList, async (request, _reply, body, { params }) => {

@@ -55,6 +55,7 @@ import {
   type ListeningSession,
   type ListKind,
   type MediaRef,
+  mediaRefKey,
   parseMediaRefKey,
   PLAYED_SHOWN,
   type QueuePosition,
@@ -933,6 +934,29 @@ export class Sessions {
     if (reader === undefined || (list?.kind !== 'mix' && list?.kind !== 'digest')) return null;
     const entry = mixPlays(reads, s, list, tapped?.ref, this.options.now(), this.titles(reader));
     return entry === null ? null : { mix: id, isDigest: list.kind === 'digest', entry };
+  }
+
+  /**
+   * What Play on each title of `mix` plays on this device, labelled as the queue labels it, by the title's
+   * key; none for one with nothing left.
+   */
+  async nextIn(
+    caller: Caller,
+    mix: StoredList,
+    reader: Reader,
+  ): Promise<ReadonlyMap<string, QueueEntry & EntryLabel>> {
+    await this.load(caller, mix.items);
+    const s = valueOf(this.open(caller));
+    const [titles, at] = [this.titles(reader), this.options.now()];
+    const next = mix.items.flatMap((ref): [string, QueueEntry][] => {
+      const entry = mixPlays(reader.reads, s, mix, ref, at, titles);
+      return entry === null ? [] : [[mediaRefKey(ref), entry]];
+    });
+    const { db, lookup, log } = this.options;
+    const entries = next.map(([, entry]) => entry);
+    // Each is indexed, or it would have no turn, so its label asks no upstream.
+    const label = await labelled({ db, lookup, jellyfin: null, abs: null, log }, entries);
+    return new Map(next.map(([title, entry]) => [title, { ...entry, ...label(entry) }]));
   }
 
   /** What a play of the list `id` plays, from the one `tapped`, as the list is now; null for nothing. */
