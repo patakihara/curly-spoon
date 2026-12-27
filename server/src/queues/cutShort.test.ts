@@ -327,10 +327,14 @@ describe('[M2.layers/a] an episode played from its show’s page', () => {
     const d = device('youtube');
     d.add('e1 e2');
     change(d, (s) =>
-      goOnWith(put(s, ref('e4'), 'now', d.deps, { keeps: true })!, ref('show'), {
-        page: true,
-        keeps: true,
-      }),
+      goOnWith(
+        put(s, ref('e4'), 'now', d.deps, { keeps: true })!,
+        { kind: 'show', ref: ref('show') },
+        {
+          page: true,
+          keeps: true,
+        },
+      ),
     );
     expect(d.all()).toBe('e4 e1 e2');
   });

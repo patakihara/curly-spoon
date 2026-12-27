@@ -688,11 +688,6 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
     expect(await s.call('POST', `/lists/${empty.id}/play`, {})).toEqual(
       refused(400, 'nothing_to_play'),
     );
-    const mix = await s.create({ kind: 'mix', name: 'Both' });
-    await s.call('PUT', `/lists/${mix.id}/items`, { refs: [bookRef, show1] });
-    expect(await s.call('POST', `/lists/${mix.id}/play`, {})).toEqual(
-      refused(400, 'nothing_to_play'),
-    );
     // Part One is the one kara finished.
     const finished = await s.create({ kind: 'playlist', name: 'Done' });
     await s.call('PUT', `/lists/${finished.id}/items`, { refs: [one] });

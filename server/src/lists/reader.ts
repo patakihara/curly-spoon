@@ -33,6 +33,7 @@ import * as store from '../store/lists.js';
 import { playedOf } from '../store/played.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import type { User } from '../store/users.js';
+import type { Knows } from './listening.js';
 import { upstreamFor } from '../upstream/links.js';
 import {
   type AbsAccess,
@@ -186,6 +187,17 @@ export function keptReader(db: Db, userId: string, now: number): Reader {
     kept: true,
   };
 }
+
+/** What `r` knows of the person, for what plays next in a list of theirs. */
+export const knownTo = (r: Reader): Knows => ({
+  plays: (row) => opens(r, row),
+  stands: (book) => {
+    const { progress, finished, updatedAt } = standing(r, book.id);
+    if (updatedAt === null) return null;
+    const ms = Math.round((progress ?? 0) * (book.duration ?? 0) * 1000);
+    return { ms, takenAt: updatedAt, finished };
+  },
+});
 
 const standing = (r: Reader, id: string) => r.access?.standing(id) ?? NOT_STARTED;
 

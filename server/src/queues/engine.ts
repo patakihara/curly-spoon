@@ -331,11 +331,7 @@ export function addEntries(
   // Decision (M2.lists): Play now of anything outside a digest's queue leaves the digest first,
   // keeping its queue, and plays in your own queue.
   const wanted = within ? expansion.entries.slice(startAt) : expansion.entries;
-  if (type === 'spoken' && s.spokenDigest !== null && !holds(queue, wanted)) {
-    const after = followed(s, s.queues[s.active].current);
-    endWalk(s, deps, null);
-    swapSpoken(s, null, after, deps);
-  }
+  if (type === 'spoken' && s.spokenDigest !== null && !holds(queue, wanted)) leaveDigestOn(s, deps);
   const plays = queue.current?.group;
   const cutShort = type === 'spoken' && !goesOn ? cutShortIn(s.queues.spoken, deps) : [];
   // What played immediately before it: the item the controls leave, ended or paused.
@@ -444,28 +440,33 @@ function playedFrom(
   return new Set(from.flatMap((group) => group ?? []));
 }
 
-/** What keeps a queue going once an episode of `show` plays; the two older styles have no such layer. */
-const goingWith = (s: SessionValue, show: MediaRef): Going | null =>
-  s.queueStyle === 'auralis' ? { kind: 'show', ref: show } : null;
+/**
+ * What keeps a queue going once something of `from` plays. The two older styles have no such layer: a show
+ * keeps none going there, and a mix does, as nothing else says that it plays.
+ */
+const goingWith = (s: SessionValue, from: Going): Going | null =>
+  from.kind === 'list' || s.queueStyle === 'auralis' ? from : null;
 
 /**
- * An episode of `show` was played now. From its `page`, the show keeps the queue going from then on, and
- * what it played from gives way, as `addEntries` has it, also when the episode played already; `keeps` is
- * as there. From elsewhere it keeps going only where nothing does yet. A digest's queue holds only its own.
+ * An entry of `from`, a show or a mix, was played now. From its `page`, that keeps the queue going from then
+ * on, and what it played from gives way, as `addEntries` has it, also when the entry played already; `keeps`
+ * is as there. From elsewhere it keeps going only where nothing does yet. A digest's queue holds only its own.
  */
 export function goOnWith(
   session: SessionValue,
-  show: MediaRef,
+  from: Going,
   { page, keeps = false }: { page: boolean; keeps?: boolean },
 ): SessionValue {
   if (session.spokenDigest !== null) return session;
   const s = structuredClone(session);
   const queue = s.queues.spoken;
   const isAuralis = s.queueStyle === 'auralis';
-  if (!isAuralis || page || queue.going === null) queue.going = goingWith(s, show);
+  if (!isAuralis || page || queue.going === null) queue.going = goingWith(s, from);
+  // A mix's turns are its own, whatever its entry was followed by before.
+  if (from.kind === 'list') s.autoplay.spoken = null;
   if (page && (isAuralis || (s.queueStyle === 'youtube' && !keeps))) {
     giveWay(queue, playedFrom(s.queueStyle, queue, queue.current?.group));
-    if (isAuralis) queue.context = null;
+    if (isAuralis || from.kind === 'list') queue.context = null;
   }
   return s;
 }
@@ -641,6 +642,23 @@ export function resumeSaved(
   if (s.switchAfterCurrent === 'spoken') s.switchAfterCurrent = null;
   uncall(s.queues.spoken);
   return s;
+}
+
+/**
+ * `session` with your own spoken queue in place of the digest's it plays, which is put aside; unchanged when
+ * that is your own.
+ */
+export function leaveDigest(session: SessionValue, deps: EngineDeps): SessionValue {
+  if (session.spokenDigest === null) return session;
+  const s = structuredClone(session);
+  leaveDigestOn(s, deps);
+  return s;
+}
+
+function leaveDigestOn(s: SessionValue, deps: EngineDeps): void {
+  const after = followed(s, s.queues[s.active].current);
+  endWalk(s, deps, null);
+  swapSpoken(s, null, after, deps);
 }
 
 /**
@@ -1813,9 +1831,11 @@ function play(
   if (picked === null) return false;
   const itemId = freeId(heldIds(s), picked.itemId, deps);
   start(queue, { ...entryOf(picked), itemId }, after);
-  // An episode starts its show going, or takes over from one that had nothing left.
+  // An episode starts its show going, or takes over from one that had nothing left; a mix goes on past it.
   const from = type === 'spoken' ? deps.expand(picked.ref)?.from : undefined;
-  if (from?.kind === 'show') queue.going = goingWith(s, from.ref);
+  if (from?.kind === 'show' && queue.going?.kind !== 'list') {
+    queue.going = goingWith(s, { kind: 'show', ref: from.ref });
+  }
   const picks = s.autoplay[type]?.picks ?? [];
   const at = picks.findIndex((pick) => pick.itemId === picked.itemId);
   if (at !== -1) {

@@ -32,7 +32,8 @@
  * album keeps it gapless.
  *
  * What a device plays starts and moves the person's runs of shows and books, and where it is in them is
- * kept there too (`bookmarks.ts`).
+ * kept there too (`bookmarks.ts`). While a mix keeps the spoken queue going, going forward off an entry of one
+ * of its titles ends that one's turn, written with the session (`lists/mixes.ts`).
  *
  * An episode of a digest's own (one its rule put in its queue) that a Next, a jump, a player moving on
  * by itself, or a play stepping on to what follows, moves out of that queue (it ended, or was skipped)
@@ -99,7 +100,9 @@ import {
 } from '../store/listening.js';
 import { asQueued, given, onList } from '../lists/import/state.js';
 import { listExpansion, type ListRun, listRun, type Tapped } from '../lists/play.js';
-import { keptReader, nothingPlayed, type Reader } from '../lists/reader.js';
+import { endTurns, mixPlays } from '../lists/mixes.js';
+import { keptReader, knownTo, nothingPlayed, type Reader } from '../lists/reader.js';
+import { keepPlayed } from '../store/played.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
@@ -124,7 +127,13 @@ import {
   showPlays,
   type Spot,
 } from './bookmarks.js';
-import { applyCommand, type CommandDeps, type QueueCommand, type Whole } from './commands.js';
+import {
+  applyCommand,
+  type CommandDeps,
+  type QueueCommand,
+  type Turn,
+  type Whole,
+} from './commands.js';
 import {
   add,
   type AddDeps,
@@ -505,6 +514,12 @@ export class Sessions {
     await this.options.lookup.load(refs, this.chapterSource(caller));
   }
 
+  /** The books whose chapters the end of a turn needs, while a mix keeps this device's spoken queue going. */
+  private mixedBooks(caller: Caller): MediaRef[] {
+    const s = this.open(caller);
+    return s.queues.spoken.going?.kind === 'list' ? this.options.lookup.autoplayBooks(s) : [];
+  }
+
   /**
    * What reads a book's chapters for the person: their own account, and Auralis's on a book their
    * own refuses, or with no account of their own. The lookup reads only indexed books, and those
@@ -578,7 +593,12 @@ export class Sessions {
     const commands = body.commands.map((c) => ({ ...c, at: atHere(c.at, sentAt, arrived) }));
     const goesBack = commands.some((c) => c.type === 'position' && c.backTo !== undefined);
     const book = goesBack ? this.open(caller).queues.spoken.current : null;
-    await this.load(caller, [...commands.flatMap(refsOf), ...(book === null ? [] : [book.ref])]);
+    const mixed = this.mixedBooks(caller);
+    await this.load(caller, [
+      ...commands.flatMap(refsOf),
+      ...(book === null ? [] : [book.ref]),
+      ...mixed,
+    ]);
     const lists = await this.listsNamed(caller, commands);
     const standings = await this.standingsOf(caller, commands, lists);
     if (commands.some(({ type }) => type === 'next')) await this.beforeNext(caller);
@@ -595,7 +615,8 @@ export class Sessions {
       place: (s, ref) => this.placeOf(caller, s, ref, standings.get(key(ref)) ?? null),
       at: (ref, ms) => this.options.lookup.at(ref, ms),
       episodeOf: (s, ref, page) => showPlays(reads, s, ref, now, page),
-      list: (id, tapped) => this.playOf(lists, id, tapped),
+      list: (id, tapped, s) =>
+        this.turnOf(reads, lists, id, tapped, s) ?? this.playOf(lists, id, tapped),
     };
     let ran = false;
     let reworks = false;
@@ -654,6 +675,8 @@ export class Sessions {
         const then = Math.min(command.at, now);
         const session = came === undefined ? this.whereLeft(reads, value, moved, then) : moved;
         const how = came ?? 'moved';
+        const goesForward = STEPS.has(command.type) && command.type !== 'back';
+        if (goesForward && endTurns(reads, value, session, then, this.options.lookup)) ran = true;
         if (followPlay(reads, value, session, how, then, undefined, page)) ran = true;
         if (command.type === 'shuffle') {
           const from = shuffleKeptWith(session);
@@ -722,7 +745,7 @@ export class Sessions {
   }
 
   /**
-   * The person's lists that `commands` add from, by id, with who reads them; none a digest or a mix. While an
+   * The person's lists that `commands` add from, by id, with who reads them; none a digest. While an
    * upstream fails, or does not answer in time (logged), a list is read as Auralis knows it, so neither
    * it nor what was told along with it waits for that upstream.
    */
@@ -734,7 +757,7 @@ export class Sessions {
     for (const command of commands) {
       if (command.type !== 'add' || command.of?.list === undefined) continue;
       const list = getList(db, caller.id, command.of.list);
-      if (list === null || list.kind === 'digest' || list.kind === 'mix') continue;
+      if (list === null || list.kind === 'digest') continue;
       const refs = command.refs.map(({ ref }) => ref);
       const isMusic = list.kind === 'music';
       let reader: Reader | null = null;
@@ -753,6 +776,13 @@ export class Sessions {
       }
       named.set(list.id, { list, reader: reader ?? keptReader(db, caller.id, this.options.now()) });
       if (list.kind === 'music') continue;
+      if (list.kind === 'mix') {
+        // Noted, so that the runs go on past what was finished elsewhere.
+        const finished = named.get(list.id)!.reader.access?.finished ?? [];
+        keepPlayed(db, caller.id, 'abs', finished);
+        await this.load(caller, list.items);
+        continue;
+      }
       const [ref] = refs;
       const run = this.runOf(named, list.id, ref && { ref, at: command.of.at });
       await this.load(caller, run?.refs ?? []);
@@ -760,10 +790,25 @@ export class Sessions {
     return named;
   }
 
+  /** The turn Play on the mix `id` begins with, or on its title `tapped`; null for no mix, or nothing left. */
+  private turnOf(
+    reads: Reads,
+    lists: NamedLists,
+    id: string,
+    tapped: Tapped | undefined,
+    s: SessionValue,
+  ): Turn | null {
+    const { list, reader } = lists.get(id) ?? {};
+    if (reader === undefined || list?.kind !== 'mix') return null;
+    const knows = { ...knownTo(reader), books: this.options.lookup };
+    const entry = mixPlays(reads, s, list, tapped?.ref, this.options.now(), knows);
+    return entry === null ? null : { mix: id, entry };
+  }
+
   /** What a play of the list `id` plays, from the one `tapped`, as the list is now; null for nothing. */
   private runOf(lists: NamedLists, id: string, tapped: Tapped | undefined): ListRun | null {
     const named = lists.get(id);
-    if (named === undefined) return null;
+    if (named === undefined || named.list.kind === 'mix') return null;
     const list = { ...named.list, items: asQueued(this.options.db, id) };
     let run = listRun(named.reader, list, tapped);
     // Known only as Auralis keeps it, one with nothing left may have something: all of it plays.
@@ -803,13 +848,16 @@ export class Sessions {
       if (of?.list !== undefined && lists.get(of.list)?.list.kind === 'music') return [];
       const [one] = command.refs;
       const { db, now } = this.options;
-      const run = of?.list && this.runOf(lists, of.list, one && { ref: one.ref, at: of.at });
-      const first = run ? run.refs[run.start ?? 0] : (one?.ref ?? of?.ref);
+      const s = valueOf(this.open(caller));
+      const reads = new Reads(db, caller.id);
+      const tapped = one && { ref: one.ref, at: of?.at };
+      const turn = of?.list === undefined ? null : this.turnOf(reads, lists, of.list, tapped, s);
+      const run = of?.list && this.runOf(lists, of.list, tapped);
+      const first = turn?.entry.ref ?? (run ? run.refs[run.start ?? 0] : (one?.ref ?? of?.ref));
       return [first]
         .flatMap((it) => it ?? [])
         .map(async (it) => {
-          const s = valueOf(this.open(caller));
-          const ref = showPlays(new Reads(db, caller.id), s, it, now(), of) ?? it;
+          const ref = showPlays(reads, s, it, now(), of) ?? it;
           const [, own] = await this.standingsIn(caller, ref, false);
           if (own !== null) found.set(key(ref), own);
         });
@@ -1091,7 +1139,7 @@ export class Sessions {
   }> {
     const { lookup } = this.options;
     this.plays.set(this.device(caller), { playId, recorded: new Map() });
-    await this.load(caller, [ref]);
+    await this.load(caller, [ref, ...this.mixedBooks(caller)]);
     // What the plan plays: an album's tracks, or a track and the rest of its album after it.
     const covered = new Set([...lookup.covered(ref), ...entries.map((e) => key(e.entry.ref))]);
     const s = this.open(caller);
@@ -1112,7 +1160,11 @@ export class Sessions {
         came = 'play';
         return added === null || show === null
           ? added
-          : goOnWith(added, { source: 'abs', id: show }, { page: true, keeps: true });
+          : goOnWith(
+              added,
+              { kind: 'show', ref: { source: 'abs', id: show } },
+              { page: true, keeps: true },
+            );
       };
       const stepped = holding === undefined ? this.advancedTo(value, ref, heldBefore) : null;
       const advanced =
@@ -1128,7 +1180,16 @@ export class Sessions {
         holding !== undefined
           ? switchTo(value, holding, this.deps)
           : (advanced ?? this.resumed(value, covered) ?? playNow());
-      if (changed !== null) saved = this.save(caller, s, changed);
+      if (changed !== null) {
+        const { db, now } = this.options;
+        saved = db.transaction(() => {
+          const kept = this.save(caller, s, changed);
+          if (advanced !== null) {
+            ran = endTurns(new Reads(db, caller.id), value, advanced, now(), lookup);
+          }
+          return kept;
+        })();
+      }
       // Stepping on to what follows moves the episode it leaves out of a digest's queue; a Play
       // now leaves it unmarked.
       if (advanced !== null) {
@@ -1138,7 +1199,10 @@ export class Sessions {
     }
     const { db } = this.options;
     const isBook = indexedRow(db, ref.source, ref.id)?.kind === 'book';
-    if (!isBook) ran = followPlay(new Reads(db, caller.id), s, saved, came, this.options.now());
+    if (!isBook) {
+      const moved = followPlay(new Reads(db, caller.id), s, saved, came, this.options.now());
+      ran ||= moved;
+    }
     const running = this.refreshAutoplay(caller, this.movedOn(s, saved, ran));
     // An item the session could not take (one the index does not hold) has nothing after it.
     const now = currentOf(saved);
@@ -1237,6 +1301,9 @@ export class Sessions {
         const placed = entries.find((e) => sameEntry(e.entry, current!));
         return { ms: Math.ceil((placed?.start ?? 0) * 1000), takenAt: this.options.now() };
       }
+      if (kept === null && s.queues[queue].going?.kind === 'list') {
+        return this.startOfTurn(caller, current!, entries);
+      }
       return kept === null ? null : newer(kept, await this.upstreamPosition(caller, ref));
     }
     // An album: the track its queue is on, at the device's position in that track.
@@ -1252,6 +1319,22 @@ export class Sessions {
       };
     }
     return null;
+  }
+
+  /**
+   * Where a mix's turn of one of `entries`, a chapter, starts in its book: where the person is in it, else
+   * at its own start, as its last turn left the book at the end of the chapter before. Null for no chapter.
+   */
+  private async startOfTurn(
+    caller: Caller,
+    turn: SessionItem,
+    entries: readonly PlanEntry[],
+  ): Promise<QueuePosition | null> {
+    const at = entries.findIndex(({ entry }) => sameEntry(entry, turn));
+    if (turn.chapter === undefined || at === -1) return null;
+    const own = await this.upstreamPosition(caller, turn.ref);
+    if (own !== null && entryAt(entries, own.ms / 1000) === at) return own;
+    return { ms: Math.ceil(entries[at]!.start * 1000), takenAt: this.options.now() };
   }
 
   /**
@@ -1924,6 +2007,7 @@ export class Sessions {
           db,
           userId: caller.id,
           expand: (ref) => lookup.expand(ref),
+          books: lookup,
           entryAt: async (ref, ms) => {
             await lookup.load([ref], this.chapterSource(caller));
             return lookup.at(ref, ms).index;

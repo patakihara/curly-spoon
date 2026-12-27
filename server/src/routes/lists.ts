@@ -26,9 +26,11 @@
  * devices, written with it in one transaction (queues/followList.ts); once the list is deleted, its
  * entries stay queued on their own. A queue never changes a list.
  *
- * Playing a mix is 400 `nothing_to_play`. Playing a listening list or playlist (lists/play.ts) plays it now on this device's spoken
- * queue, a music list on its music queue, as the command `add` of the list does: while its import runs again, what that found and then the rest
- * of what it had. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
+ * Playing a mix (lists/mixes.ts) plays the title whose turn it is, or `start`, one of its titles, and keeps
+ * the spoken queue going from then on, as the command `add` of it does. Playing a listening list or
+ * playlist (lists/play.ts) plays it now on this device's spoken queue, a music list on its music queue, as
+ * the command `add` of the list does: while its import runs again, what that found and then the rest of what
+ * it had. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
  * queue was left: the spoken queue it replaces is saved, and comes back when its current item, or
  * its next once that finished, is played. Deleting a digest leaves its queue playing as your own,
  * so autoplay is worked out again for each of the person's devices.
@@ -325,9 +327,14 @@ export function listRoutes(
     }
     if (list.kind === 'music') sessions.giveFound(caller, list.id);
     const tapped = body.start === undefined ? undefined : { ref: body.start };
-    const run = listRun(r, { ...list, items: asQueued(db, list.id) }, tapped);
-    if (run === 'gone') throw notFound();
-    if (run === 'empty') throw nothingToPlay();
+    if (list.kind === 'mix') {
+      const isOn = (ref: MediaRef) => list.items.some((t) => mediaRefKey(t) === mediaRefKey(ref));
+      if (tapped !== undefined && !isOn(tapped.ref)) throw notFound();
+    } else {
+      const run = listRun(r, { ...list, items: asQueued(db, list.id) }, tapped);
+      if (run === 'gone') throw notFound();
+      if (run === 'empty') throw nothingToPlay();
+    }
     const [played] = await sessions.apply(caller, {
       ...(body.rev === undefined ? {} : { rev: body.rev }),
       sentAt: r.now,

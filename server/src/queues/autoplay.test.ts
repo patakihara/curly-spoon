@@ -168,6 +168,7 @@ function resolver(
     userId: 'u1',
     expand,
     entryAt: () => Promise.resolve(0),
+    books: { expand, at: (_, ms) => ({ index: 0, ms }), chapters: () => null },
     abs: new AbsClient({ ...COMMON, fetch: counted(absAnswers) }),
     jellyfin: new JellyfinClient({ ...COMMON, fetch: counted(jellyfinAnswers) }),
     log: { warn: (_detail, message) => warnings.push(message) },
