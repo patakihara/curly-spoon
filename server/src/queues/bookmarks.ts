@@ -831,10 +831,17 @@ function followBook(
   const { db, userId, deviceId } = reads;
   const stored = openRuns(db, userId, book.id);
   const [latest] = stored;
+  /** What a Play goes on with: the latest run, or as it was then for one told late, from offline. */
+  const last =
+    latest === undefined || isHereStill(latest, at)
+      ? latest
+      : (runHere(db, deviceId, book.id, stored) ??
+        stored.find((run) => run.heardAt <= at) ??
+        latest);
   const inIt = left !== null && left.ref.source === book.source && left.ref.id === book.id;
   if (came === 'moved' && inIt && !crosses && (left.chapter ?? null) === chapter) return false;
-  const done = latest !== undefined && isDone(latest, book.duration, reads.finished().get(book.id));
-  /** Whether what plays now goes on with the latest run. */
+  const done = last !== undefined && isDone(last, book.duration, reads.finished().get(book.id));
+  /** Whether what plays now goes on with that run. */
   const goes = (run: StoredRun): boolean => {
     if (done) return false;
     // From its start again, though the run was past it: it was finished elsewhere.
@@ -851,7 +858,7 @@ function followBook(
       const follows = here?.chapter != null && here.chapter + 1 === chapter;
       return !follows && latest?.chapter === chapter ? latest : here;
     }
-    return latest !== undefined && goes(latest) ? latest : undefined;
+    return last !== undefined && goes(last) ? last : undefined;
   };
   const run = goesWith();
   const kept = keepRun(db, userId, {
@@ -876,7 +883,7 @@ function followBook(
     endedAt: null,
   });
   if (deviceId !== null) putOnRun(db, deviceId, book.id, kept);
-  if (done && run === undefined && at >= latest.heardAt) endRuns(db, userId, [latest.id], at);
+  if (done && run === undefined && at >= last.heardAt) endRuns(db, userId, [last.id], at);
   return true;
 }
 
@@ -888,15 +895,18 @@ const LISTENED_SLACK_S = 2;
 
 /**
  * Which of `runs`, the latest first, a device plays on in that is `from` a place: the one it is on, `here`,
- * unless it is nearer to where the latest is, which it then took up as another device left it.
+ * unless it is nearer to where the latest is, which it then took up as another device left it. It cannot
+ * have, `at` a time before the other did.
  */
 function runAt(
   runs: readonly StoredRun[],
   here: StoredRun | undefined,
   from: Spot,
+  at: number,
 ): StoredRun | undefined {
   const [latest] = runs;
   if (here === undefined || latest === undefined) return latest;
+  if (!isHereStill(latest, at)) return here;
   const off = ({ kind, chapter, ms }: StoredRun) =>
     // Only just moved on to its chapter, it says no place in the book.
     kind === 'book' && ms === 0 && chapter !== null && chapter > 0
@@ -939,7 +949,8 @@ export function hearRun(
     ({ kind, episode }) => kind === 'book' || episode === entry.ref.id,
   );
   const here = runHere(db, deviceId, title, runs);
-  const run = runAt(runs, here, { chapter: entry.chapter ?? null, ms: ms - listened * 1000 });
+  const from = { chapter: entry.chapter ?? null, ms: ms - listened * 1000 };
+  const run = runAt(runs, here, from, at);
   if (run === undefined) return false;
   if (run !== here) putOnRun(db, deviceId, title, run.id);
   const isBook = run.kind === 'book';
