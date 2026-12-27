@@ -32,6 +32,7 @@ import {
   keepHeld,
   oweHeld,
   owedSince,
+  takeOwed,
 } from '../store/heldProgress.js';
 import {
   forgetLate,
@@ -244,9 +245,9 @@ export class Positions {
       // Its next report takes the rest along.
       if (isHeld) return;
     } else {
-      const listened = newer.reduce((sum, t) => sum + t.listened, 0);
       // The device's play adds to a report what else is owed.
-      oweHeld(db, caller.id, ref, -listened, now());
+      const seconds = newer.reduce((sum, t) => sum + t.listened, 0);
+      const listened = takeOwed(db, caller.id, ref, seconds, now());
       const report = { position: last.ms / 1000, listened, paused: last.paused };
       const place = (plan: HeldPlan) => startOf(plan, last.entry);
       let reported = false;
@@ -257,7 +258,8 @@ export class Positions {
       }
       if (reported) {
         heldTaken(db, caller.id, ref, last.at);
-        return this.noteSent(caller, client, ref, last.at);
+        await this.noteSent(caller, client, ref, last.at);
+        return;
       }
       dateOwed(db, caller.id, ref, now());
       latest = await this.sendLate(caller, client, ref, upstream, latest);
@@ -269,26 +271,30 @@ export class Positions {
     await this.noteSent(caller, client, ref, rest.updatedAt);
   }
 
-  /** Keeps the listening of `told`, owed for what is held on `ref`, by when it was. */
+  /** Keeps the listening of `told` by when it was, as far as it is still owed for what is held on `ref`. */
   private keepDates(caller: Caller, ref: MediaRef, told: readonly ToldPosition[]): void {
     const { db, now } = this.options;
     if (told.length === 0) return;
     const whose = { userId: caller.id, deviceId: caller.deviceId };
     db.transaction(() => {
       const end = heldOf(db, caller.id, ref)?.duration ?? 0;
-      for (const { at, ms, listened } of [...told].sort((a, b) => a.at - b.at)) {
-        const position = end > 0 ? Math.min(ms / 1000, end) : ms / 1000;
-        keepLate(db, whose, ref, { at, position, listened }, now());
+      for (const t of [...told].sort((a, b) => a.at - b.at)) {
+        const position = end > 0 ? Math.min(t.ms / 1000, end) : t.ms / 1000;
+        const listened = takeOwed(db, caller.id, ref, t.listened, now());
+        keepLate(db, whose, ref, { at: t.at, position, listened }, now());
       }
-      const seconds = told.reduce((sum, t) => sum + t.listened, 0);
-      oweHeld(db, caller.id, ref, -seconds, now());
     })();
   }
 
   /**
    * Tells Audiobookshelf of the listening kept of `ref`, each stretch as of when it was. The one that
    * ends where what is held does brings that place along, unless `upstream`, when Audiobookshelf's was
-   * made, is newer. Answers the date Audiobookshelf's progress has then, `lastUpdate` before.
+   * made, is newer, or its progress is dated later, `lastUpdate`, as what was made before this but heard
+   * after it is: the place is then left to be told alone. Answers the date its progress has then.
+   *
+   * The first progress of an item Audiobookshelf dates by when it hears of it, and never as finished. So
+   * the stretch with the place goes first then, those before it change nothing, and the place is told
+   * alone as well.
    */
   private async sendLate(
     caller: Caller,
@@ -299,29 +305,28 @@ export class Positions {
   ): Promise<number> {
     const { db, now } = this.options;
     let latest = lastUpdate;
-    for (const one of untoldLate(db, caller.id, ref, now())) {
-      const place = heldOf(db, caller.id, ref)?.updatedAt;
-      const stands = place !== undefined && place === one.endedAt && place > upstream;
-      // Audiobookshelf leaves its progress when that is dated later, as what was made before this but
-      // heard after it is.
-      const updatedAt = stands ? Math.max(one.endedAt, latest) : one.endedAt;
-      if (!(await this.sendStretch(abs, ref, one, updatedAt))) continue;
+    const isPlace = ({ endedAt }: LateListen) =>
+      endedAt > upstream && endedAt === heldOf(db, caller.id, ref)?.updatedAt;
+    const untold = untoldLate(db, caller.id, ref, now());
+    if (latest === 0) untold.sort((a, b) => Number(isPlace(b)) - Number(isPlace(a)));
+    for (const one of untold) {
+      const isFirst = latest === 0;
+      const brings = !isFirst && isPlace(one) && one.endedAt >= latest;
+      if (!(await this.sendStretch(abs, ref, one))) continue;
       toldLate(db, one, now());
-      latest = Math.max(latest, updatedAt);
-      if (!stands) continue;
-      heldTaken(db, caller.id, ref, place);
-      await this.noteSent(caller, abs, ref, place);
+      if (brings) heldTaken(db, caller.id, ref, one.endedAt);
+      const noted =
+        isFirst || brings ? await this.noteSent(caller, abs, ref, one.endedAt) : undefined;
+      latest = noted ?? Math.max(latest, one.endedAt);
     }
     return latest;
   }
 
-  /** Sends one stretch; false, and it is forgotten, when Audiobookshelf has no such item for them. */
-  private async sendStretch(
-    abs: AbsClient,
-    ref: MediaRef,
-    one: LateListen,
-    updatedAt: number,
-  ): Promise<boolean> {
+  /**
+   * Sends one stretch; false when Audiobookshelf refused it, which leaves it to be told again, or
+   * forgotten when there is no such item for the person any more. Throws when it gave no answer.
+   */
+  private async sendStretch(abs: AbsClient, ref: MediaRef, one: LateListen): Promise<boolean> {
     const { db, log } = this.options;
     const row = indexedRow(db, ref.source, ref.id);
     const show = this.showOf(ref);
@@ -337,25 +342,32 @@ export class Positions {
           currentTime: one.position,
           timeListening: one.listened,
           startedAt: one.startedAt,
-          updatedAt,
+          updatedAt: one.endedAt,
         },
         { deviceId: one.deviceId, clientVersion: CLIENT_VERSION },
       );
       return true;
     } catch (err) {
       const status = err instanceof AdapterError ? err.status : undefined;
-      if (status !== 403 && (status === undefined || row !== undefined)) throw err;
-      log.warn({ err, ref }, LISTENING_LOST);
-      forgetLate(db, one.id);
+      if (status === undefined) throw err;
+      const isGone = status === 403 || (status === 500 && row === undefined);
+      log.warn({ err, ref }, isGone ? LISTENING_LOST : POSITION_FAILED);
+      if (isGone) forgetLate(db, one.id);
       return false;
     }
   }
 
-  /** Notes the date Audiobookshelf gave what it was just told, made at `at`. */
-  private async noteSent(caller: Caller, abs: AbsClient, ref: MediaRef, at: number) {
+  /** Notes the date Audiobookshelf gave what it was just told, made at `at`, and answers it. */
+  private async noteSent(
+    caller: Caller,
+    abs: AbsClient,
+    ref: MediaRef,
+    at: number,
+  ): Promise<number | undefined> {
     const lastUpdate = (await this.progress(abs, ref))?.lastUpdate;
-    if (lastUpdate === undefined) return;
+    if (lastUpdate === undefined) return undefined;
     this.sent.set(`${caller.id} ${mediaRefKey(ref)}`, { lastUpdate, at });
+    return lastUpdate;
   }
 
   /**
