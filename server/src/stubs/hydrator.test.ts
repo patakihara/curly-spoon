@@ -139,6 +139,48 @@ describe('[M3.stubs/c] an open of a stub', () => {
     expect(logs.join('\n')).not.toContain('token=secret');
   });
 
+  it('[M3.stubs/c] a hydration cut off by a kill is filled again, however full the file looks', async () => {
+    const stub = fixtureStub();
+    // What a killed sidecar leaves: the host sent more than it announced, and the file was at 98%.
+    writeFileSync(stub, enclosure.subarray(0, enclosure.length - 100));
+    setxattr(stub, XATTR.filling, '1');
+    const fetch = recorded();
+    const { hydrator, open } = harness(fetch);
+    open(stub);
+    await hydrator.settled();
+    expect(fetch.calls).toHaveLength(1);
+    expect(readFileSync(stub).equals(enclosure)).toBe(true);
+    expect(getxattr(stub, XATTR.filling)).toBeNull();
+    expect(getxattr(stub, XATTR.url)).toBeNull();
+  });
+
+  it('[M3.stubs/c] carries the tag of one being filled from its first write to its last', async () => {
+    const stub = fixtureStub();
+    const during: (string | null)[] = [];
+    const chunks = [enclosure.subarray(0, 8000), enclosure.subarray(8000)];
+    const { hydrator, open } = harness(async () => {
+      during.push(getxattr(stub, XATTR.filling));
+      return new Response(
+        new ReadableStream<Uint8Array>(
+          {
+            pull: (to) => {
+              const chunk = chunks.shift();
+              if (chunk === undefined) {
+                during.push(getxattr(stub, XATTR.filling));
+                to.close();
+              } else to.enqueue(chunk);
+            },
+          },
+          { highWaterMark: 0 },
+        ),
+      );
+    });
+    open(stub);
+    await hydrator.settled();
+    expect(during).toEqual([null, '1']);
+    expect(getxattr(stub, XATTR.filling)).toBeNull();
+  });
+
   it('[M3.stubs/c] a dehydrated adopted file, with no prefix length, keeps 128 KB as its prefix', async () => {
     const stub = fixtureStub('adopted.mp3', { prefixLen: false });
     const { hydrator, open } = harness(recorded());
@@ -237,6 +279,7 @@ describe('[M3.stubs/c] a hydration that fails still allows the open, and the fil
     const bytes = readFileSync(stub);
     expect(bytes.subarray(0, PREFIX).equals(enclosure.subarray(0, PREFIX))).toBe(true);
     expect(bytes.subarray(PREFIX).every((b) => b === 0)).toBe(true);
+    expect(getxattr(stub, XATTR.filling)).toBeNull();
     expect(statSync(stub).size).toBe(enclosure.length);
   }
 

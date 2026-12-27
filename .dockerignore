@@ -35,12 +35,6 @@ server/src/queues/cases.ts
 server/src/queues/writeCases.ts
 schema/cases
 server/src/adapters/record-*.ts
-# The stubbing job and what only it imports join the image when main.ts schedules the job (M3.stubs, part E).
-server/src/stubs/backfill.ts
-server/src/stubs/filename.ts
-server/src/stubs/job.ts
-server/src/stubs/match.ts
-server/src/stubs/premium.ts
 server/src/adapters/http/*
 !server/src/adapters/http/entities.ts
 !server/src/adapters/http/fetch.ts

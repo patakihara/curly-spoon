@@ -1,14 +1,19 @@
 /**
  * Whether a file holds a feed item's episode. A shared title proves nothing: a show can have two
- * "Q&A"s, and a feed that lists only its newest episodes hides the older one. So the file's own
- * address decides, and where it has none, its length and date.
+ * "Q&A"s, and a feed that lists only its newest episodes hides the older one. So the address in the
+ * file's own tags decides, and where the feed has none such, its length and date.
  */
 import type { FeedEpisode } from '../adapters/feed/client.js';
 
 /** What is known of a file besides its name. */
 export interface FileFacts {
-  /** Where its audio came from; null when nothing says. */
+  /** Where its audio came from, by its own tags; null when they do not say. */
   readonly address: string | null;
+  /**
+   * The address Audiobookshelf has for it. It may have found that by title, giving an old file a new
+   * episode's address and date, so the length has to agree too.
+   */
+  readonly linked: string | null;
   /** Bytes. */
   readonly size: number | null;
   /** Seconds. */
@@ -74,16 +79,20 @@ export function holdsEpisode(
   item: FeedEpisode,
   at: (url: string) => FeedEpisode | null,
 ): boolean {
-  if (facts.address !== null) {
-    const found = at(facts.address);
-    if (found !== null) return found === item;
-  }
+  const own = facts.address === null ? null : at(facts.address);
+  if (own !== null) return own === item;
+  const linked = facts.linked === null ? null : at(facts.linked);
+  if (linked !== null && linked !== item) return false;
   const date = isSameDate(facts.pubDate, item.publishedAt);
   if (date === false) return false;
   if (facts.size !== null && facts.size === item.enclosureLength) return true;
-  // It names an address the feed no longer has, and its length is another.
-  if (facts.address !== null) return false;
-  if (!facts.duration || !item.duration) return date === true;
-  const apart = Math.abs(facts.duration - item.duration);
-  return apart <= SAME_DURATION_S || (date === true && apart <= item.duration * NEAR);
+
+  const areTimed = Boolean(facts.duration && item.duration);
+  const apart = Math.abs((facts.duration ?? 0) - (item.duration ?? 0));
+  const isExact = areTimed && apart <= SAME_DURATION_S;
+  const isNear = isExact || (areTimed && apart <= item.duration! * NEAR);
+  if (linked !== null) return isNear;
+  // Its address is one the feed no longer has: another episode's, or this one's at an earlier host.
+  if (facts.address !== null || facts.linked !== null) return date === true && isNear;
+  return areTimed ? isExact || (date === true && isNear) : date === true;
 }

@@ -136,8 +136,13 @@ export function testOnly(file) {
   );
 }
 
-/** The commands the image runs: the server's default, and the stubs sidecar's (compose names it). */
-const ENTRIES = ['server/src/main.ts', 'server/src/stubs/main.ts', 'server/src/history/main.ts'];
+/** What the image runs: the server by default, the stubs sidecar (compose names it) and the pass it starts, and the history import. */
+const ENTRIES = [
+  'server/src/main.ts',
+  'server/src/stubs/main.ts',
+  'server/src/stubs/runPass.ts',
+  'server/src/history/main.ts',
+];
 
 const WORKSPACE = { '@auralis/schema': 'schema/src/index.ts' };
 const IMPORT = /\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(?\s*['"]([^'"]+)['"]/g;

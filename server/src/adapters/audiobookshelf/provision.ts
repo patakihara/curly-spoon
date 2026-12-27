@@ -164,11 +164,18 @@ export const absShowEpisodesSchema = z.object({
           id: z.string(),
           title: text,
           pubDate: text,
+          publishedAt: z.number().nullish().catch(null),
           enclosure: z.object({ url: text }).passthrough().nullish().catch(null),
           audioFile: z
             .object({
               duration: z.number().nullish().catch(null),
-              metadata: z.object({ filename: z.string() }).passthrough(),
+              metadata: z
+                .object({
+                  filename: z.string(),
+                  path: text,
+                  size: z.number().nullish().catch(null),
+                })
+                .passthrough(),
               metaTags: z.object({ tagTitle: text }).passthrough().nullish().catch(null),
             })
             .passthrough()
@@ -189,9 +196,40 @@ export interface HeldEpisode {
   /** Its address in the feed; null when ABS never matched it to one. */
   enclosureUrl: string | null;
   pubDate: string | null;
+  /** Milliseconds since the epoch. */
+  publishedAt: number | null;
   /** Seconds. */
   duration: number | null;
   filename: string | null;
+  /** Its file, as Audiobookshelf names it. */
+  path: string | null;
+  /** The file's bytes when Audiobookshelf last probed it. */
+  size: number | null;
+}
+
+/** `GET /api/users/{id}`, as far as the stubs read it: a list it cannot read is no answer. */
+export const absUserProgressSchema = z.object({
+  mediaProgress: z.array(
+    z
+      .object({
+        episodeId: z.string().nullish(),
+        isFinished: z.boolean(),
+        currentTime: z.number().nullish(),
+        lastUpdate: z.number().nullish(),
+      })
+      .passthrough(),
+  ),
+});
+
+/** Where one person is in one podcast episode. */
+export interface ListenerProgress {
+  userId: string;
+  episodeId: string;
+  isFinished: boolean;
+  /** Seconds listened. */
+  currentTime: number;
+  /** Milliseconds since the epoch; null when unknown. */
+  updatedAt: number | null;
 }
 
 /** What `PATCH /api/podcasts/{show}/episode/{id}` writes over an episode; what is absent stays. */
@@ -379,7 +417,8 @@ export class AbsProvisioner {
     const { media } = await requestJson(
       this.opts.fetch,
       this.url(`api/items/${encodeURIComponent(itemId)}?expanded=1`),
-      { headers: this.headers },
+      // A show can hold well over a thousand episodes.
+      { headers: this.headers, timeoutMs: 60_000 },
       absShowEpisodesSchema,
     );
     return media.episodes.map((episode) => ({
@@ -388,9 +427,36 @@ export class AbsProvisioner {
       tagTitle: episode.audioFile?.metaTags?.tagTitle ?? null,
       enclosureUrl: episode.enclosure?.url || null,
       pubDate: episode.pubDate ?? null,
+      publishedAt: episode.publishedAt ?? null,
       duration: episode.audioFile?.duration ?? null,
       filename: episode.audioFile?.metadata.filename ?? null,
+      path: episode.audioFile?.metadata.path ?? null,
+      size: episode.audioFile?.metadata.size ?? null,
     }));
+  }
+
+  /** Where everyone is in every podcast episode they have played, inactive accounts included. */
+  async listenerProgress(): Promise<ListenerProgress[]> {
+    const rows: ListenerProgress[] = [];
+    for (const { id: userId } of await this.accounts()) {
+      const { mediaProgress } = await requestJson(
+        this.opts.fetch,
+        this.url(`api/users/${encodeURIComponent(userId)}`),
+        { headers: this.headers },
+        absUserProgressSchema,
+      );
+      for (const { episodeId, isFinished, currentTime, lastUpdate } of mediaProgress) {
+        if (!episodeId) continue;
+        rows.push({
+          userId,
+          episodeId,
+          isFinished,
+          currentTime: currentTime ?? 0,
+          updatedAt: lastUpdate ?? null,
+        });
+      }
+    }
+    return rows;
   }
 
   /**

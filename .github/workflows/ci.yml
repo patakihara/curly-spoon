@@ -150,6 +150,15 @@ jobs:
             -v "$PWD/server/src/adapters/audiobookshelf/recordings/multi-file.mp3:/enclosure.mp3:ro" \
             -v "$PWD/server/src/stubs/hydrator.privileged.test.ts:/app/server/src/stubs/hydrator.privileged.test.ts:ro" \
             --entrypoint node auralis:ci --import tsx --test src/stubs/hydrator.privileged.test.ts
+      # The sidecar as it runs live, asked for a pass by a request file, with Audiobookshelf, a feed and
+      # its audio played by a local server.
+      - name: main.privileged.test.ts in the image, privileged
+        run: |
+          docker run --rm --user root --cap-add SYS_ADMIN --tmpfs /media -e STUBS_TEST_ROOT=/media \
+            -e STUBS_TEST_ENCLOSURE=/enclosure.mp3 \
+            -v "$PWD/server/src/adapters/audiobookshelf/recordings/multi-file.mp3:/enclosure.mp3:ro" \
+            -v "$PWD/server/src/stubs/main.privileged.test.ts:/app/server/src/stubs/main.privileged.test.ts:ro" \
+            --entrypoint node auralis:ci --import tsx --test src/stubs/main.privileged.test.ts
       # The image's second entry clears a killed run's pause marker, arms on the media root, answers
       # every open, and exits 0 on stop.
       - name: The stubs entry arms, allows opens and stops cleanly
@@ -163,7 +172,11 @@ jobs:
             sleep 1
           done
           docker logs auralis-stubs 2>&1 | grep 'stubs: armed on /media'
-          # A pause marker a killed run left is gone.
+          # The pause marker a killed run left goes after a minute, while opens are answered.
+          for _ in $(seq 1 90); do
+            [ -e "$RUNNER_TEMP/control/pause-hydration" ] || break
+            sleep 1
+          done
           [ ! -e "$RUNNER_TEMP/control/pause-hydration" ]
           [ "$(docker exec auralis-stubs sh -c 'echo audio > /media/episode.mp3 && cat /media/episode.mp3')" = audio ]
           docker stop auralis-stubs

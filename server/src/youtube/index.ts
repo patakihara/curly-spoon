@@ -10,12 +10,14 @@ import type { FetchLike } from '../adapters/http/fetch.js';
 import { YOUTUBE_URL, YoutubeClient } from '../adapters/youtube/client.js';
 import type { AppConfig } from '../config.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
+import { askForPass } from '../stubs/requests.js';
 import { Channels, type ChannelsDeps, TURN_EVERY_MS } from './channels.js';
 import { feedServer } from './server.js';
 
 /**
  * The empty file made in the data folder when a feed lists new episodes. The host's podcast stubs watch
- * for it, take it away and list them; with nothing watching it only stays there.
+ * for it, take it away and list them; with nothing watching it only stays there. It goes when Auralis's
+ * own stubs, asked in the same moment (stubs/requests.ts), take over from the host's.
  */
 export const NEW_EPISODES_FILE = 'new-channel-episodes';
 
@@ -48,7 +50,10 @@ export function youtubeChannels(
     ...rest,
     client,
     origin,
-    tell: () => writeFile(join(config.dataDir, NEW_EPISODES_FILE), ''),
+    tell: async () => {
+      await writeFile(join(config.dataDir, NEW_EPISODES_FILE), '');
+      await askForPass(config.dataDir);
+    },
   });
   const server = feedServer({ channels, now, log });
   return {

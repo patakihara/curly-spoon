@@ -68,14 +68,14 @@ export function fillsFor(
   const at = addressBook(items);
 
   const factsOf = (episode: HeldEpisode, filename: string): FileFacts => {
-    const { duration, pubDate } = episode;
+    const { duration, pubDate, enclosureUrl: linked } = episode;
     const path = join(folder, filename);
     // Audiobookshelf may still list a file that is gone.
-    if (!existsSync(path)) return { address: null, size: null, duration, pubDate };
+    if (!existsSync(path)) return { address: null, linked, size: null, duration, pubDate };
     const state = readStubState(path);
     const address =
       state.kind === 'stub' ? state.url : state.kind === 'hydrated' ? state.origUrl : null;
-    return { address, size: statSync(path).size, duration, pubDate };
+    return { address, linked, size: statSync(path).size, duration, pubDate };
   };
 
   return held.filter(needsFill).flatMap((episode): Fill[] => {

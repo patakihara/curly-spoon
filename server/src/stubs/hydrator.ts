@@ -248,7 +248,8 @@ export class Hydrator {
       if (current === null) return 'already';
       const declared = intOrNull(fgetxattr(fd, XATTR.length));
       const now = await fstat(fd);
-      if (declared !== null && now.blocks * 512 >= declared * ALLOCATED_AS_WHOLE) {
+      const wasCutOff = fgetxattr(fd, XATTR.filling) !== null;
+      if (!wasCutOff && declared !== null && now.blocks * 512 >= declared * ALLOCATED_AS_WHOLE) {
         this.#log(`stubs: ${pathOf(fd)} is whole but still tagged a stub; finishing its tags`);
         finishTags(fd, current, declared, this.#now());
         return 'finished';
@@ -274,6 +275,7 @@ export class Hydrator {
           expectedHeader !== null && /^\d+$/.test(expectedHeader) ? Number(expectedHeader) : null;
         if (expected !== null && isFarBelow(expected)) await refuse(`only ${expected} bytes`);
         const prefix = prefixOf(fd);
+        fsetxattr(fd, XATTR.filling, '1');
         const head: Uint8Array[] = [];
         for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
           signal.throwIfAborted();
@@ -323,13 +325,14 @@ function prefixOf(fd: number): number {
 
 /**
  * Frees what a failed download wrote past the prefix, so the next open's whole-file check cannot
- * take a partial file for a finished one.
+ * take a partial file for a finished one; then it is no longer being filled.
  */
 function unwriteBeyondPrefix(fd: number): void {
   try {
     const prefix = prefixOf(fd);
     const size = fstatSync(fd).size;
     if (size > prefix) punchHole(fd, prefix, size - prefix);
+    fremovexattr(fd, XATTR.filling);
   } catch {
     // Best effort: the file stays tagged a stub either way.
   }
@@ -337,7 +340,7 @@ function unwriteBeyondPrefix(fd: number): void {
 
 /**
  * Marks a stub hydrated: `orig_*` and `hydrated_at` first, `url` and `length` removed last, so a
- * crash between leaves a whole file still tagged a stub, which the next open finishes.
+ * crash between leaves a whole file still tagged a stub, which the next open fills again or finishes.
  */
 function finishTags(fd: number, url: string, length: number, now: number): void {
   fsetxattr(fd, XATTR.origUrl, url);
@@ -346,6 +349,7 @@ function finishTags(fd: number, url: string, length: number, now: number): void 
   fsetxattr(fd, XATTR.hydratedAt, String(Math.floor(now / 1000)));
   fremovexattr(fd, XATTR.url);
   fremovexattr(fd, XATTR.length);
+  fremovexattr(fd, XATTR.filling);
 }
 
 /** The file's path as this process sees it, for logs only. */

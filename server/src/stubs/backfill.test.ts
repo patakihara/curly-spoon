@@ -32,6 +32,9 @@ const found = (filename: string, more: Partial<HeldEpisode> = {}): HeldEpisode =
   title: 'RAW_master_v4',
   tagTitle: 'RAW_master_v4',
   enclosureUrl: null,
+  publishedAt: null,
+  path: null,
+  size: null,
   pubDate: null,
   duration: 3600,
   filename,
@@ -68,8 +71,8 @@ describe('[M3.stubs/b] an episode Audiobookshelf found as a file', () => {
   });
 
   it('gets its title back when the file’s tag was written over it, and is else left alone', () => {
-    const matched = { enclosureUrl: 'https://cdn.invalid/3.mp3' };
-    const feed = [item('One'), item('Two'), item('Four')];
+    const matched = { enclosureUrl: 'https://cdn.invalid/one.mp3' };
+    const feed = [item('One', matched), item('Two'), item('Four')];
     const held = [
       found('One.mp3', matched),
       found('Two.mp3', { ...matched, title: 'Named by hand' }),
@@ -105,6 +108,17 @@ describe('[M3.stubs/b] an episode Audiobookshelf found as a file', () => {
     writeFileSync(join(folder, name), 'whole');
     adoptFile(join(folder, name), 'https://cdn.invalid/qa-1.mp3');
     expect(fills([found(name, { duration: 1800 })], [newer])).toEqual([]);
+  });
+
+  it('is known by its date and length once its show has moved to another host', () => {
+    const moved = item('One', { enclosureUrl: 'https://new.invalid/1.mp3' });
+    writeFileSync(join(folder, 'One.mp3'), 'whole');
+    adoptFile(join(folder, 'One.mp3'), 'https://old.invalid/one.mp3');
+    const day = new Date(DAY).toUTCString();
+    const near = { pubDate: day, duration: 3620 };
+    expect(fills([found('One.mp3', near)], [moved])).toHaveLength(1);
+    expect(fills([found('One.mp3', { ...near, duration: 3000 })], [moved])).toEqual([]);
+    expect(fills([found('One.mp3', { ...near, pubDate: null })], [moved])).toEqual([]);
   });
 
   it('keeps a title edited by hand, and is given the rest', () => {

@@ -34,10 +34,12 @@ import {
   type RangeGet,
   readStubState,
   writeStub,
+  XATTR,
 } from './format.js';
+import { getxattr } from './libc.js';
 import { describe, hostForLog } from './logs.js';
 import { addressBook, byKey, holdsEpisode } from './match.js';
-import { premiumDuplicates } from './premium.js';
+import { isPreviewOf, normTitle, premiumDuplicates, stem } from './premium.js';
 
 /** Titles never stubbed (the household's call: Patreon shows post a short teaser of each episode). */
 export const TEASER = /[[(]\s*teaser\s*[\])]/i;
@@ -76,7 +78,20 @@ export interface JobOptions {
   readonly sleep?: (ms: number) => Promise<void>;
   /** Epoch milliseconds. */
   readonly now?: () => number;
+  /** Runs after the shows, before hydration goes on; `pause` holds it back, or keeps holding it. */
+  readonly whilePaused?: (result: JobResult, pause: () => void) => Promise<void>;
+  /** Counts what would be done, and writes, removes and scans nothing. */
+  readonly dryRun?: boolean;
 }
+
+/** Where this process sees a path of Audiobookshelf's; null for one outside its media folder. */
+export const localPath =
+  ({ absRoot, mediaRoot }: Pick<JobOptions, 'absRoot' | 'mediaRoot'>) =>
+  (absPath: string): string | null => {
+    const root = absRoot.replace(/\/+$/, '');
+    if (absPath !== root && !absPath.startsWith(`${root}/`)) return null;
+    return join(mediaRoot, absPath.slice(root.length));
+  };
 
 export interface JobResult {
   written: number;
@@ -131,16 +146,14 @@ export async function runStubJob(
   };
   let paused = false;
   const pause = () => {
+    if (options.dryRun === true) return;
     mkdirSync(dirname(options.pauseMarker), { recursive: true });
-    writeFileSync(options.pauseMarker, `stubs job paused hydration, ${new Date().toISOString()}\n`);
+    // The process it belongs to comes first: the sidecar clears a killed pass's (main.ts).
+    writeFileSync(options.pauseMarker, `${process.pid} paused hydration for the stubs job\n`);
     if (!paused) options.log('stubs job: hydration paused');
     paused = true;
   };
-  const local = (absPath: string): string | null => {
-    const root = options.absRoot.replace(/\/+$/, '');
-    if (absPath !== root && !absPath.startsWith(`${root}/`)) return null;
-    return join(options.mediaRoot, absPath.slice(root.length));
-  };
+  const local = localPath(options);
 
   try {
     const shows = (await options.abs.podcastShows()).filter(
@@ -159,7 +172,7 @@ export async function runStubJob(
       }
       try {
         const changed = await stubShow(show, folder, options, result, pause, sleep);
-        if (changed) {
+        if (changed && options.dryRun !== true) {
           // Item scans skip files ABS's watcher still holds; it waits 10 s of quiet first.
           await sleep(WATCHER_FLUSH_MS);
           pause();
@@ -170,6 +183,11 @@ export async function runStubJob(
         result.failed += 1;
         options.log(`stubs job: ${name}: failed, the rest carry on: ${describe(error)}`);
       }
+    }
+    try {
+      await options.whilePaused?.(result, pause);
+    } catch (error) {
+      options.log(`stubs job: looking for files that changed size failed: ${describe(error)}`);
     }
   } finally {
     if (paused) {
@@ -185,12 +203,20 @@ export async function runStubJob(
   return result;
 }
 
-/** Whether a held episode is only a stub of a Patreon address, which no longer answers. */
-function isDeadStub(folder: string, filename: string | null): boolean {
-  if (filename === null || !existsSync(join(folder, filename))) return false;
-  const state = readStubState(join(folder, filename));
-  return state.kind === 'stub' && isPatreonAddress(state.url);
+/** Whether a file is only a stub of a Patreon address, which no longer answers. */
+function isDeadStub(path: string): boolean {
+  if (!existsSync(path)) return false;
+  const state = readStubState(path);
+  return (
+    state.kind === 'stub' && isPatreonAddress(state.url) && getxattr(path, XATTR.keep) === null
+  );
 }
+
+const isPreviewByTitle = (item: FeedEpisode, whole: HeldEpisode): boolean => {
+  const title = normTitle(item.title);
+  const isNamed = title === normTitle(whole.title) || title === normTitle(stem(whole.filename));
+  return title !== '' && isNamed && isPreviewOf(item, whole);
+};
 
 async function stubShow(
   show: PodcastShow,
@@ -205,7 +231,7 @@ async function stubShow(
   const name = show.title ?? show.id;
 
   // A run killed mid-write leaves a hidden partial behind.
-  for (const entry of readdirSync(folder)) {
+  for (const entry of options.dryRun === true ? [] : readdirSync(folder)) {
     if (entry.startsWith('.') && entry.endsWith('.stub-partial')) {
       rmSync(join(folder, entry), { force: true });
     }
@@ -223,17 +249,22 @@ async function stubShow(
 
   let duplicates = new Set<FeedEpisode>();
   const backSince = options.backFromPatreon?.get(show.id);
+  const isDead = (path: string) => backSince !== undefined && isDeadStub(path);
   const isPremium = backSince !== undefined || isPatreonAddress(show.feedUrl!);
   if (isPremium) {
-    const candidates = feed.episodes.filter(
-      (e) => e.enclosureUrl !== null && !TEASER.test(e.title) && onDisk(e) === null,
-    );
+    const candidates = feed.episodes.filter((e) => {
+      if (e.enclosureUrl === null || TEASER.test(e.title)) return false;
+      const existing = onDisk(e);
+      return existing === null || isDead(existing);
+    });
     if (candidates.length > 0) {
-      const alive =
-        backSince === undefined
-          ? await held()
-          : (await held()).filter(({ filename }) => !isDeadStub(folder, filename));
+      const isGone = ({ filename }: HeldEpisode) =>
+        filename !== null && isDead(join(folder, filename));
+      const gone = (await held()).filter(isGone);
+      const alive = (await held()).filter((e) => !isGone(e));
       duplicates = premiumDuplicates(candidates, alive, backSince);
+      // The public feed has the whole of some, and only a preview of others, under the same title.
+      for (const e of candidates) if (gone.some((g) => isPreviewByTitle(e, g))) duplicates.add(e);
     }
   }
 
@@ -249,7 +280,8 @@ async function stubShow(
     const known = (await held()).find((e) => e.filename === filename);
     return holdsEpisode(
       {
-        address: known?.enclosureUrl ?? null,
+        address: null,
+        linked: known?.enclosureUrl ?? null,
         size,
         duration: known?.duration ?? null,
         pubDate: known?.pubDate ?? null,
@@ -273,27 +305,39 @@ async function stubShow(
       result.skippedTeaser += 1;
       if (existing !== null && isStub(existing)) {
         pause();
-        rmSync(existing);
+        if (options.dryRun !== true) rmSync(existing);
         result.removed += 1;
         changed = true;
         options.log(`stubs job: ${name}: removed a teaser stub`);
       }
       continue;
     }
-    if (existing !== null) {
+    if (existing !== null && !isDead(existing)) {
       if (!isKnown(existing) && (await mayAdopt(existing, episode))) {
         pause();
-        if (adoptFile(existing, episode.enclosureUrl, { keep: isPremium })) {
+        if (
+          options.dryRun === true ||
+          adoptFile(existing, episode.enclosureUrl, { keep: isPremium })
+        ) {
           result.adopted += 1;
           changed = true;
         }
       }
       continue;
     }
-    const [file] = episodeFilenames(episode.title, episode.enclosureUrl);
+    // A dead stub of the same name gives way in place, so Audiobookshelf keeps its episode.
+    const file =
+      existing === null
+        ? episodeFilenames(episode.title, episode.enclosureUrl)[0]
+        : basename(existing);
     if (file === undefined) {
       result.skippedNoName += 1;
       options.log(`stubs job: ${name}: an item whose title leaves no file name, skipped`);
+      continue;
+    }
+    if (options.dryRun === true) {
+      result.written += 1;
+      options.log(`stubs job: ${name}: would stub ${JSON.stringify(episode.title)}`);
       continue;
     }
     pause();
@@ -303,6 +347,7 @@ async function stubShow(
         url: episode.enclosureUrl,
         declaredLength: episode.enclosureLength,
         rangeGet: options.rangeGet,
+        mayReplace: isDead,
       });
       result.written += 1;
       written += 1;

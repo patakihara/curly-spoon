@@ -163,6 +163,8 @@ export const readNamedFeed = (fetch: FeedFetch, url: string, limits?: ReadLimits
 
 export interface ReadLimits {
   timeoutMs?: number;
+  /** `FEED_MAX_BYTES` unless given. */
+  maxBytes?: number;
   stop?: AbortSignal;
 }
 
@@ -171,7 +173,7 @@ export async function readNamedAs<T>(
   parse: (xml: string) => T,
   fetch: FeedFetch,
   url: string,
-  { timeoutMs = FEED_TIMEOUT_MS, stop }: ReadLimits = {},
+  { timeoutMs = FEED_TIMEOUT_MS, maxBytes = FEED_MAX_BYTES, stop }: ReadLimits = {},
 ): Promise<{ feed: T; url: string }> {
   const call = 'GET feed';
   const timeout = AbortSignal.timeout(timeoutMs);
@@ -182,7 +184,7 @@ export async function readNamedAs<T>(
       headers: { accept: 'application/rss+xml, application/xml' },
       signal,
     });
-    const bytes = response.ok ? await readCapped(response, FEED_MAX_BYTES) : new Uint8Array();
+    const bytes = response.ok ? await readCapped(response, maxBytes) : new Uint8Array();
     read = { bytes, url: named, status: response.status };
   } catch (cause) {
     if (signal.aborted) throw new AdapterError('timeout', call, 'timed out', undefined, { cause });

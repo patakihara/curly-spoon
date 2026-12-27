@@ -15,11 +15,13 @@
  */
 import { open } from 'node:fs/promises';
 import {
+  existsSync,
   mkdirSync,
   linkSync,
   readdirSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
 } from 'node:fs';
@@ -36,6 +38,8 @@ export const XATTR = {
   origPrefix: 'user.absstub.orig_prefix',
   hydratedAt: 'user.absstub.hydrated_at',
   keep: 'user.absstub.keep',
+  /** While a hydration writes; found later, it was cut off, however full the file looks. */
+  filling: 'user.absstub.filling',
 } as const;
 
 /** The first ranged read; it doubles until an Xing or Info header shows, up to MAX_PREFIX. */
@@ -136,6 +140,8 @@ export interface WriteStubOptions {
   /** The feed's `enclosure length`, used only when the answer gives no total. */
   readonly declaredLength: number | null;
   readonly rangeGet: RangeGet;
+  /** Whether a file at the path may be replaced; none may unless given. Asked just before. */
+  readonly mayReplace?: (path: string) => boolean;
   /** Waits between retries of a 429 or 503 (2 s, doubling); injected so tests do not wait. */
   readonly sleep?: (ms: number) => Promise<void>;
 }
@@ -176,17 +182,17 @@ export function partialPath(path: string): string {
   return join(dirname(path), `.${basename(path)}${PARTIAL_SUFFIX}`);
 }
 
+/** A file came to the stub's name while its enclosure was being read. */
+export class FileTaken extends Error {
+  override readonly name = 'FileTaken';
+}
+
 /**
  * Writes a stub: a prefix grown from 128 KB until it holds an Xing or Info header (at most 2 MB),
  * then a hole out to the true length from `Content-Range`. It is written under a hidden partial
  * name, tagged, then linked into place, so the final name only ever holds a fully tagged stub, and
  * a file that came there meanwhile is never replaced (`FileTaken`). The partial is always removed.
  */
-/** A file came to the stub's name while its enclosure was being read. */
-export class FileTaken extends Error {
-  override readonly name = 'FileTaken';
-}
-
 export async function writeStub(options: WriteStubOptions): Promise<StubWritten> {
   let prefixSize = DEFAULT_PREFIX;
   let answer: RangeAnswer;
@@ -217,7 +223,9 @@ export async function writeStub(options: WriteStubOptions): Promise<StubWritten>
     setxattr(partial, XATTR.length, String(length));
     setxattr(partial, XATTR.prefixLen, String(body.byteLength));
     // A link keeps the inode, so the attributes, and fails where a name exists; rename would not.
-    linkSync(partial, options.path);
+    if (existsSync(options.path) && options.mayReplace?.(options.path) === true) {
+      renameSync(partial, options.path);
+    } else linkSync(partial, options.path);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EEXIST')
       throw new FileTaken('a file came first');

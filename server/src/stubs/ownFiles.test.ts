@@ -40,6 +40,9 @@ const heldAs = (filename: string, more: Partial<HeldEpisode> = {}): HeldEpisode 
   title: filename.replace(/\.mp3$/, ''),
   tagTitle: null,
   enclosureUrl: null,
+  publishedAt: null,
+  path: null,
+  size: null,
   pubDate: null,
   duration: 3600,
   filename,
@@ -147,6 +150,12 @@ describe('[M3.stubs/a] a file that is already somebody’s', () => {
     ]) {
       expect((await run(newer, { held: [heldAs('Q&A.mp3', known)] })).adopted, `${known}`).toBe(0);
     }
+    // Audiobookshelf can find an old file's new address and date by its title alone.
+    const { enclosureUrl } = newer[0]!;
+    const byTitle = { enclosureUrl, pubDate: new Date(DAY).toUTCString(), duration: 1800 };
+    expect((await run(newer, { held: [heldAs('Q&A.mp3', byTitle)] })).adopted).toBe(0);
+    const older = { enclosureUrl, pubDate: '2019' };
+    expect((await run(newer, { held: [heldAs('Q&A.mp3', older)] })).adopted).toBe(0);
     expect(readStubState(path).kind).toBe('plain');
     const same = [heldAs('Q&A.mp3', { enclosureUrl: newer[0]!.enclosureUrl })];
     expect((await run(newer, { held: same })).adopted).toBe(1);
@@ -171,6 +180,36 @@ describe('[M3.stubs/a] a show back from Patreon', () => {
     });
     expect(result).toMatchObject({ written: 1, skippedDuplicate: 1 });
     expect(existsSync(join(folder, 'Erie.mp3'))).toBe(true);
+  });
+});
+
+describe('[M3.stubs/a] a dead stub with the public file’s own name', () => {
+  const dead = async () => {
+    const path = join(folder, 'Erie.mp3');
+    await writeStub({
+      path,
+      url: 'https://www.patreon.com/media-u/token/1.mp3',
+      declaredLength: null,
+      rangeGet: async () => ({ status: 206, contentRange: 'bytes 0-1/900000', body: audio }),
+    });
+    return path;
+  };
+  const back = { backFromPatreon: new Map([['show', DAY - 1]]), held: [heldAs('Erie.mp3')] };
+
+  it('gives way to the public copy in place, and only on a show back from Patreon', async () => {
+    const path = await dead();
+    expect((await run([item('Erie')], { held: back.held })).written).toBe(0);
+    expect((await run([item('Erie')], back)).written).toBe(1);
+    expect(readStubState(path)).toMatchObject({ url: item('Erie').enclosureUrl });
+    expect(readdirSync(folder)).toEqual(['Erie.mp3']);
+  });
+
+  it('does not give way to a preview, nor when the public copy cannot be read', async () => {
+    const path = await dead();
+    expect((await run([item('Erie', { duration: 300 })], back)).written).toBe(0);
+    const failing = { ...back, rangeGet: async () => Promise.reject(new Error('gone')) };
+    expect((await run([item('Erie')], failing)).written).toBe(0);
+    expect(readStubState(path)).toMatchObject({ url: expect.stringContaining('patreon.com') });
   });
 });
 
