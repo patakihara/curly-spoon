@@ -116,7 +116,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   const deckCfg = id => config.decks.find(d => d.id === id);
   const layerCfg = id => config.layers.find(l => l.id === id);
   const deckState = d => ({ stack: [{ page: newPageState(d.page), openedFrom: null }] });
-  const layerState = L => ({ open: false, stack: [{ page: newPageState(L.pages.set[L.pages.base]), openedFrom: null }] });
+  const layerState = L => ({ open: L.statePolicy.open.default, stack: [{ page: newPageState(L.pages.set[L.pages.base]), openedFrom: null }] });
 
   const DEFAULT_PREFS = { reducedMotion: false, theme: 'default', tokenOverrides: {}, textScale: 1, locale: (config.locales && config.locales.default) || 'en' };
   const DEFAULT_SESSION = { signedIn: true, onboarded: true, permissions: {} };
@@ -556,6 +556,44 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     return { ...patchLayer(s, id, l => ({ ...l, open: false })), focus: s.activeDeck, history: hist };
   }
   const closeLayerWithFocus = (s, id, fromHistory, ev) => restoreFocus(closeLayerState(s, id, fromHistory), { kind: 'layer', layer: id }, ev);
+  // opening a layer: its stack back at its base page where the stack's policy says so, the focus on it, to return to where
+  // it was
+  function openLayer(s, L, sentBy, ev) {
+    if (s.layers[L.id].open) return s;
+    const reset = reacts(L.statePolicy.stack, { type: 'layerOpen' });
+    const from = currentSurface(s);
+    s = patchLayer(s, L.id, l => ({ open: true, stack: reset ? layerState(L).stack : l.stack }));
+    s = { ...s, focus: L.id, focusReturns: [...s.focusReturns, { opened: { kind: 'layer', layer: L.id }, surface: from, element: sentBy || null }] };
+    if (query.historyMode(s, config, L) === 'record') s = record(s, { kind: 'layerOpen', layer: L.id });
+    layerToggled(ev, L.id, true);
+    return s;
+  }
+  // each layer's open policy hears an event or an intent: `open` becomes what its reaction sets
+  function openReactions(s, e, ev) {
+    config.layers.forEach(L => {
+      const p = L.statePolicy.open;
+      const due = p.reactions.filter(r => heard(r.on, e) && (!r.side || r.side === query.sideMode(s, config, L.id)));
+      if (!due.length) return;
+      const was = s.layers[L.id].open, r = due.find(x => x.set !== 'default') || due[0], set = r.set;
+      const open = set === 'default' ? p.default : set === 'toggle' ? !was : set && typeof set === 'object' ? e[set.use] : set;
+      if (open && !was) s = openLayer(s, L, e.sentBy, ev);
+      else if (!open && was) { s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); }
+    });
+    return s;
+  }
+  // a stack whose policy reacts to an intent goes back to its base page (deckSwitch and layerOpen are heard as the deck is
+  // entered and the layer opened)
+  function stackReactions(s, intent, ev) {
+    const reset = (kind, id, was, fresh, pushed) => {
+      s = patch(kind, id, fresh);
+      s = { ...s, history: s.history.filter(r => !(r.kind === pushed && (r.deck === id || r.layer === id))) };
+      if (was.length > 1) stackChanged(ev, kind, id, was.length, 1, topOf(was).page.config.kind, was[1].openedFrom);
+    };
+    const patch = (kind, id, fresh) => kind === 'deck' ? patchDeck(s, id, () => fresh) : patchLayer(s, id, l => ({ ...l, stack: fresh.stack }));
+    config.decks.forEach(D => { if (reacts(D.statePolicy.stack, intent)) reset('deck', D.id, s.decks[D.id].stack, deckState(D), 'push'); });
+    config.layers.forEach(L => { if (reacts(L.statePolicy.stack, intent)) reset('layer', L.id, s.layers[L.id].stack, layerState(L), 'layerPush'); });
+    return s;
+  }
 
   // the page a params intent applies to, and how to patch it in place
   function findPage(s, id) {
@@ -606,6 +644,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   // page (a named layer's top page), and for a back layer's intent the page under it too (expanding: only when the current
   // page has no sheet, which would be what expands)
   function hear(s, intent, ev) {
+    s = stackReactions(s, intent, ev);
+    if (intent.type !== 'focus') s = openReactions(s, intent, ev);   // focus is heard before it moves
     const panel = intent.type === 'scroll' && intent.surface === 'panel';
     if (panel && !query.underPage(s).back.expanded) return s;   // a concealed panel doesn't scroll
     const heardAs = intent.type === 'scroll' ? { ...intent, top: Math.max(0, +intent.top || 0) } : intent;
@@ -724,7 +764,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         const from = s.activeDeck, to = intent.deck;
         if (from === to) break;
         s = { ...enterDeck(s, to), activeDeck: to, focus: to };
-        config.layers.forEach(L => { const p = L.statePolicy && L.statePolicy.open; if (s.layers[L.id].open && reacts(p, { type: 'deckSwitch' })) { s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); } });
+        s = openReactions(s, { type: 'deckSwitch' }, ev);
         s = { ...s, focus: to };
         s = record(s, { kind: 'deckSwitch', from, to });
         deckSwitched(ev, from, to);
@@ -831,17 +871,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (!!u0.back.headerHidden !== !!u1.back.headerHidden) headerHid(ev, u1, !!u1.back.headerHidden);
         break;
       }
-      case 'openLayer': {
-        const L = layerCfg(intent.layer);
-        if (s.layers[L.id].open) break;
-        const reset = reacts(L.statePolicy.stack, { type: 'layerOpen' });
-        const from = currentSurface(s);
-        s = patchLayer(s, L.id, l => ({ open: true, stack: reset ? layerState(L).stack : l.stack }));
-        s = { ...s, focus: L.id, focusReturns: [...s.focusReturns, { opened: { kind: 'layer', layer: L.id }, surface: from, element: intent.sentBy || null }] };
-        if (query.historyMode(s, config, L) === 'record') s = record(s, { kind: 'layerOpen', layer: L.id });
-        layerToggled(ev, L.id, true);
-        break;
-      }
+      case 'openLayer': s = openLayer(s, layerCfg(intent.layer), intent.sentBy, ev); break;
       case 'closeLayer': {
         if (!s.layers[intent.layer].open) break;
         s = closeLayerWithFocus(s, intent.layer, false, ev);
@@ -849,7 +879,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         break;
       }
       case 'focus': {
-        config.layers.forEach(L => { const p = L.statePolicy && L.statePolicy.open; if (s.layers[L.id].open && ((p && p.reactions) || []).some(r => heard(r.on, intent) && (!r.side || r.side === query.sideMode(s, config, L.id)))) { s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); } });
+        s = openReactions(s, intent, ev);
         if (s.focus !== intent.target) s = { ...s, focus: intent.target };
         break;
       }

@@ -425,7 +425,10 @@ export interface PlayerPageConfig extends AppBarPageConfig {   // kind 'appBar' 
 }
 export type PageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfig;
 
-export interface DeckStatePolicy { stack: StatePolicy<StackEntry[]> }   // StackEntry: §I (type-only reference)
+/** A stack goes back to its default, its base page, when a reaction hears its event or intent. */
+export interface StackReaction { on: LifecycleEvent | IntentMatch; set: 'default' }
+export interface StackPolicy { reactions: StackReaction[] }
+export interface DeckStatePolicy { stack: StackPolicy }
 export interface DeckConfig { id: DeckId; name: string; page: BackdropPageConfig; linkTarget?: LinkTarget; statePolicy: DeckStatePolicy }   // its icon: composition (a token per deck)
 export type HistoryMode = 'record' | 'ignore';
 export interface HistoryByLayout { compact: HistoryMode; wide: HistoryMode }
@@ -435,7 +438,7 @@ export interface SideSheetForm { peek: PeekConfig }   // wide: its peek floats a
 export type DrawerWideForm = 'modal' | 'rail';
 export type DrawerForm = DrawerWideForm | 'modal';
 export interface LayerPages { base: PageId; set: Record<PageId, PageConfig> }   // OPEN: still a Record
-export interface LayerStatePolicy { stack: StatePolicy<StackEntry[]>; open: StatePolicy<boolean> }
+export interface LayerStatePolicy { stack: StackPolicy; open: StatePolicy<boolean> }   // open: starts at its default
 export interface LayerConfig {           // what every kind of layer has
   id: LayerId;
   name: string;

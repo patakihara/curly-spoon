@@ -158,6 +158,9 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   `FloatingCardPeek` with `persistsWhenOpen`, and the `form` of `compact`, `wide` and `wide.peek` (core takes the
   form from the layout width). The sign-in and onboarding pages lose their `content` and its handshakes: only their
   `body` was ever drawn.
+- **Breaking:** a stack's and a layer's `open` state policy mean what every state policy means. `open` starts at its
+  `default` and becomes what a reaction sets; a stack's default is its base page, so its policy is
+  `StackPolicy { reactions: [{ on, set: 'default' }] }`, heard for any intent too.
 
 ### Moving over to 18.0.0
 - Contract tree nodes: `children` → `given.slots`; `values.x` → `given.props.x` or, for the thing drawn, `entity.computed.x` / `entity.data` / `entity.state`;

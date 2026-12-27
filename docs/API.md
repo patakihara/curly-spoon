@@ -41,14 +41,14 @@ AppConfig {
   layers: AnyLayerConfig[]  // parallel layers: nowPlaying (sheet), Dedede (settings, circular reveal), menu (drawer), account
 }
 
-DeckConfig  { id, name, icon, page: BackdropPageConfig, statePolicy: { stack: StatePolicy<StackEntry[]> } }
+DeckConfig  { id, name, icon, page: BackdropPageConfig, statePolicy: { stack: { reactions: [{ on, set: 'default' }] } } }   // default: the base page
 // e.g. Serere: stack { default: [base page], reactions: [{ on: { type: 'deckSwitch' }, set: 'default' }] }   ✅ (implemented as rootSwitch)
 // events are delivered to the deck/layer being entered
-LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ignore', statePolicy: { stack: StatePolicy<StackEntry[]>, open: StatePolicy<bool> } }
+LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ignore', statePolicy: { stack: { reactions: [{ on, set: 'default' }] }, open: StatePolicy<bool> } }   // open: starts at its default, becomes what a reaction sets
 // each kind adds its own: SheetLayerConfig · DrawerLayerConfig · FullscreenLayerConfig (below); AnyLayerConfig is their union
 // nowPlaying: history 'ignore' (system back pops its screens; browser never navigates it)
 // Dedede (Settings): history 'record' (both system back and browser back pop its screens; opening it is recorded)
-// e.g. nowPlaying: stack { default: [base page], reactions: [{ on: { type: 'layerOpen' }, set: 'default' }] }
+// e.g. nowPlaying: stack { reactions: [{ on: { type: 'layerOpen' }, set: 'default' }] }
 ```
 
 ### Routing ⏳

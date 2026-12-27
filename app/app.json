@@ -381,7 +381,6 @@
    "name": "deck.browse",
    "statePolicy": {
     "stack": {
-     "default": null,
      "reactions": []
     }
    },
@@ -657,7 +656,6 @@
    "name": "deck.library",
    "statePolicy": {
     "stack": {
-     "default": null,
      "reactions": []
     }
    },
@@ -1269,7 +1267,6 @@
    "name": "deck.search",
    "statePolicy": {
     "stack": {
-     "default": null,
      "reactions": [
       {
        "on": {
@@ -1612,7 +1609,6 @@
    "history": "ignore",
    "statePolicy": {
     "stack": {
-     "default": null,
      "reactions": [
       {
        "on": {
@@ -2358,7 +2354,6 @@
    "history": "record",
    "statePolicy": {
     "stack": {
-     "default": null,
      "reactions": []
     },
     "open": {
@@ -2982,7 +2977,6 @@
    "history": "ignore",
    "statePolicy": {
     "stack": {
-     "default": null,
      "reactions": [
       {
        "on": {
@@ -3101,7 +3095,6 @@
    "history": "record",
    "statePolicy": {
     "stack": {
-     "default": null,
      "reactions": [
       {
        "on": {
