@@ -2,7 +2,8 @@
  * YouTube as one signed-in person, by their browser's cookies: how far they are in videos, and telling
  * it a new place.
  *
- * - `signedIn()`: throws `YoutubeSignedOut` unless YouTube takes the sign-in.
+ * - `signedIn()`: which account it is, by YouTube's own id, or null when the answer does not say; throws
+ *   `YoutubeSignedOut` unless YouTube takes the sign-in.
  * - `history(wanted, pages)`: where they are in each of the `wanted` videos their watch history names,
  *   the last watched first. Every other row is dropped as it is read.
  * - `place(id, place)`: sets where they are in a video as YouTube's own player does, from the
@@ -105,8 +106,13 @@ export class YoutubeAccountClient {
     this.cookies = opts.cookies;
   }
 
-  async signedIn(): Promise<void> {
-    await this.browse({ browseId: 'FEhistory' });
+  async signedIn(): Promise<string | null> {
+    const answer = await this.browse({ browseId: 'FEhistory' });
+    const [context] = read(
+      collect(answer, 'mainAppWebResponseContext'),
+      z.object({ datasyncId: z.string().min(1) }),
+    );
+    return context?.datasyncId ?? null;
   }
 
   async history(wanted: ReadonlySet<string>, pages: number): Promise<Map<string, YtPlace>> {

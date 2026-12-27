@@ -1964,7 +1964,7 @@ export const migrations: readonly Migration[] = [
       `),
   },
   {
-    // A person's YouTube account, and for each video of their channels the place last seen on each
+    // A person's YouTube account, its id kept only as a keyed hash (null when unknown), and for each video of their channels the place last seen on each
     // side: a position in seconds, or finished; both null for nothing there.
     id: 72,
     name: 'youtube_accounts',
@@ -1973,6 +1973,7 @@ export const migrations: readonly Migration[] = [
         CREATE TABLE youtube_accounts (
           user_id            TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
           cookies_ciphertext TEXT NOT NULL,
+          account_hash       TEXT,
           state              TEXT NOT NULL CHECK (state IN ('connected', 'expired')),
           connected_at       INTEGER NOT NULL,
           last_synced_at     INTEGER

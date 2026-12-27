@@ -2,11 +2,13 @@
  * Each person's YouTube account (migration 72): its cookies, encrypted with the person's id bound in, so
  * a ciphertext moved to another row fails to decrypt; whether YouTube still takes them; and when it last
  * synced. With it goes the place last seen of each video on YouTube and here, which tells the side that
- * changed since. Disconnecting deletes all of it.
+ * changed since. Disconnecting deletes all of it. Which account it is is kept only as a keyed hash, to tell
+ * another account from the same one connected again.
  *
  * Whoever works on an account names the connection it read (`connectedAt`), so nothing is written for
  * one disconnected or connected again meanwhile.
  */
+import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import { type Cookies, cookiesSchema } from '../adapters/youtube/cookies.js';
 import type { YtPlace } from '../adapters/youtube/schemas.js';
@@ -57,20 +59,36 @@ export function connectedAccounts(db: Db): StoredYoutubeAccount[] {
     );
 }
 
-/** Connects a person's account; connected again, what was last seen and synced stays. */
+/**
+ * Connects a person's account, `accountId` being YouTube's id of it, or null when it is not known. What was
+ * last seen and synced stays when it is connected again, and goes when it is known to be another account.
+ */
 export function connectAccount(
   db: Db,
   key: Buffer,
   userId: string,
-  cookies: Cookies,
+  { cookies, accountId }: { cookies: Cookies; accountId: string | null },
   now: number,
 ): void {
-  db.prepare(
-    `INSERT INTO youtube_accounts (user_id, cookies_ciphertext, state, connected_at)
-     VALUES (?, ?, 'connected', ?)
-     ON CONFLICT DO UPDATE SET cookies_ciphertext = excluded.cookies_ciphertext,
-       state = 'connected', connected_at = max(excluded.connected_at, connected_at + 1)`,
-  ).run(userId, encryptSecret(JSON.stringify(cookies), key, aad(userId)), now);
+  const hash =
+    accountId === null
+      ? null
+      : createHmac('sha256', key)
+          .update(`${aad(userId)}|${accountId}`)
+          .digest('base64');
+  db.transaction(() => {
+    db.prepare('DELETE FROM youtube_accounts WHERE user_id = ? AND account_hash <> ?').run(
+      userId,
+      hash,
+    );
+    db.prepare(
+      `INSERT INTO youtube_accounts (user_id, cookies_ciphertext, account_hash, state, connected_at)
+       VALUES (?, ?, ?, 'connected', ?)
+       ON CONFLICT DO UPDATE SET cookies_ciphertext = excluded.cookies_ciphertext,
+         account_hash = COALESCE(excluded.account_hash, account_hash), state = 'connected',
+         connected_at = max(excluded.connected_at, connected_at + 1)`,
+    ).run(userId, encryptSecret(JSON.stringify(cookies), key, aad(userId)), hash, now);
+  })();
 }
 
 export function disconnectAccount(db: Db, userId: string): void {

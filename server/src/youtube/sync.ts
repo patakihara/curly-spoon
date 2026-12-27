@@ -4,9 +4,10 @@
  *
  * An hour after the last look, their watch history is read again and compared with where they are here
  * (Audiobookshelf, or what Auralis holds). What was last seen on each side tells which one moved: its place
- * goes to the other. Where both moved the one here wins, since the history names no time of day; so too at
- * the first look, unless only YouTube has a place. Nothing finished on one side is taken back by the other,
- * and an episode is left alone while it plays. A place here also goes to YouTube at once when its play
+ * goes to the other, a replay's too: finished before stays noted here (`store/played.ts`). Where both moved,
+ * as at the first look, a finish wins, else the one here, since the history names no time of day. Marking
+ * unplayed is never passed on, and nothing puts the other side back to no place. An episode is left alone
+ * while it plays. A place here also goes to YouTube at once when its play
  * pauses or closes, or it is marked played (`send`), in the background: what fails there the next look
  * finds.
  *
@@ -28,6 +29,7 @@ import { claimsOf } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { FINISHED_WITHIN_S, heldProgressOf } from '../store/heldProgress.js';
 import { playedMarks } from '../store/lists.js';
+import { keepPlayed } from '../store/played.js';
 import { getUserById, type User } from '../store/users.js';
 import { awaitedId, videosOf } from '../store/youtube.js';
 import {
@@ -150,14 +152,15 @@ export class YoutubeSync {
     if (until !== null) throw new YoutubeResting(until);
     const { signal } = this.stopping;
     const client = new YoutubeAccountClient({ fetch, cookies, now, signal });
+    let accountId: string | null;
     try {
-      await client.signedIn();
+      accountId = await client.signedIn();
     } catch (error) {
       if (error instanceof YoutubeBlocked) throw new YoutubeResting(this.rest(userId));
       throw error;
     }
     this.rests.delete(userId);
-    connectAccount(db, key, userId, client.cookies, now());
+    connectAccount(db, key, userId, { cookies: client.cookies, accountId }, now());
   }
 
   /** Looks at each connected account whose hour is over. */
@@ -304,13 +307,14 @@ export class YoutubeSync {
         const seen = seenPlaces(db, userId).get(video);
         if (seen !== undefined && isSame(seen.youtube, place) && isSame(seen.own, place)) continue;
         await this.asking(userId, async ({ client, account, isCurrent }) => {
-          // Read first, so that a video finished there since the last look is not taken back.
+          // Read first: a video finished there since the last look is for the next look to take.
           const read = (await client.history(new Set([video]), 1)).get(video);
           const youtube = read ?? seen?.youtube ?? null;
           if (!isCurrent()) return;
-          if (isSame(youtube, place) || youtube?.finished === true) {
+          if (isSame(youtube, place)) {
             return keepSeen(db, account, video, { youtube, own: place });
           }
+          if (youtube?.finished === true && !isSame(youtube, seen?.youtube ?? null)) return;
           await client.place(video, place);
           keepSeen(db, account, video, { youtube: place, own: place });
         });
@@ -366,8 +370,8 @@ export class YoutubeSync {
       [refOf(video).id, awaitedId(video)].some((id) =>
         open.isPlaying(user.id, mediaRefKey({ source: 'abs', id })),
       );
-    const takes: { video: string; youtube: YtPlace }[] = [];
-    const sends: { video: string; youtube: YtPlace | null; own: YtPlace; at: number }[] = [];
+    const takes: { video: string; youtube: YtPlace; own: OwnPlace }[] = [];
+    const sends: { video: string; own: YtPlace; at: number }[] = [];
     // The last watched come first, and are taken last, so they stay the newest here too.
     const order = [...new Set([...history.keys(), ...videos.keys()])].reverse();
     for (const video of order) {
@@ -378,23 +382,29 @@ export class YoutubeSync {
       // One the history does not name is where it was.
       const youtube =
         read === undefined ? last.youtube : placeOf(read.position, duration, read.finished);
-      const { place: own, at } = ownOf(refOf(video), duration);
+      const here = ownOf(refOf(video), duration);
+      const { place: own, at } = here;
       const isMovedHere = !isSame(own, last.own);
-      if (!isMovedHere && isSame(youtube, last.youtube)) continue;
+      const isMovedThere = !isSame(youtube, last.youtube);
+      if (!isMovedHere && !isMovedThere) continue;
+      // Of two that moved, one that is finished wins, else the one here.
+      const isTheirs = isMovedThere && (!isMovedHere || youtube?.finished === true);
       if (isSame(youtube, own)) keepSeen(db, account, video, { youtube, own });
-      else if (isMovedHere && own !== null && youtube?.finished !== true) {
-        sends.push({ video, youtube, own, at });
-      } else if (!isMovedHere && youtube !== null && own?.finished !== true) {
-        takes.push({ video, youtube });
-      } else keepSeen(db, account, video, { youtube, own });
+      else if (isTheirs && youtube !== null) takes.push({ video, youtube, own: here });
+      else if (!isTheirs && own !== null) sends.push({ video, own, at });
+      else keepSeen(db, account, video, { youtube, own });
     }
 
     let failed = 0;
     let finished = false;
-    for (const { video, youtube } of takes) {
+    for (const { video, youtube, own } of takes) {
       if (!isCurrent()) return;
       if (isPlaying(video)) continue;
       try {
+        // Audiobookshelf forgets a finish once the episode is somewhere else.
+        if (own.place?.finished === true) {
+          keepPlayed(db, user.id, 'abs', [{ id: refOf(video).id, at: own.at }]);
+        }
         if (!(await this.take(user, refOf(video), youtube, readAt))) continue;
         finished ||= youtube.finished;
         keepSeen(db, account, video, { youtube, own: youtube });
