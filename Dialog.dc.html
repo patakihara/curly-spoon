@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <div data-piece="dialog" onClick="{{ onCancel }}" style="position:absolute;inset:0;cursor:{{ cur }};background:{{ v.scrim }};display:flex;align-items:center;justify-content:center;padding:{{ v.inset }}px">
-  <div onClick="{{ stop }}" role="dialog" style="width:100%;max-width:{{ v.maxWidth }}px;background:{{ v.fill }};border-radius:{{ v.radius }}px;padding:{{ v.padding }}px;display:flex;flex-direction:column;gap:{{ v.gap }}px;box-shadow:{{ v.shadow }}">
+  <div onClick="{{ stop }}" role="dialog" aria-modal="true" aria-label="{{ title }}" tabindex="-1" data-key="{{ nodeKey }}" style="outline:none;width:100%;max-width:{{ v.maxWidth }}px;background:{{ v.fill }};border-radius:{{ v.radius }}px;padding:{{ v.padding }}px;display:flex;flex-direction:column;gap:{{ v.gap }}px;box-shadow:{{ v.shadow }}">
     <div style="font-size:{{ v.titleSize }}px;font-weight:{{ v.titleWeight }}"><bdi>{{ title }}</bdi></div>
     <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ false }}"><div style="font-size:{{ v.bodySize }}px;color:{{ v.bodyInk }}">{{ body }}</div></sc-if>
     <div style="display:flex;justify-content:flex-end;gap:{{ v.actionsGap }}px;margin-top:{{ v.actionsTop }}px">
@@ -21,12 +21,12 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:300},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Dialog&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;body&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;onCancel&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;() =&gt; void&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component dialog (overlay contract), drawn from its node (platforms/web/draw.js): props title, body,
 // slots { confirm, cancel } (its buttons, as Button takes them); its event close (payload cancel) from the scrim; look from its
-// visuals.
+// visuals. It takes focus under its nodeKey (core's focus command), named by its title.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, close = (p.on || {}).close || (() => {});
     const sl = p.slots || {}, ok = (sl.confirm || [])[0], cancel = (sl.cancel || [])[0];
-    return { v, title: p.title || '', body: p.body || '', hasBody: !!p.body, hasConfirm: !!ok, confirm: ok ? ok.props : {}, hasCancel: !!cancel, cancel: cancel ? cancel.props : {},
+    return { v, nodeKey: p.nodeKey, title: p.title || '', body: p.body || '', hasBody: !!p.body, hasConfirm: !!ok, confirm: ok ? ok.props : {}, hasCancel: !!cancel, cancel: cancel ? cancel.props : {},
       cur: v.cursor || 'default', onCancel: e => close('cancel', e), stop: e => e.stopPropagation() };
   }
 }

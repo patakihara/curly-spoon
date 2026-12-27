@@ -35,6 +35,9 @@
       "default": "transparent",
       "checked": {
         "token": "color.navIndicator"
+      },
+      "selected": {
+        "token": "color.navIndicator"
       }
     },
     "padX": {

@@ -6,6 +6,7 @@ export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
  *  Extends surface. */
 export interface DrawerProps extends SurfaceProps {
   open: boolean;
+  label: string;
   form: string;
   page: Slot;
 }

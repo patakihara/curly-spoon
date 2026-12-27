@@ -2,7 +2,7 @@
 // Which DC draws a hired free component comes from design and the platform manifest, not from a hand list: the nearest
 // component up its extends chain that platforms/web.json implements, its DC named after it (frontLayer → FrontLayer) —
 // so a variant the platform doesn't implement itself is drawn by its parent's DC. Each DC is fed:
-//   the node's props (design prop names, clauses resolved) · component (the hired id, so a parent's DC can draw its variants)
+//   the node's props (design prop names, clauses resolved) · nodeKey · component (the hired id, so a parent's DC can draw its variants)
 //   · visuals (resolved for the node) · its interaction (only for components that extend interactive) · on (one handler per
 //   event the node maps) · slots (each slot's nodes, drawn the same way) · motions (its design motions, by name)
 //   · partVisuals and partMotions (those of each part another component draws) · stateVisuals (its visuals in each state design declares) · itemId (an item node's) · placeholderVisuals (a
@@ -96,7 +96,7 @@ const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
   const dc = dcOf(ctx.specs, n.component, ctx.implemented), own = surface || ctx.visuals(n).surface, on = own || n.component, inner = (ctx.specs.components[n.component] || {}).provides ? n.component : own;
-  const props = { ...n.props, component: n.component, visuals: ctx.visuals(n, on) };
+  const props = { ...n.props, nodeKey: n.key, component: n.component, visuals: ctx.visuals(n, on) };
   const states = (ctx.specs.components[n.component] || {}).states;
   if (states) props.stateVisuals = Object.fromEntries(states.map(st => [st, ctx.visuals(n, on, { state: st })]));
   if (n.contract === 'item') props.itemId = n.entity.data.id;

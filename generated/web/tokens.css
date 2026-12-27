@@ -1345,7 +1345,7 @@
   --drawerItem-padStartWithIcon: 12;
   --drawerItem-fontWeight: 500;
   --drawerItem-indicator: transparent;
-  --drawerItem-indicator-selected: [object Object];
+  --drawerItem-indicator-selected: var(--color-navIndicator);
   --drawerItem-indicator-checked: var(--color-navIndicator);
   --drawerItem-width: 100%;
   --drawerItem-gap: 12;

@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div data-piece="fullscreenLayer" inert="{{ inert }}" data-id="{{ layerId }}" onPointerDownCapture="{{ onFocus }}" style="position:absolute;left:{{ left }}px;right:{{ right }}px;top:0;bottom:0;display:flex;flex-direction:column;background:{{ v.fill }};transform:{{ transform }};pointer-events:{{ ev }}">
+<div data-piece="fullscreenLayer" role="dialog" aria-label="{{ label }}" inert="{{ inert }}" data-id="{{ layerId }}" onPointerDownCapture="{{ onFocus }}" style="position:absolute;left:{{ left }}px;right:{{ right }}px;top:0;bottom:0;display:flex;flex-direction:column;background:{{ v.fill }};transform:{{ transform }};pointer-events:{{ ev }}">
   <sc-for list="{{ page }}" as="pg" hint-placeholder-count="1"><div data-piece="page" style="flex:1;min-height:0"><dc-import name="AppBarPage" dc-props="{{ pg.props }}" hint-size="100%,100%"></dc-import></div></sc-for>
 </div>
 </x-dc>
@@ -15,13 +15,14 @@
 // Web implementation of design component fullscreenLayer, drawn from its node (platforms/web/draw.js): its page slot (an
 // app-bar page, drawn by AppBarPage's layer form) on the layer's fill; closed, it rests below the frame. How it opens and
 // closes is its choreography rule's motion.
-// Props from the node: open, slots { page }, visuals. From the platform (the shell): layerId (which layer this is, for
+// A dialog named by the node's label.
+// Props from the node: open, label, slots { page }, visuals. From the platform (the shell): layerId (which layer this is, for
 // motion), insets { left, right } (px of the frame's sides it leaves free: the rail, a side sheet beside the content),
 // onFocus (a press inside it). No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, at = p.insets || {}, open = !!p.open, node = ((p.slots || {}).page || [])[0];
-    return { v: p.visuals || {}, layerId: p.layerId, left: +at.left || 0, right: +at.right || 0, page: node ? [{ props: node.props }] : [], onFocus: p.onFocus, inert: open ? undefined : '',
+    return { v: p.visuals || {}, label: p.label, layerId: p.layerId, left: +at.left || 0, right: +at.right || 0, page: node ? [{ props: node.props }] : [], onFocus: p.onFocus, inert: open ? undefined : '',
       transform: 'translateY(' + (open ? 0 : 100) + '%)', ev: open ? 'auto' : 'none' };
   }
 }

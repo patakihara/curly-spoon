@@ -342,14 +342,14 @@ export function contractTree(model, specs, composition, opts = {}) {
   function layerNode(L) {
     const kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.kind], LS = s.layers[L.id], wide = g.wide;
     const ctx = { within: [kind], page: null }, key = 'layer:' + L.id, origin = { layer: L.id };
-    const entity = { config: L, state: LS, statePolicy: L.statePolicy };
+    const entity = { config: L, state: LS, statePolicy: L.statePolicy, computed: { label: text(L.name) } };
     let peek = null;
     if (kind === 'sheetLayer') {
       const under = q.underPage(s), fl = wide && under && under.config.kind === 'backdrop' ? Layout.frontLayer(under, g, look, { measured: (opts.measured || {})[under.config.id] || {} }, opts.peek || 0).top : 0;   // the peek floats only in the wide form
-      entity.computed = { form: wide ? 'sideSheet' : 'bottomSheet', side: wide ? q.sideMode(s, c, L.id) : null, peekPlace: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look), params: paramsOf(top(LS.stack)) };
+      entity.computed = { ...entity.computed, form: wide ? 'sideSheet' : 'bottomSheet', side: wide ? q.sideMode(s, c, L.id) : null, peekPlace: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look), params: paramsOf(top(LS.stack)) };
       peek = L[wide ? 'wide' : 'compact'].peek.header;
     }
-    if (kind === 'drawerLayer') entity.computed = { form: wide ? (L.wide || 'modal') : 'modal' };
+    if (kind === 'drawerLayer') entity.computed = { ...entity.computed, form: wide ? (L.wide || 'modal') : 'modal' };
     return node(kind, key, { within: [], page: null }, {}, entity, give => ({
       page: pageNode(top(LS.stack), key + '.page', ctx, origin),
       peek: peek ? headerNode(peek, key + '.peek', { within: [kind], page: top(LS.stack) }, give('peek')) : null,

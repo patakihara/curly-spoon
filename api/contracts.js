@@ -374,9 +374,10 @@ export const SCHEMAS = {
       config: 'LayerConfig',
       state: 'LayerState',
       statePolicy: 'LayerStatePolicy',
+      computed: { label: 'string' },   // its name, in the current language
     },
     contract: {
-      props: { open: 'state.open' },
+      props: { open: 'state.open', label: 'computed.label' },
       slots: { page: slot('page', 'state.stack') },
     },
   },

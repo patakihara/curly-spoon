@@ -3298,13 +3298,20 @@
         "label": {
          "text": "drawer.listen"
         },
-        "action": {
-         "nav": {
-          "type": "closeLayer",
-          "layer": "menu"
+        "action": [
+         {
+          "nav": {
+           "type": "switchDeck",
+           "deck": "browse"
+          }
+         },
+         {
+          "nav": {
+           "type": "closeLayer",
+           "layer": "menu"
+          }
          }
-        },
-        "checked": true
+        ]
        },
        {
         "kind": "button",

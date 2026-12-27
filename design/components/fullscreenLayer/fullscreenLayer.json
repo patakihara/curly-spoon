@@ -1,6 +1,7 @@
 {
   "props": {
     "open": "boolean",
+    "label": "string",
     "page": "slot"
   },
   "provides": {

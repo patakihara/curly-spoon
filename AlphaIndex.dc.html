@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div style="width:{{ w }}px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ gap }}px"><sc-for list="{{ keys }}" as="k" hint-placeholder-count="6"><div onClick="{{ k.go }}" style="font-size:{{ fs }}px;font-weight:{{ fw }};color:{{ color }};padding:{{ kp }};cursor:{{ cur }}">{{ k.key }}</div></sc-for></div>
+<div style="width:{{ w }}px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{ gap }}px"><sc-for list="{{ keys }}" as="k" hint-placeholder-count="6"><button type="button" onClick="{{ k.go }}" style="border:0;margin:0;background:none;font-family:inherit;line-height:inherit;font-size:{{ fs }}px;font-weight:{{ fw }};color:{{ color }};padding:{{ kp }};cursor:{{ cur }}">{{ k.key }}</button></sc-for></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:40,&quot;height&quot;:200},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;},&quot;keys&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ key: string; go: () =&gt; void }[]&quot;}}">
 // Web implementation of design component alphaIndex (fast-scroll index). Props: keys [{ key, go }], visuals (resolved). No values of its own.

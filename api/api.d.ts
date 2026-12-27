@@ -1535,13 +1535,18 @@ export type PageGiven = BackdropPageGiven | AppBarPageGiven | PlayerPageGiven;
 
 // ── layer: a base, never drawn itself
 // extended by sheetLayer, drawerLayer, fullscreenLayer
+export interface LayerComputed {
+  label: string;
+}
 export interface LayerEntity {
   config: LayerConfig;
   state: LayerState;
   statePolicy: LayerStatePolicy;
+  computed: LayerComputed;
 }
 export interface LayerProps {
   open: From<'state.open'>;
+  label: From<'computed.label'>;
 }
 export interface LayerSlots {
   page: Slot<PageGiven, 'state.stack'>;
@@ -1558,7 +1563,7 @@ export interface LayerSchema {
 // ── sheetLayer extends layer
 // openLayer: the peek was tapped
 // peekPlace: where the peek sits (Layout.peekPlacement)
-export interface SheetLayerComputed {
+export interface SheetLayerComputed extends LayerComputed {
   form: SheetForm;
   side: SideMode | null;
   peekPlace: Rect | null;
@@ -1593,7 +1598,7 @@ export interface SheetLayerGiven extends GivenOf<SheetLayerSchema> {}
 
 // ── drawerLayer extends layer
 // closeLayer: the scrim was tapped
-export interface DrawerLayerComputed {
+export interface DrawerLayerComputed extends LayerComputed {
   form: DrawerForm;
 }
 export interface DrawerLayerEntity extends LayerEntity {

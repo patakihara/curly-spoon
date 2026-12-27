@@ -1551,7 +1551,7 @@ object DrawerItemTokens {
     val PadStartWithIcon = 12f
     val FontWeight = 500f
     val Indicator = "transparent"
-    val IndicatorSelected = {"variant":"form","cases":{"bar":"transparent","rail":{"token":"color.navIndicator"}}}
+    val IndicatorSelected = DesignTokens.ColorNavIndicator
     val IndicatorChecked = DesignTokens.ColorNavIndicator
     val Width = "100%"
     val Gap = 12f

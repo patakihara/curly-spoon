@@ -55,6 +55,7 @@
   },
   "props": {
     "open": "boolean",
+    "label": "string",
     "form": "string",
     "page": "slot"
   },
