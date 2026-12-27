@@ -102,7 +102,7 @@ function put(
       ms: 0,
       direction: orderOf(digest) === 'oldest' ? 'newer' : 'older',
       seed: null,
-      unplayedOnly: false,
+      unplayedOnly: true,
       listened: 0,
       listed: false,
       startedAt: run?.startedAt ?? at,

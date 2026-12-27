@@ -19,6 +19,7 @@ function show(count: number, sort: Show['sort'], finished: string[] = [], when =
     sort,
     seed: null,
     finished: new Map(finished.map((id) => [id, when])),
+    firstFinished: new Map(finished.map((id) => [id, when])),
     passed: new Map(),
     held: new Set(),
   };
@@ -57,16 +58,16 @@ describe('what follows an episode, by the owner’s own answers', () => {
 });
 
 describe('what follows an episode, by the queue model’s cases', () => {
-  it('only the unplayed ones, for a run started so', () => {
+  it('only the unfinished ones, for a run begun on one', () => {
     const of = show(300, 'newest', [...ids(1, 11), ...ids(13, 40)]);
-    const went = playOn([], '12', of, NOW, { unplayedOnly: true });
+    const went = playOn([], '12', of, NOW);
     expect(after(went, of, 2)).toEqual(['41', '42']);
   });
 });
 
 describe('a run', () => {
-  it('passes over what was finished after it began, and plays again what was heard before', () => {
-    const of = show(20, 'oldest', ['13', '14']);
+  it('begun on a finished episode plays all again, but what was finished after it began', () => {
+    const of = show(20, 'oldest', ['12', '13', '14']);
     const finished = new Map(of.finished).set('15', NOW + 1);
     const went = playOn([], '12', of, NOW);
     expect(after(went, { ...of, finished }, 3)).toEqual(['13', '14', '16']);
@@ -89,7 +90,7 @@ describe('Play on an episode', () => {
   const of = show(20, 'oldest', ids(1, 5));
 
   it('goes on with the latest run when that is on it, or it comes next in it', () => {
-    const latest = run(5);
+    const latest = run(5, { done: false });
     for (const on of [5, 6]) {
       const went = playOn([latest, run(9)], String(on), of, NOW);
       expect(went.runs.map(({ id, at }) => [id, at])[0]).toEqual([latest.id, String(on)]);

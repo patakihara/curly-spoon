@@ -318,7 +318,7 @@ export function addEntries(
             asked: 'last',
             ...(type === s.active && (home ?? type) === type ? {} : { called: true }),
           };
-  const added = action !== 'now' && expansion.kind === 'episode' ? { addedAt: deps.now() } : {};
+  const added = expansion.kind === 'episode' ? { addedAt: deps.now() } : {};
   const items = expansion.entries.map((e, n): SessionItem => ({
     ...e,
     itemId: own[n]!,

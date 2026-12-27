@@ -5,7 +5,8 @@
  * For a show, a claim is a subscription: a person follows a show they hold a claim on, whatever
  * its reason. Unfollowing deletes the claim and records the show in `show_unfollows` (migration
  * 36), so a play Audiobookshelf reports for them never claims it again; following it again, by
- * asking or by playing an episode, deletes that row. Neither touches anything upstream.
+ * asking or by playing an episode, deletes that row. A show its last follower left is noted in
+ * `left_shows` (migration 76), for `library/leftShows.ts` to delete from Audiobookshelf.
  */
 import { MediaRef } from '@auralis/schema';
 import { z } from 'zod';
@@ -57,14 +58,23 @@ export function followShow(db: Db, userId: string, show: MediaRef, now: number):
   })();
 }
 
-/** Unfollows a show for a person: their claim goes, and no reported play brings it back. */
+/**
+ * Unfollows a show for a person: their claim goes, and no reported play brings it back. With no claim of
+ * anyone's left, the show was left just now.
+ */
 export function unfollowShow(db: Db, userId: string, show: MediaRef, now: number): void {
   db.transaction(() => {
-    db.prepare('DELETE FROM library_claims WHERE user_id = ? AND source = ? AND item_id = ?').run(
-      userId,
-      show.source,
-      show.id,
-    );
+    const { changes: left } = db
+      .prepare('DELETE FROM library_claims WHERE user_id = ? AND source = ? AND item_id = ?')
+      .run(userId, show.source, show.id);
+    if (left > 0) {
+      db.prepare(
+        `INSERT INTO left_shows (source, item_id, left_at)
+         SELECT @source, @id, @now WHERE NOT EXISTS
+           (SELECT 1 FROM library_claims WHERE source = @source AND item_id = @id)
+         ON CONFLICT DO UPDATE SET left_at = excluded.left_at`,
+      ).run({ source: show.source, id: show.id, now });
+    }
     db.prepare(
       `INSERT INTO show_unfollows (user_id, source, item_id, at) VALUES (?, ?, ?, ?)
        ON CONFLICT DO UPDATE SET at = excluded.at`,

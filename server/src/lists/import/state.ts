@@ -30,7 +30,7 @@ import { z } from 'zod';
 import { entryOf } from '../../adapters/spotify/client.js';
 import type { ImportEntry } from '../../music/import/resolve.js';
 import type { Db } from '../../store/connection.js';
-import { itemsOf } from '../../store/lists.js';
+import { CAME, dropImported, itemsOf, placedItems, placeImported } from '../../store/lists.js';
 
 /** One entry of the report: left off for a reason, or a song already on the list. */
 const ReportEntry = z.object({
@@ -212,7 +212,8 @@ export function queueImport(
 
 /**
  * The import queued again: a stopped one goes on from where it stopped, its songs and report
- * kept; a finished one starts over, the list's songs cleared (a re-import) and kept as `replaced`.
+ * kept; a finished one starts over (a re-import), the songs the list has now kept as `replaced`. They
+ * stay on it until Spotify's order is read (`orderRead`).
  */
 export function requeueImport(db: Db, listId: string, now: number): void {
   db.transaction(() => {
@@ -224,7 +225,6 @@ export function requeueImport(db: Db, listId: string, now: number): void {
       return;
     }
     const replaced = asQueued(db, listId);
-    db.prepare('DELETE FROM list_items WHERE list_id = ?').run(listId);
     db.prepare(
       `UPDATE list_imports SET state = 'reading', stopped = NULL, done = 0, total = 0,
          unmatched = '[]', handled = '[]', waiting = '[]', replaced = ?, imported_at = ?
@@ -233,7 +233,18 @@ export function requeueImport(db: Db, listId: string, now: number): void {
   })();
 }
 
-/** The import's state and total, as Spotify's order was read. */
+/**
+ * Spotify's order was read, `total` places long. Before any is handled the list keeps only the songs the
+ * person added, so a playlist that can no longer be read leaves a list imported before as it was.
+ */
+export function orderRead(db: Db, { listId, handled: before }: StoredImport, total: number): void {
+  db.transaction(() => {
+    if (before.length === 0) dropImported(db, listId);
+    setState(db, listId, { state: 'matching', total });
+  })();
+}
+
+/** The import's state, why it stopped, and its total once known. */
 export function setState(
   db: Db,
   listId: string,
@@ -246,8 +257,9 @@ export function setState(
 }
 
 /**
- * One more place handled, in one transaction: its song added to the end of the list unless the
- * list holds it already (then a `duplicate`), or its entry reported.
+ * One more place handled, in one transaction: its song put on the list after those found before it,
+ * ahead of the person's own (`placeImported`), unless one found before is the same (then a
+ * `duplicate`), or its entry reported.
  */
 export function handled(
   db: Db,
@@ -261,22 +273,11 @@ export function handled(
     let report: ReportEntry | null = 'report' in place ? place.report : null;
     const { waiting } = current;
     if ('song' in place) {
-      const held = db
-        .prepare('SELECT 1 FROM list_items WHERE list_id = ? AND source = ? AND upstream_id = ?')
-        .get(listId, place.song.source, place.song.id);
-      if (held === undefined) {
-        const { n } = z
-          .object({ n: z.number().int() })
-          .parse(
-            db
-              .prepare('SELECT COALESCE(MAX(ord) + 1, 0) AS n FROM list_items WHERE list_id = ?')
-              .get(listId),
-          );
-        db.prepare(
-          'INSERT INTO list_items (list_id, ord, source, upstream_id) VALUES (?, ?, ?, ?)',
-        ).run(listId, n, place.song.source, place.song.id);
+      const placed = placeImported(db, listId, place.song);
+      if (placed !== null) {
         db.prepare('UPDATE lists SET updated_at = ? WHERE id = ?').run(now, listId);
-        waiting.push(place.song);
+        // The queues have one of the person's own already.
+        if (placed === 'new') waiting.push(place.song);
       } else report = { ...place.entry, reason: 'duplicate' };
     }
     const uri = 'report' in place ? place.report.uri : place.entry.uri;
@@ -343,14 +344,18 @@ const without = (refs: readonly MediaRef[], gone: readonly MediaRef[]): MediaRef
 
 /**
  * A list's songs as the queues playing it have them: without those an import found since they were last
- * given any, and with those of the list before it ran again that it has not come to, last.
+ * given any, and with those of the list before it ran again that it has not come to, after what it found:
+ * the person's own among them stay where they were.
  */
 export function asQueued(db: Db, listId: string): MediaRef[] {
-  const items = itemsOf(db, listId);
   const i = importOf(db, listId);
-  if (i === null) return items;
-  const given = without(items, i.waiting);
-  return [...given, ...without(i.replaced, given)];
+  if (i === null) return itemsOf(db, listId);
+  const items = placedItems(db, listId);
+  const isOwn = ({ came }: { came: number }) => i.replaced.length > 0 && came === CAME.byHand;
+  const refs = (some: typeof items) => some.map(({ ref }) => ref);
+  const given = without(refs(items.filter((item) => !isOwn(item))), i.waiting);
+  const had = [...given, ...without(i.replaced, given)];
+  return [...had, ...without(refs(items.filter(isOwn)), had)];
 }
 
 /**

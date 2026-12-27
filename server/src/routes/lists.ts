@@ -368,7 +368,7 @@ export function listRoutes(
     return imports;
   };
 
-  /** The list's import queued again from its start, its songs cleared, the job woken. */
+  /** The list's import queued again, the job woken. */
   const reimported = (r: Reader, imports: ListImports, listId: string) => {
     const before = importOf(db, listId);
     if (before === null) throw notFound();

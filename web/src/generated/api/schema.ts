@@ -1646,7 +1646,6 @@ export interface components {
             at?: number;
             sort?: components["schemas"]["ShowSort"];
             seed?: number;
-            unplayed?: boolean;
         };
         AddCommand: {
             /** Format: uuid */
@@ -4775,7 +4774,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. 404 for anything but an indexed show. No upstream is asked. */
+            /** @description You no longer follow the show, and a play read from Audiobookshelf does not bring it back; it stays in the household for everyone else. When nobody follows it any more, it is deleted from Audiobookshelf a day later with its files, unless somebody follows it again by then. 404 for anything but an indexed show. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6381,7 +6380,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The list, its import `reading` again: its songs are replaced by the playlist's as it is now, in its order, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off. */
+            /** @description The list, its import `reading` again: its songs become the playlist's as it is now, in its order, then those the person added, and it keeps its id and name. A stopped import goes on from where it stopped instead, one from a file by the entries it came with. 404 for a list not yours or not imported, 409 `importing` while its import runs, `imported_from_file` for a finished import of a file, `medium_unavailable` while YouTube Music streaming is off. */
             200: {
                 headers: {
                     [name: string]: unknown;

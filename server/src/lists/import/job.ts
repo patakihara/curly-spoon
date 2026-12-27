@@ -2,15 +2,15 @@
  * The import job: one Spotify import at a time across the server, the rest waiting in
  * `list_imports`, oldest started first. It reads the playlist's order, then resolves each entry
  * not yet handled, matched by track (state.ts `unhandled`; music/import/resolve.ts), writing each
- * song to the end of the list as it matches, so the list fills in Spotify's order while it runs and
+ * song to the list as it matches, ahead of any the person added, so it fills in Spotify's order and
  * a restart goes on with the tracks left, wherever Spotify's order now has them.
  *
  * The reader's refusals stop the import, never fail the server: `playlist_not_found` and
  * `spotify_unavailable` as themselves, any other Spotify failure as `spotify_unavailable`, and
  * YouTube Music streaming off, or its search failing, as `medium_unavailable`. A stopped import
  * asked to run again goes on from where it stopped, keeping the songs it added; a finished one
- * asked again starts over (lists/import/state.ts `requeueImport`). Nothing upstream is asked while
- * none is queued.
+ * asked again starts over, keeping the songs the person added (lists/import/state.ts `requeueImport`).
+ * Nothing upstream is asked while none is queued.
  *
  * A song the person's library holds is taken from there, else YouTube Music's (resolve.ts). An
  * import from Spotify's data export runs on the entries it came with and asks Spotify only for each
@@ -36,6 +36,7 @@ import {
   handled,
   importOf,
   nextImport,
+  orderRead,
   setState,
   type StoredImport,
   unhandled,
@@ -129,7 +130,7 @@ export class ImportJob {
         ? fileEntries(db, i.listId)
         : (await this.spotify(() => this.deps.spotify.playlist(i.playlistId))).entries;
       if (importOf(db, i.listId) === null) return;
-      setState(db, i.listId, { state: 'matching', total: entries.length });
+      orderRead(db, i, entries.length);
       const deps = {
         db,
         clock,

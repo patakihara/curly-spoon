@@ -2028,6 +2028,46 @@ export const migrations: readonly Migration[] = [
         CREATE INDEX idx_device_runs_run ON device_runs (run_id);
       `),
   },
+  {
+    // When each thing was first finished. A listen of a show under way passes over finished episodes from
+    // now on, unless it is known to have begun on one.
+    id: 74,
+    name: 'relistens',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE played_items ADD COLUMN first_at INTEGER NOT NULL DEFAULT 0;
+        UPDATE played_items SET first_at = finished_at;
+        UPDATE runs SET unplayed_only = 1
+          WHERE kind = 'show' AND ended_at IS NULL AND NOT EXISTS (
+            SELECT 1 FROM played_items p
+              WHERE p.user_id = runs.user_id AND p.source = 'abs' AND p.item_id = runs.began_on
+                AND p.finished_at <= runs.started_at);
+      `),
+  },
+  {
+    // How an entry came on its list (`CAME` in store/lists.ts), as an import run again keeps the person's own.
+    id: 75,
+    name: 'list_items_came',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE list_items ADD COLUMN came INTEGER NOT NULL DEFAULT 1 CHECK (came IN (0, 1, 2));
+        UPDATE list_items SET came = 0 WHERE list_id IN (SELECT list_id FROM list_imports);
+      `),
+  },
+  {
+    // The shows whose last follower unsubscribed, and when (library/leftShows.ts).
+    id: 76,
+    name: 'left_shows',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE left_shows (
+          source  TEXT NOT NULL CHECK (source IN ('abs')),
+          item_id TEXT NOT NULL,
+          left_at INTEGER NOT NULL,
+          PRIMARY KEY (source, item_id)
+        ) STRICT, WITHOUT ROWID;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

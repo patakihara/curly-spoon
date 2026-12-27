@@ -39,7 +39,6 @@ data class AddedOf(
     val at: Long? = null,
     val sort: ShowSort? = null,
     val seed: Long? = null,
-    val unplayed: Boolean? = null,
 )
 
 @Serializable
