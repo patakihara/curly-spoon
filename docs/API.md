@@ -366,7 +366,7 @@ The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, whic
   crosses twice; `computed` is only for what is written nowhere (NOTES decision 91). A button written once in app.json
   is named where it is (a slot's path `app.buttons.…`).
 - A path to a written rule hands over its answer (`config.label`, `needs.param.label`). A slot's gives path may end in
-  `$key`: the entry the held thing's `config.key` names (`needs.params.specs.$bind`); of several paths, the first whose key
+  `$key`: the entry the held thing's `config.key` names (`needs.params.specs.$bind`, `needs.params.prefs.$pref`); of several paths, the first whose key
   it has is read.
 - Layout reads sizes through composition (a Look, core/compose.js `lookAt`); createModel takes `sizes`.
 - Local search open / closed is engine state (`find`, intents openFind / closeFind).

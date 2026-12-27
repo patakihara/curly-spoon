@@ -32,7 +32,7 @@ const slots = (holds, from, gives) => ({ ...slot(holds, from, gives), list: true
 const maybe = s => ({ ...s, optional: true });
 // computed parts that become props of the same name
 // the spec of what the held control shows: its page param (bind), or its preference (pref)
-const PARAM = ['needs.params.specs.$bind', 'app.prefs.$pref'];
+const PARAM = ['needs.params.specs.$bind', 'needs.params.prefs.$pref'];
 const computed = (...names) => Object.fromEntries(names.map(n => [n, 'computed.' + n]));
 
 export const UNIONS = {

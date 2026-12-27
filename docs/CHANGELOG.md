@@ -16,7 +16,7 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
 - A param control is given its param (NOTES decision 102): need `param` (`ParamSpec`) in place of `params`; its props
   `label` / `placeholder` / `min` / `max` / `step` come from `needs.param.…` and are no longer computed. A gives path may
-  end in `$key` (`needs.params.specs.$bind`). `PathValue` answers every path, not only `config.…`; the need `findOpen`
+  end in `$key` (`needs.params.specs.$bind`); `PageParams` gains `prefs`, the settings' specs. `PathValue` answers every path, not only `config.…`; the need `findOpen`
   may be null.
 - Schemas inherit (NOTES decision 101): bases `layer` and `page` (`BaseSchemas`). A base has the plain
   name, the union of its children `Any…`, as layers have: `PageConfig` / `AnyPageConfig`, `PageState` / `AnyPageState`,

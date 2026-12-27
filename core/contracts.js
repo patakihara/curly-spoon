@@ -20,7 +20,7 @@ import { moreControls, backRows, newPageState, deckPageKey } from './navigation.
 import { resolvedSchemas } from '../api/contracts.js';
 
 const SCHEMAS = resolvedSchemas();
-// a schema path ('needs.title', 'config.header', 'computed.view.state') in one node's needs and entity, or in app.json (app.…).
+// a schema path ('needs.title', 'config.header', 'computed.view.state') in one node's needs and entity.
 // held: the config of the thing a slot gives to — $key reads the entry it names, from the first path whose key it has
 const read = (src, paths, held) => {
   const path = [].concat(paths).find(p => !p.includes('$') || held[p.split('$')[1]] != null);
@@ -53,7 +53,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   function node(contract, key, ctx, gifts, entity, fill = () => ({}), extra = {}) {
     const X = SCHEMAS[contract], needs = {};
     for (const k of Object.keys(X.needs)) { const name = k.replace('?', ''); if (gifts[name] !== undefined) needs[name] = gifts[name]; }
-    const src = { app: c, needs, ...entity };
+    const src = { needs, ...entity };
     const on = extra.on || ctx.page, value = (p, held) => answer(read(src, p, held), on, extra.scope);   // on: the page rules are answered on
     const props = Object.fromEntries(Object.entries(X.contract.props).map(([k, p]) => [k, value(p)]));
     const give = (slot, held) => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, value(p, held)]));
@@ -138,6 +138,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   // ── what the things on a page are given of it: what each param is, its value (pending where one waits), which are pending
   const paramsOf = page => ({
     specs: page.config.params || {},
+    prefs: c.prefs,
     values: Object.fromEntries(Object.keys(page.config.statePolicy.params || {}).map(k => [k, q.value(s, c, { bind: 'pending.' + k }, page)])),
     pending: Object.keys(page.pending || {}),
   });

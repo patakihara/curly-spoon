@@ -747,7 +747,7 @@ type AnswerOf<V> =
  *  'app.buttons.retry': what app.json writes). H: the held thing's schema, for a gives path ending in $key. */
 export type PathValue<S, P extends string, H = never> =
   P extends `needs.${infer R}` ? (S extends { needs: infer N } ? AnswerOf<At<N, R, H>> : { missing: P })
-  : P extends `app.${infer R}` ? AnswerOf<At<AppConfig, R, H>>
+  : P extends `app.${infer R}` ? AnswerOf<At<AppConfig, R>>
   : S extends { entity: infer E } ? AnswerOf<At<E, P, H>> : { missing: P };
 type IsMissing<T> = [T] extends [never] ? false : [T] extends [{ missing: string }] ? true : false;
 type BadPath<S, P extends string, H = never> = P extends string ? (IsMissing<PathValue<S, P, H>> extends true ? P : never) : never;
@@ -774,6 +774,7 @@ export type PropsOf<S> = { [K in keyof PropsPart<S>]: PropsPart<S>[K] extends Fr
 /** A page's params, as the things on it are given them. */
 export interface PageParams {
   specs: Params;                         // what each param is (its type, label, options)
+  prefs: PrefSpecs;                      // the settings' specs (AppConfig.prefs): the app's params
   values: Record<ParamName, ParamValue>; // applied, or pending where one waits
   pending: ParamName[];                  // set but not applied
 }
@@ -1090,7 +1091,7 @@ export interface ParamControlRowProps {
   label: From<'computed.label'>;
 }
 export interface ParamControlRowSlots {
-  controls: Slot<ParamControlGiven[], 'config.controls', { param: 'needs.params.specs.$bind' | 'app.prefs.$pref' }>;
+  controls: Slot<ParamControlGiven[], 'config.controls', { param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref' }>;
   apply: Slot<ButtonGiven | null, 'computed.apply'>;
   cancel: Slot<ButtonGiven | null, 'computed.cancel'>;
 }
@@ -1396,7 +1397,7 @@ export interface PageSheetProps {
   expanded: From<'state.expanded'>;
 }
 export interface PageSheetSlots {
-  paramControl: Slot<ParamControlGiven | null, 'config.paramControl', { param: 'needs.params.specs.$bind' | 'app.prefs.$pref' }>;
+  paramControl: Slot<ParamControlGiven | null, 'config.paramControl', { param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref' }>;
   content: Slot<ContentGiven, 'config.content', { params: 'needs.params' }>;
 }
 export interface PageSheetIntents {
