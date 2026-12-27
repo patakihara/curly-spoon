@@ -5,6 +5,7 @@ import type { YtUpload, YtVideo } from '../adapters/youtube/schemas.js';
 import { ExtractorFailure } from '../music/extractor.js';
 import { StreamFailure } from '../music/streamCache.js';
 import type { StreamAnswer } from '../music/streamCache.js';
+import { episodesInOrder } from '../libraryIndex/store.js';
 import { addClaim } from '../store/claims.js';
 import { type Db, openDatabase } from '../store/connection.js';
 import { upsertUser } from '../store/users.js';
@@ -196,6 +197,21 @@ describe('[M3.ytshows] the job', () => {
     await channels.turn();
     await channels.turn();
     expect(listed()).toEqual([video(4), video(3), video(2), video(1)]);
+  });
+
+  it('shows every video it has read of at once, each dated as it is made ready', async () => {
+    await channels.open(CHANNEL);
+    follow();
+    const dates = () =>
+      episodesInOrder(db, 'show').map(({ id, publishedAt }) => [id, publishedAt !== null]);
+    await channels.turn();
+    expect(dates()).toEqual([
+      [`youtube-${video(3)}`, true],
+      [`youtube-${video(2)}`, true],
+      [`youtube-${video(1)}`, false],
+    ]);
+    await channels.turn();
+    expect(dates().map(([, dated]) => dated)).toEqual([true, true, true]);
   });
 
   it('has the show read again while its feed lists more than the library, not every turn', async () => {

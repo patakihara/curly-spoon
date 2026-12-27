@@ -32,6 +32,7 @@ import {
 } from '../store/heldProgress.js';
 import type { Heard, QueueEntry } from '../store/listening.js';
 import type { Reach } from '../upstream/reach.js';
+import { awaitedVideo } from '../youtube/awaited.js';
 import type { Listens } from './listens.js';
 import type { Caller, HeldPlan, Log } from './sessions.js';
 
@@ -130,6 +131,8 @@ export class Positions {
   resend(caller: Caller): void {
     const { db, now } = this.options;
     for (const ref of owedSince(db, caller.id, now() - OWED_RESEND_MS)) {
+      // Audiobookshelf is told once it has the episode, which then goes by its own id.
+      if (awaitedVideo(ref) !== null) continue;
       if (this.telling.has(`${caller.id} ${mediaRefKey(ref)}`)) continue;
       oweHeld(db, caller.id, ref, 0, now());
       this.queue(caller, ref, []);
@@ -183,6 +186,7 @@ export class Positions {
    */
   private async pass(caller: Caller, ref: MediaRef, told: readonly ToldPosition[]): Promise<void> {
     const { db, open, now } = this.options;
+    if (awaitedVideo(ref) !== null) return;
     const acting = await this.acting(caller, ref);
     if (acting === null || acting.household) return heldHere(db, caller.id, ref);
     const { client } = acting;

@@ -171,6 +171,72 @@ export function readyVideos(db: Db, channelId: string): ReadyVideo[] {
   );
 }
 
+/** A channel's video as its episode is listed, ready or still to be. */
+export interface ListedVideo {
+  id: string;
+  title: string;
+  /** Seconds. */
+  duration: number;
+  /** YouTube's own order: a higher one is older. */
+  place: number;
+  /** Milliseconds since the epoch; null until it is ready. */
+  publishedAt: number | null;
+  mime: string | null;
+  /** Audiobookshelf's episode of it, once the index has read one. */
+  arrivedAs: string | null;
+}
+
+const ListedRow = z
+  .object({
+    video_id: z.string(),
+    title: z.string(),
+    duration: z.number(),
+    place: z.number(),
+    published_at: z.number().nullable(),
+    mime: z.string().nullable(),
+    episode_id: z.string().nullable(),
+  })
+  .transform((row): ListedVideo => ({
+    id: row.video_id,
+    title: row.title,
+    duration: row.duration,
+    place: row.place,
+    publishedAt: row.published_at,
+    mime: row.mime,
+    arrivedAs: row.episode_id,
+  }));
+
+/** A channel's videos that are or may become episodes, as YouTube orders them. */
+export function listedVideos(db: Db, channelId: string): ListedVideo[] {
+  return z.array(ListedRow).parse(
+    db
+      .prepare(
+        `SELECT * FROM youtube_videos WHERE channel_id = ? AND state != 'leftOut'
+           ORDER BY place`,
+      )
+      .all(channelId),
+  );
+}
+
+/** Notes which Audiobookshelf episode a video is now, or that it is none. */
+export function videoArrived(db: Db, id: string, episodeId: string | null): void {
+  db.prepare('UPDATE youtube_videos SET episode_id = ? WHERE video_id = ?').run(episodeId, id);
+}
+
+/** The Audiobookshelf episode a video is; null while it is none. */
+export function arrivedAs(db: Db, id: string): string | null {
+  const row = db.prepare('SELECT episode_id FROM youtube_videos WHERE video_id = ?').get(id) as
+    { episode_id: string | null } | undefined;
+  return row?.episode_id ?? null;
+}
+
+/** What a video says of itself; empty until it is ready. */
+export function descriptionOf(db: Db, id: string): string {
+  const row = db.prepare('SELECT description FROM youtube_videos WHERE video_id = ?').get(id) as
+    { description: string } | undefined;
+  return row?.description ?? '';
+}
+
 /** Whether a video is an episode of a channel kept here, ready or still to be. */
 export function isEpisode(db: Db, videoId: string): boolean {
   return db.prepare('SELECT 1 FROM youtube_videos WHERE video_id = ?').get(videoId) !== undefined;

@@ -1809,6 +1809,15 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    // Which Audiobookshelf episode a channel's video is, once the index has read one: until then it is
+    // an episode of Auralis's own (youtube/awaited.ts).
+    id: 64,
+    name: 'arrived_videos',
+    up: (db) => {
+      db.exec('ALTER TABLE youtube_videos ADD COLUMN episode_id TEXT');
+    },
+  },
 ];
 
 /**

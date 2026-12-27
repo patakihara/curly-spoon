@@ -1,8 +1,8 @@
 /**
  * Moving everything Auralis holds of one item onto another, as when an album's lossless track
- * replaces a kept song: queues, history, autoplay, radio, lists, played marks and items, held
- * progress, library claims, unfollowed shows, requests' results, radio seeds, kept shuffles and the
- * spoken queues a digest put aside. One call is one transaction.
+ * replaces a kept song, or Audiobookshelf's episode a channel's awaited one: queues, history, autoplay, radio, lists, played marks and items, held
+ * progress, library claims, unfollowed shows, requests' results, radio seeds, kept shuffles, the runs
+ * of shows and the spoken queues a digest put aside. One call is one transaction.
  *
  * Each place a reference lives is named below, and every other column that could hold one is named
  * with why it is left alone: the library index's own tables, which the index job rewrites from
@@ -15,11 +15,13 @@
 import type { MediaRef } from '@auralis/schema';
 import type { Db } from './connection.js';
 
-/** A column pair holding a reference: its source (null where the table is Jellyfin's alone) and id. */
+/** A column pair holding a reference: its source (null where the table is all of one's) and id. */
 export interface RefColumns {
   table: string;
   source: string | null;
   id: string;
+  /** Whose every reference in the table is, where no column says. */
+  of?: MediaRef['source'];
   /** The pair is in the row's key, so moving it can meet a row already there. */
   keyed?: boolean;
 }
@@ -41,7 +43,9 @@ export const REF_COLUMNS: readonly RefColumns[] = [
   { table: 'library_claims', source: 'source', id: 'item_id', keyed: true },
   { table: 'show_unfollows', source: 'source', id: 'item_id', keyed: true },
   { table: 'requests', source: 'result_source', id: 'result_id' },
-  { table: 'streamed_seeds', source: null, id: 'jellyfin_id', keyed: true },
+  { table: 'streamed_seeds', source: null, of: 'jellyfin', id: 'jellyfin_id', keyed: true },
+  { table: 'runs', source: null, of: 'abs', id: 'episode_id' },
+  { table: 'runs', source: null, of: 'abs', id: 'began_on' },
   { table: 'imported_songs', source: 'source', id: 'id' },
   { table: 'saved_shuffles', source: 'source', id: 'upstream_id', keyed: true },
 ];
@@ -96,8 +100,8 @@ function movedJson(text: string, moves: readonly RefMove[]): string | null {
 export function moveRefs(db: Db, moves: readonly RefMove[]): void {
   db.transaction(() => {
     for (const { from, to } of moves) {
-      for (const { table, source, id, keyed } of REF_COLUMNS) {
-        if (source === null && from.source !== 'jellyfin') continue;
+      for (const { table, source, of, id, keyed } of REF_COLUMNS) {
+        if (source === null && from.source !== of) continue;
         const match =
           source === null ? `${id} = @fromId` : `${source} = @fromSource AND ${id} = @fromId`;
         const set = source === null ? `${id} = @toId` : `${source} = @toSource, ${id} = @toId`;

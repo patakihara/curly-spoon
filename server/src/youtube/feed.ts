@@ -23,14 +23,14 @@ export const xml = (text: string): string =>
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
     .replace(/[&<>"']/g, (c) => ENTITIES[c]!);
 
-/** A video's description as the paragraphs and lines it was written in. */
-const html = (text: string): string => xml(xml(text).replace(/\r?\n/g, '<br/>'));
+/** A video's description as HTML, in the paragraphs and lines it was written in. */
+export const notesOf = (text: string): string => xml(text).replace(/\r?\n/g, '<br/>');
 
 function item(origin: string, channelId: string, video: ReadyVideo): string {
   const url = episodeAudioUrl(origin, channelId, video);
   return `    <item>
       <title>${xml(video.title)}</title>
-      <description>${html(video.description)}</description>
+      <description>${xml(notesOf(video.description))}</description>
       <guid isPermaLink="false">youtube:${video.id}</guid>
       <link>https://www.youtube.com/watch?v=${video.id}</link>
       <pubDate>${new Date(video.publishedAt).toUTCString()}</pubDate>

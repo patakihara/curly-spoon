@@ -11,7 +11,8 @@
  * A show read again has its feed read with it, for its episode order and its episodes' dates; a
  * feed that can't be read leaves the show with the ordering the index already holds. A show none
  * of whose feed reads has succeeded is stored as `unknown`, played newest first, and read again on
- * the next run until its feed answers.
+ * the next run until its feed answers. A followed YouTube channel's show also holds the videos
+ * Audiobookshelf has no episode of yet (`youtube/awaited.ts`).
  *
  * Top-level items a pass did not see are removed only after a complete pass, from the first page
  * to the last, and only once the upstream confirms each is gone; a window of pages (`pages`) never
@@ -22,6 +23,7 @@ import type { ItemSummary } from '../adapters/audiobookshelf/schemas.js';
 import type { Feed } from '../adapters/feed/client.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import type { Db } from '../store/connection.js';
+import { applyAbsTree } from '../youtube/awaited.js';
 import {
   absTree,
   albumRow,
@@ -159,7 +161,12 @@ export async function indexOneAbsItem(
 ): Promise<ItemSummary> {
   const summary = await abs.getItemSummary(itemId);
   const counts = emptyCounts();
-  applyTree(db, absTree(summary, await showOrdering({ db, feeds, counts }, summary)), now, counts);
+  applyAbsTree(
+    db,
+    absTree(summary, await showOrdering({ db, feeds, counts }, summary)),
+    now,
+    counts,
+  );
   const unread = summary.mediaType === 'podcast' && (feeds === undefined || counts.feedsFailed > 0);
   writeSync(db, 'abs', itemId, unread ? null : String(summary.updatedAt), now);
   return summary;
@@ -202,7 +209,7 @@ async function indexAbs(pass: Pass, abs: NonNullable<IndexJobOptions['abs']>): P
         const summary = await abs.getItemSummary(item.id);
         pass.counts.fetched += 1;
         const tree = absTree(summary, await showOrdering(pass, summary));
-        applyTree(pass.db, tree, pass.now, pass.counts);
+        applyAbsTree(pass.db, tree, pass.now, pass.counts);
         // An unknown order is left unread, so the next run tries the show's feed again.
         if (tree.top.episodeOrder !== 'unknown') markRead(pass, 'abs', item.id, version);
       }

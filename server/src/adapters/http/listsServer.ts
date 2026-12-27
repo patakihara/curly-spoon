@@ -170,6 +170,7 @@ export async function listsServer(
     views?: Recording;
     spotifyImport?: BuildAppOptions['spotifyImport'];
     music?: BuildAppOptions['music'];
+    youtube?: BuildAppOptions['youtube'];
   } = {},
 ) {
   const clock = { now: options.now ?? SEPT_15 };
@@ -246,6 +247,7 @@ export async function listsServer(
     now: () => clock.now,
     ...(options.spotifyImport === undefined ? {} : { spotifyImport: options.spotifyImport }),
     ...(options.music === undefined ? {} : { music: options.music }),
+    ...(options.youtube === undefined ? {} : { youtube: options.youtube }),
     upstreams: {
       key: KEY,
       config: { absUrl: UPSTREAM, jellyfinUrl: UPSTREAM },
@@ -266,6 +268,7 @@ export async function listsServer(
         : {}),
     },
   });
+  const as = (name: string) => ({ authorization: `Bearer ${bearer[name] ?? ''}` });
   const call = async (
     method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
@@ -275,7 +278,7 @@ export async function listsServer(
     const res = await app.inject({
       method,
       url: `/api${url}`,
-      headers: { authorization: `Bearer ${bearer[name] ?? ''}` },
+      headers: as(name),
       ...(body === undefined ? {} : { payload: body as object }),
     });
     return { status: res.statusCode, body: res.json<unknown>() };
@@ -301,6 +304,7 @@ export async function listsServer(
     users,
     devices,
     karaAnswers,
+    as,
     call,
     ok,
     lists,

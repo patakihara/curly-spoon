@@ -64,6 +64,7 @@ import { entry } from './library.js';
 import { type Music, TrackRefused } from '../music/index.js';
 import { refusalFor, type UpstreamAccess } from './play.js';
 import { follows } from '../library/follows.js';
+import { awaitedNotes, awaitedVideo } from '../youtube/awaited.js';
 
 /** Pixel widths the art route asks the upstream for, by size. */
 export const ART_WIDTH: Record<ArtSize, number> = { small: 192, medium: 512, large: 1024 };
@@ -233,7 +234,11 @@ export function itemRoutes(
     userId: string,
     { row, show, abs, access }: Extract<Openable, { kind: 'episode' }>,
   ): Promise<ItemDetail> => {
-    const description = await abs.getEpisodeNotes(show.id, row.id).catch(refusalFor);
+    const video = awaitedVideo({ source: 'abs', id: row.id });
+    const description =
+      video === null
+        ? await abs.getEpisodeNotes(show.id, row.id).catch(refusalFor)
+        : awaitedNotes(db, video);
     const { progress, finished } = access.standing(row.id);
     const played = finished || playedOf(db, userId, 'abs').has(row.id);
     const head = entry(show, 'show', progress);

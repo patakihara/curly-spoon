@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { openDatabase, type Db } from './connection.js';
 import { moveRefs, NOT_REFS, REF_COLUMNS, REF_JSON } from './refs.js';
 
+/** The columns that can hold a track: every one but Audiobookshelf's alone. */
+const OF_TRACKS = REF_COLUMNS.filter(({ of }) => of !== 'abs');
 const OLD = { source: 'jellyfin', id: 'old-track' } as const;
 const NEW = { source: 'jellyfin', id: 'new-track' } as const;
 
@@ -89,10 +91,23 @@ describe('[M3.albums/c] every reference to a replaced track is moved', () => {
     db.close();
   });
 
+  it('[M3.ytshows] a run moves with the episode it is on and the one it began on, never with a track', () => {
+    const db = looseDb();
+    seed(db, 'runs', { kind: 'show', episode_id: 'old', began_on: 'older' });
+    const run = () => db.prepare('SELECT episode_id, began_on FROM runs').get();
+    const move = (source: 'abs' | 'jellyfin', from: string, to: string) =>
+      moveRefs(db, [{ from: { source, id: from }, to: { source, id: to } }]);
+    move('jellyfin', 'old', 'track');
+    move('abs', 'old', 'new');
+    move('abs', 'older', 'newer');
+    expect(run()).toEqual({ episode_id: 'new', began_on: 'newer' });
+    db.close();
+  });
+
   it('[M3.albums/c] each named column moves to the new track, and nothing else changes', () => {
     const db = looseDb();
-    for (const table of new Set(REF_COLUMNS.map((columns) => columns.table))) {
-      const pairs = REF_COLUMNS.filter((columns) => columns.table === table);
+    for (const table of new Set(OF_TRACKS.map((columns) => columns.table))) {
+      const pairs = OF_TRACKS.filter((columns) => columns.table === table);
       const values = (named: (source: string | null) => [string, string]) =>
         Object.fromEntries(
           pairs.flatMap(({ source, id }) => {
@@ -127,7 +142,7 @@ describe('[M3.albums/c] every reference to a replaced track is moved', () => {
 
     moveRefs(db, [{ from: OLD, to: NEW }]);
 
-    for (const { table, source, id } of REF_COLUMNS) {
+    for (const { table, source, id } of OF_TRACKS) {
       const rows = db.prepare(`SELECT * FROM ${table}`).all() as Record<string, unknown>[];
       const pairs = rows.map((row) => [source === null ? 'jellyfin' : row[source], row[id]]);
       expect(pairs, `${table}.${id}`).toEqual(

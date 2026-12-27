@@ -433,6 +433,12 @@ export function indexedRow(db: Db, source: MediaSource, id: string): StoredRow |
   return ids(db, read.all(source, id) as RawRow[])[0];
 }
 
+/** What sits under an indexed item: a show's episodes, an album's tracks, in no order. */
+export function indexedChildren(db: Db, { source, id }: MediaRef): StoredRow[] {
+  const read = statement(db, 'SELECT * FROM index_items WHERE source = ? AND parent_id = ?');
+  return ids(db, read.all(source, id) as RawRow[]);
+}
+
 /**
  * The item a person holds by holding this one: a track's album, an episode's show, or itself, as
  * the index has it; itself when the index does not hold it.

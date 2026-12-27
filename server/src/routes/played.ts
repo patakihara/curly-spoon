@@ -17,10 +17,11 @@ import { indexedRow } from '../libraryIndex/store.js';
 import { Refusal, serve } from '../route.js';
 import type { Sessions } from '../queues/sessions.js';
 import type { Db } from '../store/connection.js';
-import { dropHeld, keepHeld } from '../store/heldProgress.js';
+import { dropHeld, keepHeld, oweHeld } from '../store/heldProgress.js';
 import { dropPlayed, keepPlayed } from '../store/played.js';
 import { restartOn } from '../store/runs.js';
 import { Reach } from '../upstream/reach.js';
+import { awaitedVideo } from '../youtube/awaited.js';
 import { signedIn } from './auth.js';
 import { refusalFor, type UpstreamAccess } from './play.js';
 
@@ -52,14 +53,17 @@ export function playedRoutes(
     await closePlays(user.id, mediaRefKey(ref), now()).catch((err: unknown) =>
       app.log.warn({ err, ref }, 'a play could not be closed before its episode was marked'),
     );
-    return { user, ref: ref as MediaRef, row, show: row.parentId, acting };
+    // One Audiobookshelf does not have yet is held here, and told once it does.
+    const held = acting.household || awaitedVideo(ref) !== null;
+    return { user, ref: ref as MediaRef, row, show: row.parentId, acting, held };
   };
 
   serve(app, markPlayed, async (request, _reply, _body, { params }) => {
-    const { user, ref, row, show, acting } = await episodeOf(request, params.ref);
-    if (acting.household) {
+    const { user, ref, row, show, acting, held } = await episodeOf(request, params.ref);
+    if (held) {
       const end = row.duration ?? 0;
       keepHeld(db, user.id, ref, { position: end, duration: end }, now());
+      if (!acting.household) oweHeld(db, user.id, ref, 0, now());
     } else {
       await acting.client.markEpisodeFinished(show, ref.id).catch(refusalFor);
       dropHeld(db, user.id, ref);
@@ -70,8 +74,8 @@ export function playedRoutes(
   });
 
   serve(app, markUnplayed, async (request, _reply, _body, { params }) => {
-    const { user, ref, show, acting } = await episodeOf(request, params.ref);
-    if (!acting.household) {
+    const { user, ref, show, acting, held } = await episodeOf(request, params.ref);
+    if (!held) {
       await acting.client.markEpisodeUnplayed(show, ref.id).catch(refusalFor);
     }
     dropHeld(db, user.id, ref);

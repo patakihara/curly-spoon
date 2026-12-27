@@ -2,7 +2,8 @@
  * YouTube channels as shows. A channel someone follows is read a few times a day, and each of its
  * new videos is made ready one at a time: its details asked, its audio resolved and its first bytes
  * fetched, so its feed names an exact length and Audiobookshelf's episode shows without the whole
- * file being downloaded. The rest is fetched when somebody plays it.
+ * file being downloaded. The rest is fetched when somebody plays it. Until Audiobookshelf has an episode
+ * of it, a video shows and plays as one of Auralis's own (`awaited.ts`), from the moment its channel is read.
  *
  * YouTube turns away a server that asks too much. So a turn of the job does one thing at most, and a
  * refusal rests everything here, for `FIRST_REST_MS` and twice as long after each refusal that follows,
@@ -37,7 +38,9 @@ import {
   videoReady,
   videoToReady,
 } from '../store/youtube.js';
+import { emptyCounts } from '../libraryIndex/store.js';
 import { channelFeedUrl } from './address.js';
+import { showAwaited } from './awaited.js';
 import { channelFeed } from './feed.js';
 import { type FollowedChannel, followedChannels } from './flag.js';
 
@@ -213,7 +216,7 @@ export class Channels {
       }
       // One video that will not play says nothing of the next.
       for (let n = 0; n < 5 && readyVideos(this.deps.db, channelId).length === 0; n += 1) {
-        if (!(await this.readyOne([channelId]))) break;
+        if ((await this.readyOne([channelId])) === null) break;
       }
     }
     return readyVideos(this.deps.db, channelId).length === 0 ? null : this.feedUrl(channelId);
@@ -234,7 +237,11 @@ export class Channels {
     try {
       const due = channelDue(this.deps.db, followed, this.deps.now());
       if (due !== null) await this.read(due);
-      else await this.readyOne(followed);
+      const channelId = due ?? (await this.readyOne(followed));
+      const show = shows.find((one) => one.channelId === channelId);
+      if (show !== undefined) {
+        showAwaited(this.deps.db, show.showId, this.deps.now(), emptyCounts());
+      }
     } catch (error) {
       if (!(error instanceof YoutubeResting)) throw error;
     }
@@ -343,11 +350,11 @@ export class Channels {
     }
   }
 
-  /** Makes the next waiting video ready; false when none waits. */
-  private async readyOne(channelIds: readonly string[]): Promise<boolean> {
+  /** Makes the next waiting video ready, and answers its channel; null when none waits. */
+  private async readyOne(channelIds: readonly string[]): Promise<string | null> {
     const { db, now, log } = this.deps;
     const next = videoToReady(db, channelIds, now());
-    if (next === null) return false;
+    if (next === null) return null;
     // A rest already on says nothing of this video, so it keeps its place in line.
     const until = this.audioResting();
     if (until !== null) throw new YoutubeResting(until);
@@ -355,7 +362,7 @@ export class Channels {
       const video = await this.ask(() => this.deps.client.video(next.id));
       if (video === null || video.live) {
         videoLeftOut(db, next.id);
-        return true;
+        return next.channelId;
       }
       const { headers, body } = await this.audio(next.id, `bytes=0-${READIED_BYTES - 1}`);
       for await (const chunk of body) void chunk;
@@ -374,7 +381,7 @@ export class Channels {
       else videoFailed(db, next.id, now() + FIRST_RETRY_MS * 2 ** next.tries);
       log.warn({ reason }, 'a YouTube video could not be made an episode');
     }
-    return true;
+    return next.channelId;
   }
 
   /** Asks YouTube, unless it is resting; a refusal starts a rest. */

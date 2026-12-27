@@ -24,7 +24,10 @@ export function channelOfItem(db: Db, ref: MediaRef): string | null {
 export const youtubeFlag = (db: Db, ref: MediaRef): { youtube?: true } =>
   channelOfItem(db, ref) === null ? {} : { youtube: true };
 
-/** A channel at least one person follows, its show, and how many episodes the index holds of it. */
+/**
+ * A channel at least one person follows, its show, and how many episodes of it the index has read from
+ * Audiobookshelf.
+ */
 export interface FollowedChannel {
   channelId: string;
   showId: string;
@@ -36,7 +39,8 @@ export function followedChannels(db: Db): FollowedChannel[] {
     .prepare(
       `SELECT x.value AS feed, x.upstream_id AS showId,
          (SELECT COUNT(*) FROM index_items e
-          WHERE e.source = x.source AND e.parent_id = x.upstream_id) AS indexed
+          WHERE e.source = x.source AND e.parent_id = x.upstream_id
+            AND e.upstream_id NOT LIKE 'youtube-%') AS indexed
        FROM index_ids x
        WHERE x.source = 'abs' AND x.scheme = 'feed_url' AND x.value LIKE '%/feeds/youtube/UC%'
          AND EXISTS (SELECT 1 FROM library_claims c
