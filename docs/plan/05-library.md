@@ -35,4 +35,3 @@ part: The product
 - **Auralis shows each person their own library**: what they added, requested, subscribed to or played; things already on the server count as yours once played, except a show you unsubscribed from.
 - **Everyone else's things stay findable**: search covers the household, and those results play at once through Auralis's own account, not as requests.
 - **"Show everyone's library" is a setting**, only in Settings, never a toggle on library screens.
-- The Audiobookshelf and Jellyfin apps are unchanged and still show everything.

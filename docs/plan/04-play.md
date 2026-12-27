@@ -35,7 +35,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 1. **Right after this**: single songs, episodes and chapters, in the order added.
 2. **Playing from**: the album, playlist or book you're in, to its end.
 3. **Lined up**: every Play next, then every Play last, each in the order added.
-4. **Keeps going**: a podcast, a mix, a radio, similar music or the listening list. Endless.
+4. **Keeps going**: a podcast, a mix, a radio, similar music or the listening list.
 
 - **Play next** puts a single thing in layer 1, a whole one in 3; **Play last** puts either at the end of 3. With nothing playing, both play.
 - **Play** starts now. An album, playlist or book, whole or from a song or chapter on its page, replaces layer 2; a podcast, mix or radio, likewise, replaces 4 and empties 2. A single thing from elsewhere replaces neither. What you added stays.
@@ -68,5 +68,5 @@ Several songs played or added together, such as a filtered list's, count as one 
 
 - **Listening lists** (books, and limited-run podcasts): finished items crossed off. Below, what to add next, filterable by type.
 - **Playlists**: episodes or songs you pick, never both, or a Spotify playlist imported in order, from a public link or Spotify's data export: your own copy of a song, else YouTube Music's, listing those neither has.
-- **Mixes** alternate between any number of books and podcasts: one chapter or episode from each in turn, whatever its length. Each title picks up its latest run and moves it on; one that runs out leaves, and the rest carry on. A mix plays from layer 4, like a podcast.
-- **Digests** are mixes Auralis generates, with runs of their own, so autoplay and Up next keep your place in each show. _The Digest_ alternates between every subscription's unplayed episodes of the last 14 days; a custom digest, between a group's you name. Each show's run goes oldest or newest first. Finishing an episode, or Next, marks it played and it leaves; jumping past does not. Playing a digest sets the spoken queue aside; nothing autoplays once it ends. Playing the queue's current episode, or its next if that finished, brings it back; playing the digest or one of its episodes brings the digest's back.
+- **Mixes** alternate between any number of books and podcasts: one chapter or episode from each in turn, whatever its length. By default each title picks up its latest run and moves it on; one with nothing left to play leaves, and the rest carry on. A mix plays from layer 4.
+- **Digests** are mixes Auralis generates, each picking or creating its own runs. Those never become a show's latest, so autoplay and Up next keep your place. _The Digest_ alternates between every subscription's unplayed episodes of the last 14 days; a custom digest, between shows you name. Each show's run goes oldest or newest first. Finishing an episode, or Next, marks it played and it leaves; jumping past does not. Unlike other mixes, a digest sets the spoken queue aside, and nothing autoplays once it ends. Playing the queue's current episode, or its next if that finished, brings it back; playing the digest or one of its episodes brings the digest's back.

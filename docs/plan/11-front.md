@@ -93,7 +93,7 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 
 - **One accent, one play colour:** violet everywhere, rose (`--play`) only for Now Playing, the mini-player, transport, seek and progress fills, and Browse's media filter. Every control on rose has white content, your choice over AA.
 - **Theme follows the device:** light or dark from the system, unless Settings picks one. `data-theme` still themes any container, and each canvas page switches its mockups between both.
-- **Shapes never change meaning:** artists, authors and hosts are circles; all content is rounded squares. Don't copy Spotify's podcast-versus-album split.
+- **Shapes never change meaning:** artists, authors and hosts are circles; all content is rounded squares.
 - **Now Playing matches the content:** podcasts and books get speed and skip (Sonora's `TransportBar` _spoken_ variant); music gets shuffle and repeat, with speed tucked away, not removed.
 - **Tabs and menus:** a tab row opens on its first tab. On the phone a context menu is a modal bottom sheet over the bottom bar and mini-player; on desktop it hangs from its button.
 - **Lyrics:** a sync toggle always in the top corner. Sync off shows every line at full opacity, a dot marking the current line that the three-dot menu can switch off.
@@ -114,7 +114,7 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 | Settings · onboarding | `GET/PUT /settings`, `/setup`, `/auth` | theme, autoplay switches, services, providers, requests | <span class="pill t-lib">Sonora</span> UI kit settings screen |
 
 ::: callout warn
-**Still to design on the Auralis canvas, before their milestone:** the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen.
+**Still to design on the Auralis canvas, before their milestone:** the mix page, the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen.
 :::
 
 ### How parity stays true
