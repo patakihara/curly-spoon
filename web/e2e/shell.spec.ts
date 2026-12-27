@@ -211,35 +211,30 @@ test.describe('[M1.shell/d] speed, the sleep timer and the media controls', () =
     await expect.poll(() => playedTo(page), { timeout: 15_000 }).toBeGreaterThan(0);
   }
 
-  test('speed changes the playback rate of both of the player’s elements', async ({ page }) => {
-    await playBook(page);
-    await page.getByRole('button', { name: 'Playback speed, 1 times' }).first().click();
-    await page.getByRole('button', { name: 'Playback speed, 1.25 times' }).first().click();
-    await expect(
-      page.getByRole('button', { name: 'Playback speed, 1.5 times' }).first(),
-    ).toBeVisible();
-    await expect.poll(async () => (await audios(page)).map((a) => a.rate)).toEqual([1.5, 1.5]);
-  });
-
-  test('[M2.speed/c] a book still plays at the speed chosen for it after a reload', async ({
+  test('[M2.speed/c] speed changes the playback rate of both of the player’s elements, also after a reload', async ({
     page,
   }) => {
     await playBook(page);
     const chosen = page.waitForResponse(
       (answer) =>
         answer.url().endsWith('/api/sessions/this/commands') &&
-        answer.request().postData()?.includes('"speed"') === true,
+        answer.request().postData()?.includes('"rate":1.5') === true,
     );
     await page.getByRole('button', { name: 'Playback speed, 1 times' }).first().click();
+    await page.getByRole('button', { name: 'Playback speed, 1.25 times' }).first().click();
+    await expect(
+      page.getByRole('button', { name: 'Playback speed, 1.5 times' }).first(),
+    ).toBeVisible();
+    await expect.poll(async () => (await audios(page)).map((a) => a.rate)).toEqual([1.5, 1.5]);
     await chosen;
 
     await page.reload();
 
     await expect(
-      page.getByRole('button', { name: 'Playback speed, 1.25 times' }).first(),
+      page.getByRole('button', { name: 'Playback speed, 1.5 times' }).first(),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Play', exact: true }).first().click();
-    await expect.poll(async () => (await audios(page)).map((a) => a.rate)).toEqual([1.25, 1.25]);
+    await expect.poll(async () => (await audios(page)).map((a) => a.rate)).toEqual([1.5, 1.5]);
   });
 
   test('the sleep timer pauses playback once its time is up', async ({ page }) => {

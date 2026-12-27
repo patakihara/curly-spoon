@@ -51,7 +51,8 @@ describe('[M2.layers/a] the recorded cases', () => {
   it('cover every command that changes a queue, each in every style, and each by a name of its own', () => {
     const inStyle = (style: string) =>
       new Set(cases.filter((c) => c.name.startsWith(style)).map((c) => c.command?.type ?? 'style'));
-    const all = Command.options.map((one) => one.shape.type.value).filter((t) => t !== 'position');
+    const others = ['position', 'speed'];
+    const all = Command.options.map((o) => o.shape.type.value).filter((t) => !others.includes(t));
     for (const style of ['youtube', 'spotify', 'auralis']) {
       expect([...inStyle(style)].sort(), style).toEqual([...all, 'style'].sort());
     }

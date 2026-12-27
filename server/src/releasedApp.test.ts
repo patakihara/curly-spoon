@@ -4,7 +4,8 @@
  * tells each song it played to `POST /api/plays`, and plays a plan's `next` when an item ends. What
  * those calls answer is compared with `releasedApp.recorded.snap`, recorded before the queue had
  * layers, so a change to the queue that reaches the released app fails here. `next` is asserted
- * apart, in the test itself, since the queue's rules decide it.
+ * apart, in the test itself, since the queue's rules decide it. A plan's `speed` is newer than the
+ * app, which passes over what it does not know.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -97,7 +98,7 @@ async function app() {
       mediaRefKey(item),
     );
     expect(status, JSON.stringify([body, s.logs])).toBe(200);
-    const { next, ...rest } = body;
+    const { next, speed: _unread, ...rest } = body;
     if (!plays.includes(rest.progressTarget.playId)) plays.push(rest.progressTarget.playId);
     keep(said, status, rest);
     open = { item, plan: body, seq: 0 };

@@ -267,6 +267,7 @@ describe('playing one Audiobookshelf item by direct play', () => {
       chapters: session.chapters.map(({ title, start, end }) => ({ title, start, end })),
       startAt: session.currentTime,
       progressTarget: { playId: session.id },
+      speed: { of: { source: 'abs', id: itemId }, rate: 1 },
     });
   });
 
