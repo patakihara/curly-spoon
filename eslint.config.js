@@ -15,9 +15,6 @@ export default tseslint.config(
       '**/node_modules/**',
       'android/**',
       'design/sonora/**',
-      'design-codegen/src/fixtures/**',
-      // Samples the no-hand-ui test lints as if they lived in web/src.
-      'scripts/lint/fixtures/**',
       '.claude/worktrees/**',
       '**/generated/**',
     ],

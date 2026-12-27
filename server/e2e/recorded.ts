@@ -1,5 +1,5 @@
 /**
- * The real server on recorded upstreams, for the Android emulator's tests. It is `assembleServer`,
+ * The real server on recorded upstreams, for trying a client against. It is `assembleServer`,
  * as `main.ts` runs it, configured through its environment, with one thing swapped: the `fetch`
  * its adapters are given answers from the committed recordings instead of the network.
  *
@@ -22,7 +22,7 @@
  * album catalogue over MusicBrainz's recorded searches (`standInAlbums.ts`).
  *
  * Nothing here ships: the image copies `server/src` without its tests and recordings, and never
- * this folder (`scripts/guards/image.test.mjs`).
+ * this folder.
  */
 import { createServer, type Server as HttpServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -526,8 +526,8 @@ export async function recordedServer(options: RecordedServerOptions = {}): Promi
   // The four-file book is recorded three times under one play call: directly, transcoded, and
   // directly again for M1.progress. Its first segment is recorded twice, before and after it was
   // cut, and its bookmark's delete twice, present and gone. The server replays M1.play's direct
-  // play, the cut segment and the delete that finds the bookmark; the transcode's plan is
-  // exercised in server/src/play.test.ts. M1.progress's sync answers for each session it plans.
+  // play, the cut segment and the delete that finds the bookmark; the transcode is
+  // not replayed. M1.progress's sync answers for each session it plans.
   // Its files are all one 5 s stand-in tone, so all that is told of the book is timed by that tone.
   const notReplayed = new Set([
     'hls-play',

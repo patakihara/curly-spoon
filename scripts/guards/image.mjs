@@ -8,7 +8,7 @@
  *
  * `node scripts/guards/image.mjs` prints what the image must hold, `runtimeFiles`, one per line.
  * CI's container job compares that with the files in the built image, so a test or recording let
- * into the image fails there on its own, as well as in this guard's tests.
+ * into the image fails there.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';

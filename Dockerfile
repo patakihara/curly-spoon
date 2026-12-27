@@ -10,7 +10,7 @@ RUN corepack enable
 WORKDIR /app
 
 # Every workspace dependency, dev ones included, to build web. No compiler: better-sqlite3
-# ships a prebuilt musl binary (scripts/repo/install.test.mjs).
+# ships a prebuilt musl binary.
 FROM base AS deps
 COPY . .
 RUN --mount=type=cache,id=auralis-pnpm-store,target=/root/.local/share/pnpm/store \
@@ -27,7 +27,7 @@ RUN --mount=type=cache,id=auralis-pnpm-store,target=/root/.local/share/pnpm/stor
 
 # yt-dlp's one-folder form: no Python to carry, and 0.7 s to start where the one-file form unpacks on
 # every call. Each platform's archive is pinned by its published SHA-256. Only FROM lines see a global
-# ARG: each stage that uses one names it again (scripts/guards/image.test.mjs).
+# ARG: each stage that uses one names it again.
 FROM node:${NODE_VERSION} AS extractor-amd64
 ARG YTDLP_VERSION
 ADD --checksum=sha256:c3a67f7c14d4cbf876e7801039237fc16b929a629c72f9c785ec3fdc8aa40748 \
@@ -57,7 +57,7 @@ COPY --chown=auralis:auralis schema/package.json ./schema/package.json
 COPY --chown=auralis:auralis schema/src ./schema/src
 COPY --chown=auralis:auralis server/package.json ./server/package.json
 # server/src arrives as main.ts and what it imports: .dockerignore keeps out its tests, the
-# recordings and the recorder (scripts/guards/image.test.mjs).
+# recordings and the recorder.
 COPY --chown=auralis:auralis server/src ./server/src
 COPY --from=build --chown=auralis:auralis /app/web/dist ./web/dist
 # Outside /app, owned by root: it only ever runs, and writes nowhere but its home in the data folder.

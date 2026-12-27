@@ -57,7 +57,7 @@ async function idToken(
 const refused = (promise: Promise<unknown>) =>
   expect(promise).rejects.toSatisfy((e) => e instanceof SignOnError && e.kind === 'bad_token');
 
-describe('[M0.sso/b] the ID token check', () => {
+describe('the ID token check', () => {
   it('accepts a token signed by the published key, for this client, with this nonce', async () => {
     const claims = await client.verifyIdToken(await idToken({}), 'n-1', discovery);
     expect(claims.sub).toBe('sub-kara');

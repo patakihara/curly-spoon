@@ -2,9 +2,6 @@ node_modules/
 dist/
 build/
 coverage/
-# Playwright's per-run output.
-test-results/
-playwright-report/
 *.tsbuildinfo
 
 data/
@@ -43,10 +40,6 @@ watch-history.*
 
 # Sofia's own Spotify screenshots: personal listening data, and this repo is public.
 design/sonora/assets/reference/spotify/
-
-# Plan progress: cached CI results and local test reports, never committed.
-.cache/
-reports/
 
 # A local list of household names the recording scan checks for; it names real people.
 names.txt

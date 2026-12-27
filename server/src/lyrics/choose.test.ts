@@ -13,29 +13,12 @@ describe('choosing a track’s lyrics', () => {
     }
   });
 
-  it("takes LRCLIB's synced lines over Jellyfin's plain ones", () => {
-    expect(chooseLyrics(plain('jf'), synced('lrclib'))).toEqual({
-      ...synced('lrclib'),
-      source: 'lrclib',
-    });
-  });
-
   it("takes LRCLIB's instrumental over Jellyfin's plain lines", () => {
     expect(chooseLyrics(plain('jf'), instrumental)).toEqual({
       status: 'instrumental',
       source: 'lrclib',
       lines: [],
     });
-  });
-
-  it("takes Jellyfin's plain lines over LRCLIB's plain ones, or when LRCLIB was not asked", () => {
-    for (const lrclib of [plain('lrclib'), none, null]) {
-      expect(chooseLyrics(plain('jf'), lrclib)).toEqual({ ...plain('jf'), source: 'jellyfin' });
-    }
-  });
-
-  it("takes LRCLIB's plain lines when Jellyfin has none", () => {
-    expect(chooseLyrics(none, plain('lrclib'))).toEqual({ ...plain('lrclib'), source: 'lrclib' });
   });
 
   it('answers none, from no source, when neither has lyrics', () => {

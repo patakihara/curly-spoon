@@ -14,8 +14,8 @@ import { parseArgs } from 'node:util';
 import { Marked } from 'marked';
 import { lintPlan } from './lint.mjs';
 import { loadPlan, parseDirectives } from './parse.mjs';
-import { computeProgress, sourcesLine } from './progress.mjs';
-import { defaultExec, git } from './results.mjs';
+import { computeProgress } from './progress.mjs';
+import { defaultExec, git } from './git.mjs';
 import { SOURCES, sourcesTree } from './record-publish.mjs';
 
 const REPO_URL = 'https://github.com/patakihara/curly-spoon';
@@ -131,19 +131,17 @@ const pill = (tone, text, title) =>
 function badge(item, isNext) {
   let b = '';
   if (item.status === 'done') b = pill('t-lib', 'done');
-  else if (item.status === 'failing') b = pill('t-err', 'failing');
   else if (item.inProgress)
     b = pill('t-prog', 'in progress', item.branches.map((x) => `${x.name}: ${x.note}`).join(' · '));
   else if (isNext) b = pill('t-req', 'next');
-  const passed = item.criteria.filter((c) => c.status === 'passed').length;
+  const passed = item.criteria.filter((c) => c.done).length;
   if (item.status !== 'done' && passed > 0)
     b += `<span class="pill">${passed}/${item.criteria.length}</span>`;
   return b;
 }
 
-const CRITERION_CLASS = { passed: 'c-pass', failed: 'c-fail' };
 const criteriaHtml = (criteria) =>
-  `${criteria.map((c) => `<span class="${CRITERION_CLASS[c.status] ?? 'c-open'}">(${c.label})</span> ${inline(c.text)}`).join('; ')}.`;
+  `${criteria.map((c) => `<span class="${c.done ? 'c-pass' : 'c-open'}">(${c.label})</span> ${inline(c.text)}`).join('; ')}.`;
 
 function renderMilestones(milestones, progress) {
   const byId = new Map(progress.milestones.flatMap((m) => m.items).map((i) => [i.id, i]));
@@ -151,7 +149,7 @@ function renderMilestones(milestones, progress) {
     status: 'open',
     inProgress: false,
     branches: [],
-    criteria: item.criteria.map((c) => ({ ...c, status: 'unknown' })),
+    criteria: item.criteria.map((c) => ({ ...c, done: false })),
   });
   return milestones
     .map((m) => {
@@ -204,11 +202,6 @@ function renderNow(progress) {
     ...progress.inFlight.map(
       (f) => `<li>In flight: <code>${esc(f.branch)}</code> ${esc(f.note)}</li>`,
     ),
-    ...progress.failing.map(
-      (f) =>
-        `<li>Failing: ${link(f.item)} (${f.criterion}) ${f.tests.map((t) => `<code>${esc(t)}</code>`).join(', ')}</li>`,
-    ),
-    `<li>Checks from ${progress.results.error ? `nowhere: ${esc(progress.results.error)}` : esc(sourcesLine(progress))}</li>`,
   ];
   const decisions =
     progress.decisions
@@ -280,10 +273,9 @@ export function renderPlan({ root, progress, stamp }) {
   }
   rail.push('</nav>');
 
-  const checks = sourcesLine(progress) ?? 'unavailable';
   const footer =
     `<footer class="stamp"><p class="small muted">${REPLY_NOTE}</p>Rendered from patakihara/curly-spoon at <a href="${REPO_URL}/commit/${stamp.commit}"><code>${String(stamp.commit).slice(0, 7)}</code></a>` +
-    ` · ${esc(progress.commitDate)} · plan tree <code>${String(stamp.tree ?? 'none').slice(0, 7)}</code> · checks from ${esc(checks || 'unavailable')}` +
+    ` · ${esc(progress.commitDate)} · plan tree <code>${String(stamp.tree ?? 'none').slice(0, 7)}</code>` +
     `${stamp.draft ? ' · draft, uncommitted changes' : ''}</footer>`;
 
   return [
@@ -325,7 +317,6 @@ function main() {
   const { values } = parseArgs({
     options: {
       out: { type: 'string', default: 'build/plan/index.html' },
-      results: { type: 'string', default: 'ci' },
       draft: { type: 'boolean', default: false },
       root: { type: 'string' },
     },
@@ -337,14 +328,13 @@ function main() {
     console.error(`render: ${message}`);
     process.exit(1);
   };
-  if (!['ci', 'local', 'none'].includes(values.results)) fail('--results is ci, local or none');
   const { errors } = lintPlan(root);
   if (errors.length) fail(`the plan has lint errors:\n${errors.join('\n')}`);
   if (!values.draft) {
     const dirty = git(defaultExec, root, 'status', '--porcelain', '--', ...SOURCES.plan);
     if (dirty) fail(`uncommitted changes (use --draft to render them anyway):\n${dirty}`);
   }
-  const progress = computeProgress({ root, results: values.results });
+  const progress = computeProgress({ root });
   const stamp = {
     commit: progress.commit,
     tree: sourcesTree(root, SOURCES.plan),

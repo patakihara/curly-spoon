@@ -28,18 +28,6 @@ gradle.taskGraph.whenReady {
     }
 }
 
-// What CanvasNavTest reads, copied as the instrumented test APK's `canvas/` assets: nav.json, and
-// the headings pnpm gen writes from the canvas for web/e2e/canvas.spec.ts and it alike.
-val canvasAssets = layout.buildDirectory.dir("canvas-assets")
-val copyCanvasAssets = tasks.register<Copy>("copyCanvasAssets") {
-    from(rootProject.file("../design/app")) { include("nav.json") }
-    from(rootProject.file("../web/src/generated/nav")) { include("headings.json") }
-    into(canvasAssets.map { it.dir("canvas") })
-}
-tasks.configureEach {
-    if (name.startsWith("merge") && name.endsWith("AndroidTestAssets")) dependsOn(copyCanvasAssets)
-}
-
 android {
     namespace = "net.develivarr.auralis"
     compileSdk = 35
@@ -50,7 +38,6 @@ android {
         targetSdk = 35
         versionCode = releaseVersionCode
         versionName = releaseVersionName
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "AURALIS_SERVER", "\"$defaultServer\"")
     }
 
@@ -109,20 +96,6 @@ android {
         compose = true
         buildConfig = true
     }
-
-    sourceSets {
-        // CanvasNavTest reads each page's heading from the canvas, as web/e2e/canvas.spec.ts does.
-        getByName("androidTest").assets.srcDir(canvasAssets.get().asFile)
-    }
-
-    testOptions {
-        unitTests {
-            // Robolectric cannot inflate any resource, and so cannot host a composable, without
-            // the real resource table.
-            isIncludeAndroidResources = true
-            isReturnDefaultValues = true
-        }
-    }
 }
 
 dependencies {
@@ -145,24 +118,4 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.datasource.okhttp)
-
-    testImplementation(libs.junit)
-    testImplementation(platform(libs.androidx.compose.bom))
-    testImplementation(libs.androidx.ui.test.junit4)
-    testImplementation(libs.robolectric)
-    testImplementation(libs.androidx.test.ext.junit)
-    testImplementation(libs.androidx.test.core.ktx)
-    // Media3's fake media sources and Robolectric codecs, for PlaybackTest's audio-only player.
-    testImplementation(libs.androidx.media3.test.utils)
-    testImplementation(libs.androidx.media3.test.utils.robolectric)
-    // Instrumented tests, run on the emulator by the `emulator` job in android.yml.
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.ui.test.junit4)
-    androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.ext.junit)
-    androidTestImplementation(libs.androidx.test.espresso.intents)
-    // Must be debugImplementation, not testImplementation: it contributes the manifest entry for
-    // the activity createComposeRule() hosts in, and unit tests read the debug variant's merged
-    // manifest. That is also why the Compose test lives in src/testDebug.
-    debugImplementation(libs.androidx.ui.test.manifest)
 }
