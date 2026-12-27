@@ -10,7 +10,7 @@ part: Delivery
 - MusicBrainz ids in Jellyfin's `ProviderIds` for the household's own tracks: they carry none (M4.identity).
 - How well YouTube Music and Deezer fill MusicBrainz's gaps for your artists (M3.catalog).
 - How long YouTube Music extraction keeps working from this server's IP (M3.ytmusic).
-- Watched-state and position sync on your account: reading history and marking videos watched with cookies is untried here; no known tool sets a resume position other than "the end"; cookies' lifetime is unknown (M3.ytsync).
+- How long YouTube's sign-in cookies last. Reading the history, marking a video watched and setting an exact position, backwards too, all worked on your account (M3.ytsync).
 - Whether Auralis's container can catch Audiobookshelf opening a stub; today's daemon needs a filesystem-wide watch and admin capability (M3.stubs).
 - PodcastIndex results: no key (M3.podcasts).
 - Recommendation quality, measured by the held-out replay score on your history; YouTube's watch history, missing from the first takeout, and whether it tells music from video (M4.reco).

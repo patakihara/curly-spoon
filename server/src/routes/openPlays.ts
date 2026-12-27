@@ -158,6 +158,11 @@ export class OpenPlays {
     return { playId: held.playId, been: held.been.has(entryAt(held, start)) };
   }
 
+  /** Whether this person holds a play of `ref` (a ref key), on any device. */
+  isPlaying(userId: string, ref: string): boolean {
+    return [...this.held.values()].some((held) => held.userId === userId && held.ref === ref);
+  }
+
   private heldOn(owner: Owner): Held | undefined {
     return [...this.held.values()].find(
       (h) => h.userId === owner.userId && h.deviceId === owner.deviceId,

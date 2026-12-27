@@ -226,6 +226,19 @@ export function listedVideos(db: Db, channelId: string): ListedVideo[] {
   );
 }
 
+/** Every video of these channels that is or may become an episode, with its length in seconds. */
+export function videosOf(
+  db: Db,
+  channelIds: readonly string[],
+): { id: string; duration: number }[] {
+  return db
+    .prepare(
+      `SELECT video_id AS id, duration FROM youtube_videos
+       WHERE state != 'leftOut' AND channel_id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(JSON.stringify(channelIds)) as { id: string; duration: number }[];
+}
+
 /** Notes which Audiobookshelf episode a video is now, or that it is none. */
 export function videoArrived(db: Db, id: string, episodeId: string | null): void {
   db.prepare('UPDATE youtube_videos SET episode_id = ? WHERE video_id = ?').run(episodeId, id);

@@ -25,8 +25,8 @@ part: The product
 
 **Watched state and position for your YouTube channels** sync with your YouTube account, opt-in per person, off until you connect it, and only for the channels you've added. Google's API hides watch history, so this uses your browser sign-in cookies, stored encrypted on the server under your user only.
 
-- **From YouTube:** an hourly job checks your watch history for videos from your channels. A finished video marks the episode played; a half-watched one sets your position in it. YouTube gives only a percentage, so Auralis resumes a few seconds early. Anything else in the history is skipped, not stored.
-- **To YouTube:** on pause and stop, Auralis sends your position as YouTube's own player does; finishing an episode marks the video watched. Whichever side played most recently wins.
+- **From YouTube:** an hourly job checks your watch history for videos from your channels. A finished video marks the episode played; a half-watched one sets your position, to the second. Anything else in the history is skipped, not stored.
+- **To YouTube:** on pause and stop, Auralis sends your position as YouTube's own player does; finishing an episode marks the video watched. The side that moved since the last check wins, a replay included; if both did, or at the first check, a finish wins, else Audiobookshelf's place. Marking unplayed never syncs. Connecting another account starts afresh.
 - **Accounts never mix.** Each person's cookies serve only their own sync; show feeds are fetched without an account.
 - **When it breaks:** when the cookies expire, sync pauses and Settings says how to re-export them; channels keep playing.
 

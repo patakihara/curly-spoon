@@ -1964,6 +1964,32 @@ export const migrations: readonly Migration[] = [
       `),
   },
   {
+    // A person's YouTube account, its id kept only as a keyed hash (null when unknown), and for each video of their channels the place last seen on each
+    // side: a position in seconds, or finished; both null for nothing there.
+    id: 72,
+    name: 'youtube_accounts',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE youtube_accounts (
+          user_id            TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          cookies_ciphertext TEXT NOT NULL,
+          account_hash       TEXT,
+          state              TEXT NOT NULL CHECK (state IN ('connected', 'expired')),
+          connected_at       INTEGER NOT NULL,
+          last_synced_at     INTEGER
+        ) STRICT;
+        CREATE TABLE youtube_places (
+          user_id          TEXT NOT NULL REFERENCES youtube_accounts(user_id) ON DELETE CASCADE,
+          video_id         TEXT NOT NULL,
+          youtube_position REAL,
+          youtube_finished INTEGER CHECK (youtube_finished IN (0, 1)),
+          own_position     REAL,
+          own_finished     INTEGER CHECK (own_finished IN (0, 1)),
+          PRIMARY KEY (user_id, video_id)
+        ) STRICT, WITHOUT ROWID;
+      `),
+  },
+  {
     // Which of a title's runs each device is on, as one before the latest may be gone on with there
     // while another device plays the latest.
     id: 73,

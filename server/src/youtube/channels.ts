@@ -131,13 +131,13 @@ const isRefusal = (error: unknown): boolean =>
 const isAddressRefused = (error: unknown): boolean =>
   error instanceof StreamFailure && error.reason === 'refused';
 
-interface Rest {
+export interface Rest {
   until: number;
   length: number;
 }
 
 /** The rest after `last`: the shortest, or twice as long up to the longest. */
-const restAfter = (last: Rest | null, first: number, longest: number, now: number): Rest => {
+export const restAfter = (last: Rest | null, first: number, longest: number, now: number): Rest => {
   const length = last === null ? first : Math.min(last.length * 2, longest);
   return { until: now + length, length };
 };
