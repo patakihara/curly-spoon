@@ -235,6 +235,14 @@ export function arrivedAs(db: Db, id: string): string | null {
   return row?.episode_id ?? null;
 }
 
+/** The video an Audiobookshelf episode is; null for an episode of anything else. */
+export function videoArrivedAs(db: Db, episodeId: string): string | null {
+  const row = db
+    .prepare('SELECT video_id FROM youtube_videos WHERE episode_id = ?')
+    .get(episodeId) as { video_id: string } | undefined;
+  return row?.video_id ?? null;
+}
+
 /** What a video says of itself; empty until it is ready. */
 export function descriptionOf(db: Db, id: string): string {
   const row = db.prepare('SELECT description FROM youtube_videos WHERE video_id = ?').get(id) as

@@ -26,6 +26,7 @@ import {
   type ListedVideo,
   listedVideos,
   videoArrived,
+  videoArrivedAs,
 } from '../store/youtube.js';
 import { channelOfFeed, videoOfAudio } from './address.js';
 import { notesOf } from './feed.js';
@@ -48,9 +49,14 @@ const awaitedId = (videoId: string) => `youtube-${videoId}`;
 export const awaitedVideo = (ref: MediaRef): string | null =>
   ref.source === 'abs' ? (AWAITED_ID.exec(ref.id)?.[1] ?? null) : null;
 
-/** An awaited episode's notes, as HTML; null while it has none. */
-export const awaitedNotes = (db: Db, videoId: string): string | null =>
-  notesOf(descriptionOf(db, videoId)) || null;
+/**
+ * A YouTube episode's notes, as HTML, from its video: Audiobookshelf finds these episodes as files, and
+ * knows none. Null while there are none, and for an episode that is no video.
+ */
+export function videoNotes(db: Db, ref: MediaRef): string | null {
+  const video = awaitedVideo(ref) ?? (ref.source === 'abs' ? videoArrivedAs(db, ref.id) : null);
+  return video === null ? null : notesOf(descriptionOf(db, video)) || null;
+}
 
 /** What `ref` is known as now: Audiobookshelf's own episode, once that took an awaited one's place. */
 export function renamedRef(db: Db, ref: MediaRef): MediaRef {

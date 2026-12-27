@@ -255,6 +255,13 @@ describe('[M3.ytshows] an episode Audiobookshelf does not have yet', () => {
     expect(s.sent.filter((call) => !call.startsWith('GET /api/me'))).toEqual([]);
   });
 
+  it('has the same notes once it is Audiobookshelf’s own, which has none', async () => {
+    const s = await server();
+    read([real(4)]);
+    expect((await s.page(ref('real-4'))).episode?.description).toBe('Cats &amp; dogs<br/>and more');
+    expect(s.sent.filter((call) => call.includes(SHOW.id))).toEqual([]);
+  });
+
   it('says that YouTube is resting before anything plays', async () => {
     const s = await server({ asked: [], resting: true });
     expect(await s.call('POST', '/play', { ref: awaited(4) })).toEqual({
@@ -298,8 +305,7 @@ describe('[M3.ytshows] an episode Audiobookshelf does not have yet', () => {
     expect(owedSince(db, s.kara, s.clock.now)).toEqual([ref('real-4')]);
 
     // An app that still knows it by the old id reaches the new one, and its audio goes on.
-    await s.call('GET', `/items/${mediaRefKey(awaited(4))}`);
-    expect(s.sent.at(-1)).toBe(`GET /api/items/${SHOW.id}`);
+    expect((await s.page(awaited(4))).ref).toEqual(ref('real-4'));
     s.youtube.asked = [];
     const audio = await s.app.inject({
       url: `/api/media/abs:youtube-${video(4)}/tracks/0`,
