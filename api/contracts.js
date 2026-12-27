@@ -157,7 +157,7 @@ export const SCHEMAS = {
     contract: {
       props: computed('title'),
       slots: {
-        paramControls: slots('paramControlRow', 'computed.rows', { params: 'needs.params' }),
+        rows: slots('paramControlRow', 'computed.rows', { params: 'needs.params' }),
       },
       intents: ['closeMore'],
     },

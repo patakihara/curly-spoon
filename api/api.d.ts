@@ -985,7 +985,7 @@ export interface ParamControlMoreSchema {
       title: From<'computed.title'>
     }
     slots: {
-      paramControls: Slot<ParamControlRowContract[], 'computed.rows', { params: 'needs.params' }>
+      rows: Slot<ParamControlRowContract[], 'computed.rows', { params: 'needs.params' }>
     }
     intents: CloseMoreIntent
   }

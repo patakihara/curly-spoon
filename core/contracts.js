@@ -212,7 +212,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const name = (gifts.openMore || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
     const rows = x.more.rows || [{ controls: [{ bind: name }] }];
     return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, name), rows } },
-      give => ({ paramControls: paramControlRows(rows, key + '.paramControls', inside(ctx, 'paramControlMore'), give('paramControls')) }));
+      give => ({ rows: paramControlRows(rows, key + '.rows', inside(ctx, 'paramControlMore'), give('rows')) }));
   }
   // group: the back layer's group the rows sit in ('controls' · 'panel'; a More's rows have none) — placements match it as the row's name
   function paramControlRows(rows, key, ctx, gifts, group) {

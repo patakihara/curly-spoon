@@ -26,6 +26,7 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   status).
   **Breaking:** `DeckConfig.name` is `label` (`{ text: … }`, as other labels); the find contract's `closeLabel` and the
   splash contract's `label` are gone, their hires naming the design texts (`find.close` moved there, `splash.loading`).
+  **Breaking:** paramControlMore's slot `paramControls` is `rows`, as its config field is.
 - Plan, decisions to review and what is open: docs/NOTES.md "Component contracts, from scratch".
 - Component motions as steps, additive: `TweenStep.reduced`; MotionProp + `background`, `outlineColor`, `fontSize`;
   `componentSteps` drops the steps not marked `reduced` under reduced motion. New parts and tokens: NOTES decision 86. `Loop.period` may be a list. The visuals `scrollThumbInMs`,

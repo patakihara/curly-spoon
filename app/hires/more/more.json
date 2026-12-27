@@ -14,7 +14,7 @@
       "slot": "content",
       "fill": [
         {
-          "from": "paramControls"
+          "from": "rows"
         }
       ]
     }
