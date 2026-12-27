@@ -106,6 +106,10 @@ export type ProgressTarget = z.infer<typeof ProgressTarget>;
  * never a position delta, so a seek or a skip never counts as listening. `paused` says whether
  * playback is paused now. Jellyfin takes no listening time and keeps no resume point for music:
  * it times the play itself from the start, reports and stop it is sent, leaving out paused time.
+ *
+ * `sought` says a seek went on to the chapter `position` falls in, which matters in a mix: that chapter
+ * plays then, though another title comes after the one left. Without it, a place just past the chapter's
+ * end is taken for the play running over it.
  */
 export const ProgressReport = z
   .object({
@@ -113,6 +117,7 @@ export const ProgressReport = z
     position: z.number().nonnegative(),
     listened: z.number().nonnegative(),
     paused: z.boolean(),
+    sought: z.boolean().optional(),
   })
   .openapi('ProgressReport');
 export type ProgressReport = z.infer<typeof ProgressReport>;

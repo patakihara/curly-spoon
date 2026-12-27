@@ -32,9 +32,11 @@
  * album keeps it gapless.
  *
  * What a device plays starts and moves the person's runs of shows and books, and where it is in them is
- * kept there too (`bookmarks.ts`).
+ * kept there too (`bookmarks.ts`). While a mix keeps the spoken queue going, whose turn it is follows what
+ * plays, written with the session (`lists/mixes.ts`), and its coming turns are worked out within a batch of
+ * commands too once those kept are used up, so a player back from offline is where it would be live.
  *
- * An episode of a digest's own (one its rule put in its queue) that a Next, a jump, a player moving on
+ * An episode a digest played as its own that a Next, a jump, a player moving on
  * by itself, or a play stepping on to what follows, moves out of that queue (it ended, or was skipped)
  * is marked played; one a jump passes over is not. The mark is made at once in
  * Auralis, then on Audiobookshelf in the background, as the person, once the episode's play
@@ -53,6 +55,7 @@ import {
   type ListeningSession,
   type ListKind,
   type MediaRef,
+  mediaRefKey,
   parseMediaRefKey,
   PLAYED_SHOWN,
   type QueuePosition,
@@ -60,6 +63,7 @@ import {
   type Queue,
   type QueueType,
   type SessionView,
+  UPCOMING_PICKS,
   type UpcomingEntry,
 } from '@auralis/schema';
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
@@ -70,6 +74,7 @@ import { heldOf, heldProgressOf } from '../store/heldProgress.js';
 import {
   confirmMark,
   getList,
+  itemsOf,
   markPlayed,
   markRefused,
   playedMarks,
@@ -99,17 +104,29 @@ import {
 } from '../store/listening.js';
 import { asQueued, given, onList } from '../lists/import/state.js';
 import { listExpansion, type ListRun, listRun, type Tapped } from '../lists/play.js';
-import { keptReader, nothingPlayed, type Reader } from '../lists/reader.js';
+import {
+  followTurns,
+  mixAhead,
+  mixGoing,
+  mixPlays,
+  type Titles,
+  type Went,
+} from '../lists/mixes.js';
+import { keptReader, knownTo, nothingPlayed, type Reader } from '../lists/reader.js';
+import { keepPlayed } from '../store/played.js';
+import { restartDigestRuns } from '../store/runs.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import { keepSpeed, speedOf } from '../store/speeds.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import {
+  asPicks,
   type AutoplayDeps,
   type AutoplayRadio,
   autoplayDue,
   autoplayKept,
   autoplayStale,
+  followed,
   followedMoved,
   indexedMix,
   pendingPicks,
@@ -120,25 +137,35 @@ import {
   type Came,
   followPlay,
   hearRun,
+  placeInRun,
   placeLeft,
   Reads,
   showPlays,
   type Spot,
 } from './bookmarks.js';
-import { applyCommand, type CommandDeps, type QueueCommand, type Whole } from './commands.js';
+import {
+  applyCommand,
+  type CommandDeps,
+  type QueueCommand,
+  type Turn,
+  type Whole,
+} from './commands.js';
 import {
   add,
   type AddDeps,
+  endMix,
   type EngineDeps,
   goNext,
   goOnWith,
   idsFor,
   isShuffled,
+  isTurn,
   lineLength,
   listsOf,
   movedBack,
   queued,
   resumeSaved,
+  seekTo,
   setQueueStyle,
   shuffleKeptWith,
   step,
@@ -229,9 +256,9 @@ export const MARK_RESEND_MS = 10 * 60_000;
 /** How many refused sends of a mark it takes to stop sending it; the local mark still holds. */
 export const MARK_TRIES = 5;
 
-/** What is logged when a list is added while the upstream holding its entries does not answer. */
+/** What is logged when a list plays while the upstream holding its entries does not answer. */
 export const LIST_KEPT =
-  'an upstream does not say what a list holds for the person; it is added as Auralis knows it';
+  'an upstream does not say what a list holds for the person; it plays as Auralis knows it';
 
 /** What is logged when autoplay's picks are worked out twice for a session that moved on. */
 export const AUTOPLAY_MISSED =
@@ -242,6 +269,9 @@ const QUEUES: readonly QueueType[] = ['music', 'spoken'];
 
 const entryKey = (e: QueueEntry) => `${key(e.ref)}#${e.chapter ?? ''}`;
 const sameEntry = (a: QueueEntry, b: QueueEntry) => entryKey(a) === entryKey(b);
+
+/** How far past a chapter's end a player that is to stop there may run before it does, in seconds. */
+const RUNS_OVER_S = 1;
 
 /** The entry of `entries` a position `seconds` into the plan falls in: the last started by then. */
 const entryAt = (entries: readonly PlanEntry[], seconds: number): number => {
@@ -256,6 +286,13 @@ const entryOf = ({ ref, chapter }: QueueEntry): QueueEntry => ({
 
 /** The lists commands add from, by id, each as it was when they came, and who reads it. */
 type NamedLists = Map<string, { list: StoredList; reader: Reader }>;
+
+/** A list commands play from: which, what was tapped in it, and where its page showed that. */
+interface Asked {
+  id: string;
+  refs: readonly MediaRef[];
+  at?: number | undefined;
+}
 
 /** Where a person is in an item beyond this device; one finished is played anew from its start. */
 interface Standing extends QueuePosition {
@@ -476,11 +513,41 @@ export class Sessions {
     random: Math.random,
     now: () => this.options.now(),
     listed: (list, ref) => onList(this.options.db, list, ref),
-    isOver: (entry, ms) => {
-      const end = this.options.lookup.endOf(entry);
-      return end !== null && ms >= (end - FINISHED_WITHIN_S) * 1000;
-    },
+    isOver: (entry, ms) => this.isOver(entry, ms),
   };
+
+  /** Whether an entry is as good as over `ms` into its item. */
+  private isOver(entry: QueueEntry, ms: number): boolean {
+    const end = this.options.lookup.endOf(entry);
+    return end !== null && ms >= (end - FINISHED_WITHIN_S) * 1000;
+  }
+
+  /** How a device went on, for whose turn it is in a mix. */
+  private went(forward: boolean): Went {
+    return { forward, books: this.options.lookup, isOver: (entry, ms) => this.isOver(entry, ms) };
+  }
+
+  /** How the titles of a mix stand for the person as `reader` has them, with the chapters read by then. */
+  private titles(reader: Reader): Titles {
+    return { ...knownTo(reader), books: this.options.lookup };
+  }
+
+  /**
+   * As `titles`, asked now. While the upstream fails (logged) it is as Auralis knows it, so what the person
+   * started plays on.
+   */
+  private async titlesNow(caller: Caller, { id, kind }: StoredList): Promise<Titles> {
+    const { db, lists, log, now } = this.options;
+    try {
+      const reader = await lists(caller, kind, []);
+      // Noted, so that a run moved by a pick later goes the way it was picked.
+      keepPlayed(db, caller.id, 'abs', reader.access?.finished ?? []);
+      return this.titles(reader);
+    } catch (err) {
+      log.warn({ err, list: id }, LIST_KEPT);
+      return this.titles(keptReader(db, caller.id, now()));
+    }
+  }
 
   /** Those of an add: with which albums and lists the person keeps shuffled. */
   adding({ id }: User): AddDeps {
@@ -505,6 +572,16 @@ export class Sessions {
   /** Reads the chapters of any books among `refs`, for the engine's lookup. */
   async load(caller: Caller, refs: readonly MediaRef[]): Promise<void> {
     await this.options.lookup.load(refs, this.chapterSource(caller));
+  }
+
+  /** The books whose chapters the turns of the mixes need that keep this device's spoken queues going. */
+  private mixedBooks(caller: Caller): MediaRef[] {
+    const s = this.open(caller);
+    const aside = s.saved.flatMap(({ queue: { going } }) =>
+      going?.kind === 'list' ? itemsOf(this.options.db, going.list) : [],
+    );
+    const isMixed = s.queues.spoken.going?.kind === 'list';
+    return [...(isMixed ? this.options.lookup.autoplayBooks(s) : []), ...aside];
   }
 
   /**
@@ -580,24 +657,37 @@ export class Sessions {
     const commands = body.commands.map((c) => ({ ...c, at: atHere(c.at, sentAt, arrived) }));
     const goesBack = commands.some((c) => c.type === 'position' && c.backTo !== undefined);
     const book = goesBack ? this.open(caller).queues.spoken.current : null;
-    await this.load(caller, [...commands.flatMap(refsOf), ...(book === null ? [] : [book.ref])]);
-    const lists = await this.listsNamed(caller, commands);
+    const mixed = this.mixedBooks(caller);
+    await this.load(caller, [
+      ...commands.flatMap(refsOf),
+      ...(book === null ? [] : [book.ref]),
+      ...mixed,
+    ]);
+    const lists = await this.listsNamed(caller, [
+      ...commands.flatMap((command) =>
+        command.type === 'add' && command.of?.list !== undefined
+          ? [{ id: command.of.list, refs: command.refs.map(({ ref }) => ref), at: command.of.at }]
+          : [],
+      ),
+      ...this.mixesGoing(caller, commands),
+    ]);
     const standings = await this.standingsOf(caller, commands, lists);
     if (commands.some(({ type }) => type === 'next')) await this.beforeNext(caller);
 
     const now = this.options.now();
     // Nothing here changes a show's episodes; what is finished may, by a position.
     const reads = new Reads(db, caller.id);
-    const left: SessionPlay[] = [];
+    const left: MediaRef[] = [];
     const fresh: CommandResult[] = [];
     const told: (ToldPosition & { id: string })[] = [];
     const deps: CommandDeps = {
       ...this.adding(caller),
-      resume: (s, ref) => this.resumed(s, this.options.lookup.covered(ref)),
-      place: (s, ref) => this.placeOf(caller, s, ref, standings.get(key(ref)) ?? null),
+      resume: (s, ref) => this.resumed(reads, s, this.options.lookup.covered(ref)),
+      place: (s, ref) => this.placeOf(caller, reads, s, ref, standings.get(key(ref)) ?? null),
       at: (ref, ms) => this.options.lookup.at(ref, ms),
       episodeOf: (s, ref, page) => showPlays(reads, s, ref, now, page),
-      list: (id, tapped) => this.playOf(lists, id, tapped),
+      list: (id, tapped, s) =>
+        this.turnOf(reads, lists, id, tapped, s) ?? this.playOf(lists, id, tapped),
     };
     let ran = false;
     let reworks = false;
@@ -664,11 +754,16 @@ export class Sessions {
             ...(stands !== null && { stands: { ms: stands.ms, takenAt: stands.takenAt } }),
           };
         }
-        const { session: moved, came, page, ...result } = applyCommand(value, command, deps);
+        const goesForward = STEPS.has(command.type) && command.type !== 'back';
+        const from = goesForward ? this.withTurns(reads, lists, value) : value;
+        const applied = applyCommand(from, command, deps);
+        const { session: moved, came, page, digest, ...result } = applied;
         const then = Math.min(command.at, now);
-        const session = came === undefined ? this.whereLeft(reads, value, moved, then) : moved;
+        if (digest !== undefined) restartDigestRuns(db, digest);
+        const session = came === undefined ? this.whereLeft(reads, from, moved, then) : moved;
         const how = came ?? 'moved';
-        if (followPlay(reads, value, session, how, then, undefined, page)) ran = true;
+        if (followTurns(reads, from, session, then, this.went(goesForward))) ran = true;
+        if (followPlay(reads, from, session, how, then, undefined, page)) ran = true;
         if (command.type === 'shuffle') {
           const from = shuffleKeptWith(session);
           if (from !== null) saveShuffle(db, caller.id, from, command.on, then);
@@ -683,11 +778,17 @@ export class Sessions {
         }
         if (STEPS.has(command.type)) {
           stepped = true;
-          left.push(...leftDigest(value, session));
+          const ended = this.notePlayed(caller, leftDigest(value, session), now);
+          // What the digest plays next leaves them out.
+          if (ended.length > 0) reads.finishedMore();
+          left.push(...ended);
         }
         if (came !== undefined || controlled(session) !== controlled(value)) began = then;
-        requeued ||= session !== value;
-        value = session;
+        // Turns worked out for a command that changed nothing are not kept.
+        if (session !== from) {
+          requeued = true;
+          value = session;
+        }
         return { id, ...result };
       };
       const results = commands.map((command) => {
@@ -726,8 +827,8 @@ export class Sessions {
     positions.tell(caller, told);
     positions.resend(caller);
     if (stepped) {
+      this.sendMarks(caller, left);
       this.resendMarks(caller);
-      this.markPlayed(caller, left);
     }
     if (beaten.size === 0) return results;
     const late = <T extends CommandResult>(result: T): T => {
@@ -739,20 +840,67 @@ export class Sessions {
   }
 
   /**
-   * The person's lists that `commands` add from, by id, with who reads them; none a digest. While an
+   * The mixes that keep this device's spoken queues going, to be read with the lists `commands` name when
+   * those may need turns that are not kept, as they step on. One step alone needs only those of the queue in
+   * use, and they are kept unless they are still being worked out.
+   */
+  private mixesGoing(caller: Caller, commands: readonly Command[]): Asked[] {
+    const s = this.open(caller);
+    const changes = commands.filter(({ type }) => type !== 'position' && type !== 'speed');
+    const on = changes.filter(({ type }) => STEPS.has(type) && type !== 'back');
+    const isStep = on.length === 1 && changes.every(({ type }) => STEPS.has(type));
+    if (on.length === 0 || (isStep && autoplayKept('spoken', s, followed(s, 'spoken')))) return [];
+    const aside = isStep ? [] : s.saved.map(({ queue }) => queue);
+    return [s.queues.spoken, ...aside].flatMap(({ going }) =>
+      going?.kind === 'list' ? [{ id: going.list, refs: [] }] : [],
+    );
+  }
+
+  /**
+   * `s` with the coming turns of the mix that keeps it going, when it keeps none for what it plays: those
+   * it had were used up, or a change before this one moved on what they follow, or changed the mix. One it
+   * had already keeps its id.
+   */
+  private withTurns(reads: Reads, lists: NamedLists, s: SessionValue): SessionValue {
+    const { db, now } = this.options;
+    const mix = mixGoing(reads, s);
+    const after = followed(s, 'spoken');
+    if (mix === null || after === null || autoplayKept('spoken', s, after)) return s;
+    const reader = lists.get(mix.id)?.reader ?? keptReader(db, reads.userId, now());
+    const turns = mixAhead(reads, s, mix, UPCOMING_PICKS, now(), this.titles(reader));
+    if (turns.length === 0) return s;
+    const picks = asPicks(turns, s.autoplay.spoken, this.deps);
+    return { ...s, autoplay: { ...s.autoplay, spoken: { after, picks } } };
+  }
+
+  /** `s` with the coming turns of each mix that keeps a queue put aside going, where that keeps none. */
+  private withSavedTurns(reads: Reads, s: SessionValue): SessionValue {
+    const saved = s.saved.map((q) => {
+      if (q.autoplay !== null || q.queue.going?.kind !== 'list') return q;
+      const own = {
+        ...s,
+        spokenDigest: q.owner,
+        queues: { ...s.queues, spoken: q.queue },
+        autoplay: { ...s.autoplay, spoken: null },
+      };
+      return { ...q, autoplay: this.withTurns(reads, new Map(), own).autoplay.spoken };
+    });
+    return { ...s, saved };
+  }
+
+  /**
+   * The person's lists `asked` for, by id, with who reads them. While an
    * upstream fails, or does not answer in time (logged), a list is read as Auralis knows it, so neither
    * it nor what was told along with it waits for that upstream.
    */
-  private async listsNamed(caller: Caller, commands: readonly Command[]): Promise<NamedLists> {
+  private async listsNamed(caller: Caller, asked: readonly Asked[]): Promise<NamedLists> {
     const { db, lists } = this.options;
     const named: NamedLists = new Map();
     /** Whether music's upstream, or the other lists', did not answer for an earlier command. */
     const away = new Set<boolean>();
-    for (const command of commands) {
-      if (command.type !== 'add' || command.of?.list === undefined) continue;
-      const list = getList(db, caller.id, command.of.list);
-      if (list === null || list.kind === 'digest') continue;
-      const refs = command.refs.map(({ ref }) => ref);
+    for (const { id, refs, at } of asked) {
+      const list = getList(db, caller.id, id);
+      if (list === null) continue;
       const isMusic = list.kind === 'music';
       let reader: Reader | null = null;
       if (!away.has(isMusic)) {
@@ -770,17 +918,64 @@ export class Sessions {
       }
       named.set(list.id, { list, reader: reader ?? keptReader(db, caller.id, this.options.now()) });
       if (list.kind === 'music') continue;
+      if (list.kind === 'mix' || list.kind === 'digest') {
+        // Noted, so that the runs go on past what was finished elsewhere.
+        const finished = named.get(list.id)!.reader.access?.finished ?? [];
+        keepPlayed(db, caller.id, 'abs', finished);
+        if (list.kind === 'mix') await this.load(caller, list.items);
+        continue;
+      }
       const [ref] = refs;
-      const run = this.runOf(named, list.id, ref && { ref, at: command.of.at });
+      const run = this.runOf(named, list.id, ref && { ref, at });
       await this.load(caller, run?.refs ?? []);
     }
     return named;
   }
 
+  /**
+   * The turn Play on the mix or digest `id` begins with, or on its title or episode `tapped`; null for
+   * neither, or nothing left.
+   */
+  private turnOf(
+    reads: Reads,
+    lists: NamedLists,
+    id: string,
+    tapped: Tapped | undefined,
+    s: SessionValue,
+  ): Turn | null {
+    const { list, reader } = lists.get(id) ?? {};
+    if (reader === undefined || (list?.kind !== 'mix' && list?.kind !== 'digest')) return null;
+    const entry = mixPlays(reads, s, list, tapped?.ref, this.options.now(), this.titles(reader));
+    return entry === null ? null : { mix: id, isDigest: list.kind === 'digest', entry };
+  }
+
+  /**
+   * What Play on each title of `mix` plays on this device, labelled as the queue labels it, by the title's
+   * key; none for one with nothing left.
+   */
+  async nextIn(
+    caller: Caller,
+    mix: StoredList,
+    reader: Reader,
+  ): Promise<ReadonlyMap<string, QueueEntry & EntryLabel>> {
+    await this.load(caller, mix.items);
+    const s = valueOf(this.open(caller));
+    const [titles, at] = [this.titles(reader), this.options.now()];
+    const next = mix.items.flatMap((ref): [string, QueueEntry][] => {
+      const entry = mixPlays(reader.reads, s, mix, ref, at, titles);
+      return entry === null ? [] : [[mediaRefKey(ref), entry]];
+    });
+    const { db, lookup, log } = this.options;
+    const entries = next.map(([, entry]) => entry);
+    // Each is indexed, or it would have no turn, so its label asks no upstream.
+    const label = await labelled({ db, lookup, jellyfin: null, abs: null, log }, entries);
+    return new Map(next.map(([title, entry]) => [title, { ...entry, ...label(entry) }]));
+  }
+
   /** What a play of the list `id` plays, from the one `tapped`, as the list is now; null for nothing. */
   private runOf(lists: NamedLists, id: string, tapped: Tapped | undefined): ListRun | null {
     const named = lists.get(id);
-    if (named === undefined) return null;
+    if (named === undefined || ['mix', 'digest'].includes(named.list.kind)) return null;
     const list = { ...named.list, items: asQueued(this.options.db, id) };
     let run = listRun(named.reader, list, tapped);
     // Known only as Auralis keeps it, one with nothing left may have something: all of it plays.
@@ -820,13 +1015,18 @@ export class Sessions {
       if (of?.list !== undefined && lists.get(of.list)?.list.kind === 'music') return [];
       const [one] = command.refs;
       const { db, now } = this.options;
-      const run = of?.list && this.runOf(lists, of.list, one && { ref: one.ref, at: of.at });
-      const first = run ? run.refs[run.start ?? 0] : (one?.ref ?? of?.ref);
+      const s = valueOf(this.open(caller));
+      const reads = new Reads(db, caller.id);
+      const tapped = one && { ref: one.ref, at: of?.at };
+      const turn = of?.list === undefined ? null : this.turnOf(reads, lists, of.list, tapped, s);
+      const run = of?.list && this.runOf(lists, of.list, tapped);
+      const first = turn?.entry.ref ?? (run ? run.refs[run.start ?? 0] : (one?.ref ?? of?.ref));
       return [first]
         .flatMap((it) => it ?? [])
         .map(async (it) => {
-          const s = valueOf(this.open(caller));
-          const ref = showPlays(new Reads(db, caller.id), s, it, now(), of) ?? it;
+          const ref = showPlays(reads, s, it, now(), of) ?? it;
+          // A play just closed is dated anew there.
+          await this.options.positions.settled(caller, ref);
           const [, own] = await this.standingsIn(caller, ref, false);
           if (own !== null) found.set(key(ref), own);
         });
@@ -836,11 +1036,13 @@ export class Sessions {
   }
 
   /**
-   * Where the person is in `ref`, the newest of what `own` says, what Auralis holds and this device's
-   * place in it. Null when nothing says, or when its queue was stepped to it, which plays from its start.
+   * Where the person is in `ref`, the newest of what `own` says, what Auralis holds, this device's place in
+   * it and, for a book, their latest run, which a Next moves on with nothing told of a place. Null when
+   * nothing says, or when its queue was stepped to it, which plays from its start.
    */
   private placeOf(
     caller: Caller,
+    reads: Reads,
     s: SessionValue,
     ref: MediaRef,
     own: Standing | null,
@@ -860,7 +1062,16 @@ export class Sessions {
       here === null
         ? null
         : { ...here, finished: end !== null && here.ms >= (end - ENDED_WITHIN_S) * 1000 };
-    const newest = newer(newer(own, this.heldFor(caller, ref)), kept);
+    const told = newer(newer(own, this.heldFor(caller, ref)), kept);
+    const { lookup } = this.options;
+    const row = indexedRow(reads.db, ref.source, ref.id);
+    const run = row?.kind === 'book' ? placeInRun(reads, row, lookup.chapters(ref)) : null;
+    // In a chapter it was only just moved on to, where they were in it before stands.
+    const isIn =
+      run?.isStart === true &&
+      told?.finished === false &&
+      lookup.at(ref, told.ms).index === lookup.at(ref, run.ms).index;
+    const newest = isIn ? told : newer<Standing>(told, run);
     if (newest === null) return null;
     return newest.finished ? 'finished' : { ms: newest.ms, takenAt: newest.takenAt };
   }
@@ -878,9 +1089,10 @@ export class Sessions {
     const asked = [...refs].map(async ([refKey, ref]) => {
       const own = await this.ownPosition(caller, ref, true).catch(() => null);
       if (own === null) return;
-      const at = this.options.positions.madeAt(caller, ref, own.takenAt);
-      const stands = { ms: own.ms, takenAt: at };
-      for (const t of told) if (key(t.entry.ref) === refKey && t.at < at) beaten.set(t.id, stands);
+      const stands = { ms: own.ms, takenAt: own.takenAt };
+      for (const t of told) {
+        if (key(t.entry.ref) === refKey && t.at < own.takenAt) beaten.set(t.id, stands);
+      }
     });
     await this.within(Promise.all(asked));
     return new Map(beaten);
@@ -937,7 +1149,7 @@ export class Sessions {
       const before = this.open(caller);
       const value =
         'deleted' in edit
-          ? forgetList(valueOf(before), edit.deleted)
+          ? forgetList(valueOf(before), edit.deleted, this.deps)
           : followList(valueOf(before), edit, { ...this.deps, plays });
       return value === null ? [] : [{ caller, before, after: this.save(caller, before, value) }];
     });
@@ -983,9 +1195,16 @@ export class Sessions {
     await Promise.all(this.marking.values());
   }
 
-  /** Marks each episode of `plays` played, now, and sends the mark to Audiobookshelf. */
-  private markPlayed(caller: Caller, plays: readonly SessionPlay[]): void {
-    for (const { ref } of plays) this.mark(caller, ref);
+  /** Marks each episode of `plays` played in Auralis, at `now`, and answers those to be sent (`sendMarks`). */
+  private notePlayed(caller: Caller, plays: readonly SessionPlay[], now: number): MediaRef[] {
+    const refs = plays.map(({ ref }) => ref).filter((ref) => this.showOf(ref) !== null);
+    for (const ref of refs) markPlayed(this.options.db, caller.id, ref, now);
+    return refs;
+  }
+
+  /** Sends the marks just made on `refs` to Audiobookshelf; before `resendMarks`, which leaves these be. */
+  private sendMarks(caller: Caller, refs: readonly MediaRef[]): void {
+    for (const ref of refs) this.send(caller, ref, this.options.now());
   }
 
   /**
@@ -1002,14 +1221,6 @@ export class Sessions {
       if (mark.sentAt !== null && now - mark.sentAt < MARK_RESEND_MS) continue;
       this.send(caller, ref, mark.at);
     }
-  }
-
-  /** Marks an episode played at once in Auralis, then sends the mark to Audiobookshelf. */
-  private mark(caller: Caller, ref: MediaRef): void {
-    if (this.showOf(ref) === null) return;
-    const at = this.options.now();
-    markPlayed(this.options.db, caller.id, ref, at);
-    this.send(caller, ref, at);
   }
 
   /** The show an Audiobookshelf episode is of, as the index holds it; null for anything else. */
@@ -1113,7 +1324,7 @@ export class Sessions {
   }> {
     const { lookup } = this.options;
     this.plays.set(this.device(caller), { playId, recorded: new Map() });
-    await this.load(caller, [ref]);
+    await this.load(caller, [ref, ...this.mixedBooks(caller)]);
     // What the plan plays: an album's tracks, or a track and the rest of its album after it.
     const covered = new Set([...lookup.covered(ref), ...entries.map((e) => key(e.entry.ref))]);
     const s = this.open(caller);
@@ -1129,12 +1340,17 @@ export class Sessions {
       const playNow = () => {
         // The plan plays an album in its own order, whatever they keep shuffled.
         const inOrder = { ...this.deps, shuffled: () => false };
-        const added = add(value, ref, 'now', inOrder, { keeps: true });
+        const put = add(value, ref, 'now', inOrder, { keeps: true });
+        const added = put && endMix(put);
         const show = this.showOf(ref);
         came = 'play';
         return added === null || show === null
           ? added
-          : goOnWith(added, { source: 'abs', id: show }, { page: true, keeps: true });
+          : goOnWith(
+              added,
+              { kind: 'show', ref: { source: 'abs', id: show } },
+              { page: true, keeps: true },
+            );
       };
       const stepped = holding === undefined ? this.advancedTo(value, ref, heldBefore) : null;
       const advanced =
@@ -1149,18 +1365,38 @@ export class Sessions {
       const changed =
         holding !== undefined
           ? switchTo(value, holding, this.deps)
-          : (advanced ?? this.resumed(value, covered) ?? playNow());
-      if (changed !== null) saved = this.save(caller, s, changed);
-      // Stepping on to what follows moves the episode it leaves out of a digest's queue; a Play
-      // now leaves it unmarked.
+          : (advanced ??
+            this.resumed(new Reads(this.options.db, caller.id), value, covered) ??
+            playNow());
+      let left: MediaRef[] = [];
+      if (changed !== null) {
+        const { db, now } = this.options;
+        saved = db.transaction(() => {
+          const kept = this.save(caller, s, changed);
+          // Stepping on to what follows moves the episode it leaves out of a digest's queue; a Play
+          // now leaves it unmarked.
+          if (advanced !== null) left = this.notePlayed(caller, leftDigest(value, advanced), now());
+          ran = followTurns(
+            new Reads(db, caller.id),
+            value,
+            changed,
+            now(),
+            this.went(advanced !== null),
+          );
+          return kept;
+        })();
+      }
       if (advanced !== null) {
+        this.sendMarks(caller, left);
         this.resendMarks(caller);
-        this.markPlayed(caller, leftDigest(value, advanced));
       }
     }
     const { db } = this.options;
     const isBook = indexedRow(db, ref.source, ref.id)?.kind === 'book';
-    if (!isBook) ran = followPlay(new Reads(db, caller.id), s, saved, came, this.options.now());
+    if (!isBook) {
+      const moved = followPlay(new Reads(db, caller.id), s, saved, came, this.options.now());
+      ran ||= moved;
+    }
     const running = this.refreshAutoplay(caller, this.movedOn(s, saved, ran));
     // An item the session could not take (one the index does not hold) has nothing after it.
     const now = currentOf(saved);
@@ -1189,8 +1425,8 @@ export class Sessions {
   }
 
   /**
-   * `after` with what autoplay plays there begun where the person's run of it was left, when that takes
-   * over again from a later one; as it is when `after` came to anything else.
+   * `after` with what autoplay plays there begun where the person's run left it, as `placeLeft` says; as it
+   * is when `after` came to anything else, or to a digest's, which no such run is on.
    */
   private whereLeft(
     reads: Reads,
@@ -1205,8 +1441,9 @@ export class Sessions {
       current !== null &&
       position === null &&
       current.replayOf === undefined &&
+      current.list === undefined &&
       ![was.current, ...queued(was)].some((item) => item?.itemId === current.itemId);
-    const place = isPick ? placeLeft(reads, before, current.ref, at) : null;
+    const place = isPick ? placeLeft(reads, before, current, at) : null;
     if (place === null) return after;
     return { ...after, queues: { ...after.queues, spoken: { ...spoken, position: place } } };
   }
@@ -1259,6 +1496,9 @@ export class Sessions {
         const placed = entries.find((e) => sameEntry(e.entry, current!));
         return { ms: Math.ceil((placed?.start ?? 0) * 1000), takenAt: this.options.now() };
       }
+      if (kept === null && queue === 'spoken' && isTurn(s)) {
+        return this.startOfTurn(caller, current!, entries);
+      }
       return kept === null ? null : newer(kept, await this.upstreamPosition(caller, ref));
     }
     // An album: the track its queue is on, at the device's position in that track.
@@ -1274,6 +1514,22 @@ export class Sessions {
       };
     }
     return null;
+  }
+
+  /**
+   * Where a mix's turn of one of `entries`, a chapter, starts in its book: where the person is in it, else
+   * at its own start, as its last turn left the book at the end of the chapter before. Null for no chapter.
+   */
+  private async startOfTurn(
+    caller: Caller,
+    turn: SessionItem,
+    entries: readonly PlanEntry[],
+  ): Promise<QueuePosition | null> {
+    const at = entries.findIndex(({ entry }) => sameEntry(entry, turn));
+    if (turn.chapter === undefined || at === -1) return null;
+    const own = await this.upstreamPosition(caller, turn.ref);
+    if (own !== null && entryAt(entries, own.ms / 1000) === at) return own;
+    return { ms: Math.ceil(entries[at]!.start * 1000), takenAt: this.options.now() };
   }
 
   /**
@@ -1363,17 +1619,20 @@ export class Sessions {
   }
 
   /**
-   * `s` with the saved spoken queue the play resumes brought back: the one whose current item is
+   * `from` with the saved spoken queue the play resumes brought back: the one whose current item is
    * the plan's, else one whose current finished (or that has none) and whose next entry is the
    * plan's, stepped on to it. Null when no saved queue holds the plan's item that way.
    */
-  private resumed(s: SessionValue, covered: Set<string>): SessionValue | null {
+  private resumed(reads: Reads, from: SessionValue, covered: Set<string>): SessionValue | null {
+    const s = this.withSavedTurns(reads, from);
     const held = s.saved.find(
       (q) => q.queue.current !== null && covered.has(key(q.queue.current.ref)),
     );
     if (held !== undefined) return resumeSaved(s, held.owner, this.deps);
     const next = s.saved.find((q) => {
-      const following = this.savedNext(q, s.autoplayOn.spoken);
+      // A mix plays on whatever the switch says.
+      const goesOn = s.autoplayOn.spoken || q.queue.going?.kind === 'list';
+      const following = this.savedNext(q, goesOn);
       return following !== null && covered.has(key(following.ref));
     });
     return next === undefined
@@ -1459,11 +1718,12 @@ export class Sessions {
    * the position falls in a later entry of the plan than the queue's current one, the active
    * queue steps on to it, each entry passed recorded as played unless this play recorded it
    * already (after a seek back); an entry outside the plan in
-   * between (an item put next) stops it. When it falls in an earlier one, a seek back, the
-   * active queue moves back to it, history untouched. The person's run of it is there too, `listened`
+   * between (an item put next) stops it, but not a seek in a mix (`soughtOn`), which `sought` or a
+   * place well past the entry's end tells. When it falls in an earlier one, a seek back, the active
+   * queue moves back to it, history untouched. The person's run of it is there too, `listened`
    * seconds on. Then works autoplay out again when the last run is over two minutes old.
    */
-  progress(caller: Caller, plan: HeldPlan, seconds: number, listened = 0): void {
+  progress(caller: Caller, plan: HeldPlan, seconds: number, listened = 0, sought = false): void {
     // Decision (M1.sessions): a report applies only when it belongs to the device's current play;
     // a late one from a play a Back, Next or Play now left behind would undo that step.
     const playing = this.plays.get(this.device(caller));
@@ -1514,15 +1774,21 @@ export class Sessions {
           position(target?.entry, target?.start ?? 0),
         );
       } else if (placed < at && queue === s.active) {
-        const stepped = this.steppedThrough(
-          valueOf(s),
-          plan.entries.slice(placed + 1, at + 1),
-          playing.recorded,
-        );
+        const isSeek = sought || seconds > plan.entries[placed + 1]!.start + RUNS_OVER_S;
+        const stepped =
+          this.steppedThrough(
+            valueOf(s),
+            plan.entries.slice(placed + 1, at + 1),
+            playing.recorded,
+          ) ?? (isSeek ? this.soughtOn(valueOf(s), plan, at, playing.recorded) : null);
         if (stepped !== null) {
           stepped.queues[queue].position = position(target?.entry, target?.start ?? 0);
           stepped.queues[queue].current!.heard = reported;
-          this.save(caller, s, stepped);
+          const { db } = this.options;
+          db.transaction(() => {
+            this.save(caller, s, stepped);
+            followTurns(new Reads(db, caller.id), valueOf(s), stepped, now, this.went(true));
+          })();
           moved = true;
         }
       } else if (placed > at && queue === s.active) {
@@ -1606,6 +1872,26 @@ export class Sessions {
     }
     for (const [k, seq] of added) recorded.set(k, seq);
     return t;
+  }
+
+  /**
+   * `s` gone on to the chapter of `plan` at `at`, where a seek in a mix went: it plays, as its book's turn
+   * still, and what comes next stays. The chapter left joins `recorded`. Null for anything else.
+   */
+  private soughtOn(
+    s: SessionValue,
+    { entries }: HeldPlan,
+    at: number,
+    recorded: Map<string, number>,
+  ): SessionValue | null {
+    if (s.queues.spoken.going?.kind !== 'list') return null;
+    const chapters = entries.map(({ entry }) => entry);
+    const to = seekTo(s, chapters, at, this.deps);
+    const left = to?.history.at(-1);
+    if (left !== undefined && to!.history.length > s.history.length) {
+      recorded.set(entryKey(left), left.seq);
+    }
+    return to;
   }
 
   /**
@@ -1716,7 +2002,9 @@ export class Sessions {
       ahead.map((reached) => {
         const { item, autoplay, anew } = reached;
         const upstream = anew ? null : (stands.get(item.ref.id) ?? null);
-        const left = autoplay && !anew ? placeLeft(reads, s, item.ref, this.options.now()) : null;
+        // A digest's goes by no run of the person's.
+        const isRun = autoplay && !anew && s.spokenDigest === null;
+        const left = isRun ? placeLeft(reads, s, item, this.options.now()) : null;
         return this.entryReady(caller, reached, newer(reached.position ?? left, upstream));
       }),
     );
@@ -1894,7 +2182,8 @@ export class Sessions {
           };
     };
     const asked = `${caller.id} ${key(ref)}`;
-    return kept ? this.places.get(asked, read) : this.places.anew(asked, read);
+    const own = await (kept ? this.places.get(asked, read) : this.places.anew(asked, read));
+    return own && { ...own, takenAt: this.options.positions.madeAt(caller, ref, own.takenAt) };
   }
 
   /**
@@ -1953,6 +2242,7 @@ export class Sessions {
           db,
           userId: caller.id,
           expand: (ref) => lookup.expand(ref),
+          titles: (mix) => this.titlesNow(caller, mix),
           entryAt: async (ref, ms) => {
             await lookup.load([ref], this.chapterSource(caller));
             return lookup.at(ref, ms).index;

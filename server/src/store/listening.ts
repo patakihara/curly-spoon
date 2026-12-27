@@ -35,7 +35,7 @@ export const HISTORY_KEPT = 500;
  * is the play (its `seq`) the entry plays again: it is already in history, so ending it records
  * nothing. `after`, on a current item that is no replay, is the play that played immediately
  * before it, where Back returns. `position` is where the device was in a queued entry when it was
- * last current. `list` is the digest whose rule put the entry in its queue; anything
+ * last current. `list` is the digest the entry plays as an episode of; anything
  * else in that queue plays as your own. `again` counts how often music's repeat put the entry at the
  * queue's end once it ended. `place` is where an entry music's shuffle moved stood before, among the
  * entries of its list shuffled with it. `heard` is there once its play counts as one. `group` is the
@@ -116,11 +116,8 @@ export interface QueueGroup {
   out?: QueueEntry[];
 }
 
-/** What keeps going once a queue has run out: a show, whose run goes on. */
-export interface Going {
-  kind: 'show';
-  ref: MediaRef;
-}
+/** What keeps going once a queue has run out: a show, whose run goes on, or a list by its id. */
+export type Going = { kind: 'show'; ref: MediaRef } | { kind: 'list'; list: string };
 
 /**
  * What a queue plays from, as the session keeps it, and its rest. `group` is its id among the queue's
@@ -428,7 +425,8 @@ const SavedItem = QueueItem.extend({
   moved: z.literal(true).optional(),
 });
 const SavedEntry = QueueItem.omit({ itemId: true });
-const SavedFrom = z.union([PlayingFrom, z.object({ kind: z.literal('list'), list: z.string() })]);
+const SavedList = z.object({ kind: z.literal('list'), list: z.string() });
+const SavedFrom = z.union([PlayingFrom, SavedList]);
 const SavedGroup = z.object({
   id: z.string(),
   from: SavedFrom.nullable(),
@@ -452,7 +450,7 @@ const SavedQueueJson = z.object({
     .nullable(),
   line: z.array(SavedItem).default([]),
   going: z
-    .object({ kind: z.literal('show'), ref: MediaRef })
+    .union([z.object({ kind: z.literal('show'), ref: MediaRef }), SavedList])
     .nullable()
     .default(null),
   groups: z.array(SavedGroup).default([]),
@@ -502,16 +500,13 @@ const GroupRow = z
   );
 
 const GoingRow = z
-  .object({
-    queue: QueueType,
-    kind: z.literal('show'),
-    source: MediaSource,
-    upstream_id: z.string(),
-  })
-  .transform(({ queue, kind, source, upstream_id }) => ({
-    queue,
-    going: { kind, ref: { source, id: upstream_id } } satisfies Going,
-  }));
+  .object({ queue: QueueType })
+  .and(
+    z.union([
+      z.object({ kind: z.literal('show'), source: MediaSource, upstream_id: z.string() }),
+      z.object({ kind: z.literal('list'), list_id: z.string() }),
+    ]),
+  );
 
 /** An entry as a client sees it, without what only the session keeps. */
 const plain = (item: SessionItem | null): QueueItem | null =>
@@ -552,7 +547,12 @@ function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
   const goings = z
     .array(GoingRow)
     .parse(db.prepare('SELECT * FROM queue_going WHERE device_id = ?').all(deviceId));
-  for (const { queue, going } of goings) queues[queue].going = going;
+  for (const { queue, ...row } of goings) {
+    queues[queue].going =
+      row.kind === 'list'
+        ? { kind: 'list', list: row.list_id }
+        : { kind: 'show', ref: { source: row.source, id: row.upstream_id } };
+  }
   for (const { queue, segment, position, item: entry, ...row } of rows) {
     const q = queues[queue];
     const item: SessionItem = {
@@ -716,8 +716,8 @@ export function userPlays(db: Db, userId: string): UserPlay[] {
 
 /**
  * The current and queued entries of the digest's queue each of this user's devices plays now, as
- * its spoken queue. A digest's queue put aside does not count, and only entries a digest's rule put
- * there do: anything else in that queue plays as your own.
+ * its spoken queue. A digest's queue put aside does not count, and only entries that play as the digest's
+ * do: anything else in that queue plays as your own.
  */
 export function digestQueued(db: Db, userId: string): MediaRef[] {
   return z
@@ -886,7 +886,8 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertGoing = db.prepare(
-    `INSERT INTO queue_going (device_id, queue, kind, source, upstream_id) VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO queue_going (device_id, queue, kind, source, upstream_id, list_id)
+     VALUES (?, ?, ?, ?, ?, ?)`,
   );
   for (const type of QueueType.options) {
     const q = keptQueue(deviceId, type, queues[type]);
@@ -949,8 +950,10 @@ function writeQueues(db: Db, deviceId: string, queues: Record<QueueType, Session
       );
     }
     if (q.going !== null) {
-      const { kind, ref } = q.going;
-      insertGoing.run(deviceId, type, kind, ref.source, ref.id);
+      const { going } = q;
+      const ref = going.kind === 'list' ? null : going.ref;
+      const list = going.kind === 'list' ? going.list : null;
+      insertGoing.run(deviceId, type, going.kind, ref?.source ?? null, ref?.id ?? null, list);
     }
   }
 }

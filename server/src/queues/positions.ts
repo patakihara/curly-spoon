@@ -161,10 +161,17 @@ export class Positions {
   }
 
   private queue(caller: Caller, ref: MediaRef, told: readonly ToldPosition[]): void {
-    const key = `${caller.id} ${mediaRefKey(ref)}`;
+    this.inTurn(caller, ref, () =>
+      ref.source === 'abs' ? this.pass(caller, ref, told) : this.songs(caller, told),
+    );
+  }
+
+  /** Does `tell` once what is being told of `ref` is; a failure is logged. */
+  private inTurn({ id }: Pick<Caller, 'id'>, ref: MediaRef, tell: () => Promise<void>): void {
+    const key = `${id} ${mediaRefKey(ref)}`;
     const before = this.telling.get(key) ?? Promise.resolve();
     const mine: Promise<void> = before
-      .then(() => (ref.source === 'abs' ? this.pass(caller, ref, told) : this.songs(caller, told)))
+      .then(tell)
       .catch((err: unknown) => this.options.log.warn({ err, ref }, POSITION_FAILED))
       .finally(() => {
         if (this.telling.get(key) === mine) this.telling.delete(key);
@@ -287,6 +294,33 @@ export class Positions {
   }
 
   /**
+   * Has `close` close a play of `ref` on Audiobookshelf that was last listened to at `at`, and notes that
+   * date for what it left. It takes its turn: nothing told of `ref` meanwhile takes the date
+   * Audiobookshelf gives it for a newer place, or has its own noted as this one's. With no answer to the
+   * note it stands as Audiobookshelf dates it. Fails as `close` does.
+   */
+  closing(
+    caller: Pick<Caller, 'id'>,
+    abs: AbsClient,
+    ref: MediaRef,
+    at: number,
+    close: () => Promise<void>,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.inTurn(caller, ref, async () => {
+        try {
+          await close();
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        resolve();
+        await this.noteSent(caller, abs, ref, at).catch(() => undefined);
+      });
+    });
+  }
+
+  /**
    * Tells Audiobookshelf of the listening kept of `ref`, each stretch as of when it was. The one that
    * ends where what is held does brings that place along, unless `upstream`, when Audiobookshelf's was
    * made, is newer, or its progress is dated later, `lastUpdate`, as what was made before this but heard
@@ -359,7 +393,7 @@ export class Positions {
 
   /** Notes the date Audiobookshelf gave what it was just told, made at `at`, and answers it. */
   private async noteSent(
-    caller: Caller,
+    caller: Pick<Caller, 'id'>,
     abs: AbsClient,
     ref: MediaRef,
     at: number,

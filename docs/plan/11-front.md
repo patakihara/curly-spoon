@@ -110,7 +110,7 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 | Settings · onboarding | `GET/PUT /settings`, `/setup`, `/auth` | theme, autoplay switches, services, providers, requests | <span class="pill t-lib">Sonora</span> UI kit settings screen |
 
 ::: callout warn
-**Still to design on the Auralis canvas, before their milestone:** the mix page, the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen.
+**Still to design on the Auralis canvas, before their milestone:** the YouTube tag, the YouTube channel settings (SponsorBlock, Shorts) and the YouTube account connection, provisional sections of the Show and Settings pages, the pull-to-refresh indicator, and loading and empty states per screen.
 :::
 
 ### How parity stays true

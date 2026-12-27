@@ -4,8 +4,9 @@
  * `screens.dc.html`, from nav.json). Each page of nav.json gets a canvas page of its own: its
  * structure (`<id>.structure.dc.html`), then, once drawn, a phone and a desktop `.dc.html`
  * artboard mounting Sonora's real components from the installed copy under `project/ds/<folder>/`,
- * a page with a local search adding a phone with it out, one with a menu a phone with it open, and
- * a player sheet a 1024 px board, the side panel the mini-player opens there.
+ * a page with a local search adding a phone with it out, one with a menu a phone with it open, one
+ * with other samples (`placeholders/<id>.<name>.json`) a phone and a desktop for each, and a player
+ * sheet a 1024 px board, the side panel the mini-player opens there.
  * `canvas.json` is the index, recording the pages and which Sonora publish is installed. Build
  * output only (`pnpm canvas:build`), never committed.
  *
@@ -293,6 +294,32 @@ function otherStates(tree: PageTree, into: string[] = []): string[] {
   return into;
 }
 
+/** `tree` without its titled sections made only of lists `data` leaves empty, as the apps draw it. */
+function withoutEmpty(tree: PageTree, data: unknown): PageTree {
+  if (!('children' in tree)) return tree;
+  const stands = (n: PageTree) =>
+    n.kind !== 'element' ||
+    n.component !== 'Section' ||
+    n.props.title === undefined ||
+    n.children.length === 0 ||
+    n.children.some((c) => {
+      const lists = listsIn(c);
+      return lists === null || lists.some((of) => count(data, of) > 0);
+    });
+  return {
+    ...tree,
+    children: tree.children.filter(stands).map((c) => withoutEmpty(c, data)),
+  } as PageTree;
+}
+
+/** The lists `tree` is made only of, inside the elements around them; null if it draws anything else. */
+function listsIn(tree: PageTree): string[][] | null {
+  if (tree.kind === 'each') return [tree.of];
+  if (tree.kind !== 'element' && tree.kind !== 'fragment') return null;
+  const inner = tree.children.map(listsIn);
+  return inner.length === 0 || inner.includes(null) ? null : (inner as string[][][]).flat();
+}
+
 /** The first menu `tree` draws, slots included, in document order: what `menus` names. */
 function firstMenu(tree: PageTree, menus: Set<string>): PageTree | undefined {
   if (tree.kind === 'element') {
@@ -548,6 +575,7 @@ export function generateCanvas(app: App, sonora: SonoraInstall, now: Date): Map<
       const variants: {
         board: (typeof CANVAS_BOARDS)[keyof typeof CANVAS_BOARDS];
         searching: boolean;
+        of?: App['pages'][number];
         menu?: PageTree;
         state?: string;
         kind: string;
@@ -580,11 +608,21 @@ export function generateCanvas(app: App, sonora: SonoraInstall, now: Date): Map<
           kind: `phone-${state}`,
           label: `phone, ${state} state`,
         })),
+        // Another kind of thing the page draws, whose data shows and leaves out other parts of it.
+        ...page.samples.flatMap(({ name, placeholder }) =>
+          [phone, desktop].map((board) => ({
+            board,
+            searching: false,
+            of: { ...page, placeholder, tree: withoutEmpty(page.tree, placeholder) },
+            kind: `${board.label}-${name}`,
+            label: `${board.label}, ${name}`,
+          })),
+        ),
       ];
-      for (const { board, searching, menu: open, state, kind, label } of variants) {
+      for (const { board, searching, of = page, menu: open, state, kind, label } of variants) {
         items.push({
           name: `${entry.id}.${kind}.dc.html`,
-          html: artboard(app, page, board, searching, open, state),
+          html: artboard(app, of, board, searching, open, state),
           w: board.width,
           h: board.height,
           title: `${entry.title} · ${label}`,

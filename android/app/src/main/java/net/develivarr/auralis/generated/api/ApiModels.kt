@@ -869,6 +869,7 @@ data class ListItem(
     val duration: Double?,
     val progress: Double?,
     val finished: Boolean,
+    val next: ListItemNext? = null,
 )
 
 @Serializable
@@ -884,6 +885,13 @@ enum class ListItemKind {
 }
 
 @Serializable
+data class ListItemNext(
+    val ref: MediaRef,
+    val chapter: Long? = null,
+    val title: String,
+)
+
+@Serializable
 enum class ListKind {
     @SerialName("listening")
     LISTENING,
@@ -893,6 +901,8 @@ enum class ListKind {
     DIGEST,
     @SerialName("music")
     MUSIC,
+    @SerialName("mix")
+    MIX,
 }
 
 @Serializable
@@ -1117,6 +1127,7 @@ data class ProgressBody(
     val position: Double,
     val listened: Double,
     val paused: Boolean,
+    val sought: Boolean? = null,
 )
 
 @Serializable
@@ -1125,6 +1136,7 @@ data class ProgressReport(
     val position: Double,
     val listened: Double,
     val paused: Boolean,
+    val sought: Boolean? = null,
 )
 
 @Serializable

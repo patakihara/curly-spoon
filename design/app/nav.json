@@ -590,7 +590,7 @@
           },
           {
             "name": "Lists",
-            "holds": "Listening lists, podcast playlists and digests, The Digest first.",
+            "holds": "Listening lists, mixes, podcast playlists and digests, The Digest first.",
             "provisional": true
           }
         ],
@@ -702,15 +702,15 @@
         "spotify": []
       },
       "structure": {
-        "purpose": "A list that isn't a queue: a listening list, a podcast playlist or a digest. It never takes over your queue.",
+        "purpose": "A list that isn't a queue: a listening list, a mix, a podcast playlist or a digest. Playing it keeps what you added to your queue.",
         "sections": [
           {
             "name": "Header",
-            "holds": "Its name and kind; for a digest, its shows and whether it plays oldest or newest first."
+            "holds": "Its name and kind, and Play; Play next too, but not on a mix or a digest. For a digest, its shows and whether it plays oldest or newest first."
           },
           {
             "name": "Items",
-            "holds": "A listening list crosses off finished items; a playlist or digest drops an episode once played."
+            "holds": "A mix holds books and shows, each with what it plays next. A listening list crosses off finished items; a playlist or digest drops an episode once played."
           },
           {
             "name": "Add next",
@@ -718,7 +718,7 @@
             "provisional": true
           }
         ],
-        "empty": "An empty list says what fills it: a book's or episode's menu, or the digest's shows.",
+        "empty": "An empty list says what fills it: a book's, show's or episode's menu, or the digest's shows.",
         "links": ["book", "show", "episode"]
       }
     },

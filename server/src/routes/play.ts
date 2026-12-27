@@ -51,6 +51,7 @@ import {
   type PlaybackMeta,
   type PlaybackPlan,
   type PlaybackTrack,
+  type ProgressReport,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
@@ -510,11 +511,11 @@ export function playRoutes(
   const keepPosition = (
     caller: Caller,
     held: HeldPlan | null,
-    { position, listened }: { position: number; listened: number },
+    { position, listened, sought }: Pick<ProgressReport, 'position' | 'listened' | 'sought'>,
   ) => {
     if (held === null) return;
     try {
-      sessions.progress(caller, held, position, listened);
+      sessions.progress(caller, held, position, listened, sought);
     } catch (err) {
       app.log.warn({ err }, 'the listening session could not keep a position');
     }
@@ -761,8 +762,15 @@ export function playRoutes(
     });
     const hold = ({ position }: UpstreamReport, at = now()) =>
       keepHeld(db, userId, body.ref, { position, duration }, at);
-    /** A report as Audiobookshelf is told it, with the listening it is owed; lets go once taken. */
-    const owing = async (report: UpstreamReport, tell: (synced: Synced) => Promise<void>) => {
+    /**
+     * A report as Audiobookshelf is told it, with the listening it is owed; once taken, lets go of a place
+     * held from no later than `reportedAt`, when its own was reached.
+     */
+    const owing = async (
+      report: UpstreamReport,
+      tell: (synced: Synced) => Promise<void>,
+      reportedAt = now(),
+    ) => {
       const seconds = heldOf(db, userId, body.ref)?.untold ?? 0;
       const at = now();
       // No other report takes it along meanwhile.
@@ -773,7 +781,7 @@ export function playRoutes(
         if (seconds > 0) oweHeld(db, userId, body.ref, seconds, at);
         throw error;
       }
-      heldTaken(db, userId, body.ref, at);
+      heldTaken(db, userId, body.ref, reportedAt);
     };
     await open.planOn({ userId, deviceId }, () =>
       open.open({
@@ -794,7 +802,12 @@ export function playRoutes(
             return abs.closeSession(playId);
           }
           if (report === undefined) await abs.closeSession(playId);
-          else await owing(report, (synced) => abs.closeSession(playId, synced));
+          else {
+            const at = reportedAt ?? now();
+            await positions.closing({ id: userId }, abs, body.ref, at, () =>
+              owing(report, (synced) => abs.closeSession(playId, synced), at),
+            );
+          }
         },
       }),
     );

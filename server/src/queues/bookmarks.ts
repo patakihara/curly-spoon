@@ -23,7 +23,7 @@ import type { Db } from '../store/connection.js';
 import { type Sorted, sortFor } from '../store/episodeSorts.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
 import type { AutoplayPicks, QueueEntry, SessionQueue, SessionValue } from '../store/listening.js';
-import { joinListeningList } from '../store/lists.js';
+import { itemsOf, joinListeningList } from '../store/lists.js';
 import { type Finished, finishedTimes } from '../store/played.js';
 import { endedOn, endRuns, keepRun, openRunOn, openRuns, type StoredRun } from '../store/runs.js';
 import { keptIds } from '../store/youtube.js';
@@ -179,6 +179,12 @@ function known(
   return { stored, runs: sort === undefined ? runs : turned(runs, show), show };
 }
 
+/** Whether the list that keeps the spoken queue of `s` going, a mix, has the book or show `title`. */
+const isMixed = (db: Db, s: SessionValue, title: string): boolean => {
+  const { going } = s.queues.spoken;
+  return going?.kind === 'list' && itemsOf(db, going.list).some(({ id }) => id === title);
+};
+
 /** What a reader knows beyond the store. */
 export interface Beyond {
   without?: (episode: EpisodeSpan) => boolean;
@@ -211,11 +217,12 @@ export function episodesAhead(
     (item) => item != null && same(item.ref, after),
   )?.addedAt;
   const going = s?.queueStyle === 'auralis' ? s.queues.spoken.going : null;
-  for (const show of new Set([going?.ref.id ?? null, own])) {
+  const goes = going?.kind === 'show' ? going.ref.id : null;
+  for (const show of new Set([goes, own])) {
     const of = show === null ? null : known(reads, show, s, beyond);
     if (of === null) continue;
     const steps = ahead(of.runs, show === own ? after.id : null, of.show, most, now, {
-      keepsGoing: show === going?.ref.id,
+      keepsGoing: show === goes,
       ...(since === undefined ? {} : { since }),
     });
     if (steps.length > 0) return { show: show!, steps };
@@ -256,7 +263,7 @@ export function showPlays(
 }
 
 /** `s` with nothing in its spoken queue: Play may name what waits there. */
-const unheld = (s: SessionValue): SessionValue => ({
+export const unheld = (s: SessionValue): SessionValue => ({
   ...s,
   queues: {
     ...s.queues,
@@ -333,7 +340,7 @@ interface Found {
 }
 
 /** The spoken queue `after` left behind, or the one put aside it brought back, with autoplay's picks. */
-function leftIn(
+export function leftIn(
   before: SessionValue,
   after: SessionValue,
 ): { queue: SessionQueue; picks: AutoplayPicks | null } {
@@ -374,8 +381,10 @@ function movedTo(
   const isQueued = was !== undefined || line.some(({ ref }) => same(ref, item.ref));
   if (!isQueued && item.replayOf === undefined) {
     // Autoplay's: the runs go on as they did when it was picked, over those a jump passed. One after a
-    // book is of a show on the listening list.
-    const from = picks?.after.ref ?? left?.ref;
+    // book is of a show on the listening list, and a mix's goes by its own show's runs alone.
+    const from = isMixed(reads.db, after, episode.parentId!)
+      ? undefined
+      : (picks?.after.ref ?? left?.ref);
     const most = 1 + (picks?.picks.length ?? 0);
     const found = from === undefined ? null : episodesAhead(reads, s, from, most, at);
     const steps = found?.steps ?? showAhead(reads, s, episode.parentId!, most, at);
@@ -405,18 +414,83 @@ function movedTo(
 }
 
 /**
- * Where a run before the latest of its show was left in `episode`, which autoplay plays as that one takes
- * over: the run's own place, at `now` when the latest has been through the episode since, so its place
- * there does not stand. Null for an episode no such run is on, and one played from its start.
+ * The person is done with `episode` of a show, however much of it they heard, and something else plays on
+ * the device `s` is of: their latest run, while it is on that episode, moves on to its next. With none it
+ * stays, heard to the end, and goes on once there is one.
+ */
+export function endEpisode(reads: Reads, s: SessionValue, episode: StoredRow, at: number): void {
+  const { db } = reads;
+  const { spoken } = s.queues;
+  // What plays now may be that next one.
+  const without = { ...s, queues: { ...s.queues, spoken: { ...spoken, current: null } } };
+  const of = known(reads, episode.parentId!, without);
+  const [run] = of?.runs ?? [];
+  if (of === null || run?.at !== episode.id || !isHereStill(of.stored[0]!, at)) return;
+  const [went] = ahead([{ ...run, done: true }], null, of.show, 1, at);
+  const next = went?.runs[0]!.id === run.id ? indexedRow(db, 'abs', went.episode) : undefined;
+  if (next !== undefined) keep(reads, next, { went: went!, stored: of.stored }, 0, at);
+  else endHere(reads, of.stored[0]!, episode.duration, at);
+}
+
+/**
+ * As `endEpisode`, of a chapter of a book, or of a book of none. `starts` is where each chapter does, in
+ * seconds; null while they cannot be read, and then another is taken to follow.
+ */
+export function endChapter(
+  reads: Reads,
+  book: StoredRow,
+  chapter: number | null,
+  starts: readonly number[] | null,
+  at: number,
+): void {
+  const { db, userId } = reads;
+  const [run] = openRuns(db, userId, book.id);
+  if (run === undefined || run.chapter !== chapter || !isHereStill(run, at)) return;
+  const next = chapter === null ? undefined : starts === null ? run.ms / 1000 : starts[chapter + 1];
+  if (next === undefined) return endHere(reads, run, book.duration, at);
+  const heardAt = Math.max(run.heardAt, at);
+  keepRun(db, userId, { ...run, chapter: chapter! + 1, ms: Math.ceil(next * 1000), heardAt });
+}
+
+/** How far a device's clock may be behind the server's, which dates what its plays report. */
+const CLOCKS_DIFFER_MS = 5_000;
+
+/** Whether a run was heard no later than `at`: past that, it was on another device, and stays there. */
+const isHereStill = (run: StoredRun, at: number): boolean => run.heardAt <= at + CLOCKS_DIFFER_MS;
+
+/** Puts `run` at the end of what it is on, `length` seconds long; one of no known length ends. */
+function endHere({ db, userId }: Reads, run: StoredRun, length: number | null, at: number): void {
+  if (length === null) endRuns(db, userId, [run.id], at);
+  else {
+    const ms = Math.round(length * 1000);
+    keepRun(db, userId, { ...run, ms, heardAt: Math.max(run.heardAt, at) });
+  }
+}
+
+/**
+ * Where the person was left in an entry autoplay plays. In a chapter, the place of their latest run of the
+ * book, while that is on it. In an episode, that of a run before the latest of its show, which takes over: the
+ * run's own place, at `now` when the latest has been through the episode since, so its place there does not
+ * stand. Null for an entry no such run is on, and one played from its start.
  */
 export function placeLeft(
   reads: Reads,
   s: SessionValue,
-  { source, id }: MediaRef,
+  { ref: { source, id }, chapter }: QueueEntry,
   now: number,
 ): QueuePosition | null {
   const { db, userId } = reads;
   const row = source === 'abs' ? indexedRow(db, source, id) : undefined;
+  if (row?.kind === 'book') {
+    const [run] = openRuns(db, userId, id);
+    // Heard since on another device, it is where that says.
+    const isHere = run !== undefined && run.ms > 0 && run.heardAt <= now;
+    return isHere &&
+      run.chapter === (chapter ?? null) &&
+      !isDone(run, row.duration, reads.finished().get(id))
+      ? { ms: run.ms, takenAt: run.heardAt }
+      : null;
+  }
   if (row?.kind !== 'episode' || row.parentId === null) return null;
   const at = openRuns(db, userId, row.parentId).findIndex(({ episode }) => episode === id);
   const of = at < 1 ? null : known(reads, row.parentId, s);
@@ -426,6 +500,24 @@ export function placeLeft(
   if (isPassed) return { ms, takenAt: now };
   // One it was only just started in says nothing of where the person was before.
   return ms === 0 ? null : { ms, takenAt: heardAt };
+}
+
+/**
+ * Where their latest run has the person in a book, which may have moved on past what any player told of. Null
+ * with no run, or one that names no place; `isStart` when it is only on a chapter, and not in it yet.
+ */
+export function placeInRun(
+  reads: Reads,
+  book: StoredRow,
+  chapters: readonly { start: number }[] | null,
+): (QueuePosition & { finished: boolean; isStart: boolean }) | null {
+  const [run] = openRuns(reads.db, reads.userId, book.id);
+  if (run === undefined) return null;
+  const isStart = run.ms === 0;
+  const ms = isStart ? Math.ceil((chapters?.[run.chapter ?? 0]?.start ?? 0) * 1000) : run.ms;
+  if (ms === 0) return null;
+  const isFinished = isDone(run, book.duration, reads.finished().get(book.id));
+  return { ms, takenAt: run.heardAt, finished: isFinished, isStart };
 }
 
 /** Keeps the run that went on, now on `episode` at `ms`, and ends those that ended. */

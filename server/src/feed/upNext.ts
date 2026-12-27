@@ -35,8 +35,9 @@ import {
 } from '@auralis/schema';
 import { type EpisodeSpan, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { listAhead } from '../lists/listening.js';
-import { opens, played, type Reader } from '../lists/reader.js';
-import { autoplaysNothing, isOwnPlay } from '../queues/autoplay.js';
+import { mixGoing } from '../lists/mixes.js';
+import { knownTo, opens, played, type Reader } from '../lists/reader.js';
+import { autoplaysNothing, isOwnPlay, pendingPicks } from '../queues/autoplay.js';
 import { episodesAhead } from '../queues/bookmarks.js';
 import { laterInSeries } from '../queues/next.js';
 import { artUrl } from '../routes/art.js';
@@ -157,25 +158,23 @@ export async function nextOf(r: Reader, heard: Heard): Promise<StoredRow | null>
 
 /**
  * What plays by itself after an episode or a book on the device `s` is of, as cards, as autoplay goes on:
- * none while that plays it and autoplays nothing. For a book, the show that keeps going, else what the
+ * none while that plays it and autoplays nothing, and while a mix does, the picks kept for its coming
+ * turns, each book and episode once. For a book, the show that keeps going, else what the
  * listening list plays, else the next book of the series. Nothing after anything else.
  */
 export async function followingOf(r: Reader, row: StoredRow, s: SessionValue): Promise<FeedCard[]> {
   if (row.kind !== 'book' && row.kind !== 'episode') return [];
   const playing = s.queues.spoken.current?.ref.id === row.id;
   if (playing && autoplaysNothing('spoken', s)) return [];
+  if (playing && mixGoing(r.reads, s) !== null) {
+    const ids = new Set(pendingPicks('spoken', s).map(({ ref }) => ref.id));
+    const rows = [...ids].flatMap((id) => indexedRow(r.db, 'abs', id) ?? []);
+    return rows.slice(0, FOLLOWING_MAX).map((e) => cardOf(r, e));
+  }
   const episodes = ahead(r, s, row, FOLLOWING_MAX);
   if (row.kind === 'episode' || episodes.length > 0) return episodes.map((e) => cardOf(r, e));
   const ended: MediaRef = { source: row.source, id: row.id };
-  const listed = listAhead(r.reads, s, ended, FOLLOWING_MAX, r.now, {
-    plays: (one) => opens(r, one),
-    stands: (book) => {
-      const { progress, finished, updatedAt } = r.access?.standing(book.id) ?? {};
-      if (updatedAt == null) return null;
-      const ms = (progress ?? 0) * (book.duration ?? 0) * 1000;
-      return { ms, takenAt: updatedAt, finished: finished === true };
-    },
-  });
+  const listed = listAhead(r.reads, s, ended, FOLLOWING_MAX, r.now, knownTo(r));
   if (listed !== null) {
     const rows =
       'book' in listed

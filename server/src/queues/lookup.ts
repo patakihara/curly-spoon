@@ -11,6 +11,7 @@ import type { MediaRef } from '@auralis/schema';
 import { albumTracks, booksInSeries, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import type { QueueEntry, SessionValue } from '../store/listening.js';
+import { itemsOf } from '../store/lists.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { followed } from './autoplay.js';
 import type { Expansion } from './engine.js';
@@ -143,14 +144,17 @@ export class IndexLookup {
 
   /**
    * The books autoplay on the spoken queue may need chapters of: the book it follows and every book
-   * of that book's series. One on the listening list has them read as it is picked.
+   * of that book's series, and those of the mix that keeps it going. One on the listening list has them read
+   * as it is picked.
    */
   autoplayBooks(session: SessionValue): MediaRef[] {
+    const { going } = session.queues.spoken;
+    const mixed = going?.kind === 'list' ? itemsOf(this.db, going.list) : [];
     const after = followed(session, 'spoken');
     const row = after === null ? null : this.book(after.ref);
-    if (row === null) return [];
+    if (row === null) return mixed;
     const series = row.series.flatMap((s) => booksInSeries(this.db, s.id));
-    return [row, ...series].map((b) => ({ source: b.source, id: b.id }));
+    return [...mixed, ...[row, ...series].map((b) => ({ source: b.source, id: b.id }))];
   }
 
   private book(ref: MediaRef): StoredRow | null {

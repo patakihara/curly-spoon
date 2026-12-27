@@ -1,8 +1,9 @@
 /**
  * Renders canvas pages for their comparisons: each page's web render at 390 and 1440 px into
  * design/app/compare/<id>/canvas-{phone,desktop}.png, a player sheet's also at 1024 px into
- * canvas-tablet.png (the side panel the mini-player opens there), every `card:` source it names into
- * design/app/compare/sonora/ if not yet there, then prints the page hash for its comparison.
+ * canvas-tablet.png (the side panel the mini-player opens there), each other sample of it
+ * (placeholders/<id>.<name>.json) into canvas-{phone,desktop}-<name>.png, and every `card:` source
+ * it names into design/app/compare/sonora/ if not yet there.
  *
  *   pnpm canvas:shoot <page id> ...
  *
@@ -14,7 +15,6 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { pageHash, sonoraShot } from '../../design-codegen/src/compare.ts';
 import { readApp } from '../../design-codegen/src/app.ts';
 import { componentName, readNav, splitRoute } from '../../design-codegen/src/nav.ts';
 import { generateWebPage } from '../../design-codegen/src/page-web.ts';
@@ -32,6 +32,7 @@ const SHEET_SIZES = { ...SIZES, tablet: { width: 1024, height: 768 } };
 const ids = process.argv.slice(2);
 if (ids.length === 0) throw new Error('usage: pnpm canvas:shoot <page id> ...');
 const nav = readNav(APP);
+const app = readApp(APP, readProps(discoverComponents(SONORA)));
 const pages = ids.map((id) => {
   const page = nav.pages.find((p) => p.id === id);
   if (page === undefined) throw new Error(`${id} is not a page in nav.json`);
@@ -73,7 +74,6 @@ function cardFile(stem) {
  * module's path on the dev server.
  */
 function offRoute(page) {
-  const app = readApp(APP, readProps(discoverComponents(SONORA)));
   const drawn = app.pages.find((p) => p.id === page.id);
   const name = componentName(page.id);
   mkdirSync(OFF_ROUTE, { recursive: true });
@@ -119,7 +119,7 @@ const sonora = await serve(SONORA);
 try {
   for (const page of pages) {
     for (const source of page.sources.sonora.filter((s) => s.startsWith('card:'))) {
-      const file = join(APP, 'compare', sonoraShot(source));
+      const file = join(APP, 'compare/sonora', `${source.replace(/[:/]/g, '-')}.png`);
       if (existsSync(file)) continue;
       const rel = cardFile(source.slice('card:'.length));
       const marker = readFileSync(join(SONORA, rel), 'utf8').split('\n')[0];
@@ -138,7 +138,17 @@ try {
     mkdirSync(dir, { recursive: true });
     const path = splitRoute(page.route).path.replace(/:([A-Za-z0-9]+)/g, 'placeholder-$1');
     const sizes = page.presentation === 'sheet' ? SHEET_SIZES : SIZES;
-    for (const [name, viewport] of Object.entries(sizes)) {
+    const drawn = app.pages.find((p) => p.id === page.id);
+    const shots = Object.entries(sizes).flatMap(([size, viewport]) => [
+      { name: size, size, viewport },
+      ...drawn.samples.map((s) => ({
+        name: `${size}-${s.name}`,
+        size,
+        viewport,
+        sample: s.placeholder,
+      })),
+    ]);
+    for (const { name, size, viewport, sample } of shots) {
       const tab = await browser.newPage({ viewport });
       tab.on('pageerror', (e) => console.error(`${page.id} ${name}: ${e.message}`));
       tab.on(
@@ -149,12 +159,21 @@ try {
       await tab.route('**/api/health', (route) =>
         route.fulfill({ json: { status: 'ok', commit: null, signOn: false } }),
       );
+      if (sample !== undefined)
+        await tab.route(`**/generated/pages/${componentName(page.id)}.tsx*`, async (route) => {
+          const response = await route.fetch();
+          const code = (await response.text()).replace(
+            /^const placeholder = \{[^]*?^\};/m,
+            () => `const placeholder = ${JSON.stringify(sample)};`,
+          );
+          await route.fulfill({ response, body: code });
+        });
       const mount = page.platforms.includes('web') ? undefined : offRoute(page);
       await tab.goto(web.origin + (path === '*' || mount ? '/no-such-page' : path), {
         waitUntil: 'networkidle',
       });
       // From 600 px a player sheet's route gives way to the page under it, the sheet in the panel.
-      if (page.presentation === 'sheet' && name !== 'phone' && mount === undefined)
+      if (page.presentation === 'sheet' && size !== 'phone' && mount === undefined)
         await tab.waitForURL((u) => u.pathname !== path);
       if (mount !== undefined) {
         await tab.evaluate(async (url) => {
@@ -170,7 +189,7 @@ try {
       await tab.screenshot({ path: join(dir, `canvas-${name}.png`), animations: 'disabled' });
       await tab.close();
     }
-    process.stdout.write(`${page.id}: pageHash ${pageHash(APP, SONORA, page.id)}\n`);
+    process.stdout.write(`${page.id} -> ${dir}\n`);
   }
 } finally {
   rmSync(OFF_ROUTE, { recursive: true, force: true });

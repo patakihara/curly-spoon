@@ -1,0 +1,86 @@
+{
+  "title": "Evenings",
+  "ref": "evenings",
+  "kind": "Mix",
+  "covers": [
+    "/art/shadows-and-sighs.jpg",
+    "/art/the-long-read.jpg",
+    "/art/the-long-meridian.jpg",
+    "/art/sonic-tales.jpg"
+  ],
+  "nextLabel": null,
+  "meta": "2 books · 2 shows · taking turns",
+  "menu": [
+    {
+      "key": "drop:shadows-and-sighs",
+      "label": "Remove Shadows and Sighs",
+      "icon": "remove"
+    },
+    {
+      "key": "drop:the-long-read",
+      "label": "Remove The Long Read",
+      "icon": "remove"
+    },
+    {
+      "key": "drop:the-long-meridian",
+      "label": "Remove The Long Meridian",
+      "icon": "remove"
+    },
+    {
+      "key": "drop:sonic-tales",
+      "label": "Remove Sonic Tales",
+      "icon": "remove"
+    },
+    {
+      "key": "rename",
+      "label": "Rename",
+      "icon": "edit"
+    },
+    {
+      "key": "delete",
+      "label": "Delete mix",
+      "icon": "delete"
+    }
+  ],
+  "shows": [],
+  "itemsTitle": "Titles",
+  "orders": [],
+  "items": [
+    {
+      "title": "Shadows and Sighs",
+      "ref": "shadows-and-sighs",
+      "page": "book",
+      "description": "Next: Fog Over the Quay",
+      "meta": ["Evelyn Harper", "11 h 40 min", "4 h 12 min left"],
+      "image": "/art/shadows-and-sighs.jpg",
+      "progress": 0.64
+    },
+    {
+      "title": "The Long Read",
+      "ref": "the-long-read",
+      "page": "show",
+      "description": "Next: The Night Ferry",
+      "meta": ["Nadia Berg"],
+      "image": "/art/the-long-read.jpg",
+      "progress": null
+    },
+    {
+      "title": "The Long Meridian",
+      "ref": "the-long-meridian",
+      "page": "book",
+      "description": "Next: Chapter 3",
+      "meta": ["Tomas Arden", "9 h 20 min", "8 h 24 min left"],
+      "image": "/art/the-long-meridian.jpg",
+      "progress": 0.1
+    },
+    {
+      "title": "Sonic Tales",
+      "ref": "sonic-tales",
+      "page": "show",
+      "description": "Next: The Tape Nobody Played",
+      "meta": ["Jonas Vale"],
+      "image": "/art/sonic-tales.jpg",
+      "progress": null
+    }
+  ]
+}

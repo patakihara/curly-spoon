@@ -2,14 +2,14 @@
  * What a list holds now, by its rules. A digest holds its shows' new, unplayed episodes: new is
  * published within the last `DIGEST_NEW_DAYS` days, and unplayed is neither finished on
  * Audiobookshelf nor marked played by Auralis since Audiobookshelf last changed it, so marking an
- * episode unplayed there brings it back; a mark Audiobookshelf never took holds regardless. An episode in progress stays in. A digest plays across
- * its shows by when each episode came out, oldest or newest first; episodes of one moment follow
- * show id, then the show's own order. The Digest's shows are the shows the person follows: the
- * Audiobookshelf shows in their own library (`store/claims.ts`).
+ * episode unplayed there brings it back; a mark Audiobookshelf never took holds regardless. An episode
+ * in progress stays in. How a digest alternates between its shows is `digests.ts`'s to say. The Digest's
+ * shows are the shows the person follows: the Audiobookshelf shows in their own library
+ * (`store/claims.ts`).
  */
 import type { EpisodeOrder } from '@auralis/schema';
 import { personalRows } from '../library/personal.js';
-import { episodesInOrder, type StoredRow } from '../libraryIndex/store.js';
+import { episodesInOrder, episodesOut, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import type { PlayedMark } from '../store/lists.js';
 import type { AbsAccess, Standing } from '../upstream/reach.js';
@@ -18,11 +18,6 @@ import type { AbsAccess, Standing } from '../upstream/reach.js';
 export const DIGEST_NEW_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Whether an episode published at `publishedAt` is new at `now`; an undated one never is. */
-export function isNew(publishedAt: number | null, now: number): boolean {
-  return publishedAt !== null && publishedAt <= now && publishedAt > now - DIGEST_NEW_DAYS * DAY_MS;
-}
 
 /**
  * Whether an episode counts as played: finished on Audiobookshelf, or marked played by Auralis
@@ -42,28 +37,19 @@ export function subscribedShows(db: Db, userId: string): StoredRow[] {
   return personalRows(db, userId, 'show').filter((row) => row.source === 'abs');
 }
 
-/**
- * A digest's episodes over `shows` at `now`, in its order, leaving out the played ones. Only the
- * dates turn round for newest first: episodes of one moment keep show id, then the show's order.
- */
-export function digestEpisodes(
+/** The new episodes of `shows` at `now`, by show, each show's in `order`; an undated one is never new. */
+export const newEpisodes = (
   db: Db,
   shows: readonly StoredRow[],
   order: EpisodeOrder,
   now: number,
-  played: (episode: StoredRow) => boolean,
-): StoredRow[] {
-  const direction = order === 'newest' ? -1 : 1;
-  return [...shows]
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    .flatMap((show, s) =>
-      episodesInOrder(db, show.id)
-        .map((row, e) => ({ row, s, e }))
-        .filter(({ row }) => isNew(row.publishedAt, now) && !played(row)),
-    )
-    .sort((a, b) => direction * (a.row.publishedAt! - b.row.publishedAt!) || a.s - b.s || a.e - b.e)
-    .map(({ row }) => row);
-}
+): Map<string, StoredRow[]> =>
+  episodesOut(
+    db,
+    shows.map(({ id }) => id),
+    { since: now - DIGEST_NEW_DAYS * DAY_MS, until: now },
+    order,
+  );
 
 /** Whether a show on a listening list is finished: it has episodes, and every one is finished. */
 export function showFinished(db: Db, show: StoredRow, access: AbsAccess | null): boolean {

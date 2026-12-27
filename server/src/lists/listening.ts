@@ -37,7 +37,12 @@ export interface Knows {
  * Where the person is in a book, by the newest of what their account says, what Auralis holds and their
  * run of it, heard to its end, which knows first; null once it is finished.
  */
-function placeIn(db: Db, userId: string, book: StoredRow, account: Stand | null): number | null {
+export function placeIn(
+  db: Db,
+  userId: string,
+  book: StoredRow,
+  account: Stand | null,
+): number | null {
   const [run] = openRuns(db, userId, book.id);
   const held = heldOf(db, userId, { source: book.source, id: book.id });
   const said: (Stand | null)[] = [

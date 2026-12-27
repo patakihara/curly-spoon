@@ -107,8 +107,8 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * an episode from elsewhere takes the place of nothing.
  *
  * What of the spoken queue it cuts short goes back to the front of the rest of what it came with, under the
- * id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list
- * or a digest. After a Back so does all that was gone back past in it. One within 30 seconds of its end, by
+ * id it had and at its position, while that rest stays queued: a chapter of a book, or an episode of a list.
+ * After a Back so does all that was gone back past in it. One within 30 seconds of its end, by
  * the last `position` told, does not, and neither does a song.
  *
  * With `of`, `refs` holds the one item tapped in it, or nothing for the whole thing, which naming the
@@ -128,7 +128,11 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * the thing after it is what the queue plays from; those before it neither play nor count as passed over.
  * Put next or last, the item is a single one and `of` says nothing. So a page can send it with any
  * button. A list of episodes or books goes in without what is played already, but for the one tapped,
- * which starts over. A digest is played by `POST /lists/{id}/play` alone; named here, it is not found.
+ * which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title
+ * tapped, and keeps the queue going from then on; its coming turns are autoplay's. In the two older styles
+ * Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not
+ * found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the
+ * spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back.
  *
  * `start` is for several refs played now: the index of the one that becomes current; those before it
  * count as passed over, as `jump` passes them.
@@ -200,7 +204,8 @@ export type JumpCommand = z.infer<typeof JumpCommand>;
  * Another chapter of the book that plays is where a seek went, and a seek is no play. Forward, the chapter
  * left is over; those passed over leave the queue, neither played nor skipped, and all else stays, so what
  * was put next is right after the chapter come to. That has the id it is queued under. With nothing of the
- * book queued any more, what follows in it is queued again. Back, it does as `backTo` of `position` says.
+ * book queued any more, what follows in it is queued again, but in a mix's turn, which is the one chapter:
+ * the next title plays after it. Back, it does as `backTo` of `position` says.
  *
  * While music's whole queue repeats, an entry comes round under the same id. `again` is the entry's
  * own, as `upcoming` lists it, or one more each round for a player offline, and tells the rounds apart:

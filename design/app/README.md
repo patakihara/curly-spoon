@@ -19,7 +19,10 @@ one `open`, and the check refuses it. On the canvas a page with a menu gets anot
 artboard with its first menu open (`phone-menu`). The apps draw a page's `full` state until its
 data says otherwise, so a page with another `<When state>` gets a phone artboard for each, in the
 order the page names them, with that state's sections shown and the rest hidden (`phone-suggest`
-for Search's suggestions). A player sheet gets a 1024 px artboard
+for Search's suggestions). A page that draws several kinds of thing may have a sample of each
+beside its placeholder, `placeholders/<page>.<name>.json`, whose lists may be empty: each gets a
+phone and a desktop artboard (`phone-mix` and `desktop-mix` for List), and the apps never read
+it. A player sheet gets a 1024 px artboard
 (`tablet`), the side panel the mini-player's track block opens there, beside the page under it, and
 its comparison a 1024 px render, `canvas-tablet.png`.
 

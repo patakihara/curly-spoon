@@ -16,10 +16,11 @@ const placeholder = {
     "/art/the-long-read.jpg",
     "/art/signal-noise.jpg",
     "/art/deep-inertia-radio.jpg",
-    "/art/deep-inertia-radio.jpg",
     "/art/sonic-tales.jpg",
-    "/art/signal-noise.jpg"
+    "/art/signal-noise.jpg",
+    "/art/deep-inertia-radio.jpg"
   ],
+  "nextLabel": null,
   "meta": "4 shows · 6 episodes · oldest first",
   "menu": [
     {
@@ -74,7 +75,12 @@ const placeholder = {
       "ref": "sonic-tales"
     }
   ],
-  "order": "Oldest first",
+  "itemsTitle": "Episodes",
+  "orders": [
+    {
+      "label": "Oldest first"
+    }
+  ],
   "items": [
     {
       "title": "The Night Ferry",
@@ -117,19 +123,6 @@ const placeholder = {
       "progress": null
     },
     {
-      "title": "Thursday, 15 August",
-      "ref": "deep-inertia-radio-2026-08-15",
-      "page": "episode",
-      "description": "A live set from the pier, recorded as the tide came in.",
-      "meta": [
-        "Deep Inertia Radio",
-        "15 Aug 2026",
-        "1 h 5 min"
-      ],
-      "image": "/art/deep-inertia-radio.jpg",
-      "progress": null
-    },
-    {
       "title": "The Tape Nobody Played",
       "ref": "the-tape-nobody-played",
       "page": "episode",
@@ -153,6 +146,19 @@ const placeholder = {
         "41 min"
       ],
       "image": "/art/signal-noise.jpg",
+      "progress": null
+    },
+    {
+      "title": "Thursday, 15 August",
+      "ref": "deep-inertia-radio-2026-08-15",
+      "page": "episode",
+      "description": "A live set from the pier, recorded as the tide came in.",
+      "meta": [
+        "Deep Inertia Radio",
+        "15 Aug 2026",
+        "1 h 5 min"
+      ],
+      "image": "/art/deep-inertia-radio.jpg",
       "progress": null
     }
   ]
@@ -385,7 +391,7 @@ export default function List({ data = placeholder, state = 'full' }: ListProps) 
           covers={data.covers}
           playLabel="Play"
           onPlay={play(data.ref, 'spoken', 'source')}
-          nextLabel="Play next"
+          nextLabel={data.nextLabel}
           onPlayNext={play(data.ref, 'spoken', 'next')}
           lastLabel={null}
           menu={<OverflowMenu items={data.menu} onSelect={choose(data.ref)} platform={platform} />}
@@ -403,14 +409,20 @@ export default function List({ data = placeholder, state = 'full' }: ListProps) 
           </Shelf>
         </Section>
       )}
-      <Section title="Episodes" last={true} platform={platform}>
-        <SortFilterBar icon="swap_vert" label={data.order} platform={platform} />
-        {data.items.map((item, i) => (
-          <Fragment key={i}>
-            <EpisodeRow title={item.title} description={item.description} meta={item.meta} image={item.image} progress={item.progress} onClick={item.ref ? () => navigate(generatePath(routes[item.page]!, { ref: item.ref })) : undefined} onPlay={play(item.ref, 'spoken', 'now')} divider={true} platform={platform} />
-          </Fragment>
-        ))}
-      </Section>
+      {(data.orders.length > 0 || data.items.length > 0) && (
+        <Section title={data.itemsTitle} last={true} platform={platform}>
+          {data.orders.map((order, i) => (
+            <Fragment key={i}>
+              <SortFilterBar icon="swap_vert" label={order.label} platform={platform} />
+            </Fragment>
+          ))}
+          {data.items.map((item, i) => (
+            <Fragment key={i}>
+              <EpisodeRow title={item.title} description={item.description} meta={item.meta} image={item.image} progress={item.progress} onClick={item.ref ? () => navigate(generatePath(routes[item.page]!, { ref: item.ref })) : undefined} onPlay={play(item.ref, 'spoken', 'now')} divider={true} platform={platform} />
+            </Fragment>
+          ))}
+        </Section>
+      )}
     </PageBody>
   );
 }

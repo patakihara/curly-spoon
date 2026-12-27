@@ -15,8 +15,10 @@
  *   to its start, so what played, but is new to the list again, does come back.
  *
  * A group nothing plays or waits of is over, and gets nothing. A list holds a song once.
+ *
+ * A mix or a digest is in no queue but as what keeps it going: its coming turns are to be worked out anew.
  */
-import { indexAt, type MediaRef, mediaRefKey } from '@auralis/schema';
+import { indexAt, type MediaRef, mediaRefKey, type QueueItem } from '@auralis/schema';
 import type {
   QueueEntry,
   QueueGroup,
@@ -26,6 +28,7 @@ import type {
 } from '../store/listening.js';
 import {
   digestHolds,
+  endDigest,
   type EngineDeps,
   entryOf,
   isTakenOut,
@@ -50,28 +53,50 @@ export interface FollowDeps extends EngineDeps {
   plays(ref: MediaRef): boolean;
 }
 
-/** A queue of the session: the music or spoken one, or one put aside, by the digest it is of. */
+/** A queue of the session with autoplay's picks: the music or spoken one, or one put aside, by the digest it is of. */
 interface Held {
   queue: SessionQueue;
+  picks: readonly QueueItem[];
   type: 'music' | 'spoken';
   digest: string | null;
   aside: boolean;
 }
 
 const heldBy = (s: SessionValue): Held[] => [
-  { queue: s.queues.music, type: 'music', digest: null, aside: false },
-  { queue: s.queues.spoken, type: 'spoken', digest: s.spokenDigest, aside: false },
-  ...s.saved.map(({ owner, queue }) => ({
+  ...(['music', 'spoken'] as const).map((type) => ({
+    queue: s.queues[type],
+    picks: s.autoplay[type]?.picks ?? [],
+    type,
+    digest: type === 'spoken' ? s.spokenDigest : null,
+    aside: false,
+  })),
+  ...s.saved.map(({ owner, queue, autoplay }) => ({
     queue,
+    picks: autoplay?.picks ?? [],
     type: 'spoken' as const,
     digest: owner,
     aside: true,
   })),
 ];
 
+/** Whether `list`, a mix or a digest, keeps `queue` going. */
+const goesBy = ({ going }: SessionQueue, list: string) =>
+  going?.kind === 'list' && going.list === list;
+
+/** Drops the turns worked out of the mix or digest `list`, wherever it keeps a queue going; false for nowhere. */
+function dropTurns(s: SessionValue, list: string): boolean {
+  const isLive = goesBy(s.queues.spoken, list);
+  const saved = s.saved.filter(({ queue }) => goesBy(queue, list));
+  if (isLive) s.autoplay.spoken = null;
+  for (const held of saved) held.autoplay = null;
+  return isLive || saved.length > 0;
+}
+
 const isOf = ({ from }: QueueGroup, list: string) => from?.kind === 'list' && from.list === list;
 const holdsAny = (s: SessionValue, list: string) =>
-  heldBy(s).some(({ queue }) => queue.groups.some((group) => isOf(group, list)));
+  heldBy(s).some(
+    ({ queue }) => goesBy(queue, list) || queue.groups.some((group) => isOf(group, list)),
+  );
 
 /** The session as the list's edit leaves it; null when nothing it holds changes. */
 export function followList(
@@ -81,7 +106,7 @@ export function followList(
 ): SessionValue | null {
   if (!holdsAny(session, edit.list)) return null;
   const s = structuredClone(session);
-  let changed = false;
+  let changed = dropTurns(s, edit.list);
   for (const held of heldBy(s)) {
     for (const group of held.queue.groups.filter((one) => isOf(one, edit.list))) {
       if (new Follower(s, held, group, edit, deps).follow()) changed = true;
@@ -94,12 +119,20 @@ export function followList(
 
 /**
  * The session once the list is deleted: what came with it stays queued where it stands, each a single
- * thing, its shuffle gone. Null when it holds nothing of it.
+ * thing, its shuffle gone, and a mix keeps no queue going. A digest's queue is one no more (`endDigest`).
+ * Null when it holds nothing of it.
  */
-export function forgetList(session: SessionValue, list: string): SessionValue | null {
-  if (!holdsAny(session, list)) return null;
-  const s = structuredClone(session);
+export function forgetList(
+  session: SessionValue,
+  list: string,
+  deps: EngineDeps,
+): SessionValue | null {
+  const without = endDigest(session, list, deps);
+  if (!holdsAny(without, list)) return without === session ? null : without;
+  const s = structuredClone(without);
+  dropTurns(s, list);
   for (const { queue } of heldBy(s)) {
+    if (goesBy(queue, list)) queue.going = null;
     const gone = new Set(queue.groups.filter((group) => isOf(group, list)).map(({ id }) => id));
     for (const item of [queue.current, ...queued(queue)]) {
       if (item?.group === undefined || !gone.has(item.group)) continue;
@@ -235,7 +268,7 @@ class Follower {
 
   /** Puts in what the list gained. */
   private add(): boolean {
-    const { queue, digest } = this.held;
+    const { queue, picks, digest } = this.held;
     const { after } = this.edit;
     const own = queued(queue).filter(this.isOwn);
     const there = new Set([queue.current, ...own].filter(this.isOwn).map(keyOf));
@@ -263,7 +296,7 @@ class Follower {
         ...(beside?.asked === undefined ? {} : { asked: beside.asked }),
         ...(beside?.called === undefined ? {} : { called: beside.called }),
         ...(beside?.addedAt === undefined ? {} : { addedAt: this.deps.now() }),
-        ...(digest !== null && digestHolds(queue, entry) ? { list: digest } : {}),
+        ...(digest !== null && digestHolds(queue, picks, entry) ? { list: digest } : {}),
       };
       this.put(item, this.leading(at, waiting, started));
       waiting.set(key, item);

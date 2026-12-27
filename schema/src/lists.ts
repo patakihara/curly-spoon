@@ -1,9 +1,9 @@
 /**
- * Lists that aren't queues: listening lists of books and shows you tick through, podcast
- * playlists of episodes you pick, music lists of songs in your order, and digests, a rule over
- * shows. The Digest covers every
- * subscription; a custom digest covers the shows you name. A digest holds its shows' unplayed
- * episodes of the last 14 days, oldest or newest first; a playlist leaves out the episodes you
+ * Lists that aren't queues: listening lists of books and shows you tick through, mixes of books and
+ * shows that alternate between them, podcast playlists of episodes you pick, music lists of songs in your
+ * order, and digests, mixes made by a rule over shows. The Digest covers every subscription; a custom
+ * digest covers the shows you name. A digest holds its shows' unplayed episodes of the last 14 days, one
+ * of each show in turn, a show's oldest or newest first; a playlist leaves out the episodes you
  * played; a listening list crosses off what you finished but keeps it.
  */
 import { EpisodeOrder, LibraryEntry } from './library.js';
@@ -14,8 +14,10 @@ import { z } from './zod.js';
 /** A share of a whole, from 0 to 1: how far through an item. */
 const Fraction = z.number().min(0).max(1);
 
-/** A listening list, a podcast playlist, a digest, or a music list. */
-export const ListKind = z.enum(['listening', 'playlist', 'digest', 'music']).openapi('ListKind');
+/** A listening list, a podcast playlist, a digest, a music list, or a mix. */
+export const ListKind = z
+  .enum(['listening', 'playlist', 'digest', 'music', 'mix'])
+  .openapi('ListKind');
 export type ListKind = z.infer<typeof ListKind>;
 
 /** The most entries, or shows, a list holds. */
@@ -28,7 +30,7 @@ const ListName = z.string().trim().min(1).max(200);
 const Refs = z.array(MediaRef).max(LIST_ENTRIES_MAX);
 
 /**
- * What a list's entry is: a book or show on a listening list, an episode, or a song on a music
+ * What a list's entry is: a book or show on a listening list or a mix, an episode, or a song on a music
  * list: a streamed song search or an import named, or a Jellyfin track.
  */
 export const ListItemKind = z.enum(['book', 'show', 'episode', 'song']).openapi('ListItemKind');
@@ -72,11 +74,25 @@ export const ListSummaryList = z.object({ lists: z.array(ListSummary) }).openapi
 export type ListSummaryList = z.infer<typeof ListSummaryList>;
 
 /**
+ * What a title of a mix plays at its turn: an episode of a show, or a book's chapter by its number from
+ * 0, with the title of that. A book with no chapters plays whole, under its own title.
+ */
+export const ListItemNext = z
+  .object({
+    ref: MediaRef,
+    chapter: z.number().int().nonnegative().optional(),
+    title: z.string(),
+  })
+  .openapi('ListItemNext');
+export type ListItemNext = z.infer<typeof ListItemNext>;
+
+/**
  * One entry of a list: its title, its author or host, an episode's show, or a song's artists
  * (`sub`), its art (an episode's is its show's), when an episode was published (milliseconds since
  * the epoch; null on anything else), its length in seconds (null on a show), how far through it
  * you are, and whether you finished it: a book, an episode, or a show whose every episode you
- * finished. A song is never in progress or finished.
+ * finished. A song is never in progress or finished. A mix opened says what each of its titles plays
+ * next (`next`), as Play on that title plays it; absent on one with nothing left, and on any other list.
  */
 export const ListItem = z
   .object({
@@ -89,6 +105,7 @@ export const ListItem = z
     duration: z.number().nonnegative().nullable(),
     progress: Fraction.nullable(),
     finished: z.boolean(),
+    next: ListItemNext.optional(),
   })
   .openapi('ListItem');
 export type ListItem = z.infer<typeof ListItem>;
@@ -158,7 +175,7 @@ export type ListImport = z.infer<typeof ListImport>;
 /**
  * One list opened: its summary, then a digest's shows (every subscribed show for The Digest, by
  * title; a custom digest's in the order named; none on any other list), and its entries in
- * order. Entries the index no longer holds, or in a library you may no longer open, are left
+ * order, a digest's as a play of it from here takes them. Entries the index no longer holds, or in a library you may no longer open, are left
  * out. A list imported from Spotify says where its import stands (`import`; null on any other).
  */
 export const ListDetail = z
@@ -177,7 +194,7 @@ export type ListParams = z.infer<typeof ListParams>;
 
 /**
  * A new list: its kind and name, and for a digest alone its shows and its order (oldest first
- * unless given). A listening list or playlist starts empty.
+ * unless given). Any other list starts empty.
  */
 export const CreateListBody = z
   .object({
@@ -202,18 +219,19 @@ export const UpdateListBody = z
   .openapi('UpdateListBody');
 export type UpdateListBody = z.infer<typeof UpdateListBody>;
 
-/** An entry to add to the end of a listening list or playlist; one already on it stays put. */
+/** An entry to add to the end of any list but a digest; one already on it stays put. */
 export const AddListItemBody = z.object({ ref: MediaRef }).openapi('AddListItemBody');
 export type AddListItemBody = z.infer<typeof AddListItemBody>;
 
-/** A listening list's or playlist's entries, whole and in order: reorders and removes. */
+/** The entries of any list but a digest, whole and in order: reorders and removes. */
 export const PutListItemsBody = z.object({ refs: Refs }).openapi('PutListItemsBody');
 export type PutListItemsBody = z.infer<typeof PutListItemsBody>;
 
 /**
  * Play a list now, in its order. Of a listening list or playlist, its unplayed entries from `start` (one of
  * its entries, played from its beginning if finished; else the first unplayed) onwards. A music
- * list plays on the music queue, every song from `start` (else the first) onwards. `rev`, when
+ * list plays on the music queue, every song from `start` (else the first) onwards. A mix or a digest plays
+ * the turn that is next, or that of `start`, a title of the mix or an episode of the digest. `rev`, when
  * given, must be the session's revision, else 409.
  */
 export const PlayListBody = z
