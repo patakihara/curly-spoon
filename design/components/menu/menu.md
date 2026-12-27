@@ -1,6 +1,6 @@
 # menu
 
-Overlay menu (OverlaySpec kind menu): a short list of actions — each item { label, icon, action }; picking one runs it and closes the menu. Back or a tap outside closes it.
+Overlay menu (OverlayConfig kind menu): a short list of actions — each item { label, icon, action }; picking one runs it and closes the menu. Back or a tap outside closes it.
 
 `sentBy`: the control that opened it (the engine's overlay value; none when nothing drawn sent it). The popup form hangs below that control, its end edge aligned to the control's end edge, `popupGap` under it and at least `popupMinEdge` from the frame's end; the sheet form ignores it.
 

@@ -296,9 +296,9 @@ export const SCHEMAS = {
   page: {
     base: true,
     entity: {
-      config: 'PageConfigBase',
-      state: 'PageStateBase<PageConfigBase>',
-      statePolicy: 'PageStatePolicyBase',
+      config: 'PageConfig',
+      state: 'PageState<PageConfig>',
+      statePolicy: 'PageStatePolicy',
       computed: { params: 'PageParams' },
     },
     contract: {},
@@ -428,14 +428,14 @@ export const SCHEMAS = {
   },
   splash: {
     entity: {
-      config: 'LaunchConfig',
+      config: 'SplashConfig',
     },
     contract: {},
   },
   overlay: {
     note: "items: a menu's · confirm / cancel: a dialog's buttons · action: a snackbar's · closeOverlay: the dialog's scrim was pressed, or a menu closed",
     entity: {
-      config: 'OverlaySpec',
+      config: 'OverlayConfig',
       state: 'OverlayEntry',
     },
     contract: {

@@ -76,7 +76,7 @@ Only Bororo's root filter options are fixed; everything else in the mockup comes
 
 ### Pages ✅
 ```
-PageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfig
+AnyPageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfig
 BackdropPageConfig { id, kind: 'backdrop', title, params: Params, back: BackLayerConfig, front: FrontLayerConfig, statePolicy }
 AppBarPageConfig   { id, kind: 'appBar',   title, header: AppBarRef, params?: Params, content?: ContentConfig, body?: Slot[], statePolicy }
 PlayerPageConfig   extends AppBarPageConfig { sheet: PageSheetConfig, statePolicy: PlayerPageStatePolicy }   (18.0: an app-bar page with an inner sheet; kind 'appBar')
@@ -153,17 +153,17 @@ NavRecord  { target: DeckId | LayerId, kind: 'push' | 'deckSwitch' | 'layerOpen'
 // focus = whatever was last interacted with (also when a layer is beside the decks)
 DeckState  { stack: StackEntry[] }
 LayerState { open: bool, stack: StackEntry[] }                                         ⏳
-StackEntry { page: PageState, openedFrom: ItemRef | null }   ✅
+StackEntry { page: AnyPageState, openedFrom: ItemRef | null }   ✅
 
-PageState = BackdropPageState | AppBarPageState | PlayerPageState
-PageStateBase<C>  { config: C, opener?, template?, params }                 (18.0: shared by both)
-BackdropPageState extends PageStateBase { back: BackLayerState, front: FrontLayerState }   ✅
-AppBarPageState   extends PageStateBase { scroll, find? }        ✅
+AnyPageState = BackdropPageState | AppBarPageState | PlayerPageState
+PageState<C>  { config: C, opener?, template?, params }                 (18.0: shared by both)
+BackdropPageState extends PageState { back: BackLayerState, front: FrontLayerState }   ✅
+AppBarPageState   extends PageState { scroll, find? }        ✅
 PlayerPageState   extends AppBarPageState { sheet: PageSheetState }   (18.0)
 
 BackLayerState  { expanded: bool, headerHidden? }          ✅
 FrontLayerState { scroll }                                ✅  (scoped fields are maps by scope key; scroll written without re-render)
-PageState.params { [name]: ParamValue }                   ✅  (8.0)
+AnyPageState.params { [name]: ParamValue }                   ✅  (8.0)
 
 ---
 
@@ -361,7 +361,7 @@ The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, whic
   narrows, in `XEntity`, `XContract`, `XSchema` and the parts `XNeeds`, `XComputed`, `XProps`, `XSlots`, `XIntents`
   (intents keyed by name). `layer` and `page` are bases, never drawn: a slot holding one takes every schema that extends
   it. `XGiven` is what a component of the schema is given. Config, state and state policy types extend along the same
-  lines (`PageConfigBase`, `PageStateBase`, `PageStatePolicyBase`; `LayerConfig`).
+  lines (`PageConfig`, `PageState`, `PageStatePolicy`; `LayerConfig`).
 - A slot holds another drawn object, one with its own schema; a prop is a plain value about the object itself. Nothing
   crosses twice; `computed` is only for what is written nowhere (NOTES decision 91). A button written once in app.json
   is named where it is (a slot's path `app.buttons.…`).

@@ -214,7 +214,7 @@ export type OverlayHistory = 'transient' | 'ignore';
 export interface OverlayTexts { title?: PropValue<string>; body?: PropValue<string>; text?: PropValue<string> }   // a dialog's title and body · a snackbar's text
 // recursive: refers to ButtonConfig (§F) — a menu's items
 // confirm, cancel: a dialog's buttons · action: a snackbar's · items: a menu's. A button's action closes the overlay: closeOverlay with its id, and the result
-export interface OverlaySpec { id: string; kind: OverlayKind; texts: OverlayTexts; confirm?: ButtonConfig; cancel?: ButtonConfig; action?: ButtonConfig; items?: ButtonConfig[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
+export interface OverlayConfig { id: string; kind: OverlayKind; texts: OverlayTexts; confirm?: ButtonConfig; cancel?: ButtonConfig; action?: ButtonConfig; items?: ButtonConfig[]; blocking: boolean; timeoutMs?: number; history?: OverlayHistory }   // the component: composition, by kind
 // ── D6. Items — content. The engine reads only id and opens; other fields are for components ('$item.<field>').
 // What an item opens: a page template (AppConfig.pages) or a page of a layer's fixed set. Where: decided by origin, never by item type.
 export interface PageLink { kind: 'page'; template: PageTemplateId }
@@ -233,7 +233,7 @@ export type LinkTarget = 'activeDeck' | DeckTarget;
 type FieldsOf<Name extends string, State> = `${Name}.${keyof State & string}`;
 export type StateField =
   | FieldsOf<'app', AppState> | FieldsOf<'deck', DeckState> | FieldsOf<'layer', LayerState>
-  | FieldsOf<'page', PageStateBase<unknown>> | FieldsOf<'backLayer', BackLayerState> | FieldsOf<'frontLayer', FrontLayerState>
+  | FieldsOf<'page', PageState<unknown>> | FieldsOf<'backLayer', BackLayerState> | FieldsOf<'frontLayer', FrontLayerState>
   | FieldsOf<'appBarPage', Pick<AppBarPageState, 'scroll' | 'find'>> | FieldsOf<'pageSheet', PageSheetState>
   | FieldsOf<'player', PlayerState>;
 /** What every intent has. Changes: the state fields it asks core to change (never: none). It is part of the definition, not of
@@ -264,7 +264,7 @@ export interface CloseLayerIntent extends AsksToChange<'layer.open'> { type: 'cl
 export interface FocusIntent extends AsksToChange<'app.focus'> { type: 'focus'; target: DeckId | LayerId }
 export interface SetDeviceIntent extends AsksToChange<'app.device'> { type: 'setDevice'; device: Device }
 export interface SetPrefsIntent extends AsksToChange<'app.prefs'> { type: 'setPrefs'; prefs: Partial<Prefs> }
-export interface OpenOverlayIntent extends AsksToChange<'app.overlays'> { type: 'openOverlay'; overlay: OverlaySpec }   // sentBy: what it opens from, and where focus returns
+export interface OpenOverlayIntent extends AsksToChange<'app.overlays'> { type: 'openOverlay'; overlay: OverlayConfig }   // sentBy: what it opens from, and where focus returns
 export interface CloseOverlayIntent extends AsksToChange<'app.overlays'> { type: 'closeOverlay'; id?: string; result?: unknown }
 export interface RetryIntent extends AsksToChange<never> { type: 'retry'; dataSource?: SourceRef; page?: PageId }   // loads again the content with that source on the page (default: the current page's own content)
 export interface SessionIntent extends AsksToChange<'app.session'> { type: 'session'; event: SessionEvent }
@@ -411,10 +411,10 @@ export interface BackLayerStatePolicy {   // mirrors BackLayerState
   scroll: StatePolicy<number>;
 }
 export interface FrontLayerStatePolicy { scroll: StatePolicy<number>; find?: FindStatePolicy }   // find: required when the front header holds a find item
-export interface PageStatePolicyBase { params?: ParamStatePolicies }   // what every page's state policy may hold
-export interface BackdropPageStatePolicy extends PageStatePolicyBase { params: ParamStatePolicies; back: BackLayerStatePolicy; front: FrontLayerStatePolicy }
+export interface PageStatePolicy { params?: ParamStatePolicies }   // what every page's state policy may hold
+export interface BackdropPageStatePolicy extends PageStatePolicy { params: ParamStatePolicies; back: BackLayerStatePolicy; front: FrontLayerStatePolicy }
 export interface PageSheetStatePolicy { expanded: StatePolicy<boolean> }
-export interface AppBarPageStatePolicy extends PageStatePolicyBase { scroll: StatePolicy<number>; find?: FindStatePolicy }
+export interface AppBarPageStatePolicy extends PageStatePolicy { scroll: StatePolicy<number>; find?: FindStatePolicy }
 export interface PlayerPageStatePolicy extends AppBarPageStatePolicy { sheet: PageSheetStatePolicy }   // sheet mirrors PageSheetState
 
 // ── Backdrop page. The back layer has named regions with fixed meanings:
@@ -429,14 +429,14 @@ export interface BackLayerConfig {
 export interface FrontHeaderConfig { title: PropValue<string>; items: HeaderItemConfig[] }
 export type FrontCollapse = 'partial' | 'full';
 export interface FrontLayerConfig { header: FrontHeaderConfig; collapse: FrontCollapse; content: ContentConfig }
-export interface PageConfigBase {         // what every page's config has
+export interface PageConfig {         // what every page's config has
   id: PageId;
   kind: 'backdrop' | 'appBar';
   title: Title;
   params?: Params;
-  statePolicy: PageStatePolicyBase;
+  statePolicy: PageStatePolicy;
 }
-export interface BackdropPageConfig extends PageConfigBase {
+export interface BackdropPageConfig extends PageConfig {
   kind: 'backdrop';
   params: Params;
   back: BackLayerConfig;
@@ -445,7 +445,7 @@ export interface BackdropPageConfig extends PageConfigBase {
 }
 // ── App-bar page: a header over content or a body. A player page is one with an inner sheet too (Now playing: Up next / Lyrics / Related)
 export interface PageSheetConfig { paramControl?: ParamControlConfig; content: ContentConfig }   // paramControl: the tabs in its header
-export interface AppBarPageConfig extends PageConfigBase {
+export interface AppBarPageConfig extends PageConfig {
   kind: 'appBar';
   header: HeaderConfig;
   content?: ContentConfig;               // scrolling content — or a fixed body; at most one (neither: the page is its header)
@@ -457,7 +457,7 @@ export interface PlayerPageConfig extends AppBarPageConfig {   // kind 'appBar' 
   sheet: PageSheetConfig;
   statePolicy: PlayerPageStatePolicy;
 }
-export type PageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfig;
+export type AnyPageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfig;
 
 /** A stack goes back to its default, its base page, when a reaction hears its event or intent. */
 export interface StackReaction { on: LifecycleEvent | IntentMatch; set: 'default' }
@@ -471,7 +471,7 @@ export interface BottomSheetForm { peek: PeekConfig; hidesNavWhenOpen: boolean }
 export interface SideSheetForm { peek: PeekConfig }   // wide: its peek floats as a card
 export type DrawerWideForm = 'modal' | 'rail';
 export type DrawerForm = DrawerWideForm | 'modal';
-export interface LayerPages { base: PageId; set: Record<PageId, PageConfig> }   // OPEN: still a Record
+export interface LayerPages { base: PageId; set: Record<PageId, AnyPageConfig> }   // OPEN: still a Record
 export interface LayerStatePolicy { stack: StackPolicy; open: StatePolicy<boolean> }   // open: starts at its default
 export interface LayerConfig {           // what every kind of layer has
   id: LayerId;
@@ -493,8 +493,8 @@ export type AnyLayerConfig = SheetLayerConfig | DrawerLayerConfig | FullscreenLa
 // ═════════════════════════════════════════════════════════════
 export interface NavigationConfig { items: ButtonConfig[] }               // buttons beside the decks (the rail's menu toggle, Settings, Account)
 export interface Shortcut { keys: string; intent: Intent; when?: 'pointer' | 'always' }
-export interface LaunchConfig { minMs?: number }                        // the splash: composition
-export interface Gate { id: GateId; when: SessionPredicate; page: PageConfig }
+export interface SplashConfig { minMs?: number }                        // the splash: composition
+export interface Gate { id: GateId; when: SessionPredicate; page: AnyPageConfig }
 export type SessionInitial = Partial<SessionState>;
 export interface SessionConfig { initial?: SessionInitial; gates: Gate[] }
 // ── Route (§11): a URL names one destination — a gate, else an open recorded layer, else the active deck's stack
@@ -532,7 +532,7 @@ export interface AppConfig {
   persist?: PersistPolicy;
   session?: SessionConfig;
   shortcuts?: Shortcut[];
-  launch?: LaunchConfig;
+  launch?: SplashConfig;
   locales: LocaleConfig;
   prefs: PrefSpecs;
   texts: Record<LocaleId, Record<TextId, string>>;   // OPEN: still Records
@@ -540,7 +540,7 @@ export interface AppConfig {
   dataHandshakes: Record<SourceRef, DataHandshakeConfig>;
   navigation: NavigationConfig;
   buttons: AppButtons;
-  pages?: Record<PageTemplateId, PageConfig>;   // OPEN: still a Record · the opened page's id = parent id + '/' + item id
+  pages?: Record<PageTemplateId, AnyPageConfig>;   // OPEN: still a Record · the opened page's id = parent id + '/' + item id
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -555,24 +555,24 @@ export interface BackLayerState {
 }
 export interface FrontLayerState { scroll: Scoped<number>; find?: FindState }   // collapse-first scroll offset (15.0): see PageScroll below
 export interface PageSheetState { expanded: boolean }
-export interface PageStateBase<C> {     // what every page's state holds
+export interface PageState<C> {     // what every page's state holds
   config: C;
   opener?: ItemData;                     // an opened page: the item that opened it ($opener)
   template?: PageTemplateId;             // an opened page: its template (composition's page exceptions name it)
   params: Record<ParamName, Scoped<ParamValue>>;   // applied values: what the content fetches with
   pending?: Record<ParamName, ParamValue>;         // set but not applied ('onApply' params); the path 'pending.<name>' reads it, else the applied value
 }
-export interface BackdropPageState extends PageStateBase<BackdropPageConfig> { back: BackLayerState; front: FrontLayerState }
-export interface AppBarPageState extends PageStateBase<AppBarPageConfig> {
+export interface BackdropPageState extends PageState<BackdropPageConfig> { back: BackLayerState; front: FrontLayerState }
+export interface AppBarPageState extends PageState<AppBarPageConfig> {
   scroll: Scoped<number>;                // collapse-first scroll offset (15.0): see PageScroll below
   find?: FindState;
 }
 export interface PlayerPageState extends AppBarPageState { config: PlayerPageConfig; sheet: PageSheetState }
-export type PageState = BackdropPageState | AppBarPageState | PlayerPageState;
-export interface StackEntry { page: PageState; openedFrom: ItemId | null }   // openedFrom: the item the page was opened from (not who sent the intent)
+export type AnyPageState = BackdropPageState | AppBarPageState | PlayerPageState;
+export interface StackEntry { page: AnyPageState; openedFrom: ItemId | null }   // openedFrom: the item the page was opened from (not who sent the intent)
 export interface DeckState { stack: StackEntry[] }
 export interface LayerState { open: boolean; stack: StackEntry[] }
-export interface OverlayEntry { spec: OverlaySpec; sentBy: NodeKey | null }   // the opening intent's sentBy; null: no component sent it
+export interface OverlayEntry { spec: OverlayConfig; sentBy: NodeKey | null }   // the opening intent's sentBy; null: no component sent it
 export interface NavSurface { kind: 'nav' }
 export interface DeckSurface { kind: 'backLayer' | 'frontLayer' | 'appBarPage'; deck: DeckId }
 export interface LayerSurface { kind: 'layer'; layer: LayerId }
@@ -622,7 +622,7 @@ export interface ChangeDetails {
   name?: ParamName;                      // page.params, backLayer.openMore: which param
   motion?: ParamMotion;                  // page.params: the param's motion
   direction?: -1 | 0 | 1;                // page.params: along an axis param's options
-  page?: PageConfig['kind'];             // a stack: the kind of page that came or went · app.activeDeck: 'appBar' when such a page is left
+  page?: AnyPageConfig['kind'];             // a stack: the kind of page that came or went · app.activeDeck: 'appBar' when such a page is left
   openedFrom?: ItemId | null;            // with page: the item it was opened from
   position?: QueuePosition;              // player.queue: where the tracks went
 }
@@ -667,14 +667,14 @@ export type Scope = Record<string, unknown>;   // OPEN: '$item', '$group' … fo
 export interface Queries {
   layoutClass(state: AppState, config: AppConfig): LayoutClass;
   sideMode(state: AppState, config: AppConfig, layer: LayerId): SideMode | null;
-  currentPage(state: AppState): PageState;
+  currentPage(state: AppState): AnyPageState;
   underPage(state: AppState): BackdropPageState;
-  contentParams(page: PageState, content?: ContentConfig): Record<string, unknown>;   // content: a page sheet's; default the page's own
-  paramOptions(state: AppState, config: AppConfig, page: PageState, name: ParamName): ParamOption[];
-  paramTarget(state: AppState, intent: Intent): PageState | null;
-  visibleItems(page: PageState, data: ContentData): ItemData[];
-  presentation(page: PageState, content?: ContentConfig): PresentationConfig;
-  groups(state: AppState, config: AppConfig, page: PageState, items: ItemData[], content?: ContentConfig): ItemGroup[];   // the first matching GroupSpec; one group '' without one. A partition: order kept
+  contentParams(page: AnyPageState, content?: ContentConfig): Record<string, unknown>;   // content: a page sheet's; default the page's own
+  paramOptions(state: AppState, config: AppConfig, page: AnyPageState, name: ParamName): ParamOption[];
+  paramTarget(state: AppState, intent: Intent): AnyPageState | null;
+  visibleItems(page: AnyPageState, data: ContentData): ItemData[];
+  presentation(page: AnyPageState, content?: ContentConfig): PresentationConfig;
+  groups(state: AppState, config: AppConfig, page: AnyPageState, items: ItemData[], content?: ContentConfig): ItemGroup[];   // the first matching GroupSpec; one group '' without one. A partition: order kept
   navVisible(state: AppState, config: AppConfig): boolean;
   historyMode(state: AppState, config: AppConfig, layer: LayerConfig): HistoryMode;
   backAction(state: AppState, config: AppConfig): BackAction;
@@ -683,13 +683,13 @@ export interface Queries {
   gate(state: AppState, config: AppConfig): GateId | null;
   snapshot(state: AppState, config: AppConfig): Snapshot;
   intentForShortcut(state: AppState, config: AppConfig, keys: string): Intent | null;
-  contentView(page: PageState, data: ContentData, config: AppConfig, offline: boolean): ContentView;
+  contentView(page: AnyPageState, data: ContentData, config: AppConfig, offline: boolean): ContentView;
   focusOrder(state: AppState, config: AppConfig): Surface[];
   supports(state: AppState, config: AppConfig, intent: Intent): boolean;
-  derived(state: AppState, config: AppConfig, id: DerivedId, page: PageState | null, of?: StatePath): unknown;
-  condition(state: AppState, config: AppConfig, cond: Condition, page: PageState | null, scope?: Scope): boolean;
-  value(state: AppState, config: AppConfig, v: PropValue, page: PageState | null, scope?: Scope): unknown;   // 18.0: a config value → plain (contracts)
-  resolved(x: unknown, page: PageState | null, scope?: Scope): unknown;   // 18.0: binds inside an action resolved
+  derived(state: AppState, config: AppConfig, id: DerivedId, page: AnyPageState | null, of?: StatePath): unknown;
+  condition(state: AppState, config: AppConfig, cond: Condition, page: AnyPageState | null, scope?: Scope): boolean;
+  value(state: AppState, config: AppConfig, v: PropValue, page: AnyPageState | null, scope?: Scope): unknown;   // 18.0: a config value → plain (contracts)
+  resolved(x: unknown, page: AnyPageState | null, scope?: Scope): unknown;   // 18.0: binds inside an action resolved
   playerView(): PlayerState | undefined;                                  // 18.0: with current
   text(state: AppState, config: AppConfig, ref: TextRef | TextId): string;
   dir(state: AppState, config: AppConfig): Direction;
@@ -1419,9 +1419,9 @@ export interface PageComputed {
   params: PageParams;
 }
 export interface PageEntity {
-  config: PageConfigBase;
-  state: PageStateBase<PageConfigBase>;
-  statePolicy: PageStatePolicyBase;
+  config: PageConfig;
+  state: PageState<PageConfig>;
+  statePolicy: PageStatePolicy;
   computed: PageComputed;
 }
 export interface PageContract {}
@@ -1677,7 +1677,7 @@ export interface NavigationGiven extends GivenOf<NavigationSchema> {}
 
 // ── splash
 export interface SplashEntity {
-  config: LaunchConfig;
+  config: SplashConfig;
 }
 export interface SplashContract {}
 export interface SplashSchema {
@@ -1692,7 +1692,7 @@ export interface SplashGiven extends GivenOf<SplashSchema> {}
 // action: a snackbar's
 // closeOverlay: the dialog's scrim was pressed, or a menu closed
 export interface OverlayEntity {
-  config: OverlaySpec;
+  config: OverlayConfig;
   state: OverlayEntry;
 }
 export interface OverlayProps {
@@ -1809,7 +1809,7 @@ export interface ContractNode {
   key: NodeKey;
   contract: ContractName;
   at: Place;                             // §Q: what placement matched on
-  page: PageState | null;
+  page: AnyPageState | null;
   needs: Record<string, unknown>;        // the schema's needs, as given by what holds it
   entity: NodeEntity;                    // the thing itself, now
   given: NodeGiven;                      // the contract's props and slots, read through their paths
@@ -1884,7 +1884,7 @@ export interface ChoreoPattern {
   id?: string;                           // one layer's, one deck's
   to?: unknown;                          // the value it changed to (true: opened, expanded); an object matches by the fields it names
   grew?: boolean;                        // a stack or a list: something was added (true) or taken away (false)
-  page?: PageConfig['kind'];
+  page?: AnyPageConfig['kind'];
   motion?: ParamMotion;
   position?: QueuePosition;
 }
@@ -1967,7 +1967,7 @@ export interface Specs {
   components: ComponentRegistry;
   choreography: Choreography;
 }
-export interface VisualContext { surface?: ComponentName; variant?: Record<string, string>; env?: LayoutEnv; page?: PageState | null; status?: StatusState[] }
+export interface VisualContext { surface?: ComponentName; variant?: Record<string, string>; env?: LayoutEnv; page?: AnyPageState | null; status?: StatusState[] }
 export interface PlatformManifest { platform: string; implements: ComponentName[] }
 // Rules: every component composition hires is registered and implemented by every platform (variants count where their parent is);
 // composition rules (api/composition-rules.js) check hires, clauses, placements and tokens against the contracts and design;
@@ -1979,8 +1979,8 @@ export interface Layout {
   sizes(look: Look): ModelSizes;         // 18.0: createModel's sizes (the wide look)
   geometry(state: AppState, config: AppConfig, q: Queries, look: Look): LayoutGeometry;
   regions(page: BackdropPageState, look: Look, measured?: Record<string, number>, geometry?: Geometry): BackLayerRegionView[];   // fixed regions: header · actions · controls · panel (revealed only; with geometry, held to the room above the front layer's header)
-  barView(page: PageState, look: Look, within?: ContractName[]): BarView;   // the header hire's height / expandedHeight (with a detail); progress = min(1, scroll / distance)
-  contentOffset(page: PageState, look: Look, within?: ContractName[]): number;   // 15.0: the content's own offset = max(0, scroll − barView.distance)
+  barView(page: AnyPageState, look: Look, within?: ContractName[]): BarView;   // the header hire's height / expandedHeight (with a detail); progress = min(1, scroll / distance)
+  contentOffset(page: AnyPageState, look: Look, within?: ContractName[]): number;   // 15.0: the content's own offset = max(0, scroll − barView.distance)
   panelOffset(page: BackdropPageState, look: Look): number;   // 18.0: the back layer panel's own offset = max(0, back.scroll − barView.distance)
   resolveVisuals(specs: Specs, component: ComponentName, state: string, ctx?: VisualContext): Record<string, unknown>;
   frontLayer(page: BackdropPageState, g: LayoutGeometry, look: Look, ctx?: FrontLayerContext, peek?: number): FrontLayerView;
