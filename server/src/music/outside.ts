@@ -12,11 +12,17 @@
 import type { SearchAlbum, SearchArtist } from '@auralis/schema';
 import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
 import type { ReleaseGroupHit } from '../adapters/musicbrainz/schemas.js';
-import type { YtAlbum, YtArtist, YtMusicClient, YtSong } from '../adapters/ytmusic/client.js';
+import type {
+  YtAlbum,
+  YtAlbumPage,
+  YtArtist,
+  YtMusicClient,
+  YtSong,
+} from '../adapters/ytmusic/client.js';
 import { foundRows, within } from '../requests/albums/catalogue.js';
 import type { Db } from '../store/connection.js';
 import { rememberTracks } from '../store/streamedTracks.js';
-import { plainTitle, searchFold, titleKey } from '../text/fold.js';
+import { latinLookalikes, plainTitle, searchFold, titleKey } from '../text/fold.js';
 
 const SEARCH_LIMIT_MS = 4_000;
 const KEPT_MS = 5 * 60_000;
@@ -137,7 +143,7 @@ export class OutsideMusic {
   private readonly albumSearches: Kept<YtAlbum[]>;
   private readonly artistSearches: Kept<YtArtist[]>;
   private readonly discographies: Kept<YtAlbum[]>;
-  private readonly pages: Kept<{ album: YtAlbum; songs: YtSong[] } | null>;
+  private readonly pages: Kept<YtAlbumPage | null>;
   private readonly matching = new Map<string, Promise<string | null>>();
   /** Each person's last search, which is the only one whose albums are matched ahead. */
   private readonly latest = new Map<string, object>();
@@ -207,7 +213,7 @@ export class OutsideMusic {
     mbid?: string | undefined;
     title: string;
     artist?: string | undefined;
-  }): Promise<{ album: YtAlbum; songs: YtSong[] } | null> {
+  }): Promise<YtAlbumPage | null> {
     const { youtubeAlbumId, mbid, title, artist } = wanted;
     const here =
       youtubeAlbumId ??
@@ -235,7 +241,7 @@ export class OutsideMusic {
     return row?.art_url ?? null;
   }
 
-  private read(here: string): Promise<{ album: YtAlbum; songs: YtSong[] } | null> {
+  private read(here: string): Promise<YtAlbumPage | null> {
     return this.pages.get(here, async () => {
       const page = await this.deps.client.album(here);
       if (page !== null) {
@@ -291,7 +297,7 @@ export class OutsideMusic {
       artist = group.artistCredit.map((one) => `${one.name}${one.joinPhrase}`).join('');
     }
     const by = names(artist);
-    const found = (await this.searched(`${artist} ${title}`)).filter(
+    const found = (await this.searched(latinLookalikes(`${artist} ${title}`))).filter(
       (one) => names(one.artist) === by && titleKey(one.title) === titleKey(title),
     );
     return (found.find((one) => fold(one.title) === fold(title)) ?? found[0])?.id ?? null;

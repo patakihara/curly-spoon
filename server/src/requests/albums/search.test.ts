@@ -37,7 +37,7 @@ import {
   type ScoredRow,
 } from './score.js';
 import { type AlbumSearchDeps, albumSearch, artistForm, queryForms } from './search.js';
-import { parseTitle } from './titles.js';
+import { isPackOf, parseTitle } from './titles.js';
 
 const ADAPTERS = join(dirname(fileURLToPath(import.meta.url)), '../../adapters');
 const recording = (upstream: string, call: string): Recording =>
@@ -488,7 +488,7 @@ describe('[M3.albums/d] an album no torrent of its own brings', () => {
     const found = await settle(search, slip.group);
     if (found.kind !== 'picked') throw new Error(`expected a pick, not ${found.kind}`);
     expect(found.release.details).toMatchObject({ pack: true });
-    expect(found.others.length).toBeLessThanOrEqual(3);
+    expect(found.others.length).toBeLessThanOrEqual(4);
     expect(found.others.slice(0, -1).every((one) => one.details.pack === true)).toBe(true);
     expect(found.others.at(-1)).toEqual(FROM_YOUTUBE);
   });
@@ -529,6 +529,20 @@ describe('[M3.albums/d] an album no torrent of its own brings', () => {
     expect(choice.candidates.length).toBeLessThanOrEqual(10);
     const away = async () => Promise.reject(new StepUnavailable('ytmusic: away'));
     expect((await settle(searchOn(db, recorded, away).search, slip.group)).kind).toBe('picked');
+    const packs = await settle(
+      searchOn(openDatabase(':memory:'), only('Nine Inch Nails discography'), away).search,
+      slip.group,
+    );
+    expect(packs.kind).toBe('picked');
+    await expect(
+      settle(searchOn(openDatabase(':memory:'), only(), away).search, slip.group),
+    ).rejects.toBeInstanceOf(StepUnavailable);
+  });
+
+  it('[M3.albums/d] pack words in the album’s own name make no pack', () => {
+    const pack = (title: string, album: string) => isPackOf(parseTitle(title), album);
+    expect(pack('The Beatles - Anthology 1 (1995) [FLAC]', 'Anthology 1')).toBe(false);
+    expect(pack('The Beatles Discography, Anthology 1 [FLAC]', 'Anthology 1')).toBe(true);
   });
 
   it('[M3.albums/d] a letter standing in for a Latin one is searched and matched as that letter', () => {

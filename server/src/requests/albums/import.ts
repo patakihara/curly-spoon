@@ -49,10 +49,11 @@ import {
   yearOf,
 } from '../../music/folders.js';
 import { writeId3Tags } from '../../music/id3/write.js';
+import { OpusRefused } from '../../music/opus/ebml.js';
 import { remux } from '../../music/opus/remux.js';
 import { type TrackTags, trackComments } from '../../music/tags.js';
 import type { Db } from '../../store/connection.js';
-import { noteHandle, type StoredRequest } from '../../store/requests.js';
+import { getRequest, noteHandle, type StoredRequest } from '../../store/requests.js';
 import type { TorrentFile } from '../download/torrentFiles.js';
 import { matchedOn } from '../songs/match.js';
 import { stagedPath } from '../songs/download.js';
@@ -283,10 +284,13 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
 
   /** The album's staged songs, as the edition they are, else on YouTube Music's names. */
   const fromYoutube = async (
+    requestId: string,
     { key, youtubeAlbum }: YoutubeHandle,
     groupId: string | undefined,
   ): Promise<Ready | 'staging'> => {
     if (deps.youtube == null) throw new AlbumRefused('notStaged');
+    // A cancel took the staged songs with the request: they are not to be read again.
+    if (getRequest(deps.db, requestId) === null) throw new AlbumRefused('notStaged');
     const { staging, art } = deps.youtube;
     const staged = await staging.poll({ key, youtubeAlbum });
     if (staged.kind === 'failed') throw new AlbumRefused('notStaged');
@@ -307,7 +311,8 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
         mark: { youtubeMusicId: id },
         write: async (to) => {
           const comments = [...trackComments(tags[i]!), { key: YOUTUBE_MUSIC_ID, value: id }];
-          const from = await open(stagedPath(join(deps.mediaDir, ALBUM_STAGING, key), id), 'r');
+          const source = stagedPath(join(deps.mediaDir, ALBUM_STAGING, key), id);
+          const from = await open(source, 'r');
           try {
             const file = await open(to, 'wx');
             try {
@@ -315,6 +320,10 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
             } finally {
               await file.close();
             }
+          } catch (error) {
+            // Gone, so a retry reads the song afresh.
+            if (error instanceof OpusRefused) await rm(source, { force: true });
+            throw error;
           } finally {
             await from.close();
           }
@@ -338,7 +347,7 @@ export function albumImport(deps: AlbumImportDeps): MediumSteps['import'] {
   ): Promise<{ placed: PlacedAlbum; folders: AlbumFolders } | 'wrongRelease' | 'staging'> => {
     const youtube = YoutubeHandle.safeParse(handle);
     const ready = youtube.success
-      ? await fromYoutube(youtube.data, request.target.ids.mbid)
+      ? await fromYoutube(request.id, youtube.data, request.target.ids.mbid)
       : await fromTorrent(TorrentHandle.parse(handle));
     if (ready === 'wrongRelease' || ready === 'staging') return ready;
 

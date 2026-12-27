@@ -22,6 +22,8 @@ export const Release = z
     source: z.string(),
     size: z.number().int().nonnegative().nullable(),
     details: z.record(z.string(), z.unknown()),
+    /** Taken once the others are spent, however they failed to download. */
+    lastResort: z.boolean().optional(),
   })
   .strict();
 export type Release = z.infer<typeof Release>;

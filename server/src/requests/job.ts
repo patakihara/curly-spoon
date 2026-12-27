@@ -24,7 +24,8 @@
  * itself to the next release the search found, up to `MAX_AUTO_STARTS`; a person's own choices don't
  * count. A download whose files are not the release asked for (`wrongRelease`), found by its poll
  * or by its import, gives way the same, under the same count. Past that, or with none left, the request stays failed and offers what
- * remains. Listed
+ * remains. A release marked `lastResort` is outside the count: it starts once the count is spent or no
+ * other is left, and at once after a download that failed outright. Listed
  * seeders can be false, so only bytes count. A look after an outage of any length, or a full limit
  * after the last one, has seen nothing stand still, so it restarts the clock: an outage can never
  * pass for a stall.
@@ -206,15 +207,23 @@ function stallClock(deps: RequestJobDeps, request: StoredRequest, progress: numb
 /** The failures of a download that make way for the next release the search found. */
 const GIVES_WAY: ReadonlySet<RequestFailure> = new Set(['downloadStalled', 'wrongRelease']);
 
-/** Fails a download that gives way, then drops it and starts the next release, if it may. */
+/** Fails a download, then goes on to the next release, if it may. */
 async function givesWay(deps: RequestJobDeps, request: StoredRequest, reason: RequestFailure) {
-  if (!apply(deps, request, { type: 'failed', reason })) return;
-  const failed = getRequest(deps.db, request.id);
-  if (failed === null || failed.autoStarts >= MAX_AUTO_STARTS) return;
-  const following = otherReleases(failed)[0];
+  if (apply(deps, request, { type: 'failed', reason })) await goOn(deps, request.id);
+}
+
+/** Drops a failed request's download and starts the next release its failure makes way for, if any. */
+async function goOn(deps: RequestJobDeps, id: string) {
+  const failed = getRequest(deps.db, id);
+  if (failed?.state.status !== 'failed') return;
+  const { reason } = failed.state;
+  if (!GIVES_WAY.has(reason) && reason !== 'downloadFailed') return;
+  const others = otherReleases(failed);
+  const counted = GIVES_WAY.has(reason) && failed.autoStarts < MAX_AUTO_STARTS;
+  const following = (counted ? others[0] : undefined) ?? others.find((one) => one.lastResort);
   if (following === undefined) return;
-  if ((await pickAnotherRelease(deps, request.id)) !== null) {
-    chooseRelease(deps, request.id, following.id, { autoStarts: failed.autoStarts + 1 });
+  if ((await pickAnotherRelease(deps, id)) !== null) {
+    chooseRelease(deps, id, following.id, { autoStarts: failed.autoStarts + 1 });
   }
 }
 
@@ -267,8 +276,7 @@ async function download(deps: RequestJobDeps, steps: DownloadSteps, request: Sto
       );
       return;
     case 'failed':
-      if (GIVES_WAY.has(polled.reason)) await givesWay(deps, request, polled.reason);
-      else apply(deps, request, { type: 'failed', reason: polled.reason });
+      await givesWay(deps, request, polled.reason);
   }
 }
 
@@ -322,8 +330,7 @@ async function importing(deps: RequestJobDeps, steps: MediumSteps, request: Stor
       const change = { state: ready.state, result: imported.ref, stepKey: null };
       saveRequest(deps.db, ready.id, change, deps.now(), ready.version);
     } else if (imported.kind === 'failed') {
-      if (GIVES_WAY.has(imported.reason)) await givesWay(deps, ready, imported.reason);
-      else apply(deps, ready, { type: 'failed', reason: imported.reason });
+      await givesWay(deps, ready, imported.reason);
     } else if (deps.now() - ready.updatedAt >= deps.notIndexedAfterMs) {
       apply(deps, ready, { type: 'failed', reason: 'notIndexed' });
     }
@@ -415,6 +422,7 @@ export async function advanceRequests(
         if (step === 'inLibrary' || step === 'failed') continue;
         if (err instanceof StepUnavailable) recordHeld(deps, id, step);
         else recordThrown(deps, id, step);
+        await goOn(deps, id);
       } catch (saveErr) {
         deps.log.error({ request: id, step, err: saveErr }, 'request failure not saved');
       }

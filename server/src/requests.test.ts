@@ -1508,6 +1508,41 @@ describe('[M3.albums] a download whose files are not the album', () => {
     expect(reread(one).state).toMatchObject({ status: 'failed', reason: 'wrongRelease' });
   });
 
+  it('[M3.albums/d] goes to the last resort once its starts are spent', async () => {
+    const last = { ...standInRelease('z'), lastResort: true };
+    const spent = standInSteps('album', {
+      search: {
+        kind: 'choose',
+        candidates: [...['a', 'b', 'c', 'd', 'e', 'f'].map(standInRelease), last],
+      },
+      polls: [wrong],
+    });
+    const job = deps(spent);
+    const one = request('album');
+    await runUntil(job, one, 'needsChoice');
+    chooseRelease(job, one.id, 'a');
+    await turns(job, 30);
+    expect(spent.cancelled.map(({ release }) => release)).toEqual(['a', 'b', 'c', 'd']);
+    expect(reread(one).release?.id).toBe('z');
+    expect(reread(one).state).toMatchObject({ status: 'failed', reason: 'wrongRelease' });
+  });
+
+  it('[M3.albums/d] a download that failed outright goes to the last resort, past the others', async () => {
+    const last = { ...standInRelease('z'), lastResort: true };
+    const steps = standInSteps('album', {
+      search: { kind: 'picked', release: standInRelease('a'), others: [...others, last] },
+      polls: [{ kind: 'failed', reason: 'downloadFailed' }],
+    });
+    const job = deps(steps);
+    const one = request('album');
+    await runUntil(job, one, 'queued');
+    await turns(job, 2);
+    expect(reread(one)).toMatchObject({ state: { status: 'queued' }, release: { id: 'z' } });
+    await turns(job, 10);
+    expect(steps.calls.start).toBe(2);
+    expect(reread(one).state).toMatchObject({ status: 'failed', reason: 'downloadFailed' });
+  });
+
   it('[M3.albums] shares the count of starts with a stall', async () => {
     const offered = ['a', 'b', 'c', 'd', 'e', 'f'].map(standInRelease);
     const steps = standInSteps('album', {

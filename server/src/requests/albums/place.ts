@@ -8,7 +8,7 @@
  * stands as placed. A position whose number and title a household file already has, of any kind, is
  * skipped: the household has the track. A kept song's `.opus` is no household file to a torrent's;
  * replacing it is the import's next phase. To an album from YouTube Music it is one, being the same
- * stream. Each path is noted before its link, as each folder is before it is made,
+ * stream, and is known by its song's id whatever its name. Each path is noted before its link, as each folder is before it is made,
  * so a try cut short is finished by the next one under the key.
  *
  * `cover.jpg` goes beside the files where the folder has none, or where the one there is the keep's:
@@ -81,6 +81,15 @@ async function householdFile(
   folders: AlbumFolders,
   track: AlbumTrackFile,
 ): Promise<string | null> {
+  if ('youtubeMusicId' in track.mark) {
+    const albumDir = join(musicDir, folders.artist, folders.album);
+    for (const name of await readdir(albumDir)) {
+      if (!/\.opus$/i.test(name)) continue;
+      if (await isOurs(join(albumDir, name), track.mark)) {
+        return posix.join(folders.artist, folders.album, name);
+      }
+    }
+  }
   for (const relPath of await filesOfTrack(musicDir, folders, track)) {
     if ('youtubeMusicId' in track.mark) return relPath;
     if ((await keptIdOf(join(musicDir, relPath))) === null) return relPath;

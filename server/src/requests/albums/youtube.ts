@@ -4,22 +4,27 @@
  * torrent that fails gives way to it like to any other.
  *
  * Its download reads the songs one at a time through the stream cache into the start key's own folder,
- * `MEDIA_DIR/.auralis-albums/<key>/`: `<id>.part` while it grows, `<id>.webm` once whole. The files are
- * the progress, so a read lost to a restart or an outage goes on from the bytes there at the next poll.
+ * `MEDIA_DIR/.auralis-albums/<key>/`: `<id>.<size>.part` while it grows, `<id>.webm` once whole. The
+ * files are the progress, so a read lost to a restart or an outage goes on from the bytes there at the
+ * next poll; a stream of another size than the part's is another encoding, and starts afresh. After a
+ * read that broke off, polls go on saying so until more bytes are there, so an outage adds up to the
+ * job's limit rather than passing for a download.
  * A song YouTube refuses fails the download, as an album is never brought with a song missing.
  */
 import { existsSync } from 'node:fs';
-import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { YtAlbum, YtSong } from '../../adapters/ytmusic/client.js';
+import type { YtAlbumPage } from '../../adapters/ytmusic/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import { RangeRefused, type StreamAnswer } from '../../music/streamCache.js';
 import type { TrackTags } from '../../music/tags.js';
 import { titleKey } from '../../text/fold.js';
 import { failedRead, sizeOf, type SongStream, stagedPath } from '../songs/download.js';
 import { MATCH_LENGTH_MS } from '../songs/match.js';
+import { keptIdOf } from '../songs/place.js';
 import {
+  type DownloadHandle,
   type DownloadSteps,
   type DownloadTarget,
   type PollOutcome,
@@ -59,12 +64,14 @@ export const YoutubeHandle = z.object({
   youtubeAlbum: YoutubeAlbum,
 });
 
+/** The handle with the paths its import noted before placing each. */
+const Placing = YoutubeHandle.extend({ placing: z.array(z.string()).optional() });
 export type YoutubeHandle = z.infer<typeof YoutubeHandle>;
 
-/** The album's page on YouTube Music as a release to fetch; null for a page with no songs. */
-export function youtubeRelease(page: { album: YtAlbum; songs: readonly YtSong[] }): Release | null {
+/** The album's page on YouTube Music as a release; null for one with no songs, or not all that play. */
+export function youtubeRelease(page: YtAlbumPage): Release | null {
   const { id, title, artist, year } = page.album;
-  if (page.songs.length === 0) return null;
+  if (page.songs.length === 0 || page.missing > 0) return null;
   const youtubeAlbum: YoutubeAlbum = {
     youtubeAlbumId: id,
     title,
@@ -83,6 +90,7 @@ export function youtubeRelease(page: { album: YtAlbum; songs: readonly YtSong[] 
     source: 'YouTube Music',
     size: null,
     details: { youtubeAlbum },
+    lastResort: true,
   };
 }
 
@@ -132,6 +140,19 @@ export function youtubeTags(album: YoutubeAlbum, releaseGroupId: string | undefi
   }));
 }
 
+const PART = /^([\w-]+)\.(\d+)\.part$/;
+/** The song a part is of, and its stream's size; null for any other file. */
+const partOf = (name: string) => {
+  const [, id, size] = PART.exec(name) ?? [];
+  return id === undefined ? null : { id, size: Number(size) };
+};
+
+/** A read's failure as a poll answers it: an outage throws, a song refused fails the download. */
+function failed(error: unknown): PollOutcome {
+  if (error instanceof StepUnavailable) throw error;
+  return failedRead(error);
+}
+
 /** One album's songs being read, in the background. */
 interface Run {
   stop: AbortController;
@@ -150,24 +171,44 @@ export interface YoutubeDownloadDeps {
 
 export function youtubeDownload({ stream, mediaDir, log }: YoutubeDownloadDeps): DownloadSteps {
   const runs = new Map<string, Run>();
+  /** The last failure of each album's reads, and the bytes there then. */
+  const broken = new Map<string, { failure: unknown; bytes: number }>();
   const folderOf = (key: string) => join(mediaDir, ALBUM_STAGING, key);
+  const bytesIn = async (folder: string): Promise<number> => {
+    let bytes = 0;
+    for (const name of await readdir(folder).catch(() => [])) {
+      bytes += (await stat(join(folder, name)).catch(() => null))?.size ?? 0;
+    }
+    return bytes;
+  };
 
   /** Reads one song from the bytes there on, and names it whole once it is. */
   async function stage(folder: string, id: string, run: Run): Promise<void> {
-    const part = join(folder, `${id}.part`);
-    const from = (await stat(part).catch(() => null))?.size ?? 0;
+    const begun = (await readdir(folder)).find((name) => partOf(name)?.id === id);
+    const known = begun === undefined ? null : partOf(begun)!.size;
+    const from = begun === undefined ? 0 : (await stat(join(folder, begun))).size;
+    const afresh = async () => {
+      if (begun !== undefined) await rm(join(folder, begun), { force: true });
+    };
+    let part = begun === undefined ? '' : join(folder, begun);
     let answer: StreamAnswer | null = null;
     try {
       answer = await stream.open(id, `bytes=${from}-`, run.stop.signal);
     } catch (error) {
       if (!(error instanceof RangeRefused) || from === 0) throw error;
-      if (error.size !== from) {
-        await rm(part, { force: true });
+      if (error.size !== from || known !== from) {
+        await afresh();
         throw new StepUnavailable('a staged song was not its stream’s size');
       }
     }
     if (answer !== null) {
       const size = sizeOf(answer);
+      if (known !== null && known !== size) {
+        await answer.body.cancel();
+        await afresh();
+        throw new StepUnavailable('a song’s stream changed');
+      }
+      part = join(folder, `${id}.${size}.part`);
       let have = from;
       const file = await open(part, 'a');
       try {
@@ -217,6 +258,17 @@ export function youtubeDownload({ stream, mediaDir, log }: YoutubeDownloadDeps):
       });
   }
 
+  /** Takes away what an import that never arrived placed in Music, where it is still the album's. */
+  async function unplace(handle: DownloadHandle): Promise<void> {
+    const { placing = [], youtubeAlbum } = Placing.parse(handle);
+    const ids = new Set(youtubeAlbum.songs.map(({ id }) => id));
+    for (const relPath of placing) {
+      const path = join(mediaDir, 'Music', relPath);
+      const id = await keptIdOf(path);
+      if (id !== null && ids.has(id)) await rm(path, { force: true });
+    }
+  }
+
   return {
     async start(_request, release, key) {
       const youtubeAlbum = YoutubeAlbum.parse(release.details['youtubeAlbum']);
@@ -231,14 +283,20 @@ export function youtubeDownload({ stream, mediaDir, log }: YoutubeDownloadDeps):
       const whole = songs.filter(({ id }) => existsSync(stagedPath(folderOf(key), id))).length;
       if (whole === songs.length) {
         runs.delete(key);
+        broken.delete(key);
         return { kind: 'done' };
       }
+      const bytes = await bytesIn(folderOf(key));
       if (run?.ended === true && run.failure !== null) {
+        const before = broken.get(key)?.bytes ?? -1;
+        broken.set(key, { failure: run.failure, bytes: Math.max(bytes, before) });
         runs.delete(key);
-        if (run.failure instanceof StepUnavailable) throw run.failure;
-        return failedRead(run.failure);
+        return failed(run.failure);
       }
       if (run?.ended !== false) read(key, youtubeAlbum);
+      const last = broken.get(key);
+      if (last !== undefined && bytes <= last.bytes) return failed(last.failure);
+      broken.delete(key);
       return { kind: 'downloading', progress: (whole + (run?.part ?? 0)) / songs.length };
     },
 
@@ -246,9 +304,11 @@ export function youtubeDownload({ stream, mediaDir, log }: YoutubeDownloadDeps):
       const key = 'handle' in target ? YoutubeHandle.parse(target.handle).key : target.key;
       const run = runs.get(key);
       runs.delete(key);
+      broken.delete(key);
       run?.stop.abort();
       await run?.over;
       await rm(folderOf(key), { recursive: true, force: true });
+      if ('handle' in target) await unplace(target.handle);
     },
   };
 }

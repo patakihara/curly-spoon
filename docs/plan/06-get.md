@@ -20,7 +20,7 @@ One pipeline and status vocabulary for all three media, so every request renders
   - scores each release on format (FLAC over 320 over the rest), fit to an edition's track list, sensible size and seeders;
   - picks automatically when one release clearly wins. Otherwise it shows <span class="pill t-req">Needs choice</span>, one tap to choose;
   - with none of the album itself, takes only that album from a discography, unasked; failing that, saves it from YouTube Music;
-  - imports itself: matches files to an edition, tags them, files them under `/data/media/Music` (sharing the torrent's disk space) and refreshes Jellyfin. Songs already kept from that album are replaced, play history and favourites following the MusicBrainz ids.
+  - imports itself: matches files to an edition, tags them, files them under `/data/media/Music` (sharing the torrent's disk space) and refreshes Jellyfin. A torrent replaces songs already kept from that album, play history and favourites following the MusicBrainz ids.
   - **A clean album catalogue** from MusicBrainz, unlike Lidarr's raw one:
     - **one entry per album**, with its editions, remasters and regional releases folded under it;
     - EPs, singles, compilations and live albums in their own groups;

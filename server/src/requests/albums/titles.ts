@@ -124,6 +124,11 @@ export function parseTitle(title: string): TitleFacts {
   };
 }
 
+/** Whether a title's pack words are more than the album's own: "Anthology 1" alone is no pack. */
+export function isPackOf(facts: TitleFacts, album: string): boolean {
+  return facts.pack && PACK.test(facts.folded.replace(foldTitle(album), ' '));
+}
+
 /** The markers a title carries that the album's own names lack: "Live Through This" is no live album. */
 export function foreignMarkers(facts: TitleFacts, ownNames: readonly string[]): string[] {
   const own = ownNames.map(foldTitle).join(' ');

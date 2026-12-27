@@ -3,7 +3,15 @@
  * download, over stand-in streams of the synthesized Opus clip, as the recorded host cannot be made to
  * break off or refuse a song on cue.
  */
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,18 +56,21 @@ const PAGE = {
     artUrl: null,
   },
   songs: [song('one', 'A Nossa Casa'), song('two', 'Flor Azul'), song('three', 'Amor Maior')],
+  missing: 0,
 };
 const RELEASE = youtubeRelease(PAGE)!;
 const REQUEST = {} as StoredRequest;
 const KEY = 'key-1';
 
 describe('[M3.albums/d] an album’s page on YouTube Music', () => {
-  it('[M3.albums/d] is a release holding every song in order; a page with no songs is none', () => {
+  it('[M3.albums/d] is a release holding every song in order; a page with no songs, or one that does not play, is none', () => {
     expect(RELEASE).toMatchObject({
       id: 'MPREb_revolucao',
       title: 'Amor Electro - Revolução',
       source: 'YouTube Music',
+      lastResort: true,
     });
+    expect(youtubeRelease({ ...PAGE, missing: 1 })).toBeNull();
     expect(youtubeRelease({ ...PAGE, songs: [] })).toBeNull();
   });
 
@@ -100,10 +111,8 @@ describe('[M3.albums/d] an album’s download from YouTube Music', () => {
       headers: {
         'content-range': `bytes ${from}-${clip.byteLength - 1}/${clip.byteLength}`,
       },
-      body: (async function* () {
-        yield clip.subarray(from, Math.min(clip.byteLength, from + most));
-      })(),
-    } as unknown as StreamAnswer;
+      body: new Response(clip.subarray(from, Math.min(clip.byteLength, from + most))).body!,
+    };
   };
   const settled = async (steps: DownloadSteps, handle: DownloadHandle) => {
     for (;;) {
@@ -162,6 +171,22 @@ describe('[M3.albums/d] an album’s download from YouTube Music', () => {
       },
     });
     await expect(settled(away, handle)).rejects.toBeInstanceOf(StepUnavailable);
+    for (let turn = 0; turn < 4; turn += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await expect(away.poll(handle), `turn ${turn}`).rejects.toBeInstanceOf(StepUnavailable);
+    }
+  });
+
+  it('[M3.albums/d] a song whose stream changed size is read afresh, never joined to what was there', async () => {
+    mkdirSync(folder(), { recursive: true });
+    writeFileSync(join(folder(), `one.${clip.byteLength + 7}.part`), 'another encoding');
+    const steps = download({ open: async (_id, range) => answer(range) });
+    const handle = { key: KEY, ...RELEASE.details };
+    await expect(settled(steps, handle)).rejects.toBeInstanceOf(StepUnavailable);
+    await vi.waitFor(async () =>
+      expect(await steps.poll(handle).catch(() => null)).toEqual({ kind: 'done' }),
+    );
+    expect(readFileSync(join(folder(), 'one.webm')).equals(clip)).toBe(true);
   });
 
   it('[M3.albums/d] a cancel stops the read and takes its folder away; a torrent’s goes to the torrents', async () => {

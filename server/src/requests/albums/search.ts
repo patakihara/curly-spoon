@@ -19,7 +19,7 @@
  * A clear winner is picked with up to 3 others that are clear too, so a stall or a wrong release
  * goes on only to an equally clear one. Once every form is asked with none clear, a person chooses
  * from the best 10, lossy rows and packs included. With no single album among them, nobody is asked:
- * the best seeded pack is picked, of which only the album is fetched. Every pick and choice ends on
+ * the best seeded pack is picked (a person chooses only when none is and YouTube Music has no page), of which only the album is fetched. Every pick and choice ends on
  * the album's page on YouTube Music, taken when no torrent brings it, and picked at once when there is
  * none; with no page either it is `noRelease`.
  */
@@ -142,7 +142,7 @@ function linksWorthAsking(pool: readonly ProwlarrRelease[], album: AlbumFacts): 
 /** The first of `rows` picked, with the next few and YouTube Music's last; null for none of either. */
 function pick(rows: readonly ScoredRow[], youtube: Release | null): SearchOutcome | null {
   const last = youtube === null ? [] : [youtube];
-  const torrents = rows.slice(0, 1 + MAX_OTHERS - last.length).map(toRelease);
+  const torrents = rows.slice(0, 1 + MAX_OTHERS).map(toRelease);
   const [release, ...others] = [...torrents, ...last];
   return release === undefined ? null : { kind: 'picked', release, others };
 }
@@ -183,15 +183,16 @@ export function albumSearch(deps: AlbumSearchDeps): MediumSteps['search'] {
     if (target === null) return pick([], await youtube()) ?? none;
     const album = albumFacts(found.group, found.editions, target);
 
-    /** The clear rows of the pool picked; YouTube Music, only a spare here, may be away. */
-    const clearPick = async (): Promise<SearchOutcome | null> => {
-      const clear = rankAlbumRows(withAnswers(deps, pool), album).filter(isClear);
-      if (clear.length === 0) return null;
-      const spare = await youtube().catch((err: unknown) => {
+    /** YouTube Music's while there are torrents to go by, so it may be away. */
+    const spareOne = () =>
+      youtube().catch((err: unknown) => {
         deps.log?.error({ request: request.id, err }, 'YouTube Music not asked for an album');
         return null;
       });
-      return pick(clear, spare);
+    /** The clear rows of the pool picked. */
+    const clearPick = async (): Promise<SearchOutcome | null> => {
+      const clear = rankAlbumRows(withAnswers(deps, pool), album).filter(isClear);
+      return clear.length === 0 ? null : pick(clear, await spareOne());
     };
 
     let asked = false;
@@ -220,10 +221,14 @@ export function albumSearch(deps: AlbumSearchDeps): MediumSteps['search'] {
       if (proved !== null) return proved;
     }
     const ranked = rankAlbumRows(withAnswers(deps, pool), album);
-    const spare = await youtube();
+    if (ranked.length === 0) return pick([], await youtube()) ?? none;
+    const spare = await spareOne();
     if (ranked.every((one) => one.facts.pack)) {
-      const seeded = ranked.filter((one) => one.alive < 2);
-      return pick(seeded, spare) ?? none;
+      const found = pick(
+        ranked.filter((one) => one.alive < 2),
+        spare,
+      );
+      if (found !== null) return found;
     }
     const offered = ranked.slice(0, MAX_CANDIDATES - (spare === null ? 0 : 1)).map(toRelease);
     return { kind: 'choose', candidates: spare === null ? offered : [...offered, spare] };

@@ -602,6 +602,31 @@ describe('[M3.albums/d] an album from YouTube Music is imported', () => {
     expect(readdirSync(join(media, ALBUM_STAGING))).toEqual([]);
   });
 
+  it('[M3.albums/d] beside a song kept from it under another name, which stays the only copy', async () => {
+    const { fetch } = upstreams(() => []);
+    const { id, deps } = staged();
+    const kept = join(music, ALBUM_FOLDER, 'Letting You.opus');
+    mkdirSync(join(music, ALBUM_FOLDER), { recursive: true });
+    const from = await open(CLIP, 'r');
+    const to = await open(kept, 'wx');
+    await remux(from, to, [{ key: YOUTUBE_MUSIC_ID, value: 'song2' }]);
+    await Promise.all([from.close(), to.close()]);
+    await albumImport(deps(fetch))(getRequest(db, id)!, KEY);
+    const placed = readdirSync(join(music, ALBUM_FOLDER)).filter((name) => /Letting/.test(name));
+    expect(placed).toEqual(['Letting You.opus']);
+  });
+
+  it('[M3.albums/d] and a cancel before it arrived takes away what it placed', async () => {
+    const { fetch } = upstreams(() => []);
+    const { id, deps } = staged();
+    const given = deps(fetch);
+    await albumImport(given)(getRequest(db, id)!, KEY);
+    const handle = getRequest(db, id)!.handle!;
+    await given.youtube!.staging.cancel({ handle });
+    expect(readdirSync(join(music, ALBUM_FOLDER))).toEqual(['cover.jpg']);
+    expect(existsSync(join(media, ALBUM_STAGING, HANDLE.key))).toBe(false);
+  });
+
   it('[M3.albums/d] on YouTube Music’s names when it is no edition MusicBrainz lists', async () => {
     const { fetch } = upstreams(() => []);
     const { id, deps } = staged({ ...youtubeAlbum, songs: songs.slice(0, 3) });
