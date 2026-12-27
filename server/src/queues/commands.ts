@@ -430,6 +430,10 @@ function playRadio(
   };
 }
 
+/** Whether the button `how`, which came out as `action`, is Play: put next or last, a thing only plays as nothing did. */
+const isPlay = (how: Add['how'], action: Add['how']): boolean =>
+  action === 'now' && how !== 'next' && how !== 'end';
+
 /** Puts in an album or a list whole, or plays it from the entry `tapped`. */
 function addWhole(
   session: SessionValue,
@@ -470,7 +474,7 @@ function addWhole(
   if (how === 'now' && position !== null) queue.position = position;
   const playing = how === 'now' ? queue.current!.itemId : null;
   return {
-    session: command.how === 'now' ? endGoing(added) : added,
+    session: isPlay(command.how, how) ? endGoing(added) : added,
     outcome: 'applied',
     entries: expansion.entries
       .map((entry, n) => named({ ...entry, itemId: ids[n]! }))
@@ -538,7 +542,7 @@ function addNamed(
   const entries = block.entries.map((entry, n) => named({ ...entry, itemId: ids[n]! }));
   const now = actionOf(session, how, block.kind) === 'now';
   return {
-    session: how === 'now' ? endGoing(added) : added,
+    session: isPlay(how, now ? 'now' : how) ? endGoing(added) : added,
     outcome: 'applied',
     ...part,
     entries,

@@ -558,7 +558,10 @@ async function joinedRadio(
   }
   const owned =
     mix.status === 'fulfilled'
-      ? mix.value.map((t): MediaRef => ({ source: 'jellyfin', id: t.Id }))
+      ? mix.value
+          // Instant Mix begins with the song asked for, which here plays from YouTube Music.
+          .filter((t) => song.source === 'jellyfin' || t.Id !== track)
+          .map((t): MediaRef => ({ source: 'jellyfin', id: t.Id }))
       : [];
   const seen = new Set<string>();
   const joined: MediaRef[] = [];
