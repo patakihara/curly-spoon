@@ -3,6 +3,14 @@
   "contract": "paramControl",
   "clauses": [
     {
+      "slot": "more",
+      "fill": [
+        {
+          "from": "openMore"
+        }
+      ]
+    },
+    {
       "event": "toggle",
       "send": "toggleParam"
     }

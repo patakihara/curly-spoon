@@ -114,8 +114,8 @@ export type ParamApply =
   | 'onApply';                           // a change waits in the page's pending values until applyParams (search while typing; an Apply button)
 export interface ParamSpec {
   type: ParamType;
-  label?: PropValue;                     // what the param is called ("Genre"); may switch by state · design decides whether a control draws it
-  placeholder?: PropValue;               // a hint while it is empty ("Search anything")
+  label?: PropValue<string>;             // what the param is called ("Genre"); may switch by state · design decides whether a control draws it
+  placeholder?: PropValue<string>;       // a hint while it is empty ("Search anything")
   apply?: ParamApply;                    // default 'immediate'
   options?: Source<ParamOption[]>;       // choice / choices, in order
   axis?: boolean;                        // ordered siblings → its change carries a direction
@@ -303,8 +303,9 @@ export interface ButtonConfig {
   checked?: PropValue<boolean>;                   // a toggle's on / off (shuffle, repeat)
   state?: PropValue<string>;                     // a name for what the button shows now ('pause' | 'playNow', 'repeat' | 'repeatOne'); composition picks tokens by it
 }
-// The buttons that are the same everywhere, each written once; core puts one in a slot where it applies. In their binds,
-// '$here' is where the button sits (page · dataSource · param · placeholder).
+// The shared buttons, each written once. A config object that has one may say its own in the field of that slot's name;
+// left out, core puts the one from here there when it takes the config (createModel), so the slot always has a button.
+// In their binds, '$here' is where the button sits (page · dataSource · param · params · placeholder).
 export interface AppButtons {
   retry: ButtonConfig;                   // a content's empty, failed or offline state, where loading again is offered
   disclosure: ButtonConfig;              // every front header's
@@ -318,7 +319,10 @@ export interface AppButtons {
 export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue<string>; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
 export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue<string>; when?: Condition }
 export interface SwitchConfig { kind: 'switch'; name: ItemName; param: ParamName; label: PropValue<string>; when?: Condition }   // steps a choice param to its next option
-export interface FindConfig { kind: 'find'; name: ItemName; param: ParamName; placeholder: PropValue<string>; when?: Condition }   // a local search over the content; open / closed is engine state (FindState)
+export interface FindConfig { kind: 'find'; name: ItemName; param: ParamName; placeholder: PropValue<string>; when?: Condition;   // a local search over the content; open / closed is engine state (FindState)
+  openFind?: ButtonConfig;                        // left out = app.json buttons.openFind
+  closeFind?: ButtonConfig;                       // left out = app.json buttons.closeFind
+}
 export interface DetailConfig { title: PropValue<string>; subtitle?: PropValue<string>; image?: PropValue<string>; meta?: PropValue<string> }   // one item shown large: the opened item, the current track, the account
 export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
 export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue<string>; when?: Condition }   // the player's position
@@ -338,6 +342,7 @@ export interface ParamControlShared {
   options?: Source<ParamOption[]>;       // the choices this control shows; default: the param's own (search suggestions, a popular subset)
   when?: Condition;                      // shown only while this holds
   more?: ParamControlMoreConfig;         // offers "More"; at most one control per page param has one
+  openMore?: ButtonConfig;               // the button that offers it; left out = app.json buttons.openMore
 }
 export interface ParamBindConfig extends ParamControlShared {
   bind: ParamName;                       // the page param it shows and changes
@@ -351,9 +356,12 @@ export type ParamControlConfig = ParamBindConfig | ParamPrefConfig;
 export interface ParamControlRowConfig {
   controls: ParamControlConfig[];        // one or more on this line, in order
   when?: Condition;                      // the whole line shows only while this holds
+  apply?: ButtonConfig;                  // while a value waits; left out = app.json buttons.applyParams
+  cancel?: ButtonConfig;                 // while a value waits; left out = app.json buttons.discardParams
 }
 export interface ParamControlMoreConfig {
   rows?: ParamControlRowConfig[];       // what the More shows; default: one row, a control for the same param with all its options
+  close?: ButtonConfig;                 // left out = app.json buttons.closeMore
 }
 
 // ── Content. A shelf is an item holding entries (Browse's "Artists to know"). Data decides which shelves and entries exist;
@@ -369,6 +377,7 @@ export interface ContentConfig {
   view?: ParamName;                      // the param that picks the presentation
   presentations: PresentationConfig[];
   empty?: TextRef;                       // what it says when it has nothing to show; default: design's words
+  retry?: ButtonConfig;                  // where loading again is offered; left out = app.json buttons.retry
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -426,7 +435,11 @@ export interface BackLayerConfig {
   panel?: ParamControlRowConfig[];       // param-control rows shown only revealed, top to bottom; they scroll when taller than the room
   panelActions?: ButtonConfig[];         // buttons under the panel's rows
 }
-export interface FrontHeaderConfig { title: PropValue<string>; items: HeaderItemConfig[] }
+export interface FrontHeaderConfig {
+  title: PropValue<string>;
+  items: HeaderItemConfig[];
+  disclosure?: ButtonConfig;             // left out = app.json buttons.disclosure
+}
 export type FrontCollapse = 'partial' | 'full';
 export interface FrontLayerConfig { header: FrontHeaderConfig; collapse: FrontCollapse; content: ContentConfig }
 export interface PageConfig {         // what every page's config has
@@ -662,7 +675,7 @@ export type SideMode = 'beside' | 'modal' | 'auto';
 export type FrontPosition = 'expanded' | 'partial' | 'full';
 export interface ItemGroup { key: string; items: ItemData[] }
 export interface GroupCount { key: string; count: number }                        // a group as its content node gives it: its items are the node's
-export interface ContentNotice { state: ContentViewState; retry: ButtonConfig | null }        // what a content's state or banner node is given
+export interface ContentNotice { state: ContentViewState; retry: boolean }        // a content's state or banner · retry: loading again is offered
 export type Scope = Record<string, unknown>;   // OPEN: '$item', '$group' … for values resolved in a list
 export interface Queries {
   layoutClass(state: AppState, config: AppConfig): LayoutClass;
@@ -725,8 +738,11 @@ export interface FrontLayerContext { measured?: Record<string, number> }
 /** A prop, and the path it comes from: From<'state.expanded'>. */
 export interface From<Path extends string> { from: Path }
 /** A hole another drawn object goes in: what goes there, the path it comes from, and what it is given:
- *  its own need on the left, my path on the right. '| null': may be empty. */
-export interface Slot<Held, Path extends string, Gives = {}> { holds: Held; from: Path; gives: Gives }
+ *  its own need on the left, my path on the right. '| null': may be empty. While: holds nothing unless the thing at this
+ *  path is there (not false, null or missing). */
+export interface Slot<Held, Path extends string, Gives = {}, While extends string = never> { holds: Held; from: Path; gives: Gives; while?: While }
+/** A config as core holds it: the shared buttons left out in it are filled in (contracts.js SHARED_BUTTONS). */
+export type Filled<C, K extends string> = C extends unknown ? C & Required<Pick<C, K & keyof C>> : never;
 /** What a component of a schema is given, remembering what the thing needs, so that the slot holding it can be checked. */
 export interface GivenOf<S> { schema?: S }
 
@@ -743,11 +759,10 @@ type At<T, P extends string, H = never> =
 type AnswerOf<V> =
   V extends IfValue<infer T> ? T : V extends TextRef | TitleFromItem | DataSourceRef ? string
   : V extends Bind | Derived ? never : V extends undefined ? null : V;
-/** What a path of a schema gives: the answer of what is there ('needs.param.label', 'state.expanded', 'config.label';
- *  'app.buttons.retry': what app.json writes). H: the held thing's schema, for a gives path ending in $key. */
+/** What a path of a schema gives: the answer of what is there ('needs.param.label', 'state.expanded', 'config.label').
+ *  H: the held thing's schema, for a gives path ending in $key. */
 export type PathValue<S, P extends string, H = never> =
   P extends `needs.${infer R}` ? (S extends { needs: infer N } ? AnswerOf<At<N, R, H>> : { missing: P })
-  : P extends `app.${infer R}` ? AnswerOf<At<AppConfig, R>>
   : S extends { entity: infer E } ? AnswerOf<At<E, P, H>> : { missing: P };
 type IsMissing<T> = [T] extends [never] ? false : [T] extends [{ missing: string }] ? true : false;
 type BadPath<S, P extends string, H = never> = P extends string ? (IsMissing<PathValue<S, P, H>> extends true ? P : never) : never;
@@ -757,7 +772,8 @@ type NeedsOf<H> = H extends { needs: infer N } ? N : {};
 type Gifts<S, G, H> = { [K in keyof G]: G[K] extends string ? PathValue<S, G[K], H> : never };
 type BadGift<S, H, G> = H extends unknown ? (Gifts<S, G, H> extends NeedsOf<H> ? never : 'gives the wrong things') : never;
 type BadIn<S, X> =
-  X extends Slot<infer H, infer P, infer G> ? BadPath<S, P> | BadPath<S, G[keyof G] & string, HeldSchema<H>> | BadGift<S, HeldSchema<H>, G>
+  X extends Slot<infer H, infer P, infer G, infer W> ? BadPath<S, P> | BadPath<S, W> | BadPath<S, G[keyof G] & string, HeldSchema<H>> | BadGift<S, HeldSchema<H>, G>
+    | (null extends H ? never : H extends unknown[] ? never : null extends PathValue<S, P> ? P : never)   // one object that may not be missing comes from a path that is always there
   : X extends From<infer P> ? BadPath<S, P>
   : never;
 type BadEach<S, O> = { [K in keyof O]: BadIn<S, O[K]> extends never ? never : [K, BadIn<S, O[K]>] }[keyof O];
@@ -904,7 +920,7 @@ export interface FindComputed {
   value: string;
 }
 export interface FindEntity {
-  config: FindConfig;
+  config: Filled<FindConfig, 'openFind' | 'closeFind'>;
   computed: FindComputed;
 }
 export interface FindProps {
@@ -913,8 +929,8 @@ export interface FindProps {
   value: From<'computed.value'>;
 }
 export interface FindSlots {
-  openFind: Slot<ButtonGiven, 'app.buttons.openFind'>;
-  closeFind: Slot<ButtonGiven, 'app.buttons.closeFind'>;
+  openFind: Slot<ButtonGiven, 'config.openFind'>;
+  closeFind: Slot<ButtonGiven, 'config.closeFind'>;
 }
 export interface FindIntents {
   setParams: SetParamsIntent;
@@ -1026,7 +1042,7 @@ export interface HeaderGiven extends GivenOf<HeaderSchema> {}
 // value: the pending one if any, else applied
 // options: every choice, in config order (empty for plain text or a range)
 // param: what it controls, its bind's or its pref's spec
-// more: its More button, null where it has no More
+// openMore: only where it has a More
 export interface ParamControlNeeds {
   param: ParamSpec;
 }
@@ -1034,10 +1050,9 @@ export interface ParamControlComputed {
   value: ParamValue;
   options: ParamControlOption[];
   pending: boolean;
-  more: ButtonConfig | null;
 }
 export interface ParamControlEntity {
-  config: ParamControlConfig;
+  config: Filled<ParamControlConfig, 'openMore'>;
   computed: ParamControlComputed;
 }
 export interface ParamControlProps {
@@ -1051,7 +1066,7 @@ export interface ParamControlProps {
   step: From<'needs.param.step'>;
 }
 export interface ParamControlSlots {
-  more: Slot<ButtonGiven | null, 'computed.more'>;
+  openMore: Slot<ButtonGiven | null, 'config.openMore', {}, 'config.more'>;
 }
 export interface ParamControlIntents {
   setParams: SetParamsIntent;
@@ -1074,17 +1089,16 @@ export interface ParamControlGiven extends GivenOf<ParamControlSchema> {}
 // ── paramControlRow
 // its controls whose when holds
 // label: its first control's param's, computed because core picks that control from those drawn (design decides whether the row draws it; none for a flag, whose switch says it)
-// apply / cancel: null while none of its controls holds a pending value (a text param applies on submit)
+// apply / cancel: only while one of its controls holds a pending value (computed.pending; a text param applies on submit)
 export interface ParamControlRowNeeds {
   params: PageParams;
 }
 export interface ParamControlRowComputed {
   label: string | null;
-  apply: ButtonConfig | null;
-  cancel: ButtonConfig | null;
+  pending: boolean;
 }
 export interface ParamControlRowEntity {
-  config: ParamControlRowConfig;
+  config: Filled<ParamControlRowConfig, 'apply' | 'cancel'>;
   computed: ParamControlRowComputed;
 }
 export interface ParamControlRowProps {
@@ -1092,8 +1106,8 @@ export interface ParamControlRowProps {
 }
 export interface ParamControlRowSlots {
   controls: Slot<ParamControlGiven[], 'config.controls', { param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref' }>;
-  apply: Slot<ButtonGiven | null, 'computed.apply'>;
-  cancel: Slot<ButtonGiven | null, 'computed.cancel'>;
+  apply: Slot<ButtonGiven | null, 'config.apply', {}, 'computed.pending'>;
+  cancel: Slot<ButtonGiven | null, 'config.cancel', {}, 'computed.pending'>;
 }
 export interface ParamControlRowContract {
   props: ParamControlRowProps;
@@ -1119,14 +1133,14 @@ export interface ParamControlMoreComputed {
   rows: ParamControlRowConfig[];
 }
 export interface ParamControlMoreEntity {
-  config: ParamControlMoreConfig;
+  config: Filled<ParamControlMoreConfig, 'close'>;
   computed: ParamControlMoreComputed;
 }
 export interface ParamControlMoreProps {
   title: From<'computed.title'>;
 }
 export interface ParamControlMoreSlots {
-  close: Slot<ButtonGiven, 'app.buttons.closeMore'>;
+  close: Slot<ButtonGiven, 'config.close'>;
   rows: Slot<ParamControlRowGiven[], 'computed.rows', { params: 'needs.params' }>;
 }
 export interface ParamControlMoreContract {
@@ -1184,9 +1198,10 @@ export interface ItemGiven extends GivenOf<ItemSchema> {}
 // ── contentState
 // what a list shows when it is empty, failed or offline, and the stale banner (offlineStale)
 // text: the list's own words; null: design's
-// retry: null where none is offered
+// retry: drawn only where loading again is offered (offersRetry)
 export interface ContentStateNeeds {
-  retry: ButtonConfig | null;
+  retry: ButtonConfig;
+  offersRetry: boolean;
   text: string | null;
 }
 export interface ContentStateEntity {}
@@ -1194,7 +1209,7 @@ export interface ContentStateProps {
   text: From<'needs.text'>;
 }
 export interface ContentStateSlots {
-  retry: Slot<ButtonGiven | null, 'needs.retry'>;
+  retry: Slot<ButtonGiven | null, 'needs.retry', {}, 'needs.offersRetry'>;
 }
 export interface ContentStateContract {
   props: ContentStateProps;
@@ -1224,7 +1239,7 @@ export interface ContentComputed {
   banner: ContentNotice | null;
 }
 export interface ContentEntity {
-  config: ContentConfig;
+  config: Filled<ContentConfig, 'retry'>;
   data: ContentData;
   computed: ContentComputed;
 }
@@ -1235,11 +1250,13 @@ export interface ContentProps {
 export interface ContentSlots {
   items: Slot<ItemGiven[], 'computed.items', { itemAction: 'computed.itemAction' }>;
   state: Slot<ContentStateGiven | null, 'computed.state', {
-    retry: 'computed.state.retry';
+    retry: 'config.retry';
+    offersRetry: 'computed.state.retry';
     text: 'config.empty';
   }>;
   banner: Slot<ContentStateGiven | null, 'computed.banner', {
-    retry: 'computed.banner.retry';
+    retry: 'config.retry';
+    offersRetry: 'computed.banner.retry';
     text: 'config.empty';
   }>;
 }
@@ -1315,13 +1332,13 @@ export interface FrontHeaderNeeds {
   findOpen?: boolean | null;
 }
 export interface FrontHeaderEntity {
-  config: FrontHeaderConfig;
+  config: Filled<FrontHeaderConfig, 'disclosure'>;
 }
 export interface FrontHeaderProps {
   title: From<'config.title'>;
 }
 export interface FrontHeaderSlots {
-  disclosure: Slot<ButtonGiven, 'app.buttons.disclosure'>;
+  disclosure: Slot<ButtonGiven, 'config.disclosure'>;
   items: Slot<HeaderItemGiven[], 'config.items', {
     params: 'needs.params';
     findOpen: 'needs.findOpen';

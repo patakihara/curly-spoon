@@ -2,6 +2,7 @@
 // Pure: no DOM, no animation state. createModel(config, device, data) → Model
 // `data` = { get(dataSource, params) → ContentData } (only needed by queries that resolve items)
 
+import { filledConfig } from './buttons.js';
 export const CONTRACT_VERSION = '18.0.0';
 // ICU MessageFormat subset: {name}, {name, plural, =0 {…} one {…} other {…}} with #, {name, select, a {…} other {…}}
 export function formatMessage(msg, args = {}, locale = 'en') {
@@ -115,6 +116,7 @@ function queueRelation(player, of) {
 
 export function createModel(config, device, data, player, sizes = {}) {   // sizes: { railWidth, sideSheetWidth } = Layout.sizes(the wide look) (design through composition)
   if (!compatible(config.contractVersion)) throw new Error('incompatible config contractVersion ' + config.contractVersion + ' (model ' + CONTRACT_VERSION + ')');
+  config = filledConfig(config);
   const deckCfg = id => config.decks.find(d => d.id === id);
   const layerCfg = id => config.layers.find(l => l.id === id);
   const deckState = d => ({ stack: [{ page: newPageState(d.page), openedFrom: null }] });

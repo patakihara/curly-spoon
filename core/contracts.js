@@ -17,6 +17,7 @@
 import { placementFor, hireOf, freeComponent } from './compose.js';
 import * as Layout from './layout.js';
 import { moreControls, backRows, newPageState, deckPageKey } from './navigation.js';
+import { filledRows } from './buttons.js';
 import { resolvedSchemas } from '../api/contracts.js';
 
 const SCHEMAS = resolvedSchemas();
@@ -48,8 +49,9 @@ export function contractTree(model, specs, composition, opts = {}) {
   };
 
   // ── a node: needs (of what its holder gives, those its schema asks for) and entity → given; placement → hire → free
-  // component; props and events from the hire's clauses (implied where names match). fill(give) → its slots' nodes, where
-  // give(slot, held) is what that slot gives a node in it (held: that node's config)
+  // component; props and events from the hire's clauses (implied where names match). fill(give, press) → its slots' nodes,
+  // where give(slot, held) is what that slot gives a node in it (held: that node's config) and press(slot, …) is the button
+  // that slot holds: the one at its path, none while its `while` does not hold
   function node(contract, key, ctx, gifts, entity, fill = () => ({}), extra = {}) {
     const X = SCHEMAS[contract], needs = {};
     for (const k of Object.keys(X.needs)) { const name = k.replace('?', ''); if (gifts[name] !== undefined) needs[name] = gifts[name]; }
@@ -57,7 +59,11 @@ export function contractTree(model, specs, composition, opts = {}) {
     const on = extra.on || ctx.page, value = (p, held) => answer(read(src, p, held), on, extra.scope);   // on: the page rules are answered on
     const props = Object.fromEntries(Object.entries(X.contract.props).map(([k, p]) => [k, value(p)]));
     const give = (slot, held) => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, value(p, held)]));
-    const slots = Object.fromEntries(Object.entries(fill(give)).filter(([, v]) => v));
+    const press = (slot, at, bctx, here) => {
+      const { from, while: when } = X.contract.slots[slot];
+      return when && !read(src, when) ? null : buttonNode(read(src, from), at + '.' + slot, bctx, here);
+    };
+    const slots = Object.fromEntries(Object.entries(fill(give, press)).filter(([, v]) => v));
     const at = { contract, page: pageIdOf(ctx.page), within: ctx.within, env, ...extra.at };
     const hn = placementFor(composition, at), h = hn ? hireOf(composition, hn) : null;
     const n = { key, contract, at, page: ctx.page || null, needs, entity, given: { props, slots }, hire: h ? h.name : hn === null ? null : undefined, component: h ? h.hires : null, variants: {}, props: {}, slots: {}, events: {} };
@@ -170,9 +176,9 @@ export function contractTree(model, specs, composition, opts = {}) {
         return make({ value: v ?? null, next: options.length ? options[(ix + 1) % options.length].value : null, options });
       }
       case 'find': {
-        const { openFind, closeFind } = c.buttons, here = { placeholder: answer(it.placeholder, page) };
+        const here = { placeholder: answer(it.placeholder, page) };
         return node('find', k, ctx, gifts, { config: it, computed: { value: String(paramOf(page, it.param) ?? '') } },
-          () => ({ openFind: buttonNode(openFind, k + '.openFind', inside(ctx, 'find'), here), closeFind: buttonNode(closeFind, k + '.closeFind', inside(ctx, 'find'), here) }), { at });
+          (give, press) => ({ openFind: press('openFind', k, inside(ctx, 'find'), here), closeFind: press('closeFind', k, inside(ctx, 'find'), here) }), { at });
       }
       case 'detail': return detailNode(it.detail, k, ctx, gifts, at);
       case 'seek': {
@@ -219,16 +225,16 @@ export function contractTree(model, specs, composition, opts = {}) {
     const fetched = cfg.options ? sourceItems(cfg.options, page) : null;
     const raw = fetched ? fetched.map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : cfg.pref ? (spec.options || []).map(o => ({ value: o.value, label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
     const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : String(value) === String(o.value) }));
-    const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending), more: cfg.more ? c.buttons.openMore : null };
+    const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending) };
     const entity = { config: cfg, computed };
-    return node('paramControl', key, ctx, gifts, entity, () => ({ more: buttonNode(computed.more, key + '.more', inside(ctx, 'paramControl'), { param: name }) }), { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
+    return node('paramControl', key, ctx, gifts, entity, (give, press) => ({ openMore: press('openMore', key, inside(ctx, 'paramControl'), { param: name }) }), { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
   }
   // the open More (the newest in BackLayerState.openMore): its rows, or one row with a control for the same param (all its options)
   function moreNode(B, page, key, ctx, gifts) {
     const name = (gifts.openMore || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
-    const rows = x.more.rows || [{ controls: [{ bind: name }] }];
+    const rows = x.more.rows || filledRows([{ controls: [{ bind: name }] }], c.buttons);
     return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, { bind: name }), rows } },
-      give => ({ close: buttonNode(c.buttons.closeMore, key + '.close', inside(ctx, 'paramControlMore')), rows: paramControlRows(rows, key + '.rows', inside(ctx, 'paramControlMore'), give('rows')) }));
+      (give, press) => ({ close: press('close', key, inside(ctx, 'paramControlMore')), rows: paramControlRows(rows, key + '.rows', inside(ctx, 'paramControlMore'), give('rows')) }));
   }
   // group: the back layer's group the rows sit in ('controls' · 'panel'; a More's rows have none) — placements match it as the row's name
   function paramControlRows(rows, key, ctx, gifts, group) {
@@ -239,10 +245,12 @@ export function contractTree(model, specs, composition, opts = {}) {
       // the params of this row whose value waits: Apply and Cancel act on them (a text param applies on submit)
       const waiting = controls.map(([x]) => x).filter(x => x.bind && page.pending && x.bind in page.pending && specOf(page, x).type !== 'text').map(x => x.bind);
       const computed = { label: controls.length && specOf(page, controls[0][0]).type !== 'flag' ? labelOf(page, controls[0][0]) : null,
-        apply: waiting.length ? c.buttons.applyParams : null, cancel: waiting.length ? c.buttons.discardParams : null };
-      const button = (cfg, slot) => buttonNode(cfg, key + ':' + j + '.' + slot, rw, { params: waiting });
+        pending: waiting.length > 0 };
       return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed },
-        give => ({ controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls', x))), apply: button(computed.apply, 'apply'), cancel: button(computed.cancel, 'cancel') }),
+        (give, press) => ({
+          controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls', x))),
+          apply: press('apply', key + ':' + j, rw, { params: waiting }), cancel: press('cancel', key + ':' + j, rw, { params: waiting }),
+        }),
         group ? { at: { name: group } } : {});
     }).filter(Boolean);
   }
@@ -262,13 +270,13 @@ export function contractTree(model, specs, composition, opts = {}) {
     const itemCtx = { ...w, origin };
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
     const stateNode = (slot, notice, give) => node('contentState', key + '.' + slot, w, give(slot), { computed: {} },
-      () => ({ retry: buttonNode(notice.retry, key + '.' + slot + '.retry', inside(w, 'contentState'), { dataSource: C.dataSource }) }), { at: { state: notice.state } });
+      (give, press) => ({ retry: press('retry', key + '.' + slot, inside(w, 'contentState'), { dataSource: C.dataSource }) }), { at: { state: notice.state } });
     const groups = q.groups(s, c, page, shown, C), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
     const computed = {
       groups: groups.map(x => ({ key: x.key, count: x.items.length })), index: !!(G && G.index) && groups.length > 1,
       items: [...shown, ...standIns], itemAction: P.itemAction,
-      state: st ? { state: st, retry: st !== 'empty' && view.retry ? c.buttons.retry : null } : null,
-      banner: view.banner ? { state: 'offlineStale', retry: view.retry ? c.buttons.retry : null } : null,
+      state: st ? { state: st, retry: st !== 'empty' && !!view.retry } : null,
+      banner: view.banner ? { state: 'offlineStale', retry: !!view.retry } : null,
     };
     return node('content', key, ctx, gifts, { config: C, data: d, computed }, give => ({
       items: [
@@ -297,7 +305,7 @@ export function contractTree(model, specs, composition, opts = {}) {
           more: moreNode(B, page, k + '.more', bw, give('more')),
         }));
       const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts, { config: H },
-        give => ({ disclosure: buttonNode(c.buttons.disclosure, k + '.disclosure', inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
+        (give, press) => ({ disclosure: press('disclosure', k, inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
       const frontNode = (F, k, gifts) => {
         const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);
         return node('frontLayer', k, w, gifts,

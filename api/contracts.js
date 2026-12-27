@@ -16,10 +16,9 @@
 // crosses twice: not as a prop and a slot, not in a parent's prop and again in its child's. computed is only for what is
 // written nowhere: neither config nor data.
 //
-// Whatever is pressed and drawn as a button is a button in a slot. One that belongs to one object is written with it; one
-// that is the same everywhere is written once (app.json buttons): its slot's path names it there (app.buttons.…), and only
-// one that is offered sometimes is held by computed. In its binds,
-// $here is where the button sits: page · dataSource · param · params · placeholder.
+// Whatever is pressed and drawn as a button is a button in a slot, and every one is written in the config of the object
+// that has the slot. A shared one (SHARED_BUTTONS) may be left out there: it is then app.json's buttons one, which core puts
+// in when it takes the config. In a button's binds, $here is where it sits: page · dataSource · param · params · placeholder.
 
 // A base schema (base: true) is never drawn itself: nothing hires it and no node has it. It holds what the schemas that
 // extend it share, and a slot that holds it takes any of them.
@@ -27,13 +26,24 @@
 // slot(holds, from, gives?): one drawn object · slots(…): a list of them · maybe(slot): may be empty
 // holds: a schema, a base schema, or a named union of schemas (UNIONS) · from: a path, or several that decide it together · gives: its need → my path
 // A gives path may end in $key: the entry the held thing's config.key names. Of several paths, the first whose key it has is read
+// maybe(slot, while): the slot holds nothing unless the thing at the path `while` is there (not false, null or missing)
 const slot = (holds, from, gives = {}) => ({ holds, from: [].concat(from), gives });
 const slots = (holds, from, gives) => ({ ...slot(holds, from, gives), list: true });
-const maybe = s => ({ ...s, optional: true });
+const maybe = (s, when) => ({ ...s, optional: true, ...(when ? { while: when } : {}) });
 // computed parts that become props of the same name
 // the spec of what the held control shows: its page param (bind), or its preference (pref)
 const PARAM = ['needs.params.specs.$bind', 'needs.params.prefs.$pref'];
 const computed = (...names) => Object.fromEntries(names.map(n => [n, 'computed.' + n]));
+
+// The shared buttons: schema → the field (and slot) of its config → the app.json button it takes when left out
+export const SHARED_BUTTONS = {
+  frontHeader: { disclosure: 'disclosure' },
+  find: { openFind: 'openFind', closeFind: 'closeFind' },
+  paramControl: { openMore: 'openMore' },
+  paramControlRow: { apply: 'applyParams', cancel: 'discardParams' },
+  paramControlMore: { close: 'closeMore' },
+  content: { retry: 'retry' },
+};
 
 export const UNIONS = {
   headerItem: ['button', 'logo', 'text', 'switch', 'find'],
@@ -92,8 +102,8 @@ export const SCHEMAS = {
     contract: {
       props: { open: 'needs.findOpen', placeholder: 'config.placeholder', ...computed('value') },
       slots: {
-        openFind: slot('button', 'app.buttons.openFind'),
-        closeFind: slot('button', 'app.buttons.closeFind'),
+        openFind: slot('button', 'config.openFind'),
+        closeFind: slot('button', 'config.closeFind'),
       },
       intents: ['setParams'],
     },
@@ -136,34 +146,34 @@ export const SCHEMAS = {
 
   // ── param controls: one control for one page param, in rows
   paramControl: {
-    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · param: what it controls, its bind's or its pref's spec · more: its More button, null where it has no More",
+    note: "value: the pending one if any, else applied · options: every choice, in config order (empty for plain text or a range) · param: what it controls, its bind's or its pref's spec · openMore: only where it has a More",
     needs: { param: 'ParamSpec' },
     entity: {
       config: 'ParamControlConfig',
-      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', more: 'ButtonConfig | null' },
+      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean' },
     },
     contract: {
       props: {
         ...computed('value', 'options', 'pending'),
         label: 'needs.param.label', placeholder: 'needs.param.placeholder', min: 'needs.param.min', max: 'needs.param.max', step: 'needs.param.step',
       },
-      slots: { more: maybe(slot('button', 'computed.more')) },
+      slots: { openMore: maybe(slot('button', 'config.openMore'), 'config.more') },
       intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams'],
     },
   },
   paramControlRow: {
-    note: "its controls whose when holds · label: its first control's param's, computed because core picks that control from those drawn (design decides whether the row draws it; none for a flag, whose switch says it) · apply / cancel: null while none of its controls holds a pending value (a text param applies on submit)",
+    note: "its controls whose when holds · label: its first control's param's, computed because core picks that control from those drawn (design decides whether the row draws it; none for a flag, whose switch says it) · apply / cancel: only while one of its controls holds a pending value (computed.pending; a text param applies on submit)",
     needs: { params: 'PageParams' },
     entity: {
       config: 'ParamControlRowConfig',
-      computed: { label: 'string | null', apply: 'ButtonConfig | null', cancel: 'ButtonConfig | null' },
+      computed: { label: 'string | null', pending: 'boolean' },
     },
     contract: {
       props: computed('label'),
       slots: {
         controls: slots('paramControl', 'config.controls', { param: PARAM }),
-        apply: maybe(slot('button', 'computed.apply')),
-        cancel: maybe(slot('button', 'computed.cancel')),
+        apply: maybe(slot('button', 'config.apply'), 'computed.pending'),
+        cancel: maybe(slot('button', 'config.cancel'), 'computed.pending'),
       },
     },
   },
@@ -177,7 +187,7 @@ export const SCHEMAS = {
     contract: {
       props: computed('title'),
       slots: {
-        close: slot('button', 'app.buttons.closeMore'),
+        close: slot('button', 'config.close'),
         rows: slots('paramControlRow', 'computed.rows', { params: 'needs.params' }),
       },
     },
@@ -200,12 +210,12 @@ export const SCHEMAS = {
     },
   },
   contentState: {
-    note: "what a list shows when it is empty, failed or offline, and the stale banner (offlineStale) · text: the list's own words; null: design's · retry: null where none is offered",
-    needs: { retry: 'ButtonConfig | null', text: 'string | null' },
+    note: "what a list shows when it is empty, failed or offline, and the stale banner (offlineStale) · text: the list's own words; null: design's · retry: drawn only where loading again is offered (offersRetry)",
+    needs: { retry: 'ButtonConfig', offersRetry: 'boolean', text: 'string | null' },
     entity: {},
     contract: {
       props: { text: 'needs.text' },
-      slots: { retry: maybe(slot('button', 'needs.retry')) },
+      slots: { retry: maybe(slot('button', 'needs.retry'), 'needs.offersRetry') },
     },
   },
   content: {
@@ -220,8 +230,8 @@ export const SCHEMAS = {
       props: computed('groups', 'index'),
       slots: {
         items: slots('item', 'computed.items', { itemAction: 'computed.itemAction' }),
-        state: maybe(slot('contentState', 'computed.state', { retry: 'computed.state.retry', text: 'config.empty' })),
-        banner: maybe(slot('contentState', 'computed.banner', { retry: 'computed.banner.retry', text: 'config.empty' })),
+        state: maybe(slot('contentState', 'computed.state', { retry: 'config.retry', offersRetry: 'computed.state.retry', text: 'config.empty' })),
+        banner: maybe(slot('contentState', 'computed.banner', { retry: 'config.retry', offersRetry: 'computed.banner.retry', text: 'config.empty' })),
       },
     },
   },
@@ -258,7 +268,7 @@ export const SCHEMAS = {
     contract: {
       props: { title: 'config.title' },
       slots: {
-        disclosure: slot('button', 'app.buttons.disclosure'),
+        disclosure: slot('button', 'config.disclosure'),
         items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen' }),
       },
       intents: ['toggleExpanded'],

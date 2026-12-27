@@ -6,6 +6,7 @@
 // f = { schemas, unions, config, composition, components: { <id>: raw design json }, tokens: design tokens.json, designTexts: { <locale>: design/texts/<locale>.json } }
 
 import { placementFor, hireOf as findHire, freeComponent } from '../core/compose.js';
+import { filledConfig, filledRows } from '../core/buttons.js';
 import { resolvedSchemas } from './contracts.js';
 
 const assert = (c, msg) => { if (!c) throw new Error(msg); };
@@ -16,14 +17,14 @@ const tokenExists = (tokens, name) => { let n = tokens; for (const k of name.spl
 const hireOf = (f, name) => findHire(f.composition, name);
 
 // ── the drawn objects of the config: one 'place' per contract instance, with what placement may match on
-export function placesOf(config) {
-  const out = [];
+export function placesOf(written) {
+  const config = filledConfig(written), out = [];   // the shared buttons left out are there, under their names
   // a param control's place: matched by its param (name, type, axis) and whether it brings its own options (core/contracts.js at.param)
   const paramOf = (page, x) => { const sp = (page.params || {})[x.bind] || {}; return { name: x.bind, type: sp.type, axis: !!sp.axis, options: !!x.options }; };
   // within: the ancestor contracts, nearest first · items whose when does not hold are still drawn (hidden), so they count
   const item = (page, within, it) => {
     out.push({ contract: it.kind, page: page.id, within, kind: it.kind, name: it.name });
-    if (it.kind === 'find') [config.buttons.openFind, config.buttons.closeFind].forEach(b => item(page, ['find', ...within], b));
+    if (it.kind === 'find') [it.openFind, it.closeFind].forEach(b => item(page, ['find', ...within], b));
   };
   const header = (page, within, h) => { const w = ['header', ...within]; out.push({ contract: 'header', page: page.id, within }); h.items.forEach(i => item(page, w, i)); if (h.detail) out.push({ contract: 'detail', page: page.id, within: w }); };
   const content = (page, within, c) => {
@@ -33,7 +34,7 @@ export function placesOf(config) {
       out.push({ contract: 'item', page: page.id, within: ['item', ...w], presentation: pr.key });   // a shelf's entries (data decides whether any exist)
     });
     ['empty', 'error', 'offline', 'offlineStale'].forEach(state => out.push({ contract: 'contentState', page: page.id, within: w, state }));
-    item(page, ['contentState', ...w], config.buttons.retry);
+    item(page, ['contentState', ...w], c.retry);
   };
   const control = (page, within, x) => out.push({ contract: 'paramControl', page: page.id, within, param: paramOf(page, x) });
   // param-control rows and their controls, and each control's More (its rows, or the default one row for the same param)
@@ -42,9 +43,9 @@ export function placesOf(config) {
     out.push({ contract: 'paramControlRow', page: page.id, within, ...(group ? { name: group } : {}) });
     r.controls.forEach(x => {
       control(page, ['paramControlRow', ...within], x);
-      if (x.bind && ((page.params || {})[x.bind] || {}).apply === 'onApply') [config.buttons.applyParams, config.buttons.discardParams].forEach(b => item(page, ['paramControlRow', ...within], b));
-      if (x.more) item(page, ['paramControl', 'paramControlRow', ...within], config.buttons.openMore);
-      if (x.more && depth < 8) { const m = ['paramControlMore', ...within.slice(within.indexOf('backLayer'))]; out.push({ contract: 'paramControlMore', page: page.id, within: m.slice(1) }); item(page, m, config.buttons.closeMore); rows(page, m, x.more.paramControls || [{ controls: [{ bind: x.bind }] }], depth + 1); }
+      if (x.bind && ((page.params || {})[x.bind] || {}).apply === 'onApply') [r.apply, r.cancel].forEach(b => item(page, ['paramControlRow', ...within], b));
+      if (x.more) item(page, ['paramControl', 'paramControlRow', ...within], x.openMore);
+      if (x.more && depth < 8) { const m = ['paramControlMore', ...within.slice(within.indexOf('backLayer'))]; out.push({ contract: 'paramControlMore', page: page.id, within: m.slice(1) }); item(page, m, x.more.close); rows(page, m, x.more.paramControls || filledRows([{ controls: [{ bind: x.bind }] }], config.buttons), depth + 1); }
     });
   });
   const pageOf = (p, within = []) => {
@@ -58,7 +59,7 @@ export function placesOf(config) {
       (p.back.actions || []).forEach(i => item(p, b, i));
       (p.back.panelActions || []).forEach(i => item(p, b, i));
       rows(p, b, p.back.controls, 0, 'controls'); rows(p, b, p.back.panel, 0, 'panel');
-      item(p, ['frontHeader', ...fr], config.buttons.disclosure);
+      item(p, ['frontHeader', ...fr], p.front.header.disclosure);
       p.front.header.items.forEach(i => item(p, ['frontHeader', ...fr], i));
       content(p, fr, p.front.content);
     } else {

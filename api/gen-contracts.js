@@ -4,7 +4,7 @@
 //   schemasInSync(dts)    → true when the file matches contracts.js
 // Run it: node api/gen-contracts.js   (writes api/api.d.ts)
 
-import { SCHEMAS, UNIONS, INTENT_TS } from './contracts.js';
+import { SCHEMAS, UNIONS, INTENT_TS, SHARED_BUTTONS } from './contracts.js';
 
 export const BEGIN = '// <schemas:generated> — from api/contracts.js by api/gen-contracts.js; do not edit';
 export const END = '// </schemas:generated>';
@@ -18,8 +18,9 @@ const fields = (o, type = t => t) => Object.entries(o || {}).map(([k, t]) => `${
 function slotTs(s) {
   const holds = `${pascal(s.holds)}Given${s.list ? '[]' : ''}${s.optional ? ' | null' : ''}`, from = s.from.map(p => `'${p}'`).join(' | ');
   const gives = Object.entries(s.gives).map(([k, p]) => `${k}: ${[].concat(p).map(x => `'${x}'`).join(' | ')}`);
-  if (gives.length < 2) return `Slot<${holds}, ${from}${gives.length ? `, { ${gives[0]} }` : ''}>`;
-  return [`Slot<${holds}, ${from}, {`, ...gives.map(g => `  ${g};`), '}>'].join('\n');
+  const when = s.while ? `, '${s.while}'` : '';
+  if (gives.length < 2) return `Slot<${holds}, ${from}${gives.length ? `, { ${gives[0]} }` : when && ', {}'}${when}>`;
+  return [`Slot<${holds}, ${from}, {`, ...gives.map(g => `  ${g};`), `}${when}>`].join('\n');
 }
 // the named parts of a schema: what each holds of its own, one line per field
 const PARTS = {
@@ -40,6 +41,8 @@ function schemaTs(id) {
   const part = name => own.includes(name) ? iface(P + name, above(id, name), PARTS[name](X).flatMap(l => l.split('\n'))) : [];
   const named = names => names.filter(n => own.includes(n)).map(n => `${n.toLowerCase()}: ${P}${n};`);
   const { computed, ...entity } = X.entity;
+  const filled = Object.keys(SHARED_BUTTONS[id] || {}).map(f => `'${f}'`).join(' | ');   // the fields core has filled
+  if (filled) entity.config = `Filled<${entity.config}, ${filled}>`;
   const kids = Object.keys(SCHEMAS).filter(k => SCHEMAS[k].extends === id);
   return [
     `// ── ${id}${X.extends ? ` extends ${X.extends}` : ''}${X.base ? ': a base, never drawn itself' : ''}`,
