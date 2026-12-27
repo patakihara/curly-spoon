@@ -1809,6 +1809,21 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 63,
+    name: 'speeds',
+    // How fast each person plays a book, or a show's episodes, and when they said so (store/speeds.ts).
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE speeds (
+          user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          title_id   TEXT NOT NULL,
+          rate       REAL NOT NULL CHECK (rate BETWEEN 0.5 AND 3),
+          changed_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, title_id)
+        ) STRICT;
+      `),
+  },
 ];
 
 /**

@@ -101,6 +101,7 @@ import { asQueued, given, onList } from '../lists/import/state.js';
 import { listExpansion, type ListRun, listRun, type Tapped } from '../lists/play.js';
 import { keptReader, nothingPlayed, type Reader } from '../lists/reader.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
+import { keepSpeed, speedOf } from '../store/speeds.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import {
@@ -619,6 +620,11 @@ export class Sessions {
       let began: number | null = null;
       const answer = (command: Command): CommandResult => {
         const { id } = command;
+        if (command.type === 'speed') {
+          return keepSpeed(db, caller.id, command, Math.min(command.at, now))
+            ? { id, outcome: 'applied' }
+            : { id, outcome: 'dropped', reason: 'not_found' };
+        }
         if (command.type === 'position') {
           const place = placeOf(value, command.itemId);
           if (place === null) return { id, outcome: 'dropped', reason: 'gone' };
@@ -1708,12 +1714,14 @@ export class Sessions {
       playable: (id: string) => this.playable(caller, id).catch(() => null),
       streamed: (id: string) => this.options.streamed?.(id) ?? null,
     });
+    const speed = speedOf(db, caller.id, item.ref);
     return {
       ...shownItem(item),
       queue,
       art: artOf(db, topLevelOf(db, item.ref)),
       autoplay,
       startAt: startAt(played, position),
+      ...(speed === undefined ? {} : { speed }),
       ...(played.end === undefined ? {} : { endAt: played.end }),
       tracks: played.tracks,
     };

@@ -75,6 +75,7 @@ export {
   QueueViews,
   RemoveCommand,
   RepeatCommand,
+  SpeedCommand,
   RepeatMode,
   SessionView,
   ShuffleCommand,
@@ -187,6 +188,8 @@ export {
   SongPlaysBody,
   ProgressReport,
   ProgressTarget,
+  Speed,
+  SpeedRate,
 } from './play.js';
 export {
   addListItem,

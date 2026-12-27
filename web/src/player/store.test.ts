@@ -29,7 +29,7 @@ const song: MediaRef = { source: 'jellyfin', id: 'a'.repeat(32) };
 const episode: MediaRef = { source: 'abs', id: 'ep-1' };
 
 /** A plan of 600 s in two files, chapters at 0, 200 and 450. */
-const planOf = (ref: MediaRef, playId: string, startAt: number): PlaybackPlan => ({
+const planOf = (ref: MediaRef, playId: string, startAt: number, rate = 1): PlaybackPlan => ({
   meta: meta(ref.source === 'jellyfin' ? 'music' : 'spoken'),
   tracks: [
     {
@@ -56,6 +56,7 @@ const planOf = (ref: MediaRef, playId: string, startAt: number): PlaybackPlan =>
         ]
       : [],
   startAt,
+  ...(ref.source === 'abs' ? { speed: { of: ref, rate } } : {}),
   progressTarget: { playId },
 });
 
@@ -142,6 +143,8 @@ function rig(
   /** What the session plays after a step, by direction. */
   const after: Record<'next' | 'back', MediaRef | null> = { next: episode, back: book };
   const startAts: number[] = [];
+  /** The speeds chosen before, by the title's id. */
+  const speeds = new Map<string, number>();
   let walked: { ref: MediaRef; title: string } | null = null;
   /** What a list's play makes current, and the lists with nothing left to play. */
   const lists: { current: MediaRef; refuses: string[] } = { current: episode, refuses: [] };
@@ -182,7 +185,8 @@ function rig(
           const status = refusal === 'streaming_unavailable' ? 503 : 422;
           return Response.json({ error: refusal }, { status });
         }
-        return Response.json(planOf(ref, `play-${plays++}`, startAts.shift() ?? 0));
+        const startAt = startAts.shift() ?? 0;
+        return Response.json(planOf(ref, `play-${plays++}`, startAt, speeds.get(ref.id)));
       }
       if (path === '/api/progress') {
         const answer = options.answers?.(body!) ?? { taken: true, lastSeq: body!.seq as number };
@@ -251,6 +255,8 @@ function rig(
     paths,
     after,
     startAts,
+    speeds,
+    told: () => commandsIn(sent),
     controls,
     keptAlive,
     saved,
@@ -498,7 +504,7 @@ describe('[M1.shell] the web player store', () => {
     expect(engine().calls.filter((c) => c.startsWith('seek'))).toEqual(['seek 0', 'seek 600']);
   });
 
-  it('[M1.shell] steps the speed 1, 1.25, 1.5, 1.75, 2, 0.8 and back to 1, on the engine each time', async () => {
+  it('[M1.shell] steps the speed from 1 to 2, then 0.8 and back to 1, on the engine each time', async () => {
     const { store, engine } = rig();
     await store.play(book);
     const seen: number[] = [];
@@ -510,15 +516,28 @@ describe('[M1.shell] the web player store', () => {
     expect(seen).toEqual([1.25, 1.5, 1.75, 2, 0.8, 1]);
   });
 
-  it('[M1.shell] keeps its speed for the next book, and plays music at normal speed', async () => {
-    const { store, engines } = rig();
+  it('[M2.speed] plays each title at the speed its plan names, and music at normal speed', async () => {
+    const { store, engines, speeds } = rig();
+    speeds.set('ep-1', 1.75);
     await store.play(book);
     store.cycleSpeed();
-    await store.play(song);
-    expect(engines[1]!.rate).toBe(1);
     expect(store.getState().speed).toBe(1.25);
     await store.play(episode);
-    expect(engines[2]!.rate).toBe(1.25);
+    expect(engines[1]!.rate).toBe(1.75);
+    await store.play(song);
+    expect(engines[2]!.rate).toBe(1);
+    store.cycleSpeed();
+    expect(engines[2]!.rate).toBe(1);
+  });
+
+  it('[M2.speed] tells the server the speed chosen, and what it is for', async () => {
+    const { store, told } = rig();
+    await store.play(book);
+    store.cycleSpeed();
+    await settle();
+    expect(told().filter(({ type }) => type === 'speed')).toEqual([
+      expect.objectContaining({ of: book, rate: 1.25 }),
+    ]);
   });
 
   it('[M1.shell] steps the sleep timer Off, 15, 30, 45, 60 min, End of chapter, and Off', async () => {

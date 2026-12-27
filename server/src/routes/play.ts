@@ -90,6 +90,7 @@ import { ExtractorFailure } from '../music/extractor.js';
 import { RangeRefused, StreamFailure } from '../music/streamCache.js';
 import { keptTrack } from '../requests/songs/kept.js';
 import { keepAirwyrmPlays } from '../store/importedPlays.js';
+import { speedOf } from '../store/speeds.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Channels, YoutubeResting } from '../youtube/channels.js';
 import { channelOfItem, youtubeFlag } from '../youtube/flag.js';
@@ -733,7 +734,9 @@ export function playRoutes(
       }),
     );
     listens.claim(caller.id, body.ref, now());
-    return inSession(caller, plan, body.ref, heldBefore, entries);
+    const speed = speedOf(db, caller.id, body.ref);
+    const mine = speed === undefined ? plan : { ...plan, speed };
+    return inSession(caller, mine, body.ref, heldBefore, entries);
   });
 
   serve(app, reportProgress, async (request, _reply, body) => {

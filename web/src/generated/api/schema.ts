@@ -1133,6 +1133,10 @@ export interface components {
             duration: number | null;
             youtube?: boolean;
         };
+        Speed: {
+            of: components["schemas"]["MediaRef"];
+            rate: number;
+        };
         PlaybackTrack: {
             url: string;
             mime: string;
@@ -1160,6 +1164,7 @@ export interface components {
             art: string | null;
             autoplay: boolean;
             startAt: number;
+            speed?: components["schemas"]["Speed"];
             endAt?: number;
             tracks: components["schemas"]["PlaybackTrack"][] | null;
         };
@@ -1385,6 +1390,7 @@ export interface components {
             tracks: components["schemas"]["PlaybackTrack"][];
             chapters: components["schemas"]["PlaybackChapter"][];
             startAt: number;
+            speed?: components["schemas"]["Speed"];
             progressTarget: components["schemas"]["ProgressTarget"];
             next?: components["schemas"]["MediaRef"];
         };
@@ -1725,7 +1731,19 @@ export interface components {
             type: "repeat";
             mode: components["schemas"]["RepeatMode"];
         };
-        Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"];
+        SpeedCommand: {
+            /** Format: uuid */
+            id: string;
+            at: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "speed";
+            of: components["schemas"]["MediaRef"];
+            rate: number;
+        };
+        Command: components["schemas"]["AddCommand"] | components["schemas"]["NextCommand"] | components["schemas"]["BackCommand"] | components["schemas"]["JumpCommand"] | components["schemas"]["StartedCommand"] | components["schemas"]["PositionCommand"] | components["schemas"]["RemoveCommand"] | components["schemas"]["MoveCommand"] | components["schemas"]["ClearCommand"] | components["schemas"]["SwitchCommand"] | components["schemas"]["ShuffleCommand"] | components["schemas"]["RepeatCommand"] | components["schemas"]["SpeedCommand"];
         CommandsBody: {
             rev?: number;
             person?: string;

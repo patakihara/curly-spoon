@@ -205,6 +205,8 @@ test.describe('[M1.shell/d] speed, the sleep timer and the media controls', () =
     await page.clock.install();
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page, `/books/${keyOf(recorded.multiFile)}`);
+    // The server keeps a speed another test chose.
+    await tellSession(page, recorded.origin, { type: 'speed', of: recorded.multiFile, rate: 1 });
     await page.getByRole('button', { name: /Resume$/ }).click();
     await expect.poll(() => playedTo(page), { timeout: 15_000 }).toBeGreaterThan(0);
   }
@@ -217,6 +219,27 @@ test.describe('[M1.shell/d] speed, the sleep timer and the media controls', () =
       page.getByRole('button', { name: 'Playback speed, 1.5 times' }).first(),
     ).toBeVisible();
     await expect.poll(async () => (await audios(page)).map((a) => a.rate)).toEqual([1.5, 1.5]);
+  });
+
+  test('[M2.speed/c] a book still plays at the speed chosen for it after a reload', async ({
+    page,
+  }) => {
+    await playBook(page);
+    const chosen = page.waitForResponse(
+      (answer) =>
+        answer.url().endsWith('/api/sessions/this/commands') &&
+        answer.request().postData()?.includes('"speed"') === true,
+    );
+    await page.getByRole('button', { name: 'Playback speed, 1 times' }).first().click();
+    await chosen;
+
+    await page.reload();
+
+    await expect(
+      page.getByRole('button', { name: 'Playback speed, 1.25 times' }).first(),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Play', exact: true }).first().click();
+    await expect.poll(async () => (await audios(page)).map((a) => a.rate)).toEqual([1.25, 1.25]);
   });
 
   test('the sleep timer pauses playback once its time is up', async ({ page }) => {

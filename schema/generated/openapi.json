@@ -301,6 +301,23 @@
           "duration"
         ]
       },
+      "Speed": {
+        "type": "object",
+        "properties": {
+          "of": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "rate": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "of",
+          "rate"
+        ]
+      },
       "PlaybackTrack": {
         "type": "object",
         "properties": {
@@ -399,6 +416,9 @@
           "startAt": {
             "type": "number",
             "minimum": 0
+          },
+          "speed": {
+            "$ref": "#/components/schemas/Speed"
           },
           "endAt": {
             "type": "number",
@@ -1411,6 +1431,9 @@
           "startAt": {
             "type": "number",
             "minimum": 0
+          },
+          "speed": {
+            "$ref": "#/components/schemas/Speed"
           },
           "progressTarget": {
             "$ref": "#/components/schemas/ProgressTarget"
@@ -2737,6 +2760,40 @@
           "mode"
         ]
       },
+      "SpeedCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "speed"
+            ]
+          },
+          "of": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "rate": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "of",
+          "rate"
+        ]
+      },
       "Command": {
         "oneOf": [
           {
@@ -2774,6 +2831,9 @@
           },
           {
             "$ref": "#/components/schemas/RepeatCommand"
+          },
+          {
+            "$ref": "#/components/schemas/SpeedCommand"
           }
         ],
         "discriminator": {
@@ -2790,7 +2850,8 @@
             "clear": "#/components/schemas/ClearCommand",
             "switch": "#/components/schemas/SwitchCommand",
             "shuffle": "#/components/schemas/ShuffleCommand",
-            "repeat": "#/components/schemas/RepeatCommand"
+            "repeat": "#/components/schemas/RepeatCommand",
+            "speed": "#/components/schemas/SpeedCommand"
           }
         }
       },
