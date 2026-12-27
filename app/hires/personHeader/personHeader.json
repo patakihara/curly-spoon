@@ -6,6 +6,17 @@
       "default": {
         "token": "size.header.expandedDetail"
       }
+    },
+    "padding": {
+      "default": "0 16px"
+    },
+    "gap": {
+      "default": 8
+    },
+    "buttonFill": {
+      "default": {
+        "token": "color.backLayerFill"
+      }
     }
   },
   "clauses": [
@@ -20,19 +31,21 @@
             },
             {
               "name": "up"
-            },
-            {
-              "kind": "logo"
             }
           ]
         }
       ]
     },
     {
-      "slot": "title",
+      "slot": "middle",
       "fill": [
         {
-          "hire": "pageTitle"
+          "from": "items",
+          "pick": [
+            {
+              "name": "search"
+            }
+          ]
         }
       ]
     },

@@ -10,11 +10,10 @@ piece is after it, so a move cut short by the next one goes on from where it got
 
 ## Coming into the app (`app.launch`, `app.session`)
 
-The launch screen, or the sign-in page once signed in, stays over the app until this is over, and takes no input. Its fill
-and text fade out while its logo, taking the app logo's colour, moves and shrinks onto it, emphasized and slow; with no
-logo on the screen it fades with the rest. When the fill has gone, the back layer's content fades in while rising, then,
+The launch screen, or the sign-in page once signed in, stays over the app until this is over, and takes no input. Its fill,
+text and logo fade out. When the fill has gone, the back layer's content fades in while rising, then,
 one short step after another, the front layer (or an app-bar page), the navigation (the rail from the start side, the bar
-from below) and the sheet's peek or card. Launched while signed out, only the logo moves, onto the sign-in page's. With
+from below) and the sheet's peek or card. Launched while signed out, only the logo moves, taking the sign-in page's colour, onto its logo, emphasized and slow. With
 reduced motion it is a short, plain cross.
 
 ## Showing more of the back layer (`backLayer.expanded`, `backLayer.openMore`)

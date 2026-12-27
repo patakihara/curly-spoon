@@ -81,6 +81,9 @@
     },
     "slotMaxWidth": {
       "default": 48
+    },
+    "fill": {
+      "default": "transparent"
     }
   },
   "props": {

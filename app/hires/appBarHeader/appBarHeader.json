@@ -16,9 +16,19 @@
             },
             {
               "name": "collapse"
-            },
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "middle",
+      "fill": [
+        {
+          "from": "items",
+          "pick": [
             {
-              "kind": "logo"
+              "name": "search"
             }
           ]
         }

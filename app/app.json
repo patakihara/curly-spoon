@@ -564,15 +564,16 @@
         }
        },
        {
-        "kind": "logo",
-        "name": "logo",
+        "kind": "button",
+        "name": "search",
         "label": {
-         "text": "app.name"
+         "text": "deck.search"
         },
         "action": {
          "nav": {
-          "type": "openLayer",
-          "layer": "menu"
+          "type": "switchDeck",
+          "deck": "search",
+          "focus": "q"
          }
         }
        },
@@ -953,15 +954,16 @@
         }
        },
        {
-        "kind": "logo",
-        "name": "logo",
+        "kind": "button",
+        "name": "search",
         "label": {
-         "text": "app.name"
+         "text": "deck.search"
         },
         "action": {
          "nav": {
-          "type": "openLayer",
-          "layer": "menu"
+          "type": "switchDeck",
+          "deck": "search",
+          "focus": "q"
          }
         }
        },
@@ -1502,7 +1504,7 @@
       "history": "pushFirst",
       "apply": "onApply",
       "placeholder": {
-       "text": "search.anything"
+       "text": "deck.search"
       },
       "label": {
        "if": {
@@ -1554,19 +1556,6 @@
         "when": {
          "env": "layout",
          "equals": "compact"
-        }
-       },
-       {
-        "kind": "logo",
-        "name": "logo",
-        "label": {
-         "text": "app.name"
-        },
-        "action": {
-         "nav": {
-          "type": "openLayer",
-          "layer": "menu"
-         }
         }
        },
        {
@@ -3522,6 +3511,20 @@
          "type": "up"
         }
        }
+      },
+      {
+       "kind": "button",
+       "name": "search",
+       "label": {
+        "text": "deck.search"
+       },
+       "action": {
+        "nav": {
+         "type": "switchDeck",
+         "deck": "search",
+         "focus": "q"
+        }
+       }
       }
      ]
     },
@@ -3798,6 +3801,20 @@
        "action": {
         "nav": {
          "type": "up"
+        }
+       }
+      },
+      {
+       "kind": "button",
+       "name": "search",
+       "label": {
+        "text": "deck.search"
+       },
+       "action": {
+        "nav": {
+         "type": "switchDeck",
+         "deck": "search",
+         "focus": "q"
         }
        }
       }
@@ -4179,6 +4196,20 @@
      },
      {
       "kind": "button",
+      "name": "search",
+      "label": {
+       "text": "deck.search"
+      },
+      "action": {
+       "nav": {
+        "type": "switchDeck",
+        "deck": "search",
+        "focus": "q"
+       }
+      }
+     },
+     {
+      "kind": "button",
       "name": "more",
       "label": {
        "text": "action.more"
@@ -4444,6 +4475,20 @@
       "action": {
        "nav": {
         "type": "up"
+       }
+      }
+     },
+     {
+      "kind": "button",
+      "name": "search",
+      "label": {
+       "text": "deck.search"
+      },
+      "action": {
+       "nav": {
+        "type": "switchDeck",
+        "deck": "search",
+        "focus": "q"
        }
       }
      },

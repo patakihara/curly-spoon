@@ -6,7 +6,8 @@
     "end": "slot",
     "expanded": "slot",
     "progress": "number",
-    "bottom": "slot"
+    "bottom": "slot",
+    "middle": "slot"
   },
   "provides": {
     "onContent": {
@@ -56,7 +57,7 @@
       "default": {
         "variant": "form",
         "cases": {
-          "page": "0 4px",
+          "page": "0 16px",
           "layer": "0 4px"
         }
       }
@@ -202,6 +203,48 @@
     },
     "spanKeepsStart": {
       "default": true
+    },
+    "gap": {
+      "default": {
+        "variant": "form",
+        "cases": {
+          "page": 8,
+          "layer": 0
+        }
+      }
+    },
+    "buttonFill": {
+      "default": {
+        "variant": "form",
+        "cases": {
+          "page": {
+            "token": "color.backLayerFill"
+          },
+          "layer": "transparent"
+        }
+      }
+    },
+    "pairGap": {
+      "default": 3
+    },
+    "pairRadius": {
+      "default": {
+        "token": "radius.sm"
+      }
+    },
+    "middleMaxWidth": {
+      "default": {
+        "token": "size.searchBar.maxWidth"
+      }
+    },
+    "middleSurface": {
+      "default": {
+        "variant": "form",
+        "cases": {
+          "page": "backLayer",
+          "layer": null
+        }
+      }
     }
   },
   "variants": {
@@ -220,7 +263,8 @@
     }
   ],
   "parts": {
-    "row": null
+    "row": null,
+    "middle": null
   },
   "motion": {
     "itemWidth": [

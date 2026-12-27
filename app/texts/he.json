@@ -36,7 +36,6 @@
   "menu.copyLink": "העתקת קישור",
   "person.counts": "{collections, plural, one {אוסף אחד} other {# אוספים}} · {tracks, plural, one {רצועה אחת} other {# רצועות}}",
   "menu.copied": "הקישור הועתק",
-  "search.anything": "אמנים, אלבומים, ספרים, פודקאסטים",
   "app.name": "Bororo",
   "deck.browse": "עיון",
   "deck.library": "ספרייה",

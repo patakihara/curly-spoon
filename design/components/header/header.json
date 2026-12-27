@@ -4,7 +4,8 @@
     "title": "slot",
     "end": "slot",
     "expanded": "slot",
-    "progress": "number"
+    "progress": "number",
+    "middle": "slot"
   },
   "visuals": {
     "height": {
@@ -53,12 +54,38 @@
     },
     "margin": {
       "default": 0
+    },
+    "gap": {
+      "default": 0
+    },
+    "buttonFill": {
+      "default": "transparent"
+    },
+    "pairGap": {
+      "default": 3
+    },
+    "pairRadius": {
+      "default": {
+        "token": "radius.sm"
+      }
+    },
+    "middleMaxWidth": {
+      "default": {
+        "token": "size.searchBar.maxWidth"
+      }
+    },
+    "titleHeight": {
+      "default": 0
+    },
+    "row": {
+      "default": null
     }
   },
   "parts": {
     "row": null,
     "find": null,
-    "sheet": null
+    "sheet": null,
+    "middle": null
   },
   "events": [
     {

@@ -40,6 +40,8 @@ object DesignTokens {
     val ColorSubtitleInk = Color(0xFF888888)
     val ColorFieldFill = Color(0, 0, 0, 15)
     val ColorFieldPlaceholder = Color(0, 0, 0, 115)
+    val ColorFrontEdge = Color(255, 255, 255, 56)
+    val ColorOnBackLayerHint = Color(255, 255, 255, 179)
     val MotionDurationLong = 300
     val MotionDurationMedium = 250
     val MotionDurationShort = 150
@@ -65,7 +67,7 @@ object DesignTokens {
     val MotionMorphFade = 195f
     val MotionMorphFadeDelay = 105f
     val MotionSharedAxisDistance = 30f
-    val RadiusFrontLayer = 16.dp
+    val RadiusFrontLayer = 32.dp
     val RadiusFull = 999.dp
     val RadiusMd = 12.dp
     val RadiusNone = 0.dp
@@ -116,7 +118,10 @@ object DesignTokens {
     val SizePeekMaxWidth = 500f
     val SizeSideSheetWidth = 320f
     val SizeHeaderExpandedDetail = 272f
+    val SizeHeaderTitled = 120f
     val SizePageSheetPeek = 69f
+    val SizeSearchBarHeight = 48f
+    val SizeSearchBarMaxWidth = 720f
     val GridColumnMax = 140f
     val GridColumnsCompact = 4f
     val GridColumnsWide = 12f
@@ -245,6 +250,7 @@ object FrontLayerTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Divider = DesignTokens.ColorDivider
+    val Edge = DesignTokens.ColorFrontEdge
     val CornerTL = DesignTokens.RadiusFrontLayer
     val CornerTR = {"if":{"env":"sheet","equals":"beside"},"then":0,"else":{"token":"radius.frontLayer"}}
     val HeaderHeight = DesignTokens.SizeFrontHeaderHeight
@@ -297,6 +303,12 @@ object HeaderTokens {
     val ExpandedHeight = 0f
     val MaxWidth = 0f
     val Margin = 0f
+    val Gap = 0f
+    val ButtonFill = "transparent"
+    val PairGap = 3f
+    val PairRadius = DesignTokens.RadiusSm
+    val MiddleMaxWidth = DesignTokens.SizeSearchBarMaxWidth
+    val TitleHeight = 0f
 }
 
 object NavBarTokens {
@@ -589,6 +601,7 @@ object ButtonTokens {
     val IconGap = 6f
     val PadStartWithIcon = 12f
     val FontWeight = 500f
+    val Stretch = false
 }
 
 object IconButtonTokens {
@@ -613,6 +626,7 @@ object IconButtonTokens {
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
     val SlotMaxWidth = 48f
+    val Fill = "transparent"
 }
 
 object NavItemTokens {
@@ -642,6 +656,7 @@ object NavItemTokens {
     val IconGap = 2f
     val PadStartWithIcon = 12f
     val FontWeight = "inherit"
+    val Stretch = false
     val Indicator = "transparent"
     val IndicatorSelected = {"variant":"form","cases":{"bar":"transparent","rail":{"token":"color.navIndicator"}}}
     val Width = {"variant":"form","cases":{"bar":"100%","rail":64}}
@@ -688,6 +703,7 @@ object LogoTokens {
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
     val SlotMaxWidth = 48f
+    val Fill = "transparent"
     val Unit = DesignTokens.SizeLogoUnit
     val Bars = "2 5 13 7 3 11 2"
     val BarRadius = DesignTokens.RadiusLogoBar
@@ -707,10 +723,10 @@ object LabelTokens {
 }
 
 object TitleTokens {
-    val FontSize = {"variant":"size","cases":{"sm":14,"lg":20}}
-    val FontWeight = 500f
-    val LetterSpacing = {"variant":"size","cases":{"sm":"normal","lg":".15px"}}
-    val PadStart = {"variant":"size","cases":{"sm":0,"lg":4}}
+    val FontSize = {"variant":"size","cases":{"sm":14,"lg":20,"xl":32}}
+    val FontWeight = {"variant":"size","cases":{"sm":500,"lg":500,"xl":700}}
+    val LetterSpacing = {"variant":"size","cases":{"sm":"normal","lg":".15px","xl":"normal"}}
+    val PadStart = {"variant":"size","cases":{"sm":0,"lg":4,"xl":0}}
     val Color = {"role":"content"}
 }
 
@@ -852,6 +868,7 @@ object ChipTokens {
     val IconGap = 6f
     val PadStartWithIcon = 12f
     val FontWeight = "inherit"
+    val Stretch = false
 }
 
 object TabTokens {
@@ -881,6 +898,7 @@ object TabTokens {
     val IconGap = 6f
     val PadStartWithIcon = 12f
     val FontWeight = "inherit"
+    val Stretch = false
     val LetterSpacing = ".5px"
     val TextTransform = "uppercase"
 }
@@ -900,7 +918,7 @@ object AppBarTokens {
     val Height = {"variant":"form","cases":{"page":208,"layer":56}}
     val ExpandedHeight = {"variant":"form","cases":{"page":268,"layer":{"token":"size.appBar.expandedHeight"}}}
     val Row = {"variant":"form","cases":{"page":64,"layer":56}}
-    val Padding = {"variant":"form","cases":{"page":"0 4px","layer":"0 4px"}}
+    val Padding = {"variant":"form","cases":{"page":"0 16px","layer":"0 4px"}}
     val Fill = {"variant":"form","cases":{"page":{"token":"color.backLayer"},"layer":{"token":"color.surfaceRaised"}}}
     val Ink = {"variant":"form","cases":{"page":{"token":"color.onBackLayer"},"layer":{"role":"content"}}}
     val Align = {"variant":"form","cases":{"page":"center","layer":"center"}}
@@ -925,6 +943,12 @@ object AppBarTokens {
     val SheetInk = DesignTokens.ColorOnSurface
     val LightField = true
     val SpanKeepsStart = true
+    val Gap = {"variant":"form","cases":{"page":8,"layer":0}}
+    val ButtonFill = {"variant":"form","cases":{"page":{"token":"color.backLayerFill"},"layer":"transparent"}}
+    val PairGap = 3f
+    val PairRadius = DesignTokens.RadiusSm
+    val MiddleMaxWidth = DesignTokens.SizeSearchBarMaxWidth
+    val MiddleSurface = {"variant":"form","cases":{"page":"backLayer","layer":null}}
 }
 
 object CaretTokens {
@@ -949,6 +973,7 @@ object CaretTokens {
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
     val SlotMaxWidth = 48f
+    val Fill = "transparent"
     val Rotation = {"if":{"path":"back.expanded","equals":true},"then":180,"else":0}
 }
 
@@ -1019,6 +1044,7 @@ object ViewSwitchTokens {
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
     val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
     val SlotMaxWidth = 48f
+    val Fill = "transparent"
 }
 
 object ChoiceChipsTokens {
@@ -1550,6 +1576,7 @@ object DrawerItemTokens {
     val IconGap = 2f
     val PadStartWithIcon = 12f
     val FontWeight = 500f
+    val Stretch = false
     val Indicator = "transparent"
     val IndicatorSelected = DesignTokens.ColorNavIndicator
     val IndicatorChecked = DesignTokens.ColorNavIndicator

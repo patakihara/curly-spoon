@@ -14,6 +14,8 @@
   "splash",
   "backHeader",
   "pageTitle",
+  "deckTitle",
+  "searchBar",
   "personHeader",
   "appBarHeader",
   "layerAppBarHeader",
@@ -433,6 +435,14 @@
    },
    "within": "navigation",
    "hire": "accountRailItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "search"
+   },
+   "within": "header",
+   "hire": "searchBar"
   },
   {
    "contract": "button",

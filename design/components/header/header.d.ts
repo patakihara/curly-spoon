@@ -8,4 +8,5 @@ export interface HeaderProps {
   end: Slot;
   expanded: Slot;
   progress: number;
+  middle: Slot;
 }

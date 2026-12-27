@@ -36,7 +36,6 @@
   "menu.copyLink": "Link kopieren",
   "person.counts": "{collections, plural, one {# Sammlung} other {# Sammlungen}} · {tracks, plural, one {# Titel} other {# Titel}}",
   "menu.copied": "Link kopiert",
-  "search.anything": "Künstler, Alben, Bücher, Podcasts",
   "app.name": "Bororo",
   "deck.browse": "Entdecken",
   "deck.library": "Mediathek",

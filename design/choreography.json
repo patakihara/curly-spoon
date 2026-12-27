@@ -1913,28 +1913,6 @@
           }
         },
         {
-          "do": "travel",
-          "piece": "signInPage.logo",
-          "to": "backLayer.header.start.logo",
-          "path": "straight",
-          "end": "vanish",
-          "props": {
-            "color": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.long"
-            },
-            "easing": {
-              "token": "motion.easing.emphasized"
-            }
-          },
-          "when": {
-            "shown": "signInPage"
-          }
-        },
-        {
           "do": "tween",
           "piece": "signInPage.logo",
           "props": {
@@ -1952,16 +1930,7 @@
             }
           },
           "when": {
-            "all": [
-              {
-                "shown": "signInPage"
-              },
-              {
-                "not": {
-                  "shown": "backLayer.header.start.logo"
-                }
-              }
-            ]
+            "shown": "signInPage"
           }
         },
         {
@@ -2788,30 +2757,6 @@
           }
         },
         {
-          "do": "travel",
-          "piece": "splash.logo",
-          "to": "backLayer.header.start.logo",
-          "path": "straight",
-          "end": "vanish",
-          "props": {
-            "color": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.long"
-            },
-            "easing": {
-              "token": "motion.easing.emphasized"
-            }
-          },
-          "when": {
-            "not": {
-              "shown": "signInPage"
-            }
-          }
-        },
-        {
           "do": "tween",
           "piece": "splash.logo",
           "props": {
@@ -2829,18 +2774,9 @@
             }
           },
           "when": {
-            "all": [
-              {
-                "not": {
-                  "shown": "signInPage"
-                }
-              },
-              {
-                "not": {
-                  "shown": "backLayer.header.start.logo"
-                }
-              }
-            ]
+            "not": {
+              "shown": "signInPage"
+            }
           }
         },
         {

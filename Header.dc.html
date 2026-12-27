@@ -10,20 +10,25 @@
 <div ref="{{ rootRef }}" data-piece="header" style="height:100%;display:flex;flex-direction:column;color:{{ v.ink }}">
 <div data-piece="row" style="position:relative;height:{{ box }}px;flex:none;box-sizing:border-box;display:flex;align-items:{{ v.align }};padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};border-bottom:1px solid {{ divider }};overflow:hidden">
   <sc-if value="{{ hasSurface }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ surfaceIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
-  <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ start }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
+  <div style="height:{{ h }}px;display:flex;align-items:center;margin-inline-end:{{ startGap }}px"><sc-for list="{{ start }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
     <sc-if value="{{ hi.is.IconButton }}" hint-placeholder-val="{{ true }}"><dc-import name="IconButton" dc-props="{{ hi.props }}" hint-size="48px,48px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Symbol }}" hint-placeholder-val="{{ false }}"><dc-import name="Symbol" dc-props="{{ hi.props }}" hint-size="30px,24px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Label }}" hint-placeholder-val="{{ false }}"><dc-import name="Label" dc-props="{{ hi.props }}" hint-size="72px,16px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ false }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
   </div></sc-for></div>
-  <div data-piece="title" style="position:relative;flex:1;min-width:0;align-self:stretch;max-height:{{ h }}px;display:flex;align-items:center;max-width:{{ titleMaxW }};padding-inline-start:{{ titlePad }}px;opacity:{{ titleOp }};pointer-events:{{ titleEv }}"><sc-if value="{{ hasTitleIx }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ titleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if><div style="flex:1;min-width:0"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ true }}"><dc-import name="Title" dc-props="{{ titleProps }}" height="{{ h }}" hint-size="100%,24px"></dc-import></sc-if></div></div>
-  <div style="height:{{ h }}px;display:flex;align-items:center"><sc-for list="{{ end }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
+  <sc-for list="{{ middle }}" as="hi" hint-placeholder-count="0"><div data-piece="middle" style="position:relative;z-index:1;flex:1;min-width:0;max-width:{{ middleMaxW }}px;display:flex;align-items:center;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
+    <sc-if value="{{ hi.is.Button }}" hint-placeholder-val="{{ true }}"><dc-import name="Button" dc-props="{{ hi.props }}" style="display:flex;width:100%" hint-size="100%,48px"></dc-import></sc-if>
+  </div></sc-for>
+  <sc-if value="{{ titleInRow }}" hint-placeholder-val="{{ true }}"><div data-piece="title" style="position:relative;flex:1;min-width:0;align-self:stretch;max-height:{{ h }}px;display:flex;align-items:center;max-width:{{ titleMaxW }};padding-inline-start:{{ titlePad }}px;opacity:{{ titleOp }};pointer-events:{{ titleEv }}"><sc-if value="{{ hasTitleIx }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ titleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if><div style="flex:1;min-width:0"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ true }}"><dc-import name="Title" dc-props="{{ titleProps }}" height="{{ h }}" hint-size="100%,24px"></dc-import></sc-if></div></div></sc-if>
+  <sc-if value="{{ spacer }}" hint-placeholder-val="{{ false }}"><div style="flex:1"></div></sc-if>
+  <div style="height:{{ h }}px;display:flex;align-items:center;margin-inline-start:auto;padding-inline-start:{{ endGap }}px"><sc-for list="{{ end }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;margin-inline-start:{{ hi.lead }}px;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
     <sc-if value="{{ hi.is.IconButton }}" hint-placeholder-val="{{ true }}"><dc-import name="IconButton" dc-props="{{ hi.props }}" hint-size="48px,48px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Symbol }}" hint-placeholder-val="{{ false }}"><dc-import name="Symbol" dc-props="{{ hi.props }}" hint-size="30px,24px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Label }}" hint-placeholder-val="{{ false }}"><dc-import name="Label" dc-props="{{ hi.props }}" hint-size="72px,16px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ false }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
   </div></sc-for></div>
 </div>
+<sc-if value="{{ titleBelow }}" hint-placeholder-val="{{ false }}"><div style="flex:none;height:{{ titleHeight }}px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-inline:{{ padInline }}"><div data-piece="title" style="max-width:100%;min-width:0"><dc-import name="Title" dc-props="{{ titleProps }}" height="{{ titleHeight }}" hint-size="100%,40px"></dc-import></div></div></sc-if>
 <sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}"><div data-piece="expanded" ref="{{ detailRef }}" style="flex:1;min-height:0;overflow:hidden;opacity:{{ detailOp }};transform:scale({{ detailSc }});transform-origin:50% 0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if>
 <sc-if value="{{ hasSheet }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;clip-path:inset(0px -100vmax -100vmax -100vmax)">
 <div ref="{{ sheetRef }}" data-piece="sheet" style="position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-top:{{ v.sheetPadTop }}px;background:{{ v.sheetFill }};color:{{ v.sheetInk }};border-radius:{{ v.sheetRadius }}px {{ v.sheetRadius }}px 0px 0px;box-shadow:{{ v.sheetShadow }};overflow:hidden">
@@ -40,7 +45,8 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:64},&quot;height&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;progress&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1,&quot;min&quot;:0,&quot;max&quot;:1,&quot;step&quot;:0.05,&quot;tsType&quot;:&quot;number&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design components header (the back layer's bar), frontHeader and appBar in its page form, drawn from
-// their nodes (platforms/web/draw.js): their start items, title and end items in one row, and below a header's row its expanded
+// their nodes (platforms/web/draw.js): their start items, middle item, title and end items in one row (a title with a titleHeight
+// sits on its own line under the row, large), and below a header's row its expanded
 // slot (a detail page's info), which takes the rest of the height the back layer gives it (the bar's height: Layout.barView) and
 // fades and shrinks as the bar collapses (progress 1 → collapsed; visuals detailFade, detailShrink; the title fades in from
 // titleFadeFrom). The detail is a scroll surface (NOTES decision 47): wheel / touch on it scroll what the header's scroll event
@@ -48,11 +54,13 @@
 // A header whose visuals give a sheetFill (the app bar's page form) holds its expanded slot and its bottom slot in a sheet
 // (part sheet) below the row, to the height its holder gives: the info stays, its artwork shrinking with the sheet down to
 // infoArtMin, and the title stays hidden while there is one. The sheet's bottom row: the find field spans what the buttons leave.
+// The middle item (the search button) takes the room between, up to middleMaxWidth, in the place of a title in the row. With a buttonFill the icon buttons are filled
+// circles (gap apart from the middle), and two at the end form a split pair (pairGap apart, inner corners pairRadius).
 // Items: each drawn by its node's DC, in a row; a hidden one (when fails) takes no room; a find field spanning the bar (variant
 // span header | row) takes its width less the inset and the other start items (in the sheet's bottom row: that row's width), and
 // hides the other end items, the title and (unless visuals spanKeepsStart) the other start items; visuals lightField: the field
 // sits on a light surface. Its pieces, for motion: row, find (the sheet's find field), sheet, expanded, and each item under its slot's
-// name (start, title, end, bottom). Props: progress, slots { start, title, end, expanded, bottom }, visuals, motions and animate (how its items, height, divider and title get where they
+// name (start, middle, title, end, bottom). Props: progress, slots { start, title, end, expanded, bottom, middle }, visuals, motions and animate (how its items, height, divider and title get where they
 // are drawn: design's steps on its row and slots), scroller; from a surface
 // holding the header: height (px of the whole bar, with a sheet), divider (over visuals
 // divider), surfaceIx (a tap anywhere on the bar), titleIx (a tap on the title's place; without it a tap there reaches the bar). No values of its own.
@@ -95,9 +103,20 @@ class Component extends DCLogic {
       return d.shown ? { ...x, op: 1, ev: 'auto' } : { ...x, maxW: 0, op: 0, ev: 'none' };
     });
     let start = arrange('start'), end = arrange('end');
-    const bottom = hasSheet ? sl.bottom || [] : [], finds = hasSheet ? arrange('bottom').filter((x, i) => bottom[i].contract === 'find') : [];
     const hideRest = a => a.map(x => x.spans ? x : { ...x, maxW: 0, op: 0, ev: 'none' });
     if (spans) { if (!v.spanKeepsStart) start = hideRest(start); end = hideRest(end); }
+    const gap = list => list.some(x => x.op) ? +v.gap || 0 : 0;
+    const middle = arrange('middle'), titleHeight = T ? +v.titleHeight || 0 : 0, titleInRow = !!T && !titleHeight && !middle.length;
+    // the bar's round buttons: filled; two side by side at the end are one split pair, round outside and barely inside
+    const shown = end.filter(x => x.op), pair = shown.length === 2 && shown.every(x => x.is.IconButton);
+    const filled = (x, inner) => {
+      if (!v.buttonFill || v.buttonFill === 'transparent' || !x.is.IconButton || !x.props.look) return x;
+      const look = x.props.look, round = (+(x.props.visuals || {}).size || 0) / 2, small = +v.pairRadius || 0;
+      return { ...x, props: { ...x.props, look: (st, status) => ({ ...look(st, status), fill: v.buttonFill, radius: round, radiusStart: inner === 'start' ? small : round, radiusEnd: inner === 'end' ? small : round }) } };
+    };
+    start = start.map(x => filled(x));
+    end = end.map(x => { const i = shown.indexOf(x); return { ...filled(x, pair ? (i ? 'start' : 'end') : ''), lead: i > 0 ? +(pair ? v.pairGap : v.gap) || 0 : 0 }; });
+    const bottom = hasSheet ? sl.bottom || [] : [], finds = hasSheet ? arrange('bottom').filter((x, i) => bottom[i].contract === 'find') : [];
     const from = +v.titleFadeFrom || 0, titleOp = spans ? 0 : !X ? 1 : hasSheet ? 0 : Math.min(1, Math.max(0, (prog - from) / (1 - from || 1)));
     // the sheet's info stays: its artwork shrinks with the sheet
     let detailProps = X ? X.props : {};
@@ -105,7 +124,7 @@ class Component extends DCLogic {
       const XV = X.props.visuals || {}, padBottom = +v.infoPadBottom || 0, room = Math.max(0, (+p.height || 0) - box - (+v.sheetPadTop || 0) - (+v.bottomRowHeight || 0));
       detailProps = { ...X.props, visuals: { ...XV, padBottom, artSize: Math.max(+v.infoArtMin || 0, Math.min(+XV.artSize || 0, room - (+XV.padTop || 0) - padBottom)) } };
     }
-    return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
+    return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, middle, middleMaxW: +v.middleMaxWidth || 0, titleInRow, titleBelow: titleHeight > 0, titleHeight, spacer: !middle.length && !titleInRow, startGap: gap(start), endGap: gap(end), fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
       divider: p.divider || v.divider || 'transparent',
       hasTitle: !!T, titleProps: T ? T.props : {}, titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,

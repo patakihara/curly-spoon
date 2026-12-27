@@ -13,9 +13,19 @@
             },
             {
               "name": "up"
-            },
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "middle",
+      "fill": [
+        {
+          "from": "items",
+          "pick": [
             {
-              "kind": "logo"
+              "name": "search"
             }
           ]
         }
@@ -25,7 +35,7 @@
       "slot": "title",
       "fill": [
         {
-          "hire": "pageTitle"
+          "hire": "deckTitle"
         }
       ]
     },
@@ -54,5 +64,29 @@
       "event": "scroll",
       "send": "scroll"
     }
-  ]
+  ],
+  "visuals": {
+    "height": {
+      "default": {
+        "token": "size.header.titled"
+      }
+    },
+    "row": {
+      "default": 64
+    },
+    "titleHeight": {
+      "default": 56
+    },
+    "padding": {
+      "default": "0 16px"
+    },
+    "gap": {
+      "default": 8
+    },
+    "buttonFill": {
+      "default": {
+        "token": "color.backLayerFill"
+      }
+    }
+  }
 }

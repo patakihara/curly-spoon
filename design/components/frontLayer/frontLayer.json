@@ -18,6 +18,11 @@
       },
       "fullyCollapsed": null
     },
+    "edge": {
+      "default": {
+        "token": "color.frontEdge"
+      }
+    },
     "cornerTL": {
       "default": {
         "token": "radius.frontLayer"

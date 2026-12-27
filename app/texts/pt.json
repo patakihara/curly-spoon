@@ -36,7 +36,6 @@
   "menu.copyLink": "Copiar link",
   "person.counts": "{collections, plural, one {# coleção} other {# coleções}} · {tracks, plural, one {# faixa} other {# faixas}}",
   "menu.copied": "Link copiado",
-  "search.anything": "Artistas, álbuns, livros, podcasts",
   "app.name": "Bororo",
   "deck.browse": "Explorar",
   "deck.library": "Biblioteca",

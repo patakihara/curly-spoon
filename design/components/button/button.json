@@ -120,6 +120,9 @@
     },
     "fontWeight": {
       "default": 500
+    },
+    "stretch": {
+      "default": false
     }
   },
   "variants": {

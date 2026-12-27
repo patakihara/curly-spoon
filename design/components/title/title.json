@@ -6,7 +6,8 @@
     "size": {
       "options": [
         "sm",
-        "lg"
+        "lg",
+        "xl"
       ],
       "default": "lg"
     }
@@ -17,19 +18,28 @@
         "variant": "size",
         "cases": {
           "sm": 14,
-          "lg": 20
+          "lg": 20,
+          "xl": 32
         }
       }
     },
     "fontWeight": {
-      "default": 500
+      "default": {
+        "variant": "size",
+        "cases": {
+          "sm": 500,
+          "lg": 500,
+          "xl": 700
+        }
+      }
     },
     "letterSpacing": {
       "default": {
         "variant": "size",
         "cases": {
           "sm": "normal",
-          "lg": ".15px"
+          "lg": ".15px",
+          "xl": "normal"
         }
       }
     },
@@ -38,7 +48,8 @@
         "variant": "size",
         "cases": {
           "sm": 0,
-          "lg": 4
+          "lg": 4,
+          "xl": 0
         }
       }
     },

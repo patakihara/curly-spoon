@@ -1,0 +1,64 @@
+{
+  "hires": "button",
+  "contract": "button",
+  "picks": {
+    "size": "lg"
+  },
+  "visuals": {
+    "height": {
+      "default": {
+        "token": "size.searchBar.height"
+      }
+    },
+    "fill": {
+      "default": {
+        "token": "color.backLayerFill"
+      }
+    },
+    "ink": {
+      "default": {
+        "token": "color.onBackLayerHint"
+      }
+    },
+    "stretch": {
+      "default": true
+    },
+    "fontSize": {
+      "default": 15
+    },
+    "fontWeight": {
+      "default": 400
+    },
+    "iconSize": {
+      "default": 20
+    },
+    "iconGap": {
+      "default": 10
+    },
+    "padX": {
+      "default": 16
+    },
+    "padStartWithIcon": {
+      "default": 16
+    },
+    "focusRing": {
+      "keyboardFocus": {
+        "token": "color.onBackLayer"
+      }
+    }
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "prop": "icon",
+      "token": "icon.find"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

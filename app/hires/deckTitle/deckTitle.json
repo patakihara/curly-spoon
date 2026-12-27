@@ -1,0 +1,13 @@
+{
+  "hires": "title",
+  "contract": "header",
+  "picks": {
+    "size": "xl"
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "title"
+    }
+  ]
+}

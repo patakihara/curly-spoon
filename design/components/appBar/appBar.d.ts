@@ -11,5 +11,6 @@ export interface AppBarProps extends SurfaceProps {
   expanded: Slot;
   progress: number;
   bottom: Slot;
+  middle: Slot;
 }
 export type AppBarState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

@@ -2,6 +2,8 @@
 
 A bar: start items, a title, end items (role `bar`, also `peek`). With an `expanded` slot the bar is taller at the top of the content and collapses as it scrolls (supplied `progress` 0 → 1); the expanded content fades and scales down and the title fades in.
 
+A `middle` slot takes the room between the start and end items, up to middleMaxWidth: the search button, a full pill. With a `titleHeight` the title sits on its own line under the row (a deck page); else in the row, unless the middle is filled. With a `buttonFill` the icon buttons are filled circles, gap apart from the middle, and two at the end form a split pair (pairGap apart, inner corners pairRadius).
+
 Dragging or wheeling on its expanded part (the detail) sends `scroll` with the new offset: the detail is a scroll surface, like the content below it.
 
 Sizes Layout reads: `expandedHeight` (the bar with its detail; 0: no taller form, a hire with a detail sets it) and `maxWidth` (the peek card's widest; 0: none, the peek hire sets it).
