@@ -47,6 +47,8 @@ record.
   SessionEnd. It calls the shared autorun gate, `~/.claude-shared/skills/autorun/gate.sh`, as the
   `auralis` instance. The reading and the limits come from that skill's budget.py, the same check
   the autorun makes before it starts or resumes a session.
+- A session that passes is checked again after 5 minutes at the soonest; the calls between go straight
+  through.
 - It blocks every tool call at 80% of the 5-hour window, at 95% of the week, or when the
   weekly share runs out. Shortly before that it warns: land the work (commit, push, branch note),
   then run `autorun hold`. A background job also stops, after a 10-minute grace, when the
