@@ -271,7 +271,10 @@ export type MoveCommand = z.infer<typeof MoveCommand>;
 
 /**
  * Everything after a queue's current item taken out, from all three lists, and what it plays from; the
- * current item stays, as does one `paused`, and a show that keeps going (`going`).
+ * current item stays, as does one `paused`. Nothing follows it by itself from then on (`cleared`): no autoplay,
+ * no repeat of the queue, no more of a mix or a digest, until something is played or added there. A seek, a
+ * step and a switch add nothing. With the queue that plays, what was to play after it in the other one
+ * (`switchAfterCurrent`, `called`) waits there.
  */
 export const ClearCommand = z
   .object({ ...Made, type: z.literal('clear'), queue: QueueType })
@@ -474,8 +477,8 @@ export type QueueViews = z.infer<typeof QueueViews>;
  * `upcoming` is what plays next, in order, across both queues, ready to play: queued entries, at most
  * `UPCOMING_QUEUED`, then autoplay's picks. The picks follow the last entry queued, so they are listed
  * only when every entry ahead of them is. While music's whole queue repeats it lists the coming round,
- * the current item last, and no picks. A change's answer never waits for picks being worked out: they
- * are in the session's next answer.
+ * the current item last, and no picks. After a `clear` it is empty. A change's answer never waits for
+ * picks being worked out: they are in the session's next answer.
  */
 export const SessionView = z
   .object({

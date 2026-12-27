@@ -162,6 +162,7 @@ import {
   isTurn,
   lineLength,
   listsOf,
+  playedOn,
   movedBack,
   queued,
   resumeSaved,
@@ -1337,6 +1338,10 @@ export class Sessions {
           ? added
           : goOnWith(
               added,
+      const resumed = () => {
+        const back = this.resumed(new Reads(this.options.db, caller.id), value, covered);
+        return back && playedOn(back);
+      };
               { kind: 'show', ref: { source: 'abs', id: show } },
               { page: true, keeps: true },
             );
@@ -1354,9 +1359,7 @@ export class Sessions {
       const changed =
         holding !== undefined
           ? switchTo(value, holding, this.deps)
-          : (advanced ??
-            this.resumed(new Reads(this.options.db, caller.id), value, covered) ??
-            playNow());
+          : (advanced ?? resumed() ?? playNow());
       let left: MediaRef[] = [];
       if (changed !== null) {
         const { db, now } = this.options;
@@ -1707,7 +1710,7 @@ export class Sessions {
    * the position falls in a later entry of the plan than the queue's current one, the active
    * queue steps on to it, each entry passed recorded as played unless this play recorded it
    * already (after a seek back); an entry outside the plan in
-   * between (an item put next) stops it, but not a seek in a mix (`soughtOn`), which `sought` or a
+   * between (an item put next) stops it, but not a seek in a mix or after Clear (`soughtOn`), which `sought` or a
    * place well past the entry's end tells. When it falls in an earlier one, a seek back, the active
    * queue moves back to it, history untouched. The person's run of it is there too, `listened`
    * seconds on. Then works autoplay out again when the last run is over two minutes old.
@@ -1864,8 +1867,8 @@ export class Sessions {
   }
 
   /**
-   * `s` gone on to the chapter of `plan` at `at`, where a seek in a mix went: it plays, as its book's turn
-   * still, and what comes next stays. The chapter left joins `recorded`. Null for anything else.
+   * `s` gone on to the chapter of `plan` at `at`, where a seek in a mix, or after Clear, went: it plays, as
+   * its book's turn still, and what comes next stays. The chapter left joins `recorded`. Null for anything else.
    */
   private soughtOn(
     s: SessionValue,
@@ -1873,7 +1876,8 @@ export class Sessions {
     at: number,
     recorded: Map<string, number>,
   ): SessionValue | null {
-    if (s.queues.spoken.going?.kind !== 'list') return null;
+    const { going, cleared } = s.queues.spoken;
+    if (going?.kind !== 'list' && !cleared) return null;
     const chapters = entries.map(({ entry }) => entry);
     const to = seekTo(s, chapters, at, this.deps);
     const left = to?.history.at(-1);

@@ -1537,6 +1537,7 @@ export interface components {
             type: components["schemas"]["QueueType"];
             position: components["schemas"]["QueuePosition"] | null;
             going: components["schemas"]["QueueFrom"] | null;
+            cleared?: boolean;
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
             digest: string | null;
@@ -2259,6 +2260,7 @@ export interface components {
             type: components["schemas"]["QueueType"];
             position: components["schemas"]["QueuePosition"] | null;
             going: components["schemas"]["QueueFrom"] | null;
+            cleared?: boolean;
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
             digest: string | null;

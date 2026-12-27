@@ -32,7 +32,8 @@
  * next pass asks again.
  *
  * Music autoplays nothing while its whole queue repeats, nor does a queue whose switch is off in the
- * person's settings: any picks it still keeps go unread.
+ * person's settings: any picks it still keeps go unread. After Clear nothing follows at all, a mix's turns
+ * included, until something is played or added there.
  */
 import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@auralis/schema';
 import { type AbsMe, libraryAccessSchema } from '../adapters/audiobookshelf/schemas.js';
@@ -105,13 +106,14 @@ const sameEntry = (a: QueueEntry, b: QueueEntry) =>
   key(a.ref) === key(b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
 
 /**
- * Whether `queue` never runs on into autoplay: one switched off, unless a mix or a digest, which a person
- * started, keeps it going; and music while it all repeats.
+ * Whether `queue` never runs on into autoplay: a cleared one; one switched off, unless a mix or a digest, which
+ * a person started, keeps it going; and music while it all repeats.
  */
 export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
-  queue === 'music'
+  s.queues[queue].cleared === true ||
+  (queue === 'music'
     ? !s.autoplayOn.music || s.repeat === 'queue'
-    : !s.autoplayOn.spoken && s.queues.spoken.going?.kind !== 'list';
+    : !s.autoplayOn.spoken && s.queues.spoken.going?.kind !== 'list');
 
 /**
  * Whether `play` is your own: any play but one of a digest's, or one passed over. A digest marks what it

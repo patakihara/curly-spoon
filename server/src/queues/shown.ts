@@ -54,7 +54,7 @@ export function shownQueue(
   title: (from: GroupFrom) => string | null,
   most = QUEUE_SHOWN,
 ): Queue {
-  const { current, position, user, context, line, going, groups } = s.queues[type];
+  const { current, position, user, context, line, going, groups, cleared } = s.queues[type];
   const named = (from: GroupFrom): QueueFrom =>
     from.kind === 'list'
       ? { kind: 'playlist', list: from.list, title: title(from) }
@@ -75,7 +75,8 @@ export function shownQueue(
             items: shown(context.items),
           },
     line: shown(line),
-    going: going === null ? null : named(going),
+    going: going === null || cleared ? null : named(going),
+    ...(cleared ? { cleared } : {}),
     groups: groups.map(({ id, from, shuffled }) => ({ id, from: from && named(from), shuffled })),
     more: { user: after(user), context: after(context?.items ?? []), line: after(line) },
     digest: type === 'spoken' ? s.spokenDigest : null,

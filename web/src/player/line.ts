@@ -77,8 +77,9 @@ const eachList = (
 const without = (q: QueueView, ids: ReadonlySet<string>) =>
   eachList(q, (items) => items.filter(({ itemId }) => !ids.has(itemId)));
 
-/** Whether the queue that plays is music repeating whole. */
-const goesRound = (s: SessionView) => s.repeat === 'queue' && s.active === 'music';
+/** Whether the queue that plays is music repeating whole; after Clear there is none to repeat. */
+const goesRound = (s: SessionView) =>
+  s.repeat === 'queue' && s.active === 'music' && !s.queues.music.cleared;
 
 const lists = (s: SessionView, itemId: string | undefined) =>
   s.upcoming.some((entry) => entry.itemId === itemId);
@@ -198,18 +199,34 @@ export const removed = (s: SessionView, ids: readonly string[]): SessionView => 
   return relisted(eachQueue(s, (q) => without(q, gone)));
 };
 
-/** `q` with nothing after its current item. */
+/** `q` with nothing after its current item, by itself either. */
 const emptied = (q: QueueView): QueueView => ({
   ...q,
   user: [],
   context: null,
   line: [],
   more: { user: 0, context: 0, line: 0 },
+  going: null,
+  autoplay: null,
+  cleared: true,
 });
 
-/** The session with nothing after `type`'s current item. */
-export const cleared = (s: SessionView, type: QueueType): SessionView =>
-  relisted(eachQueue(s, (q) => (q.type === type ? emptied(q) : q)));
+/** `q` as it waits: none of it is to be called over, and what it was paused on is its current item again. */
+const waiting = (q: QueueView): QueueView => {
+  const kept = eachList(q, (items) => items.map(({ called: _called, ...item }) => item));
+  const waits = q.current === null ? restOf(kept).find((item) => item.paused) : undefined;
+  if (waits === undefined) return kept;
+  const { paused: _paused, ...current } = waits;
+  return { ...without(kept, new Set([waits.itemId])), current };
+};
+
+/** The session with nothing after the current item of the queue that plays; what waits in the other stays there. */
+export const cleared = (s: SessionView): SessionView => ({
+  ...eachQueue(s, (q) => (q.type === s.active ? emptied(q) : waiting(q))),
+  switchAfterCurrent: null,
+  switchAtEnd: null,
+  upcoming: [],
+});
 
 /** The entry `itemId` put right before `before` in its queue, or last with null; null when it cannot be. */
 export function moved(s: SessionView, itemId: string, before: string | null): SessionView | null {
@@ -279,7 +296,7 @@ export function repeated(
       upcoming: s.upcoming.filter((e) => e.again === undefined),
     };
   }
-  const round = s.active === 'music' && current !== null && listsAll(s);
+  const round = goesRound({ ...s, repeat: mode }) && current !== null && listsAll(s);
   return {
     ...s,
     repeat: mode,
@@ -290,10 +307,10 @@ export function repeated(
 /** The entry `entry` put right after what plays, in its own queue, as Play next puts it. */
 export function addedNext(s: SessionView, entry: UpcomingEntry): SessionView {
   const over = entry.queue !== s.active;
-  const added = eachQueue(s, (q) => {
-    if (q.type !== entry.queue) return q;
+  const added = eachQueue(s, ({ cleared: isCleared, ...q }) => {
+    if (q.type !== entry.queue) return isCleared ? { ...q, cleared: isCleared } : q;
     // The paused queue's current item waits right after it.
-    const paused = over && q.current !== null ? [q.current] : [];
+    const paused = over && q.current !== null ? [{ ...q.current, paused: true as const }] : [];
     const user = [viewOf(entry), ...paused, ...q.user];
     return { ...q, user, ...(over ? { current: null, position: null } : {}) };
   });
