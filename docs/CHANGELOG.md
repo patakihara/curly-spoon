@@ -152,6 +152,8 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
   the screen; it now sits on the 16 px margin); hire railMenu merged into menuButton.
 - A content's Retry asks for that content again, wherever it sits (the Now playing sheet's tabs too). Additive:
   `RetryIntent.page`; the node's retry names its content's `dataSource` and its page.
+- A menu item's action closes its menu, whatever it does (opening a page too): the node's action ends with a
+  `closeOverlay`, and the web shell closes no menu itself.
 
 ### Moving over to 18.0.0
 - Contract tree nodes: `children` → `given.slots`; `values.x` → `given.props.x` or, for the thing drawn, `entity.computed.x` / `entity.data` / `entity.state`;

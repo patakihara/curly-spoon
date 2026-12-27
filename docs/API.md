@@ -295,6 +295,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 - Types: every object shape is named; unions list named members.
 
 ## 12.0 — page templates ✅
+- A menu closes once one of its items' actions has run: an item node's press is its config action followed by the menu's `closeOverlay`.
 - Items say `opens: { template: 'person' }`; the app's `pages` define them. The opened page reads its item through `$opener.<field>` (title, content params, menus).
 - `paramReselect`: picking the current option again (active tab) can drive policy reactions.
 

@@ -76,7 +76,8 @@ export function contractTree(model, specs, composition, opts = {}) {
       const cl = h.clauses.find(x => x.event === ev); if (!cl) continue;
       n.events[ev] = payload => {
         const r = intentFor(n, cl.send, payload, ctx, extra, cl);
-        return !r ? r : 'action' in r ? { action: sentFrom(r.action, n.key) } : { ...r, sentBy: n.key };
+        // a menu's item closes its menu once its action has run
+        return !r ? r : 'action' in r ? { action: sentFrom(ctx.menu ? [].concat(r.action, { nav: { type: 'closeOverlay', id: ctx.menu } }) : r.action, n.key) } : { ...r, sentBy: n.key };
       };
     }
     // slots: written fills (a schema slot, items picked from it, other hires on this same node), else the slot of the same name
@@ -332,7 +333,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     }));
   }
   function overlayNode(entry, j) {
-    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s) }, key = 'overlay:' + (o.id || j);
+    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null }, key = 'overlay:' + (o.id || j);
     return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({ items: items(o.items, key + '.items', ctx, give('items')) }), { on: ctx.page, at: { overlay: o.kind, name: o.id } });
   }
   const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch, computed: { label: text('splash.loading') } });

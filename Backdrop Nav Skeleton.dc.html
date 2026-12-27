@@ -374,20 +374,18 @@ class Component extends DCLogic {
     if (a.player) {   // core runs it (14.3): commands for the player, the queue's state change for the choreography
       const r = this.IX.playerAction(this.player, a.player);
       r.events.forEach(ev => this.playChange(ev, null, e && e.currentTarget));
-      this.audio.run(r.commands);
-      return this.closeMenu();
+      return this.audio.run(r.commands);
     }
     if (a.shell === 'copyLink') {
       const u = location.origin + this.model.query.url(this.ms, this.model.config);
       try { navigator.clipboard && navigator.clipboard.writeText(u); } catch (x) {}
-      return this.closeMenu();
+      return;
     }
     const i = a.nav; if (!i) return;
     if (i.type === 'seek') return this.playerCmd(i);
     if (i.type === 'scroll') return this.collapseScroll(i);
     this.send(i, i.type === 'open' ? e && e.currentTarget : i.type === 'openLayer' ? this.places.elementOf(i.sentBy) : undefined);
   }
-  closeMenu() { if (this.ms.overlays.some(o => o.spec.kind === 'menu')) this.dispatch({ type: 'closeOverlay', id: this.ms.overlays.find(o => o.spec.kind === 'menu').spec.id }, 'menu · close'); }
   // ── view values ────────────────────────────────────────
   // the back layer: its node, drawn by the component composition hires for it (BackLayer)
   backVals(ps) { const back = this.pageNode(ps).given.slots.back; return back ? this.drawn(back, 'backLayer') : { props: {} }; }
