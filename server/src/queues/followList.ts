@@ -14,7 +14,8 @@
  * - A group that repeats is a round: its entries go on from the one that plays, past the end of the list
  *   to its start, so what played, but is new to the list again, does come back.
  *
- * A group nothing plays or waits of is over, and gets nothing. A list holds a song once.
+ * A group nothing plays or waits of is over, and gets nothing, nor does one in a cleared queue. A list holds
+ * a song once.
  *
  * A mix or a digest is in no queue but as what keeps it going: its coming turns are to be worked out anew.
  */
@@ -194,7 +195,7 @@ class Follower {
     const { queue } = this.held;
     if (!this.isOwn(queue.current) && !queued(queue).some((item) => this.isOwn(item))) return false;
     const reordered = this.reorder();
-    const added = this.add();
+    const added = !queue.cleared && this.add();
     if (this.group.shuffled && (reordered || added)) {
       for (const list of this.ordered) list.forEach((item, place) => (item.place = place));
     }

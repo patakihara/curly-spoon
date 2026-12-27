@@ -1974,6 +1974,18 @@ export const migrations: readonly Migration[] = [
     name: 'digests_as_mixes',
     up: digestsAsMixes,
   },
+  {
+    // Whether Clear left each queue with its current item alone, so that nothing follows it by itself.
+    id: 71,
+    name: 'cleared_queues',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE listening_sessions ADD COLUMN cleared_music INTEGER NOT NULL DEFAULT 0
+          CHECK (cleared_music IN (0, 1));
+        ALTER TABLE listening_sessions ADD COLUMN cleared_spoken INTEGER NOT NULL DEFAULT 0
+          CHECK (cleared_spoken IN (0, 1));
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

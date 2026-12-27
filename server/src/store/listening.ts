@@ -132,7 +132,9 @@ export interface SessionContext {
 /**
  * One queue: its current item and the device's last position in it, then what plays after it, in this
  * order: `user`, what plays right after; `context`, what it plays from, which outlives its items;
- * `line`, what is lined up; and `going`, what keeps going.
+ * `line`, what is lined up; and `going`, what keeps going. `cleared` marks one Clear left with its current
+ * item: nothing follows that, and `going` only says which mix or digest it is a turn of, until something is
+ * played or added there.
  */
 export interface SessionQueue {
   current: SessionItem | null;
@@ -142,6 +144,7 @@ export interface SessionQueue {
   line: SessionItem[];
   going: Going | null;
   groups: QueueGroup[];
+  cleared?: true;
 }
 
 /** A queue that holds nothing. */
@@ -286,6 +289,8 @@ const SessionRow = z.object({
   shuffle: flag,
   repeat: RepeatMode,
   music_from: z.number().int().nonnegative(),
+  cleared_music: flag,
+  cleared_spoken: flag,
 });
 type SessionRow = z.infer<typeof SessionRow>;
 
@@ -454,6 +459,7 @@ const SavedQueueJson = z.object({
     .nullable()
     .default(null),
   groups: z.array(SavedGroup).default([]),
+  cleared: z.literal(true).optional(),
 });
 const SavedPicksJson = z.object({ after: SavedEntry, picks: z.array(QueueItem) });
 const json = (text: string): unknown => JSON.parse(text);
@@ -519,8 +525,11 @@ function readRow(db: Db, userId: string, deviceId: string): SessionRow | null {
   return raw === undefined ? null : SessionRow.parse(raw);
 }
 
-function readQueues(db: Db, deviceId: string): Record<QueueType, SessionQueue> {
+function readQueues(db: Db, row: SessionRow): Record<QueueType, SessionQueue> {
+  const deviceId = row.device_id;
   const queues = { music: emptyQueue(), spoken: emptyQueue() };
+  if (row.cleared_music) queues.music.cleared = true;
+  if (row.cleared_spoken) queues.spoken.cleared = true;
   const rows = z
     .array(ItemRow)
     .parse(
@@ -633,7 +642,7 @@ function stored(db: Db, row: SessionRow): StoredSession {
       music: row.autoplay_music ?? DEFAULT_SETTINGS.autoplay.music,
       spoken: row.autoplay_spoken ?? DEFAULT_SETTINGS.autoplay.spoken,
     },
-    queues: readQueues(db, row.device_id),
+    queues: readQueues(db, row),
     history: readHistory(db, row.device_id),
     shuffle: row.shuffle,
     repeat: row.repeat,
@@ -677,7 +686,7 @@ export function listSessions(db: Db, userId: string): SessionSummary[] {
         .all(userId),
     );
   return rows.map((row) => {
-    const queues = readQueues(db, row.device_id);
+    const queues = readQueues(db, row);
     return {
       deviceId: row.device_id,
       deviceName: row.device_name,
@@ -758,7 +767,8 @@ export function saveSession(
         `UPDATE listening_sessions
          SET active = ?, switch_after_current = ?, rev = rev + 1,
            updated_at = ?, radio_seed_source = ?, radio_seed_id = ?, autoplay_at = ?,
-           spoken_digest = ?, shuffle = ?, repeat = ?, music_from = ?
+           spoken_digest = ?, shuffle = ?, repeat = ?, music_from = ?, cleared_music = ?,
+           cleared_spoken = ?
          WHERE device_id = ? AND user_id = ? AND rev = ?`,
       )
       .run(
@@ -772,6 +782,8 @@ export function saveSession(
         Number(value.shuffle),
         value.repeat,
         value.musicFrom,
+        Number(value.queues.music.cleared ?? false),
+        Number(value.queues.spoken.cleared ?? false),
         deviceId,
         userId,
         rev,
@@ -1050,6 +1062,7 @@ export function keptQueue(deviceId: string, type: QueueType, q: SessionQueue): S
     line: list(q.line),
     going: q.going,
     groups: q.groups.filter(({ id }) => named.has(id)),
+    ...(q.cleared ? { cleared: true } : {}),
   };
 }
 

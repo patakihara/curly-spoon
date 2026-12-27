@@ -35,6 +35,7 @@ import {
   jump,
   leaveDigest,
   move,
+  playedOn,
   queued,
   queueFor,
   remove,
@@ -202,7 +203,8 @@ function playFrom(
   const place = from === undefined ? deps.place(resumed, ref) : { ms: from, takenAt: deps.now() };
   const { current } = resumed.queues.spoken;
   const plays = current !== null && mine(current) ? indexIn(expansion, current) : -1;
-  const on = expansion.kind === 'book' && !mixStays && isTurn(resumed) ? -1 : plays;
+  const isTurnOfMix = isTurn(resumed) && !resumed.queues.spoken.cleared;
+  const on = expansion.kind === 'book' && !mixStays && isTurnOfMix ? -1 : plays;
   const spot = place === null || place === 'finished' ? null : deps.at(ref, place.ms);
   const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, plays));
   const wanted = expansion.entries.length === 1 ? itemId : undefined;
@@ -212,7 +214,7 @@ function playFrom(
 
   let played: SessionValue;
   if (on !== -1 && place !== 'finished') {
-    played = switchTo(resumed, 'spoken', deps);
+    played = playedOn(switchTo(resumed, 'spoken', deps));
     if (index !== on) played = seekTo(played, expansion.entries, index, deps, ids)!;
     else if (wanted !== undefined) played = renamed(played, { itemId: wanted });
   } else {

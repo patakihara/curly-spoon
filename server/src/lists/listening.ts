@@ -5,25 +5,25 @@
  * and is passed over, as is one that cannot play: one the library no longer has, or not yet, and one
  * they may not open.
  */
-import type { MediaRef } from '@auralis/schema';
+import type { MediaRef, QueuePosition } from '@auralis/schema';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { isDone, type Reads, showAhead } from '../queues/bookmarks.js';
+import { placeInRun, type Reads, showAhead } from '../queues/bookmarks.js';
 import { queued } from '../queues/engine.js';
-import type { Db } from '../store/connection.js';
+import type { IndexLookup } from '../queues/lookup.js';
 import { FINISHED_WITHIN_S, heldOf } from '../store/heldProgress.js';
 import type { SessionValue } from '../store/listening.js';
 import { listeningList } from '../store/lists.js';
-import { openRuns } from '../store/runs.js';
 
 /** What plays next off the list: a book from `ms` in, or episodes of a show, in order. */
 export type Listed = { book: StoredRow; ms: number } | { episodes: readonly string[] };
 
-/** Where an account has a person in a book, and when it said so. */
-export interface Stand {
-  ms: number;
-  takenAt: number;
+/** Where a person is said to be in an item, and when they were. */
+export interface Stand extends QueuePosition {
   finished: boolean;
 }
+
+/** What says where a book's chapters are, its chapters read first. */
+export type Chapters = Pick<IndexLookup, 'at' | 'chapters'>;
 
 /** What the asker knows of the person beyond the store. */
 export interface Knows {
@@ -31,32 +31,53 @@ export interface Knows {
   plays(row: StoredRow): boolean;
   /** Where their account has them in this book; null when it says nothing. */
   stands(book: StoredRow): Stand | null;
+  /** Where chapters are; absent for an asker that only says what plays, and not from where. */
+  books?: Chapters;
 }
 
 /**
- * Where the person is in a book, by the newest of what their account says, what Auralis holds and their
- * run of it, heard to its end, which knows first; null once it is finished.
+ * Where a person is in a book, for Play and for what plays it by itself: the newer of what is `told` of them
+ * and their latest run, which a Next moves on with nothing told of a place. Null when neither says.
+ */
+export function standIn(
+  reads: Reads,
+  book: StoredRow,
+  told: Stand | null,
+  books?: Chapters,
+): Stand | null {
+  const ref: MediaRef = { source: book.source, id: book.id };
+  const run = placeInRun(reads, book, books?.chapters(ref) ?? null);
+  if (told === null || run === null) return told ?? run;
+  // In a chapter it was only just moved on to, where they were in it before stands.
+  const isIn =
+    run.isStart &&
+    !told.finished &&
+    books !== undefined &&
+    books.at(ref, told.ms).index === books.at(ref, run.ms).index;
+  return isIn || told.takenAt > run.takenAt ? told : run;
+}
+
+/** Where Auralis holds a person to be in an item; null when it holds nothing. */
+export function heldStand({ db, userId }: Reads, ref: MediaRef): Stand | null {
+  const held = heldOf(db, userId, ref);
+  if (held === undefined) return null;
+  const { position, updatedAt: takenAt, finished } = held;
+  return { ms: Math.round(position * 1000), takenAt, finished };
+}
+
+/**
+ * Where a book that plays by itself starts, as `standIn` has it by what their account says and what Auralis
+ * holds; null once it is finished.
  */
 export function placeIn(
-  db: Db,
-  userId: string,
+  reads: Reads,
   book: StoredRow,
-  account: Stand | null,
+  { stands, books }: Pick<Knows, 'stands' | 'books'>,
 ): number | null {
-  const [run] = openRuns(db, userId, book.id);
-  const held = heldOf(db, userId, { source: book.source, id: book.id });
-  const said: (Stand | null)[] = [
-    run !== undefined && isDone(run, book.duration)
-      ? { ms: run.ms, takenAt: run.heardAt, finished: true }
-      : null,
-    held === undefined
-      ? null
-      : { ms: held.position * 1000, takenAt: held.updatedAt, finished: held.finished },
-    account,
-  ];
-  const newest = said.reduce((a, b) =>
-    b === null || (a !== null && a.takenAt >= b.takenAt) ? a : b,
-  );
+  const held = heldStand(reads, { source: book.source, id: book.id });
+  const account = stands(book);
+  const isHeld = account === null || (held !== null && held.takenAt >= account.takenAt);
+  const newest = standIn(reads, book, isHeld ? held : account, books);
   if (newest === null) return 0;
   const end = book.duration === null ? null : (book.duration - FINISHED_WITHIN_S) * 1000;
   return newest.finished || (end !== null && newest.ms >= end) ? null : newest.ms;
@@ -72,7 +93,7 @@ export function listAhead(
   ended: MediaRef,
   most: number,
   now: number,
-  { plays, stands }: Knows,
+  { plays, ...knows }: Knows,
 ): Listed | null {
   const { db, userId } = reads;
   const { spoken } = s.queues;
@@ -84,7 +105,7 @@ export function listAhead(
       const steps = showAhead(reads, s, id, most, now);
       if (steps.length > 0) return { episodes: steps.map(({ episode }) => episode) };
     } else if (row.kind === 'book') {
-      const ms = placeIn(db, userId, row, stands(row));
+      const ms = placeIn(reads, row, knows);
       if (ms !== null) return { book: row, ms };
     }
   }

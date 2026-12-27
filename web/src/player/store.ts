@@ -39,7 +39,7 @@
  * status to show it, so it is logged. A song a step or an end lands on that cannot play is stepped
  * over, saying which, and so is a streamed song whose audio fails for good; `MOST_SKIPPED` in a row
  * stop the player and say that. A song heard ends the run. A music queue that runs out with nothing for
- * autoplay stops the player and says that too. Repeating one song is the player's own: it plays the
+ * autoplay stops the player and says that too, but not after Clear. Repeating one song is the player's own: it plays the
  * song's part of the plan over.
  */
 import {
@@ -226,7 +226,7 @@ export interface PlayerStore {
   remove(itemIds: string[]): Promise<void>;
   /** Puts an entry right before another of its queue, or last with null. */
   move(itemId: string, before: string | null): Promise<void>;
-  /** Takes out everything after the current item of the queue the controls drive. */
+  /** Leaves the queue the controls drive its current item alone: nothing follows it by itself either. */
   clear(): Promise<void>;
   /** Music's shuffle, turned on or off. */
   toggleShuffle(): Promise<void>;
@@ -980,14 +980,14 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   };
 
   /**
-   * A seek in a mix went on to the plan's part `to`, a chapter that is not what plays next: it plays, as
-   * its book's turn still, and the next title after it. The engine's stop moves to its end, so this comes
+   * A seek in a mix, or after Clear, went on to the plan's part `to`, a chapter that is not what plays next: it
+   * plays, as its book's turn still, and what comes next after it. The engine's stop moves to its end, so this comes
    * before the engine goes there. False for anything else.
    */
   const seekOn = (to: number): boolean => {
     if (!aligned || session === null || engine === null || to <= part) return false;
     const { upcoming, queues, active } = session;
-    if (queues[active].going?.list === undefined) return false;
+    if (queues[active].going?.list === undefined && !queues[active].cleared) return false;
     const runsOn = parts
       .slice(part + 1, to + 1)
       .every((p, n) => upcoming[n] !== undefined && p.plays(upcoming[n]));
@@ -1011,7 +1011,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
 
   /**
    * A seek went back, with no play to report it to, to the plan's part `to`, a chapter this player has not
-   * played on from: those gone back over play after it again, up to the one left. False for anything else.
+   * played on from: those gone back over play after it again, up to the one left. After Clear none does,
+   * wherever it played on from. False for anything else.
    */
   const seekBack = (to: number): boolean => {
     const over = parts.slice(to, part);
@@ -1020,7 +1021,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       return before !== undefined && p.plays(before);
     });
     const left = entryNow();
-    if (isPlayed || left === null) return false;
+    const isCleared = session!.queues[session!.active].cleared === true;
+    if ((isPlayed && !isCleared) || left === null) return false;
     const back = over.flatMap((_, n) => chapterOn(to + n) ?? []);
     if (back.length < over.length) return false;
     count();
@@ -1039,6 +1041,10 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     for (const entry of back.reverse()) {
       hold(movedBack(session!, entry, from));
       from = entry;
+    }
+    if (isCleared) {
+      const gone = [left, ...back].map(({ itemId }) => itemId);
+      hold(removed(session!, gone));
     }
     part = to;
     return true;
@@ -1478,6 +1484,12 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     if (autoplay && engine === again) void again.play().catch(() => undefined);
   };
 
+  /** Whether Clear left nothing to play after this. */
+  const endsHere = () =>
+    session !== null &&
+    session.queues[session.active].cleared === true &&
+    session.upcoming.length === 0;
+
   /** Says the server cannot be reached and there is nothing more to play without it. */
   const sayUnreachable = () => {
     if (ref !== null) refused = { ref, error: null, unreachable: true };
@@ -1600,6 +1612,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       loadAgain({ ...had, plan: { ...had.plan, progressTarget: { playId: '' } } }, false);
       atEnd = ended;
       if (heading === 'back' && canGoBack()) moveBack(playOn);
+      else if (ended && endsHere()) emit();
       else sayUnreachable();
     };
     for (;;) {
@@ -1609,7 +1622,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       const now = answered === null ? null : currentOf(answered);
       if (answered === null || now === null) {
         // The music queue ran out and autoplay had nothing: say so, unless a skip already says why.
-        const ranOut = answered?.active === 'music' && heading === 'next';
+        const isCleared = answered?.queues.music.cleared === true;
+        const ranOut = answered?.active === 'music' && heading === 'next' && !isCleared;
         if (ranOut && refused === null && had !== null && had.ref.source !== 'abs') {
           refused = { ref: had.ref, error: null, ranOut: true };
         }
@@ -1635,7 +1649,9 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     newRun(direction);
     if (offline && !(await probe())) {
       if (atEnd) setPlaying(false);
-      sayUnreachable();
+      // After Clear it was to stop here.
+      if (atEnd && endsHere()) emit();
+      else sayUnreachable();
       return;
     }
     await walkOn();
@@ -1713,14 +1729,15 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     void sync();
   };
 
-  /** Moves to where `at` says, at once unless a mix's turn is still to be planned, then reports it. */
+  /** Moves to where `at` says, at once unless a chapter that plays alone is still to be planned, then reports it. */
   const seekTo = async (at: () => number) => {
     let moved = false;
     let went = false;
     const from = engine;
     // A chapter playing from its own tracks knows no other of its book until it is planned.
     const isUnplanned = !offline && playId === null && parts.length > 0;
-    const goesOn = session?.queues[session.active].going?.list !== undefined;
+    const on = session?.queues[session.active];
+    const goesOn = on?.going?.list !== undefined || on?.cleared === true;
     if (isUnplanned && goesOn && at() > parts.at(-1)!.end) {
       await sync();
       if (engine !== from) return;
@@ -1984,8 +2001,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
         const to = moved(s, itemId, before);
         return to === null ? null : { told: { type: 'move', itemId, before }, to };
       }),
-    clear: () =>
-      edit((s) => ({ told: { type: 'clear', queue: s.active }, to: cleared(s, s.active) })),
+    clear: () => edit((s) => ({ told: { type: 'clear', queue: s.active }, to: cleared(s) })),
     toggleShuffle: () =>
       edit((s) => {
         const on = !s.shuffle;

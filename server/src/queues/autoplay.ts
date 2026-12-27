@@ -17,8 +17,8 @@
  * switch says, and in a digest's queue those of the digest and nothing else. Else, in Auralis style, the next episodes of the show that keeps it going. Else, for an
  * episode, those the person's runs of its show go on to (`bookmarks.ts`), and for a book its next
  * chapters, then the first unfinished thing on their listening list (`lists/listening.ts`), then the first
- * unfinished book after it in its series. What they have finished is read from Audiobookshelf as the
- * person, and noted.
+ * unfinished book after it in its series, either book from where Play would start it. What they have finished
+ * is read from Audiobookshelf as the person, and noted.
  *
  * Music: radio from music you own: Jellyfin's Instant Mix for the last track, read as the user, or through Auralis's own
  * Jellyfin key for someone with no Jellyfin account, as a household play is; skipping tracks that have
@@ -32,14 +32,15 @@
  * next pass asks again.
  *
  * Music autoplays nothing while its whole queue repeats, nor does a queue whose switch is off in the
- * person's settings: any picks it still keeps go unread.
+ * person's settings: any picks it still keeps go unread. After Clear nothing follows at all, a mix's turns
+ * included, until something is played or added there.
  */
 import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@auralis/schema';
 import { type AbsMe, libraryAccessSchema } from '../adapters/audiobookshelf/schemas.js';
 import { INSTANT_MIX_LIMIT } from '../adapters/jellyfin/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { type Knows, listAhead } from '../lists/listening.js';
+import { type Chapters, type Knows, listAhead, placeIn } from '../lists/listening.js';
 import { mixAhead, mixGoing, type Titles } from '../lists/mixes.js';
 import type { Db } from '../store/connection.js';
 import type { AutoplayPicks, QueueEntry, SessionPlay, SessionValue } from '../store/listening.js';
@@ -49,6 +50,7 @@ import { laterInSeries } from './next.js';
 import { episodesAhead, Reads } from './bookmarks.js';
 import { listeningList, type StoredList } from '../store/lists.js';
 import { keepPlayed } from '../store/played.js';
+import { openRuns } from '../store/runs.js';
 import { finishedIn } from '../upstream/reach.js';
 
 export interface AutoplayDeps {
@@ -58,12 +60,15 @@ export interface AutoplayDeps {
   userId: string;
   /** The engine's index lookup, for a book's chapters. */
   expand(ref: MediaRef): Expansion | null;
-  /** Which of a book's entries is `ms` from its start, by index, its chapters read first. */
-  entryAt(book: MediaRef, ms: number): Promise<number>;
+  /** Reads the chapters of these books, for `books` and `expand`. */
+  read(books: readonly MediaRef[]): Promise<void>;
+  books: Chapters;
   /** How the titles of a mix stand for the person now, the chapters of its books read by then; never fails. */
   titles(mix: StoredList): Promise<Titles>;
   /** Audiobookshelf as the user, for what they have finished. */
   abs: { getMe(): Promise<AbsMe> };
+  /** When they were where Audiobookshelf's progress on a book, of `lastUpdate`, has them. */
+  madeAt(book: MediaRef, lastUpdate: number): number;
   /** Auralis has an Audiobookshelf account of its own, which plays what the person's does not reach. */
   household?: boolean;
   /** Jellyfin as the user, or Auralis's own for someone with no account, for Instant Mix. */
@@ -105,13 +110,14 @@ const sameEntry = (a: QueueEntry, b: QueueEntry) =>
   key(a.ref) === key(b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
 
 /**
- * Whether `queue` never runs on into autoplay: one switched off, unless a mix or a digest, which a person
- * started, keeps it going; and music while it all repeats.
+ * Whether `queue` never runs on into autoplay: a cleared one; one switched off, unless a mix or a digest, which
+ * a person started, keeps it going; and music while it all repeats.
  */
 export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
-  queue === 'music'
+  s.queues[queue].cleared === true ||
+  (queue === 'music'
     ? !s.autoplayOn.music || s.repeat === 'queue'
-    : !s.autoplayOn.spoken && s.queues.spoken.going?.kind !== 'list';
+    : !s.autoplayOn.spoken && s.queues.spoken.going?.kind !== 'list');
 
 /**
  * Whether `play` is your own: any play but one of a digest's, or one passed over. A digest marks what it
@@ -293,7 +299,7 @@ async function spokenPicks(
 }
 
 /** What the person's own account says of them, and what else Auralis's plays for them. */
-function knownOf(me: AbsMe, { household }: Pick<AutoplayDeps, 'household'>): Knows {
+function knownOf(me: AbsMe, { household, madeAt, books }: AutoplayDeps): Knows {
   const access = libraryAccessSchema.safeParse(me).data;
   return {
     plays: ({ libraryId }) =>
@@ -301,11 +307,13 @@ function knownOf(me: AbsMe, { household }: Pick<AutoplayDeps, 'household'>): Kno
       access === undefined ||
       access.permissions.accessAllLibraries ||
       access.librariesAccessible.includes(libraryId ?? ''),
-    stands: ({ id }) => {
+    books,
+    stands: ({ source, id }) => {
       const own = me.mediaProgress.find((p) => (p.episodeId ?? p.libraryItemId) === id);
       if (own === undefined) return null;
       const { currentTime, lastUpdate = 0, isFinished } = own;
-      return { ms: Math.round(currentTime * 1000), takenAt: lastUpdate, finished: isFinished };
+      const takenAt = madeAt({ source, id }, lastUpdate);
+      return { ms: Math.round(currentTime * 1000), takenAt, finished: isFinished };
     },
   };
 }
@@ -317,7 +325,10 @@ async function listPicks(
   deps: AutoplayDeps,
 ): Promise<QueueEntry[] | null> {
   const { db, userId } = deps;
-  if (listeningList(db, userId) === null) return null;
+  const list = listeningList(db, userId);
+  if (list === null) return null;
+  // One a Next only moved on in is at the start of a chapter.
+  await deps.read(list.items.filter(({ id }) => openRuns(db, userId, id)[0]?.ms === 0));
   const me = await deps.abs.getMe();
   const finished = finishedIn(me.mediaProgress);
   const reads = new Reads(db, userId, finished);
@@ -327,9 +338,13 @@ async function listPicks(
   keepPlayed(db, userId, 'abs', finished);
   if ('episodes' in listed) return listed.episodes.map((id) => ({ ref: { source: 'abs', id } }));
   const ref: MediaRef = { source: listed.book.source, id: listed.book.id };
-  const at = await deps.entryAt(ref, listed.ms);
-  return (deps.expand(ref)?.entries ?? []).slice(at);
+  await deps.read([ref]);
+  return entriesFrom(ref, listed.ms, deps);
 }
+
+/** A book's entries from the one `ms` from its start on. */
+const entriesFrom = (book: MediaRef, ms: number, { expand, books }: AutoplayDeps): QueueEntry[] =>
+  (expand(book)?.entries ?? []).slice(books.at(book, ms).index);
 
 /**
  * `session` with autoplay's picks for its spoken queue, when they are chapters, `entry` among them
@@ -368,21 +383,24 @@ export function bookPicked(
 }
 
 async function nextBook(book: StoredRow, deps: AutoplayDeps): Promise<QueueEntry[]> {
-  let finished: Promise<Set<string>> | undefined;
-  const isFinished = async (b: StoredRow) => {
-    finished ??= deps.abs
-      .getMe()
-      .then((me) => new Set(finishedIn(me.mediaProgress).map(({ id }) => id)));
-    return (await finished).has(b.id);
+  const { db, userId } = deps;
+  let known: Promise<{ reads: Reads; knows: Knows }> | undefined;
+  const placeOf = async (b: StoredRow) => {
+    known ??= deps.abs.getMe().then((me) => ({
+      reads: new Reads(db, userId, finishedIn(me.mediaProgress)),
+      knows: knownOf(me, deps),
+    }));
+    const { reads, knows } = await known;
+    return placeIn(reads, b, knows);
   };
-  const chapters = (b: StoredRow) => deps.expand({ source: b.source, id: b.id })?.entries ?? [];
+  const refOf = ({ source, id }: StoredRow): MediaRef => ({ source, id });
   // A book with no chapters to play counts as done too, so the series rolls on past it.
   const next = await laterInSeries(
-    deps.db,
+    db,
     book,
-    async (b) => (await isFinished(b)) || chapters(b).length === 0,
+    async (b) => (await placeOf(b)) === null || (deps.expand(refOf(b))?.entries ?? []).length === 0,
   );
-  return next === null ? [] : chapters(next);
+  return next === null ? [] : entriesFrom(refOf(next), (await placeOf(next)) ?? 0, deps);
 }
 
 async function musicPicks(

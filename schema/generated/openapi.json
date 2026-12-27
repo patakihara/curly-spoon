@@ -2083,6 +2083,9 @@
               }
             ]
           },
+          "cleared": {
+            "type": "boolean"
+          },
           "groups": {
             "type": "array",
             "items": {
@@ -5453,6 +5456,9 @@
                 "type": "null"
               }
             ]
+          },
+          "cleared": {
+            "type": "boolean"
           },
           "groups": {
             "type": "array",

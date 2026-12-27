@@ -169,7 +169,8 @@ export type QueuePosition = z.infer<typeof QueuePosition>;
  * and `context`. Each shows its first `QUEUE_SHOWN` entries, and `more` counts the rest.
  *
  * With all three empty, `going` is the show, or the list, that keeps going; what it plays, like
- * whatever else autoplay plays then, are in the session's `upcoming`.
+ * whatever else autoplay plays then, are in the session's `upcoming`. `cleared` marks a queue Clear left with
+ * its current item, which nothing follows by itself, `going` null, until something is played or added there.
  *
  * `digest` names the digest whose own queue the spoken queue is while one plays; null otherwise, and
  * always on the music queue.
@@ -178,6 +179,7 @@ const QueueParts = {
   type: QueueType,
   position: QueuePosition.nullable(),
   going: QueueFrom.nullable(),
+  cleared: z.boolean().optional(),
   groups: z.array(QueueGroup),
   more: QueueMore,
   digest: z.string().nullable(),
