@@ -2245,45 +2245,74 @@
       },
       "steps": [
         {
+          "do": "tween",
+          "piece": "app@before",
+          "props": {
+            "opacity": {
+              "from": 1,
+              "to": 1
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.fadeThrough.ms"
+            },
+            "easing": {
+              "token": "motion.fadeThrough.easingIn"
+            }
+          }
+        },
+        {
           "do": "swap",
-          "out": [
-            "app"
-          ],
+          "out": [],
           "in": [
             "signInPage"
           ],
-          "commit": true,
+          "commit": false,
           "ms": {
             "token": "motion.fadeThrough.ms"
           },
-          "split": {
-            "token": "motion.fadeThrough.split"
-          },
+          "split": 0,
           "easingOut": {
-            "token": "motion.fadeThrough.easingOut"
+            "token": "motion.fadeThrough.easingIn"
           },
           "easingIn": {
             "token": "motion.fadeThrough.easingIn"
-          },
-          "scaleIn": {
-            "token": "motion.fadeThrough.scaleIn"
           }
         }
       ],
       "reduced": [
         {
+          "do": "tween",
+          "piece": "app@before",
+          "props": {
+            "opacity": {
+              "from": 1,
+              "to": 1
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
           "do": "swap",
-          "out": [
-            "app"
-          ],
+          "out": [],
           "in": [
             "signInPage"
           ],
-          "commit": true,
+          "commit": false,
           "ms": {
             "token": "motion.duration.short"
           },
-          "split": 0.5,
+          "split": 0,
           "easingOut": {
             "token": "motion.easing.standard"
           },

@@ -947,7 +947,15 @@ export function createSteps({ slow, components }) {
     else if (under) {
       const p = begin();
       try { prepare(p); } catch (e) { stop(p); throw e; }
-      whenDrawn(() => making(steps, change), () => { if (plays.has(p)) start(p); });
+      // (as in swap: wait only while nothing that comes in is drawn yet)
+      const comes = swaps.flatMap(s => s.in);
+      let waited = 0;
+      const go = () => {
+        if (!plays.has(p)) return;
+        if (comes.length && !comes.some(r => find(r, ctx).length) && waited++ < DRAW_WAIT) return requestAnimationFrame(go);
+        start(p);
+      };
+      whenDrawn(() => making(steps, change), go);
     } else whenDrawn(() => { if (change) making(steps, change); }, () => start());
   }
   // ends every play: the app starts over

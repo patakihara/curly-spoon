@@ -35,6 +35,11 @@ quickly; the scrolling itself stays direct.
 The sheet slides up over the player, or back down, emphasized and slow; the header and body it covers fade out quickly while
 the peek row fades in, and the other way round. With reduced motion all of it changes at once.
 
+## Signing out (`app.session`)
+
+The sign-in page fades in over the app, which stays as it was until it is covered, so the screen never goes dark between two
+light pages. With reduced motion it is the same, shorter.
+
 ## Fading through (`swap`)
 
 The old fades out, the change happens, and only then the new comes in, growing a little where the rule says so.
@@ -43,7 +48,6 @@ The old fades out, the change happens, and only then the new comes in, growing a
   page over them fades without growing.
 - Changing a param (`page.params`): the front layer's content, in place (`motion: swap`). With `motion: slide` (tabs) the
   old leaves to one side and the new arrives from the other, toward the direction of travel; no direction, no motion.
-- Signing out (`app.session`): the app, then the sign-in page.
 
 With reduced motion each is a short, plain cross through the same pieces, and leaving the launch screen or the sign-in
 page is one too.
