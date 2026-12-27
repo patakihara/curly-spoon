@@ -27,7 +27,7 @@ class Component extends DCLogic {
     const ix = p.ixFor ? { ...p.ixFor({ key: 'row', event: 'change', payload: !on, component: 'listItem', label: p.label || '' }), switchOn: on } : {};
     return { rootRef: this.rootRef, ix, text: p.label || '', h: +v.height, gap: +v.gap || 0, fs: +v.fontSize, rad: +v.radius || 0, px: +v.padX || 0,
       tw: +v.trackWidth, th: +v.trackHeight, tr: +v.trackRadius || 0, ts: +v.thumbSize, inset: +v.thumbInset || 0,
-      at: on ? +v.trackWidth - +v.thumbSize - (+v.thumbInset || 0) : +v.thumbInset || 0, track: on ? v.trackOn : v.trackOff, thumb: v.thumbFill };
+      at: on ? +v.trackWidth - +v.thumbSize - (+v.thumbInset || 0) : +v.thumbInset || 0, track: on ? v.trackOn : v.trackOff, thumb: on ? v.thumbOnFill : v.thumbFill };
   }
 }
 </script>

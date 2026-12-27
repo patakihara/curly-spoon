@@ -53,7 +53,7 @@ LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ign
 ```
 
 ### Prefs ✅
-`Prefs { reducedMotion, theme: 'light'|'dark'|'system', textScale, locale }`. `AppConfig.prefs` gives each a spec (type, options, min / max / step, default); `setPrefs` drops a value its spec does not allow. A param control binds one with `pref` in place of `bind`: its choice sends `setPrefs`.
+`Prefs { reducedMotion, theme: 'light'|'dark'|'system', textScale, locale }`. `AppConfig.prefs` gives each a spec (type, options, min / max / step, default); `setPrefs` drops a value its spec does not allow. A snapshot carries the prefs, and `restore` sets them. A param control binds one with `pref` in place of `bind`: its choice sends `setPrefs`.
 - **Theme**: `design/tokens.json` `$themes` overrides colour (and shadow) tokens per theme; `system` follows the device. No component names a theme.
 - **Text size**: `textScale` multiplies the visuals listed in `design.json` `textSizes` (font sizes, and the heights and widths that hold text). Above 1 a resolved visual set carries `enlarged`, and lines that would be cut off wrap.
 - A platform reads specs through `forPrefs(design, prefs, deviceDark)` (design/load.js).
@@ -94,6 +94,9 @@ ParamSpec { type: 'choice'|'choices'|'text'|'flag'|'number'|'date', options?: So
 - **Param controls** (18.0): a control binds a page param (`{ bind: 'genre', options?, when? }`) or a pref (`{ pref: 'theme' }`), never both; an app-bar page holds rows of them in `controls`; rows hold one or more (`{ controls, when? }`); the back layer has two lists of rows, `controls` (concealed and revealed) and `panel` (revealed only; it scrolls when taller than the room above the front layer's header). Its `paramControl` contract gives value, options (each with `selected`), pending, label / placeholder (the param's) and min / max / step, and sends setParams / toggleParam / applyParams / discardParams; composition places a component by the param's spec (and `options: true` when the control brings its own choices: search suggestions). `apply: 'onApply'` keeps changes in the page's `pending` until applyParams.
 - **More**: a control may offer More (`{ bind: 'genre', more: {} }`; `more.rows` shows other rows instead of the default: a control for the same param with all its options). `openMore { name }` opens it (and reveals the back layer), `closeMore` closes the newest (each sent by a button: `buttons.openMore` / `buttons.closeMore`); back and up close it first; concealing closes them all. State `back.openMore` (params, newest last); it reports a change of `backLayer.openMore` naming the param. The open More is the whole back layer: Layout shows the panel alone, at the top, holding it (contract `paramControlMore`: title, its rows); every other region fades out. How many options show before "More" is design's choice. At most one control per page param has a More.
 - **Repeats**: `{ repeat: Source<unknown[]> | { options: 'f' }, as: 's', ref }` — one ref per element, `$s` usable in its props / action.
+- **Flags and dates**: a `flag` param is drawn as a switch with its label (its row has no heading). A `date` param is a date (`'YYYY-MM-DD'`), or `[from, to]` with `range`; `''` is an open end.
+- **Apply and cancel**: a row of the back layer or a More that holds a pending value of a param other than `text` shows `buttons.applyParams` / `buttons.discardParams` (`$here.params`: the row's waiting ones). A scoped param's pending value goes when its scope param moves. `applyParams` replaces the URL as `setParams` does.
+- **Clearing**: `BackLayerConfig.panelActions` are buttons under the panel's rows. "Clear filters" is one that sends `resetParams { names }`, shown `when` any of them is `{ derived: 'changed', of: 'params.<name>', equals: true }`.
 - **Intents**: `setParams { values, page?, apply? }` · `toggleParam { name, option }` · `resetParams { names? }` · `applyParams { names? }` · `discardParams { names? }`. An applied change reports `page.params` with the param's name, motion and direction.
 - **Reactions** (policy): `reactions: [{ on: { type: 'paramChange', name? }, set }]` (e.g. reset the scroll, or expand while typing). A param never reacts to its own change.
 - **URL** (`routes.params`): `;name=value` per url param off its default; codec per type, invalid values ignored. `pushFirst`: leaving the default pushes; back returns it to the default.
@@ -209,6 +212,7 @@ Depends on layout:
 back (compact):
   t = focus
   layer t open:  pop its stack, else close it
+  find:          an opened find box (opened, or holding text) → close it, before anything below
   deck:          top is backdrop & expanded → conceal; else stack > 1 → pop; else not start deck → start deck; else exit
 
 back (wide):

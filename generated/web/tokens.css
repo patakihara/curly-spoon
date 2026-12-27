@@ -960,6 +960,7 @@
   --toggleSwitch-thumbSize: 16;
   --toggleSwitch-thumbInset: 2;
   --toggleSwitch-thumbFill: var(--color-surfaceRaised);
+  --toggleSwitch-thumbOnFill: [object Object];
   --menu-radius: [object Object];
   --menu-focusRing-keyboardFocus: [object Object];
   --menu-contentOpacity: 1;

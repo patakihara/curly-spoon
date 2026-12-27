@@ -5,6 +5,9 @@
     "action": "slot"
   },
   "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
     "content": {
       "token": "color.snackbarAction"
     },

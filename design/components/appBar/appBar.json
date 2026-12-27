@@ -10,6 +10,9 @@
     "bottom": "slot"
   },
   "provides": {
+    "onContent": {
+      "token": "color.surfaceRaised"
+    },
     "content": {
       "token": "color.onSurface"
     },

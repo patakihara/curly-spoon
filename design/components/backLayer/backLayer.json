@@ -13,6 +13,9 @@
     "more": "slot"
   },
   "provides": {
+    "onContent": {
+      "token": "color.backLayer"
+    },
     "content": {
       "token": "color.onBackLayer"
     },

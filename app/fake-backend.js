@@ -93,7 +93,7 @@ const DOMAIN = {
   podcasts: { people: 'Hosts', collections: 'Shows', tracks: 'Episodes', genres: ['News', 'Comedy', 'Science', 'True crime', 'Culture'], when: ['any', 'week', 'month'], whenLabel: { any: 'Any time', week: 'This week', month: 'This month' } }
 };
 // every third thing counts as downloaded (by its id, so it stays the same)
-const downloaded = x => [...x.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 3 === 0;
+const downloaded = x => [...x.id].reduce((n, ch) => n * 31 + ch.charCodeAt(0) >>> 0, 0) % 3 === 0;
 // a podcast item's episodes: itself, a show's, a host's. A from - to filter keeps what has one published inside it ('': open)
 const publishedIn = (x, [from, to]) => (x.published ? [x] : C.tracks.filter(t => t.of === x.id || t.by === x.id)).some(e => (!from || e.published >= from) && (!to || e.published <= to));
 const whenOf = (x, d) => d === 'music' ? decade(x.year) : d === 'audiobooks' ? age(x.year) : (x.fresh || 'month');

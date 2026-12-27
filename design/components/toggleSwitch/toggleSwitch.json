@@ -28,7 +28,8 @@
     "trackOn": { "default": { "role": "content" } },
     "thumbSize": { "default": 16 },
     "thumbInset": { "default": 2 },
-    "thumbFill": { "default": { "token": "color.surfaceRaised" } }
+    "thumbFill": { "default": { "token": "color.surfaceRaised" } },
+    "thumbOnFill": { "default": { "role": "onContent" } }
   },
   "motion": {
     "thumb": [

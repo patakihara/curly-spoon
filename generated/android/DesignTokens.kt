@@ -1112,6 +1112,7 @@ object ToggleSwitchTokens {
     val ThumbSize = 16f
     val ThumbInset = 2f
     val ThumbFill = DesignTokens.ColorSurfaceRaised
+    val ThumbOnFill = {"role":"onContent"}
 }
 
 object MenuTokens {

@@ -1100,3 +1100,7 @@ the motion player).
     default; a param control binds a pref as it binds a param. A theme is a set of token overrides and text size a factor on
     the visuals design lists (`textSizes`), both resolved before anything draws, so no component knows either. Lines that
     grow past one wrap where the visual set says `enlarged`. `tokenOverrides` and overlay kind `actionSheet` are removed.
+99. Library has a flag, a date range and Apply / Cancel (Sofia, 2026-12-27). A row holding a pending value (not a text
+    param's) gets Apply and Cancel, buttons written once; a scoped param's pending value is dropped when its scope moves.
+    "Clear filters" is a button under the panel's rows, shown by its own `when` over derived `changed`. A touch back closes
+    an opened find box, and a snapshot carries the prefs.
