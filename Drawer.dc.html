@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet><style>.drawer-panel{--toward-start:-1}.drawer-panel:dir(rtl){--toward-start:1}</style></helmet>
-<div data-piece="drawer" style="position:absolute;inset:0;pointer-events:none">
+<div data-piece="drawer" inert="{{ inert }}" style="position:absolute;inset:0;pointer-events:none">
   <div data-piece="scrim" onClick="{{ onScrim }}" style="position:absolute;inset:0;background:{{ v.scrim }};opacity:{{ op }};pointer-events:{{ ev }};cursor:{{ cur }}"></div>
   <div class="drawer-panel" data-piece="panel" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ v.width }}px;max-width:{{ v.maxWidth }};transform:translateX(calc({{ away }}% * var(--toward-start)));visibility:{{ vis }};pointer-events:{{ ev }}">
     <div style="position:absolute;inset:0;background:{{ v.fill }};border-radius:{{ v.radius }};box-shadow:{{ v.shadow }};transform:scaleX(calc(-1 * var(--toward-start)))"></div>
@@ -34,7 +34,7 @@ class Component extends DCLogic {
       const q = n.props, status = q.resolve ? q.resolve({}).status : [], on = status.includes('checked');
       return { props: q, fill: on ? 1 : 0, bg: on && q.look ? q.look('enabled', status).indicator : 'transparent' };
     });
-    return { v, op: shown ? 1 : 0, ev: shown ? 'auto' : 'none', away: shown ? 0 : +v.closedShift, vis: shown ? 'visible' : 'hidden', cur: v.cursor || 'default', onScrim: e => close(undefined, e),
+    return { v, inert: shown ? undefined : '', op: shown ? 1 : 0, ev: shown ? 'auto' : 'none', away: shown ? 0 : +v.closedShift, vis: shown ? 'visible' : 'hidden', cur: v.cursor || 'default', onScrim: e => close(undefined, e),
       title: head.title || [], items };
   }
 }

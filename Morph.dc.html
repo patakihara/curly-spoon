@@ -21,7 +21,16 @@ class Component extends DCLogic {
   rootRef = React.createRef();
   componentDidMount() { this.moved(); }
   componentDidUpdate() { this.moved(); }
-  moved() { if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions); }
+  moved() {
+    // the closed field is inert; closed while it had the keyboard, the box takes it
+    const el = this.rootRef.current, field = el && el.querySelector('input');
+    if (field) {
+      const held = !this.props.morphed && document.activeElement === field;
+      field.inert = !this.props.morphed;
+      if (held) el.querySelector('[data-piece="box"]').focus();
+    }
+    if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions);
+  }
   renderVals() {
     const p = this.props, sl = p.slots || {}, F = (sl.from || [])[0], T = (sl.to || [])[0], E = T && ((T.props.slots || {}).end || [])[0];
     const v = (T && T.props.visuals) || {}, box = ((p.motions || {}).morphed || []).find(s => s.piece === 'morph.box'), open = !!p.morphed, bs = F ? +F.props.visuals.size : 0;

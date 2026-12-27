@@ -236,7 +236,7 @@ export interface AsksToChange<Changes extends StateField> {
 
 export interface OpenIntent extends AsksToChange<'deck.stack'> { type: 'open'; item: ItemData; origin: Origin }   // origin: which stack the page goes on (not who sent it: sentBy)
 export interface OpenLayerPageIntent extends AsksToChange<'layer.stack'> { type: 'openLayerPage'; layer: LayerId; page: PageId }
-export interface BackIntent extends AsksToChange<StateField> { type: 'back' }
+export interface BackIntent extends AsksToChange<StateField> { type: 'back'; dismiss?: boolean }   // dismiss (Escape): what is open closes first; a touch device with nothing open does nothing
 export interface UpIntent extends AsksToChange<'deck.stack' | 'layer.stack' | 'backLayer.openMore'> { type: 'up'; target?: Origin }
 export interface SwitchDeckIntent extends AsksToChange<'app.activeDeck'> { type: 'switchDeck'; deck: DeckId }
 export interface ReselectDeckIntent extends AsksToChange<'deck.stack'> { type: 'reselectDeck'; deck: DeckId }

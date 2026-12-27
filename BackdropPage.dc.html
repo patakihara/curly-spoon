@@ -22,7 +22,7 @@
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, sl = p.slots || {}, back = sl.back || [];
-    return { back, front: sl.front || [], over: p.over ? [{ props: p.over }] : [], start: p.start || 0, end: p.end || 0, onPress: p.onPress,
+    return { back: back.map(b => ({ props: { ...b.props, covered: !!p.over } })), front: sl.front || [], over: p.over ? [{ props: p.over }] : [], start: p.start || 0, end: p.end || 0, onPress: p.onPress,
       fill: p.fill || (((back[0] || {}).props || {}).visuals || {}).fill || 'transparent' };
   }
 }

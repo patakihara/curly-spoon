@@ -34,9 +34,8 @@
   {
    "keys": "Escape",
    "intent": {
-    "type": "back"
-   },
-   "when": "pointer"
+    "type": "back", "dismiss": true
+   }
   },
   {
    "keys": "Mod+1",

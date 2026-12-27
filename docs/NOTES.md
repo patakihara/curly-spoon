@@ -1092,3 +1092,8 @@ the motion player).
 96. A button that is always there is not computed (2026-12-27). Its slot's path names it where it is written
     (`app.buttons.closeFind`, a root the types check like the others): find's `openFind` / `closeFind`, the More's
     `close`, the front header's `disclosure`. One offered only sometimes (`retry`, a control's `more`) stays computed.
+97. Concealed is inert, and Escape closes what is open (Sofia, 2026-12-27). Each DC marks a piece of its own `inert`
+    where it decides that the piece is hidden (a closed layer, a region that takes no input, a covered page); App marks what
+    is under a gate, the splash, a dialog, a menu, a drawer, a fullscreen layer, an open sheet. What is leaving counts as
+    closed. Escape sends `back` with `dismiss`: a dialog or menu, a drawer, an open More, an opened find box, an expanded
+    sheet or a layer closes; else a pointer device goes back in history and a touch device does nothing.

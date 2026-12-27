@@ -187,7 +187,7 @@ class Component extends DCLogic {
   }
   // ── keyboard shortcuts (pointer devices) ───────────────
   handleKey(e) {
-    if (!this.model || /input|textarea/i.test((e.target && e.target.tagName) || '')) return;
+    if (!this.model || (e.key !== 'Escape' && /input|textarea/i.test((e.target && e.target.tagName) || ''))) return;
     const keys = (e.metaKey || e.ctrlKey ? 'Mod+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
     const i = this.model.query.intentForShortcut(this.ms, this.model.config, keys);
     if (!i) return;

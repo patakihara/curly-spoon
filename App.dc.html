@@ -8,14 +8,22 @@
 <body>
 <x-dc>
 <div data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1)">
+  <div inert="{{ pageInert }}" style="display:contents">
   <sc-for list="{{ backdrop }}" as="b" hint-placeholder-count="0"><dc-import name="BackdropPage" dc-props="{{ b.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   <sc-for list="{{ rail }}" as="n" hint-placeholder-count="0"><dc-import name="NavRail" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  </div>
+  <div inert="{{ sheetInert }}" style="display:contents">
   <sc-for list="{{ sheets }}" as="s" hint-placeholder-count="0"><dc-import name="SheetLayer" dc-props="{{ s.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  </div>
+  <div inert="{{ pageInert }}" style="display:contents">
   <sc-for list="{{ bar }}" as="n" hint-placeholder-count="0"><dc-import name="NavBar" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  </div>
+  <div inert="{{ layerInert }}" style="display:contents">
   <sc-for list="{{ layers }}" as="ly" hint-placeholder-count="0">
     <sc-if value="{{ ly.is.FullscreenLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="FullscreenLayer" dc-props="{{ ly.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
     <sc-if value="{{ ly.is.Drawer }}" hint-placeholder-val="{{ false }}"><dc-import name="Drawer" dc-props="{{ ly.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
   </sc-for>
+  </div>
   <sc-for list="{{ dialog }}" as="o" hint-placeholder-count="0"><dc-import name="Dialog" dc-props="{{ o.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-for>
   <sc-for list="{{ menu }}" as="o" hint-placeholder-count="0"><dc-import name="Menu" dc-props="{{ o.props }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-for>
   <sc-for list="{{ snackbar }}" as="o" hint-placeholder-count="0"><dc-import name="Snackbar" dc-props="{{ o.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
@@ -39,8 +47,14 @@ class Component extends DCLogic {
     const page = under || deck, pushed = rail[0] && rail[0].props.expanded ? +rail[0].props.visuals.expandedWidth || 0 : null;
     const layers = sl.layers || [], overlay = dc => (sl.overlays || []).filter(n => n.dc === dc).slice(0, 1);
     const cover = list => (list || []).map(n => ({ props: { ...n.props, dir } }));
+    // What is concealed is inert. Under a gate's page or the splash (not while it leaves), a dialog, a menu or a modal
+    // drawer: the page, the sheet layer and the layers. Under an open fullscreen layer: the page and the sheet layer. Under an
+    // open bottom sheet or modal side sheet: the page.
+    const up = list => (list || []).some(n => !n.props.leaving), open = (c, f) => layers.some(n => n.contract === c && n.props.open && (!f || f(n.props)));
+    const veiled = up(sl.gate) || up(sl.splash) || !!(overlay('Dialog').length || overlay('Menu').length), drawer = open('drawerLayer', x => x.form !== 'rail');
+    const full = veiled || drawer || open('fullscreenLayer'), sheeted = full || open('sheetLayer', x => x.form === 'bottomSheet' || x.side === 'modal');
     return {
-      dir, rail, bar: nav.filter(n => n.is.NavBar),
+      pageInert: sheeted ? '' : undefined, sheetInert: full ? '' : undefined, layerInert: veiled ? '' : undefined, dir, rail, bar: nav.filter(n => n.is.NavBar),
       backdrop: page ? [{ props: { ...page.props, start: pushed ?? (at.start || 0), end: at.end || 0, over: under ? deck.props : null } }] : [],
       sheets: layers.filter(n => n.contract === 'sheetLayer'), layers: layers.filter(n => n.contract !== 'sheetLayer'),
       dialog: overlay('Dialog'), menu: overlay('Menu'), snackbar: overlay('Snackbar'),

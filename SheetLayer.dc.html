@@ -12,9 +12,9 @@
 <sc-if value="{{ floating }}" hint-placeholder-val="{{ false }}"><dc-import name="PeekCard" layer="{{ layer }}" row="{{ peek }}" visuals="{{ rowVis }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
 <sc-if value="{{ showHandle }}" hint-placeholder-val="{{ false }}"><div data-piece="handle" data-flip="true" onMouseEnter="{{ onHandle }}" onClick="{{ onHandle }}" style="position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:{{ sv.handleWidth }}px;height:{{ sv.handleHeight }}px;border-radius:{{ sv.handleRadius }};background:{{ sv.handleFill }};color:{{ sv.handleInk }};display:flex;align-items:center;justify-content:center;cursor:{{ sv.handleCursor }};box-shadow:{{ sv.handleShadow }}"><dc-import name="Symbol" icon="{{ sv.handleIcon }}" visuals="{{ handleIconVis }}" hint-size="18px,18px"></dc-import></div></sc-if>
 <div data-piece="scrim" onClick="{{ onScrim }}" style="position:absolute;inset:0;background:{{ sv.scrim }};opacity:{{ scrimOp }};pointer-events:{{ scrimEv }};cursor:{{ scrimCur }}"></div>
-<div data-piece="{{ sheetPiece }}" onMouseLeave="{{ onLeave }}" onPointerDownCapture="{{ onFocus }}" data-flip="{{ side }}" style="position:absolute;inset-inline-start:{{ box.start }}px;width:{{ box.w }}px;top:{{ box.top }}px;height:{{ box.h }}px;transform:translateX({{ box.tx }}px);background:{{ bv.fill }};border-radius:{{ box.rad }};box-shadow:{{ box.shadow }};overflow:hidden">
-  <div data-piece="peek" style="position:absolute;left:0;right:0;top:0;height:{{ rowH }}px;display:flex;opacity:{{ box.peekOp }};pointer-events:{{ box.peekEv }};overflow:hidden"><dc-import name="NowPlaying" image="{{ peek.image }}" title="{{ peek.title }}" subtitle="{{ peek.subtitle }}" controls="{{ peek.controls }}" row-ix="{{ peekIx }}" visuals="{{ rowVis }}" fill="{{ bv.fill }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
-  <div data-piece="page" style="position:absolute;inset:0;display:flex;flex-direction:column;opacity:{{ box.sheetOp }};pointer-events:{{ box.sheetEv }}">
+<div data-piece="{{ sheetPiece }}" inert="{{ inert }}" onMouseLeave="{{ onLeave }}" onPointerDownCapture="{{ onFocus }}" data-flip="{{ side }}" style="position:absolute;inset-inline-start:{{ box.start }}px;width:{{ box.w }}px;top:{{ box.top }}px;height:{{ box.h }}px;transform:translateX({{ box.tx }}px);background:{{ bv.fill }};border-radius:{{ box.rad }};box-shadow:{{ box.shadow }};overflow:hidden">
+  <div data-piece="peek" inert="{{ peekInert }}" style="position:absolute;left:0;right:0;top:0;height:{{ rowH }}px;display:flex;opacity:{{ box.peekOp }};pointer-events:{{ box.peekEv }};overflow:hidden"><dc-import name="NowPlaying" image="{{ peek.image }}" title="{{ peek.title }}" subtitle="{{ peek.subtitle }}" controls="{{ peek.controls }}" row-ix="{{ peekIx }}" visuals="{{ rowVis }}" fill="{{ bv.fill }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
+  <div data-piece="page" inert="{{ pageInert }}" style="position:absolute;inset:0;display:flex;flex-direction:column;opacity:{{ box.sheetOp }};pointer-events:{{ box.sheetEv }}">
     <sc-for list="{{ page }}" as="pg" hint-placeholder-count="1"><div style="flex:1;min-height:0"><dc-import name="AppBarPage" dc-props="{{ pg.props }}" style="height:100%" hint-size="100%,100%"></dc-import></div></sc-for>
   </div>
 </div>
@@ -54,6 +54,7 @@ class Component extends DCLogic {
     return { layer: p, side, floating: side, box, bv, sv, rowVis, rowH: +rowVis.height || 0, peek, page, sheetPiece: side ? 'sideSheet' : 'bottomSheet', onFocus: p.onFocus,
       peekIx: p.ixFor ? p.ixFor({ key: 'peek', event: 'open', component: 'peekCard', variant: {}, label: p.openLabel || '' }) : {},
       onLeave: e => { if (auto && open) send('close')(e); },
+      inert: side && !open ? '' : undefined, peekInert: side || open ? '' : undefined, pageInert: open ? undefined : '',
       scrimOp: modal ? 1 : 0, scrimEv: modal ? 'auto' : 'none', scrimCur: sv.cursor || 'default', onScrim: send('close'),
       showHandle: auto && !open, onHandle: send('open'), handleIconVis: { ...(p.symbolVisuals || {}), color: sv.handleInk, size: +sv.handleIconSize, padEnd: 0 } };
   }

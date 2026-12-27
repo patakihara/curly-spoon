@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div data-piece="fullscreenLayer" data-id="{{ layerId }}" onPointerDownCapture="{{ onFocus }}" style="position:absolute;left:{{ left }}px;right:{{ right }}px;top:0;bottom:0;display:flex;flex-direction:column;background:{{ v.fill }};transform:{{ transform }};pointer-events:{{ ev }}">
+<div data-piece="fullscreenLayer" inert="{{ inert }}" data-id="{{ layerId }}" onPointerDownCapture="{{ onFocus }}" style="position:absolute;left:{{ left }}px;right:{{ right }}px;top:0;bottom:0;display:flex;flex-direction:column;background:{{ v.fill }};transform:{{ transform }};pointer-events:{{ ev }}">
   <sc-for list="{{ page }}" as="pg" hint-placeholder-count="1"><div data-piece="page" style="flex:1;min-height:0"><dc-import name="AppBarPage" dc-props="{{ pg.props }}" hint-size="100%,100%"></dc-import></div></sc-for>
 </div>
 </x-dc>
@@ -21,7 +21,7 @@
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, at = p.insets || {}, open = !!p.open, node = ((p.slots || {}).page || [])[0];
-    return { v: p.visuals || {}, layerId: p.layerId, left: +at.left || 0, right: +at.right || 0, page: node ? [{ props: node.props }] : [], onFocus: p.onFocus,
+    return { v: p.visuals || {}, layerId: p.layerId, left: +at.left || 0, right: +at.right || 0, page: node ? [{ props: node.props }] : [], onFocus: p.onFocus, inert: open ? undefined : '',
       transform: 'translateY(' + (open ? 0 : 100) + '%)', ev: open ? 'auto' : 'none' };
   }
 }

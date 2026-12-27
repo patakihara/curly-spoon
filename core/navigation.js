@@ -668,6 +668,20 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     return s;
   }
 
+  // what a dismissing back closes, as the intent that closes it (the find box: 'closeFind'): the topmost blocking overlay,
+  // a drawer, an open More, an opened find box, an expanded sheet, a layer at its base page. null: nothing is open
+  function dismissal(s) {
+    const over = s.overlays.filter(o => o.spec.blocking).pop(); if (over) return { type: 'closeOverlay', id: over.spec.id };
+    const drawer = config.layers.find(L => L.kind === 'drawer' && s.layers[L.id].open); if (drawer) return { type: 'closeLayer', layer: drawer.id };
+    const layer = s.layers[s.focus] && s.layers[s.focus].open ? s.layers[s.focus] : null;
+    const page = query.currentPage(s), app = page.config.kind === 'appBar';
+    if (!layer && !app && (query.underPage(s).back.openMore || []).length) return { type: 'closeMore' };
+    const F = app ? page.find : page.front.find, item = (app ? page.config : page.config.front).header.items.find(x => x.kind === 'find');
+    if (item && F && (F.opened || String(paramValue(page, item.param) || ''))) return 'closeFind';
+    if (page.sheet && page.sheet.expanded) return { type: 'setExpanded', expanded: false };
+    return layer && layer.stack.length < 2 ? { type: 'closeLayer', layer: s.focus } : null;
+  }
+
   // ── reducer ──────────────────────────────────────────────
   function reduce(s, intent) {
     const ev = [];
@@ -700,6 +714,12 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         break;
       }
       case 'back': {
+        if (intent.dismiss) {   // only what is open closes (Escape); a pointer device's history does the rest
+          const d = dismissal(s);
+          if (d === 'closeFind') return reduce(s, { type: 'closeFind' });
+          if (!d && s.device.touch) break;
+          if (d) return reduce(s, { type: d.type, ...d });
+        }
         const a = query.backAction(s, config);
         if (a === 'exit') { ev.push({ command: 'exit' }); break; }
         if (a === 'closeOverlay') { const k = s.overlays.map(o => o.spec.blocking).lastIndexOf(true); const id = s.overlays[k].spec.id; s = { ...s, overlays: s.overlays.filter((_, j) => j !== k) }; changed(ev, 'app.overlays', id, s.overlays.length + 1, s.overlays.length); s = restoreFocus(s, { kind: 'overlay', id }, ev); break; }
