@@ -19,7 +19,13 @@ import {
   type RepeatMode,
 } from '@auralis/schema';
 import { tappedIn } from '../lists/play.js';
-import { emptyQueue, type GroupFrom, keptQueue, type SessionValue } from '../store/listening.js';
+import {
+  emptyQueue,
+  type Going,
+  type GroupFrom,
+  keptQueue,
+  type SessionValue,
+} from '../store/listening.js';
 import { storedAutoplay } from './autoplay.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
 import { type Expansion, isShuffled, type ItemKind, queued, setQueueStyle } from './engine.js';
@@ -1022,7 +1028,7 @@ function depsOf(): CommandDeps {
   };
 }
 
-const titleOf = (from: GroupFrom): string | null =>
+const titleOf = (from: GroupFrom | Going): string | null =>
   (from.kind === 'list' ? THINGS[from.list] : thingOf(from.ref))?.title ?? null;
 
 /** The queues as an answer shows them, without the titles of entries, positions and revisions. */

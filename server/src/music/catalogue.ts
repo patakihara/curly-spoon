@@ -88,6 +88,12 @@ function heldAs(db: Db, owned: OwnedTracks, song: Pick<YtSong, 'id' | 'title' | 
   return keptTrack(db, song.id)?.id ?? ownedTrack(owned, song);
 }
 
+/** The Jellyfin track the household holds the song `id` as; null for none, or a song never named here. */
+export function trackHeldFor(db: Db, id: string): string | null {
+  const song = streamedTrack(db, id);
+  return song === undefined ? null : heldAs(db, ownedTracks(db), song);
+}
+
 /** Where this person stands with a song the household does not hold. */
 function standing(db: Db, userId: string, id: string): SearchSong['availability'] {
   const keep = liveKeep(db, userId, id);

@@ -36,9 +36,11 @@
  * behind, and the controls switch. A queue brought back before that plays it where it stands. A queue
  * that repeats never runs out, so it calls nothing over.
  *
+ * A radio keeps music going as a mix does the spoken queue, in every style. Its songs are autoplay's picks.
+ *
  * Clear leaves a queue its current item alone (`cleared`): nothing follows that by itself, be it autoplay's, a
- * mix's, repeat's or what was to play in the other queue, until something is played or added there. A seek, a
- * step and the switch add nothing.
+ * mix's, a radio's, repeat's or what was to play in the other queue, until something is played or added
+ * there. A seek, a step and the switch add nothing.
  *
  * An item enters history exactly once per time it is played, with the play it followed
  * (`after`); a current item carries that play too. Back walks history in play order, where each
@@ -488,55 +490,58 @@ function playedFrom(
 
 /**
  * What keeps a queue going once something of `from` plays. The two older styles have no such layer: a show
- * keeps none going there, and a mix does, as nothing else says that it plays.
+ * keeps none going there, and a mix or a radio does, as nothing else says that it plays.
  */
 const goingWith = (s: SessionValue, from: Going): Going | null =>
-  from.kind === 'list' || s.queueStyle === 'auralis' ? from : null;
+  from.kind !== 'show' || s.queueStyle === 'auralis' ? from : null;
 
 /**
- * An entry of `from`, a show or a mix, was played now. From its `page`, that keeps the queue going from then
- * on, and what it played from gives way, as `addEntries` has it, also when the entry played already; `keeps`
+ * An entry of `from`, a show or a mix, or the song of a radio, was played now. From its `page`, that keeps
+ * the queue going from then on, and what it played from gives way, as `addEntries` has it, also when the entry played already; `keeps`
  * is as there. From elsewhere it keeps going only where nothing does yet. With `mixStays`, a show takes no
  * mix's place, as when it was only put next, or its queue put aside came back. A digest's queue holds only
- * its own.
+ * its own. A radio does so in the music queue, and begins its run anew.
  */
 export function goOnWith(
   session: SessionValue,
   from: Going,
   { page, keeps = false, mixStays = false }: { page: boolean; keeps?: boolean; mixStays?: boolean },
 ): SessionValue {
-  if (session.spokenDigest !== null) return session;
+  const type = from.kind === 'radio' ? 'music' : 'spoken';
+  if (type === 'spoken' && session.spokenDigest !== null) return session;
   const s = structuredClone(session);
-  const queue = s.queues.spoken;
+  const queue = s.queues[type];
   goesOnAgain(queue);
   const isAuralis = s.queueStyle === 'auralis';
   const isMix = queue.going?.kind === 'list';
   const goes = isMix && from.kind === 'show' ? isAuralis && page && !mixStays : !isAuralis || page;
   if (goes || queue.going === null) {
     // A mix's turns are its own, whatever its entry was followed by before or is after.
-    if (isMix || from.kind === 'list') s.autoplay.spoken = null;
+    if (isMix || from.kind !== 'show') s.autoplay[type] = null;
+    if (from.kind === 'radio') s.radio = null;
     queue.going = goingWith(s, from);
   }
   if (page && (isAuralis || (s.queueStyle === 'youtube' && !keeps))) {
     giveWay(queue, playedFrom(s.queueStyle, queue, queue.current?.group));
-    if (isAuralis || from.kind === 'list') queue.context = null;
+    if (isAuralis || from.kind !== 'show') queue.context = null;
   }
   return s;
 }
 
 /**
- * `session` once a spoken thing was played in place of what played: in the two older styles, with no layer
- * for what keeps going, a mix ends. In Auralis style it goes on behind that, and a digest does in its queue.
+ * `session` once something was played in place of what played: in the two older styles, with no layer for
+ * what keeps going, a mix or a radio of its queue ends. In Auralis style it goes on behind that, and a digest
+ * does in its queue.
  */
-export function endMix(session: SessionValue): SessionValue {
-  const { spoken } = session.queues;
-  if (session.active !== 'spoken' || session.queueStyle === 'auralis') return session;
-  if (session.spokenDigest !== null) return session;
-  if (spoken.going?.kind !== 'list') return session;
+export function endGoing(session: SessionValue): SessionValue {
+  const { active, queues } = session;
+  const { going } = queues[active];
+  if (session.queueStyle === 'auralis' || going === null || going.kind === 'show') return session;
+  if (active === 'spoken' && session.spokenDigest !== null) return session;
   return {
     ...session,
-    queues: { ...session.queues, spoken: { ...spoken, going: null } },
-    autoplay: { ...session.autoplay, spoken: null },
+    queues: { ...queues, [active]: { ...queues[active], going: null } },
+    autoplay: { ...session.autoplay, [active]: null },
   };
 }
 
@@ -1339,7 +1344,7 @@ export function clear(session: SessionValue, type: QueueType, deps: EngineDeps):
   queue.context = null;
   if (waits !== undefined) queue.user = [waits];
   queue.cleared = true;
-  if (queue.going?.kind === 'show') queue.going = null;
+  if (queue.going?.kind !== 'list') queue.going = null;
   s.autoplay[type] = null;
   if (type === s.active) {
     const other = s.queues[otherThan(type)];

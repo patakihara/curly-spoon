@@ -75,6 +75,20 @@ export const QueueFrom = z
   .openapi('QueueFrom');
 export type QueueFrom = z.infer<typeof QueueFrom>;
 
+/** What keeps a queue going once nothing is left in it: a show, a mix or a digest, or a radio. */
+export const QueueGoingKind = z.enum(['show', 'playlist', 'radio']).openapi('QueueGoingKind');
+export type QueueGoingKind = z.infer<typeof QueueGoingKind>;
+
+/**
+ * What keeps a queue going, named as `QueueFrom` names a whole thing: a show by its `ref`, or a mix or a
+ * digest, `kind` `playlist`, by its `list`. A `radio` is the music queue's: `ref` is the song it was started
+ * from, and `title` that song's. It plays songs like that one without end (`AddedOf`).
+ */
+export const QueueGoing = z
+  .object({ ...QueueFrom.shape, kind: QueueGoingKind })
+  .openapi('QueueGoing');
+export type QueueGoing = z.infer<typeof QueueGoing>;
+
 /**
  * What a queue's entries came with, which each names by `group`: one play, or one add, of a whole thing.
  * The same album added twice makes two. Several loose songs or episodes one command adds, as an artist's
@@ -168,7 +182,7 @@ export type QueuePosition = z.infer<typeof QueuePosition>;
  * an added item lands differs (`placement`). YouTube Music style fills `user` alone, Spotify style `user`
  * and `context`. Each shows its first `QUEUE_SHOWN` entries, and `more` counts the rest.
  *
- * With all three empty, `going` is the show, or the list, that keeps going; what it plays, like
+ * With all three empty, `going` is the show, the list or the radio that keeps going; what it plays, like
  * whatever else autoplay plays then, are in the session's `upcoming`. `cleared` marks a queue Clear left with
  * its current item, which nothing follows by itself, `going` null, until something is played or added there.
  *
@@ -178,7 +192,7 @@ export type QueuePosition = z.infer<typeof QueuePosition>;
 const QueueParts = {
   type: QueueType,
   position: QueuePosition.nullable(),
-  going: QueueFrom.nullable(),
+  going: QueueGoing.nullable(),
   cleared: z.boolean().optional(),
   groups: z.array(QueueGroup),
   more: QueueMore,

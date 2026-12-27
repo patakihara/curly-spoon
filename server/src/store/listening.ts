@@ -84,7 +84,10 @@ export interface AutoplayPicks {
   picks: QueueItem[];
 }
 
-/** Music's radio run: what Instant Mix answered for `seed`, kept until every track has played. */
+/**
+ * Music's radio run: what the radio of `seed` answered, kept until every track has played. While a radio
+ * keeps music going it is that one's, those of its songs to play.
+ */
 export interface RadioRun {
   seed: MediaRef;
   tracks: MediaRef[];
@@ -116,8 +119,11 @@ export interface QueueGroup {
   out?: QueueEntry[];
 }
 
-/** What keeps going once a queue has run out: a show, whose run goes on, or a list by its id. */
-export type Going = { kind: 'show'; ref: MediaRef } | { kind: 'list'; list: string };
+/**
+ * What keeps going once a queue has run out: a show, whose run goes on, the radio of a song, or a list by
+ * its id.
+ */
+export type Going = { kind: 'show' | 'radio'; ref: MediaRef } | { kind: 'list'; list: string };
 
 /**
  * What a queue plays from, as the session keeps it, and its rest. `group` is its id among the queue's
@@ -455,7 +461,7 @@ const SavedQueueJson = z.object({
     .nullable(),
   line: z.array(SavedItem).default([]),
   going: z
-    .union([z.object({ kind: z.literal('show'), ref: MediaRef }), SavedList])
+    .union([z.object({ kind: z.enum(['show', 'radio']), ref: MediaRef }), SavedList])
     .nullable()
     .default(null),
   groups: z.array(SavedGroup).default([]),
@@ -509,7 +515,7 @@ const GoingRow = z
   .object({ queue: QueueType })
   .and(
     z.union([
-      z.object({ kind: z.literal('show'), source: MediaSource, upstream_id: z.string() }),
+      z.object({ kind: z.enum(['show', 'radio']), source: MediaSource, upstream_id: z.string() }),
       z.object({ kind: z.literal('list'), list_id: z.string() }),
     ]),
   );
@@ -560,7 +566,7 @@ function readQueues(db: Db, row: SessionRow): Record<QueueType, SessionQueue> {
     queues[queue].going =
       row.kind === 'list'
         ? { kind: 'list', list: row.list_id }
-        : { kind: 'show', ref: { source: row.source, id: row.upstream_id } };
+        : { kind: row.kind, ref: { source: row.source, id: row.upstream_id } };
   }
   for (const { queue, segment, position, item: entry, ...row } of rows) {
     const q = queues[queue];

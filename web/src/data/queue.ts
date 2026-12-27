@@ -8,8 +8,9 @@ import { clock, span } from './format';
  * what plays now and what plays next, then autoplay's picks. When the session moves over to
  * the other queue after the current item (`switchAfterCurrent`), up next runs on into that queue,
  * its first entry marked where playback moves over, and this queue's rest follows, marked where it
- * waits. Autoplay's picks stand under the mix or digest that keeps the queue going, by its name: they are
- * its coming turns, which a tap goes on to, passing over those before, and which nothing moves or removes.
+ * waits. Autoplay's picks stand under the mix, digest or radio that keeps the queue going, by its name, a
+ * radio's being its song's: they are its coming turns, which a tap goes on to, passing over those before,
+ * and which nothing moves or removes.
  * What played lists only that queue's own plays, each naming what it was, those skipped among
  * them: a row has no way to say one was. Entries carry no art yet, so each row draws
  * its art's fallback.
@@ -106,7 +107,7 @@ export function queueData(session: SessionView): QueueData {
       ...next,
     ],
     autoplay: {
-      title: (going?.list === undefined ? null : going.title) ?? '',
+      title: (going === null || going.kind === 'show' ? null : going.title) ?? '',
       items: session.upcoming.filter((e) => e.autoplay).map(rowOf),
     },
   };

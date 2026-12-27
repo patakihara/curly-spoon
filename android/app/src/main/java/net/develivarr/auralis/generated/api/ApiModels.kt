@@ -51,6 +51,8 @@ enum class AddedOfKind {
     SHOW,
     @SerialName("list")
     LIST,
+    @SerialName("radio")
+    RADIO,
 }
 
 @Serializable
@@ -1165,7 +1167,7 @@ data class PutListItemsBody(
 data class Queue(
     val type: QueueType,
     val position: QueuePosition?,
-    val going: QueueFrom?,
+    val going: QueueGoing?,
     val cleared: Boolean? = null,
     val groups: List<QueueGroup>,
     val more: QueueMore,
@@ -1197,6 +1199,24 @@ data class QueueFrom(
     val list: String? = null,
     val title: String?,
 )
+
+@Serializable
+data class QueueGoing(
+    val kind: QueueGoingKind,
+    val ref: MediaRef? = null,
+    val list: String? = null,
+    val title: String?,
+)
+
+@Serializable
+enum class QueueGoingKind {
+    @SerialName("show")
+    SHOW,
+    @SerialName("playlist")
+    PLAYLIST,
+    @SerialName("radio")
+    RADIO,
+}
 
 @Serializable
 data class QueueGroup(
@@ -1260,7 +1280,7 @@ enum class QueueType {
 data class QueueView(
     val type: QueueType,
     val position: QueuePosition?,
-    val going: QueueFrom?,
+    val going: QueueGoing?,
     val cleared: Boolean? = null,
     val groups: List<QueueGroup>,
     val more: QueueMore,

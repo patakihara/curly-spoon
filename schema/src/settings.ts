@@ -12,7 +12,10 @@ import { z } from './zod.js';
 export const Theme = z.enum(['system', 'light', 'dark']).openapi('Theme');
 export type Theme = z.infer<typeof Theme>;
 
-/** Whether each queue autoplays once it runs out: music, and the spoken queue. */
+/**
+ * Whether each queue autoplays once it runs out: music, and the spoken queue. A mix, a digest and a radio
+ * go on whatever this says.
+ */
 export const AutoplaySwitches = z
   .object({ music: z.boolean(), spoken: z.boolean() })
   .openapi('AutoplaySwitches');

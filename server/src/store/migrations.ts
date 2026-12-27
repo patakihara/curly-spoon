@@ -2068,6 +2068,34 @@ export const migrations: readonly Migration[] = [
         ) STRICT, WITHOUT ROWID;
       `),
   },
+  {
+    // The radio of a song may keep a queue going. SQLite changes a check only by rebuilding the table.
+    id: 78,
+    name: 'radio_going',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE queue_going_new (
+          device_id   TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue       TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          kind        TEXT NOT NULL CHECK (kind IN ('show', 'list', 'radio')),
+          source      TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT,
+          list_id     TEXT,
+          PRIMARY KEY (device_id, queue),
+          CHECK ((kind = 'list') = (list_id IS NOT NULL)),
+          CHECK ((kind = 'list') = (source IS NULL)),
+          CHECK ((source IS NULL) = (upstream_id IS NULL))
+        );
+        INSERT INTO queue_going_new (device_id, queue, kind, source, upstream_id, list_id)
+          SELECT device_id, queue, kind, source, upstream_id, list_id FROM queue_going;
+      `);
+      mustEqual(db, 'queue_going', 'queue_going_new');
+      db.exec(`
+        DROP TABLE queue_going;
+        ALTER TABLE queue_going_new RENAME TO queue_going;
+      `);
+    },
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

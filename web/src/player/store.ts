@@ -299,7 +299,7 @@ const REPEATS: readonly RepeatMode[] = ['off', 'queue', 'one'];
 /** How long an entry may take to be heard out of the server's reach before it counts as not loaded. */
 const HEARD_WITHIN_MS = 5_000;
 
-/** How long after a mix or a digest began with no coming turns the session is read again for them. */
+/** How long after a mix, a digest or a radio began with no coming turns the session is read again for them. */
 const TURNS_WITHIN_MS = 5_000;
 
 /** The longest wait between two tries at a server that takes nothing; each is twice the last. */
@@ -595,14 +595,14 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   };
 
   /**
-   * Right after Play the server may still be working out what a mix or a digest plays next: with nothing
-   * coming, the session is read once more a little later. One with nothing left stays as it is.
+   * Right after Play the server may still be working out what a mix, a digest or a radio plays next: with
+   * nothing coming, the session is read once more a little later. One with nothing left stays as it is.
    */
   const askTurns = () => {
     if (session === null || session.upcoming.length > 0) return;
     const on = currentOf(session);
     const { going } = session.queues[session.active];
-    if (on === null || going?.list === undefined || on.itemId === turnsAsked) return;
+    if (on === null || going === null || going.kind === 'show' || on.itemId === turnsAsked) return;
     turnsAsked = on.itemId;
     clock.setTimeout(() => {
       if (session !== null && currentOf(session)?.itemId === on.itemId) void run(look);

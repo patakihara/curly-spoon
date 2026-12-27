@@ -157,7 +157,7 @@ import {
 import {
   add,
   type AddDeps,
-  endMix,
+  endGoing,
   type EngineDeps,
   goNext,
   goOnWith,
@@ -1363,7 +1363,7 @@ export class Sessions {
         // The plan plays an album in its own order, whatever they keep shuffled.
         const inOrder = { ...this.deps, shuffled: () => false };
         const put = add(value, ref, 'now', inOrder, { keeps: true });
-        const added = put && endMix(put);
+        const added = put && endGoing(put);
         const show = this.showOf(ref);
         came = 'play';
         return added === null || show === null

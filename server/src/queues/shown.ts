@@ -9,6 +9,7 @@ import {
   QUEUE_SHOWN,
   type QueuedItem,
   type QueueFrom,
+  type QueueGoing,
   type QueueItem,
   type QueuePosition,
   type QueueType,
@@ -17,6 +18,7 @@ import {
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import type {
+  Going,
   GroupFrom,
   QueueEntry,
   SessionItem,
@@ -24,14 +26,20 @@ import type {
   SessionValue,
 } from '../store/listening.js';
 import { listName } from '../store/lists.js';
+import { streamedTrack } from '../store/streamedTracks.js';
 import { isWalked, queued } from './engine.js';
 import type { EntryLabel } from './labels.js';
 
-/** The title of what a group came from; null for one the index, or the person, no longer has. */
-export const titleOf = (db: Db, userId: string, from: GroupFrom): string | null =>
-  from.kind === 'list'
-    ? listName(db, userId, from.list)
-    : (indexedRow(db, from.ref.source, from.ref.id)?.title ?? null);
+/**
+ * The title of what a group came from, or of what keeps a queue going, a radio's being its song's; null for
+ * one the index, or the person, no longer has.
+ */
+export function titleOf(db: Db, userId: string, from: GroupFrom | Going): string | null {
+  if (from.kind === 'list') return listName(db, userId, from.list);
+  const { source, id } = from.ref;
+  const held = source === 'ytmusic' ? streamedTrack(db, id) : indexedRow(db, source, id);
+  return held?.title ?? null;
+}
 
 /** An entry as a client sees it. */
 export const shownItem = (item: SessionItem): QueuedItem => ({
@@ -51,14 +59,16 @@ export function shownQueue(
   s: SessionValue,
   type: QueueType,
   rev: number,
-  title: (from: GroupFrom) => string | null,
+  title: (from: GroupFrom | Going) => string | null,
   most = QUEUE_SHOWN,
 ): Queue {
   const { current, position, user, context, line, going, groups, cleared } = s.queues[type];
+  const listed = (from: { kind: 'list'; list: string }) =>
+    ({ kind: 'playlist', list: from.list, title: title(from) }) as const;
   const named = (from: GroupFrom): QueueFrom =>
-    from.kind === 'list'
-      ? { kind: 'playlist', list: from.list, title: title(from) }
-      : { kind: from.kind, ref: from.ref, title: title(from) };
+    from.kind === 'list' ? listed(from) : { kind: from.kind, ref: from.ref, title: title(from) };
+  const goesBy = (from: Going): QueueGoing =>
+    from.kind === 'list' ? listed(from) : { kind: from.kind, ref: from.ref, title: title(from) };
   const shown = (list: readonly SessionItem[]) => list.slice(0, most).map(shownItem);
   const after = (list: readonly SessionItem[]) => Math.max(0, list.length - most);
   return {
@@ -75,7 +85,7 @@ export function shownQueue(
             items: shown(context.items),
           },
     line: shown(line),
-    going: going === null || cleared ? null : named(going),
+    going: going === null || cleared ? null : goesBy(going),
     ...(cleared ? { cleared } : {}),
     groups: groups.map(({ id, from, shuffled }) => ({ id, from: from && named(from), shuffled })),
     more: { user: after(user), context: after(context?.items ?? []), line: after(line) },

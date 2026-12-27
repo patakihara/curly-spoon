@@ -26,7 +26,7 @@ import {
   addEntries,
   type AddDeps,
   clear,
-  endMix,
+  endGoing,
   enterDigest,
   type Expansion,
   goOnWith,
@@ -235,7 +235,7 @@ function playFrom(
     if (added === null) throw new Error('invariant: an item found has entries');
     played = added;
   }
-  if (!mixStays) played = endMix(played);
+  if (!mixStays) played = endGoing(played);
   if (expansion.from?.kind === 'show') {
     const show = { kind: 'show', ref: expansion.from.ref } as const;
     played = goOnWith(played, show, { page, keeps, mixStays });
@@ -288,6 +288,7 @@ function addAll(session: SessionValue, command: Add, deps: CommandDeps): Applied
   const { of, listen } = command;
   if (listen !== undefined) return addListen(session, command, listen, deps);
   if (of === undefined) return addNamed(session, command, deps);
+  if (of.kind === 'radio') return playRadio(session, command, of.ref, deps);
   const [first] = command.refs;
   const tapped = of.ref !== undefined && first && isSame(first.ref, of.ref) ? undefined : first;
   const itself = of.ref === undefined ? [] : [{ ...first, ref: of.ref }];
@@ -396,6 +397,39 @@ function playMix(
   };
 }
 
+/**
+ * Plays the radio of `song`: that song, which plays on when music is on it already, then its radio, which
+ * keeps music going from then on, as `playMix` has a mix do. While its whole queue repeated, nothing but
+ * that would follow, so repeat goes off. Not found for anything but a song.
+ */
+function playRadio(
+  session: SessionValue,
+  command: Add,
+  song: MediaRef | undefined,
+  deps: CommandDeps,
+): Applied {
+  const { id, how, refs } = command;
+  const item = song === undefined ? null : deps.expand(song);
+  const isOther = refs.some(({ ref }) => song === undefined || !isSame(ref, song));
+  const plays = actionOf(session, how, 'track') === 'now';
+  if (song === undefined || item?.kind !== 'track' || isOther || !plays) {
+    return { session, outcome: 'dropped', reason: 'not_found' };
+  }
+  const own = session.repeat === 'queue' ? setRepeat(session, 'off', deps) : session;
+  const keeps = how !== 'now';
+  const { current } = own.queues.music;
+  const isOn = current !== null && isSame(current.ref, song);
+  const ids = idsOf(id, [{ itemId: refs[0]?.itemId, expansion: item }]);
+  const played = isOn
+    ? switchTo(own, 'music', deps)
+    : addEntries(own, item, 'now', deps, { ids, keeps })!;
+  return {
+    session: goOnWith(played, { kind: 'radio', ref: song }, { page: true, keeps }),
+    outcome: 'applied',
+    entries: [named(played.queues.music.current!)],
+  };
+}
+
 /** Puts in an album or a list whole, or plays it from the entry `tapped`. */
 function addWhole(
   session: SessionValue,
@@ -436,7 +470,7 @@ function addWhole(
   if (how === 'now' && position !== null) queue.position = position;
   const playing = how === 'now' ? queue.current!.itemId : null;
   return {
-    session: command.how === 'now' ? endMix(added) : added,
+    session: command.how === 'now' ? endGoing(added) : added,
     outcome: 'applied',
     entries: expansion.entries
       .map((entry, n) => named({ ...entry, itemId: ids[n]! }))
@@ -504,7 +538,7 @@ function addNamed(
   const entries = block.entries.map((entry, n) => named({ ...entry, itemId: ids[n]! }));
   const now = actionOf(session, how, block.kind) === 'now';
   return {
-    session: how === 'now' ? endMix(added) : added,
+    session: how === 'now' ? endGoing(added) : added,
     outcome: 'applied',
     ...part,
     entries,

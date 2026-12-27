@@ -28,17 +28,21 @@
  * failing is logged and leaves the other, and while streaming is unavailable no pick is a streamed
  * song.
  *
+ * While a radio keeps music going, its songs are the picks instead, whatever the switch says and whatever the
+ * queue holds last (`radioPicks`).
+ *
  * An upstream that fails or times out leaves the queue with no pick for this step, logged; the
  * next pass asks again.
  *
- * Music autoplays nothing while its whole queue repeats, nor does a queue whose switch is off in the
- * person's settings: any picks it still keeps go unread. After Clear nothing follows at all, a mix's turns
- * included, until something is played or added there.
+ * Music autoplays nothing while its whole queue repeats, a radio included, nor does a queue whose switch is
+ * off in the person's settings: any picks it still keeps go unread. After Clear nothing follows at all, a
+ * mix's turns and a radio's songs included, until something is played or added there.
  */
 import { type MediaRef, type QueueItem, type QueueType, UPCOMING_PICKS } from '@auralis/schema';
 import { type AbsMe, libraryAccessSchema } from '../adapters/audiobookshelf/schemas.js';
 import { INSTANT_MIX_LIMIT } from '../adapters/jellyfin/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
+import { trackHeldFor } from '../music/catalogue.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { type Chapters, type Knows, listAhead, placeIn } from '../lists/listening.js';
 import { mixAhead, mixGoing, type Titles } from '../lists/mixes.js';
@@ -110,13 +114,13 @@ const sameEntry = (a: QueueEntry, b: QueueEntry) =>
   key(a.ref) === key(b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
 
 /**
- * Whether `queue` never runs on into autoplay: a cleared one; one switched off, unless a mix or a digest, which
- * a person started, keeps it going; and music while it all repeats.
+ * Whether `queue` never runs on into autoplay: a cleared one; one switched off, unless a mix, a digest or a
+ * radio, which a person started, keeps it going; and music while it all repeats.
  */
 export const autoplaysNothing = (queue: QueueType, s: SessionValue): boolean =>
   s.queues[queue].cleared === true ||
   (queue === 'music'
-    ? !s.autoplayOn.music || s.repeat === 'queue'
+    ? s.repeat === 'queue' || (!s.autoplayOn.music && s.queues.music.going?.kind !== 'radio')
     : !s.autoplayOn.spoken && s.queues.spoken.going?.kind !== 'list');
 
 /**
@@ -408,6 +412,8 @@ async function musicPicks(
   after: QueueEntry,
   deps: AutoplayDeps,
 ): Promise<QueueEntry[]> {
+  const { going } = s.queues.music;
+  if (going?.kind === 'radio') return radioPicks(s, going.ref, after, deps);
   const run = s.radio;
   const onRadio =
     run !== null &&
@@ -428,7 +434,7 @@ async function musicPicks(
     if (!streaming) return [];
     tracks = await deps.ytmusic!.radio(after.ref.id);
   } else if (after.ref.source === 'jellyfin') {
-    tracks = await joinedRadio(after.ref.id, streaming, deps);
+    tracks = await joinedRadio(after.ref, streaming, deps);
   } else {
     return [];
   }
@@ -436,6 +442,82 @@ async function musicPicks(
   // A run with nothing left to play is not kept, so the next pass asks again.
   s.radio = next.length === 0 ? null : { seed: after.ref, tracks };
   return next;
+}
+
+/**
+ * The songs the radio of `seed` goes on with once all that music holds has played. Its run plays to its
+ * end, then one is asked for after the last of its songs that played, else after `seed`, for songs not heard
+ * yet. With none, those they name come round again, the one heard longest ago first, and what was picked of
+ * them stays picked until it has played. None only when no source names a song, and it throws when none
+ * answered.
+ */
+async function radioPicks(
+  s: SessionValue,
+  seed: MediaRef,
+  after: QueueEntry,
+  deps: AutoplayDeps,
+): Promise<QueueEntry[]> {
+  const streaming = deps.ytmusic?.available() === true;
+  const waits = new Set([key(after.ref), ...held(s, 'music')]);
+  const playable = (t: MediaRef) => (t.source !== 'ytmusic' || streaming) && !waits.has(key(t));
+  /** When each song was last heard, or passed over. */
+  const heard = new Map(s.history.map(({ ref, seq }) => [key(ref), seq]));
+  const isNew = (t: MediaRef) => playable(t) && !heard.has(key(t));
+  const entries = (refs: readonly MediaRef[]) => refs.map((ref) => ({ ref }));
+  const left = (s.radio?.tracks ?? []).filter(isNew);
+  if (left.length > 0) return entries(left);
+
+  const last = lastOfRadio(s) ?? { ref: seed, seq: -1 };
+  // Heard again since, as on an album played in between, one has had its turn.
+  const round = (s.autoplay.music?.picks ?? []).filter(
+    ({ ref }) => playable(ref) && (heard.get(key(ref)) ?? -1) < last.seq,
+  );
+  if (round.length > 0) return round;
+
+  const named = new Map<string, MediaRef>();
+  let failed: unknown;
+  for (const from of key(last.ref) === key(seed) ? [seed] : [last.ref, seed]) {
+    try {
+      const tracks = await joinedRadio(from, streaming, deps);
+      const fresh = tracks.filter(isNew);
+      if (fresh.length > 0) {
+        s.radio = { seed: from, tracks: fresh };
+        return entries(fresh);
+      }
+      for (const track of tracks) named.set(key(track), track);
+    } catch (err) {
+      deps.log.warn({ err, from }, 'a radio had no answer for one of its songs');
+      failed = err;
+    }
+  }
+  if (named.size === 0) {
+    if (failed !== undefined) throw failed;
+    return [];
+  }
+  named.set(key(seed), seed);
+  const again = [...named.values()]
+    .filter(playable)
+    .sort((a, b) => (heard.get(key(a)) ?? -1) - (heard.get(key(b)) ?? -1));
+  if (again.length > 0) s.radio = { seed: last.ref, tracks: again };
+  return entries(again);
+}
+
+/**
+ * The last song of the radio's run that played, or plays, and when; null for none yet. One that came with
+ * an album or a list is that one's.
+ */
+function lastOfRadio({
+  queues,
+  history,
+  radio,
+}: SessionValue): { ref: MediaRef; seq: number } | null {
+  if (radio === null) return null;
+  const its = new Set([radio.seed, ...radio.tracks].map(key));
+  const isIts = ({ ref, group }: QueueEntry & { group?: string }) =>
+    group === undefined && its.has(key(ref));
+  const { current } = queues.music;
+  if (current !== null && isIts(current)) return { ref: current.ref, seq: Infinity };
+  return history.findLast((play) => play.skipped !== true && isIts(play)) ?? null;
 }
 
 /**
@@ -451,15 +533,20 @@ export function indexedMix(jellyfin: AutoplayDeps['jellyfin'], db: Db): Autoplay
   };
 }
 
-/** Instant Mix and YouTube Music's radio for a Jellyfin track, taking turns, owned first and each once. */
+/**
+ * Instant Mix and YouTube Music's radio for a song, taking turns, owned first and each once. The
+ * latter alone for a song from there the household is not known to hold.
+ */
 async function joinedRadio(
-  id: string,
+  song: MediaRef,
   streaming: boolean,
   deps: AutoplayDeps,
 ): Promise<MediaRef[]> {
+  const track = song.source === 'ytmusic' ? trackHeldFor(deps.db, song.id) : song.id;
+  if (track === null) return streaming ? radioFor(song, deps.ytmusic!) : [];
   const [mix, radio] = await Promise.allSettled([
-    deps.jellyfin.getInstantMix(id, INSTANT_MIX_LIMIT),
-    streaming ? radioFor(id, deps.ytmusic!) : Promise.resolve([]),
+    deps.jellyfin.getInstantMix(track, INSTANT_MIX_LIMIT),
+    streaming ? radioFor(song, deps.ytmusic!) : [],
   ]);
   if (radio.status === 'rejected') {
     deps.log.warn({ err: radio.reason as unknown }, 'radio from YouTube Music failed');
@@ -485,7 +572,7 @@ async function joinedRadio(
   return joined;
 }
 
-async function radioFor(id: string, ytmusic: AutoplayRadio): Promise<MediaRef[]> {
-  const seed = await ytmusic.seedFor(id);
+async function radioFor(song: MediaRef, ytmusic: AutoplayRadio): Promise<MediaRef[]> {
+  const seed = song.source === 'ytmusic' ? song.id : await ytmusic.seedFor(song.id);
   return seed === null ? [] : ytmusic.radio(seed);
 }

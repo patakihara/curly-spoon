@@ -358,6 +358,8 @@ export {
   QueueCurrents,
   QueuedItem,
   QueueFrom,
+  QueueGoing,
+  QueueGoingKind,
   QueueGroup,
   QueueHow,
   QueueItem,

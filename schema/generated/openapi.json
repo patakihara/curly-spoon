@@ -134,6 +134,38 @@
           "takenAt"
         ]
       },
+      "QueueGoingKind": {
+        "type": "string",
+        "enum": [
+          "show",
+          "playlist",
+          "radio"
+        ]
+      },
+      "QueueGoing": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/QueueGoingKind"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "list": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ]
+      },
       "PlayingFromKind": {
         "type": "string",
         "enum": [
@@ -2076,7 +2108,7 @@
           "going": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QueueFrom"
+                "$ref": "#/components/schemas/QueueGoing"
               },
               {
                 "type": "null"
@@ -2378,7 +2410,8 @@
           "album",
           "book",
           "show",
-          "list"
+          "list",
+          "radio"
         ]
       },
       "AddedOf": {
@@ -5538,7 +5571,7 @@
           "going": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/QueueFrom"
+                "$ref": "#/components/schemas/QueueGoing"
               },
               {
                 "type": "null"

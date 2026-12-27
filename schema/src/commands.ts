@@ -57,8 +57,10 @@ const EntryId = z.string().uuid();
 export const AddedRef = z.object({ ref: MediaRef, itemId: EntryId.optional() }).openapi('AddedRef');
 export type AddedRef = z.infer<typeof AddedRef>;
 
-/** What an `add` is of: an album, a book, a show, or one of the person's own lists. */
-export const AddedOfKind = z.enum(['album', 'book', 'show', 'list']).openapi('AddedOfKind');
+/** What an `add` is of: an album, a book, a show, one of the person's own lists, or the radio of a song. */
+export const AddedOfKind = z
+  .enum(['album', 'book', 'show', 'list', 'radio'])
+  .openapi('AddedOfKind');
 export type AddedOfKind = z.infer<typeof AddedOfKind>;
 
 /**
@@ -75,6 +77,21 @@ export type AddedOfKind = z.infer<typeof AddedOfKind>;
  * of it is under way. A listen under way that a command with `sort` goes on with turns to the page's order
  * if one of the two is random. `seed` is the page's own, of its random order, which counts even if the
  * show was shuffled again since; without it, the order now does.
+ *
+ * A radio is named by `ref`, the song it starts from. That song plays, then songs like it without end: those
+ * the household owns and YouTube Music's radio by turns, or owned ones alone while nothing can be streamed.
+ * They are autoplay's picks, listed in `upcoming` as they are worked out, and play whether music's autoplay
+ * is on or off. Only when no source has any song does music stop.
+ *
+ * To start one, send an `add` with `how` `now`, `of` the radio, and `refs` the same song, with the `itemId`
+ * its entry is to get, or nothing. The song plays on where it is if music is on it already. The queue's
+ * `going` is the radio from then on. It takes the place of what the queue played from, but in Spotify style,
+ * where the rest of that plays before the radio goes on. Repeat of the whole queue is turned off by it, and
+ * turned on again holds the radio back for as long as it is on. Whatever is put next or last plays first,
+ * and then the radio goes on as if nothing had been in between.
+ *
+ * Another radio takes its place, and Clear ends it. Play on any other music ends it in the two older styles;
+ * in Auralis style that plays first, and the radio goes on after it.
  */
 export const AddedOf = z
   .object({
@@ -121,6 +138,7 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * | a show: its latest listen goes on | the show | the show |
  * | a list, whole | nothing | the list |
  * | a song or an episode on a list's page | it | the list |
+ * | a song, then its radio | the song, or nothing | the radio |
  *
  * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of
  * the thing after it is what the queue plays from; those before it neither play nor count as passed over.
@@ -131,6 +149,8 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not
  * found. A digest plays as a mix does, one of its unplayed episodes, but in a queue of its own, which the
  * spoken queue is put aside for; Play on it again begins it anew, with what was jumped past in it back.
+ * A radio has no end either, so put next or last while something plays it is not found, and nor is one of
+ * anything but a song.
  *
  * `start` is for several refs played now: the index of the one that becomes current; those before it
  * count as passed over, as `jump` passes them.
@@ -279,8 +299,8 @@ export type MoveCommand = z.infer<typeof MoveCommand>;
 /**
  * Everything after a queue's current item taken out, from all three lists, and what it plays from; the
  * current item stays, as does one `paused`. Nothing follows it by itself from then on (`cleared`): no autoplay,
- * no repeat of the queue, no more of a mix or a digest, until something is played or added there. A seek, a
- * step and a switch add nothing. With the queue that plays, what was to play after it in the other one
+ * no repeat of the queue, no more of a mix, a digest or a radio, until something is played or added there. A
+ * seek, a step and a switch add nothing. With the queue that plays, what was to play after it in the other one
  * (`switchAfterCurrent`, `called`) waits there.
  */
 export const ClearCommand = z

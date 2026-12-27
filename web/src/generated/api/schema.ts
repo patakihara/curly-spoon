@@ -1148,6 +1148,14 @@ export interface components {
             takenAt: number;
         };
         /** @enum {string} */
+        QueueGoingKind: "show" | "playlist" | "radio";
+        QueueGoing: {
+            kind: components["schemas"]["QueueGoingKind"];
+            ref?: components["schemas"]["MediaRef"];
+            list?: string;
+            title: string | null;
+        };
+        /** @enum {string} */
         PlayingFromKind: "album" | "playlist" | "show" | "book";
         QueueFrom: {
             kind: components["schemas"]["PlayingFromKind"];
@@ -1580,7 +1588,7 @@ export interface components {
         QueueView: {
             type: components["schemas"]["QueueType"];
             position: components["schemas"]["QueuePosition"] | null;
-            going: components["schemas"]["QueueFrom"] | null;
+            going: components["schemas"]["QueueGoing"] | null;
             cleared?: boolean;
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
@@ -1638,7 +1646,7 @@ export interface components {
         /** @enum {string} */
         QueueHow: "now" | "next" | "end" | "default";
         /** @enum {string} */
-        AddedOfKind: "album" | "book" | "show" | "list";
+        AddedOfKind: "album" | "book" | "show" | "list" | "radio";
         AddedOf: {
             kind: components["schemas"]["AddedOfKind"];
             ref?: components["schemas"]["MediaRef"];
@@ -2322,7 +2330,7 @@ export interface components {
         Queue: {
             type: components["schemas"]["QueueType"];
             position: components["schemas"]["QueuePosition"] | null;
-            going: components["schemas"]["QueueFrom"] | null;
+            going: components["schemas"]["QueueGoing"] | null;
             cleared?: boolean;
             groups: components["schemas"]["QueueGroup"][];
             more: components["schemas"]["QueueMore"];
