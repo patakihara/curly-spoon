@@ -1841,6 +1841,28 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     return { to: queue.data.current?.ref ?? null, moved: true };
   };
 
+  /**
+   * The item a play of `to` makes current. After Clear the server hears of it first: a plan alone may be
+   * of what is on already, and only a play has anything follow that again.
+   */
+  const playCurrent = async (
+    to: MediaRef,
+  ): Promise<{ to: MediaRef | null; moved: boolean } | 'signedOut'> => {
+    const isCleared = (s: SessionView | null) =>
+      s?.queues[to.source === 'abs' ? 'spoken' : 'music'].cleared === true;
+    if (!isCleared(session)) return { to, moved: false };
+    const { status, session: answered } = await ask({
+      type: 'add',
+      refs: [{ ref: to }],
+      how: 'now',
+    });
+    if (status === 401) return 'signedOut';
+    // One the server cannot queue is planned by itself.
+    if (answered === null || isCleared(answered)) return { to, moved: false };
+    hold(answered);
+    return { to: currentOf(answered)?.ref ?? null, moved: true };
+  };
+
   /** The item a jump the player cannot make by itself lands on. */
   const jumpThroughServer = async (
     itemId: string,
@@ -1903,7 +1925,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       refused = null;
       emit();
     },
-    play: (to) => run(() => playInstead(async () => ({ to, moved: false }), to)),
+    play: (to) => run(() => playInstead(() => playCurrent(to), to)),
     playList: (id, from) => run(() => playInstead(() => listCurrent(id, from), id)),
     restore: () =>
       (restoring ??= run(async () => {
