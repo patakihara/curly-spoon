@@ -298,23 +298,28 @@ export class Positions {
    * date for what it left. It takes its turn: nothing told of `ref` meanwhile takes the date
    * Audiobookshelf gives it for a newer place, or has its own noted as this one's. With no answer to the
    * note it stands as Audiobookshelf dates it. Fails as `close` does.
+   *
+   * `close` is told whether what this server sent before its turn came is at least as new: then it is to
+   * leave the place there alone, as Audiobookshelf takes any a close names, whatever its date.
    */
   closing(
     caller: Pick<Caller, 'id'>,
     abs: AbsClient,
     ref: MediaRef,
     at: number,
-    close: () => Promise<void>,
+    close: (isPlaceThere: boolean) => Promise<void>,
   ): Promise<void> {
     return new Promise((resolve, reject) => {
       this.inTurn(caller, ref, async () => {
+        const isPlaceThere = (this.sent.get(`${caller.id} ${mediaRefKey(ref)}`)?.at ?? 0) >= at;
         try {
-          await close();
+          await close(isPlaceThere);
         } catch (err) {
           reject(err);
           return;
         }
         resolve();
+        if (isPlaceThere) return;
         await this.noteSent(caller, abs, ref, at).catch(() => undefined);
       });
     });

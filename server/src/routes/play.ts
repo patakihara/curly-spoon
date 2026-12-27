@@ -75,6 +75,7 @@ import type { Positions } from '../queues/positions.js';
 import type { Caller, HeldPlan, PlanEntry, Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
+import { keepLate } from '../store/lateListens.js';
 import { dropHeld, heldOf, heldTaken, keepHeld, oweHeld } from '../store/heldProgress.js';
 import { type Linker, type UpstreamConfig, type Upstreams } from '../upstream/links.js';
 import { absAccess, Reach } from '../upstream/reach.js';
@@ -804,9 +805,18 @@ export function playRoutes(
           if (report === undefined) await abs.closeSession(playId);
           else {
             const at = reportedAt ?? now();
-            await positions.closing({ id: userId }, abs, body.ref, at, () =>
-              owing(report, (synced) => abs.closeSession(playId, synced), at),
-            );
+            await positions.closing({ id: userId }, abs, body.ref, at, async (isPlaceThere) => {
+              if (!isPlaceThere) {
+                return owing(report, (synced) => abs.closeSession(playId, synced), at);
+              }
+              // What it listened to since its last report is told by when it was.
+              const { position, listened } = report;
+              if (listened > 0) {
+                const whose = { userId, deviceId };
+                keepLate(db, whose, body.ref, { at, position, listened }, now());
+              }
+              await abs.closeSession(playId);
+            });
           }
         },
       }),
