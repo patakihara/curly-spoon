@@ -48,9 +48,9 @@
   "sonora": {
     "url": "https://claude.ai/artifact/CUW4CN7KpxgvjeWnbhTQBB",
     "sources": ["design/sonora", "scripts/sonora/build.mjs"],
-    "commit": "cb4be34fa1ff7c6db4b2e607596d5143454d74fe",
-    "tree": "79b199820ea498083f40a8aa0bb842fea484a265",
-    "version": "1794187739-3e0f",
-    "publishedAt": "2026-12-27T13:16:34.722Z"
+    "commit": "84b34c3c89f51e82660019f9c15c7bd77d986b6b",
+    "tree": "b2839310ff5bc98a1f610a40b7c6310cb4cb105e",
+    "version": "1798402797-ea1b",
+    "publishedAt": "2026-12-27T20:20:49.362Z"
   }
 }
