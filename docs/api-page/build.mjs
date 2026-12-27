@@ -77,11 +77,12 @@ function drawing(id) {
     ['needs', 'given by what holds it', Object.keys(X.needs).map(k => k.replace('?', ''))],
     ...['config', 'data', 'state'].filter(k => E[k]).map(k => [k, { config: 'you write it', data: 'from the backend', state: 'core keeps it' }[k], typeFields(E[k]).filter(n => !['statePolicy', 'kind', 'id', 'name', 'config', 'opener', 'template'].includes(n) || C.props.deck === k + '.' + n)]),
     ['computed', 'core works it out', Object.keys(E.computed).map(k => k.replace('?', ''))],
+    ['app', 'written once for the whole app', Object.values(C.slots).flatMap(s => s.from).filter(p => p.startsWith('app.')).map(p => p.split('.').pop())],
   ].filter(g => g[2].length);
   // when nothing crosses straight from the other parts, computed goes on top, so the lines stay short
   if (![...Object.values(C.props), ...Object.values(C.slots).flatMap(s => s.from)].some(p => !p.startsWith('computed.'))) groups.unshift(groups.pop());
   const used = new Set();
-  const src = p => { const [a, b] = p.split('.'); used.add(a + '.' + b); return a + '.' + b; };
+  const src = p => { const s = p.split('.'), a = s[0], b = a === 'app' ? s.pop() : s[1]; used.add(a + '.' + b); return a + '.' + b; };
   const lines = [], right = [];
   const props = Object.entries(C.props).map(([k, p]) => ({ k, from: [src(p)], cls: 'p' }));
   const slots = Object.entries(C.slots).map(([k, s]) => ({ k, from: s.from.map(src), gives: Object.values(s.gives).map(src), cls: 'q', opt: s.optional }));
@@ -277,7 +278,8 @@ ${code(json(frontStep, 0), 'js')}
 <p>The web has one player for all of this, <code>platforms/web/steps.js</code>. Another platform needs its own player, and can use the same rules.</p></section>
 <section id="judge"><h2>To judge</h2><p>Places where the shape works but could be wrong.</p><ul class="judge">
 <li><b>Needs get passed on.</b> A header hands its items the page's params even when none of them uses any. It is honest about where things come from, but it adds lines.</li>
-<li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li></ul></section>
+<li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li>
+<li><b>A filter's words cross as computed.</b> A param control's label, placeholder, min, max and step are written in the page's params, not in the control. So core copies them over, though <b>computed</b> is meant for what is written nowhere.</li></ul></section>
 </main></div></body></html>`;
 writeFileSync(process.argv[2], page);
 console.log(process.argv[2], Math.round(page.length / 1024) + ' KB', n + ' objects');
