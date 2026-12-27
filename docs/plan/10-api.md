@@ -42,7 +42,7 @@ Each takes `?refresh` (pull to refresh)
 `GET /sessions/this` (both queues, what is current and next, ready to play)\
 `POST /sessions/this/commands` (every queue change but playing a digest, in order, each with its own id)\
 `GET/POST/DELETE /bookmarks`\
-`GET /lyrics/{ref}` · `GET /skips/{ref}` (what players skip in a YouTube episode)
+`GET /lyrics/{ref}` · `GET /skips/{ref}` (what players skip in a YouTube episode) · `GET /downloads/{ref}` (an item's files, to keep)
 :::
 
 ::: card

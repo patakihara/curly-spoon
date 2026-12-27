@@ -374,6 +374,7 @@ const episodeSchema = z.object({
   publishedAt: z.number().nullable().optional(),
   updatedAt: z.number(),
   audioFile: audioFileSchema.nullable().optional(),
+  chapters: z.array(chapterSchema).nullable().optional(),
 });
 
 /**

@@ -395,6 +395,16 @@ data class DeviceList(
 )
 
 @Serializable
+data class Download(
+    val ref: MediaRef,
+    val meta: PlaybackMeta,
+    val tracks: List<PlaybackTrack>,
+    val chapters: List<PlaybackChapter>,
+    val speed: Speed? = null,
+    val place: QueuePosition? = null,
+)
+
+@Serializable
 enum class EpisodeOrder {
     @SerialName("oldest")
     OLDEST,

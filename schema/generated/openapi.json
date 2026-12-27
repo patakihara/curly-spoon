@@ -1592,6 +1592,42 @@
           "plays"
         ]
       },
+      "Download": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PlaybackMeta"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaybackTrack"
+            },
+            "minItems": 1
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaybackChapter"
+            }
+          },
+          "speed": {
+            "$ref": "#/components/schemas/Speed"
+          },
+          "place": {
+            "$ref": "#/components/schemas/QueuePosition"
+          }
+        },
+        "required": [
+          "ref",
+          "meta",
+          "tracks",
+          "chapters"
+        ]
+      },
       "Bookmark": {
         "type": "object",
         "properties": {
@@ -6917,6 +6953,73 @@
           },
           "416": {
             "description": "The range starts past the end of the file."
+          }
+        }
+      }
+    },
+    "/api/downloads/{ref}": {
+      "get": {
+        "summary": "What a device needs to keep a book or an episode and play it offline",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getDownload",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:abs:[\\w-]{1,64}|jellyfin:[0-9a-f]{32}|ytmusic:[\\w-]{11})$"
+            },
+            "required": true,
+            "name": "ref",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its files, chapters and where the person is in it. 404 for anything else, and 422 `unsupported_format` for one the clients do not play as it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Download"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
