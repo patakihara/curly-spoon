@@ -100,7 +100,7 @@ function run(command: string, args: string[]) {
   const chunks: Buffer[] = [];
   child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
   return new Promise<{ code: number | null; out: Buffer }>((resolve) =>
-    child.on('exit', (code) => resolve({ code, out: Buffer.concat(chunks) })),
+    child.on('close', (code) => resolve({ code, out: Buffer.concat(chunks) })),
   );
 }
 

@@ -127,6 +127,8 @@ jobs:
   stubs:
     name: Stubs sidecar arms fanotify in the image
     runs-on: ubuntu-latest
+    # A read that nobody answers waits for ever.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Build

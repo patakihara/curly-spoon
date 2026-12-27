@@ -38,7 +38,7 @@ const root = process.env.STUBS_TEST_ROOT;
 
 test(
   '[M3.stubs] a permission mark holds a child’s read until it is allowed, and an open that never reads passes untouched',
-  { skip: !root },
+  { skip: !root, timeout: 30_000 },
   async () => {
     const file = join(root!, 'stub.mp3');
     writeFileSync(file, 'the prefix');
@@ -59,7 +59,7 @@ test(
       const child = spawn('cat', [file], { stdio: ['ignore', 'pipe', 'inherit'] });
       let output = '';
       child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-      const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
+      const exited = new Promise<number | null>((resolve) => child.on('close', resolve));
 
       let event: FanotifyEvent | undefined;
       for (let tries = 0; event === undefined && tries < 1000; tries++) {
@@ -81,7 +81,18 @@ test(
 
       fanotifyRespond(group, event.fd, FAN_ALLOW);
       closeSync(event.fd);
-      assert.equal(await exited, 0);
+      // Each further read waits for its own answer, the one that finds the end too.
+      const answering = setInterval(() => {
+        for (const each of readFanotifyEvents(group)) {
+          fanotifyRespond(group, each.fd, FAN_ALLOW);
+          closeSync(each.fd);
+        }
+      }, 5);
+      try {
+        assert.equal(await exited, 0);
+      } finally {
+        clearInterval(answering);
+      }
       assert.equal(output, 'the prefix');
     } finally {
       closeSync(group);
