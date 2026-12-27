@@ -1151,3 +1151,9 @@ the motion player).
     titles at `font.title.stretch`, 112 %). Subtitles are the text font too: `font.subtitle.size` stays, the mono family is
     gone. Sizes are unchanged. The fonts are in `design/assets/fonts`, cut to the app's languages; Hebrew is the system
     font.
+109. The first Sonora components (Sofia, 2026-12-28): chips, tabs, navigation items, section and group headings, cards, list
+    rows and the mini player take Sonora's look. One token is new, `color.accentInk`, the violet for text and marks
+    (navigation labels, the tab underline); `size.peek.height` is 72. Chips have no outline; where they wrap in a panel an
+    unselected one keeps a quiet fill, so that it reads as something to press. A navigation item's pill holds its icon
+    only and its label stays under it. Section headings are Inter on every size. Differs from Sonora: tabs have no icons
+    (a param option has none), the selected tab's label is in full ink, and the mini player keeps its next button.
