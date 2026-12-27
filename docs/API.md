@@ -121,7 +121,7 @@ ContentConfig { dataSource, params?, view?: ParamName, presentations: Presentati
 `HeaderConfig { items: HeaderItemConfig[], detail? }` serves the back layer, app bars and the peek; the front header adds a title, and every one has the disclosure button (`buttons.disclosure`). Items are plain data — `button · logo · text · switch · find` in headers, `button · text · detail · seek` in bodies — each with a `name`, so composition can place a component by kind or name. Items whose `when` fails stay drawn, hidden (`shown: false`). A logo may carry an `action`; whether its press sends it is composition's call (compact only in the sample app).
 
 ### Buttons ✅ (18.0)
-Whatever is pressed and drawn as a button is a `ButtonConfig { kind: 'button', name, label, action, when? }` in a slot; composition hires what draws it by name and place. One that belongs to one object is written with it: a header's items, a page's actions, a menu's `items`, a dialog's `confirm` and `cancel`, a snackbar's `action` (an overlay's buttons close it: `closeOverlay` with its id, and the result). One that is the same everywhere is written once in `AppConfig.buttons`, and core puts it where it applies: `retry` (where loading again is offered) · `disclosure` (every front header) · `openFind` / `closeFind` (every local search) · `openMore` / `closeMore` (a control with a More). In their binds `$here` is where the button sits: `page` · `dataSource` · `param` · `placeholder`. A control's options, destinations and items are not buttons.
+Whatever is pressed and drawn as a button is a `ButtonConfig { kind: 'button', name, label, action, when? }` in a slot; composition hires what draws it by name and place. Every one is written in the config of the object that has its slot: a header's items, a page's actions, a menu's `items`, a dialog's `confirm` and `cancel`, a snackbar's `action` (an overlay's buttons close it: `closeOverlay` with its id, and the result). The shared ones are written once in `AppConfig.buttons` too, and their field may be left out: core puts the shared one there when it takes the config (createModel). Fields, each named as its slot: `FrontHeaderConfig.disclosure` · `FindConfig.openFind` / `closeFind` · `ParamControlConfig.openMore` · `ParamControlMoreConfig.close` (`buttons.closeMore`) · `ParamControlRowConfig.apply` / `cancel` (`applyParams` / `discardParams`) · `ContentConfig.retry`. In their binds `$here` is where the button sits: `page` · `dataSource` · `param` · `params` · `placeholder`. A control's options, destinations and items are not buttons.
 
 ### Policy ✅ (metastate config — mirrors state shape)
 ```
@@ -363,8 +363,9 @@ The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, whic
   it. `XGiven` is what a component of the schema is given. Config, state and state policy types extend along the same
   lines (`PageConfig`, `PageState`, `PageStatePolicy`; `LayerConfig`).
 - A slot holds another drawn object, one with its own schema; a prop is a plain value about the object itself. Nothing
-  crosses twice; `computed` is only for what is written nowhere (NOTES decision 91). A button written once in app.json
-  is named where it is (a slot's path `app.buttons.…`).
+  crosses twice; `computed` is only for what is written nowhere (NOTES decision 91). No path leaves the schema: a shared
+  button is filled into the config (NOTES decision 103), and a slot offered only sometimes says while what
+  (`maybe(slot, path)`; TS: the fourth argument of `Slot`).
 - A path to a written rule hands over its answer (`config.label`, `needs.param.label`). A slot's gives path may end in
   `$key`: the entry the held thing's `config.key` names (`needs.params.specs.$bind`, `needs.params.prefs.$pref`); of several paths, the first whose key
   it has is read.

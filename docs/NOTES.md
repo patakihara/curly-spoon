@@ -1118,3 +1118,10 @@ the motion player).
      ParamSpec, and reads its words and bounds from it. The holder says which: a gives path ending in `$bind` / `$pref`
      reads the entry the held control's config names. Every path to a written rule hands over its answer. The row's
      `label` and the More's `title` stay computed: core picks the control, and a More's config names no param.
+103. No path leaves the thing's own schema (Sofia, 2026-12-27: `app.buttons.…` was "the only kind of path that reaches
+     outside the thing's own schema", which is odd). Each object with a shared button has a field for it in its config,
+     named as the slot; contracts.js `SHARED_BUTTONS` says which app.json button each takes when left out, and createModel
+     fills them in once (core/buttons.js), app.json staying as short as it was. The types hold core's config as `Filled<…>`,
+     so the slot's path is never null. A button offered only sometimes comes from config like the others, and its slot
+     says while what (`maybe(slot, path)`): `config.more`, `computed.pending`, `needs.offersRetry`. The control's slot
+     `more` is `openMore`, since `more` is its config's More itself. A param's `label` and `placeholder` are words.
