@@ -10,6 +10,7 @@ part: The product
 - **Library pages stay pure.** External items appear only on Browse, in Search, and on artist or author pages. Your requests sit among your items, greyed with their status.
 - **Artist and author pages** do what Spotify's do, plus an "In your library" carousel.
 - **Library:** a 3-across grid on phones, bigger on desktop, a grid/list toggle, and sort by title, artist or **Random** (tap again to reshuffle).
+- **Chapter names are for reading.** Auralis asks Audible for each book's chapters and shows them where they fit the files to a few seconds, so a chapter always starts where it says. A book Audible lacks shows its files' own chapters, less what is there for sorting: "HPMOR 007 - Chapter 7 - Reciprocation" is "Chapter 7 – Reciprocation". The files are never changed.
 - **In-library marking:** not-playable items are greyed out. Streamable ones stay normal, with "Streams" on their meta line.
 
 ### Accounts, and one listening session per device

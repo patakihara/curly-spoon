@@ -478,7 +478,12 @@ describe('loadConfig', () => {
     // Node's timers hold at most 2^31 - 1 ms; a longer one fires after 1 ms instead.
     const longest = Math.floor((2 ** 31 - 1) / 60_000);
     expect(longest).toBe(35_791);
-    for (const name of ['INDEX_EVERY_MINUTES', 'LYRICS_EVERY_MINUTES', 'BROWSE_EVERY_MINUTES']) {
+    for (const name of [
+      'INDEX_EVERY_MINUTES',
+      'LYRICS_EVERY_MINUTES',
+      'BROWSE_EVERY_MINUTES',
+      'CHAPTERS_EVERY_MINUTES',
+    ]) {
       expect(() => loadConfig({ [name]: String(longest + 1) }), name).toThrow(
         /at most 35791 minutes/,
       );

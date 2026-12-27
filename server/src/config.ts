@@ -100,6 +100,8 @@ const envSchema = z.object({
   LRCLIB_URL: serviceUrl('https://lrclib.net'),
   // Browse's job, which gathers what each person might like: how often it runs (0 turns it off).
   BROWSE_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
+  // The chapters job, which asks Audible for books' chapters: how often it runs (0 turns it off).
+  CHAPTERS_EVERY_MINUTES: minutes(60, { min: 0, max: LONGEST_TIMER_MINUTES }),
   // The request job: how often it moves each request a step, how long an imported item may stay
   // out of the index before its request fails, how long any one upstream step may go unanswered,
   // how long a download may stand still, how long an unreachable upstream may hold a request, and how
@@ -165,6 +167,7 @@ export interface AppConfig {
   index: IndexConfig;
   lyrics: LyricsConfig;
   browse: BrowseConfig;
+  chapters: ChaptersConfig;
   requests: RequestsConfig;
   books: BooksConfig;
   songs: SongsConfig;
@@ -204,6 +207,11 @@ export interface LyricsConfig {
 
 export interface BrowseConfig {
   /** 0 when Browse's job is off. */
+  everyMinutes: number;
+}
+
+export interface ChaptersConfig {
+  /** 0 when the chapters job is off. */
   everyMinutes: number;
 }
 
@@ -320,6 +328,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       lrclibUrl: parsed.LRCLIB_URL === '' ? null : parsed.LRCLIB_URL,
     },
     browse: { everyMinutes: parsed.BROWSE_EVERY_MINUTES },
+    chapters: { everyMinutes: parsed.CHAPTERS_EVERY_MINUTES },
     requests: {
       everySeconds: parsed.REQUESTS_EVERY_SECONDS,
       notIndexedAfterHours: parsed.REQUEST_NOT_INDEXED_HOURS,

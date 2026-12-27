@@ -42,7 +42,7 @@ export type BookSteps =
   | {
       steps: MediumSteps;
       catalogue: BookCatalogue;
-      audible: Pick<AudibleClient, 'search' | 'similar'>;
+      audible: Pick<AudibleClient, 'search' | 'similar' | 'chapters'>;
     }
   | { off: string };
 

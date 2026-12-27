@@ -39,6 +39,7 @@ export default defineConfig({
         // No browser test asks LRCLIB, and neither the lyrics backfill nor Browse's job starts.
         LYRICS_EVERY_MINUTES: '0',
         BROWSE_EVERY_MINUTES: '0',
+        CHAPTERS_EVERY_MINUTES: '0',
         LRCLIB_URL: '',
       },
     },

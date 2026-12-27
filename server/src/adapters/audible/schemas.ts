@@ -26,3 +26,19 @@ export const audibleAnswerSchema = z.object({ product: audibleProductSchema });
 export const audibleSearchSchema = z.object({ products: z.array(audibleProductSchema) });
 
 export const audibleSimilarSchema = z.object({ similar_products: z.array(audibleProductSchema) });
+
+/** What it holds of a recording: its length and chapters, in milliseconds from its start. */
+export const audibleChaptersSchema = z.object({
+  content_metadata: z.object({
+    chapter_info: z
+      .object({
+        brandIntroDurationMs: z.number().nonnegative(),
+        brandOutroDurationMs: z.number().nonnegative(),
+        runtime_length_ms: z.number().positive(),
+        chapters: z.array(
+          z.object({ title: z.string(), start_offset_ms: z.number().nonnegative() }),
+        ),
+      })
+      .nullish(),
+  }),
+});

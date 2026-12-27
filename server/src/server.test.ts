@@ -110,6 +110,7 @@ async function assembled(tracks: number) {
     INDEX_EVERY_MINUTES: '0',
     LYRICS_EVERY_MINUTES: '60',
     BROWSE_EVERY_MINUTES: '0',
+    CHAPTERS_EVERY_MINUTES: '0',
     LRCLIB_URL: LRCLIB,
   });
 

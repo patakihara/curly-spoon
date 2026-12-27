@@ -48,6 +48,7 @@ beforeEach(() => {
     INDEX_EVERY_MINUTES: '0',
     LYRICS_EVERY_MINUTES: '0',
     BROWSE_EVERY_MINUTES: '0',
+    CHAPTERS_EVERY_MINUTES: '0',
     LRCLIB_URL: '',
     ABS_URL: 'http://abs.invalid',
     ABS_PROVISION_KEY_FILE: keys,

@@ -112,3 +112,23 @@ describe("[M3.books] Audible's keyword search", () => {
     await expect(refused.search('jekyll')).rejects.toBeInstanceOf(StepUnavailable);
   });
 });
+
+describe("[M2.chapters/b] a recording's chapters at Audible", () => {
+  const read = client(replayFetch(['chapters-cthulhu', 'chapters-missing'].map(recorded)));
+
+  it('[M2.chapters/b] reads its length, its jingles and where each chapter starts', async () => {
+    const found = await read.chapters('B0DBRJK13Y');
+    expect(found).toMatchObject({ lengthMs: 5_299_953, introMs: 2_043, outroMs: 5_061 });
+    expect(found?.chapters).toHaveLength(7);
+    expect(found?.chapters[3]).toEqual({ title: 'I. The Horror in Clay', startMs: 174_659 });
+  });
+
+  it('[M2.chapters/b] knows none for an ASIN it answers with a 404', async () => {
+    expect(await read.chapters('B000000000')).toBeNull();
+  });
+
+  it('[M2.chapters/b] says Audible is away on a 5xx', async () => {
+    const broken = client(() => Promise.resolve(new Response('', { status: 503 })));
+    await expect(broken.chapters('B0DBRJK13Y')).rejects.toBeInstanceOf(StepUnavailable);
+  });
+});

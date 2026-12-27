@@ -1,13 +1,14 @@
 /**
- * The Audible catalogue client: the truth about a book, by its ASIN, and the books a search finds
+ * The Audible catalogue client: the truth about a book and its chapters, by its ASIN, and the books a search finds
  * (`new AudibleClient({ baseUrl, fetch, timeoutMs? })`). The catalogue is public and takes no key.
  * What it says of a series becomes the `Name #n` form Audiobookshelf's `metadata.json` holds.
  */
-import { type FetchLike, requestJson } from '../http/fetch.js';
+import { AdapterError, type FetchLike, requestJson } from '../http/fetch.js';
 import { stepFailure } from '../http/unavailable.js';
 import {
   type AudibleProductRow,
   audibleAnswerSchema,
+  audibleChaptersSchema,
   audibleSearchSchema,
   audibleSimilarSchema,
 } from './schemas.js';
@@ -43,6 +44,14 @@ export interface AudibleProduct {
   language: string | null;
   description: string | null;
   imageUrl: string | null;
+}
+
+/** A recording's chapters as Audible sells it, its own jingle at each end counted in. */
+export interface AudibleChapters {
+  lengthMs: number;
+  introMs: number;
+  outroMs: number;
+  chapters: { title: string; startMs: number }[];
 }
 
 export interface AudibleClientOptions {
@@ -153,6 +162,31 @@ export class AudibleClient {
         return product === null ? [] : [product];
       });
     } catch (error) {
+      throw stepFailure('audible', error);
+    }
+  }
+
+  /** The chapters of the recording with this ASIN, or null when it knows none (recorded as a 404). */
+  async chapters(asin: string): Promise<AudibleChapters | null> {
+    const url = this.url(`1.0/content/${encodeURIComponent(asin)}/metadata`);
+    url.searchParams.set('response_groups', 'chapter_info');
+    try {
+      const { content_metadata } = await requestJson(
+        this.opts.fetch,
+        url.toString(),
+        { timeoutMs: this.opts.timeoutMs ?? AUDIBLE_LIMIT_MS },
+        audibleChaptersSchema,
+      );
+      const info = content_metadata.chapter_info;
+      if (!info) return null;
+      return {
+        lengthMs: info.runtime_length_ms,
+        introMs: info.brandIntroDurationMs,
+        outroMs: info.brandOutroDurationMs,
+        chapters: info.chapters.map((row) => ({ title: row.title, startMs: row.start_offset_ms })),
+      };
+    } catch (error) {
+      if (error instanceof AdapterError && error.status === 404) return null;
       throw stepFailure('audible', error);
     }
   }

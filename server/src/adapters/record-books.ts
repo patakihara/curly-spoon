@@ -10,7 +10,8 @@
  * - Audible, keyless: the same book (`product-jekyll`), a book in two series (`product-dune`), one
  *   with no place in its series (`product-no-sequence`), one crediting an editor (`product-role-credits`), an ASIN it does not know
  *   (`product-missing`), each cut to the fields the client reads; and Search's keyword searches,
- *   books (`search-jekyll`), podcasts among the rows (`search-podcasts`), nothing (`search-nothing`).
+ *   books (`search-jekyll`), podcasts among the rows (`search-podcasts`), nothing (`search-nothing`);
+ *   and a recording's chapters (`chapters-cthulhu`), and an ASIN with none (`chapters-missing`).
  * - Audnexus, keyless: a search by name (`author-search`), authors with a photo and without
  *   (`author-doyle`, `author-stevenson`), and an ASIN it refuses (`author-missing`).
  *
@@ -268,9 +269,37 @@ export async function recordAudibleSearches(
   }
 }
 
+/** Two recordings' chapters at Audible: read only, keyless. */
+export async function recordAudibleChapters(
+  input: Pick<BooksRecordInput, 'fetch' | 'out' | 'root'>,
+  written: string[],
+): Promise<void> {
+  const dir = join(input.root, 'audible', 'recordings');
+  const audible = createRecorder({
+    fetch: input.fetch,
+    dir,
+    upstream: 'audible',
+    upstreamVersion: 'Audible catalogue API 1.0',
+    secrets: [],
+    baseUrl: AUDIBLE_URL,
+  });
+  const catalogue = new AudibleClient({ baseUrl: AUDIBLE_URL, fetch: audible.fetch });
+  for (const [call, asin] of [
+    ['chapters-cthulhu', 'B0DBRJK13Y'],
+    ['chapters-missing', 'B000000000'],
+  ] as const) {
+    await audible.capture(call, () => catalogue.chapters(asin), {
+      verify: (_, recording) => scanned(recording),
+    });
+    written.push(join(dir, `${call}.json`));
+    input.out(`${call}: read`);
+  }
+}
+
 async function recordCatalogues(input: BooksRecordInput, written: string[]): Promise<void> {
   const { fetch, out } = input;
   await recordAudibleSearches(input, written);
+  await recordAudibleChapters(input, written);
   const audibleDir = join(input.root, 'audible', 'recordings');
   const audible = createRecorder({
     fetch,

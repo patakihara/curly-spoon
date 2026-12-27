@@ -1809,6 +1809,22 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    // The chapters Audible gives a book (chapters/kept.ts), as JSON, for the files whose own chapters
+    // `files` stands for and whose length is `duration`: null where it has none that fit them.
+    id: 62,
+    name: 'book_chapters',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE book_chapters (
+          book_id  TEXT PRIMARY KEY,
+          files    TEXT NOT NULL,
+          duration REAL NOT NULL,
+          chapters TEXT,
+          asked_at INTEGER NOT NULL
+        ) STRICT;
+      `),
+  },
 ];
 
 /**
