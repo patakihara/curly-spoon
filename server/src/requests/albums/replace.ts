@@ -10,7 +10,7 @@
  *    with no pair stays as it is, and so does one with no such file: its keep was answered by a
  *    household file, a track the household still has, so nothing of it moves.
  * 3. **Carry each person's state** in Jellyfin, with their own token: the new track takes either's
- *    favourite and played mark, the larger play count and the later last play. The larger, not the
+ *    played mark, the larger play count and the later last play. The larger, not the
  *    sum, so it is right whether or not Jellyfin carried any of it over by itself. A Jellyfin user
  *    with no Auralis account keeps nothing; how many there are is logged.
  * 4. **Move Auralis's references** (`store/refs.ts`) from the old track to the new, and from the old
@@ -238,7 +238,6 @@ function merged(old: UserItemData, now: UserItemData) {
   return {
     PlaybackPositionTicks: now.PlaybackPositionTicks,
     PlayCount: Math.max(old.PlayCount, now.PlayCount),
-    IsFavorite: old.IsFavorite || now.IsFavorite,
     Played: old.Played || now.Played,
     LastPlayedDate: later(old.LastPlayedDate, now.LastPlayedDate),
   };
@@ -247,7 +246,7 @@ function merged(old: UserItemData, now: UserItemData) {
 const isGone = (error: unknown) =>
   error instanceof AdapterError && error.kind === 'status' && error.status === 404;
 
-/** Step 3: each person's favourite, plays and last play, carried onto the new tracks. */
+/** Step 3: each person's played mark, plays and last play, carried onto the new tracks. */
 async function carry(deps: ReplaceDeps, pairs: readonly Pair[]): Promise<void> {
   const people = deps.people();
   for (const person of people) {
@@ -263,7 +262,6 @@ async function carry(deps: ReplaceDeps, pairs: readonly Pair[]): Promise<void> {
       const next = merged(old, now);
       const same =
         next.PlayCount === now.PlayCount &&
-        next.IsFavorite === now.IsFavorite &&
         next.Played === now.Played &&
         next.LastPlayedDate === (now.LastPlayedDate ?? null);
       if (!same) await jellyfinCall(() => person.jellyfin.setUserData(pair.to, next));

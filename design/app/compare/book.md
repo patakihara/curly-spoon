@@ -34,8 +34,10 @@ number, "The Harbour Quartet · Book 2", a second accent link, to the series' pa
 `partOf`). The meta line: "Read by Ada Quill · 11 h 40 m · 4 h 12 m left", the narrator
 named because you own a second narration; the resume bar under it. Resume (rose) and Play next, on
 the phone a download control (Sonora's new `download`, never drawn on a desktop), then an
-`OverflowMenu` with Mark as finished, Go to author, Add to Weekend reads and New listening list,
-whose verbs act on the book. "Chapters": twelve numbered `ResultRow`s,
+`OverflowMenu` with Start again, Mark as finished, Go to author, Add to Weekend reads and New listening list,
+whose verbs act on the book. "Earlier listens": a `ResultRow`
+for each listen before the latest, led by the history glyph, the chapter it stopped in over "At 9:14:20 ·
+Last heard 11 Jan 2026"; a tap continues it, and with none the section is not there. "Chapters": twelve numbered `ResultRow`s,
 each with its start on the book's one timeline and its length, the one you are in marked "23 min
 left". "About": the description in `ExpandableText`, three lines and "see more". "Other
 narrations": cards read by other narrators, each opening its own book page: Jonas Vale's full cast,
@@ -73,6 +75,9 @@ rating`): a filled star, 4.6 and the listener count, "(17.7K)", as Sonora's S02 
   player (04-play).
 - Changed on purpose: other narrations are cards opening that narration's own book page, greyed
   when you don't own it; a page may open another page of its own kind, which its links leave out.
+- Changed on purpose: the earlier listens sit above the chapters, which run long; they lead with the
+  history glyph, not the art the header has, and carry no pill, since a tap on the row is their one verb.
+- Changed on purpose: starting again is in the menu, as Play always resumes.
 - Provisional, per nav.json: "More in" the series and "More by" the author, drawn as a guess.
 - Changed on purpose: the page is not a destination, so on the phone the shell shows it under a top app bar (`BackdropShell appBar`), as the mobile kit's flat detail bar does: the close control and the title, set as a mobile section header in the body face, on the page surface, with no back layer and no rounded front layer behind it; a hairline marks the bar once the content scrolls. The bottom bar and mini-player stay. On desktop it keeps the backdrop, Books' rail item lit.
 - Changed on purpose: the rail's head carries old Sonora's hamburger (`NavRail toggle`), `menu_open` on this labelled rail, on the heading's line; it collapses the rail to the icon rail and back. The mini-player's play and pause glyph is white (`--play-contrast`) and filled: solid bars, not the icon font's hairline outline.

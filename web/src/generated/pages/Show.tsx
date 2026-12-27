@@ -7,7 +7,7 @@ import type { ShellNav } from '../../shell-nav';
 import { usePlay, type Playing } from '../../player';
 import { useChoose } from '../../choose';
 import { useFollow } from '../../follow';
-import { BackLayer, BottomNav, EpisodeRow, ExpandableText, FollowButton, IconButton, MediaCard, MediaHeader, MiniPlayer, NavRail, OverflowMenu, PageBody, Section, Shelf, SortFilterBar } from '../ui/index.js';
+import { BackLayer, BottomNav, EpisodeRow, ExpandableText, FollowButton, IconButton, MediaCard, MediaHeader, MiniPlayer, NavRail, OverflowMenu, PageBody, ResultRow, Section, Shelf, SortFilterBar } from '../ui/index.js';
 
 const placeholder = {
   "title": "The Long Read",
@@ -62,6 +62,13 @@ const placeholder = {
       }
     ]
   },
+  "listens": [
+    {
+      "ref": "the-long-read-summer",
+      "title": "Weather for Ships",
+      "meta": "At 21:40 · Last heard 2 Aug 2026"
+    }
+  ],
   "episodes": [
     {
       "title": "The Night Ferry",
@@ -383,6 +390,15 @@ export default function Show({ data = placeholder, state = 'full' }: ShowProps) 
           platform={platform}
         />
       </Section>
+      {data.listens.length > 0 && (
+        <Section title="Earlier listens" platform={platform}>
+          {data.listens.map((listen, i) => (
+            <Fragment key={i}>
+              <ResultRow icon="history" title={listen.title} meta={listen.meta} onClick={play(listen.ref, 'spoken', 'now')} divider={true} platform={platform} />
+            </Fragment>
+          ))}
+        </Section>
+      )}
       <Section title="Episodes" platform={platform}>
         <SortFilterBar icon="swap_vert" label={data.sort.value} items={data.sort.options} onSelect={choose(data.sort.ref)} platform={platform} />
         {data.episodes.map((episode, i) => (

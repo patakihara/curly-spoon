@@ -33,7 +33,8 @@
  * song kept into the library plays as the Jellyfin track it was kept as, with or without
  * streaming: the session goes on holding the song's own ref, so a queue or history row from before
  * the keep plays and moves on as ever. A song played far enough through is kept by itself
- * (`music/autoKeep.ts`), from its play's reports and close.
+ * (`music/autoKeep.ts`), from its play's reports and close. A channel's episode paused or closed is also
+ * told to the person's YouTube account, once connected, in the background (`youtube/sync.ts`).
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -100,6 +101,7 @@ import { awaitedVideo, renamedRef } from '../youtube/awaited.js';
 import { channelOfItem, youtubeFlag } from '../youtube/flag.js';
 import { videoOfAudio } from '../youtube/address.js';
 import { isStub } from '../youtube/stub.js';
+import type { YoutubeSync } from '../youtube/sync.js';
 import { type z } from 'zod';
 
 /** What the server needs to act upstream as a person: their tokens' key and the upstreams. */
@@ -330,6 +332,8 @@ export function playRoutes(
     positions: Positions;
     /** YouTube's channels, and the media folder their episodes' files are seen in. */
     youtube?: { channels: Channels; mediaDir: string | null } | null;
+    /** Tells the person's YouTube account where they are in a channel's episode. */
+    youtubeSync?: Pick<YoutubeSync, 'send'> | null;
     now?: () => number;
   },
 ): void {
@@ -634,9 +638,14 @@ export function playRoutes(
         entries,
         duration,
         idleMs: directIdleMs,
-        report: async (report) => hold(report),
+        report: async (report) => {
+          hold(report);
+          if (report.paused) options.youtubeSync?.send(userId, ref, report.position, duration);
+        },
         close: async (report, reportedAt) => {
-          if (report !== undefined) hold(report, reportedAt);
+          if (report === undefined) return;
+          hold(report, reportedAt);
+          options.youtubeSync?.send(userId, ref, report.position, duration);
         },
       }),
     );
@@ -763,6 +772,8 @@ export function playRoutes(
     });
     const hold = ({ position }: UpstreamReport, at = now()) =>
       keepHeld(db, userId, body.ref, { position, duration }, at);
+    const toYoutube = ({ position }: UpstreamReport) =>
+      options.youtubeSync?.send(userId, body.ref, position, duration);
     /**
      * A report as Audiobookshelf is told it, with the listening it is owed; once taken, lets go of a place
      * held from no later than `reportedAt`, when its own was reached.
@@ -794,12 +805,16 @@ export function playRoutes(
         duration,
         idleMs: plan.tracks[0]?.mime === HLS_MIME ? transcodeIdleMs : directIdleMs,
         report: async (report) => {
-          if (household) return hold(report);
-          await owing(report, (synced) => abs.syncSession(playId, synced));
+          if (household) hold(report);
+          else await owing(report, (synced) => abs.syncSession(playId, synced));
+          if (report.paused) toYoutube(report);
         },
         close: async (report, reportedAt) => {
           if (household) {
-            if (report !== undefined) hold(report, reportedAt);
+            if (report !== undefined) {
+              hold(report, reportedAt);
+              toYoutube(report);
+            }
             return abs.closeSession(playId);
           }
           if (report === undefined) await abs.closeSession(playId);
@@ -807,7 +822,9 @@ export function playRoutes(
             const at = reportedAt ?? now();
             await positions.closing({ id: userId }, abs, body.ref, at, async (isPlaceThere) => {
               if (!isPlaceThere) {
-                return owing(report, (synced) => abs.closeSession(playId, synced), at);
+                await owing(report, (synced) => abs.closeSession(playId, synced), at);
+                toYoutube(report);
+                return;
               }
               // What it listened to since its last report is told by when it was.
               const { position, listened } = report;

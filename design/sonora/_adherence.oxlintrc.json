@@ -549,8 +549,8 @@
         "message": "<NowPlaying> variant must be one of 'music' | 'spoken'."
       },
       {
-        "selector": "JSXOpeningElement[name.name='NowPlayingPage'] > JSXAttribute > JSXIdentifier[name!=/^(?:platform|variant|image|title|artist|context|playing|progress|duration|onTogglePlay|onPrev|onNext|onShuffle|onRepeat|onSeek|onSkipBack|onSkipForward|skipSeconds|favourite|onFavourite|speed|onSpeed|sleep|onSleep|scroll|children|key|ref|className|style|children)$/]",
-        "message": "<NowPlayingPage> doesn't accept that prop. Declared props: platform, variant, image, title, artist, context, playing, progress, duration, onTogglePlay, onPrev, onNext, onShuffle, onRepeat, onSeek, onSkipBack, onSkipForward, skipSeconds, favourite, onFavourite, speed, onSpeed, sleep, onSleep, scroll, children."
+        "selector": "JSXOpeningElement[name.name='NowPlayingPage'] > JSXAttribute > JSXIdentifier[name!=/^(?:platform|variant|image|title|artist|context|playing|progress|duration|onTogglePlay|onPrev|onNext|onShuffle|onRepeat|onSeek|onSkipBack|onSkipForward|skipSeconds|speed|onSpeed|sleep|onSleep|scroll|children|key|ref|className|style|children)$/]",
+        "message": "<NowPlayingPage> doesn't accept that prop. Declared props: platform, variant, image, title, artist, context, playing, progress, duration, onTogglePlay, onPrev, onNext, onShuffle, onRepeat, onSeek, onSkipBack, onSkipForward, skipSeconds, speed, onSpeed, sleep, onSleep, scroll, children."
       },
       {
         "selector": "JSXOpeningElement[name.name='NowPlayingPage'] > JSXAttribute[name.name='platform'] > Literal[value!=/^(?:desktop|mobile)$/]",

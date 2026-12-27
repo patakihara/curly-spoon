@@ -63,3 +63,23 @@ export const SettingsBody = z
   .strict()
   .openapi('SettingsBody');
 export type SettingsBody = z.infer<typeof SettingsBody>;
+
+/**
+ * Whether a person's YouTube account is connected, so that places in their channels' videos sync
+ * with it: `off` until they connect one, `expired` once YouTube no longer takes its sign-in.
+ */
+export const YoutubeAccount = z
+  .object({
+    state: z.enum(['off', 'connected', 'expired']),
+    /** When it last synced, in milliseconds since the epoch; null if it never has. */
+    lastSyncedAt: z.number().int().nullable(),
+  })
+  .openapi('YoutubeAccount');
+export type YoutubeAccount = z.infer<typeof YoutubeAccount>;
+
+/** A YouTube sign-in, as a browser exports it: a Netscape `cookies.txt`, or a `Cookie` header. */
+export const YoutubeAccountBody = z
+  .object({ cookies: z.string().min(1).max(200_000) })
+  .strict()
+  .openapi('YoutubeAccountBody');
+export type YoutubeAccountBody = z.infer<typeof YoutubeAccountBody>;

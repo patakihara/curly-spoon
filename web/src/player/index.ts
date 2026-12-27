@@ -133,7 +133,6 @@ export function playingOf(state: PlayerState, store: PlayerStore, canvas: boolea
     image: plan.meta.art ?? '',
     context: '',
     variant: plan.meta.variant,
-    favourite: false,
     progress: heard.duration > 0 ? Math.min(into / heard.duration, 1) : 0,
     duration: heard.duration,
     sleep: state.sleep,

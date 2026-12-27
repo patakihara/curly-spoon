@@ -17,7 +17,7 @@ part: The product
 
 - **Users**: each household member has their own account, taste profile, queues, lists, digests and recommendations. Everyone signs in through the household's single sign-on (Authelia over LLDAP; Jellyfin checks the same directory through its LDAP plugin), with Auralis as one more OpenID Connect client. At first sign-in Auralis finds each person's ABS and Jellyfin user by login name, ignoring case and accents, and pins those upstream ids; a member with no ABS account gets a listen-only one from Auralis; Jellyfin accounts are never created. `lldap_admin` members are Auralis admins, owning providers, paths and approvals.
 - **Sessions are per device**: the phone's and the laptop's queues are separate, and each resumes its own, even after a restart.
-- **What is shared across a user's devices** is library state, not the session: your position in a book or episode (in Audiobookshelf), favourites, lists and history.
+- **What is shared across a user's devices** is library state, not the session: your position in a book or episode (in Audiobookshelf), lists and history.
 - **Mixing is explicit**: "Continue here" moves another device's session to this one, and "Play on…" sends this one elsewhere. Both come later.
 - **Recommendations are per user.** One person's listening never reaches another's Browse.
 
@@ -25,8 +25,8 @@ part: The product
 
 **Watched state and position for your YouTube channels** sync with your YouTube account, opt-in per person, off until you connect it, and only for the channels you've added. Google's API hides watch history, so this uses your browser sign-in cookies, stored encrypted on the server under your user only.
 
-- **From YouTube:** an hourly job checks your watch history for videos from your channels. A finished video marks the episode played; a half-watched one sets your position in it. YouTube gives only a percentage, so Auralis resumes a few seconds early. Anything else in the history is skipped, not stored.
-- **To YouTube:** on pause and stop, Auralis sends your position as YouTube's own player does; finishing an episode marks the video watched. Whichever side played most recently wins.
+- **From YouTube:** an hourly job checks your watch history for videos from your channels. A finished video marks the episode played; a half-watched one sets your position, to the second. Anything else in the history is skipped, not stored.
+- **To YouTube:** on pause and stop, Auralis sends your position as YouTube's own player does; finishing an episode marks the video watched. The side that moved since the last check wins, a replay included; if both did, or at the first check, a finish wins, else Audiobookshelf's place. Marking unplayed never syncs. Connecting another account starts afresh.
 - **Accounts never mix.** Each person's cookies serve only their own sync; show feeds are fetched without an account.
 - **When it breaks:** when the cookies expire, sync pauses and Settings says how to re-export them; channels keep playing.
 

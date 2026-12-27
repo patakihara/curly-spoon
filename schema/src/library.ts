@@ -272,11 +272,33 @@ export const ItemEpisodeAbout = z
 export type ItemEpisodeAbout = z.infer<typeof ItemEpisodeAbout>;
 
 /**
+ * An earlier listen of a book or a show, a place the person left it at: `ref` is the book, or the episode
+ * it is on, `chapter` the chapter by its place among the book's, and `title` that episode's or chapter's,
+ * null in a book of no chapters. `position` is how far into `ref` it is and `duration` how long that is,
+ * both in seconds; `heardAt` is when it was last heard (milliseconds since the epoch). An `add` with its
+ * `id` as `listen` goes on with it.
+ */
+export const ItemListen = z
+  .object({
+    id: z.string(),
+    ref: MediaRef,
+    chapter: z.number().int().nonnegative().optional(),
+    title: z.string().nullable(),
+    position: z.number().nonnegative(),
+    duration: z.number().nonnegative().nullable(),
+    heardAt: z.number().int(),
+  })
+  .openapi('ItemListen');
+export type ItemListen = z.infer<typeof ItemListen>;
+
+/**
  * A book, show, episode or album page: its header (title, author, host, show or artist, art, how
  * far through it you are, its length in seconds, where you stand with it), then a book's
  * chapters, a show's episodes in the order asked (`sort`, which a show's page alone carries:
  * the show's own order unless another was asked or chosen; random has its `seed`), or an
- * album's tracks. The other two lists are empty. A show's page alone says whether you follow it
+ * album's tracks. The other two lists are empty. A book's and a show's page also has the person's earlier
+ * `listens` of it, the one heard last first: none that has nothing left to play, that was heard for less
+ * than a minute, or the latest, which Play on the title goes on with. A show's page alone says whether you follow it
  * (`following`); everything counts as followed while you see everyone's library. An episode's page
  * lists none and carries `episode`; no other page does. `request` is what asks for an album's lossless copy, on an album
  * whose every track is a song kept from YouTube Music by its MusicBrainz release group, while albums
@@ -295,6 +317,7 @@ export const ItemDetail = z
     chapters: z.array(PlaybackChapter),
     episodes: z.array(ItemEpisode),
     tracks: z.array(ItemTrack),
+    listens: z.array(ItemListen),
     episode: ItemEpisodeAbout.optional(),
     sort: ShowSort.optional(),
     /** Of a show in random order alone. */

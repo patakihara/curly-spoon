@@ -48,7 +48,6 @@ fun NowPlayingPage(navController: NavController, actions: PageActions) {
                         playing = true,
                         progress = 0.05f,
                         duration = 262f,
-                        favourite = true,
                         sleep = "Off",
                         children = {
                             AboutCard(

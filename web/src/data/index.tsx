@@ -28,7 +28,6 @@ import Book, { frame as bookFrame } from '../generated/pages/Book';
 import Books, { frame as booksFrame } from '../generated/pages/Books';
 import Browse, { frame as browseFrame } from '../generated/pages/Browse';
 import Episode, { frame as episodeFrame } from '../generated/pages/Episode';
-import Favourites, { frame as favouritesFrame } from '../generated/pages/Favourites';
 import List, { frame as listFrame } from '../generated/pages/List';
 import Lyrics, { type LyricsData } from '../generated/pages/Lyrics';
 import Music, { frame as musicFrame } from '../generated/pages/Music';
@@ -50,26 +49,35 @@ import { type Request, RequestContext, requestOf } from '../request';
 import { type Choose, ChooseContext } from '../choose';
 import { type Import, ImportContext } from '../import';
 import {
+  type Play,
   PlayContext,
   type PlayerHeard,
   playerStore,
   useListPlay,
+  usePlay,
   usePlayerHeard,
   usePlayerSession,
 } from '../player';
 import { type Draft, useTabDraft } from '../query';
 import { RetryContext } from '../retry';
-import { type RequestList, type RequestVerb, type SessionView } from '@auralis/schema';
+import {
+  parseMediaRefKey,
+  type RequestList,
+  type RequestVerb,
+  type SessionView,
+} from '@auralis/schema';
 import { type Toggle, ToggleContext, type ToggleSetting } from '../toggle';
 import { useAccessOf } from './access';
 import { useDeps } from './deps';
 import { emptied } from './format';
 import {
+  AGAIN,
   albumData,
   albumVerb,
   bookData,
   episodeData,
   followShow,
+  listenOf,
   showAwaited,
   showData,
 } from './items';
@@ -135,7 +143,7 @@ import { answerFrom, type Answer, pageKey, SignedOut } from './store';
  * `GET /api/lists/{id}`, whose Play plays it through its own route (`listPlayOf`) and whose menu
  * renames, turns round, takes titles off, imports again or deletes it, a playlist's page looking again while its
  * import runs, a pasted Spotify playlist's Import making one (`POST /api/lists/import`) and opening it, a book's, show's or episode's menu adding it to your lists
- * (`./menus`), the queue from `GET /api/sessions/this`, Search from what is typed into it
+ * (`./menus`), a book's starting it again too, and a tap on an earlier listen going on with it, the queue from `GET /api/sessions/this`, Search from what is typed into it
  * (`../query`) and `GET /api/search/suggest` or `GET /api/search`, whose book rows ask through
  * `POST /api/requests` and whose song rows' menus keep through `POST /api/keep`, looking again
  * while either moves, sign in from the address,
@@ -296,6 +304,14 @@ const itemVerbs = async (api: ApiClient, ref: string, key: string) => {
   return made === null ? {} : { open: generatePath(listPath, { ref: made }) };
 };
 
+/** A book's verbs: an item's, and starting it again, a new listen that leaves the one before its place. */
+const bookVerbs = async (api: ApiClient, ref: string, key: string) => {
+  const title = parseMediaRefKey(ref);
+  if (key !== AGAIN || title === null) return itemVerbs(api, ref, key);
+  await playerStore().playListen(title, 'new');
+  return { reload: true };
+};
+
 /**
  * A show's verbs: its sort menu's order replaces the page's address, which loads its episodes in
  * that order; any other key is its menu's, an item's verb.
@@ -398,12 +414,10 @@ const screens: Screen<never>[] = [
     empty: fixed(emptied(bookFrame.placeholder)),
     load: async (api, params) => {
       const [item, lists] = await Promise.all([loadItem(api, params.ref), listsOrNone(api)]);
-      return {
-        ...bookData(item, bookFrame.placeholder),
-        menu: addMenu(lists, ['mix', 'listening']),
-      };
+      const book = bookData(item, bookFrame.placeholder);
+      return { ...book, menu: [...book.menu, ...addMenu(lists, ['mix', 'listening'])] };
     },
-    verbs: itemVerbs,
+    verbs: bookVerbs,
   } satisfies Screen<typeof bookFrame.placeholder>,
   {
     name: 'show',
@@ -523,7 +537,6 @@ const screens: Screen<never>[] = [
     typeof playlistFrame.placeholder,
     { data: typeof playlistFrame.placeholder; importing: boolean }
   >,
-  unserved('favourites', Favourites, favouritesFrame),
   unserved('author', Author, authorFrame, ['kind']),
   unserved('series', Series, seriesFrame, ['kind']),
   {
@@ -817,6 +830,31 @@ function togglesOf<T, L>(
           make(setting, screen.toggleFailure?.(setting) ?? '', () => toggles(api, setting, next));
 }
 
+/**
+ * The player's Play for `screen` to hand down, which on a row of an earlier listen goes on with that; the
+ * page then loads again, as another is the latest.
+ */
+function usePagePlay<T, L>(screen: Screen<T, L>): Play {
+  const { api, pages } = useDeps();
+  const play = usePlay();
+  const params = useParams();
+  const load = screen.load;
+  const asks = asksAt(screen, params);
+  const key = pageKey(screen.name, asks);
+  return useMemo(
+    () => (ref, queue, mode) => {
+      const listen = listenOf(ref);
+      if (listen === null || load === undefined) return play(ref, queue, mode);
+      return () =>
+        void playerStore()
+          .playListen(listen.title, listen.id)
+          .then(() => pages.reload(key, () => load(api, asks)));
+    },
+    // `asks` is in `key`.
+    [play, load, pages, key, api],
+  );
+}
+
 /** What asks again for `screen`'s data while its load has failed: none on the canvas. */
 function useRetries<T, L>(screen: Screen<T, L>, drawn: Drawn<T> | undefined) {
   const { pages } = useDeps();
@@ -899,6 +937,7 @@ function pageOf<T>(screen: Screen<T>): ComponentType {
             const follow = followsOf(screen, shown, api, changes);
             const importFrom = useImports(shown, changes);
             const retry = useRetries(screen, shown);
+            const play = usePagePlay(screen);
             usePolling(screen);
             const heard = useHeard(screen);
             const said =
@@ -908,7 +947,11 @@ function pageOf<T>(screen: Screen<T>): ComponentType {
                   ? shown?.data
                   : sayingFailure(shown, changes.failure);
             const data = said === undefined ? said : (screen.heard?.(said, heard) ?? said);
-            const page = <Page data={data} state={shown?.state} />;
+            const page = (
+              <PlayContext.Provider value={play}>
+                <Page data={data} state={shown?.state} />
+              </PlayContext.Provider>
+            );
             return (
               <ChooseContext.Provider value={choose}>
                 <ActContext.Provider value={act}>

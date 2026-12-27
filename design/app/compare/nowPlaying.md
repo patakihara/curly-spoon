@@ -31,13 +31,13 @@ skip 15, sleep) and S40 (the lyrics card and About the artist below the transpor
 The page is the player's first tab, `NowPlayingPage`, bound to what shell.json says is loaded;
 the shell puts it in Sonora's `NowPlaying`. On the phone that is a full-screen sheet over
 everything, the bottom bar and mini-player included, opened from the mini-player: collapse, what it
-plays from and the menu, then the tabs Now playing, Queue and Lyrics, then art, title, artist, the
-favourite, seek, the music transport and the sleep timer, then "About the artist". Its `variant`
+plays from and the menu, then the tabs Now playing, Queue and Lyrics, then art, title, artist,
+seek, the music transport and the sleep timer, then "About the artist". Its `variant`
 is what is loaded: music here. **Spoken** (a podcast, book or YouTube episode) swaps the transport
 for speed, skip back 15, play, skip forward 15 and the sleep timer, never previous or next, and
 drops the Lyrics tab; the Now Playing card draws it. On desktop, from 600 px, the same tab is the
 side panel on the page it opened over, Browse here, and the player bar under the window carries
-the seek bar and transport; the panel holds art, titles, what it plays from, the favourite, the
+the seek bar and transport; the panel holds art, titles, what it plays from, the
 sleep timer and the about card. From 1240 px the panel is open beside every page; at 600 and
 1024 px the mini-player opens it, and it is never the full-screen sheet there. From 1024 px it sits
 beside the page; from 600 to 1023 px it is a modal side sheet over the page, `BackdropShell`'s
@@ -64,8 +64,8 @@ chapter.
   art and titles, seek, transport, actions and about cards.
 - Changed on purpose: one about card, the artist's; no credits, events or listener counts (S41,
   S42), which a private library does not have.
+- Changed on purpose: no favourite, which the kit draws beside the title.
 - Open: the kit's art is square-cornered to the sheet's measure and its title larger; the page
   keeps Sonora's current measure, `--now-playing-art-max`.
 - Changed on purpose: a title with a word too wide for the phone's display step, as an episode's
-  often is, takes the desktop's step, where the kit would run it under the favourite (the Now
-  Playing card shows it).
+  often is, takes the desktop's step, where the kit keeps its size (the Now Playing card shows it).

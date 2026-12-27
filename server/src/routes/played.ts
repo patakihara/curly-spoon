@@ -17,11 +17,12 @@ import { indexedRow } from '../libraryIndex/store.js';
 import { Refusal, serve } from '../route.js';
 import type { Sessions } from '../queues/sessions.js';
 import type { Db } from '../store/connection.js';
-import { dropHeld, keepHeld, oweHeld } from '../store/heldProgress.js';
-import { dropPlayed, keepPlayed } from '../store/played.js';
+import { dropHeld } from '../store/heldProgress.js';
+import { dropPlayed } from '../store/played.js';
 import { restartOn } from '../store/runs.js';
+import { finishEpisode, isHeldHere } from '../upstream/finish.js';
 import { Reach } from '../upstream/reach.js';
-import { awaitedVideo } from '../youtube/awaited.js';
+import type { YoutubeSync } from '../youtube/sync.js';
 import { signedIn } from './auth.js';
 import { refusalFor, type UpstreamAccess } from './play.js';
 
@@ -34,10 +35,12 @@ export function playedRoutes(
     closePlays: (userId: string, refKey: string, before: number) => Promise<void>;
     /** Whose autoplay passes over what is marked played. */
     sessions: Pick<Sessions, 'reworkAutoplay'>;
+    /** Tells the person's YouTube account; null while there is none to tell. */
+    youtube: Pick<YoutubeSync, 'send'> | null;
     now: () => number;
   },
 ) {
-  const { db, closePlays, sessions, now } = options;
+  const { db, closePlays, sessions, youtube, now } = options;
   const reach = new Reach(db, options.upstreams);
 
   /** The episode `key` names, with who acts for the person on it; its plays are closed. */
@@ -53,30 +56,21 @@ export function playedRoutes(
     await closePlays(user.id, mediaRefKey(ref), now()).catch((err: unknown) =>
       app.log.warn({ err, ref }, 'a play could not be closed before its episode was marked'),
     );
-    // One Audiobookshelf does not have yet is held here, and told once it does.
-    const held = acting.household || awaitedVideo(ref) !== null;
-    return { user, ref: ref as MediaRef, row, show: row.parentId, acting, held };
+    return { user, ref: ref as MediaRef, row: { ...row, parentId: row.parentId }, acting };
   };
 
   serve(app, markPlayed, async (request, _reply, _body, { params }) => {
-    const { user, ref, row, show, acting, held } = await episodeOf(request, params.ref);
-    if (held) {
-      const end = row.duration ?? 0;
-      keepHeld(db, user.id, ref, { position: end, duration: end }, now());
-      if (!acting.household) oweHeld(db, user.id, ref, 0, now());
-    } else {
-      await acting.client.markEpisodeFinished(show, ref.id).catch(refusalFor);
-      dropHeld(db, user.id, ref, now());
-      keepPlayed(db, user.id, ref.source, [{ id: ref.id, at: now() }]);
-    }
+    const { user, ref, row, acting } = await episodeOf(request, params.ref);
+    await finishEpisode(db, user.id, row, acting, now).catch(refusalFor);
     sessions.reworkAutoplay(user);
+    if (row.duration !== null) youtube?.send(user.id, ref, row.duration, row.duration);
     return { ok: true };
   });
 
   serve(app, markUnplayed, async (request, _reply, _body, { params }) => {
-    const { user, ref, show, acting, held } = await episodeOf(request, params.ref);
-    if (!held) {
-      await acting.client.markEpisodeUnplayed(show, ref.id).catch(refusalFor);
+    const { user, ref, row, acting } = await episodeOf(request, params.ref);
+    if (!isHeldHere(ref, acting)) {
+      await acting.client.markEpisodeUnplayed(row.parentId, ref.id).catch(refusalFor);
     }
     dropHeld(db, user.id, ref, now());
     dropPlayed(db, user.id, ref);

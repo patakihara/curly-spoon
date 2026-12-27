@@ -2448,6 +2448,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "listen": {
+            "type": "string",
+            "minLength": 1
+          },
           "of": {
             "$ref": "#/components/schemas/AddedOf"
           },
@@ -3025,6 +3029,43 @@
             "type": "boolean"
           }
         },
+        "additionalProperties": false
+      },
+      "YoutubeAccount": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "connected",
+              "expired"
+            ]
+          },
+          "lastSyncedAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "lastSyncedAt"
+        ]
+      },
+      "YoutubeAccountBody": {
+        "type": "object",
+        "properties": {
+          "cookies": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000
+          }
+        },
+        "required": [
+          "cookies"
+        ],
         "additionalProperties": false
       },
       "LibraryEntryKind": {
@@ -4233,6 +4274,49 @@
           "duration"
         ]
       },
+      "ItemListen": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "heardAt": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "ref",
+          "title",
+          "position",
+          "duration",
+          "heardAt"
+        ]
+      },
       "ItemEpisodeAbout": {
         "type": "object",
         "properties": {
@@ -4326,6 +4410,12 @@
               "$ref": "#/components/schemas/ItemTrack"
             }
           },
+          "listens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemListen"
+            }
+          },
           "episode": {
             "$ref": "#/components/schemas/ItemEpisodeAbout"
           },
@@ -4366,6 +4456,7 @@
           "chapters",
           "episodes",
           "tracks",
+          "listens",
           "request"
         ]
       },
@@ -7983,6 +8074,159 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/youtube-account": {
+      "get": {
+        "summary": "Whether the signed-in person's YouTube account is connected, and when it last synced",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "getYoutubeAccount",
+        "responses": {
+          "200": {
+            "description": "Its state; nothing of the sign-in itself is ever answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YoutubeAccount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Connect the signed-in person's YouTube account, or connect it again",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "putYoutubeAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YoutubeAccountBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account, connected once YouTube says it is signed in. 422 `no_youtube_cookies` when the text holds no YouTube sign-in, 422 `youtube_signed_out` when YouTube does not take it, 503 `youtube_resting` while YouTube turns the server away, 503 `streaming_unavailable` while YouTube is off here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YoutubeAccount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not parse, or was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without the role this route needs, or sent from another site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Disconnect the signed-in person's YouTube account",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "operationId": "deleteYoutubeAccount",
+        "responses": {
+          "200": {
+            "description": "The sign-in and what was last seen of each video are gone; places stay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YoutubeAccount"
                 }
               }
             }

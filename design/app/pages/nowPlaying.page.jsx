@@ -9,7 +9,6 @@ export default function NowPlaying() {
       playing
       progress={shell.playing.progress}
       duration={shell.playing.duration}
-      favourite={shell.playing.favourite}
       sleep={shell.playing.sleep}
     >
       <AboutCard

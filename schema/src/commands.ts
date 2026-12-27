@@ -153,6 +153,13 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * reached by a `position` with `backTo`, by `started`, or by this again with another `from`. One the
  * spoken queue is on already plays on there, as the same play; in another of its chapters that is a seek,
  * as `started` has it, and what was put next stays right after it. Any other `add` ignores `from`.
+ *
+ * `listen` plays the one book or show in `refs` in another listen of it than the latest, with `how` `now`.
+ * The id of one of the page's `listens` goes on with that one, from its own place, whatever newer place
+ * another listen or Audiobookshelf has, and in a show what follows is what follows in it. `new`, for a
+ * book, starts it again from its beginning. Either is the title's latest listen from then on, unless
+ * another was heard after `at`, and the listens before it keep their places. It is a new play, even
+ * of the book or episode playing. One the server does not know, or a book it cannot start, is not found.
  */
 export const AddCommand = z
   .object({
@@ -162,6 +169,7 @@ export const AddCommand = z
     how: QueueHow,
     start: z.number().int().nonnegative().optional(),
     from: z.number().int().nonnegative().optional(),
+    listen: z.string().min(1).optional(),
     of: AddedOf.optional(),
     shuffle: z.boolean().optional(),
   })
@@ -352,7 +360,11 @@ export const Command = z
 export type Command = z.infer<typeof Command>;
 
 /** What is wrong with what an `add` names; null for nothing. */
-function misnamed({ refs, of }: AddCommand): string | null {
+function misnamed({ refs, of, how, from, listen }: AddCommand): string | null {
+  if (listen !== undefined) {
+    const isAlone = refs.length === 1 && of === undefined && from === undefined && how === 'now';
+    return isAlone ? null : 'a listen of one book or show, played now';
+  }
   if (of === undefined) return refs.length === 0 ? 'nothing to add' : null;
   if (refs.length > 1) return 'one item of a thing, or none';
   const named = of.kind === 'list' ? of.list : of.ref;

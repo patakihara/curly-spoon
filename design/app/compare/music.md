@@ -74,7 +74,6 @@ Each album card opens its Album page; the Artists tab, not drawn, holds the arti
   on Browse.
 - Open: where the in-library (streamable) marker goes is still open in the plan, so no marker is
   drawn; the kit's "Not in library" pill is not used.
-- Open: playlists and favourites are not placed yet, per nav.json.
 - Open: the Downloaded filter that opens Downloads is Android's alone, and the page format has no
   per-platform content yet, so it is not drawn.
 - Changed on purpose: the rail's head carries old Sonora's hamburger (`NavRail toggle`), `menu_open` on this labelled rail, on the heading's line; it collapses the rail to the icon rail and back. The mini-player's play and pause glyph is white (`--play-contrast`) and filled: solid bars, not the icon font's hairline outline.
@@ -92,5 +91,4 @@ Each album card opens its Album page; the Artists tab, not drawn, holds the arti
 
 - Changed on purpose: under the library a "Playlists" section lists your music lists as Podcasts'
   "Lists" do, a grid of `MediaCard`s with their songs' covers as a mosaic, each opening its playlist
-  page: "Late walks", and "Salt Road Drive", imported from Spotify. Where favourites sit is still not
-  drawn.
+  page: "Late walks", and "Salt Road Drive", imported from Spotify.

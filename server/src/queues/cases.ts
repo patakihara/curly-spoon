@@ -1004,6 +1004,7 @@ function depsOf(): CommandDeps {
     resume: () => null,
     place: () => null,
     episodeOf: () => null,
+    listen: () => null,
     list: (list, tapped) => {
       const whole = expansionOf(THINGS[list]!)!;
       if (tapped === undefined) return { expansion: whole };

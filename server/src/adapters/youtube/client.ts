@@ -48,6 +48,56 @@ export interface YoutubeClientOptions {
   timeoutMs?: number;
 }
 
+/** `fetch` that also stops when `signal` aborts. */
+export const stoppedBy = (fetch: FetchLike, signal: AbortSignal | undefined): FetchLike =>
+  signal === undefined
+    ? fetch
+    : (input, init) =>
+        fetch(input, {
+          ...init,
+          signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal,
+        });
+
+/** One call as YouTube's own web page makes it. */
+export async function askYoutube(
+  opts: YoutubeClientOptions,
+  endpoint: string,
+  body: Record<string, unknown>,
+  { headers, signal }: { headers?: Record<string, string>; signal?: AbortSignal } = {},
+): Promise<unknown> {
+  const { baseUrl, fetch, now, timeoutMs } = opts;
+  const url = new URL(`youtubei/v1/${endpoint}`, `${baseUrl.replace(/\/+$/, '')}/`);
+  url.searchParams.set('prettyPrint', 'false');
+  const today = new Date(now()).toISOString().slice(0, 10).replace(/-/g, '');
+  const client = {
+    clientName: 'WEB',
+    clientVersion: `2.${today}.01.00`,
+    hl: 'en',
+    gl: 'US',
+  };
+  try {
+    return await requestJson(
+      stoppedBy(fetch, signal),
+      url.toString(),
+      {
+        method: 'POST',
+        json: { context: { client }, ...body },
+        ...(headers === undefined ? {} : { headers }),
+        ...(timeoutMs === undefined ? {} : { timeoutMs }),
+      },
+      z.unknown(),
+    );
+  } catch (error) {
+    throw blockedOr(error);
+  }
+}
+
+/** `YoutubeBlocked` for a refusal (403, 429), else the failure as it was. */
+export const blockedOr = (error: unknown): unknown =>
+  error instanceof AdapterError && (error.status === 403 || error.status === 429)
+    ? new YoutubeBlocked()
+    : error;
+
 /** A channel YouTube makes itself to hold an artist's songs. */
 const MUSIC_CHANNEL = / - Topic$/;
 
@@ -103,45 +153,11 @@ export class YoutubeClient {
     return video.success && video.data.id === id ? video.data : null;
   }
 
-  private async ask(
+  private ask(
     endpoint: string,
     body: Record<string, unknown>,
     signal?: AbortSignal,
   ): Promise<unknown> {
-    const { baseUrl, fetch, now, timeoutMs } = this.opts;
-    const url = new URL(`youtubei/v1/${endpoint}`, `${baseUrl.replace(/\/+$/, '')}/`);
-    url.searchParams.set('prettyPrint', 'false');
-    const today = new Date(now()).toISOString().slice(0, 10).replace(/-/g, '');
-    const client = {
-      clientName: 'WEB',
-      clientVersion: `2.${today}.01.00`,
-      hl: 'en',
-      gl: 'US',
-    };
-    const asked: FetchLike =
-      signal === undefined
-        ? fetch
-        : (input, init) =>
-            fetch(input, {
-              ...init,
-              signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal,
-            });
-    try {
-      return await requestJson(
-        asked,
-        url.toString(),
-        {
-          method: 'POST',
-          json: { context: { client }, ...body },
-          ...(timeoutMs === undefined ? {} : { timeoutMs }),
-        },
-        z.unknown(),
-      );
-    } catch (error) {
-      if (error instanceof AdapterError && (error.status === 403 || error.status === 429)) {
-        throw new YoutubeBlocked();
-      }
-      throw error;
-    }
+    return askYoutube(this.opts, endpoint, body, signal === undefined ? {} : { signal });
   }
 }

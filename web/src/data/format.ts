@@ -25,16 +25,18 @@ export function span(seconds: number): string {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
 }
 
-const DAY = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+const DATED = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+const DAY = new Intl.DateTimeFormat('en-GB', { ...DATED, timeZone: 'UTC' });
+const DAY_HERE = new Intl.DateTimeFormat('en-GB', DATED);
 
 /** A publishing date, milliseconds since the epoch: `12 Aug 2026`. */
 export function day(at: number): string {
   return DAY.format(at);
+}
+
+/** The day something of the person's own happened, where they are: `12 Aug 2026`. */
+export function dayHere(at: number): string {
+  return DAY_HERE.format(at);
 }
 
 /** The art at `size`; none (an empty source, which draws the art's fallback) where there is none. */

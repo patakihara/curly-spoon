@@ -39,9 +39,6 @@ export interface NowPlayingPageProps {
   onSkipForward?: () => void;
   /** `spoken` only: the interval skipped, in seconds. Default 15. */
   skipSeconds?: number;
-  /** Whether it is a favourite; the favourite control shows when this or `onFavourite` is set. */
-  favourite?: boolean;
-  onFavourite?: () => void;
   /** `spoken` only: the rate on the transport's SpeedControl, 1, 1.25, 1.5 … Music's is in the menu. */
   speed?: number;
   onSpeed?: () => void;

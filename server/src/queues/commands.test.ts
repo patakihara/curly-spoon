@@ -69,6 +69,7 @@ function device(session = empty(), change: Partial<CommandDeps> = {}) {
     now: () => NOW,
     resume: () => null,
     episodeOf: () => null,
+    listen: () => null,
     list: () => null,
     place: () => null,
     // Each chapter is a minute long.

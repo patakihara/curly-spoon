@@ -46,7 +46,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 
 - **Music** and **spoken** (podcasts and audiobooks) follow the same style. Starting one pauses the other as it was; a resume button in Browse brings it back whole.
 - Play next on the other queue's item plays it when the current one ends; Play last, once the playing queue has only autoplay left. Nothing else switches by itself.
-- **Runs**: books and podcasts keep a bookmark for each listen. Playing the title resumes its latest run; Play on an episode starts one there. The title's page lists earlier listens; tapping one continues it, now the latest. Albums and playlists start over.
+- **Runs**: books and podcasts keep a bookmark for each listen. Playing the title resumes its latest run; Play on an episode starts one there, a book's Start again one from its beginning. The title's page lists earlier listens; tapping one continues it, now the latest. Albums and playlists start over.
 - **Shuffle** is saved with each album or playlist; **repeat** covers what you're playing from, or one song.
 - Editing a playlist changes the queue playing from it; editing a queue never changes the playlist.
 - **Back walks what really played**, across both queues, changing neither; Forward retraces it.
