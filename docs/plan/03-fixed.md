@@ -40,7 +40,7 @@ Fixed inputs, not re-opened.
 - Artist and author pages show the whole catalogue, unowned titles greyed out and requestable, **on by default**, with a setting to turn it off.
 - Books come through Prowlarr first, with the AudiobookBay scraper as fallback, via qBittorrent or Transmission. Approval is automatic by default.
 - **Music follows AbleMusicPlayer's approach**: YouTube Music is the catalogue and the audio source, reached through a NewPipe-style extractor, with Spotify used only to import playlists.
-- **Torrents stay for music too**, above all for higher quality. YouTube Music gives instant play and single-song keeps; **adding an album to the library always goes the torrent route**, for lossless.
+- **Torrents stay for music too**, above all for higher quality. YouTube Music gives instant play and single-song keeps; **albums go the torrent route first**, for lossless.
 - **A kept song is saved as the original stream** (YouTube Music's Opus), not re-encoded.
 :::
 

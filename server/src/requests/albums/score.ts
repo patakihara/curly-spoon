@@ -29,6 +29,7 @@ import {
   type AlbumFormat,
   foreignMarkers,
   holdsRun,
+  isPackOf,
   parseTitle,
   type TitleFacts,
   wordsOf,
@@ -263,7 +264,8 @@ function aliveOf(row: MergedRow): 0 | 1 | 2 {
 /** Each row scored, rejected ones included. */
 export function scoreRows(rows: readonly MergedRow[], album: AlbumFacts): ScoredRow[] {
   return rows.map((row) => {
-    const facts = parseTitle(row.title);
+    const titled = parseTitle(row.title);
+    const facts = { ...titled, pack: isPackOf(titled, plainTitle(album.title)) };
     return {
       row,
       facts,
