@@ -212,6 +212,7 @@ export const absUserProgressSchema = z.object({
   mediaProgress: z.array(
     z
       .object({
+        libraryItemId: z.string(),
         episodeId: z.string().nullish(),
         isFinished: z.boolean(),
         currentTime: z.number().nullish(),
@@ -221,9 +222,13 @@ export const absUserProgressSchema = z.object({
   ),
 });
 
+/** How long deleting a show may take: its files, a thousand of them maybe, go one by one. */
+const DELETE_TIMEOUT_MS = 5 * 60_000;
+
 /** Where one person is in one podcast episode. */
 export interface ListenerProgress {
   userId: string;
+  showId: string;
   episodeId: string;
   isFinished: boolean;
   /** Seconds listened. */
@@ -445,10 +450,12 @@ export class AbsProvisioner {
         { headers: this.headers },
         absUserProgressSchema,
       );
-      for (const { episodeId, isFinished, currentTime, lastUpdate } of mediaProgress) {
+      for (const row of mediaProgress) {
+        const { libraryItemId, episodeId, isFinished, currentTime, lastUpdate } = row;
         if (!episodeId) continue;
         rows.push({
           userId,
+          showId: libraryItemId,
           episodeId,
           isFinished,
           currentTime: currentTime ?? 0,
@@ -488,7 +495,7 @@ export class AbsProvisioner {
   async deleteShow(itemId: string): Promise<void> {
     const response = await this.opts.fetch(
       this.url(`api/items/${encodeURIComponent(itemId)}?hard=1`),
-      { method: 'DELETE', headers: this.headers },
+      { method: 'DELETE', headers: this.headers, signal: AbortSignal.timeout(DELETE_TIMEOUT_MS) },
     );
     if (!response.ok && response.status !== 404) {
       const { status } = response;

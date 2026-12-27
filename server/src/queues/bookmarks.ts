@@ -859,9 +859,7 @@ function followBook(
   const last =
     latest === undefined || isHereStill(latest, at)
       ? latest
-      : (runHere(db, deviceId, book.id, stored) ??
-        stored.find((run) => run.heardAt <= at) ??
-        latest);
+      : (runAt(stored, runHere(db, deviceId, book.id, stored), { chapter, ms }, at) ?? latest);
   const inIt = left !== null && left.ref.source === book.source && left.ref.id === book.id;
   if (came === 'moved' && inIt && !crosses && (left.chapter ?? null) === chapter) return false;
   const done = last !== undefined && isDone(last, book.duration, reads.finished().get(book.id));
@@ -919,8 +917,8 @@ const LISTENED_SLACK_S = 2;
 
 /**
  * Which of `runs`, the latest first, a device plays on in that is `from` a place: the one it is on, `here`,
- * unless it is nearer to where the latest is, which it then took up as another device left it. It cannot
- * have, `at` a time before the other did.
+ * unless it is nearer to where the latest is, which it then took up as another device left it. `at` a time
+ * before others were heard, that is one begun by then and heard since, else the one last heard by then.
  */
 function runAt(
   runs: readonly StoredRun[],
@@ -928,9 +926,11 @@ function runAt(
   from: Spot,
   at: number,
 ): StoredRun | undefined {
-  const [latest] = runs;
-  if (here === undefined || latest === undefined) return latest;
-  if (!isHereStill(latest, at)) return here;
+  const heardByThen = runs.find((run) => isHereStill(run, at));
+  const heardSince = runs.find((run) => !isHereStill(run, at) && run.startedAt <= at);
+  const latest = heardSince ?? heardByThen;
+  const on = here ?? heardByThen ?? heardSince ?? runs[0];
+  if (on === undefined || latest === undefined) return on;
   const off = ({ kind, chapter, ms }: StoredRun) =>
     // Only just moved on to its chapter, it says no place in the book.
     kind === 'book' && ms === 0 && chapter !== null && chapter > 0
@@ -938,7 +938,7 @@ function runAt(
         ? 0
         : Infinity
       : Math.abs(ms - from.ms);
-  return off(latest) < off(here) ? latest : here;
+  return off(latest) < off(on) ? latest : on;
 }
 
 /** Where a person was in an entry, `at` a time, and what they listened to up to then. */
