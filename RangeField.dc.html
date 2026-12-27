@@ -8,19 +8,26 @@
 <body>
 <x-dc>
 <div style="display:flex;align-items:center;gap:{{ gap }}px;color:{{ ink }}">
-  <input type="number" value="{{ from }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" onChange="{{ onFrom }}" aria-label="{{ fromLabel }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:1px solid {{ border }};background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
+  <input type="number" value="{{ from }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" onChange="{{ onFrom }}" onBlur="{{ onFromLeft }}" onKeyDown="{{ onFromKey }}" aria-label="{{ fromLabel }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:1px solid {{ border }};background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
   <span style="opacity:{{ sop }}">–</span>
-  <input type="number" value="{{ to }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" onChange="{{ onTo }}" aria-label="{{ toLabel }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:1px solid {{ border }};background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
+  <input type="number" value="{{ to }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" onChange="{{ onTo }}" onBlur="{{ onToLeft }}" onKeyDown="{{ onToKey }}" aria-label="{{ toLabel }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:1px solid {{ border }};background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:240,&quot;height&quot;:60},&quot;from&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1990,&quot;tsType&quot;:&quot;number&quot;},&quot;to&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:2020,&quot;tsType&quot;:&quot;number&quot;},&quot;min&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;max&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;onFrom&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: Event) =&gt; void&quot;},&quot;onTo&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: Event) =&gt; void&quot;},&quot;fromLabel&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;From&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;toLabel&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;To&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component rangeField, drawn from its node (platforms/web/draw.js). Props: value [from, to], min, max, step,
-// fromLabel, toLabel, on.change (the new [from, to], held to min … max, from ≤ to), visuals (resolved). No values of its own.
+// fromLabel, toLabel, on.change (the new [from, to], each held to min … max), visuals (resolved). A number outside min … max
+// is kept as typed until the field is left or Enter is pressed, then held to them. A from after the to stays as typed: core
+// puts the two in order when they are applied. No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, on = p.on || {}, v0 = Array.isArray(p.value) ? p.value : [p.min ?? 0, p.max ?? 0];
-    const put = (k, x) => { const nv = v0.slice(); nv[k] = Math.max(p.min ?? -Infinity, Math.min(p.max ?? Infinity, +x)); if (nv[0] > nv[1]) nv[1 - k] = nv[k]; if (on.change) on.change(nv); };
-    return { from: v0[0] ?? '', to: v0[1] ?? '', min: p.min, max: p.max, step: p.step ?? 1, onFrom: e => put(0, e.target.value), onTo: e => put(1, e.target.value), fromLabel: p.fromLabel || '', toLabel: p.toLabel || '',
+    const min = p.min ?? -Infinity, max = p.max ?? Infinity, typed = this.typed || (this.typed = {});
+    const send = (k, x) => { const nv = v0.slice(); nv[k] = x; if (on.change) on.change(nv); };
+    const type = (k, x) => { const ok = x !== '' && +x >= min && +x <= max; if (ok) delete typed[k]; else typed[k] = x; this.forceUpdate(); if (ok) send(k, +x); };
+    const commit = k => { if (!(k in typed)) return; const x = Math.max(min, Math.min(max, +typed[k])); delete typed[k]; this.forceUpdate(); send(k, x); };
+    const key = k => e => { if (e.key === 'Enter') commit(k); };
+    return { from: typed[0] ?? v0[0] ?? '', to: typed[1] ?? v0[1] ?? '', min: p.min, max: p.max, step: p.step ?? 1, onFrom: e => type(0, e.target.value), onTo: e => type(1, e.target.value),
+      onFromLeft: () => commit(0), onToLeft: () => commit(1), onFromKey: key(0), onToKey: key(1), fromLabel: p.fromLabel || '', toLabel: p.toLabel || '',
       w: +v.width, h: +v.height, rad: +v.radius || 0, border: v.border, ink: v.ink || 'inherit', fs: +v.fontSize, px: +v.padX || 0, gap: +v.gap || 0, sop: v.separatorOpacity };
   }
 }
