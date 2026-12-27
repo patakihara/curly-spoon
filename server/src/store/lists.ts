@@ -211,6 +211,7 @@ export function setListItems(
     const row = readRow(db, userId, id);
     if (row === null) return null;
     if (row.all_shows === 1) throw new FixedList(id);
+    if (row.kind === 'mix') reworkTurns(db, id, itemsOf(db, id), items);
     writeItems(db, id, items);
     db.prepare('UPDATE lists SET updated_at = ? WHERE id = ?').run(now, id);
     return stored(db, readRow(db, userId, id)!);
@@ -279,7 +280,10 @@ export function deleteList(db: Db, userId: string, id: string, now: number = Dat
   })();
 }
 
-/** When each title of a mix last ended its turn, by the title's id: a count that goes up, no time. */
+/**
+ * Whose turn it is in a mix, by the title's id, the lowest first: a count that goes up as turns end, no
+ * time. Below 0 is one whose turn began and is not over, the last begun lowest. None had no turn yet.
+ */
 export function turnsOf(db: Db, listId: string): Map<string, number> {
   const rows = z
     .array(z.object({ title_id: z.string(), turned: z.number().int() }))
@@ -287,14 +291,44 @@ export function turnsOf(db: Db, listId: string): Map<string, number> {
   return new Map(rows.map((row) => [row.title_id, row.turned]));
 }
 
-/** Notes that the turn of the title `titleId` of a mix ended, after every other so far. */
-export function endTurn(db: Db, listId: string, titleId: string): void {
+function setTurn(db: Db, listId: string, titleId: string, turned: number): void {
   db.prepare(
-    `INSERT INTO mix_turns (list_id, title_id, turned)
-     VALUES (@listId, @titleId,
-       (SELECT COALESCE(MAX(turned), 0) + 1 FROM mix_turns WHERE list_id = @listId))
+    `INSERT INTO mix_turns (list_id, title_id, turned) VALUES (?, ?, ?)
      ON CONFLICT (list_id, title_id) DO UPDATE SET turned = excluded.turned`,
-  ).run({ listId, titleId });
+  ).run(listId, titleId, turned);
+}
+
+/** Notes that the turn of the title `titleId` of a mix ended, after every other so far. */
+export const endTurn = (db: Db, listId: string, titleId: string): void =>
+  setTurn(db, listId, titleId, Math.max(0, ...turnsOf(db, listId).values()) + 1);
+
+/** Notes that the turn of the title `titleId` of a mix began: until it ends, it is before every other. */
+export function beginTurn(db: Db, listId: string, titleId: string): void {
+  const turned = turnsOf(db, listId);
+  const first = Math.min(0, ...turned.values());
+  if (first === 0 || turned.get(titleId) !== first) setTurn(db, listId, titleId, first - 1);
+}
+
+/**
+ * The turns of a mix once its titles are `after` instead of `before`: one taken off has none, and in a new
+ * order they start afresh, but for those not over.
+ */
+function reworkTurns(
+  db: Db,
+  listId: string,
+  before: readonly MediaRef[],
+  after: readonly MediaRef[],
+): void {
+  const [had, has] = [before, after].map((refs) => refs.map(({ id }) => id)) as [
+    string[],
+    string[],
+  ];
+  const kept = has.filter((id) => had.includes(id));
+  const isReordered = had.filter((id) => has.includes(id)).some((id, n) => id !== kept[n]);
+  const forget = db.prepare('DELETE FROM mix_turns WHERE list_id = ? AND title_id = ?');
+  for (const [title, turned] of turnsOf(db, listId)) {
+    if (!has.includes(title) || (isReordered && turned > 0)) forget.run(listId, title);
+  }
 }
 
 /**

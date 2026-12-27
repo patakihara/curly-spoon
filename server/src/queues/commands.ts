@@ -26,9 +26,11 @@ import {
   addEntries,
   type AddDeps,
   clear,
+  endMix,
   type Expansion,
   goOnWith,
   idsFor,
+  isTurn,
   jump,
   leaveDigest,
   move,
@@ -170,8 +172,9 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
  * A lone book or episode played now, as its command says: from `from`, else where the person is in it.
  * One whose Play now brings back a queue put aside plays there. The entry its queue is on already plays
  * on, under the id it came with, and another chapter of that book is a seek (`seekTo`), unless it starts
- * over; else its chapters queued before give way to those played now. The show of an episode keeps the queue
- * going, as one Play was pressed on its `page` or elsewhere does. Put next or last, and playing now only as
+ * over; else its chapters queued before give way to those played now. A book whose chapter plays as a mix's
+ * turn plays whole from there. The show of an episode keeps the queue going, as one Play was pressed on its
+ * `page` or elsewhere does, and a mix it takes the place of ends, but not in a queue brought back. Put next or last, and playing now only as
  * nothing else did, it takes the place of nothing.
  */
 function playFrom(
@@ -183,12 +186,15 @@ function playFrom(
   { page, came }: { page: boolean; came: Came },
 ): Applied {
   const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
-  const resumed = deps.resume(session, ref) ?? session;
+  const back = deps.resume(session, ref);
+  const resumed = back ?? session;
+  const mixStays = how !== 'now' || back !== null;
   const place = from === undefined ? deps.place(resumed, ref) : { ms: from, takenAt: deps.now() };
   const { current } = resumed.queues.spoken;
-  const on = current === null || !mine(current) ? -1 : indexIn(expansion, current);
+  const plays = current !== null && mine(current) ? indexIn(expansion, current) : -1;
+  const on = expansion.kind === 'book' && !mixStays && isTurn(resumed) ? -1 : plays;
   const spot = place === null || place === 'finished' ? null : deps.at(ref, place.ms);
-  const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, on));
+  const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, plays));
   const wanted = expansion.entries.length === 1 ? itemId : undefined;
 
   const keeps = how !== 'now';
@@ -215,8 +221,11 @@ function playFrom(
     if (added === null) throw new Error('invariant: an item found has entries');
     played = added;
   }
-  if (expansion.from?.kind === 'show')
-    played = goOnWith(played, { kind: 'show', ref: expansion.from.ref }, { page, keeps });
+  if (!mixStays) played = endMix(played);
+  if (expansion.from?.kind === 'show') {
+    const show = { kind: 'show', ref: expansion.from.ref } as const;
+    played = goOnWith(played, show, { page, keeps, mixStays });
+  }
   const { spoken } = played.queues;
   const position =
     spot === null ? spoken.position : { ms: spot.ms, takenAt: (place as QueuePosition).takenAt };
@@ -387,7 +396,7 @@ function addWhole(
   if (how === 'now' && position !== null) queue.position = position;
   const playing = how === 'now' ? queue.current!.itemId : null;
   return {
-    session: added,
+    session: command.how === 'now' ? endMix(added) : added,
     outcome: 'applied',
     entries: expansion.entries
       .map((entry, n) => named({ ...entry, itemId: ids[n]! }))
@@ -455,7 +464,7 @@ function addNamed(
   const entries = block.entries.map((entry, n) => named({ ...entry, itemId: ids[n]! }));
   const now = actionOf(session, how, block.kind) === 'now';
   return {
-    session: added,
+    session: how === 'now' ? endMix(added) : added,
     outcome: 'applied',
     ...part,
     entries,

@@ -125,8 +125,9 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * Put next or last, the item is a single one and `of` says nothing. So a page can send it with any
  * button. A list of episodes or books goes in without what is played already, but for the one tapped,
  * which starts over. A mix plays one chapter or episode, that of the title whose turn it is or of the title
- * tapped, and keeps the queue going from then on; its coming turns are autoplay's. It has no end, so put next
- * or last while something plays it is not found. A digest is played by `POST /lists/{id}/play` alone; named here, it is not found.
+ * tapped, and keeps the queue going from then on; its coming turns are autoplay's. In the two older styles
+ * Play on anything else spoken ends it. It has no end, so put next or last while something plays it is not
+ * found. A digest is played by `POST /lists/{id}/play` alone; named here, it is not found.
  *
  * `start` is for several refs played now: the index of the one that becomes current; those before it
  * count as passed over, as `jump` passes them.

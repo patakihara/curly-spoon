@@ -37,7 +37,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 3. **Lined up**: every Play next, then every Play last, each in the order added.
 4. **Keeps going**: a podcast, mix, radio, similar music or the listening list.
 
-- **Play next** puts a single thing in layer 1, a whole one in 3; **Play last** puts either at the end of 3. With nothing playing, both play.
+- **Play next** puts a single thing in layer 1, a whole one in 3; **Play last** puts either at the end of 3; neither takes a whole podcast or mix. With nothing playing, both play.
 - **Play** starts now. An album, playlist or book, whole or from a song or chapter on its page, replaces layer 2; a podcast, mix or radio, likewise, replaces 4 and empties 2. A single thing from elsewhere replaces neither. What you added stays.
 :::
 

@@ -324,7 +324,7 @@ interface Found {
 }
 
 /** The spoken queue `after` left behind, or the one put aside it brought back, with autoplay's picks. */
-function leftIn(
+export function leftIn(
   before: SessionValue,
   after: SessionValue,
 ): { queue: SessionQueue; picks: AutoplayPicks | null } {
@@ -452,18 +452,29 @@ function endHere({ db, userId }: Reads, run: StoredRun, length: number | null, a
 }
 
 /**
- * Where a run before the latest of its show was left in `episode`, which autoplay plays as that one takes
- * over: the run's own place, at `now` when the latest has been through the episode since, so its place
- * there does not stand. Null for an episode no such run is on, and one played from its start.
+ * Where the person was left in an entry autoplay plays. In a chapter, the place of their latest run of the
+ * book, while that is on it. In an episode, that of a run before the latest of its show, which takes over: the
+ * run's own place, at `now` when the latest has been through the episode since, so its place there does not
+ * stand. Null for an entry no such run is on, and one played from its start.
  */
 export function placeLeft(
   reads: Reads,
   s: SessionValue,
-  { source, id }: MediaRef,
+  { ref: { source, id }, chapter }: QueueEntry,
   now: number,
 ): QueuePosition | null {
   const { db, userId } = reads;
   const row = source === 'abs' ? indexedRow(db, source, id) : undefined;
+  if (row?.kind === 'book') {
+    const [run] = openRuns(db, userId, id);
+    // Heard since on another device, it is where that says.
+    const isHere = run !== undefined && run.ms > 0 && run.heardAt <= now;
+    return isHere &&
+      run.chapter === (chapter ?? null) &&
+      !isDone(run, row.duration, reads.finished().get(id))
+      ? { ms: run.ms, takenAt: run.heardAt }
+      : null;
+  }
   if (row?.kind !== 'episode' || row.parentId === null) return null;
   const at = openRuns(db, userId, row.parentId).findIndex(({ episode }) => episode === id);
   const of = at < 1 ? null : known(reads, row.parentId, s);

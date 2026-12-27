@@ -24,7 +24,8 @@
  *
  * A queue playing from a playlist or a music list follows each change to it, on each of the person's
  * devices, written with it in one transaction (queues/followList.ts); once the list is deleted, its
- * entries stay queued on their own. A queue never changes a list.
+ * entries stay queued on their own. A queue a mix keeps going has its coming turns worked out anew from its
+ * titles as they are now, and once it is deleted, none. A queue never changes a list.
  *
  * Playing a mix (lists/mixes.ts) plays the title whose turn it is, or `start`, one of its titles, and keeps
  * the spoken queue going from then on, as the command `add` of it does. Playing a listening list or

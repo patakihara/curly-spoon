@@ -1814,7 +1814,8 @@ export const migrations: readonly Migration[] = [
     name: 'mixes',
     up: (db) => {
       // A list may be a mix, of books and shows, and a list may keep a queue going. mix_turns orders a
-      // mix's titles by when each one's turn last ended: turned counts up, one at a time. A run of
+      // mix's titles by when each one's turn last ended: turned counts up from 1, and down from -1 for a
+      // turn begun and not over. A run of
       // list_id is that digest's own, no listen of the person's. SQLite changes a check only by
       // rebuilding the table, and dropping lists empties what refers to it (foreign keys stay on in a
       // migration's transaction), so all of that is kept aside and put back.
@@ -1884,7 +1885,7 @@ export const migrations: readonly Migration[] = [
         CREATE TABLE mix_turns (
           list_id  TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
           title_id TEXT NOT NULL,
-          turned   INTEGER NOT NULL CHECK (turned > 0),
+          turned   INTEGER NOT NULL CHECK (turned <> 0),
           PRIMARY KEY (list_id, title_id)
         ) STRICT;
 

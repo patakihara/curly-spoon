@@ -450,26 +450,55 @@ const goingWith = (s: SessionValue, from: Going): Going | null =>
 /**
  * An entry of `from`, a show or a mix, was played now. From its `page`, that keeps the queue going from then
  * on, and what it played from gives way, as `addEntries` has it, also when the entry played already; `keeps`
- * is as there. From elsewhere it keeps going only where nothing does yet. A digest's queue holds only its own.
+ * is as there. From elsewhere it keeps going only where nothing does yet. With `mixStays`, a show takes no
+ * mix's place, as when it was only put next, or its queue put aside came back. A digest's queue holds only
+ * its own.
  */
 export function goOnWith(
   session: SessionValue,
   from: Going,
-  { page, keeps = false }: { page: boolean; keeps?: boolean },
+  { page, keeps = false, mixStays = false }: { page: boolean; keeps?: boolean; mixStays?: boolean },
 ): SessionValue {
   if (session.spokenDigest !== null) return session;
   const s = structuredClone(session);
   const queue = s.queues.spoken;
   const isAuralis = s.queueStyle === 'auralis';
-  if (!isAuralis || page || queue.going === null) queue.going = goingWith(s, from);
-  // A mix's turns are its own, whatever its entry was followed by before.
-  if (from.kind === 'list') s.autoplay.spoken = null;
+  const isMix = queue.going?.kind === 'list';
+  const goes = isMix && from.kind === 'show' ? isAuralis && page && !mixStays : !isAuralis || page;
+  if (goes || queue.going === null) {
+    // A mix's turns are its own, whatever its entry was followed by before or is after.
+    if (isMix || from.kind === 'list') s.autoplay.spoken = null;
+    queue.going = goingWith(s, from);
+  }
   if (page && (isAuralis || (s.queueStyle === 'youtube' && !keeps))) {
     giveWay(queue, playedFrom(s.queueStyle, queue, queue.current?.group));
     if (isAuralis || from.kind === 'list') queue.context = null;
   }
   return s;
 }
+
+/**
+ * `session` once a spoken thing was played in place of what played: in the two older styles, with no layer
+ * for what keeps going, a mix ends. In Auralis style it goes on behind that.
+ */
+export function endMix(session: SessionValue): SessionValue {
+  const { spoken } = session.queues;
+  if (session.active !== 'spoken' || session.queueStyle === 'auralis') return session;
+  if (spoken.going?.kind !== 'list') return session;
+  return {
+    ...session,
+    queues: { ...session.queues, spoken: { ...spoken, going: null } },
+    autoplay: { ...session.autoplay, spoken: null },
+  };
+}
+
+const isMixed = ({ queues: { spoken } }: SessionValue): boolean => spoken.going?.kind === 'list';
+
+/** Whether what the spoken queue plays came by itself, as a mix's turn does: nothing of its book is behind it. */
+export const isTurn = (s: SessionValue): boolean => {
+  const { current } = s.queues.spoken;
+  return isMixed(s) && current !== null && current.group === undefined;
+};
 
 /** Entries that go in together, in the order they came, or shuffled among themselves. */
 interface Thing {
@@ -757,7 +786,8 @@ function uncall(queue: SessionQueue): void {
  * The spoken queue, which plays the book of `chapters`, gone to its chapter `to`. A seek is no play: the
  * chapters passed over neither play nor count as skipped, and nothing put next or added moves. Forward, the
  * one left is over, and with nothing of the book queued any more, as after a Clear, what follows in it is
- * queued again. Back, as `movedBack` says. What is queued keeps its id, and all else has that of `ids`.
+ * queued again, but in a mix's turn, which is the one chapter. Back, as `movedBack` says. What is queued
+ * keeps its id, and all else has that of `ids`.
  * Null when the queue is on no other chapter of the book.
  */
 export function seekTo(
@@ -789,7 +819,7 @@ export function seekTo(
   const came = cameWith(left);
   start(queue, found ?? { ...target, itemId: idOf(to, s), ...came }, after);
   queue.position = null;
-  if (its.length === 0) {
+  if (its.length === 0 && !isTurn(session)) {
     const rest = chapters.slice(to + 1).flatMap((chapter, n): SessionItem[] => {
       if (isElsewhere(queue, left, chapter)) return [];
       return [{ ...chapter, itemId: idOf(to + 1 + n, s), ...came }];
@@ -1019,7 +1049,8 @@ function passOver(
 /**
  * The player moved on by itself to `entry`: the session jumps to it, by its id, else to the first
  * in line that is the same item, of the round `again` names if there is one, else in the session
- * `elsewhere` finds it in, else it plays now, a book from that chapter on. It is under the
+ * `elsewhere` finds it in, else it plays now, a book from that chapter on, or while a mix keeps going that
+ * chapter alone. It is under the
  * player's id from then on, so what the player says of it next finds it. Unchanged when it is what
  * plays, unless its queue repeats and `again` says it came round; null when it is not in line and
  * the index does not hold it. Right after a Back, it is what the player went back to (`backFurther`).
@@ -1042,10 +1073,10 @@ export function started(
   if (expansion === null) return null;
   const at = expansion.entries.findIndex((e) => sameEntry(e, entry));
   const line = queued(session.queues[queueFor(expansion.kind)]);
-  const entries =
-    at === -1
-      ? [entryOf(entry)]
-      : expansion.entries.slice(at).filter((e) => !line.some((item) => sameEntry(item, e)));
+  const isAlone = at === -1 || (expansion.kind === 'book' && isMixed(session));
+  const entries = isAlone
+    ? [entryOf(entry)]
+    : expansion.entries.slice(at).filter((e) => !line.some((item) => sameEntry(item, e)));
   const played = addEntries(session, { ...expansion, entries }, 'now', deps, {
     ids: [entry.itemId],
     goesOn: true,
@@ -1091,8 +1122,8 @@ function backFurther(
 
 /**
  * The session once a player went by itself to `entry`, another chapter of the book it plays, which is a
- * seek; null for anything else, for an entry of another thing that is queued, and for a book that plays
- * alone.
+ * seek; null for anything else, for an entry of another thing that is queued or that autoplay picked, and
+ * for a book that plays alone, unless in a mix.
  */
 function seekStarted(
   session: SessionValue,
@@ -1106,10 +1137,14 @@ function seekStarted(
     ({ itemId }) => itemId === entry.itemId,
   );
   if (named !== undefined && !isWith(current, named)) return null;
-  // Of a book that plays alone, as one autoplay picked, what follows is autoplay's, a chapter at a time.
+  // Of a book that plays alone, as one autoplay picked, what follows is autoplay's, a chapter at a time. In
+  // a mix that is other titles', whose turns a seek leaves them.
   const waiting = queued(session.queues.spoken);
   const alone = waiting.length === 0 || current.group === undefined;
-  if (alone && !waiting.some((item) => isWith(current, item))) return null;
+  if (alone && !waiting.some((item) => isWith(current, item))) {
+    const isPick = session.autoplay.spoken?.picks.some(({ itemId }) => itemId === entry.itemId);
+    if (isPick || !isTurn(session)) return null;
+  }
   const chapters = deps.expand(entry.ref)?.entries ?? [];
   const to = chapters.findIndex((chapter) => sameEntry(chapter, entry));
   return seekTo(
