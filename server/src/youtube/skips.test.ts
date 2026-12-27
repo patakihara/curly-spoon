@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SponsorSegment } from '../adapters/sponsorblock/schemas.js';
-import { KEPT_MS, skipsOf, VideoSkips } from './skips.js';
+import { FAILED_MS, KEPT_MS, skipsOf, VideoSkips } from './skips.js';
 
 const part = (start: number, end: number, more: Partial<SponsorSegment> = {}): SponsorSegment => ({
   category: 'sponsor',
@@ -43,6 +43,13 @@ describe('[M3.ytshows] what players pass over in a YouTube episode', () => {
     ]);
     expect(skipsOf(segments, null)).toHaveLength(3);
   });
+
+  it('is nothing when nearly all of the episode was marked', () => {
+    expect(skipsOf([part(0, 300), part(310, 520)], 600)).toEqual([]);
+    expect(skipsOf([part(0, 590)], null)).toEqual([]);
+    expect(skipsOf([part(0, 470)], 600)).toHaveLength(1);
+    expect(skipsOf([part(0, 590, { videoDuration: 0 })], null)).toHaveLength(1);
+  });
 });
 
 describe('[M3.ytshows] asking SponsorBlock', () => {
@@ -80,5 +87,18 @@ describe('[M3.ytshows] asking SponsorBlock', () => {
     state.now = KEPT_MS;
     expect(await skips.of('a', 600)).toHaveLength(1);
     await expect(skips.of('b', 600)).rejects.toThrow('away');
+  });
+
+  it('rests for a while after it failed, for every video', async () => {
+    const { state, skips } = setUp();
+    state.fails = true;
+    await expect(skips.of('a', 600)).rejects.toThrow('away');
+    state.fails = false;
+    state.now = FAILED_MS - 1;
+    await expect(skips.of('b', 600)).rejects.toThrow('away');
+    expect(state.asked).toBe(1);
+    state.now = FAILED_MS;
+    expect(await skips.of('b', 600)).toHaveLength(1);
+    expect(await skips.of('a', 600)).toHaveLength(1);
   });
 });

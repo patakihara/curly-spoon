@@ -14,7 +14,8 @@ export const CATEGORIES = ['sponsor', 'selfpromo', 'interaction'] as const;
 
 /** An answer larger than this is refused rather than read; a usual one is 30 KB. */
 export const SPONSORBLOCK_MAX_BYTES = 2 * 1024 * 1024;
-const TIMEOUT_MS = 8_000;
+/** It usually answers within a fifth of a second. */
+const TIMEOUT_MS = 4_000;
 const HASH_PREFIX = 4;
 
 export class SponsorblockClient {

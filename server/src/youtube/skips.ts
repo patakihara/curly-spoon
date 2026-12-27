@@ -1,7 +1,7 @@
 /**
  * What players pass over in a YouTube episode, from SponsorBlock. Viewers often mark a video days after it
  * came out, so an answer is kept for `KEPT_MS` only. When SponsorBlock cannot be asked, an older answer
- * stands in for a new one.
+ * stands in for a new one, and nobody asks it again for `FAILED_MS`.
  */
 import type { Skip, SkipKind } from '@auralis/schema';
 import type { SponsorblockClient } from '../adapters/sponsorblock/client.js';
@@ -9,11 +9,15 @@ import type { SponsorSegment } from '../adapters/sponsorblock/schemas.js';
 
 export const KEPT_MS = 3_600_000;
 const MOST_KEPT = 500;
+/** Less than the 30 seconds after which a player asks again. */
+export const FAILED_MS = 25_000;
 
 /** How far the video may be from its length when a part was marked, in seconds: past it, it was cut since. */
 const LENGTH_OFF_S = 3;
 /** Two parts with less than this between them are one, and a part shorter than this is not worth a jump. */
 const SHORTEST_S = 1;
+/** Parts that make up more than this of an episode are a mistake or a prank: it would be over at once. */
+const MOST_PASSED = 0.8;
 
 const KINDS = new Map<string, SkipKind>([
   ['sponsor', 'sponsor'],
@@ -40,6 +44,9 @@ export function skipsOf(segments: readonly SponsorSegment[], duration: number | 
       last.end = Math.max(last.end, part.end);
     } else skips.push({ ...part });
   }
+  const length = duration ?? Math.max(0, ...segments.map((one) => one.videoDuration));
+  const passed = skips.reduce((sum, { start, end }) => sum + end - start, 0);
+  if (length > 0 && passed > length * MOST_PASSED) return [];
   return skips.filter(({ start, end }) => end - start >= SHORTEST_S);
 }
 
@@ -47,6 +54,7 @@ export class VideoSkips {
   /** By video, the oldest first. */
   private readonly kept = new Map<string, { at: number; segments: SponsorSegment[] }>();
   private readonly asking = new Map<string, Promise<SponsorSegment[]>>();
+  private failed: { at: number; error: unknown } | null = null;
 
   constructor(
     private readonly deps: { client: Pick<SponsorblockClient, 'segments'>; now: () => number },
@@ -71,7 +79,14 @@ export class VideoSkips {
   }
 
   private async ask(videoId: string): Promise<SponsorSegment[]> {
-    const segments = await this.deps.client.segments(videoId);
+    if (this.failed !== null && this.deps.now() - this.failed.at < FAILED_MS) {
+      throw this.failed.error;
+    }
+    const segments = await this.deps.client.segments(videoId).catch((error: unknown) => {
+      this.failed = { at: this.deps.now(), error };
+      throw error;
+    });
+    this.failed = null;
     this.kept.delete(videoId);
     this.kept.set(videoId, { at: this.deps.now(), segments });
     const oldest = this.kept.keys().next().value;
