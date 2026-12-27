@@ -1,5 +1,10 @@
 {
   "hires": "splash",
   "contract": "splash",
-  "clauses": []
+  "clauses": [
+    {
+      "prop": "label",
+      "text": "splash.loading"
+    }
+  ]
 }

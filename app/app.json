@@ -378,7 +378,9 @@
  "decks": [
   {
    "id": "browse",
-   "name": "deck.browse",
+   "label": {
+    "text": "deck.browse"
+   },
    "statePolicy": {
     "stack": {
      "reactions": []
@@ -653,7 +655,9 @@
   },
   {
    "id": "library",
-   "name": "deck.library",
+   "label": {
+    "text": "deck.library"
+   },
    "statePolicy": {
     "stack": {
      "reactions": []
@@ -1264,7 +1268,9 @@
   },
   {
    "id": "search",
-   "name": "deck.search",
+   "label": {
+    "text": "deck.search"
+   },
    "statePolicy": {
     "stack": {
      "reactions": [

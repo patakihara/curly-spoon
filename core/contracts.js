@@ -160,7 +160,7 @@ export function contractTree(model, specs, composition, opts = {}) {
         const options = q.paramOptions(s, c, page, it.param) || [], v = paramOf(page, it.param), ix = options.findIndex(o => o.value === v);
         return make({ value: v ?? null, next: options.length ? options[(ix + 1) % options.length].value : null, options });
       }
-      case 'find': return make({ value: String(paramOf(page, it.param) ?? ''), closeLabel: text('find.close') });
+      case 'find': return make({ value: String(paramOf(page, it.param) ?? '') });
       case 'detail': return detailNode(it.detail, k, ctx, gifts, at);
       case 'seek': {
         const cur = player && player.current;
@@ -326,7 +326,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   function navigationNode() {
     const ctx = { within: ['navigation'], page: null }, rail = c.layers.find(L => L.kind === 'drawer' && L.wide === 'rail');
     const expanded = !!(rail && s.layers[rail.id].open && g.wide);
-    const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { label: text(d.name), selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });
+    const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });
     return node('navigation', 'nav', { within: [], page: null }, { activeDeck: s.activeDeck, decks: c.decks }, { config: c.navigation, computed: { expanded, visible: q.navVisible(s, c) } }, give => ({
       destinations: c.decks.map(d => destinationNode(d, give('destinations'))),
       items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }, give('items')),
@@ -336,7 +336,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null }, key = 'overlay:' + (o.id || j);
     return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({ items: items(o.items, key + '.items', ctx, give('items')) }), { on: ctx.page, at: { overlay: o.kind, name: o.id } });
   }
-  const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch, computed: { label: text('splash.loading') } });
+  const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch });
 
   // one page only (opts.page: a page state, opts.within: where it sits, opts.origin: what its items open from)
   if (opts.page) return { page: pageNode(opts.page, opts.key || 'page:' + opts.page.config.id, { within: opts.within || [], page: null }, opts.origin || { deck: s.activeDeck }) };

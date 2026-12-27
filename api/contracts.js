@@ -77,10 +77,10 @@ export const SCHEMAS = {
     needs: { params: 'PageParams', 'findOpen?': 'boolean' },
     entity: {
       config: 'FindConfig',
-      computed: { value: 'string', closeLabel: 'string' },   // closeLabel: text find.close
+      computed: { value: 'string' },
     },
     contract: {
-      props: { open: 'needs.findOpen', placeholder: 'config.placeholder', ...computed('value', 'closeLabel') },
+      props: { open: 'needs.findOpen', placeholder: 'config.placeholder', ...computed('value') },
       intents: ['openFind', 'closeFind', 'setParams'],
     },
   },
@@ -372,10 +372,10 @@ export const SCHEMAS = {
     needs: { activeDeck: 'DeckId' },
     entity: {
       config: 'DeckConfig',
-      computed: { label: 'string', selected: 'boolean' },
+      computed: { selected: 'boolean' },
     },
     contract: {
-      props: { deck: 'config.id', label: 'computed.label', selected: 'computed.selected' },
+      props: { deck: 'config.id', label: 'config.label', selected: 'computed.selected' },
       intents: ['switchDeck', 'reselectDeck'],
     },
   },
@@ -397,11 +397,8 @@ export const SCHEMAS = {
   splash: {
     entity: {
       config: 'LaunchConfig',
-      computed: { label: 'string' },
     },
-    contract: {
-      props: computed('label'),
-    },
+    contract: {},
   },
   overlay: {
     note: "items: a menu's",

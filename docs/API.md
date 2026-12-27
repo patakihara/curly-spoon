@@ -41,7 +41,7 @@ AppConfig {
   layers: AnyLayerConfig[]  // parallel layers: nowPlaying (sheet), Dedede (settings, circular reveal), menu (drawer), account
 }
 
-DeckConfig  { id, name, icon, page: BackdropPageConfig, statePolicy: { stack: { reactions: [{ on, set: 'default' }] } } }   // default: the base page
+DeckConfig  { id, label, icon, page: BackdropPageConfig, statePolicy: { stack: { reactions: [{ on, set: 'default' }] } } }   // default: the base page
 // e.g. Serere: stack { default: [base page], reactions: [{ on: { type: 'deckSwitch' }, set: 'default' }] }   ✅ (implemented as rootSwitch)
 // events are delivered to the deck/layer being entered
 LayerConfig { id, name, pages: LayerPages, linkTarget?, history: 'record' | 'ignore', statePolicy: { stack: { reactions: [{ on, set: 'default' }] }, open: StatePolicy<bool> } }   // open: starts at its default, becomes what a reaction sets

@@ -429,7 +429,7 @@ export type PageConfig = BackdropPageConfig | AppBarPageConfig | PlayerPageConfi
 export interface StackReaction { on: LifecycleEvent | IntentMatch; set: 'default' }
 export interface StackPolicy { reactions: StackReaction[] }
 export interface DeckStatePolicy { stack: StackPolicy }
-export interface DeckConfig { id: DeckId; name: string; page: BackdropPageConfig; linkTarget?: LinkTarget; statePolicy: DeckStatePolicy }   // its icon: composition (a token per deck)
+export interface DeckConfig { id: DeckId; label: PropValue<string>; page: BackdropPageConfig; linkTarget?: LinkTarget; statePolicy: DeckStatePolicy }   // its icon: composition (a token per deck)
 export type HistoryMode = 'record' | 'ignore';
 export interface HistoryByLayout { compact: HistoryMode; wide: HistoryMode }
 export interface PeekConfig { header: HeaderConfig }
@@ -833,7 +833,6 @@ export interface FindSchema {
     config: FindConfig
     computed: {
       value: string
-      closeLabel: string
     }
   }
   contract: {
@@ -841,7 +840,6 @@ export interface FindSchema {
       open: From<'needs.findOpen'>
       placeholder: From<'config.placeholder'>
       value: From<'computed.value'>
-      closeLabel: From<'computed.closeLabel'>
     }
     intents: OpenFindIntent | CloseFindIntent | SetParamsIntent
   }
@@ -1332,14 +1330,13 @@ export interface DestinationSchema {
   entity: {
     config: DeckConfig
     computed: {
-      label: string
       selected: boolean
     }
   }
   contract: {
     props: {
       deck: From<'config.id'>
-      label: From<'computed.label'>
+      label: From<'config.label'>
       selected: From<'computed.selected'>
     }
     intents: SwitchDeckIntent | ReselectDeckIntent
@@ -1378,14 +1375,8 @@ export interface NavigationContract extends ContractOf<NavigationSchema> {}
 export interface SplashSchema {
   entity: {
     config: LaunchConfig
-    computed: {
-      label: string
-    }
   }
   contract: {
-    props: {
-      label: From<'computed.label'>
-    }
     intents: never
   }
 }

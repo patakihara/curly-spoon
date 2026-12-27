@@ -482,7 +482,7 @@ class Component extends DCLogic {
     v.historyEmpty = v.historyList.length === 0;
     v.focusLabel = ms.focus + (ms.layers[ms.focus] ? ' (layer)' : ' (deck)');
     v.stackInfo = [
-      ...cfg.decks.map(d => { const st = ms.decks[d.id].stack, up = st[underIndex(st)].page; return { name: q.text(ms, cfg, d.name) + (d.id === ms.activeDeck ? ' ●' : ''), action: Object.entries(up.config.params || {}).map(([k, P]) => k + ' ' + P.type).join(', '), border: d.id === ms.activeDeck ? '#1c1c1c' : '#e3e2de', path: st.map((e, k) => k === 0 ? 'base' : e.page.config.title + ' [' + e.page.config.kind + ']').join(' › '), open: up.back.expanded ? 'expanded' : 'concealed' }; }),
+      ...cfg.decks.map(d => { const st = ms.decks[d.id].stack, up = st[underIndex(st)].page; return { name: q.value(ms, cfg, d.label) + (d.id === ms.activeDeck ? ' ●' : ''), action: Object.entries(up.config.params || {}).map(([k, P]) => k + ' ' + P.type).join(', '), border: d.id === ms.activeDeck ? '#1c1c1c' : '#e3e2de', path: st.map((e, k) => k === 0 ? 'base' : e.page.config.title + ' [' + e.page.config.kind + ']').join(' › '), open: up.back.expanded ? 'expanded' : 'concealed' }; }),
       ...cfg.layers.map(L => { const ls = ms.layers[L.id]; return { name: q.text(ms, cfg, L.name) + (ms.focus === L.id ? ' ●' : ''), action: 'layer · history ' + q.historyMode(ms, cfg, L), border: ms.focus === L.id ? '#1c1c1c' : '#e3e2de', path: ls.stack.map(e => e.page.config.title).join(' › '), open: ls.open ? 'open' : 'closed' }; })
     ];
     v.log = this.state.log;

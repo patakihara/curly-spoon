@@ -7,7 +7,7 @@
   "clauses": [
     {
       "prop": "label",
-      "from": "closeLabel"
+      "text": "find.close"
     },
     {
       "prop": "icon",
