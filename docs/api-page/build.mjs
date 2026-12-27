@@ -85,7 +85,7 @@ function drawing(id) {
   const src = p => { const s = p.split('.'), a = s[0], b = a === 'app' ? s.pop() : s[1]; used.add(a + '.' + b); return a + '.' + b; };
   const lines = [], right = [];
   const props = Object.entries(C.props).map(([k, p]) => ({ k, from: [src(p)], cls: 'p' }));
-  const slots = Object.entries(C.slots).map(([k, s]) => ({ k, from: s.from.map(src), gives: Object.values(s.gives).map(src), cls: 'q', opt: s.optional }));
+  const slots = Object.entries(C.slots).map(([k, s]) => ({ k, from: s.from.map(src), gives: Object.values(s.gives).flat().map(src), cls: 'q', opt: s.optional }));
   const intents = C.intents.map(t => ({ k: t === 'action' ? 'its own action' : t, cls: 'n', to: t === 'action' ? [] : changesOf(t).filter(f => own[id] && f.startsWith(own[id] + '.')).map(f => 'state.' + f.split('.')[1]) }));
   let y = 8;
   for (const [g, note, fields] of groups) {
@@ -247,7 +247,8 @@ const page = `<!DOCTYPE html>
 <p>A <b>hire</b> is the app's choice of component for a contract. It says which prop of the component takes which prop of the contract, where the names differ. That is how one contract, such as the button's, can be drawn as an icon in one place and a menu row in another.</p></section>
 <section id="shape"><h2>The shape of a thing</h2><p>All ${n} objects have this shape. A thing only has the parts it uses. Things that share parts extend one schema: each then writes only what it adds or narrows.</p><figure>${shape}</figure>
 <p>Every prop and slot in a contract says where it comes from, as a path into the same schema: <code>From&lt;'state.expanded'&gt;</code>. A path that doesn't exist is an error when the types are checked. So is a slot that forgets something its object needs.</p>
-<p>A value in the app-config may be a rule, such as one label while playing and another while paused. A path to it, <code>From&lt;'config.label'&gt;</code>, hands the component the rule's answer. <b>computed</b> is only for what is written nowhere.</p></section>
+<p>What a slot passes on may depend on what is in it. A path ending in <code>$bind</code> reads the entry that the held thing's own <code>bind</code> names: a control bound to <code>genre</code> is handed <code>needs.params.specs.genre</code>. Where a slot offers two such paths, the one whose key the held thing has is read.</p>
+<p>A value in the app-config may be a rule, such as one label while playing and another while paused. A path to it, such as <code>From&lt;'config.label'&gt;</code> or <code>From&lt;'needs.param.label'&gt;</code>, hands the component the rule's answer. <b>computed</b> is only for what is written nowhere.</p></section>
 <section id="change"><h2>How something changes</h2><p>A component can't change anything. It sends an <b>intent</b>, and core decides.</p><figure>${loop}</figure>
 <p>What a state field does is written in its <b>state policy</b>, in the app-config: a default, and a list of <b>reactions</b>. Each one says <code>on</code> what, <code>set</code> to what.</p>
 ${code(`expanded: {
@@ -278,8 +279,7 @@ ${code(json(frontStep, 0), 'js')}
 <p>The web has one player for all of this, <code>platforms/web/steps.js</code>. Another platform needs its own player, and can use the same rules.</p></section>
 <section id="judge"><h2>To judge</h2><p>Places where the shape works but could be wrong.</p><ul class="judge">
 <li><b>Needs get passed on.</b> A header hands its items the page's params even when none of them uses any. It is honest about where things come from, but it adds lines.</li>
-<li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li>
-<li><b>A filter's words cross as computed.</b> A param control's label, placeholder, min, max and step are written in the page's params, not in the control. So core copies them over, though <b>computed</b> is meant for what is written nowhere.</li></ul></section>
+<li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li></ul></section>
 </main></div></body></html>`;
 writeFileSync(process.argv[2], page);
 console.log(process.argv[2], Math.round(page.length / 1024) + ' KB', n + ' objects');

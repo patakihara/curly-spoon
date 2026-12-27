@@ -14,6 +14,10 @@ _Unreleased (no contract change):_ shared image: plain morph from the source as 
 _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLayer, AppBarPage, NowPlayingSheet, UpNextSheet, PeekCard, DededeLayer, AccountLayer DCs; content runs under the peek / nav bar; one fade through for detail / app-bar push and pop; app-bar push: only the sheet moves (revealBand); dropIntoPeek semicircle path. Design: motion params fadeMs (expandFromItem), revealBand (expandSurface), msPerPx / riseHeight / cutOverlap (dropIntoPeek). API comment header version fixed (15.0.0). Design checks (design/checks.js): motion params all valued; component parts (design) + manifest parts (platform). Player keyframe positions / order → dropIntoPeek / fade params.
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
+- A param control is given its param (NOTES decision 102): need `param` (`ParamSpec`) in place of `params`; its props
+  `label` / `placeholder` / `min` / `max` / `step` come from `needs.param.…` and are no longer computed. A gives path may
+  end in `$key` (`needs.params.specs.$bind`). `PathValue` answers every path, not only `config.…`; the need `findOpen`
+  may be null.
 - Schemas inherit (NOTES decision 101): bases `layer` and `page` (`BaseSchemas`). A base has the plain
   name, the union of its children `Any…`, as layers have: `PageConfig` / `AnyPageConfig`, `PageState` / `AnyPageState`,
   `PageStatePolicy`. Config types are named after their schema: `OverlayConfig` (was `OverlaySpec`), `SplashConfig`

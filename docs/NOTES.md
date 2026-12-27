@@ -1114,3 +1114,7 @@ the motion player).
      schema that extends it. Intents are an interface keyed by name, not a union, so that a child adds one with `extends`.
      What a component is given is `XGiven`. Headers, items and param controls stay apart: they share too little (the two
      headers only their items slot and two needs; their titles and intents differ).
+102. A control is handed what it controls (Sofia, 2026-12-27: "Yes, hand it the param"). `paramControl` needs `param`, its
+     ParamSpec, and reads its words and bounds from it. The holder says which: a gives path ending in `$bind` / `$pref`
+     reads the entry the held control's config names. Every path to a written rule hands over its answer. The row's
+     `label` and the More's `title` stay computed: core picks the control, and a More's config names no param.
