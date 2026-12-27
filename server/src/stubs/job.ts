@@ -4,23 +4,39 @@
  * episode first,
  *
  * - write a stub for an enclosure with no file (format.ts `writeStub`);
- * - adopt a whole file that carries no stub attributes (`adoptFile`);
+ * - adopt a whole file that carries no stub attributes (`adoptFile`), once nothing has written to it
+ *   for 10 minutes and its address, length or date says it is this episode (match.ts): an adopted
+ *   file's audio is freed after 7 days and read again from the feed, so a wrong guess would lose it.
+ *   On a Patreon feed, or a show back from one, it is kept whole for good;
  * - skip a `[TEASER]` or `(TEASER)` item, and remove one still a stub;
  * - on a Patreon feed, or a show back from one, skip the items that repeat an episode ABS already
- *   holds (`premiumDuplicates`);
+ *   holds (`premiumDuplicates`); one held only as a stub of a Patreon address, on a show back from
+ *   Patreon, has no audio any more and holds nothing back;
  *
  * then ask ABS to scan each show whose folder changed, never the library. An episode's file is
  * found under ABS's own name or the old stubgen's (filename.ts), so nothing is ever stubbed beside
- * a file already there. The pause marker is set before the first write and cleared at the end, so
- * ABS's probes of the new stubs never hydrate them. One show's failure leaves the rest running.
- * Nothing logged holds an enclosure's or feed's query: a Patreon feed's token sits there.
+ * a file already there. The pause marker is set before the first write and cleared a minute after
+ * the last scan was asked for, since ABS answers at once and probes on its own after: a probe with
+ * no marker would download the episode. One show's failure leaves the rest running.
+ * Nothing logged holds more of an address than its host (logs.ts).
  */
-import { existsSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname, join, posix } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import type { HeldEpisode, PodcastShow } from '../adapters/audiobookshelf/provision.js';
 import type { Feed, FeedEpisode } from '../adapters/feed/client.js';
 import { episodeFilenames } from './filename.js';
-import { adoptFile, isKnown, isStub, type RangeGet, writeStub } from './format.js';
+import {
+  adoptFile,
+  FileTaken,
+  isKnown,
+  isPatreonAddress,
+  isStub,
+  type RangeGet,
+  readStubState,
+  writeStub,
+} from './format.js';
+import { describe, hostForLog } from './logs.js';
+import { addressBook, byKey, holdsEpisode } from './match.js';
 import { premiumDuplicates } from './premium.js';
 
 /** Titles never stubbed (the household's call: Patreon shows post a short teaser of each episode). */
@@ -29,6 +45,10 @@ export const TEASER = /[[(]\s*teaser\s*[\])]/i;
 /** ABS's watcher waits for 10 s of quiet; a pause every 20 stubs lets each batch through. */
 export const WATCHER_FLUSH_EVERY = 20;
 export const WATCHER_FLUSH_MS = 15_000;
+/** ABS goes on probing new files for up to about 20 s after a scan's answer. */
+export const PROBES_SETTLE_MS = 60_000;
+/** A file written to this recently may still be coming in. */
+export const FILE_SETTLED_MS = 10 * 60 * 1000;
 
 /** What the job asks of Audiobookshelf, through the provisioning key. */
 export interface JobAbs {
@@ -54,6 +74,8 @@ export interface JobOptions {
   readonly pauseMarker: string;
   readonly log: (line: string) => void;
   readonly sleep?: (ms: number) => Promise<void>;
+  /** Epoch milliseconds. */
+  readonly now?: () => number;
 }
 
 export interface JobResult {
@@ -76,16 +98,6 @@ export interface ReadShow {
   episodes: readonly FeedEpisode[];
 }
 
-/** A URL as a log line may carry it: host and file name, never a query or a path's middle. */
-export function urlForLog(url: string): string {
-  try {
-    const { host, pathname } = new URL(url);
-    return `${host}/…/${posix.basename(pathname)}`;
-  } catch {
-    return '(an address that does not parse)';
-  }
-}
-
 /** Feed items by date, oldest first; undated ones last, in reversed feed order. */
 export function oldestFirst(episodes: readonly FeedEpisode[]): FeedEpisode[] {
   const reversed = [...episodes].reverse();
@@ -98,15 +110,6 @@ export function oldestFirst(episodes: readonly FeedEpisode[]): FeedEpisode[] {
       return x - y || a.at - b.at;
     })
     .map(({ episode }) => episode);
-}
-
-function isPatreon(feedUrl: string): boolean {
-  try {
-    const { hostname } = new URL(feedUrl);
-    return hostname === 'patreon.com' || hostname === 'www.patreon.com';
-  } catch {
-    return false;
-  }
 }
 
 /** Runs one pass over every show (or the one named), and says what it did. */
@@ -170,6 +173,7 @@ export async function runStubJob(
     }
   } finally {
     if (paused) {
+      await sleep(PROBES_SETTLE_MS);
       rmSync(options.pauseMarker, { force: true });
       options.log('stubs job: hydration resumed');
     }
@@ -181,10 +185,11 @@ export async function runStubJob(
   return result;
 }
 
-/** An error as a log line may carry it: its message with every URL cut to host and file. */
-export function describe(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/https?:\/\/[^\s"'<>]+/g, (url) => urlForLog(url));
+/** Whether a held episode is only a stub of a Patreon address, which no longer answers. */
+function isDeadStub(folder: string, filename: string | null): boolean {
+  if (filename === null || !existsSync(join(folder, filename))) return false;
+  const state = readStubState(join(folder, filename));
+  return state.kind === 'stub' && isPatreonAddress(state.url);
 }
 
 async function stubShow(
@@ -213,20 +218,46 @@ async function stubShow(
     return null;
   };
 
+  let asked: Promise<HeldEpisode[]> | undefined;
+  const held = () => (asked ??= options.abs.showEpisodes(show.id));
+
   let duplicates = new Set<FeedEpisode>();
   const backSince = options.backFromPatreon?.get(show.id);
-  if (backSince !== undefined || isPatreon(show.feedUrl!)) {
+  const isPremium = backSince !== undefined || isPatreonAddress(show.feedUrl!);
+  if (isPremium) {
     const candidates = feed.episodes.filter(
       (e) => e.enclosureUrl !== null && !TEASER.test(e.title) && onDisk(e) === null,
     );
     if (candidates.length > 0) {
-      duplicates = premiumDuplicates(
-        candidates,
-        await options.abs.showEpisodes(show.id),
-        backSince,
-      );
+      const alive =
+        backSince === undefined
+          ? await held()
+          : (await held()).filter(({ filename }) => !isDeadStub(folder, filename));
+      duplicates = premiumDuplicates(candidates, alive, backSince);
     }
   }
+
+  const items = feed.episodes.filter((e) => e.enclosureUrl !== null);
+  const named = byKey(items, (e) => episodeFilenames(e.title, e.enclosureUrl!));
+  const at = addressBook(items);
+  const mayAdopt = async (path: string, episode: FeedEpisode): Promise<boolean> => {
+    const { mtimeMs, size } = statSync(path);
+    if ((options.now ?? Date.now)() - mtimeMs < FILE_SETTLED_MS) return false;
+    const filename = basename(path);
+    // Null: two items share the name, and which of them this is nobody can say.
+    if (named.get(filename) !== episode) return false;
+    const known = (await held()).find((e) => e.filename === filename);
+    return holdsEpisode(
+      {
+        address: known?.enclosureUrl ?? null,
+        size,
+        duration: known?.duration ?? null,
+        pubDate: known?.pubDate ?? null,
+      },
+      episode,
+      at,
+    );
+  };
 
   let written = 0;
   let changed = false;
@@ -250,9 +281,9 @@ async function stubShow(
       continue;
     }
     if (existing !== null) {
-      if (!isKnown(existing)) {
+      if (!isKnown(existing) && (await mayAdopt(existing, episode))) {
         pause();
-        if (adoptFile(existing, episode.enclosureUrl)) {
+        if (adoptFile(existing, episode.enclosureUrl, { keep: isPremium })) {
           result.adopted += 1;
           changed = true;
         }
@@ -279,7 +310,10 @@ async function stubShow(
       if (written % WATCHER_FLUSH_EVERY === 0) await sleep(WATCHER_FLUSH_MS);
     } catch (error) {
       options.log(
-        `stubs job: ${name}: stubbing ${urlForLog(episode.enclosureUrl)} failed: ${describe(error)}`,
+        error instanceof FileTaken
+          ? `stubs job: ${name}: ${JSON.stringify(episode.title)} came as a file meanwhile, left alone`
+          : `stubs job: ${name}: stubbing ${JSON.stringify(episode.title)} from ` +
+              `${hostForLog(episode.enclosureUrl)} failed: ${describe(error)}`,
       );
     }
   }

@@ -150,16 +150,21 @@ jobs:
             -v "$PWD/server/src/adapters/audiobookshelf/recordings/multi-file.mp3:/enclosure.mp3:ro" \
             -v "$PWD/server/src/stubs/hydrator.privileged.test.ts:/app/server/src/stubs/hydrator.privileged.test.ts:ro" \
             --entrypoint node auralis:ci --import tsx --test src/stubs/hydrator.privileged.test.ts
-      # The image's second entry arms on the media root, answers every open, and exits 0 on stop.
+      # The image's second entry clears a killed run's pause marker, arms on the media root, answers
+      # every open, and exits 0 on stop.
       - name: The stubs entry arms, allows opens and stops cleanly
         run: |
+          mkdir "$RUNNER_TEMP/control" && touch "$RUNNER_TEMP/control/pause-hydration"
           docker run -d --name auralis-stubs --no-healthcheck --user root --cap-add SYS_ADMIN --tmpfs /media \
+            -v "$RUNNER_TEMP/control:/control" \
             --entrypoint node auralis:ci --import tsx src/stubs/main.ts
           for _ in $(seq 1 30); do
             docker logs auralis-stubs 2>&1 | grep -q 'stubs: armed on /media' && break
             sleep 1
           done
           docker logs auralis-stubs 2>&1 | grep 'stubs: armed on /media'
+          # A pause marker a killed run left is gone.
+          [ ! -e "$RUNNER_TEMP/control/pause-hydration" ]
           [ "$(docker exec auralis-stubs sh -c 'echo audio > /media/episode.mp3 && cat /media/episode.mp3')" = audio ]
           docker stop auralis-stubs
           docker logs auralis-stubs 2>&1

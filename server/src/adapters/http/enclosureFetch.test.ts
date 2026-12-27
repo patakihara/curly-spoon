@@ -95,4 +95,27 @@ describe('[M3.stubs/c] an enclosure read', () => {
     ).rejects.toBeInstanceOf(FeedRefused);
     expect(hops).toEqual(['https://tracker.example/ep.mp3']);
   });
+
+  it('[M3.stubs/c] reads from this household’s own feeds at exactly their origin, and never by a redirect', async () => {
+    const own = 'http://auralis:8788';
+    const { hops, requests } = await upstream((req, res) => {
+      if (req.url === '/away') res.writeHead(302, { location: `${own}/ep.webm` });
+      res.end('audio');
+    });
+    const inside = async () => ['172.18.0.5'];
+    const read = enclosureFetch({ lookup: inside, requests, ownOrigin: own });
+    expect(await (await read(`${own}/ep.webm`)).text()).toBe('audio');
+    for (const other of [
+      'http://auralis:8787/ep.webm',
+      'https://auralis:8788/ep.webm',
+      'http://caddy:8788/ep.webm',
+      'http://me:secret@auralis:8788/ep.webm',
+    ]) {
+      await expect(read(other), other).rejects.toBeInstanceOf(FeedRefused);
+    }
+    const outside = enclosureFetch({ lookup, requests, ownOrigin: own });
+    await expect(outside('https://tracker.example/away')).rejects.toBeInstanceOf(FeedRefused);
+    await expect(enclosureFetch({ lookup: inside, requests })(`${own}/ep.webm`)).rejects.toThrow();
+    expect(hops).toEqual([`${own}/ep.webm`, 'https://tracker.example/away']);
+  });
 });

@@ -7,39 +7,35 @@
  * - one whose title is its file's own tag: Audiobookshelf writes the tags over the episode again
  *   whenever the file's times move, which each hydration and dehydration do.
  *
- * An episode is matched to its feed item by file name, which is made from the item's title. A title
- * edited by hand is neither kind, so it is never touched. Opens no file: attributes only.
+ * An episode is matched to its feed item by file name, which is made from the item's title, and then
+ * by its file's address, or its length and date (match.ts): a shortened feed can hold another episode
+ * of the same title. A title is written only over none, the file's own tag or the file's name, so one
+ * edited by hand stays. Opens no file: attributes only.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EpisodeFill, HeldEpisode } from '../adapters/audiobookshelf/provision.js';
 import type { FeedEpisode } from '../adapters/feed/client.js';
 import { episodeFilenames } from './filename.js';
 import { readStubState } from './format.js';
-import { describe, type ReadShow } from './job.js';
+import type { ReadShow } from './job.js';
+import { describe } from './logs.js';
+import { addressBook, byKey, type FileFacts, holdsEpisode, mayShareDate } from './match.js';
 import { isPreviewOf, normTitle, stem, withoutMarker } from './premium.js';
 
 /** Whether an episode is one of the two kinds above. */
 export const needsFill = (episode: HeldEpisode): boolean =>
   episode.enclosureUrl === null || (episode.title !== null && episode.title === episode.tagTitle);
 
-const withoutQuery = (url: string): string => url.split('?')[0]!;
+/** Whether the title is one Audiobookshelf took from the file, or none. */
+const isTitleFromFile = ({ title, tagTitle, filename }: HeldEpisode): boolean => {
+  const now = title?.trim() ?? '';
+  return now === '' || now === tagTitle?.trim() || now === stem(filename).trim();
+};
 
-/** Feed items by a key, with null where two share one. */
-function byKey(
-  episodes: readonly FeedEpisode[],
-  keysOf: (episode: FeedEpisode) => readonly string[],
-): Map<string, FeedEpisode | null> {
-  const found = new Map<string, FeedEpisode | null>();
-  for (const episode of episodes) {
-    for (const key of new Set(keysOf(episode))) found.set(key, found.has(key) ? null : episode);
-  }
-  return found;
-}
-
-function fillFrom(episode: FeedEpisode): EpisodeFill {
+function fillFrom(episode: FeedEpisode, withTitle: boolean): EpisodeFill {
   return {
-    title: episode.title.trim(),
+    ...(withTitle ? { title: episode.title.trim() } : {}),
     enclosure: {
       url: episode.enclosureUrl!,
       type: episode.enclosureType,
@@ -69,34 +65,40 @@ export function fillsFor(
   const items = feed.filter((episode) => episode.enclosureUrl !== null);
   const named = byKey(items, (e) => episodeFilenames(e.title, e.enclosureUrl!));
   const titled = byKey(items, (e) => [normTitle(e.title)]);
-  const addressed = new Map(items.map((e) => [withoutQuery(e.enclosureUrl!), e]));
+  const at = addressBook(items);
 
-  /** Which of the items sharing a file name this file was written from, by its own attributes. */
-  const byAddress = (filename: string): FeedEpisode | null => {
+  const factsOf = (episode: HeldEpisode, filename: string): FileFacts => {
+    const { duration, pubDate } = episode;
     const path = join(folder, filename);
     // Audiobookshelf may still list a file that is gone.
-    if (!existsSync(path)) return null;
+    if (!existsSync(path)) return { address: null, size: null, duration, pubDate };
     const state = readStubState(path);
-    const url =
+    const address =
       state.kind === 'stub' ? state.url : state.kind === 'hydrated' ? state.origUrl : null;
-    return url === null ? null : (addressed.get(withoutQuery(url)) ?? null);
+    return { address, size: statSync(path).size, duration, pubDate };
   };
 
   return held.filter(needsFill).flatMap((episode): Fill[] => {
     const { filename } = episode;
     if (filename === null) return [];
+    const isOurs = isTitleFromFile(episode);
+    const facts = factsOf(episode, filename);
     const item = named.get(filename);
     if (item === undefined) {
       // A file from the show's earlier feed, now listed under a marked title: its title alone.
       const again = titled.get(normTitle(stem(filename)));
-      if (again == null || isPreviewOf(episode, again)) return [];
+      if (!isOurs || again == null || isPreviewOf(episode, again)) return [];
+      if (!mayShareDate(facts, again)) return [];
       const title = withoutMarker(again.title).trim();
       return title === '' || title === episode.title?.trim() ? [] : [{ episode, fill: { title } }];
     }
-    const source = item ?? byAddress(filename);
+    // Where two items share the file name, only the address its audio came from can tell.
+    const source = item ?? (facts.address === null ? null : at(facts.address));
     if (source === null || source.title.trim() === '') return [];
+    if (!episodeFilenames(source.title, source.enclosureUrl!).includes(filename)) return [];
+    if (!holdsEpisode(facts, source, at)) return [];
     if (episode.enclosureUrl !== null && source.title.trim() === episode.title?.trim()) return [];
-    return [{ episode, fill: fillFrom(source) }];
+    return [{ episode, fill: fillFrom(source, isOurs) }];
   });
 }
 
@@ -118,7 +120,7 @@ export async function fillEpisodes(
         try {
           await abs.fillEpisode(show.id, episode.id, fill);
           filled += 1;
-          log(`stubs job: ${name}: filled in ${JSON.stringify(fill.title)}`);
+          log(`stubs job: ${name}: filled in ${JSON.stringify(fill.title ?? episode.title)}`);
         } catch (error) {
           log(`stubs job: ${name}: filling in ${episode.id} failed: ${describe(error)}`);
         }

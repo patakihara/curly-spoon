@@ -18,11 +18,12 @@ const DAY_MS = 24 * 3600 * 1000;
 /** A title without the marks a Patreon feed puts at its end. */
 export const withoutMarker = (title: string): string => title.replace(PREMIUM_MARKER, '');
 
+/** A title as titles are compared, in any alphabet. Empty for one of signs alone, which matches none. */
 export function normTitle(title: string | null): string {
   return withoutMarker((title ?? '').normalize('NFKC'))
     .toLowerCase()
     .replace(/[’']/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .trim();
 }
 
@@ -70,7 +71,7 @@ export function premiumDuplicates(
     };
   });
   const isNamed = (h: { title: string; file: string }, norm: string) =>
-    norm === h.title || norm === h.file;
+    norm !== '' && (norm === h.title || norm === h.file);
   const repeats = (norm: string, day: number | null, duration: number | null): boolean => {
     const words = new Set(norm.split(' ').filter(Boolean));
     for (const h of have) {

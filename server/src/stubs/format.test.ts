@@ -376,6 +376,35 @@ describe('[M3.stubs/b] a hydrated file returns to a stub after 7 days unplayed',
     expect(snapshot(path)).toEqual(before);
   });
 
+  it('[M3.stubs/b] a file from a Patreon address stays whole, kept or not', async () => {
+    const path = join(dir, 'bought.mp3');
+    writeFileSync(path, episodeBytes(300_000));
+    utimesSync(path, 1_700_000_000, 1_700_000_000);
+    adoptFile(path, 'https://www.patreon.com/media-u/token/1.mp3');
+    const before = readFileSync(path);
+    expect(await dehydrateIfDue(path, { now: Date.now(), progress: [] })).toBe('kept');
+    expect(readFileSync(path).equals(before)).toBe(true);
+  });
+
+  it('[M3.stubs/b] is tagged a stub before its audio is freed, and is whole and untagged when the freeing fails', async () => {
+    const path = join(dir, 'crash.mp3');
+    writeFileSync(path, episodeBytes(300_000));
+    utimesSync(path, 1_700_000_000, 1_700_000_000);
+    adoptFile(path, 'https://cdn.example.org/ep.mp3');
+    const before = readFileSync(path);
+    const seen: (string | null)[] = [];
+    const failing = () => {
+      seen.push(getxattr(path, XATTR.url));
+      throw new Error('no room');
+    };
+    await expect(
+      dehydrateIfDue(path, { now: Date.now(), progress: [], punchHole: failing }),
+    ).rejects.toThrow('no room');
+    expect(seen).toEqual(['https://cdn.example.org/ep.mp3']);
+    expect(readStubState(path).kind).toBe('hydrated');
+    expect(readFileSync(path).equals(before)).toBe(true);
+  });
+
   it('[M3.stubs/b] a kept file stays whole', async () => {
     const path = seedHydrated({ [XATTR.keep]: '' });
     const before = snapshot(path);

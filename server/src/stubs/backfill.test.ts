@@ -10,7 +10,9 @@ import {
 } from '../adapters/audiobookshelf/provision.js';
 import type { FeedEpisode } from '../adapters/feed/client.js';
 import { fillEpisodes, fillsFor } from './backfill.js';
-import { adoptFile } from './format.js';
+import { episodeFilenames } from './filename.js';
+import { adoptFile, XATTR } from './format.js';
+import { setxattr } from './libc.js';
 
 const DAY = Date.UTC(2026, 11, 1);
 const item = (title: string, more: Partial<FeedEpisode> = {}): FeedEpisode => ({
@@ -92,6 +94,46 @@ describe('[M3.stubs/b] an episode Audiobookshelf found as a file', () => {
     const feed = [item('Roe v. Wade [AD-FREE]'), item('Lochner [SUBSCRIBER-ONLY]')];
     const held = [found('Roe v. Wade.mp3'), found('Lochner.mp3', { duration: 300 })];
     expect(fills(held, feed)).toEqual([['Roe v. Wade.mp3', { title: 'Roe v. Wade' }]]);
+  });
+
+  it('is not taken for a newer episode of its title when the feed has dropped its own', () => {
+    const newer = item('Q&A', { enclosureUrl: 'https://cdn.invalid/qa-9.mp3', duration: 1800 });
+    const name = 'Q&A.mp3';
+    // By its length, by its date, then by the address its file came from.
+    expect(fills([found(name)], [newer])).toEqual([]);
+    expect(fills([found(name, { duration: 1800, pubDate: '2019' })], [newer])).toEqual([]);
+    writeFileSync(join(folder, name), 'whole');
+    adoptFile(join(folder, name), 'https://cdn.invalid/qa-1.mp3');
+    expect(fills([found(name, { duration: 1800 })], [newer])).toEqual([]);
+  });
+
+  it('keeps a title edited by hand, and is given the rest', () => {
+    const [[, fill] = []] = fills([found('One.mp3', { title: 'My name for it' })], [item('One')]);
+    expect(fill).toMatchObject({ description: '<p>About One</p>', publishedAt: DAY });
+    expect(fill).not.toHaveProperty('title');
+    const marked = [item('Roe v. Wade [AD-FREE]')];
+    expect(fills([found('Roe v. Wade.mp3', { title: 'My name for it' })], marked)).toEqual([]);
+  });
+
+  it('is matched in any alphabet, and never on a title of signs alone', () => {
+    const feed = [item('Привет [AD-FREE]'), item('??? [AD-FREE]')];
+    const held = [found('Привет.mp3'), found('Пока.mp3'), found('!!!.mp3')];
+    expect(fills(held, feed)).toEqual([['Привет.mp3', { title: 'Привет' }]]);
+  });
+
+  it('is not taken for another whose address differs only in its query', () => {
+    const at = (id: number) => `https://cdn.invalid/play?id=${id}`;
+    const feed = [
+      item('Update', { enclosureUrl: at(2) }),
+      item('Update', { enclosureUrl: at(3), description: 'third' }),
+    ];
+    const [name] = episodeFilenames('Update', at(2));
+    const path = join(folder, name!);
+    writeFileSync(path, 'whole');
+    adoptFile(path, at(1));
+    expect(fills([found(name!)], feed)).toEqual([]);
+    setxattr(path, XATTR.origUrl, at(3));
+    expect(fills([found(name!)], feed)).toMatchObject([[name, { description: 'third' }]]);
   });
 
   it('is written with one PATCH of that episode of that show', async () => {

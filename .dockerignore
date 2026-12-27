@@ -39,6 +39,7 @@ server/src/adapters/record-*.ts
 server/src/stubs/backfill.ts
 server/src/stubs/filename.ts
 server/src/stubs/job.ts
+server/src/stubs/match.ts
 server/src/stubs/premium.ts
 server/src/adapters/http/*
 !server/src/adapters/http/entities.ts

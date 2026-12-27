@@ -196,7 +196,7 @@ export interface HeldEpisode {
 
 /** What `PATCH /api/podcasts/{show}/episode/{id}` writes over an episode; what is absent stays. */
 export interface EpisodeFill {
-  title: string;
+  title?: string;
   description?: string;
   /** As RFC 822 writes a date. */
   pubDate?: string;

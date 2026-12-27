@@ -3,7 +3,15 @@
  * Audiobookshelf 2.37.2 (record-podcasts.ts `abs-stubs`): the test show, holding two stubs, and a
  * show whose feed is a YouTube channel's, which Auralis serves.
  */
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -198,8 +206,8 @@ describe('[M3.stubs/a] the hourly job stubs each subscribed show’s episodes', 
     const newest = feed.episodes[0]!;
     const path = join(showFolder, episodeFilenames(newest.title, newest.enclosureUrl!)[0]!);
     rmSync(path);
-    const { writeFileSync } = await import('node:fs');
-    writeFileSync(path, 'a download ABS made itself');
+    writeFileSync(path, Buffer.alloc(newest.enclosureLength!));
+    utimesSync(path, 1_700_000_000, 1_700_000_000);
     const again = await runStubJob(options());
     expect(again).toMatchObject({ written: 0, adopted: 1, scanned: [SHOW] });
     expect(readStubState(path)).toMatchObject({ kind: 'hydrated', origUrl: newest.enclosureUrl });

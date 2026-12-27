@@ -178,6 +178,11 @@ export interface FeedFetchOptions {
   lookup: (host: string) => Promise<string[]>;
   /** The request each scheme goes through, so a test can hold a connection to a local server. */
   requests?: Record<'http:' | 'https:', PinnedRequest>;
+  /**
+   * The one origin allowed though it is not public: this household's own feeds (`FEEDS_ORIGIN`). Only
+   * an address given at it counts, never a redirect to it.
+   */
+  ownOrigin?: string | undefined;
 }
 
 /** The feed's answer, and its address after permanent redirects (301, 308) only. */
@@ -194,6 +199,7 @@ export type FeedFetch = (
 export function feedFetch({
   lookup,
   requests = { 'http:': httpRequest as unknown as PinnedRequest, 'https:': httpsRequest },
+  ownOrigin,
 }: FeedFetchOptions): FeedFetch {
   return async (input, init) => {
     let url = new URL(input);
@@ -201,11 +207,14 @@ export function feedFetch({
     let permanent = true;
     for (let hop = 0; ; hop++) {
       const refused = refusedFeedUrl(url);
-      if (refused !== null) throw new FeedRefused(refused);
-      const addresses = await publicAddresses(url, lookup).catch((error: unknown) => {
-        if (error instanceof Error && error.message === PRIVATE) throw new FeedRefused(PRIVATE);
-        throw codeOf(error) === 'ENOTFOUND' ? new FeedRefused('an unknown host') : error;
-      });
+      const isOwn = hop === 0 && url.origin === ownOrigin && (refused ?? PRIVATE) === PRIVATE;
+      if (refused !== null && !isOwn) throw new FeedRefused(refused);
+      const addresses = await (isOwn ? lookup(hostOf(url)) : publicAddresses(url, lookup)).catch(
+        (error: unknown) => {
+          if (error instanceof Error && error.message === PRIVATE) throw new FeedRefused(PRIVATE);
+          throw codeOf(error) === 'ENOTFOUND' ? new FeedRefused('an unknown host') : error;
+        },
+      );
       const request = requests[url.protocol as 'http:' | 'https:'];
       const response = await pinnedGet(url, addresses, init, request).catch((error: unknown) => {
         throw codeOf(error) === 'ECONNREFUSED'

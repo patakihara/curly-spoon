@@ -31,7 +31,7 @@ import {
 } from 'node:fs';
 import { promisify } from 'node:util';
 import type { EnclosureFetch } from '../adapters/http/publicFetch.js';
-import { DEFAULT_PREFIX, XATTR } from './format.js';
+import { DEFAULT_PREFIX, looksLikeText, XATTR } from './format.js';
 import {
   FAN_ALLOW,
   type FanotifyEvent,
@@ -40,6 +40,7 @@ import {
   fsetxattr,
   punchHole,
 } from './libc.js';
+import { describe, hostForLog } from './logs.js';
 
 const fstat = promisify(fstatCallback);
 const ftruncate = promisify(ftruncateCallback);
@@ -52,6 +53,10 @@ export const PAUSE_MARKER_MAX_AGE_MS = 2 * 3600 * 1000;
 export const HYDRATE_WORKERS = 8;
 /** A stub this full on disk finished downloading before its attributes were flipped. */
 const ALLOCATED_AS_WHOLE = 0.98;
+/** An answer under this share of the stub's length is an error's, not an episode with fewer ads. */
+const FAR_BELOW = 0.25;
+/** What an error page or a feed calls itself; audio is `audio/*`, or `application/octet-stream`. */
+const TEXT_TYPE = /^\s*(?:text\/|application\/(?:[\w.+-]*(?:json|xml|html))\b)/i;
 
 /**
  * One lock per inode, shared by hydration and dehydration, so the two never touch the same file at
@@ -97,16 +102,6 @@ class Pool {
       if (next) next();
       else this.#running--;
     }
-  }
-}
-
-/** Host and file name only: a premium feed's enclosure carries the subscriber's token. */
-export function redactUrl(url: string): string {
-  try {
-    const parsed = new URL(url);
-    return `${parsed.protocol}//${parsed.host}/.../${parsed.pathname.split('/').at(-1) ?? ''}`;
-  } catch {
-    return '<unparsed url>';
   }
 }
 
@@ -182,7 +177,7 @@ export class Hydrator {
       if (url === null) return this.#allow(event.fd);
       this.#startHydration(event.fd, url);
     } catch (error) {
-      this.#log(`stubs: deciding an open failed, allowing: ${String(error)}`);
+      this.#log(`stubs: deciding an open failed, allowing: ${describe(error)}`);
       this.#allow(event.fd);
     }
   }
@@ -226,7 +221,7 @@ export class Hydrator {
       .run(() => this.hydrate(fd, url, controller.signal))
       .then(() => undefined)
       .catch((error: unknown) => {
-        this.#log(`stubs: hydrating ${pathOf(fd)} failed, allowing: ${String(error)}`);
+        this.#log(`stubs: hydrating ${pathOf(fd)} failed, allowing: ${describe(error)}`);
       })
       .finally(() => {
         clearTimeout(timer);
@@ -241,7 +236,8 @@ export class Hydrator {
   /**
    * Fills a stub from its enclosure through `fd`, under the inode's lock. A short or failed
    * download leaves it a stub (what it wrote past the prefix freed again), to retry on the next
-   * open. Exported for dehydration's tests and the prefetch, which go through the same lock.
+   * open. An answer that is no audio (a page, nothing, or far less than the stub's length) fails too.
+   * The prefix is written over last, once the rest has come, so a failure leaves the stub's own.
    */
   async hydrate(fd: number, url: string, signal: AbortSignal): Promise<HydrateOutcome> {
     const st = await fstat(fd, { bigint: true });
@@ -258,7 +254,7 @@ export class Hydrator {
         return 'finished';
       }
 
-      this.#log(`stubs: hydrating ${pathOf(fd)} from ${redactUrl(current)}`);
+      this.#log(`stubs: hydrating ${pathOf(fd)} from ${hostForLog(current)}`);
       let total = 0;
       try {
         const response = await this.#options.fetchEnclosure(current, { signal });
@@ -266,12 +262,25 @@ export class Hydrator {
           await response.body?.cancel();
           throw new Error(`the enclosure answered ${response.status}`);
         }
+        const refuse = async (why: string) => {
+          await response.body?.cancel().catch(() => undefined);
+          throw new Error(`the enclosure answered ${why}`);
+        };
+        if (TEXT_TYPE.test(response.headers.get('content-type') ?? '')) await refuse('text');
+        const isFarBelow = (bytes: number) =>
+          bytes === 0 || (declared !== null && bytes < declared * FAR_BELOW);
         const expectedHeader = response.headers.get('content-length');
         const expected =
           expectedHeader !== null && /^\d+$/.test(expectedHeader) ? Number(expectedHeader) : null;
+        if (expected !== null && isFarBelow(expected)) await refuse(`only ${expected} bytes`);
+        const prefix = prefixOf(fd);
+        const head: Uint8Array[] = [];
         for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
           signal.throwIfAborted();
-          for (let at = 0; at < chunk.byteLength;) {
+          if (total === 0 && looksLikeText(chunk)) throw new Error('the enclosure answered a page');
+          let at = Math.min(chunk.byteLength, Math.max(0, prefix - total));
+          if (at > 0) head.push(chunk.subarray(0, at));
+          while (at < chunk.byteLength) {
             const { bytesWritten } = await write(fd, chunk, at, chunk.byteLength - at, total + at);
             at += bytesWritten;
           }
@@ -280,6 +289,11 @@ export class Hydrator {
         // A dropped connection ends the body early without an error.
         if (expected !== null && total !== expected) {
           throw new Error(`short download: ${total} of ${expected} bytes`);
+        }
+        if (isFarBelow(total)) throw new Error(`the enclosure answered only ${total} bytes`);
+        const start = Buffer.concat(head);
+        for (let at = 0; at < start.byteLength;) {
+          at += (await write(fd, start, at, start.byteLength - at, at)).bytesWritten;
         }
         await ftruncate(fd, total);
       } catch (error) {

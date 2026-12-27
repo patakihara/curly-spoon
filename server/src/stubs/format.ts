@@ -16,10 +16,10 @@
 import { open } from 'node:fs/promises';
 import {
   mkdirSync,
+  linkSync,
   readdirSync,
   readlinkSync,
   realpathSync,
-  renameSync,
   rmSync,
   statSync,
 } from 'node:fs';
@@ -45,6 +45,21 @@ export const MAX_PREFIX = 2 * 1024 * 1024;
 export const DEHYDRATE_AFTER_MS = 7 * 24 * 3600 * 1000;
 /** An unfinished listen pins its file hydrated only while it was updated this recently. */
 export const PROGRESS_PIN_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+
+/** Whether Patreon serves the address: a bought episode, which may be gone when next asked for. */
+export function isPatreonAddress(url: string): boolean {
+  try {
+    return /(?:^|\.)patreon(?:usercontent)?\.com$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether bytes start as a web page, XML or JSON does: an error answered as if it were the audio. */
+export function looksLikeText(bytes: Uint8Array): boolean {
+  const start = Buffer.from(bytes.buffer, bytes.byteOffset, Math.min(bytes.byteLength, 256));
+  return /^(?:\u00ef\u00bb\u00bf)?\s*[<{]/.test(start.toString('latin1'));
+}
 
 const PARTIAL_SUFFIX = '.stub-partial';
 const RETRY_STATUSES = new Set([429, 503]);
@@ -164,9 +179,14 @@ export function partialPath(path: string): string {
 /**
  * Writes a stub: a prefix grown from 128 KB until it holds an Xing or Info header (at most 2 MB),
  * then a hole out to the true length from `Content-Range`. It is written under a hidden partial
- * name, tagged, then renamed into place, so the final name only ever holds a fully tagged stub; on
- * any error the partial is removed and the error thrown.
+ * name, tagged, then linked into place, so the final name only ever holds a fully tagged stub, and
+ * a file that came there meanwhile is never replaced (`FileTaken`). The partial is always removed.
  */
+/** A file came to the stub's name while its enclosure was being read. */
+export class FileTaken extends Error {
+  override readonly name = 'FileTaken';
+}
+
 export async function writeStub(options: WriteStubOptions): Promise<StubWritten> {
   let prefixSize = DEFAULT_PREFIX;
   let answer: RangeAnswer;
@@ -176,6 +196,8 @@ export async function writeStub(options: WriteStubOptions): Promise<StubWritten>
     prefixSize *= 2;
   }
   const body = answer.body;
+  if (body.byteLength === 0) throw new Error('the enclosure is empty');
+  if (looksLikeText(body)) throw new Error('the enclosure is a page, not audio');
   const length = totalFrom(answer.contentRange) ?? options.declaredLength ?? body.byteLength;
 
   mkdirSync(dirname(options.path), { recursive: true });
@@ -194,11 +216,14 @@ export async function writeStub(options: WriteStubOptions): Promise<StubWritten>
     setxattr(partial, XATTR.url, options.url);
     setxattr(partial, XATTR.length, String(length));
     setxattr(partial, XATTR.prefixLen, String(body.byteLength));
-    // rename keeps the inode, so the attributes, and is no open: the hydrator never sees it.
-    renameSync(partial, options.path);
+    // A link keeps the inode, so the attributes, and fails where a name exists; rename would not.
+    linkSync(partial, options.path);
   } catch (error) {
-    rmSync(partial, { force: true });
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+      throw new FileTaken('a file came first');
     throw error;
+  } finally {
+    rmSync(partial, { force: true });
   }
   return { path: options.path, length, prefixLen: body.byteLength };
 }
@@ -211,10 +236,12 @@ function restoreTimes(path: string, before: { atimeNs: bigint; mtimeNs: bigint }
  * Brings a whole file Audiobookshelf downloaded itself into the dehydration cycle without reading
  * it: `orig_*` from its size, `hydrated_at` from its mtime, its times kept. A file already a stub,
  * hydrated or adopted is left exactly as it is; the answer says whether anything was written.
+ * With `keep` it stays whole for good, set first so that it is never adopted without it.
  */
-export function adoptFile(path: string, enclosureUrl: string): boolean {
+export function adoptFile(path: string, enclosureUrl: string, { keep = false } = {}): boolean {
   if (isKnown(path)) return false;
   const st = statSync(path, { bigint: true });
+  if (keep) setxattr(path, XATTR.keep, '1');
   setxattr(path, XATTR.origUrl, enclosureUrl);
   setxattr(path, XATTR.origLength, String(st.size));
   setxattr(path, XATTR.origPrefix, String(DEFAULT_PREFIX));
@@ -283,6 +310,8 @@ export interface DehydrateCheck {
   /** Every person's progress on the episode this file holds. */
   readonly progress: readonly ProgressRow[];
   readonly hasOpenFd?: (path: string) => boolean;
+  /** Frees a range of a file; injected so a test can fail it. */
+  readonly punchHole?: typeof punchHole;
 }
 
 export type DehydrateOutcome =
@@ -296,9 +325,11 @@ export type DehydrateOutcome =
   | 'smaller-than-prefix';
 
 /**
- * Returns a hydrated file to a stub once it has been whole 7 days, unless it is kept, open, or
- * someone listened part-way within 7 days: the blocks after `orig_prefix` are freed (the size and
- * the prefix stay), `url` and `length` come back, `hydrated_at` goes, and the times are restored.
+ * Returns a hydrated file to a stub once it has been whole 7 days, unless it is kept, came from
+ * Patreon, is open, or someone listened part-way within 7 days: `url` and `length` come back, the
+ * blocks after `orig_prefix` are freed (the size and the prefix stay), `hydrated_at` goes, and the
+ * times are restored. The tags come first: a crash after them leaves a whole file tagged a stub,
+ * which the next open finishes, where one after the freeing would leave silence nothing refills.
  * The caller holds the file's inode lock, shared with hydration (`InodeLocks` in hydrator.ts).
  */
 export async function dehydrateIfDue(
@@ -311,10 +342,11 @@ export async function dehydrateIfDue(
   if (!Number.isFinite(hydratedAt)) return 'not-hydrated';
   if (check.now - hydratedAt * 1000 < DEHYDRATE_AFTER_MS) return 'too-recent';
   if (getxattr(path, XATTR.keep) !== null) return 'kept';
+  const origUrl = getxattr(path, XATTR.origUrl);
+  if (origUrl !== null && isPatreonAddress(origUrl)) return 'kept';
   if (isOpen(path)) return 'open';
   if (progressPins(check.progress, check.now)) return 'in-progress';
 
-  const origUrl = getxattr(path, XATTR.origUrl);
   const origLength = readInt(path, XATTR.origLength);
   const origPrefix = readInt(path, XATTR.origPrefix);
   if (origUrl === null || origLength === null || origPrefix === null) return 'missing-orig';
@@ -328,12 +360,19 @@ export async function dehydrateIfDue(
   // Opened off the main thread: in the sidecar, this process answers its own opens.
   const file = await open(path, 'r+');
   try {
-    if (size > origPrefix) punchHole(file.fd, origPrefix, size - origPrefix);
+    setxattr(path, XATTR.length, String(origLength));
+    setxattr(path, XATTR.url, origUrl);
+    try {
+      if (size > origPrefix) (check.punchHole ?? punchHole)(file.fd, origPrefix, size - origPrefix);
+    } catch (error) {
+      removexattr(path, XATTR.url);
+      removexattr(path, XATTR.length);
+      restoreTimes(path, st);
+      throw error;
+    }
   } finally {
     await file.close();
   }
-  setxattr(path, XATTR.url, origUrl);
-  setxattr(path, XATTR.length, String(origLength));
   removexattr(path, XATTR.hydratedAt);
   restoreTimes(path, st);
   return 'dehydrated';

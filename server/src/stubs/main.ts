@@ -12,9 +12,10 @@
  * writes through them. SIGTERM closes the group, which allows anything still waiting, and exits 0.
  *
  * Switches: `STUBS_ROOT` (default `/media`), `STUBS_MODE=passive` (allow every open, hydrate
- * nothing), `STUBS_CONTROL` (default `/control`, where the job's pause marker lives).
+ * nothing), `STUBS_CONTROL` (default `/control`, where the job's pause marker lives), and
+ * `FEEDS_ORIGIN`, this household's own channel feeds, the one private address audio is read from.
  */
-import { closeSync } from 'node:fs';
+import { closeSync, rmSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { join } from 'node:path';
 import { enclosureFetch } from '../adapters/http/publicFetch.js';
@@ -43,6 +44,10 @@ const control = process.env.STUBS_CONTROL ?? '/control';
 /** How long one wait for events lasts before the reader looks at `stopped` again. */
 const WAIT_MS = 1000;
 
+/** The job runs only here, so a marker found at start is one a killed run left. */
+const pauseMarker = join(control, 'pause-hydration');
+rmSync(pauseMarker, { force: true });
+
 const group = fanotifyInit(
   FAN_CLOEXEC | FAN_NONBLOCK | FAN_CLASS_CONTENT | FAN_UNLIMITED_QUEUE | FAN_UNLIMITED_MARKS,
   O_RDWR | O_LARGEFILE | O_CLOEXEC,
@@ -60,9 +65,10 @@ const hydrator = new Hydrator({
   },
   fetchEnclosure: enclosureFetch({
     lookup: async (host) => (await lookup(host, { all: true })).map(({ address }) => address),
+    ownOrigin: process.env.FEEDS_ORIGIN ? new URL(process.env.FEEDS_ORIGIN).origin : undefined,
   }),
   mode: process.env.STUBS_MODE,
-  pauseMarker: join(control, 'pause-hydration'),
+  pauseMarker,
   log: (line) => process.stdout.write(`${line}\n`),
 });
 

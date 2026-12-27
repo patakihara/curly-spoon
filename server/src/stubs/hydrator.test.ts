@@ -276,6 +276,44 @@ describe('[M3.stubs/c] a hydration that fails still allows the open, and the fil
     expectStillAStub(stub);
   });
 
+  const page = Buffer.from('<!DOCTYPE html><title>Not found</title>'.padEnd(PREFIX * 3, ' '));
+  const tiny = enclosure.subarray(0, Math.floor(enclosure.length / 10));
+  it.each<[string, () => Response]>([
+    [
+      'a page that says so',
+      () => new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8' } }),
+    ],
+    [
+      'a page calling itself audio',
+      () => new Response(page, { headers: { 'content-type': 'audio/mpeg' } }),
+    ],
+    ['nothing', () => new Response(new Uint8Array())],
+    [
+      'far less than its length, announced',
+      () => new Response(tiny, { headers: { 'content-length': String(tiny.length) } }),
+    ],
+    ['far less than its length, unannounced', () => new Response(tiny.map((b) => b ^ 1))],
+  ])('[M3.stubs/c] an enclosure answering 200 with %s', async (_, answer) => {
+    const stub = fixtureStub();
+    const { hydrator, answers, open } = harness(async () => answer());
+    open(stub);
+    await hydrator.settled();
+    expect(answers).toHaveLength(1);
+    expectStillAStub(stub);
+  });
+
+  it('[M3.stubs/c] no log line holds more of an address than its host', async () => {
+    const stub = fixtureStub();
+    setxattr(stub, XATTR.url, 'https://cdn.example/rss/SECRETTOKEN');
+    const { hydrator, logs, open } = harness(async (url) => {
+      throw new Error(`GET ${url} was refused`);
+    });
+    open(stub);
+    await hydrator.settled();
+    expect(logs.join('\n')).toContain('https://cdn.example');
+    expect(logs.join('\n')).not.toContain('SECRETTOKEN');
+  });
+
   it('[M3.stubs/c] an enclosure that never answers, allowed at the deadline', async () => {
     const stub = fixtureStub();
     let aborted = false;
