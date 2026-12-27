@@ -77,7 +77,7 @@ function drawing(id) {
     ['needs', 'given by what holds it', Object.keys(X.needs).map(k => k.replace('?', ''))],
     ...['config', 'data', 'state'].filter(k => E[k]).map(k => [k, { config: 'you write it', data: 'from the backend', state: 'core keeps it' }[k], typeFields(E[k]).filter(n => !['statePolicy', 'kind', 'id', 'name', 'config', 'opener', 'template'].includes(n) || C.props.deck === k + '.' + n)]),
     ['computed', 'core works it out', Object.keys(E.computed).map(k => k.replace('?', ''))],
-    ['app', 'written once for the whole app', Object.values(C.slots).flatMap(s => s.from).filter(p => p.startsWith('app.')).map(p => p.split('.').pop())],
+    ['app', 'written once for all', Object.values(C.slots).flatMap(s => s.from).filter(p => p.startsWith('app.')).map(p => p.split('.').pop())],
   ].filter(g => g[2].length);
   // when nothing crosses straight from the other parts, computed goes on top, so the lines stay short
   if (![...Object.values(C.props), ...Object.values(C.slots).flatMap(s => s.from)].some(p => !p.startsWith('computed.'))) groups.unshift(groups.pop());
