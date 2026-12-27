@@ -935,6 +935,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/skips/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The parts of a YouTube episode a player passes over by itself */
+        get: operations["getSkips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lists": {
         parameters: {
             query?: never;
@@ -2147,6 +2164,17 @@ export interface components {
             status: components["schemas"]["LyricsStatus"];
             source: components["schemas"]["LyricsSource"] | null;
             lines: components["schemas"]["LyricLine"][];
+        };
+        /** @enum {string} */
+        SkipKind: "sponsor" | "selfpromo" | "reminder";
+        Skip: {
+            kind: components["schemas"]["SkipKind"];
+            start: number;
+            end: number;
+        };
+        Skips: {
+            ref: components["schemas"]["MediaRef"];
+            skips: components["schemas"]["Skip"][];
         };
         /** @enum {string} */
         ListKind: "listening" | "playlist" | "digest" | "music";
@@ -5507,6 +5535,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Lyrics"];
+                };
+            };
+            /** @description The request does not parse, or was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Without the role this route needs, or sent from another site. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSkips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sponsors, self-promotion and reminders, as SponsorBlock has them now. Asked for as the episode begins, so nothing waits for it; 502 when SponsorBlock cannot be asked, and the episode plays whole. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Skips"];
                 };
             };
             /** @description The request does not parse, or was refused. */

@@ -1,0 +1,46 @@
+{
+  "upstream": "sponsorblock",
+  "upstreamVersion": "unversioned",
+  "call": "segments-none",
+  "request": {
+    "method": "GET",
+    "path": "/api/skipSegments/9512",
+    "query": {
+      "actionTypes": "[\"skip\"]",
+      "categories": "[\"sponsor\",\"selfpromo\",\"interaction\"]"
+    },
+    "headers": {
+      "accept": "application/json"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "json": [
+        {
+          "videoID": "3OmeRGe733Y",
+          "segments": [
+            {
+              "category": "sponsor",
+              "actionType": "skip",
+              "segment": [
+                458.445,
+                501.36
+              ],
+              "UUID": "5c819cf25593a4781efc997554ad4dad5f1eef61ac074fb9d4cce658c0162d197",
+              "videoDuration": 903.221,
+              "locked": 0,
+              "votes": 0,
+              "description": ""
+            }
+          ],
+          "trimmed": "Trimmed by the recorder: of the videos answered, two at most are kept."
+        }
+      ]
+    }
+  }
+}

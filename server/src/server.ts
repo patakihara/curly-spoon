@@ -286,7 +286,13 @@ export async function assembleServer(
     music: streamed?.music ?? null,
     outside,
     youtube:
-      youtube === null ? null : { channels: youtube.channels, mediaDir: config.books.mediaDir },
+      youtube === null
+        ? null
+        : {
+            channels: youtube.channels,
+            skips: youtube.skips,
+            mediaDir: config.books.mediaDir,
+          },
     spotifyImport: deps.spotifyImport ?? { spotify },
     lyrics,
     // A medium with no steps here cannot be requested.

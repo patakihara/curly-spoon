@@ -1705,9 +1705,32 @@ data class ShuffleCommand(
 ) : Command
 
 @Serializable
+data class Skip(
+    val kind: SkipKind,
+    val start: Double,
+    val end: Double,
+)
+
+@Serializable
+enum class SkipKind {
+    @SerialName("sponsor")
+    SPONSOR,
+    @SerialName("selfpromo")
+    SELFPROMO,
+    @SerialName("reminder")
+    REMINDER,
+}
+
+@Serializable
 data class SkippedPlaylist(
     val name: String,
     val reason: SpotifyFileSkip,
+)
+
+@Serializable
+data class Skips(
+    val ref: MediaRef,
+    val skips: List<Skip>,
 )
 
 @Serializable

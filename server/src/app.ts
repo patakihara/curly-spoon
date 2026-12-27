@@ -34,6 +34,7 @@ import { jellyfinOpens, type ListsContext, readerFor } from './lists/reader.js';
 import { getUserById } from './store/users.js';
 import { ImportJob, type SpotifyReader } from './lists/import/job.js';
 import { lyricsRoutes } from './routes/lyrics.js';
+import { skipRoutes } from './routes/skips.js';
 import { OpenPlays } from './routes/openPlays.js';
 import type { Music } from './music/index.js';
 import type { OutsideMusic } from './music/outside.js';
@@ -51,6 +52,7 @@ import { searchRoutes } from './routes/search.js';
 import type { ShowCatalogue } from './search/podcasts.js';
 import { renameRefs } from './youtube/awaited.js';
 import type { Channels } from './youtube/channels.js';
+import type { VideoSkips } from './youtube/skips.js';
 import type { SpotifyPlaylistSource } from './search/playlists.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
@@ -102,8 +104,11 @@ export interface BuildAppOptions {
   bookCatalogue?: BookCatalogue;
   /** What Search lists of the albums the library lacks, while albums can be requested. */
   albumCatalogue?: AlbumCatalogue;
-  /** YouTube's channels, and the media folder their episodes' files are seen in; null or absent while off. */
-  youtube?: { channels: Channels; mediaDir: string | null } | null;
+  /**
+   * YouTube's channels, what players pass over in their episodes, and the media folder those files are
+   * seen in; null or absent while off.
+   */
+  youtube?: { channels: Channels; skips?: VideoSkips | null; mediaDir: string | null } | null;
   /** What Search lists of podcasts, while shows can be requested. */
   showCatalogue?: ShowCatalogue;
   /** How transcodes are held open and their segments waited for. */
@@ -402,6 +407,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       now: options.now ?? Date.now,
     });
   lyricsRoutes(app, { db, upstreams, lyrics });
+  skipRoutes(app, { db, upstreams, skips: options.youtube?.skips ?? null });
   const spotify = options.spotifyImport?.spotify;
   const playlistSummary = spotify?.playlistSummary?.bind(spotify);
   const cover = spotify?.cover?.bind(spotify);

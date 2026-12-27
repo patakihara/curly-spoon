@@ -64,7 +64,9 @@ A player does itself, whenever the server is out of reach or slow to answer:
   at the top of `server/src/queues/engine.ts`, and the cases below hold a player to them;
 - tells a seek into another chapter of the book that plays as `started` going forward, and as a `position`
   with `backTo` going back, whatever is queued in between: what was put next stays next;
-- loops the one song that repeats.
+- loops the one song that repeats;
+- passes over the parts `GET /api/skips/{ref}` names in a YouTube episode. It asks as the episode begins,
+  without waiting for it, and lets a part play when the person went into it.
 
 A list longer than `QUEUE_SHOWN` is cut, and `more` counts what follows. A player adds to that count
 what lands past what it was shown. Once it has played all it was shown of a cut list, only the server

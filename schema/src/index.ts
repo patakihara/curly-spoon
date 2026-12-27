@@ -130,6 +130,7 @@ export {
   UnmatchedReason,
   UpdateListBody,
 } from './lists.js';
+export { Skip, SkipKind, Skips } from './skips.js';
 export { LyricLine, Lyrics, LyricsSource, LyricsStatus } from './lyrics.js';
 export {
   ArtQuery,
@@ -215,6 +216,7 @@ export {
   markPlayed,
   markUnplayed,
   getLyrics,
+  getSkips,
   getArtists,
   getFeedHome,
   getFeedShelves,
