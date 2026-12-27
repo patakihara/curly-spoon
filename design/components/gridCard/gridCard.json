@@ -25,6 +25,39 @@
           }
         }
       }
+    },
+    "artInsetCircle": {
+      "default": "12px 12px 0"
+    },
+    "artFill": {
+      "default": "#ecebe7"
+    },
+    "textAlignCircle": {
+      "default": "center"
+    },
+    "bodyPad": {
+      "default": "8px 12px 12px"
+    },
+    "bodyGap": {
+      "default": 4
+    },
+    "titleSize": {
+      "default": 14
+    },
+    "subFont": {
+      "default": {
+        "token": "font.subtitle.family"
+      }
+    },
+    "subSize": {
+      "default": {
+        "token": "font.subtitle.size"
+      }
+    },
+    "subColor": {
+      "default": {
+        "token": "color.onSurfaceMuted"
+      }
     }
   },
   "variants": {

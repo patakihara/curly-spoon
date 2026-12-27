@@ -117,6 +117,9 @@
     },
     "padStartWithIcon": {
       "default": 12
+    },
+    "fontWeight": {
+      "default": 500
     }
   },
   "variants": {

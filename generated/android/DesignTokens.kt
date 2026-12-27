@@ -168,6 +168,8 @@ object InteractiveTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
 }
 
 object SurfaceTokens {
@@ -180,6 +182,8 @@ object SurfaceTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
 }
 
 object ScrimTokens {
@@ -192,6 +196,8 @@ object ScrimTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Fill = {"variant":"tone","cases":{"dark":{"token":"color.scrim"},"wash":{"token":"color.scrimWash"}}}
 }
 
@@ -205,6 +211,8 @@ object WashScrimTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Fill = {"variant":"tone","cases":{"dark":{"token":"color.scrim"},"wash":{"token":"color.scrimWash"}}}
 }
 
@@ -218,6 +226,8 @@ object FrontLayerTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Divider = DesignTokens.ColorDivider
     val CornerTL = DesignTokens.RadiusFrontLayer
     val CornerTR = {"if":{"env":"sheet","equals":"beside"},"then":0,"else":{"token":"radius.frontLayer"}}
@@ -241,6 +251,8 @@ object BackLayerTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Fill = DesignTokens.ColorBackLayer
     val Ink = DesignTokens.ColorOnBackLayer
     val BasicPadding = "0 16px 12px"
@@ -280,6 +292,8 @@ object NavBarTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Height = DesignTokens.SizeNavBarHeight
     val Fill = DesignTokens.ColorBackLayer
 }
@@ -294,6 +308,8 @@ object NavRailTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Width = 80f
     val ExpandedWidth = 240f
     val PadY = 16f
@@ -316,6 +332,8 @@ object BottomSheetTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val CornerTop = DesignTokens.RadiusFrontLayer
     val Fill = "#fff"
     val Shadow = "0 -1px 0 #e3e2de, 0 -6px 16px rgba(0,0,0,.06)"
@@ -343,6 +361,8 @@ object SideSheetTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val HandleWidth = 18f
     val HandleHeight = 72f
     val HandleRadius = "10px 0 0 10px"
@@ -356,6 +376,7 @@ object SideSheetTokens {
     val ShadowBeside = "-1px 0 0 #e3e2de"
     val ShadowOver = "-8px 0 24px rgba(0,0,0,.12)"
     val ClosedGap = 16f
+    val HandleCursor = "pointer"
 }
 
 object PeekCardTokens {
@@ -372,6 +393,8 @@ object PeekCardTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Fill = "#fff"
     val Shadow = "0 2px 6px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.10)"
 }
@@ -390,6 +413,8 @@ object ListRowTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val ArtRadius = 4f
     val ArtRadiusCircle = 999f
@@ -398,6 +423,19 @@ object ListRowTokens {
     val Trailing = ""
     val PadY = 12f
     val Divider = "line"
+    val Gap = 16f
+    val PadX = 16f
+    val TextGap = 6f
+    val TitleSize = 14f
+    val SubGap = 6f
+    val SubFont = DesignTokens.FontSubtitleFamily
+    val SubSize = DesignTokens.FontSubtitleSize
+    val SubColor = Color(0xFF888888)
+    val SubIconSize = 14f
+    val TrailingSize = 20f
+    val TrailingColor = DesignTokens.ColorOnSurfaceFaint
+    val DividerColor = DesignTokens.ColorSurfaceVariant
+    val ArtFill = Color(0xFFECEBE7)
 }
 
 object DialogTokens {
@@ -410,6 +448,8 @@ object DialogTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Scrim = DesignTokens.ColorScrim
     val Fill = DesignTokens.ColorSurfaceRaised
     val Padding = 24f
@@ -424,6 +464,7 @@ object DialogTokens {
     val ActionsTop = 8f
     val ConfirmEmphasis = "filled"
     val CancelEmphasis = "text"
+    val Inset = 24f
 }
 
 object SnackbarTokens {
@@ -436,6 +477,8 @@ object SnackbarTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Fill = DesignTokens.ColorInverseSurface
     val Ink = DesignTokens.ColorOnInverseSurface
     val MinHeight = 48f
@@ -460,6 +503,8 @@ object SignInPageTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Logo = DesignTokens.ColorAccent
     val LogoSize = 64f
     val Fill = DesignTokens.ColorSurface
@@ -523,6 +568,8 @@ object ButtonTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Ink = {"variant":"emphasis","cases":{"text":{"role":"content"},"outlined":{"role":"content"},"filled":{"variant":"tone","cases":{"default":{"token":"color.onBackLayer"},"inverse":{"token":"color.backLayer"}}}}}
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.backLayer"},"inverse":{"token":"color.onBackLayer"}}}}}
     val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
@@ -532,6 +579,7 @@ object ButtonTokens {
     val IconSize = 18f
     val IconGap = 6f
     val PadStartWithIcon = 12f
+    val FontWeight = 500f
 }
 
 object IconButtonTokens {
@@ -548,6 +596,8 @@ object IconButtonTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"contentVariant"}
     val ColorChecked = DesignTokens.ColorAccent
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
@@ -570,16 +620,19 @@ object NavItemTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Ink = {"role":"contentVariant"}
     val InkSelected = {"role":"content"}
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.backLayer"},"inverse":{"token":"color.onBackLayer"}}}}}
     val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
     val Height = {"variant":"form","cases":{"bar":"100%","rail":56}}
     val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
-    val FontSize = {"variant":"size","cases":{"sm":{"token":"size.button.font.sm"},"md":{"token":"size.button.font.md"},"lg":{"token":"size.button.font.lg"}}}
-    val IconSize = 18f
-    val IconGap = 6f
+    val FontSize = 12f
+    val IconSize = DesignTokens.SizeIconMd
+    val IconGap = 2f
     val PadStartWithIcon = 12f
+    val FontWeight = "inherit"
     val Indicator = "transparent"
     val IndicatorSelected = {"variant":"form","cases":{"bar":"transparent","rail":{"token":"color.navIndicator"}}}
     val Width = {"variant":"form","cases":{"bar":"100%","rail":64}}
@@ -599,6 +652,8 @@ object ListItemTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
 }
 
@@ -616,6 +671,8 @@ object LogoTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"contentVariant"}
     val ColorChecked = DesignTokens.ColorAccent
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
@@ -676,6 +733,8 @@ object SearchFieldTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Height = 48f
     val Fill = DesignTokens.ColorBackLayerFill
     val Ink = {"role":"content"}
@@ -705,10 +764,21 @@ object GridCardTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val ArtRadius = 4f
     val ArtRadiusCircle = 999f
     val Width = {"variant":"size","cases":{"grid":"100%","carousel":{"token":"grid.column.max"}}}
+    val ArtInsetCircle = "12px 12px 0"
+    val ArtFill = Color(0xFFECEBE7)
+    val TextAlignCircle = "center"
+    val BodyPad = "8px 12px 12px"
+    val BodyGap = 4f
+    val TitleSize = 14f
+    val SubFont = DesignTokens.FontSubtitleFamily
+    val SubSize = DesignTokens.FontSubtitleSize
+    val SubColor = DesignTokens.ColorOnSurfaceMuted
 }
 
 object ContentBlockTokens {
@@ -725,10 +795,25 @@ object ContentBlockTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val ItemPadding = 10f
     val ItemRadius = DesignTokens.RadiusMd
     val ArtRadius = 8f
+    val Gap = 10f
+    val ArtHeight = 160f
+    val ArtPad = 8f
+    val ArtFill = Color(0xFFECEBE7)
+    val ArtInk = Color(255, 255, 255, 217)
+    val IconSize = 18f
+    val BodyGap = 2f
+    val BodyPad = "0 2px 4px"
+    val TitleSize = 16f
+    val TitleWeight = 500f
+    val SubFont = DesignTokens.FontSubtitleFamily
+    val SubSize = DesignTokens.FontSubtitleSize
+    val SubColor = DesignTokens.ColorOnSurfaceMuted
 }
 
 object ChipTokens {
@@ -745,17 +830,20 @@ object ChipTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Ink = {"role":"content"}
     val InkSelected = DesignTokens.ColorBackLayer
     val Fill = "transparent"
     val FillSelected = {"role":"content"}
     val Border = DesignTokens.ColorChipOutline
-    val Height = {"variant":"size","cases":{"sm":{"token":"size.button.height.sm"},"md":{"token":"size.button.height.md"},"lg":{"token":"size.button.height.lg"}}}
-    val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
-    val FontSize = {"variant":"size","cases":{"sm":{"token":"size.button.font.sm"},"md":{"token":"size.button.font.md"},"lg":{"token":"size.button.font.lg"}}}
+    val Height = DesignTokens.SizeButtonHeightSm
+    val PadX = 14f
+    val FontSize = DesignTokens.SizeButtonFontSm
     val IconSize = 18f
     val IconGap = 6f
     val PadStartWithIcon = 12f
+    val FontWeight = "inherit"
 }
 
 object TabTokens {
@@ -773,15 +861,20 @@ object TabTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Ink = {"role":"content"}
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.backLayer"},"inverse":{"token":"color.onBackLayer"}}}}}
     val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
-    val Height = {"variant":"size","cases":{"sm":{"token":"size.button.height.sm"},"md":{"token":"size.button.height.md"},"lg":{"token":"size.button.height.lg"}}}
+    val Height = 48f
     val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
     val FontSize = {"variant":"size","cases":{"sm":{"token":"size.button.font.sm"},"md":{"token":"size.button.font.md"},"lg":{"token":"size.button.font.lg"}}}
     val IconSize = 18f
     val IconGap = 6f
     val PadStartWithIcon = 12f
+    val FontWeight = "inherit"
+    val LetterSpacing = ".5px"
+    val TextTransform = "uppercase"
 }
 
 object AppBarTokens {
@@ -794,6 +887,8 @@ object AppBarTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Height = {"variant":"form","cases":{"page":208,"layer":56}}
     val ExpandedHeight = {"variant":"form","cases":{"page":268,"layer":{"token":"size.appBar.expandedHeight"}}}
     val Row = {"variant":"form","cases":{"page":64,"layer":56}}
@@ -838,6 +933,8 @@ object CaretTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"contentVariant"}
     val ColorChecked = DesignTokens.ColorAccent
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
@@ -905,6 +1002,8 @@ object ViewSwitchTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"contentVariant"}
     val ColorChecked = DesignTokens.ColorAccent
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
@@ -934,6 +1033,8 @@ object SuggestionRowTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val Height = 40f
     val Gap = 12f
@@ -979,6 +1080,8 @@ object CheckRowTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val Height = 44f
     val Gap = 12f
@@ -1000,6 +1103,8 @@ object MenuTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Fill = DesignTokens.ColorSurfaceRaised
     val Ink = DesignTokens.ColorOnSurface
     val Padding = {"if":{"env":"layout","equals":"wide"},"then":"8px 0","else":"8px 0 16px"}
@@ -1013,6 +1118,7 @@ object MenuTokens {
     val HandleRadius = 2f
     val PopupGap = 0f
     val PopupMinEdge = 8f
+    val HandleMargin = "4px 0 8px"
 }
 
 object MenuItemTokens {
@@ -1029,6 +1135,8 @@ object MenuItemTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val Height = {"if":{"env":"layout","equals":"wide"},"then":44,"else":52}
     val FontSize = {"if":{"env":"layout","equals":"wide"},"then":14,"else":15}
@@ -1049,6 +1157,8 @@ object NowPlayingTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val ControlsDirection = "ltr"
     val Height = 48f
     val ArtSize = 28f
@@ -1081,6 +1191,8 @@ object LocalSearchTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Height = 32f
     val Fill = Color(0, 0, 0, 15)
     val Ink = {"role":"content"}
@@ -1104,6 +1216,7 @@ object LocalSearchTokens {
     val Width = 168f
     val SlotPad = 8f
     val EndGap = 2f
+    val IconSmallBelow = 40f
 }
 
 object CarouselTokens {
@@ -1120,6 +1233,8 @@ object CarouselTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val EntrySize = DesignTokens.GridColumnMax
     val Snap = "start"
@@ -1141,6 +1256,7 @@ object CarouselTokens {
     val EntryFontSize = 13f
     val EntryArtRadius = 6f
     val EntryArtRadiusCircle = 999f
+    val EntryAlignCircle = "center"
 }
 
 object SymbolTokens {
@@ -1175,6 +1291,8 @@ object FabTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Size = {"variant":"size","cases":{"md":{"token":"size.fab.md"},"lg":{"token":"size.fab.lg"}}}
     val Fill = {"variant":"tone","cases":{"accent":{"token":"color.accent"},"ink":{"token":"color.onSurface"}}}
     val Ink = {"variant":"tone","cases":{"accent":{"token":"color.onAccent"},"ink":{"token":"color.onInverseSurface"}}}
@@ -1199,6 +1317,8 @@ object DropdownTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Height = 40f
     val Border = DesignTokens.ColorChipOutline
     val Ink = {"role":"content"}
@@ -1221,6 +1341,8 @@ object RangeFieldTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Height = 40f
     val Border = DesignTokens.ColorChipOutline
     val Ink = {"role":"content"}
@@ -1245,6 +1367,8 @@ object SeekBarTokens {
     val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Direction = "ltr"
     val Track = DesignTokens.ColorDivider
     val Fill = {"role":"content"}
@@ -1298,6 +1422,7 @@ object AlphaIndexTokens {
     val SlotWidth = 20f
     val InsetBottom = 8f
     val OffsetTop = 8f
+    val Cursor = "pointer"
 }
 
 object RowTokens {
@@ -1320,6 +1445,8 @@ object QueueRowTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Color = {"role":"content"}
     val ArtRadius = 4f
     val ArtRadiusCircle = 999f
@@ -1328,6 +1455,19 @@ object QueueRowTokens {
     val Trailing = ""
     val PadY = 4f
     val Divider = "none"
+    val Gap = 16f
+    val PadX = 16f
+    val TextGap = 6f
+    val TitleSize = 14f
+    val SubGap = 6f
+    val SubFont = DesignTokens.FontSubtitleFamily
+    val SubSize = DesignTokens.FontSubtitleSize
+    val SubColor = Color(0xFF888888)
+    val SubIconSize = 14f
+    val TrailingSize = 20f
+    val TrailingColor = DesignTokens.ColorOnSurfaceFaint
+    val DividerColor = DesignTokens.ColorSurfaceVariant
+    val ArtFill = Color(0xFFECEBE7)
     val Fill = "transparent"
     val Handle = "drag_handle"
     val CurrentFill = DesignTokens.ColorSurfaceVariant
@@ -1347,6 +1487,8 @@ object DrawerItemTokens {
     val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Ink = {"role":"content"}
     val InkSelected = {"role":"content"}
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.backLayer"},"inverse":{"token":"color.onBackLayer"}}}}}
@@ -1355,14 +1497,15 @@ object DrawerItemTokens {
     val PadX = {"variant":"size","cases":{"drawer":16,"rail":12}}
     val FontSize = {"variant":"size","cases":{"drawer":15,"rail":14}}
     val IconSize = {"variant":"size","cases":{"drawer":22,"rail":24}}
-    val IconGap = 6f
+    val IconGap = 2f
     val PadStartWithIcon = 12f
+    val FontWeight = 500f
     val Indicator = "transparent"
     val IndicatorSelected = {"variant":"form","cases":{"bar":"transparent","rail":{"token":"color.navIndicator"}}}
     val IndicatorChecked = DesignTokens.ColorNavIndicator
     val Width = "100%"
     val Gap = 12f
-    val FontWeight = 500f
+    val LabelMaxWidth = 200f
 }
 
 object FrontHeaderTokens {
@@ -1386,6 +1529,8 @@ object DrawerTokens {
     val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
     val Fill = DesignTokens.ColorSurfaceRaised
     val Shadow = "4px 0 24px rgba(0,0,0,.12)"
     val Padding = "8px 12px"
@@ -1395,6 +1540,7 @@ object DrawerTokens {
     val Scrim = DesignTokens.ColorScrim
     val MaxWidth = "85%"
     val Width = 300f
+    val ClosedShift = 110f
 }
 
 object AppBarPageTokens {

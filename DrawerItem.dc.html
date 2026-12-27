@@ -28,8 +28,8 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, c = !!p.collapsed;
     const ix = { id: p.id, label: p.label, dim: p.dim, resolve: p.resolve, look: p.look, activate: p.activate, motions: p.motions, animate: p.animate };
     return { rootRef: this.rootRef, v, ix, icon: p.icon || '', text: p.text || '', bg: p.bg || 'transparent', ink: v.ink || 'inherit',
-      iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize || 24, fill: p.filled ? 1 : 0, padEnd: 0, color: 'inherit' }, w: c ? v.height + 'px' : (p.width || 'auto'), gap: c ? 0 : +v.gap || 0,
-      labelW: c ? '0px' : '200px', labelOp: c ? 0 : 1 };
+      iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize, fill: p.filled ? 1 : 0, padEnd: 0, color: 'inherit' }, w: c ? v.height + 'px' : (p.width || 'auto'), gap: c ? 0 : +v.gap || 0,
+      labelW: c ? '0px' : v.labelMaxWidth + 'px', labelOp: c ? 0 : 1 };
   }
 }
 </script>

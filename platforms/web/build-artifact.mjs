@@ -34,7 +34,6 @@ const PAGES = [
 ];
 const SKIPPED_DCS = ['Backdrop Nav Skeleton v1'];            // the old shell; no page shows it
 const NODE_ONLY_MODULES = ['api/gen-contracts.js'];          // a command-line tool, not loaded by any page
-const SHELL = 'Backdrop Nav Skeleton.dc.html';
 
 // ── rewriting ────────────────────────────────────────────────────────────────
 // A rule replaces `from` and must match exactly `n` times in that file.
@@ -82,7 +81,7 @@ const PAGE_RULES = {
   Invariants: [
     { from: BLOB_LOADER, to: '', n: 1 }, toLoad,
     { from: IMPORT_LOAD_APP, to: "__bn.load('./app/load-app.js')", n: 1 },
-    { from: FETCH_FILE, to: toRead, n: 9 }
+    { from: FETCH_FILE, to: toRead, n: 8 }
   ],
   Logo: [
     { from: IMPORT_GET, to: '__bn.load(p)', n: 1 },
@@ -151,11 +150,11 @@ for (const file of dcFiles) {
 for (const name of Object.keys(PAGE_RULES)) if (!dcs[name + '.dc.html']) throw new Error('missing component ' + name);
 
 // ── data files and images ────────────────────────────────────────────────────
-// The Rules page lints the shell's and the motion player's source, so those two go in as written.
+// The Rules page lints the shell's, the component DCs' and the motion player's source, so those go in as written.
 const dataFiles = [
   ...list('design', f => f.endsWith('.json') || /^design\/components\/[^/]+\/[^/]+\.md$/.test(f)), // .md: the usage notes on Components
   ...list('app', f => f.endsWith('.json')),
-  'platforms/web.json', SHELL
+  'platforms/web.json', ...dcFiles
 ];
 const files = Object.fromEntries(dataFiles.map(f => [f, read(f)]));
 const MIME = { '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webp': 'image/webp' };

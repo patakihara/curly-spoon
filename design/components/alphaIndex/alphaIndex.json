@@ -31,6 +31,9 @@
     },
     "offsetTop": {
       "default": 8
+    },
+    "cursor": {
+      "default": "pointer"
     }
   }
 }

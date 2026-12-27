@@ -60,6 +60,12 @@
     "cursor": {
       "default": "pointer",
       "disabled": "default"
+    },
+    "focusRingWidth": {
+      "default": 2
+    },
+    "focusRingOffset": {
+      "default": -2
     }
   },
   "motion": {

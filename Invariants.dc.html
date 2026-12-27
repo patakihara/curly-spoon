@@ -27,7 +27,7 @@
   </div>
   <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">
     <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">Platform check · web shell</div>
-    <div style="font-size:16px;font-weight:500">Shell + motion runtime hold no look-and-feel values (platforms/lint-web.js)</div>
+    <div style="font-size:16px;font-weight:500">Shell, component DCs + motion runtime hold no look-and-feel values (platforms/lint-web.js)</div>
     <div style="font-family:ui-monospace,Menlo,monospace;font-size:13px;color:{{ lintColor }}">{{ lintSummary }}</div>
   </div>
   <sc-if value="{{ hasLint }}" hint-placeholder-val="{{ false }}">
@@ -63,8 +63,8 @@ class Component extends DCLogic {
       const results = [...I.runInvariants(M.createModel, { ...S.fixtures, createPlayer: Pl.createPlayer, layout: Pr, interaction: Ix, formatMessage: M.formatMessage, specs, platforms, compose, composition, contracts, contractDefs: CT.SCHEMAS }),
         ...CR.runCompositionRules({ schemas: CT.SCHEMAS, unions: CT.UNIONS, config: appCfg, composition, components: raw, tokens, designTexts }).map(r => ({ ...r, name: 'composition · ' + r.name }))];
       const pass = results.filter(r => r.ok && !r.skipped).length, sk = results.filter(r => r.skipped).length;
-      const LW = await load('./platforms/lint-web.js'), shell = await (await fetch(new URL('./Backdrop Nav Skeleton.dc.html', location.href).href, { cache: 'no-store' })).text();
-      this.setState({ results, summary: pass + ' pass · ' + sk + ' skipped · ' + (results.length - pass - sk) + ' fail', lint: [...LW.lintShell(shell).map(f => ({ ...f, rule: 'shell ' + f.rule })), ...LW.lintShell(await (await fetch(new URL('./platforms/web/steps.js', location.href).href, { cache: 'no-store' })).text(), true).map(f => ({ ...f, rule: 'motion ' + f.rule }))] });
+      const LW = await load('./platforms/lint-web.js'), lint = await LW.lintWeb(async p => (await fetch(new URL('./' + p, location.href).href, { cache: 'no-store' })).text());
+      this.setState({ results, summary: pass + ' pass · ' + sk + ' skipped · ' + (results.length - pass - sk) + ' fail', lint });
     } catch (e) {
       this.setState({ results: [], summary: 'load failed: ' + e.message });
     }

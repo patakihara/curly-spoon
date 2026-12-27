@@ -33,6 +33,53 @@
     },
     "divider": {
       "default": "line"
+    },
+    "gap": {
+      "default": 16
+    },
+    "padX": {
+      "default": 16
+    },
+    "textGap": {
+      "default": 6
+    },
+    "titleSize": {
+      "default": 14
+    },
+    "subGap": {
+      "default": 6
+    },
+    "subFont": {
+      "default": {
+        "token": "font.subtitle.family"
+      }
+    },
+    "subSize": {
+      "default": {
+        "token": "font.subtitle.size"
+      }
+    },
+    "subColor": {
+      "default": "#888888"
+    },
+    "subIconSize": {
+      "default": 14
+    },
+    "trailingSize": {
+      "default": 20
+    },
+    "trailingColor": {
+      "default": {
+        "token": "color.onSurfaceFaint"
+      }
+    },
+    "dividerColor": {
+      "default": {
+        "token": "color.surfaceVariant"
+      }
+    },
+    "artFill": {
+      "default": "#ecebe7"
     }
   },
   "placeholder": {
@@ -87,6 +134,9 @@
       },
       "line2Bar": {
         "default": "bar"
+      },
+      "lineGap": {
+        "default": 8
       }
     }
   }

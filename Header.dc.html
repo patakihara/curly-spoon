@@ -72,7 +72,7 @@ class Component extends DCLogic {
     if (this.props.scroller) [this.detailRef, this.sheetRef].forEach(x => { if (x.current) this.props.scroller.forward(x.current); });
   }
   renderVals() {
-    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, h = +(v.row ?? v.height) || 56, prog = +(p.progress ?? 1);
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, h = +(v.row ?? v.height) || 0, prog = +(p.progress ?? 1);
     const [top, endPad = top, bottomPad = top, startPad = endPad] = String(v.padding || 0).split(' ');   // written top, end, bottom, start
     const startNodes = sl.start || [], X = (sl.expanded || [])[0], T = (sl.title || [])[0];
     const hasSheet = !!v.sheetFill && !!(X || (sl.bottom || []).length), box = +(v.topHeight ?? h) + (+p.extra || 0);
@@ -109,7 +109,7 @@ class Component extends DCLogic {
       divider: p.divider || v.divider || 'transparent',
       hasTitle: !!T, titleProps: T ? T.props : {}, titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,
-      hasDetail: !!X && !hasSheet, detailProps, detailOp: Math.max(0, 1 - prog * (+v.detailFade || 1)), detailSc: 1 - (+v.detailShrink || 0) * prog };
+      hasDetail: !!X && !hasSheet, detailProps, detailOp: Math.max(0, 1 - prog * +v.detailFade || 0), detailSc: 1 - (+v.detailShrink || 0) * prog };
   }
 }
 </script>

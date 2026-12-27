@@ -22,7 +22,7 @@ class Component extends DCLogic {
     const after = Math.max(0, +v.moreAfter || 0), more = !!(p.more && p.moreProps && opts.length > after);
     const chips = (more ? opts.slice(0, after) : opts).map((o, i) => ({ label: o.label, ix: ox[i] || {} }));
     if (more) chips.push({ label: p.moreLabel || '', ix: p.moreProps });
-    return { chips, wrap, row: !wrap, h: +v.height || 48, gap: +v.gap || 8, inset: +v.inset || 0 };
+    return { chips, wrap, row: !wrap, h: +v.height, gap: +v.gap, inset: +v.inset || 0 };
   }
 }
 </script>

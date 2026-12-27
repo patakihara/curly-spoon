@@ -26,12 +26,12 @@
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, row = v.align === 'start';
-    const fills = v.artMin != null, art = fills ? 'max(' + v.artMin + 'px, min(100%, ' + v.artMax + 'px))' : (+v.artSize || 96) + 'px', one = +v.titleLines === 1;
+    const fills = v.artMin != null, art = fills ? 'max(' + v.artMin + 'px, min(100%, ' + v.artMax + 'px))' : +v.artSize + 'px', one = +v.titleLines === 1;
     return { title: p.title || '', subtitle: p.subtitle || '', hasSub: !!p.subtitle || !!v.keepSub, meta: p.meta || '', hasMeta: !!p.meta, image: (p.image && (p.imageCss ? p.imageCss(p.image) : p.image)) || v.artEmpty || 'transparent',
-      dir: row ? 'row' : 'column', align: v.align || 'center', itemsAlign: row ? 'flex-start' : 'center', textFlex: row ? '1' : 'none',
-      art, artH: fills ? 'auto' : art, shadow: v.artShadow || 'none', titleWs: one ? 'nowrap' : 'normal', titleOv: one ? 'hidden' : 'visible', rad: (v.artRadius ?? 8) + 'px', gap: +v.gap || 8, textGap: +v.textGap || 4, padX: +v.padX || 0, padTop: +v.padTop || 0, padBottom: +v.padBottom || 0,
-      titleSize: +v.titleSize || 20, titleWeight: v.titleWeight || 600, titleLh: v.titleLineHeight || 1.2,
-      subFamily: v.subFamily || 'inherit', subSize: +v.subSize || 12, subOp: v.subOpacity ?? 1, subColor: v.subColor || 'inherit', metaSize: +v.metaSize || 11, metaOp: v.metaOpacity ?? 1 };
+      dir: row ? 'row' : 'column', align: v.align, itemsAlign: row ? 'flex-start' : 'center', textFlex: row ? '1' : 'none',
+      art, artH: fills ? 'auto' : art, shadow: v.artShadow || 'none', titleWs: one ? 'nowrap' : 'normal', titleOv: one ? 'hidden' : 'visible', rad: v.artRadius + 'px', gap: +v.gap, textGap: +v.textGap, padX: +v.padX || 0, padTop: +v.padTop || 0, padBottom: +v.padBottom || 0,
+      titleSize: +v.titleSize, titleWeight: v.titleWeight, titleLh: v.titleLineHeight,
+      subFamily: v.subFamily || 'inherit', subSize: +v.subSize, subOp: v.subOpacity, subColor: v.subColor || 'inherit', metaSize: +v.metaSize, metaOp: v.metaOpacity };
   }
 }
 </script>

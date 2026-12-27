@@ -310,7 +310,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 - `DrawerLayerConfig.wide?: 'modal' | 'rail'` — 'rail': on wide layouts the menu layer is the navigation rail expanding in place (not modal; pushes the content). Condition `LayerOpen { layer, open }`; BackAction `closeDrawer`.
 
 ## Web shell: one DC per design component
-The web shell (Backdrop Nav Skeleton) only arranges component instances; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion: `platforms/web/steps.js` plays choreography and component steps. `platforms/lint-web.js` checks the shell and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").
+The web shell (Backdrop Nav Skeleton) only arranges component instances; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion: `platforms/web/steps.js` plays choreography and component steps. `platforms/lint-web.js` checks the shell, the component DCs and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").
 
 ## 14.2 — app bar bottom slot ✅
 - Role `appBar` gains slot `bottom` (optional, any roles): a row at the bottom edge of the bar that stays when it collapses. The sample album page puts its search (morph, span 'row') and play buttons (were FABs) there; start is ✕ (up).

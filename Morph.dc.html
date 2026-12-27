@@ -23,15 +23,15 @@ class Component extends DCLogic {
   moved() { if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions); }
   renderVals() {
     const p = this.props, sl = p.slots || {}, F = (sl.from || [])[0], T = (sl.to || [])[0], E = T && ((T.props.slots || {}).end || [])[0];
-    const v = (T && T.props.visuals) || {}, box = ((p.motions || {}).morphed || []).find(s => s.piece === 'morph.box'), open = !!p.morphed, bs = (F && +F.props.visuals.size) || 40;
+    const v = (T && T.props.visuals) || {}, box = ((p.motions || {}).morphed || []).find(s => s.piece === 'morph.box'), open = !!p.morphed, bs = F ? +F.props.visuals.size : 0;
     const ms = box ? box.clock.ms : 0, on = k => (T && T.props.on[k]) || (() => {});
     const onOpen = e => { if (open) return; if (F && F.props.on.press) F.props.on.press(undefined, e); const inp = e.currentTarget.querySelector('input'); if (inp) setTimeout(() => inp.focus(), ms); };
     return { rootRef: this.rootRef, hasEnd: open && !!E, endProps: E ? E.props : {}, endGap: +v.endGap || 0, stop: e => e.stopPropagation(), open, glyph: (F && F.props.icon) || '', mirror: ((p.symbolVisuals || {}).mirrored || []).includes(F && F.props.icon), value: (T && T.props.value) || '', hint: (T && T.props.placeholder) || '', onOpen, onInput: e => on('change')(e.target.value), hintInk: (p.light ? v.placeholderInkLight : v.placeholderInk) || 'inherit', padX: +v.padX || 0,
       role: open ? 'search' : 'button', cur: open ? 'text' : 'pointer', tab: open ? 0 : -1,
-      ch: open ? Math.min(+v.height || 32, bs) : bs, cw: open ? +p.width || 168 : bs, cr: open ? (+v.radius || 6) + 'px' : bs / 2 + 'px',
-      bg: open ? v.fill || 'transparent' : v.fillClosed || 'transparent', iw: open ? +v.iconBoxOpen || 30 : bs,
-      is: open ? +v.iconSizeOpen || 18 : (bs < 40 ? +v.iconSizeClosedSmall || 20 : +v.iconSizeClosed || 22), io: open ? v.iconOpacityOpen ?? .7 : 1,
-      fs: +v.fontSize || 13, fo: open ? 1 : 0 };
+      ch: open ? Math.min(+v.height, bs) : bs, cw: open ? +p.width || +v.width : bs, cr: open ? +v.radius + 'px' : bs / 2 + 'px',
+      bg: open ? v.fill || 'transparent' : v.fillClosed || 'transparent', iw: open ? +v.iconBoxOpen : bs,
+      is: open ? +v.iconSizeOpen : (bs < +v.iconSmallBelow ? +v.iconSizeClosedSmall : +v.iconSizeClosed), io: open ? v.iconOpacityOpen : 1,
+      fs: +v.fontSize, fo: open ? 1 : 0 };
   }
 }
 </script>

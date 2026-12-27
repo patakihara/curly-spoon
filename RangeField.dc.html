@@ -21,7 +21,7 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, on = p.on || {}, v0 = Array.isArray(p.value) ? p.value : [p.min ?? 0, p.max ?? 0];
     const put = (k, x) => { const nv = v0.slice(); nv[k] = Math.max(p.min ?? -Infinity, Math.min(p.max ?? Infinity, +x)); if (nv[0] > nv[1]) nv[1 - k] = nv[k]; if (on.change) on.change(nv); };
     return { from: v0[0] ?? '', to: v0[1] ?? '', min: p.min, max: p.max, onFrom: e => put(0, e.target.value), onTo: e => put(1, e.target.value), fromLabel: p.fromLabel || '', toLabel: p.toLabel || '',
-      w: +v.width || 88, h: +v.height || 40, rad: +v.radius || 0, border: v.border || 'currentColor', ink: v.ink || 'inherit', fs: +v.fontSize || 14, px: +v.padX || 0, gap: +v.gap || 0, sop: v.separatorOpacity ?? 1 };
+      w: +v.width, h: +v.height, rad: +v.radius || 0, border: v.border, ink: v.ink || 'inherit', fs: +v.fontSize, px: +v.padX || 0, gap: +v.gap || 0, sop: v.separatorOpacity };
   }
 }
 </script>

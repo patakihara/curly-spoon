@@ -220,9 +220,9 @@
 - Layer `policy.open` is live (deckSwitch closes the layer if configured; sample: none).
 
 ## Hard-coded values check (platforms/lint-web.js)
-- Scans the web shell for colours, px lengths (except 0 / 1px), ms durations, easing curves and numeric fallbacks after design lookups. Skips lint:off … lint:on regions (simulated devices, fake-backend artwork, debug side panel), data-harness elements and hint-size placeholders. Shown on Invariants.dc.html under "Platform check"; currently clean (0).
+- Scans the web shell, every component DC it imports and the motion player (`lintWeb`) for colours, px lengths (except 0 / 1px), ms durations, easing curves and two-digit numeric fallbacks after design lookups. Skips lint:off … lint:on regions (simulated devices, fake-backend artwork, debug side panel), data-harness elements, hint-size placeholders and data-props preview defaults. Shown on Invariants.dc.html under "Platform check"; currently clean (0).
 - Removed in this pass: the growing surface (bAnim), all design fallbacks (|| 48, || 140 …), loading-stub colours, hard-coded dialog / snackbar strings (now texts), rail leftovers, the never-shown tracking header values. New design values: frontLayer scroll thumb (size, inset, timing), fabEndPad; alphaIndex slotWidth / insetBottom / offsetTop; bottomSheet handleRadius; header / frontHeader / appBar spanInset, detailFade, detailShrink, titleFadeFrom; label slotWidth; localSearch minWidth / width / slotPad; iconButton offsetTop (edge); gridLayout scrollbarGutter; token color.backLayerAlt (palette tweak).
-- Not caught by the check: plain unit-less numbers in arithmetic (it only flags fallbacks); review those by hand.
+- Not caught by the check: single-digit and unit-less numbers, font names; review those by hand.
 
 ## Motion runtime (platforms/web/motions.js)
 - Every motion player lives in platforms/web/motions.js (phased fade through / fade / sharedAxis, cover fade, shared element flight, expandSurface, enterApp, timing + easing). The shell only says when (event, elements, commit) — no motion code in Backdrop Nav Skeleton. platforms/web.json `motionRuntime` points at it; lint-web.js checks it too (clean).
@@ -1044,3 +1044,7 @@ the motion player).
     says when an app-bar page is left; `switchDeck` to the active deck is `reselectDeck`; the step player commits an
     overlay's change like any other. The boxes the motions move are the
     components' own (BackLayer, AppBarPage), so a still copy (`@before`) goes into the box that places the piece.
+88. A component's look is its design visuals (2026-12-27): no size, gap, padding, font or colour is written in a DC, and no
+    DC has a number or colour of its own to fall back on (CSS's neutral keywords, 0 and 100% are not looks). The focus
+    ring's width and offset are `interactive` visuals. Where a component draws something other than what it inherits from
+    `button` (chip, tab, navItem), its own design says so.

@@ -56,7 +56,7 @@ class Component extends DCLogic {
     return { rootRef: this.rootRef, banner: (sl.banner || []).map(n => this.stateView(n, true)), state: (sl.state || []).map(n => this.stateView(n, n.props.retry)),
       loading, placeholders: loading ? items : [],
       groups: loading ? [] : this.grouped(items), groupVis: (p.partVisuals || {}).groupHeader,
-      cols: 'repeat(' + n + ', minmax(0, 1fr))', gap, pad, padEnd: pad + (+v.scrollbarGutter || 0), aspect: String(+v.itemAspect || 1) };
+      cols: 'repeat(' + n + ', minmax(0, 1fr))', gap, pad, padEnd: pad + (+v.scrollbarGutter || 0), aspect: String(+v.itemAspect) };
   }
 }
 </script>

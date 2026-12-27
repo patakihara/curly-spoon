@@ -22,8 +22,8 @@ class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {};
     const closeIx = p.ixFor ? p.ixFor({ key: 'close', event: 'close', component: 'iconButton', variant: {}, label: p.closeLabel || '' }) : {};
-    return { title: p.title || '', closeIx, icon: v.closeIcon || '', h: +v.height || 48, fill: v.fill || 'transparent', gap: +v.gap || 0, off: +v.closeOffset || 0,
-      ff: v.fontFamily || 'inherit', fs: +v.fontSize || 14, fw: v.fontWeight || 'normal', pos: v.pinned ? 'sticky' : 'relative', rowGap: +v.rowGap || 0,
+    return { title: p.title || '', closeIx, icon: v.closeIcon || '', h: +v.height, fill: v.fill || 'transparent', gap: +v.gap || 0, off: +v.closeOffset || 0,
+      ff: v.fontFamily, fs: +v.fontSize, fw: v.fontWeight, pos: v.pinned ? 'sticky' : 'relative', rowGap: +v.rowGap || 0,
       rows: (p.slots && p.slots.content) || [] };
   }
 }

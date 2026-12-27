@@ -23,8 +23,8 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, on = p.on || {};
     const clearIx = p.ixFor ? p.ixFor({ key: 'clear', event: 'change', payload: '', component: 'iconButton', variant: { size: v.clearSize }, label: p.clearLabel || '' }) : {};
     return { value: p.value || '', hasValue: !!p.value, hint: p.placeholder || '', onInput: e => on.change && on.change(e.target.value, e), onKey: e => { if (e.key === 'Enter' && on.submit) on.submit(e.target.value, e); }, clearIx, clearIcon: v.clearIcon || '',
-      h: +v.height || 48, gap: +v.gap || 0, px: +v.padX || 0, rad: +v.radius || 0, fill: v.fill || 'transparent', ink: v.ink || 'inherit', hintInk: v.placeholderInk || 'inherit', fs: +v.fontSize || 15,
-      icon: v.icon || 'search', iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize || 20, padEnd: 0 }, iop: v.iconOpacity ?? 1 };
+      h: +v.height, gap: +v.gap || 0, px: +v.padX || 0, rad: +v.radius || 0, fill: v.fill || 'transparent', ink: v.ink || 'inherit', hintInk: v.placeholderInk || 'inherit', fs: +v.fontSize,
+      icon: v.icon || '', iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize, padEnd: 0 }, iop: v.iconOpacity };
   }
 }
 </script>

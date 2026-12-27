@@ -43,6 +43,20 @@
           "rail": 56
         }
       }
+    },
+    "fontSize": {
+      "default": 12
+    },
+    "fontWeight": {
+      "default": "inherit"
+    },
+    "iconSize": {
+      "default": {
+        "token": "size.icon.md"
+      }
+    },
+    "iconGap": {
+      "default": 2
     }
   },
   "variants": {

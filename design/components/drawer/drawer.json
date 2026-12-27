@@ -45,6 +45,9 @@
     },
     "width": {
       "default": 300
+    },
+    "closedShift": {
+      "default": 110
     }
   },
   "props": {

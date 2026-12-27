@@ -18,6 +18,9 @@ _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLa
 - Component motions as steps, additive: `TweenStep.reduced`; MotionProp + `background`, `outlineColor`, `fontSize`;
   `componentSteps` drops the steps not marked `reduced` under reduced motion. New parts and tokens: NOTES decision 86. `Loop.period` may be a list. The visuals `scrollThumbInMs`,
   `scrollThumbOutMs`, `scrollThumbHoldMs` and the motion `revealFromItem` are gone.
+- Design, additive: the looks component DCs wrote by hand are visuals (NOTES decision 88): interactive `focusRingWidth` /
+  `focusRingOffset`, and sizes, gaps, fonts and colours on button, chip, tab, navItem, contentBlock, gridCard, listRow
+  and others.
 - **Breaking:** the temporary motion types are gone, every motion being steps: `KindStep`, `MotionId`, `MotionDef`,
   `MotionParam`, `MotionRegistry`, `TransitionDescriptor`, `Specs.motions`, `PlatformManifest.motions`,
   `MotionTrigger` (StepTrigger is it), `Layout.motionFor`; with them `design/motions/` and `platforms/web/motions.js` (the player is steps.js).

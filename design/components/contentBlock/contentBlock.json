@@ -23,6 +23,51 @@
     },
     "artRadius": {
       "default": 8
+    },
+    "gap": {
+      "default": 10
+    },
+    "artHeight": {
+      "default": 160
+    },
+    "artPad": {
+      "default": 8
+    },
+    "artFill": {
+      "default": "#ecebe7"
+    },
+    "artInk": {
+      "default": "rgba(255,255,255,.85)"
+    },
+    "iconSize": {
+      "default": 18
+    },
+    "bodyGap": {
+      "default": 2
+    },
+    "bodyPad": {
+      "default": "0 2px 4px"
+    },
+    "titleSize": {
+      "default": 16
+    },
+    "titleWeight": {
+      "default": 500
+    },
+    "subFont": {
+      "default": {
+        "token": "font.subtitle.family"
+      }
+    },
+    "subSize": {
+      "default": {
+        "token": "font.subtitle.size"
+      }
+    },
+    "subColor": {
+      "default": {
+        "token": "color.onSurfaceMuted"
+      }
     }
   },
   "placeholder": {

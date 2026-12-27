@@ -32,8 +32,8 @@ class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {};
     return { image: p.image || 'transparent', artVis: p.image ? 'visible' : 'hidden', fill: p.fill || 'transparent', title: p.title || '', subtitle: p.subtitle || '', controls: p.controls || [], hasRow: !!p.rowIx, rowIx: p.rowIx || {},
-      h: +v.height || 48, art: +v.artSize || 28, artR: +v.artRadius || 0, gap: +v.gap || 12, padStart: +v.padStart || 0, padEnd: +v.padEnd || 0, textGap: +v.textGap || 0,
-      titleSize: +v.titleSize || 14, titleWeight: v.titleWeight || 500, subFamily: v.subFamily || 'inherit', subSize: +v.subSize || 11, subColor: v.subColor || 'inherit', controlGap: +v.controlGap || 0, controlsDir: v.controlsDirection };
+      h: +v.height, art: +v.artSize, artR: +v.artRadius || 0, gap: +v.gap, padStart: +v.padStart || 0, padEnd: +v.padEnd || 0, textGap: +v.textGap || 0,
+      titleSize: +v.titleSize, titleWeight: v.titleWeight, subFamily: v.subFamily || 'inherit', subSize: +v.subSize, subColor: v.subColor || 'inherit', controlGap: +v.controlGap || 0, controlsDir: v.controlsDirection };
   }
 }
 </script>

@@ -34,7 +34,7 @@ class Component extends DCLogic {
       const q = n.props, status = q.resolve ? q.resolve({}).status : [], on = status.includes('checked');
       return { props: q, fill: on ? 1 : 0, bg: on && q.look ? q.look('enabled', status).indicator : 'transparent' };
     });
-    return { v, op: shown ? 1 : 0, ev: shown ? 'auto' : 'none', away: shown ? 0 : 110, vis: shown ? 'visible' : 'hidden', cur: v.cursor || 'default', onScrim: e => close(undefined, e),
+    return { v, op: shown ? 1 : 0, ev: shown ? 'auto' : 'none', away: shown ? 0 : +v.closedShift, vis: shown ? 'visible' : 'hidden', cur: v.cursor || 'default', onScrim: e => close(undefined, e),
       title: head.title || [], items };
   }
 }

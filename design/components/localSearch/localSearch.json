@@ -46,6 +46,9 @@
     },
     "endGap": {
       "default": 2
+    },
+    "iconSmallBelow": {
+      "default": 40
     }
   },
   "props": {

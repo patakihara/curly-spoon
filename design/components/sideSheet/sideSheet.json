@@ -59,6 +59,9 @@
     },
     "closedGap": {
       "default": 16
+    },
+    "handleCursor": {
+      "default": "pointer"
     }
   }
 }

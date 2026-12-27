@@ -78,6 +78,9 @@
     "scale": {
       "default": 1,
       "pressed": 1
+    },
+    "labelMaxWidth": {
+      "default": 200
     }
   },
   "variants": {

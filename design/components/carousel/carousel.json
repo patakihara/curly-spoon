@@ -80,6 +80,9 @@
     },
     "entryArtRadiusCircle": {
       "default": 999
+    },
+    "entryAlignCircle": {
+      "default": "center"
     }
   },
   "placeholder": {

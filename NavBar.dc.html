@@ -15,7 +15,7 @@
 // moves it). Props from the node: slots { destinations }, visible, visuals (height, fill). No values of its own.
 class Component extends DCLogic {
   renderVals() {
-    const p = this.props, v = p.visuals || {}, h = +v.height || 56;
+    const p = this.props, v = p.visuals || {}, h = +v.height;
     return { items: (p.slots || {}).destinations || [], h, fill: v.fill || 'transparent', shift: p.visible === false ? h : 0 };
   }
 }

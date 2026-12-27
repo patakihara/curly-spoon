@@ -103,6 +103,9 @@
     },
     "popupMinEdge": {
       "default": 8
+    },
+    "handleMargin": {
+      "default": "4px 0 8px"
     }
   },
   "events": [

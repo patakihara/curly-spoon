@@ -42,15 +42,15 @@ class Component extends DCLogic {
   // its placeholder form pulses (motion placeholder)
   moved() { if (this.props.animate && this.phRef.current) this.props.animate.loop(this.phRef.current, this.props.motions, 'placeholder', true); }
   renderVals() {
-    const v = this.props.visuals || {}, pad = +(v.itemPadding ?? 10), inset = +(v.inset ?? 16);
+    const v = this.props.visuals || {}, pad = +v.itemPadding || 0, inset = +v.inset || 0;
     const ph = this.props.placeholderVisuals || {}, W = ph.lineWidths || [];
     return { phRef: this.phRef, isItem: !this.props.placeholder, isPlaceholder: !!this.props.placeholder, ph,
-      headW: W[(+this.props.placeholderIndex || 0) % (W.length || 1)], phEntries: Array.from({ length: +ph.entries || 0 }, (_, i) => i), artR: +(v.entryArtRadius ?? 6),
+      headW: W[(+this.props.placeholderIndex || 0) % (W.length || 1)], phEntries: Array.from({ length: +ph.entries || 0 }, (_, i) => i), artR: +v.entryArtRadius || 0,
       id: this.props.id || '', title: this.props.title || '', sub: this.props.sub || '', ix: this.props.ix || {},
-      gap: +v.gap || 0, hh: +v.headingHeight || 44, hg: +v.headingGap || 0, inset, ts: +v.titleSize || 17, tw: v.titleWeight || 500, sf: v.subFont || 'inherit', ss: +v.subSize || 11, sc: v.subColor || 'inherit',
-      chev: v.chevron || 'chevron_right', chevVis: { ...(this.props.symbolVisuals || {}), size: +v.chevronSize || 22, color: v.chevronColor, padEnd: 0 },
-      rowPad: Math.max(0, inset - pad), w: +v.entrySize || 140, pad, ir: +(v.itemRadius ?? 12), eg: +v.entryGap || 0, efs: +v.entryFontSize || 13, snap: v.snap || 'start',
-      entries: (this.props.entries || []).map(e => ({ ...e, rad: e.shape === 'circle' ? +(v.entryArtRadiusCircle ?? 999) : +(v.entryArtRadius ?? 6), align: e.shape === 'circle' ? 'center' : '' })) };
+      gap: +v.gap || 0, hh: +v.headingHeight, hg: +v.headingGap || 0, inset, ts: +v.titleSize, tw: v.titleWeight, sf: v.subFont || 'inherit', ss: +v.subSize, sc: v.subColor || 'inherit',
+      chev: v.chevron || '', chevVis: { ...(this.props.symbolVisuals || {}), size: +v.chevronSize, color: v.chevronColor, padEnd: 0 },
+      rowPad: Math.max(0, inset - pad), w: +v.entrySize, pad, ir: +v.itemRadius || 0, eg: +v.entryGap || 0, efs: +v.entryFontSize, snap: v.snap,
+      entries: (this.props.entries || []).map(e => ({ ...e, rad: e.shape === 'circle' ? +v.entryArtRadiusCircle : +v.entryArtRadius || 0, align: e.shape === 'circle' ? v.entryAlignCircle : '' })) };
   }
 }
 </script>

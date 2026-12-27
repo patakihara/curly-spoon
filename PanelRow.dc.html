@@ -28,7 +28,7 @@ class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, content = (p.slots && p.slots.content) || [];
     return { text: p.text || '', hasText: !!p.text, content, hasContent: content.length > 0, gap: +v.gap || 0, wrap: !!v.wrapOptions,
-      ff: v.fontFamily || 'inherit', fs: +v.fontSize || 12, ls: v.letterSpacing || 'normal', tt: v.textTransform || 'none', op: v.opacity ?? 1 };
+      ff: v.fontFamily || 'inherit', fs: +v.fontSize, ls: v.letterSpacing || 'normal', tt: v.textTransform || 'none', op: v.opacity };
   }
 }
 </script>

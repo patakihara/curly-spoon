@@ -22,6 +22,18 @@
       "disabled": {
         "token": "state.disabled.opacity"
       }
+    },
+    "height": {
+      "default": 48
+    },
+    "fontWeight": {
+      "default": "inherit"
+    },
+    "letterSpacing": {
+      "default": ".5px"
+    },
+    "textTransform": {
+      "default": "uppercase"
     }
   },
   "statuses": [

@@ -20,8 +20,8 @@
 class Component extends DCLogic {
   renderVals() {
     const v = this.props.visuals || {};
-    return { ix: this.props.ix || {}, text: this.props.text || '', h: +v.height || 44, gap: +v.gap || 0, fs: +v.fontSize || 14, rad: +v.radius || 0, px: +v.padX || 0,
-      icon: v.icon || '', iconVis: { ...(this.props.symbolVisuals || {}), size: +v.iconSize || 20, padEnd: 0 }, iop: v.iconOpacity ?? 1 };
+    return { ix: this.props.ix || {}, text: this.props.text || '', h: +v.height, gap: +v.gap || 0, fs: +v.fontSize, rad: +v.radius || 0, px: +v.padX || 0,
+      icon: v.icon || '', iconVis: { ...(this.props.symbolVisuals || {}), size: +v.iconSize, padEnd: 0 }, iop: v.iconOpacity };
   }
 }
 </script>

@@ -16,7 +16,7 @@ class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, on = p.on || {};
     return { options: (p.options || []).map(o => ({ value: o.value, label: o.label, on: !!o.selected })), label: p.label || '', onPick: e => on.change && on.change(e.target.value, e),
-      h: +v.height || 40, rad: +v.radius || 0, border: v.border || 'currentColor', ink: v.ink || 'inherit', optInk: v.optionInk || 'inherit', fs: +v.fontSize || 14, px: +v.padX || 0 };
+      h: +v.height, rad: +v.radius || 0, border: v.border, ink: v.ink || 'inherit', optInk: v.optionInk || 'inherit', fs: +v.fontSize, px: +v.padX || 0 };
   }
 }
 </script>

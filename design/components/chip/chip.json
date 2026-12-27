@@ -22,6 +22,22 @@
       "default": {
         "token": "color.chipOutline"
       }
+    },
+    "height": {
+      "default": {
+        "token": "size.button.height.sm"
+      }
+    },
+    "padX": {
+      "default": 14
+    },
+    "fontSize": {
+      "default": {
+        "token": "size.button.font.sm"
+      }
+    },
+    "fontWeight": {
+      "default": "inherit"
     }
   },
   "statuses": [
