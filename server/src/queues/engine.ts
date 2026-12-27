@@ -1651,8 +1651,8 @@ export function joinOn(list: SessionItem[], items: readonly SessionItem[]): void
 /**
  * Ends `type`'s current item and answers its play: it goes to history, unless it is a replay
  * Back brought back, which is there already. (Replays are never recorded twice, however their
- * walk ends.) A play of an entry a digest's rule put in its queue names that digest. With no
- * current item, what it answers is the newest play.
+ * walk ends.) A play of an entry that is a digest's names that digest. With no current item, what it
+ * answers is the newest play.
  */
 function retire(s: SessionValue, type: QueueType, deps: EngineDeps): number | undefined {
   const queue = s.queues[type];

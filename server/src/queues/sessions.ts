@@ -831,16 +831,17 @@ export class Sessions {
 
   /**
    * The mixes that keep this device's spoken queues going, to be read with the lists `commands` name when
-   * those may need turns that are not kept: as they step on, unless they do so once, change nothing else
-   * and its turns are there.
+   * those may need turns that are not kept, as they step on. One step alone needs only those of the queue in
+   * use, and they are kept unless they are still being worked out.
    */
   private mixesGoing(caller: Caller, commands: readonly Command[]): Asked[] {
     const s = this.open(caller);
     const changes = commands.filter(({ type }) => type !== 'position' && type !== 'speed');
     const on = changes.filter(({ type }) => STEPS.has(type) && type !== 'back');
     const isStep = on.length === 1 && changes.every(({ type }) => STEPS.has(type));
-    if (on.length === 0 || (isStep && pendingPicks('spoken', s).length > 0)) return [];
-    return [s.queues.spoken, ...s.saved.map(({ queue }) => queue)].flatMap(({ going }) =>
+    if (on.length === 0 || (isStep && autoplayKept('spoken', s, followed(s, 'spoken')))) return [];
+    const aside = isStep ? [] : s.saved.map(({ queue }) => queue);
+    return [s.queues.spoken, ...aside].flatMap(({ going }) =>
       going?.kind === 'list' ? [{ id: going.list, refs: [] }] : [],
     );
   }
