@@ -17,7 +17,8 @@
 // written nowhere: neither config nor data.
 //
 // Whatever is pressed and drawn as a button is a button in a slot. One that belongs to one object is written with it; one
-// that is the same everywhere is written once (app.json buttons), and computed holds it where it is offered. In its binds,
+// that is the same everywhere is written once (app.json buttons): its slot's path names it there (app.buttons.…), and only
+// one that is offered sometimes is held by computed. In its binds,
 // $here is where the button sits: page · dataSource · param · placeholder.
 
 // slot(holds, from, gives?): one drawn object · slots(…): a list of them · maybe(slot): may be empty
@@ -82,13 +83,13 @@ export const SCHEMAS = {
     needs: { params: 'PageParams', 'findOpen?': 'boolean' },
     entity: {
       config: 'FindConfig',
-      computed: { value: 'string', openFind: 'ButtonConfig', closeFind: 'ButtonConfig' },
+      computed: { value: 'string' },
     },
     contract: {
       props: { open: 'needs.findOpen', placeholder: 'config.placeholder', ...computed('value') },
       slots: {
-        openFind: slot('button', 'computed.openFind'),
-        closeFind: slot('button', 'computed.closeFind'),
+        openFind: slot('button', 'app.buttons.openFind'),
+        closeFind: slot('button', 'app.buttons.closeFind'),
       },
       intents: ['setParams'],
     },
@@ -162,12 +163,12 @@ export const SCHEMAS = {
     needs: { params: 'PageParams', openMore: 'ParamName[]' },
     entity: {
       config: 'ParamControlMoreConfig',
-      computed: { title: 'string | null', rows: 'ParamControlRowConfig[]', close: 'ButtonConfig' },
+      computed: { title: 'string | null', rows: 'ParamControlRowConfig[]' },
     },
     contract: {
       props: computed('title'),
       slots: {
-        close: slot('button', 'computed.close'),
+        close: slot('button', 'app.buttons.closeMore'),
         rows: slots('paramControlRow', 'computed.rows', { params: 'needs.params' }),
       },
     },
@@ -243,12 +244,11 @@ export const SCHEMAS = {
     needs: { params: 'PageParams', 'findOpen?': 'boolean' },
     entity: {
       config: 'FrontHeaderConfig',
-      computed: { disclosure: 'ButtonConfig' },
     },
     contract: {
       props: { title: 'config.title' },
       slots: {
-        disclosure: slot('button', 'computed.disclosure'),
+        disclosure: slot('button', 'app.buttons.disclosure'),
         items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen' }),
       },
       intents: ['toggleExpanded'],

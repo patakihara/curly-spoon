@@ -343,7 +343,8 @@ The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, whic
 - Config says what exists, as plain data (items, fixed back-layer regions, one header config, named presentations and overlay texts); no components, slots, sides, heights or widths.
 - Contracts as data (api/contracts.js) generate their TS; composition hires free components for them; the contract tree joins state, config and composition.
 - A slot holds another drawn object, one with its own schema; a prop is a plain value about the object itself. Nothing
-  crosses twice; `computed` is only for what is written nowhere (NOTES decision 91).
+  crosses twice; `computed` is only for what is written nowhere (NOTES decision 91). A button written once in app.json
+  is named where it is (a slot's path `app.buttons.…`).
 - Layout reads sizes through composition (a Look, core/compose.js `lookAt`); createModel takes `sizes`.
 - Local search open / closed is engine state (`find`, intents openFind / closeFind).
 - Removed: roles, refs, SlotPath, region layouts, ScreenSpec, Layout.componentFor, `resolveRef` / `expandSlots` / `slotPath` / `roleProps` / `roleIntent`; design `implements` / `accepts`.

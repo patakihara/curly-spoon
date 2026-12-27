@@ -1089,3 +1089,6 @@ the motion player).
     Space. `openMore` sends core's focus command to the More's close, `closeMore` one back to what opened it, through the
     same focus returns layers and dialogs use. The platform finds a control it did not send from by its node key
     (`data-key`, interactive.js).
+96. A button that is always there is not computed (2026-12-27). Its slot's path names it where it is written
+    (`app.buttons.closeFind`, a root the types check like the others): find's `openFind` / `closeFind`, the More's
+    `close`, the front header's `disclosure`. One offered only sometimes (`retry`, a control's `more`) stays computed.

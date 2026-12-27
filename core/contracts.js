@@ -162,7 +162,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       }
       case 'find': {
         const { openFind, closeFind } = c.buttons, here = { placeholder: answer(it.placeholder, page) };
-        return node('find', k, ctx, gifts, { config: it, computed: { value: String(paramOf(page, it.param) ?? ''), openFind, closeFind } },
+        return node('find', k, ctx, gifts, { config: it, computed: { value: String(paramOf(page, it.param) ?? '') } },
           () => ({ openFind: buttonNode(openFind, k + '.openFind', inside(ctx, 'find'), here), closeFind: buttonNode(closeFind, k + '.closeFind', inside(ctx, 'find'), here) }), { at });
       }
       case 'detail': return detailNode(it.detail, k, ctx, gifts, at);
@@ -215,7 +215,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   function moreNode(B, page, key, ctx, gifts) {
     const name = (gifts.openMore || []).slice(-1)[0], x = name && moreControls(backRows(B)).find(m => m.bind === name); if (!x) return null;
     const rows = x.more.rows || [{ controls: [{ bind: name }] }];
-    return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, name), rows, close: c.buttons.closeMore } },
+    return node('paramControlMore', key, ctx, gifts, { config: x.more, computed: { title: labelOf(page, name), rows } },
       give => ({ close: buttonNode(c.buttons.closeMore, key + '.close', inside(ctx, 'paramControlMore')), rows: paramControlRows(rows, key + '.rows', inside(ctx, 'paramControlMore'), give('rows')) }));
   }
   // group: the back layer's group the rows sit in ('controls' · 'panel'; a More's rows have none) — placements match it as the row's name
@@ -278,7 +278,7 @@ export function contractTree(model, specs, composition, opts = {}) {
           panel: paramControlRows(B.panel, k + '.panel', bw, give('panel'), 'panel'),
           more: moreNode(B, page, k + '.more', bw, give('more')),
         }));
-      const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts, { config: H, computed: { disclosure: c.buttons.disclosure } },
+      const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts, { config: H },
         give => ({ disclosure: buttonNode(c.buttons.disclosure, k + '.disclosure', inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
       const frontNode = (F, k, gifts) => {
         const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);

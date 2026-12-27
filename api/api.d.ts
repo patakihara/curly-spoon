@@ -711,9 +711,10 @@ type At<T, P extends string> =
 type AnswerOf<V> =
   V extends IfValue<infer T> ? T : V extends TextRef | TitleFromItem | DataSourceRef ? string
   : V extends Bind | Derived ? never : V extends undefined ? null : V;
-/** What a path of a schema gives ('needs.title', 'state.expanded', 'config.label': the answer of what is written there). */
+/** What a path of a schema gives ('needs.title', 'state.expanded', 'config.label': the answer of what is written there; 'app.buttons.retry': what app.json writes). */
 export type PathValue<S, P extends string> =
   P extends `needs.${infer R}` ? (S extends { needs: infer N } ? At<N, R> : { missing: P })
+  : P extends `app.${infer R}` ? At<AppConfig, R>
   : S extends { entity: infer E } ? (P extends `config.${string}` ? AnswerOf<At<E, P>> : At<E, P>) : { missing: P };
 type IsMissing<T> = [T] extends [never] ? false : [T] extends [{ missing: string }] ? true : false;
 type BadPath<S, P extends string> = P extends string ? (IsMissing<PathValue<S, P>> extends true ? P : never) : never;
@@ -845,8 +846,6 @@ export interface FindSchema {
     config: FindConfig
     computed: {
       value: string
-      openFind: ButtonConfig
-      closeFind: ButtonConfig
     }
   }
   contract: {
@@ -856,8 +855,8 @@ export interface FindSchema {
       value: From<'computed.value'>
     }
     slots: {
-      openFind: Slot<ButtonContract, 'computed.openFind'>
-      closeFind: Slot<ButtonContract, 'computed.closeFind'>
+      openFind: Slot<ButtonContract, 'app.buttons.openFind'>
+      closeFind: Slot<ButtonContract, 'app.buttons.closeFind'>
     }
     intents: SetParamsIntent
   }
@@ -998,7 +997,6 @@ export interface ParamControlMoreSchema {
     computed: {
       title: string | null
       rows: ParamControlRowConfig[]
-      close: ButtonConfig
     }
   }
   contract: {
@@ -1006,7 +1004,7 @@ export interface ParamControlMoreSchema {
       title: From<'computed.title'>
     }
     slots: {
-      close: Slot<ButtonContract, 'computed.close'>
+      close: Slot<ButtonContract, 'app.buttons.closeMore'>
       rows: Slot<ParamControlRowContract[], 'computed.rows', { params: 'needs.params' }>
     }
     intents: never
@@ -1136,16 +1134,13 @@ export interface FrontHeaderSchema {
   }
   entity: {
     config: FrontHeaderConfig
-    computed: {
-      disclosure: ButtonConfig
-    }
   }
   contract: {
     props: {
       title: From<'config.title'>
     }
     slots: {
-      disclosure: Slot<ButtonContract, 'computed.disclosure'>
+      disclosure: Slot<ButtonContract, 'app.buttons.disclosure'>
       items: Slot<HeaderItemContract[], 'config.items', { params: 'needs.params'; findOpen: 'needs.findOpen' }>
     }
     intents: ToggleExpandedIntent
