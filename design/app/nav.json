@@ -634,7 +634,7 @@
           },
           {
             "name": "YouTube settings",
-            "holds": "For a YouTube channel only: which SponsorBlock segments are skipped, and whether Shorts and livestreams come in.",
+            "holds": "For a YouTube channel only: which SponsorBlock segments are cut, and whether Shorts and livestreams come in.",
             "provisional": true
           },
           {
