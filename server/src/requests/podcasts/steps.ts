@@ -150,9 +150,11 @@ export interface PodcastImportDeps {
   abs: Pick<AbsClient, 'getLibraries' | 'getItemSummary'>;
   provisioner: Pick<AbsProvisioner, 'createPodcast'>;
   now: () => number;
+  /** Asks the stubs to list the new show's episodes at once; failing, they do within the hour. */
+  stub?: (itemId: string) => Promise<void>;
 }
 
-export function podcastImport({ db, abs, provisioner, now }: PodcastImportDeps) {
+export function podcastImport({ db, abs, provisioner, now, stub }: PodcastImportDeps) {
   return async (request: StoredRequest): Promise<ImportOutcome> => {
     const details = PodcastDetails.safeParse(request.release?.details);
     if (!details.success) return { kind: 'failed', reason: 'importFailed' };
@@ -181,6 +183,7 @@ export function podcastImport({ db, abs, provisioner, now }: PodcastImportDeps) 
         if (absIndexedSince(db, request.updatedAt)) continue;
         return { kind: 'waiting' };
       }
+      await stub?.(made.id).catch(() => undefined);
       await indexOneAbsItem(db, abs, made.id, now());
       return { kind: 'arrived', ref: { source: 'abs', id: made.id } };
     }

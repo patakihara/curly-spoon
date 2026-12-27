@@ -130,6 +130,119 @@ export interface NewPodcast {
 /** ABS's answer, word for word, when an item already sits at the path (recorded, 400). */
 export const PODCAST_EXISTS = 'Podcast already exists';
 
+/** `GET /api/libraries`, as far as the stubs read it. */
+export const absLibrariesSchema = z.object({
+  libraries: z.array(z.object({ id: z.string(), mediaType: z.string() }).passthrough()),
+});
+
+/** `GET /api/libraries/{id}/items` on a Podcasts library (recorded): each show's folder and feed. */
+export const absPodcastItemsSchema = z.object({
+  results: z.array(
+    z.object({
+      id: z.string(),
+      path: z.string(),
+      mediaType: z.literal('podcast'),
+      media: z.object({ metadata: z.object({ title: text, feedUrl: text }).passthrough() }),
+    }),
+  ),
+});
+
+/** A show the stubbing job walks: its item, its folder as ABS names it, and its feed. */
+export interface PodcastShow {
+  id: string;
+  title: string | null;
+  path: string;
+  feedUrl: string | null;
+}
+
+/** `GET /api/items/{id}?expanded=1` on a show (recorded): what each episode holds on disk. */
+export const absShowEpisodesSchema = z.object({
+  media: z.object({
+    episodes: z.array(
+      z
+        .object({
+          id: z.string(),
+          title: text,
+          pubDate: text,
+          publishedAt: z.number().nullish().catch(null),
+          enclosure: z.object({ url: text }).passthrough().nullish().catch(null),
+          audioFile: z
+            .object({
+              duration: z.number().nullish().catch(null),
+              metadata: z
+                .object({
+                  filename: z.string(),
+                  path: text,
+                  size: z.number().nullish().catch(null),
+                })
+                .passthrough(),
+              metaTags: z.object({ tagTitle: text }).passthrough().nullish().catch(null),
+            })
+            .passthrough()
+            .nullish()
+            .catch(null),
+        })
+        .passthrough(),
+    ),
+  }),
+});
+
+/** An episode ABS already holds, as the stubs compare it with its show's feed. */
+export interface HeldEpisode {
+  id: string;
+  title: string | null;
+  /** The title in its file's own tags. */
+  tagTitle: string | null;
+  /** Its address in the feed; null when ABS never matched it to one. */
+  enclosureUrl: string | null;
+  pubDate: string | null;
+  /** Milliseconds since the epoch. */
+  publishedAt: number | null;
+  /** Seconds. */
+  duration: number | null;
+  filename: string | null;
+  /** Its file, as Audiobookshelf names it. */
+  path: string | null;
+  /** The file's bytes when Audiobookshelf last probed it. */
+  size: number | null;
+}
+
+/** `GET /api/users/{id}`, as far as the stubs read it: a list it cannot read is no answer. */
+export const absUserProgressSchema = z.object({
+  mediaProgress: z.array(
+    z
+      .object({
+        episodeId: z.string().nullish(),
+        isFinished: z.boolean(),
+        currentTime: z.number().nullish(),
+        lastUpdate: z.number().nullish(),
+      })
+      .passthrough(),
+  ),
+});
+
+/** Where one person is in one podcast episode. */
+export interface ListenerProgress {
+  userId: string;
+  episodeId: string;
+  isFinished: boolean;
+  /** Seconds listened. */
+  currentTime: number;
+  /** Milliseconds since the epoch; null when unknown. */
+  updatedAt: number | null;
+}
+
+/** What `PATCH /api/podcasts/{show}/episode/{id}` writes over an episode; what is absent stays. */
+export interface EpisodeFill {
+  title?: string;
+  description?: string;
+  /** As RFC 822 writes a date. */
+  pubDate?: string;
+  /** Milliseconds since the epoch; ABS drops anything but a number. */
+  publishedAt?: number;
+  enclosure?: { url: string; type: string | null; length: number | null };
+}
+
 export interface AbsProvisionerOptions {
   baseUrl: string;
   provisionKey: string;
@@ -261,6 +374,114 @@ export class AbsProvisioner {
     const parsed = absPodcastCreatedSchema.safeParse(await response.json());
     if (!parsed.success) throw new AdapterError('parse', call, 'not a library item');
     return { id: parsed.data.id };
+  }
+
+  /** Every show in every Podcasts library, with its folder and feed. */
+  async podcastShows(): Promise<PodcastShow[]> {
+    const shows: PodcastShow[] = [];
+    for (const library of await this.podcastLibraryIds()) {
+      shows.push(...(await this.podcastShowsIn(library)));
+    }
+    return shows;
+  }
+
+  /** The ids of the Podcasts libraries this key reaches. */
+  async podcastLibraryIds(): Promise<string[]> {
+    const { libraries } = await requestJson(
+      this.opts.fetch,
+      this.url('api/libraries'),
+      { headers: this.headers },
+      absLibrariesSchema,
+    );
+    return libraries.filter((l) => l.mediaType === 'podcast').map((l) => l.id);
+  }
+
+  /** The shows in one Podcasts library. */
+  async podcastShowsIn(libraryId: string): Promise<PodcastShow[]> {
+    const { results } = await requestJson(
+      this.opts.fetch,
+      this.url(`api/libraries/${encodeURIComponent(libraryId)}/items`),
+      { headers: this.headers },
+      absPodcastItemsSchema,
+    );
+    return results.map((item) => ({
+      id: item.id,
+      title: item.media.metadata.title ?? null,
+      path: item.path,
+      feedUrl: item.media.metadata.feedUrl ?? null,
+    }));
+  }
+
+  /** The episodes a show already holds, with each one's file name and length. */
+  async showEpisodes(itemId: string): Promise<HeldEpisode[]> {
+    const { media } = await requestJson(
+      this.opts.fetch,
+      this.url(`api/items/${encodeURIComponent(itemId)}?expanded=1`),
+      // A show can hold well over a thousand episodes.
+      { headers: this.headers, timeoutMs: 60_000 },
+      absShowEpisodesSchema,
+    );
+    return media.episodes.map((episode) => ({
+      id: episode.id,
+      title: episode.title ?? null,
+      tagTitle: episode.audioFile?.metaTags?.tagTitle ?? null,
+      enclosureUrl: episode.enclosure?.url || null,
+      pubDate: episode.pubDate ?? null,
+      publishedAt: episode.publishedAt ?? null,
+      duration: episode.audioFile?.duration ?? null,
+      filename: episode.audioFile?.metadata.filename ?? null,
+      path: episode.audioFile?.metadata.path ?? null,
+      size: episode.audioFile?.metadata.size ?? null,
+    }));
+  }
+
+  /** Where everyone is in every podcast episode they have played, inactive accounts included. */
+  async listenerProgress(): Promise<ListenerProgress[]> {
+    const rows: ListenerProgress[] = [];
+    for (const { id: userId } of await this.accounts()) {
+      const { mediaProgress } = await requestJson(
+        this.opts.fetch,
+        this.url(`api/users/${encodeURIComponent(userId)}`),
+        { headers: this.headers },
+        absUserProgressSchema,
+      );
+      for (const { episodeId, isFinished, currentTime, lastUpdate } of mediaProgress) {
+        if (!episodeId) continue;
+        rows.push({
+          userId,
+          episodeId,
+          isFinished,
+          currentTime: currentTime ?? 0,
+          updatedAt: lastUpdate ?? null,
+        });
+      }
+    }
+    return rows;
+  }
+
+  /**
+   * Rescans one show's folder, never the library: a library scan re-probes every episode of every
+   * show. ABS answers at once and probes on its own after.
+   */
+  async scanItem(itemId: string): Promise<void> {
+    await requestJson(
+      this.opts.fetch,
+      this.url(`api/items/${encodeURIComponent(itemId)}/scan`),
+      { method: 'POST', headers: this.headers },
+      z.unknown(),
+    );
+  }
+
+  /** Writes over what ABS says of one episode of a show. */
+  async fillEpisode(showId: string, episodeId: string, fill: EpisodeFill): Promise<void> {
+    await requestJson(
+      this.opts.fetch,
+      this.url(
+        `api/podcasts/${encodeURIComponent(showId)}/episode/${encodeURIComponent(episodeId)}`,
+      ),
+      { method: 'PATCH', headers: this.headers, json: fill },
+      z.unknown(),
+    );
   }
 
   /** Deletes a key, as the provisioning key; one that is already gone is fine. */

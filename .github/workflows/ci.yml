@@ -139,6 +139,34 @@ jobs:
           done
           docker rm -f auralis-offline
           [ "$status" = healthy ]
+      # The image's second entry clears a killed run's pause marker, arms on the media root, answers
+      # every open, and exits 0 on stop.
+      - name: The stubs entry arms, allows opens and stops cleanly
+        run: |
+          mkdir "$RUNNER_TEMP/control" && touch "$RUNNER_TEMP/control/pause-hydration"
+          docker run -d --name auralis-stubs --no-healthcheck --user root --cap-add SYS_ADMIN --tmpfs /media \
+            -v "$RUNNER_TEMP/control:/control" \
+            --entrypoint node auralis:ci --import tsx src/stubs/main.ts
+          for _ in $(seq 1 30); do
+            docker logs auralis-stubs 2>&1 | grep -q 'stubs: armed on /media' && break
+            sleep 1
+          done
+          docker logs auralis-stubs 2>&1 | grep 'stubs: armed on /media'
+          # The pause marker a killed run left goes after a minute, while opens are answered.
+          for _ in $(seq 1 90); do
+            [ -e "$RUNNER_TEMP/control/pause-hydration" ] || break
+            sleep 1
+          done
+          [ ! -e "$RUNNER_TEMP/control/pause-hydration" ]
+          [ "$(docker exec auralis-stubs sh -c 'echo audio > /media/episode.mp3 && cat /media/episode.mp3')" = audio ]
+          docker stop auralis-stubs
+          docker logs auralis-stubs 2>&1
+          [ "$(docker inspect -f '{{.State.ExitCode}}' auralis-stubs)" = 0 ]
+          docker logs auralis-stubs 2>&1 | grep -E 'stubs: stopped after [1-9][0-9]* opens'
+      # Without the capability the entry refuses to start rather than run unarmed.
+      - name: Without CAP_SYS_ADMIN the stubs entry fails
+        run: |
+          ! docker run --rm --user root --tmpfs /media --entrypoint node auralis:ci --import tsx src/stubs/main.ts
       - name: Boot and wait for the HEALTHCHECK
         run: |
           docker run -d --name auralis-ci -p 8787:8787 auralis:ci
