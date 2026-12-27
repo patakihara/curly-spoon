@@ -90,7 +90,7 @@ const fmtMs = ms => Math.floor(ms / 60000) + ':' + pad(Math.round(ms / 1000) % 6
 const DOMAIN = {
   music: { people: 'Artists', collections: 'Albums', tracks: 'Songs', genres: ['Pop', 'Rock', 'Jazz', 'Electronic', 'Folk', 'Hip-hop'], when: ['any', '2020s', '2010s', '2000s', 'older', 'range'], whenLabel: { any: 'Any year', '2020s': '2020s', '2010s': '2010s', '2000s': '2000s', older: 'Older', range: 'From – to' } },
   audiobooks: { people: 'Authors', collections: 'Books', tracks: 'Chapters', genres: ['Fiction', 'Mystery', 'Science', 'History', 'Biography'], when: ['any', 'new', 'classic', 'range'], whenLabel: { any: 'Any time', new: 'New releases', classic: 'Classics', range: 'From – to' } },
-  podcasts: { people: 'Hosts', collections: 'Shows', tracks: 'Episodes', genres: ['News', 'Comedy', 'Science', 'True crime', 'Culture'], when: ['any', 'week', 'month'], whenLabel: { any: 'Any time', week: 'This week', month: 'This month' } }
+  podcasts: { people: 'Hosts', collections: 'Shows', tracks: 'Episodes', genres: ['News', 'Comedy', 'Science', 'True crime', 'Culture'], when: ['any', 'week', 'month', 'range'], whenLabel: { any: 'Any time', week: 'This week', month: 'This month', range: 'From – to' } }
 };
 // every third thing counts as downloaded (by its id, so it stays the same)
 const downloaded = x => [...x.id].reduce((n, ch) => n * 31 + ch.charCodeAt(0) >>> 0, 0) % 3 === 0;
@@ -138,8 +138,8 @@ const SOURCES = {
     let xs = (C[kind] || []).filter(x => x.domain === d);
     if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre));
     if (p.downloaded) xs = xs.filter(downloaded);
-    if (d === 'podcasts' && Array.isArray(p.published) && (p.published[0] || p.published[1])) xs = xs.filter(x => publishedIn(x, p.published));
-    if (p.year === 'range' && Array.isArray(p.years)) xs = xs.filter(x => x.year >= p.years[0] && x.year <= p.years[1]);
+    if (p.year === 'range' && d === 'podcasts') { if (Array.isArray(p.published) && (p.published[0] || p.published[1])) xs = xs.filter(x => publishedIn(x, p.published)); }
+    else if (p.year === 'range') { if (Array.isArray(p.years)) xs = xs.filter(x => x.year >= p.years[0] && x.year <= p.years[1]); }
     else if (p.year && p.year !== 'any') xs = xs.filter(x => whenOf(x, d) === p.year);
     if (p.sort === 'name') xs = [...xs].sort((a, b) => a.title.localeCompare(b.title));
     if (p.sort === 'year') xs = [...xs].sort((a, b) => (b.year || 0) - (a.year || 0) || a.title.localeCompare(b.title));

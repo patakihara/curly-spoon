@@ -101,7 +101,6 @@
   "theme.light": "Light",
   "theme.dark": "Dark",
   "theme.system": "Like the device",
-  "library.published": "Published",
   "library.downloaded": "Downloaded only",
   "params.apply": "Apply",
   "params.cancel": "Cancel",

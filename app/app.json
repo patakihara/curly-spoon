@@ -809,6 +809,7 @@
      },
      "genre": {
       "type": "choices",
+      "filter": true,
       "options": {
        "dataSource": "options:library.genre",
        "params": {
@@ -825,6 +826,7 @@
      },
      "year": {
       "type": "choice",
+      "filter": true,
       "options": {
        "dataSource": "options:library.year",
        "params": {
@@ -917,13 +919,11 @@
       "range": true,
       "url": true,
       "motion": "swap",
-      "apply": "onApply",
-      "label": {
-       "text": "library.published"
-      }
+      "apply": "onApply"
      },
      "downloaded": {
       "type": "flag",
+      "filter": true,
       "url": true,
       "motion": "swap",
       "label": {
@@ -1032,8 +1032,18 @@
         }
        ],
        "when": {
-        "path": "params.year",
-        "equals": "range"
+        "all": [
+         {
+          "path": "params.year",
+          "equals": "range"
+         },
+         {
+          "not": {
+           "path": "params.tab",
+           "equals": "podcasts"
+          }
+         }
+        ]
        }
       },
       {
@@ -1043,8 +1053,16 @@
         }
        ],
        "when": {
-        "path": "params.tab",
-        "equals": "podcasts"
+        "all": [
+         {
+          "path": "params.year",
+          "equals": "range"
+         },
+         {
+          "path": "params.tab",
+          "equals": "podcasts"
+         }
+        ]
        }
       },
       {
@@ -1091,11 +1109,6 @@
          },
          {
           "derived": "changed",
-          "of": "params.published",
-          "equals": true
-         },
-         {
-          "derived": "changed",
           "of": "params.downloaded",
           "equals": true
          }
@@ -1128,8 +1141,7 @@
          "text": "filters.summary",
          "args": {
           "count": {
-           "derived": "count",
-           "of": "params.genre"
+           "derived": "filters"
           }
          }
         },
@@ -1141,8 +1153,8 @@
           },
           {
            "not": {
-            "path": "params.genre",
-            "equals": []
+            "derived": "filters",
+            "equals": 0
            }
           }
          ]

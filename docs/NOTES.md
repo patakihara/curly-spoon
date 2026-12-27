@@ -1104,3 +1104,7 @@ the motion player).
     param's) gets Apply and Cancel, buttons written once; a scoped param's pending value is dropped when its scope moves.
     "Clear filters" is a button under the panel's rows, shown by its own `when` over derived `changed`. A touch back closes
     an opened find box, and a snapshot carries the prefs.
+100. Filters are counted from the config (2026-12-27). A param says it is a filter (`filter`), and derived `filters`
+     counts those off their default, for the front header's "n filters"; a filter's extra fields (`years`, `published`)
+     are part of it. Podcasts' publishing dates are the "From – to" choice of Released. A range is put in order when
+     applied, a year typed out of bounds is held to them when the field is left, and a restore focuses the top layer.

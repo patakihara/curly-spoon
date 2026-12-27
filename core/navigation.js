@@ -27,7 +27,7 @@ export function formatMessage(msg, args = {}, locale = 'en') {
   }
   return out;
 }
-export const DERIVED_IDS = ['deckName', 'pageTitle', 'contentSummary', 'total', 'count', 'summary', 'scrolled', 'changed'];
+export const DERIVED_IDS = ['deckName', 'pageTitle', 'contentSummary', 'total', 'count', 'summary', 'scrolled', 'changed', 'filters'];
 export const PARAM_TYPES = ['choice', 'choices', 'text', 'flag', 'number', 'date'];
 // the key of a deck page's node in the contract tree (core/contracts.js)
 export const deckPageKey = (deck, page) => 'deck:' + deck + '.page:' + page;
@@ -347,6 +347,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           const name = of && of.startsWith('params.') ? of.slice(7) : null, pol = name && page && (page.config.statePolicy.params || {})[name];
           return !!pol && !same(pageValue(page, 'pending.' + name), pol.default);
         }
+        case 'filters': return Object.entries((page && page.config.params) || {}).filter(([k, P]) => P.filter && !same(paramValue(page, k), paramDefault(page, k))).length;
         case 'count': return Array.isArray(v) ? v.length : v == null || v === '' || v === false ? 0 : 1;
         case 'summary': {
           const name = of && of.startsWith('params.') ? of.slice(7) : null, opts = name && page ? query.paramOptions(s, c, page, name) : [];
@@ -622,8 +623,11 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   }
   let pushNext = false;   // set when a pushFirst param leaves its default (the URL change pushes)
   // set params on a page: only declared, changed values; then policy reactions (resets, on), history, events
+  // a range is applied from low to high ('' is an open end)
+  const ordered = (S, v) => S && S.range && Array.isArray(v) && v[0] !== '' && v[1] !== '' && v[0] > v[1] ? [v[1], v[0]] : v;
   function changeParams(s, loc, vals, ev, fromBack) {
     const P = loc.page, D = P.config.params || {};
+    vals = Object.fromEntries(Object.entries(vals || {}).map(([k, v]) => [k, ordered(D[k], v)]));
     const moved = Object.keys(vals || {}).filter(k => D[k] && JSON.stringify(paramValue(P, k)) !== JSON.stringify(vals[k]));
     if (!moved.length) {   // picked again (e.g. the active tab): only policy reactions on paramReselect
       const same = Object.keys(vals || {}).filter(k => D[k]); if (!same.length || fromBack) return s;
@@ -1024,6 +1028,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           s = patchLayer(s, id, () => ({ open: true, stack: ids.map(pid => ({ page: newPageState(Object.values(L.pages.set).find(p => p.id === pid) || L.pages.set[L.pages.base]), openedFrom: null })) }));
         });
         if (snap.activeDeck && s.decks[snap.activeDeck]) s = { ...s, activeDeck: snap.activeDeck, focus: snap.activeDeck };
+        const top = config.layers.filter(L => s.layers[L.id].open).pop();   // layers are drawn in config order
+        if (top) s = { ...s, focus: top.id };
         if (snap.prefs) s = withPrefs(s, snap.prefs);
         break;
       }

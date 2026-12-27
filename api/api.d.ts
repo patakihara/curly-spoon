@@ -66,6 +66,7 @@ export declare const DERIVED_IDS: readonly DerivedId[];
 //   'deckName' · 'pageTitle' · 'contentSummary' (item count text) · 'total' (number of content items) ·
 //   'count' (of: list length; other values 1 unless empty) · 'summary' (of a param: its option labels / its value) ·
 //   'changed' (of a param: what its control shows differs from its default) ·
+//   'filters' (how many of the page's `filter` params differ from their default) ·
 //   'scrolled' (the page's content is scrolled off the top; changes only when it crosses 0)
 export type QueueRelation = 'empty' | 'contains' | 'absent';   // the queue is empty · holds every track of `of` · lacks some of them
 export interface PathEquals { path: StatePath; equals: unknown }     // deep equality; page paths must lie in a field the state policy declares
@@ -126,6 +127,7 @@ export interface ParamSpec {
   url?: boolean;                         // default false
   history?: 'replace' | 'pushFirst';     // pushFirst: leaving the default adds a history entry; back returns to the default
   data?: boolean;                        // passed to the content dataSource; default true
+  filter?: boolean;                      // narrows what is shown: counted by the derived 'filters' while off its default
 }
 export type Params = Record<ParamName, ParamSpec>;
 
