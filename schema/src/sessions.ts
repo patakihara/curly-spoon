@@ -168,7 +168,7 @@ export type QueuePosition = z.infer<typeof QueuePosition>;
  * an added item lands differs (`placement`). YouTube Music style fills `user` alone, Spotify style `user`
  * and `context`. Each shows its first `QUEUE_SHOWN` entries, and `more` counts the rest.
  *
- * With all three empty, `going` is the show that keeps going, in Auralis style; its episodes, like
+ * With all three empty, `going` is the show, or the list, that keeps going; what it plays, like
  * whatever else autoplay plays then, are in the session's `upcoming`.
  *
  * `digest` names the digest whose own queue the spoken queue is while one plays; null otherwise, and

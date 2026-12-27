@@ -46,6 +46,7 @@ const NOUNS: Record<ListKind, string> = {
   playlist: 'playlist',
   digest: 'digest',
   music: 'playlist',
+  mix: 'mix',
 };
 
 /** What a new list of each kind is called in a menu. */
@@ -54,6 +55,7 @@ const NEW: Record<ListKind, string> = {
   listening: 'New listening list',
   digest: 'New digest',
   music: 'New playlist',
+  mix: 'New mix',
 };
 
 /**

@@ -33,6 +33,7 @@ const KINDS: Record<ListKind, string> = {
   playlist: 'Playlist',
   digest: 'Digest',
   music: 'Playlist',
+  mix: 'Mix',
 };
 
 const NOUNS: Record<ListItem['kind'], [string, string]> = {

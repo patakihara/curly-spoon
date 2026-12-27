@@ -778,6 +778,10 @@ describe('a digest’s queue in a listening session', () => {
       position: { ms: 61_000, takenAt: 900 },
       user: [{ ...entry(book, 3), walk: 0, position: { ms: 2_000, takenAt: 800 } }, entry(book, 4)],
       context: { group: 'g', from: { kind: 'book' as const, ref: book }, items: [entry(book, 5)] },
+      going: {
+        kind: 'list' as const,
+        list: createList(db, user.id, { kind: 'mix', name: 'Mix' }).id,
+      },
     };
     const written: SessionValue = {
       ...value(start),
@@ -790,6 +794,7 @@ describe('a digest’s queue in a listening session', () => {
           ...emptyQueue(),
           current: { ...entry(song), list: digest.id },
           user: [entry(book), { ...entry(album), list: digest.id }],
+          going: { kind: 'list', list: digest.id },
         },
       },
       history: [
@@ -815,7 +820,7 @@ describe('a digest’s queue in a listening session', () => {
     return { user, phone, digest, start, written, saved };
   }
 
-  it('keeps the digest it plays, its entries, the queues it saved and the plays made in it, across a reopen', () => {
+  it('keeps the digest it plays, its entries, the queues it saved, the lists that keep them going and the plays made in it, across a reopen', () => {
     const { user, phone, written, saved } = inDigest();
 
     expect(saved).toMatchObject({

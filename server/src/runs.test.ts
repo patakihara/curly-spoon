@@ -461,11 +461,12 @@ describe('[M2.layers/c] a show heard with the release before', () => {
     }
     k.db.exec(`
       DROP TABLE runs;
+      DROP TABLE mix_turns;
       UPDATE played_items SET finished_at = 0;
       ALTER TABLE played_items DROP COLUMN finished_at;
       ALTER TABLE queue_items DROP COLUMN added_at;
     `);
-    for (const id of [57, 58]) migrations.find((m) => m.id === id)!.up(k.db);
+    for (const id of [57, 58, 61]) migrations.find((m) => m.id === id)!.up(k.db);
     k.clock.now += 60_000;
     return ended;
   };
@@ -558,8 +559,10 @@ describe('[M2.layers/c] an episode its server no longer has', () => {
 });
 
 describe('[M2.layers/c] what keeps going, in Auralis style', () => {
-  const going = (k: Awaited<ReturnType<typeof kara>>) =>
-    k.stored('kara-phone').queues.spoken.going?.ref.id ?? null;
+  const going = (k: Awaited<ReturnType<typeof kara>>) => {
+    const goes = k.stored('kara-phone').queues.spoken.going;
+    return goes?.kind === 'show' ? goes.ref.id : null;
+  };
 
   it('is the show Play was pressed on, over what was going; what was playing from gives way', async () => {
     const k = await kara({ style: 'auralis' });
@@ -803,7 +806,7 @@ describe('[M2.layers/c] the released app', () => {
     const plan = await k.play('kara-phone', ep(3));
     expect(plan.next).toEqual(ep(4));
     const { going, context } = k.stored('kara-phone').queues.spoken;
-    expect(going?.ref.id).toBe(X);
+    expect(going).toMatchObject({ kind: 'show', ref: { id: X } });
     expect(context).toBeNull();
   });
 });

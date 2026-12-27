@@ -1809,6 +1809,89 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    id: 61,
+    name: 'mixes',
+    up: (db) => {
+      // A list may be a mix, of books and shows, and a list may keep a queue going. mix_turns orders a
+      // mix's titles by when each one's turn last ended: turned counts up, one at a time. A run of
+      // list_id is that digest's own, no listen of the person's. SQLite changes a check only by
+      // rebuilding the table, and dropping lists empties what refers to it (foreign keys stay on in a
+      // migration's transaction), so all of that is kept aside and put back.
+      const children = ['list_items', 'list_imports', 'saved_shuffles'];
+      for (const child of children) {
+        db.exec(`CREATE TEMP TABLE keep_${child} AS SELECT * FROM ${child} ORDER BY rowid`);
+      }
+      db.exec(`
+        CREATE TEMP TABLE keep_listening_sessions AS SELECT * FROM listening_sessions;
+
+        CREATE TABLE lists_new (
+          id         TEXT PRIMARY KEY,
+          user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          kind       TEXT NOT NULL
+                       CHECK (kind IN ('listening', 'playlist', 'digest', 'music', 'mix')),
+          name       TEXT NOT NULL,
+          all_shows  INTEGER NOT NULL DEFAULT 0 CHECK (all_shows IN (0, 1)),
+          play_order TEXT CHECK (play_order IN ('oldest', 'newest')),
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          CHECK ((play_order IS NOT NULL) = (kind = 'digest')),
+          CHECK (all_shows = 0 OR kind = 'digest')
+        );
+        INSERT INTO lists_new (id, user_id, kind, name, all_shows, play_order, created_at, updated_at)
+          SELECT id, user_id, kind, name, all_shows, play_order, created_at, updated_at
+          FROM lists ORDER BY rowid;
+      `);
+      mustEqual(db, 'lists', 'lists_new');
+      db.exec(`
+        DROP TABLE lists;
+        ALTER TABLE lists_new RENAME TO lists;
+        CREATE INDEX idx_lists_user_id ON lists(user_id);
+        CREATE UNIQUE INDEX idx_lists_the_digest ON lists(user_id) WHERE all_shows = 1;
+        UPDATE listening_sessions SET spoken_digest =
+          (SELECT spoken_digest FROM keep_listening_sessions AS k
+           WHERE k.device_id = listening_sessions.device_id);
+      `);
+      for (const child of children) {
+        db.exec(`DELETE FROM ${child}; INSERT INTO ${child} SELECT * FROM keep_${child}`);
+      }
+      for (const table of [...children, 'listening_sessions']) {
+        mustEqual(db, `keep_${table}`, table);
+        db.exec(`DROP TABLE keep_${table}`);
+      }
+
+      db.exec(`
+        CREATE TABLE queue_going_new (
+          device_id   TEXT NOT NULL REFERENCES listening_sessions(device_id) ON DELETE CASCADE,
+          queue       TEXT NOT NULL CHECK (queue IN ('music', 'spoken')),
+          kind        TEXT NOT NULL CHECK (kind IN ('show', 'list')),
+          source      TEXT CHECK (source IN ('abs', 'jellyfin', 'ytmusic')),
+          upstream_id TEXT,
+          list_id     TEXT,
+          PRIMARY KEY (device_id, queue),
+          CHECK ((kind = 'list') = (list_id IS NOT NULL)),
+          CHECK ((kind = 'list') = (source IS NULL)),
+          CHECK ((source IS NULL) = (upstream_id IS NULL))
+        );
+        INSERT INTO queue_going_new (device_id, queue, kind, source, upstream_id)
+          SELECT device_id, queue, kind, source, upstream_id FROM queue_going;
+      `);
+      mustEqual(db, 'queue_going', 'queue_going_new');
+      db.exec(`
+        DROP TABLE queue_going;
+        ALTER TABLE queue_going_new RENAME TO queue_going;
+
+        CREATE TABLE mix_turns (
+          list_id  TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+          title_id TEXT NOT NULL,
+          turned   INTEGER NOT NULL CHECK (turned > 0),
+          PRIMARY KEY (list_id, title_id)
+        ) STRICT;
+
+        ALTER TABLE runs ADD COLUMN list_id TEXT REFERENCES lists(id) ON DELETE CASCADE;
+      `);
+    },
+  },
 ];
 
 /**

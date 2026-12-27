@@ -43,6 +43,7 @@ import {
 } from './adapters/http/listsServer.js';
 import { openDatabase, type Db } from './store/connection.js';
 import { confirmMark, listLists, markPlayed, setListItems } from './store/lists.js';
+import { rememberTracks } from './store/streamedTracks.js';
 let apps: FastifyInstance[] = [];
 let db: Db;
 beforeEach(() => {
@@ -222,23 +223,29 @@ describe('[M2.lists/c] a custom digest over the shows you choose', () => {
 });
 
 describe('the lists routes', () => {
-  it('makes, renames, fills, reorders and deletes a playlist', async () => {
+  it.each([
+    ['playlist', two, four],
+    ['mix', bookRef, show1],
+  ] as const)('makes, renames, fills, reorders and deletes a %s', async (kind, first, second) => {
     const s = await server();
 
-    const made = await s.create({ kind: 'playlist', name: 'Drive' });
-    expect(made).toMatchObject({ kind: 'playlist', theDigest: false, order: null, count: 0 });
+    const made = await s.create({ kind, name: 'Drive' });
+    expect(made).toMatchObject({ kind, theDigest: false, order: null, count: 0 });
     expect((await s.lists()).map((l) => l.name)).toEqual(['The Digest', 'Drive']);
 
     s.ok(await s.call('PATCH', `/lists/${made.id}`, { name: 'Commute' }), ListDetail);
-    s.ok(await s.call('POST', `/lists/${made.id}/items`, { ref: two }), ListDetail);
-    const filled = s.ok(await s.call('POST', `/lists/${made.id}/items`, { ref: four }), ListDetail);
-    expect(s.refs(filled.items)).toEqual([two, four]);
+    s.ok(await s.call('POST', `/lists/${made.id}/items`, { ref: first }), ListDetail);
+    const filled = s.ok(
+      await s.call('POST', `/lists/${made.id}/items`, { ref: second }),
+      ListDetail,
+    );
+    expect(s.refs(filled.items)).toEqual([first, second]);
     const turned = s.ok(
-      await s.call('PUT', `/lists/${made.id}/items`, { refs: [four, two] }),
+      await s.call('PUT', `/lists/${made.id}/items`, { refs: [second, first] }),
       ListDetail,
     );
     expect(turned).toMatchObject({ name: 'Commute', count: 2 });
-    expect(s.refs(turned.items)).toEqual([four, two]);
+    expect(s.refs(turned.items)).toEqual([second, first]);
     expect(turned.shows).toEqual([]);
 
     expect(await s.call('DELETE', `/lists/${made.id}`)).toEqual({
@@ -319,7 +326,17 @@ describe('the lists routes', () => {
     const playlist = await s.create({ kind: 'playlist', name: 'Drive' });
     const listening = await s.create({ kind: 'listening', name: 'Books' });
     const digest = await s.create({ kind: 'digest', name: 'Work', shows: [show1] });
+    const mix = await s.create({ kind: 'mix', name: 'Both' });
+    const song = { id: 'aaaaaaaaaaa', title: 'Song', artists: [], album: null };
+    rememberTracks(db, [{ ...song, duration: 60, artUrl: null }], 1);
 
+    expect(
+      await s.call('POST', `/lists/${mix.id}/items`, { ref: { source: 'ytmusic', id: song.id } }),
+    ).toEqual(wrong);
+    expect(await s.call('PUT', `/lists/${mix.id}/items`, { refs: [show1, two] })).toEqual(wrong);
+    expect(await s.call('POST', '/lists', { kind: 'mix', name: 'X', shows: [show1] })).toEqual(
+      wrong,
+    );
     expect(await s.call('POST', `/lists/${playlist.id}/items`, { ref: show1 })).toEqual(wrong);
     expect(await s.call('POST', `/lists/${playlist.id}/items`, { ref: bookRef })).toEqual(wrong);
     expect(await s.call('PUT', `/lists/${listening.id}/items`, { refs: [bookRef, two] })).toEqual(
@@ -342,7 +359,14 @@ describe('the lists routes', () => {
     );
     expect(await s.call('POST', `/lists/${digest.id}/items`, { ref: show2 })).toEqual(wrong);
 
-    expect((await s.lists()).map((l) => l.name)).toEqual(['The Digest', 'Drive', 'Books', 'Work']);
+    expect((await s.lists()).map((l) => l.name)).toEqual([
+      'The Digest',
+      'Drive',
+      'Books',
+      'Work',
+      'Both',
+    ]);
+    expect((await s.detail(mix.id)).items).toEqual([]);
     expect((await s.detail(listening.id)).items).toEqual([]);
     expect((await s.detail(digest.id)).shows.map((e) => e.ref)).toEqual([show1]);
   });
@@ -662,6 +686,11 @@ describe('[M2.lists/a] Playing a listening list or a podcast playlist, in order'
       refused(404, 'not_found'),
     );
     expect(await s.call('POST', `/lists/${empty.id}/play`, {})).toEqual(
+      refused(400, 'nothing_to_play'),
+    );
+    const mix = await s.create({ kind: 'mix', name: 'Both' });
+    await s.call('PUT', `/lists/${mix.id}/items`, { refs: [bookRef, show1] });
+    expect(await s.call('POST', `/lists/${mix.id}/play`, {})).toEqual(
       refused(400, 'nothing_to_play'),
     );
     // Part One is the one kara finished.

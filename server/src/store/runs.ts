@@ -5,6 +5,9 @@
  *
  * Audiobookshelf keeps one position for a title, which is the latest run's: a run before it keeps its
  * own here. The latest is the one heard last. One that ended stays, and never plays by itself again.
+ *
+ * A digest's own run (`list_id`, migration 61) is no listen of the person's: what finds their runs here
+ * passes it over, so it is never a show's latest.
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -64,7 +67,8 @@ export function openRuns(db: Db, userId: string, title: string): StoredRun[] {
   return read(
     db
       .prepare(
-        `SELECT * FROM runs WHERE user_id = ? AND title_id = ? AND ended_at IS NULL
+        `SELECT * FROM runs
+         WHERE user_id = ? AND title_id = ? AND ended_at IS NULL AND list_id IS NULL
          ORDER BY heard_at DESC, rowid DESC`,
       )
       .all(userId, title),
@@ -75,7 +79,8 @@ export function openRuns(db: Db, userId: string, title: string): StoredRun[] {
 export function openRunOn(db: Db, userId: string, episode: string): StoredRun | null {
   const rows = db
     .prepare(
-      `SELECT * FROM runs WHERE user_id = ? AND episode_id = ? AND ended_at IS NULL
+      `SELECT * FROM runs
+       WHERE user_id = ? AND episode_id = ? AND ended_at IS NULL AND list_id IS NULL
        ORDER BY heard_at DESC, rowid DESC LIMIT 1`,
     )
     .all(userId, episode);
@@ -86,7 +91,8 @@ export function openRunOn(db: Db, userId: string, episode: string): StoredRun | 
 export function endedOn(db: Db, userId: string, episode: string, since: number): StoredRun | null {
   const rows = db
     .prepare(
-      `SELECT * FROM runs WHERE user_id = ? AND episode_id = ? AND ended_at >= ?
+      `SELECT * FROM runs
+       WHERE user_id = ? AND episode_id = ? AND ended_at >= ? AND list_id IS NULL
        ORDER BY ended_at DESC, rowid DESC LIMIT 1`,
     )
     .all(userId, episode, since);
@@ -134,7 +140,7 @@ export function keepOffList(db: Db, userId: string, ids: readonly string[]): voi
   for (const id of ids) off.run(userId, id);
 }
 
-/** Puts the person's runs that are on `episode` back at its start, as it is marked unplayed. */
+/** Puts the person's runs that are on `episode`, and their digests', back at its start, as it is marked unplayed. */
 export function restartOn(db: Db, userId: string, episode: string): void {
   db.prepare(
     'UPDATE runs SET position_ms = 0 WHERE user_id = ? AND episode_id = ? AND ended_at IS NULL',

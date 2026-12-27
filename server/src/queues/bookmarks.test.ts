@@ -3,8 +3,17 @@ import { index, one, show1, show2, three, two } from '../adapters/http/listsServ
 import { episodesInOrder } from '../libraryIndex/store.js';
 import { type Db, openDatabase } from '../store/connection.js';
 import { chooseSort } from '../store/episodeSorts.js';
+import { createList } from '../store/lists.js';
 import { dropPlayed, type Finished, finishedTimes, keepPlayed } from '../store/played.js';
-import { endRuns, endedOn, keepRun, openRuns, restartOn, type StoredRun } from '../store/runs.js';
+import {
+  endRuns,
+  endedOn,
+  keepRun,
+  openRunOn,
+  openRuns,
+  restartOn,
+  type StoredRun,
+} from '../store/runs.js';
 import { upsertUser } from '../store/users.js';
 import { type Beyond, episodesAhead, Reads } from './bookmarks.js';
 
@@ -92,6 +101,23 @@ describe('[M2.layers/c] the runs a person has', () => {
     restartOn(db, kara, two.id);
     expect(openRuns(db, kara, show1.id)[0]!.ms).toBe(0);
     expect(openRuns(db, nora, show1.id)[0]!.ms).toBe(5);
+  });
+
+  it('are never a digest’s own, though an episode marked unplayed starts over there too', () => {
+    const digest = createList(db, kara, { kind: 'digest', name: 'New' });
+    const own = keepRun(db, kara, run({ endedAt: 20 }));
+    const [its, over] = [run({ heardAt: 30 }), run({ endedAt: 40 })].map((r) =>
+      keepRun(db, kara, r),
+    );
+    const mark = db.prepare('UPDATE runs SET list_id = ? WHERE id = ?');
+    for (const id of [its, over]) mark.run(digest.id, id);
+    expect(openRuns(db, kara, show1.id)).toEqual([]);
+    expect(openRunOn(db, kara, one.id)).toBeNull();
+    expect(endedOn(db, kara, one.id, 0)?.id).toBe(own);
+    restartOn(db, kara, one.id);
+    expect(db.prepare('SELECT position_ms AS ms FROM runs WHERE id = ?').get(its)).toEqual({
+      ms: 0,
+    });
   });
 });
 

@@ -722,7 +722,7 @@ export class Sessions {
   }
 
   /**
-   * The person's lists that `commands` add from, by id, with who reads them; none a digest. While an
+   * The person's lists that `commands` add from, by id, with who reads them; none a digest or a mix. While an
    * upstream fails, or does not answer in time (logged), a list is read as Auralis knows it, so neither
    * it nor what was told along with it waits for that upstream.
    */
@@ -734,7 +734,7 @@ export class Sessions {
     for (const command of commands) {
       if (command.type !== 'add' || command.of?.list === undefined) continue;
       const list = getList(db, caller.id, command.of.list);
-      if (list === null || list.kind === 'digest') continue;
+      if (list === null || list.kind === 'digest' || list.kind === 'mix') continue;
       const refs = command.refs.map(({ ref }) => ref);
       const isMusic = list.kind === 'music';
       let reader: Reader | null = null;

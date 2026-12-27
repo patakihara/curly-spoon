@@ -197,11 +197,12 @@ export function episodesAhead(
     (item) => item != null && same(item.ref, after),
   )?.addedAt;
   const going = s?.queueStyle === 'auralis' ? s.queues.spoken.going : null;
-  for (const show of new Set([going?.ref.id ?? null, own])) {
+  const goes = going?.kind === 'show' ? going.ref.id : null;
+  for (const show of new Set([goes, own])) {
     const of = show === null ? null : known(reads, show, s, beyond);
     if (of === null) continue;
     const steps = ahead(of.runs, show === own ? after.id : null, of.show, most, now, {
-      keepsGoing: show === going?.ref.id,
+      keepsGoing: show === goes,
       ...(since === undefined ? {} : { since }),
     });
     if (steps.length > 0) return { show: show!, steps };

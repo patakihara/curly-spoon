@@ -264,7 +264,7 @@ async function spokenPicks(
 ): Promise<QueueEntry[]> {
   const { db, userId } = deps;
   const row = indexedRow(db, after.ref.source, after.ref.id);
-  const goes = s.queueStyle === 'auralis' && s.queues.spoken.going !== null;
+  const goes = s.queueStyle === 'auralis' && s.queues.spoken.going?.kind === 'show';
   // An episode its server no longer has may still be where a run of its show is.
   const isGone = row === undefined && after.ref.source === 'abs';
   if (row?.kind === 'episode' || isGone || goes) {

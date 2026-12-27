@@ -50,6 +50,7 @@ export const TAKES: Record<ListKind, readonly string[]> = {
   listening: ['book', 'show'],
   digest: ['show'],
   music: ['track'],
+  mix: ['book', 'show'],
 };
 
 const NOT_STARTED: Standing = { progress: null, finished: false, updatedAt: null };

@@ -880,6 +880,8 @@ enum class ListKind {
     DIGEST,
     @SerialName("music")
     MUSIC,
+    @SerialName("mix")
+    MIX,
 }
 
 @Serializable

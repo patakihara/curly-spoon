@@ -777,14 +777,15 @@ describe('[M3.spotify] the Spotify matches migration', () => {
   });
 });
 
-describe('[M3.spotify/b] the music lists migration', () => {
-  it('keeps every list, entry and digest a session plays, and lets a list hold songs', () => {
+describe('the migrations that let a list be of one more kind', () => {
+  it('keep every list, all that refers to one and the digest a session plays, for songs and for a mix', () => {
     const db = new Database(':memory:');
     db.pragma('foreign_keys = ON');
     runMigrations(
       db,
       migrations.filter((m) => m.id < migrations.find((l) => l.name === 'music_lists')!.id),
     );
+    const mixes = migrations.findIndex((m) => m.name === 'mixes');
     db.exec(`
       INSERT INTO users (id, username, role, created_at, updated_at)
         VALUES ('user-1', 'kara', 'member', 1, 1);
@@ -802,7 +803,7 @@ describe('[M3.spotify/b] the music lists migration', () => {
     const lists = before('SELECT * FROM lists ORDER BY id');
     const items = before('SELECT * FROM list_items ORDER BY list_id, ord');
 
-    runMigrations(db);
+    runMigrations(db, migrations.slice(0, mixes));
 
     expect(db.prepare('SELECT * FROM lists ORDER BY id').all()).toEqual(lists);
     expect(db.prepare('SELECT * FROM list_items ORDER BY list_id, ord').all()).toEqual(items);
@@ -829,12 +830,60 @@ describe('[M3.spotify/b] the music lists migration', () => {
           total, unmatched, imported_at)
         VALUES ('list-1', 'user-1', 'spotify', '37i9dQZF1DX4UtSsGT1Sbe', 'done', 0, 0, '[]', 4)`),
     ).toThrow(/UNIQUE/);
-    db.exec("DELETE FROM lists WHERE id = 'music-1'");
-    expect(db.prepare('SELECT COUNT(*) AS n FROM list_imports').get()).toEqual({ n: 0 });
+
+    db.exec(`
+      INSERT INTO saved_shuffles (user_id, kind, source, upstream_id, list_id, shuffled, changed_at)
+        VALUES ('user-1', 'list', NULL, NULL, 'music-1', 1, 5),
+               ('user-1', 'album', 'jellyfin', 'album-1', NULL, 0, 6);
+      INSERT INTO queue_going (device_id, queue, kind, source, upstream_id)
+        VALUES ('device-1', 'spoken', 'show', 'abs', 'show-1');
+      INSERT INTO runs (id, user_id, kind, title_id, episode_id, began_on, direction, started_at,
+          heard_at)
+        VALUES ('own', 'user-1', 'show', 'show-1', 'episode-1', 'episode-1', 'newer', 1, 1);
+    `);
+    const kept = () =>
+      [
+        'SELECT * FROM lists ORDER BY rowid',
+        'SELECT * FROM list_items ORDER BY list_id, ord',
+        'SELECT * FROM list_imports',
+        'SELECT * FROM saved_shuffles ORDER BY rowid',
+        'SELECT * FROM listening_sessions',
+        'SELECT device_id, queue, kind, source, upstream_id FROM queue_going',
+        'SELECT id, title_id, episode_id FROM runs',
+      ].map(before);
+    const all = kept();
+    expect(all.map((rows) => rows.length)).toEqual([3, 3, 1, 2, 1, 1, 1]);
+
     runMigrations(db);
-    expect(
-      db.prepare("SELECT COUNT(*) AS n FROM _migrations WHERE name = 'music_lists'").get(),
-    ).toEqual({ n: 1 });
+
+    expect(kept()).toEqual(all);
+    expect(db.pragma('foreign_key_check')).toEqual([]);
+    const list = db.prepare(
+      `INSERT INTO lists (id, user_id, kind, name, play_order, created_at, updated_at)
+       VALUES (?, 'user-1', ?, 'n', ?, 5, 5)`,
+    );
+    list.run('mix-1', 'mix', null);
+    expect(() => list.run('mix-2', 'mix', 'oldest')).toThrow(/CHECK/);
+    expect(() => list.run('mix-2', 'radio', null)).toThrow(/CHECK/);
+    const goes = db.prepare(
+      "UPDATE queue_going SET kind = ?, source = ?, upstream_id = ?, list_id = ? WHERE queue = 'spoken'",
+    );
+    expect(goes.run('list', null, null, 'mix-1').changes).toBe(1);
+    expect(() => goes.run('list', 'abs', 'show-1', null)).toThrow(/CHECK/);
+    expect(() => goes.run('show', null, null, 'mix-1')).toThrow(/CHECK/);
+
+    // What is a list's own goes with it, and nothing else.
+    db.exec(`
+      INSERT INTO mix_turns (list_id, title_id, turned) VALUES ('mix-1', 'show-1', 1);
+      INSERT INTO runs (id, user_id, kind, title_id, episode_id, began_on, direction, started_at,
+          heard_at, list_id)
+        VALUES ('its', 'user-1', 'show', 'show-1', 'episode-1', 'episode-1', 'newer', 1, 1, 'mix-1');
+      DELETE FROM lists WHERE id IN ('music-1', 'mix-1');
+    `);
+    const left = ['list_imports', 'saved_shuffles', 'mix_turns', 'runs', 'lists'].map(
+      (table) => before(`SELECT * FROM ${table}`).length,
+    );
+    expect(left).toEqual([0, 1, 0, 1, 2]);
     db.close();
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The signed-in person's lists: listening lists of books and shows, podcast playlists of
+ * The signed-in person's lists: listening lists and mixes of books and shows, podcast playlists of
  * episodes, and digests over shows, each shown as it stands now (lists/reader.ts, by the rules in
  * lists/rules.ts). Every change is checked whole before any of it is written, and written in one
  * transaction:
@@ -7,7 +7,7 @@
  * - The Digest keeps its name and its shows, and stays: 400 `fixed_list`; its order may change.
  * - An entry not indexed, or in a library the person may not open, is 404 whatever its kind, as
  *   is a list not theirs.
- * - A playlist takes episodes, a listening list books and shows, a digest shows; only a digest
+ * - A playlist takes episodes, a listening list or a mix books and shows, a digest shows; only a digest
  *   has an order or shows, and its entries are its rule's, never added: 400 `wrong_kind`.
  * - A list holds at most `LIST_ENTRIES_MAX` entries: 400 `list_full` past that.
  * - An entry named twice is kept once, where first named; adding one already on a list keeps it
@@ -26,7 +26,7 @@
  * devices, written with it in one transaction (queues/followList.ts); once the list is deleted, its
  * entries stay queued on their own. A queue never changes a list.
  *
- * Playing a listening list or playlist (lists/play.ts) plays it now on this device's spoken
+ * Playing a mix is 400 `nothing_to_play`. Playing a listening list or playlist (lists/play.ts) plays it now on this device's spoken
  * queue, a music list on its music queue, as the command `add` of the list does: while its import runs again, what that found and then the rest
  * of what it had. A digest plays in a queue of its own, from `start` (one of its episodes) or where its
  * queue was left: the spoken queue it replaces is saved, and comes back when its current item, or
@@ -259,7 +259,7 @@ export function listRoutes(
     return now;
   };
 
-  /** A listening list or playlist of the person's, whose entries may be changed. */
+  /** A list of the person's, no digest, whose entries may be changed. */
   const entriesOf = (r: Reader, id: string): store.StoredList => {
     const list = owned(r, id);
     if (list.theDigest) throw fixedList();

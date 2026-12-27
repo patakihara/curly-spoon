@@ -1,5 +1,6 @@
 /**
- * Lists that aren't queues: listening lists of books and shows you tick through, podcast
+ * Lists that aren't queues: listening lists of books and shows you tick through, mixes of books and
+ * shows that alternate between them, podcast
  * playlists of episodes you pick, music lists of songs in your order, and digests, a rule over
  * shows. The Digest covers every
  * subscription; a custom digest covers the shows you name. A digest holds its shows' unplayed
@@ -14,8 +15,10 @@ import { z } from './zod.js';
 /** A share of a whole, from 0 to 1: how far through an item. */
 const Fraction = z.number().min(0).max(1);
 
-/** A listening list, a podcast playlist, a digest, or a music list. */
-export const ListKind = z.enum(['listening', 'playlist', 'digest', 'music']).openapi('ListKind');
+/** A listening list, a podcast playlist, a digest, a music list, or a mix. */
+export const ListKind = z
+  .enum(['listening', 'playlist', 'digest', 'music', 'mix'])
+  .openapi('ListKind');
 export type ListKind = z.infer<typeof ListKind>;
 
 /** The most entries, or shows, a list holds. */
@@ -28,7 +31,7 @@ const ListName = z.string().trim().min(1).max(200);
 const Refs = z.array(MediaRef).max(LIST_ENTRIES_MAX);
 
 /**
- * What a list's entry is: a book or show on a listening list, an episode, or a song on a music
+ * What a list's entry is: a book or show on a listening list or a mix, an episode, or a song on a music
  * list: a streamed song search or an import named, or a Jellyfin track.
  */
 export const ListItemKind = z.enum(['book', 'show', 'episode', 'song']).openapi('ListItemKind');
@@ -177,7 +180,7 @@ export type ListParams = z.infer<typeof ListParams>;
 
 /**
  * A new list: its kind and name, and for a digest alone its shows and its order (oldest first
- * unless given). A listening list or playlist starts empty.
+ * unless given). Any other list starts empty.
  */
 export const CreateListBody = z
   .object({
@@ -202,18 +205,19 @@ export const UpdateListBody = z
   .openapi('UpdateListBody');
 export type UpdateListBody = z.infer<typeof UpdateListBody>;
 
-/** An entry to add to the end of a listening list or playlist; one already on it stays put. */
+/** An entry to add to the end of any list but a digest; one already on it stays put. */
 export const AddListItemBody = z.object({ ref: MediaRef }).openapi('AddListItemBody');
 export type AddListItemBody = z.infer<typeof AddListItemBody>;
 
-/** A listening list's or playlist's entries, whole and in order: reorders and removes. */
+/** The entries of any list but a digest, whole and in order: reorders and removes. */
 export const PutListItemsBody = z.object({ refs: Refs }).openapi('PutListItemsBody');
 export type PutListItemsBody = z.infer<typeof PutListItemsBody>;
 
 /**
  * Play a list now, in its order. Of a listening list or playlist, its unplayed entries from `start` (one of
  * its entries, played from its beginning if finished; else the first unplayed) onwards. A music
- * list plays on the music queue, every song from `start` (else the first) onwards. `rev`, when
+ * list plays on the music queue, every song from `start` (else the first) onwards. A mix has nothing to
+ * play. `rev`, when
  * given, must be the session's revision, else 409.
  */
 export const PlayListBody = z
