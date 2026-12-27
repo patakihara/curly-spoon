@@ -285,7 +285,9 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     if (k < 0) return s;
     const r = s.focusReturns[k];
     ev.push({ command: 'focus', surface: r.surface, element: r.element });
-    return { ...s, focusReturns: s.focusReturns.filter((_, j) => j !== k) };
+    // what was opened from a layer now closed returns to where that layer returned
+    const on = x => r.opened.kind === 'layer' && sameSurface(x.surface, r.opened) ? { ...x, surface: r.surface, element: r.element } : x;
+    return { ...s, focusReturns: s.focusReturns.filter((_, j) => j !== k).map(on) };
   }
   // '$player' paths: the player state plus its current track
   // '$content' paths: the page's content items, all their tracks (item.track / item.tracks) and their number

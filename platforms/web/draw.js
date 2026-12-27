@@ -26,19 +26,43 @@ const pascal = id => id[0].toUpperCase() + id.slice(1);
 
 // The controls intents were sent from, by node key (an intent's sentBy): sent(key, el) notes one as it sends, rectOf(key, frame)
 // is where it was when first asked after that (what it opens stays put, though the control may since have gone), elementOf(key) is the control,
-// focus(key) puts keyboard focus back on it, if it is still there (core's focus command). measure(el, frame) → its rectangle
-// in the frame.
+// focus(key) puts keyboard focus back on it (core's focus command). If the control is gone once the screen has settled (it
+// left with its page), focus goes to what is now on top where it was: the first control there, usually Back. measure(el,
+// frame) → its rectangle in the frame.
+const CONTROLS = '[tabindex]:not([tabindex="-1"]), button:not([disabled]), input:not([disabled]), select, a[href]';
+const drawn = el => el.isConnected && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+const onTop = el => { const r = el.getBoundingClientRect(), x = r.width && r.height && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!x && el.contains(x); };
+// once what the change draws is drawn and its motion has ended (endless animations aside)
+const settled = f => requestAnimationFrame(function wait() {
+  if (document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity)) requestAnimationFrame(wait); else f();
+});
 export function senderPlaces(measure) {
   const from = new Map();
   return {
-    sent(key, el) { if (key && el) from.set(key, { el, rect: null }); },
+    sent(key, el) {
+      if (!key || !el) return;
+      const around = []; for (let p = el.parentElement; p; p = p.parentElement) around.push(p);
+      from.set(key, { el, around, rect: null });
+    },
     rectOf(key, frame) {
       const x = from.get(key); if (!x) return null;
       if (!x.rect && x.el.isConnected && frame) x.rect = measure(x.el, frame);
       return x.rect;
     },
     elementOf(key) { const x = from.get(key); return x ? x.el : null; },
-    focus(key) { const x = from.get(key); if (x && x.el.isConnected) x.el.focus({ preventScroll: true }); },
+    focus(key) {
+      const x = from.get(key); if (!x) return;
+      if (x.el.isConnected) x.el.focus({ preventScroll: true });   // a hidden control does not take it
+      const then = document.activeElement;
+      settled(() => {
+        const at = document.activeElement;
+        if (drawn(x.el) || at !== then && at && at !== document.body) return;   // still there, or focus has moved on since
+        for (const a of x.around) {
+          const c = a.isConnected && [...a.querySelectorAll(CONTROLS)].find(e => drawn(e) && onTop(e));
+          if (c) return c.focus({ preventScroll: true });
+        }
+      });
+    },
   };
 }
 

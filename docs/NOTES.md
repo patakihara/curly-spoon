@@ -1062,3 +1062,7 @@ the motion player).
     plain value about the object itself. Nothing crosses twice, not as a prop and a slot, not in a parent's prop and again
     in its child's. `computed` is only for what is written nowhere, neither config nor data. An item's data therefore
     arrives complete from the data handshake, and a component tells whether it opens something by `opens`.
+92. Keyboard focus always has somewhere to go back to (2026-12-27). A return into a layer that has closed goes where that
+    layer's return went (core). Where the control to return to is gone once the screen settles (it left with its page, or
+    its drawer closed), the platform puts focus on the first control on top where it was: Back on a new page, the drawer's
+    opener after Settings. The harness's sample snackbar says "Link copied".
