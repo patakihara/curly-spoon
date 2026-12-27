@@ -93,15 +93,27 @@ export function unfollowedSince(db: Db, userId: string, show: MediaRef, at: numb
 }
 
 const ClaimRow = z
-  .object({ source: MediaRef.shape.source, item_id: z.string(), reason: ClaimReason })
-  .transform((row) => ({ ref: { source: row.source, id: row.item_id }, reason: row.reason }));
+  .object({
+    source: MediaRef.shape.source,
+    item_id: z.string(),
+    reason: ClaimReason,
+    created_at: z.number(),
+  })
+  .transform((row) => ({
+    ref: { source: row.source, id: row.item_id },
+    reason: row.reason,
+    at: row.created_at,
+  }));
 
 /** A person's claims, oldest first. */
-export function claimsOf(db: Db, userId: string): { ref: MediaRef; reason: ClaimReason }[] {
+export function claimsOf(
+  db: Db,
+  userId: string,
+): { ref: MediaRef; reason: ClaimReason; at: number }[] {
   return z.array(ClaimRow).parse(
     db
       .prepare(
-        `SELECT source, item_id, reason FROM library_claims WHERE user_id = ?
+        `SELECT source, item_id, reason, created_at FROM library_claims WHERE user_id = ?
          ORDER BY created_at, source, item_id`,
       )
       .all(userId),

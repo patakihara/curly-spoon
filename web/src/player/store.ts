@@ -200,6 +200,8 @@ export interface PlayerStore {
   getState(): PlayerState;
   /** Plans `ref` and plays it. */
   play(ref: MediaRef): Promise<void>;
+  /** Goes on with the listen `listen` of the book or show `title`, by its id, or starts a `new` one of a book. */
+  playListen(title: MediaRef, listen: string): Promise<void>;
   /**
    * Plays list `id` in its order, from `start`, one of its entries, when given: the list's route
    * makes the spoken queue, and its current item is planned and played.
@@ -849,19 +851,23 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
 
   /**
    * Asks the server for a step it alone can make, once it has everything before it. `status` is null
-   * when it could not be asked.
+   * when it could not be asked; `applied`, whether the session took it.
    */
   const ask = async (
     told: Told,
-  ): Promise<{ status: number | null; session: SessionView | null }> => {
+  ): Promise<{ status: number | null; session: SessionView | null; applied: boolean }> => {
+    const without = (status: number | null) => ({ status, session: null, applied: false });
     const flushed = await flush();
-    if (flushed !== 'sent') return { status: flushed === 'offline' ? null : 401, session: null };
+    if (flushed !== 'sent') return without(flushed === 'offline' ? null : 401);
     const { verdict, answer } = await send([made(told)]);
-    if (answer !== null) return { status: 200, session: answer.session };
-    if (verdict === 'signedOut') return { status: 401, session: null };
-    if (verdict === 'refused') return { status: 400, session: null };
+    if (answer !== null) {
+      const applied = answer.results[0]?.outcome !== 'dropped';
+      return { status: 200, session: answer.session, applied };
+    }
+    if (verdict === 'signedOut') return without(401);
+    if (verdict === 'refused') return without(400);
     lost();
-    return { status: null, session: null };
+    return without(null);
   };
 
   /** Reads the session again, unless it changes here meanwhile. */
@@ -1863,6 +1869,24 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     return { to: currentOf(answered)?.ref ?? null, moved: true };
   };
 
+  /** The item a listen of `title` plays, which only the server knows. */
+  const listenCurrent = async (
+    title: MediaRef,
+    listen: string,
+  ): Promise<{ to: MediaRef | null; moved: boolean } | 'signedOut'> => {
+    const {
+      status,
+      session: answered,
+      applied,
+    } = await ask({ type: 'add', refs: [{ ref: title }], how: 'now', listen });
+    if (status === 401) return 'signedOut';
+    if (answered === null) return { to: null, moved: false };
+    hold(answered);
+    return applied
+      ? { to: currentOf(answered)?.ref ?? null, moved: true }
+      : { to: null, moved: false };
+  };
+
   /** The item a jump the player cannot make by itself lands on. */
   const jumpThroughServer = async (
     itemId: string,
@@ -1926,6 +1950,8 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       emit();
     },
     play: (to) => run(() => playInstead(() => playCurrent(to), to)),
+    playListen: (title, listen) =>
+      run(() => playInstead(() => listenCurrent(title, listen), title)),
     playList: (id, from) => run(() => playInstead(() => listCurrent(id, from), id)),
     restore: () =>
       (restoring ??= run(async () => {

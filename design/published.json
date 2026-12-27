@@ -21,13 +21,13 @@
       "scripts/canvas/build.mjs",
       "scripts/canvas/install.mjs"
     ],
-    "commit": "c94ca990ff7060eb39a2c21d033a8c6b36b96088",
-    "tree": "8b60f27482176d734b7941a46da7394538e6b135",
-    "version": "1798393485-24ee",
+    "commit": "90dd6968ba4b2d6fbba6db3dc222a6c144b05bd9",
+    "tree": "44dad1150adacfbada1bf652332078afa8761e16",
+    "version": "1798402928-1738",
     "installs": {
-      "sonora": "1794187739-3e0f"
+      "sonora": "1798402797-ea1b"
     },
-    "publishedAt": "2026-12-27T17:59:13.106Z"
+    "publishedAt": "2026-12-27T20:22:15.470Z"
   },
   "plan": {
     "url": "https://claude.ai/artifact/81FfkqDpQSEe2VwYcT1sjq",
@@ -40,17 +40,17 @@
       "scripts/plan/progress.mjs",
       "scripts/plan/render.mjs"
     ],
-    "commit": "990674231653ae39288eec832a8750556753df83",
-    "tree": "efc8156d24471318a4d5a42a50824f4351391897",
-    "version": "1798400009-ef4a",
-    "publishedAt": "2026-12-27T19:33:35.929Z"
+    "commit": "5033a1666dc61819b637ce5203dd316e76f9b8a3",
+    "tree": "6b1c352821a1c09b1246c09d432d67b07326ef62",
+    "version": "1798403244-54a4",
+    "publishedAt": "2026-12-27T20:27:28.846Z"
   },
   "sonora": {
     "url": "https://claude.ai/artifact/CUW4CN7KpxgvjeWnbhTQBB",
     "sources": ["design/sonora", "scripts/sonora/build.mjs"],
-    "commit": "cb4be34fa1ff7c6db4b2e607596d5143454d74fe",
-    "tree": "79b199820ea498083f40a8aa0bb842fea484a265",
-    "version": "1794187739-3e0f",
-    "publishedAt": "2026-12-27T13:16:34.722Z"
+    "commit": "84b34c3c89f51e82660019f9c15c7bd77d986b6b",
+    "tree": "b2839310ff5bc98a1f610a40b7c6310cb4cb105e",
+    "version": "1798402797-ea1b",
+    "publishedAt": "2026-12-27T20:20:49.362Z"
   }
 }

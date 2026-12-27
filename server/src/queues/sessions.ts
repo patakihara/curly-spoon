@@ -138,6 +138,9 @@ import {
   type Came,
   followPlay,
   hearRun,
+  leaveListen,
+  listenPlays,
+  pickedAt,
   placeLeft,
   Reads,
   showPlays,
@@ -671,16 +674,20 @@ export class Sessions {
 
     const now = this.options.now();
     // Nothing here changes a show's episodes; what is finished may, by a position.
-    const reads = new Reads(db, caller.id);
+    const reads = new Reads(db, caller.id, [], caller.deviceId);
     const left: MediaRef[] = [];
     const fresh: CommandResult[] = [];
     const told: (ToldPosition & { id: string })[] = [];
+    /** Those, and where each listen picked here plays from. */
+    const places: ToldPosition[] = [];
     const deps: CommandDeps = {
       ...this.adding(caller),
       resume: (s, ref) => this.resumed(reads, s, this.options.lookup.covered(ref)),
       place: (s, ref) => this.placeOf(reads, s, ref, standings.get(key(ref)) ?? null),
       at: (ref, ms) => this.options.lookup.at(ref, ms),
       episodeOf: (s, ref, page) => showPlays(reads, s, ref, now, page),
+      listen: (s, ref, listen) =>
+        listenPlays(reads, s, ref, listen, this.options.lookup.chapters(ref)),
       list: (id, tapped, s) =>
         this.turnOf(reads, lists, id, tapped, s) ?? this.playOf(lists, id, tapped),
     };
@@ -704,8 +711,9 @@ export class Sessions {
       let stepped = false;
       /** When what this device plays now began, once a command here played it. */
       let began: number | null = null;
-      const answer = (command: Command): CommandResult => {
-        const { id } = command;
+      const answer = (sent: Command): CommandResult => {
+        const { id } = sent;
+        const command = this.pickedNow(reads, sent, standings);
         if (command.type === 'speed') {
           return keepSpeed(db, caller.id, command, Math.min(command.at, now))
             ? { id, outcome: 'applied' }
@@ -721,6 +729,7 @@ export class Sessions {
           if (counted !== null && before === undefined) listens.claim(caller.id, entry.ref, at);
           const one = { id, entry, ms, listened, paused, at, counted };
           told.push(one);
+          places.push(one);
           const since = [place.position?.takenAt, began];
           const newest = (place.position?.takenAt ?? 0) <= at;
           const position = newest ? { ms, takenAt: at } : place.position;
@@ -734,7 +743,7 @@ export class Sessions {
           const on = back?.item ?? place.item;
           if (on.list === undefined) {
             const heard = { entry: entryOf(on), ms, listened, at };
-            if (hearRun(db, caller.id, { ...heard, since }, now)) reworks = true;
+            if (hearRun(db, caller, { ...heard, since }, now)) reworks = true;
           }
           requeued ||= back !== null;
           placed.add(command.itemId);
@@ -752,6 +761,14 @@ export class Sessions {
         const how = came ?? 'moved';
         if (followTurns(reads, from, session, then, this.went(goesForward))) ran = true;
         if (followPlay(reads, from, session, how, then, undefined, page)) ran = true;
+        if (typeof came === 'object') {
+          // It is where the person is from now on, on every device and in Audiobookshelf's own app.
+          const { current, position } = session.queues.spoken;
+          const at = { ms: position!.ms, at: then, listened: 0, paused: true, counted: null };
+          const place = { entry: entryOf(current!), ...at };
+          places.push(place);
+          positions.hold(caller, place);
+        }
         if (command.type === 'shuffle') {
           const from = shuffleKeptWith(session);
           if (from !== null) saveShuffle(db, caller.id, from, command.on, then);
@@ -811,7 +828,7 @@ export class Sessions {
     // Asked before Audiobookshelf is told, which dates its progress anew.
     const beaten = told.length === 0 ? new Set<string>() : await this.beaten(caller, told);
     // Told before the marks, which wait for it, so no position undoes one.
-    positions.tell(caller, told);
+    positions.tell(caller, places);
     positions.resend(caller);
     if (stepped) {
       this.sendMarks(caller, left);
@@ -822,6 +839,24 @@ export class Sessions {
       beaten.has(result.id) ? { ...result, reason: 'superseded' as const } : result;
     rememberCommands(db, caller.deviceId, fresh.map(late), now);
     return results.map(late);
+  }
+
+  /**
+   * `command`, when it picks a listen, as of when that was by what was heard of the title before (`pickedAt`),
+   * with the listen it leaves brought to where the person is by their own account, in `standings`, or by
+   * what Auralis holds.
+   */
+  private pickedNow(
+    reads: Reads,
+    command: Command,
+    standings: ReadonlyMap<string, Stand>,
+  ): Command {
+    const title = command.type === 'add' && command.listen !== undefined && command.refs[0]?.ref;
+    if (!title) return command;
+    const at = pickedAt(reads, title, command.at);
+    const told = newer(standings.get(key(title)) ?? null, heldStand(reads, title));
+    leaveListen(reads, title, told, this.options.lookup.chapters(title), at);
+    return { ...command, at };
   }
 
   /**
@@ -1374,7 +1409,8 @@ export class Sessions {
     const { db } = this.options;
     const isBook = indexedRow(db, ref.source, ref.id)?.kind === 'book';
     if (!isBook) {
-      const moved = followPlay(new Reads(db, caller.id), s, saved, came, this.options.now());
+      const reads = new Reads(db, caller.id, [], caller.deviceId);
+      const moved = followPlay(reads, s, saved, came, this.options.now());
       ran ||= moved;
     }
     const running = this.refreshAutoplay(caller, this.movedOn(s, saved, ran));
@@ -1399,7 +1435,8 @@ export class Sessions {
       // Its place is the run's, so that is known only once where it starts is.
       const ms = position?.ms ?? Math.round((options.startAt ?? 0) * 1000);
       const spot: Spot = { ms, chapter: this.chapterAt(ref, ms) };
-      followPlay(new Reads(db, caller.id), s, saved, 'play', this.options.now(), spot);
+      const reads = new Reads(db, caller.id, [], caller.deviceId);
+      followPlay(reads, s, saved, 'play', this.options.now(), spot);
     }
     return { next: after.next, position, ...(later === undefined ? {} : { later }) };
   }
@@ -1727,7 +1764,7 @@ export class Sessions {
         const ms = Math.round(seconds * 1000);
         const since = [s.queues.spoken.position?.takenAt];
         const heard = { entry: target.entry, ms, listened, at: now, since };
-        reworks = hearRun(this.options.db, caller.id, heard, now);
+        reworks = hearRun(this.options.db, caller, heard, now);
       }
     }
     let moved = false;

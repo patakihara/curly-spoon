@@ -25,7 +25,6 @@ export const NAV_MAP: NavMap = {
     { path: '/music/albums/:ref', lights: 'music', sheet: false, kept: true },
     { path: '/music/artists/:ref', lights: 'music', sheet: false, kept: true },
     { path: '/music/playlists/:ref', lights: 'music', sheet: false, kept: true },
-    { path: '/music/favourites', lights: 'music', sheet: false, kept: true },
     { path: '/books', lights: 'books', sheet: false, kept: true },
     { path: '/books/:ref', lights: 'books', sheet: false, kept: true },
     { path: '/books/authors/:ref', lights: 'books', sheet: false, kept: true },

@@ -77,9 +77,6 @@ data class NowPlayingPlayer(
     val onSkipForward: (() -> Unit)? = null,
     /** `spoken` only: the interval skipped, in seconds. Default 15. */
     val skipSeconds: Float? = null,
-    /** Whether it is a favourite; the favourite control shows when this or `onFavourite` is set. */
-    val favourite: Boolean? = null,
-    val onFavourite: (() -> Unit)? = null,
     /** `spoken` only: the rate on the transport's SpeedControl, 1, 1.25, 1.5 … Music's is in the menu. */
     val speed: Float? = null,
     val onSpeed: (() -> Unit)? = null,

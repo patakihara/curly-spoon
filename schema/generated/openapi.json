@@ -2406,6 +2406,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "listen": {
+            "type": "string",
+            "minLength": 1
+          },
           "of": {
             "$ref": "#/components/schemas/AddedOf"
           },
@@ -4228,6 +4232,49 @@
           "duration"
         ]
       },
+      "ItemListen": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/MediaRef"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "heardAt": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "ref",
+          "title",
+          "position",
+          "duration",
+          "heardAt"
+        ]
+      },
       "ItemEpisodeAbout": {
         "type": "object",
         "properties": {
@@ -4321,6 +4368,12 @@
               "$ref": "#/components/schemas/ItemTrack"
             }
           },
+          "listens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemListen"
+            }
+          },
           "episode": {
             "$ref": "#/components/schemas/ItemEpisodeAbout"
           },
@@ -4361,6 +4414,7 @@
           "chapters",
           "episodes",
           "tracks",
+          "listens",
           "request"
         ]
       },

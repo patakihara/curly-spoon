@@ -5,6 +5,8 @@
  *
  * Audiobookshelf keeps one position for a title, which is the latest run's: a run before it keeps its
  * own here. The latest is the one heard last. One that ended stays, and never plays by itself again.
+ * Each device is on one run of a title (`device_runs`, migration 73): the one it last started or went on
+ * with there, which need not be the latest once another device has played.
  *
  * A digest's own run (`list_id`), at most one of a show, is no listen of the person's: what finds their
  * runs here passes it over, so it is never a show's latest. It says only where the digest is in the show;
@@ -101,6 +103,42 @@ export function endedOn(db: Db, userId: string, episode: string, since: number):
     )
     .all(userId, episode, since);
   return read(rows)[0] ?? null;
+}
+
+/** The person's run `id`, ended or not; null for none of theirs, or a digest's. */
+export function runById(db: Db, userId: string, id: string): StoredRun | null {
+  const rows = db
+    .prepare('SELECT * FROM runs WHERE id = ? AND user_id = ? AND list_id IS NULL')
+    .all(id, userId);
+  return read(rows)[0] ?? null;
+}
+
+/** Notes which run of `title` a device is on; null for none it names. */
+export function putOnRun(db: Db, deviceId: string, title: string, run: string | null): void {
+  if (run === null) {
+    db.prepare('DELETE FROM device_runs WHERE device_id = ? AND title_id = ?').run(deviceId, title);
+    return;
+  }
+  db.prepare(
+    `INSERT INTO device_runs (device_id, title_id, run_id) VALUES (?, ?, ?)
+     ON CONFLICT (device_id, title_id) DO UPDATE SET run_id = excluded.run_id`,
+  ).run(deviceId, title, run);
+}
+
+/** Of `runs` of `title`, the one a device is on; undefined when it is on none of them. */
+export function runHere(
+  db: Db,
+  deviceId: string | null,
+  title: string,
+  runs: readonly StoredRun[],
+): StoredRun | undefined {
+  if (deviceId === null) return undefined;
+  const row = db
+    .prepare<[string, string], { id: string }>(
+      'SELECT run_id AS id FROM device_runs WHERE device_id = ? AND title_id = ?',
+    )
+    .get(deviceId, title);
+  return row && runs.find(({ id }) => id === row.id);
 }
 
 /** The run of `show` that the digest `list` has of its own; null for none. */

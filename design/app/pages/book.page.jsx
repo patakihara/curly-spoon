@@ -21,6 +21,17 @@ export default function Book({ data }) {
             menu={<OverflowMenu items={data.menu} onSelect={<Choose ref={data.ref} />} />}
           />
         </Section>
+        <Section title="Earlier listens">
+          <Each of={data.listens} as="listen">
+            <ResultRow
+              icon="history"
+              title={listen.title}
+              meta={listen.meta}
+              onClick={<Play ref={listen.ref} queue="spoken" />}
+              divider
+            />
+          </Each>
+        </Section>
         <Section title="Chapters">
           <Each of={data.chapters} as="chapter">
             <ResultRow

@@ -164,7 +164,10 @@ export class YoutubeAccountClient {
   private async player(id: string): Promise<WatchPlayer> {
     const url = `${YOUTUBE_URL}/watch?v=${encodeURIComponent(id)}&hl=en`;
     const page = await this.get(url, {}, z.string());
-    if (!page.includes('"LOGGED_IN":true')) throw new YoutubeSignedOut();
+    if (!page.includes('"LOGGED_IN":true')) {
+      if (page.includes('"LOGGED_IN":false')) throw new YoutubeSignedOut();
+      throw new AdapterError('parse', 'GET /watch', 'it does not say who asked');
+    }
     const at = page.indexOf(PLAYER);
     const player = watchPlayerSchema.safeParse(
       at === -1 ? undefined : objectAt(page, at + PLAYER.length),

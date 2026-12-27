@@ -148,6 +148,11 @@ fun BookPage(navController: NavController, actions: PageActions) {
                                                         OverflowMenuProps(
                                                             items = listOf(
                                                                 OverflowMenuItem(
+                                                                    key = "again",
+                                                                    label = "Start again",
+                                                                    icon = "replay",
+                                                                ),
+                                                                OverflowMenuItem(
                                                                     key = "finished",
                                                                     label = "Mark as finished",
                                                                     icon = "check_circle",
@@ -174,6 +179,38 @@ fun BookPage(navController: NavController, actions: PageActions) {
                                                 },
                                                 progress = 0.64f,
                                                 download = Download.IDLE,
+                                            ),
+                                        )
+                                    },
+                                ),
+                            )
+                            Section(
+                                SectionProps(
+                                    title = "Earlier listens",
+                                    platform = Platform.MOBILE,
+                                    children = {
+                                        ResultRow(
+                                            ResultRowProps(
+                                                title = "The Long Crossing",
+                                                meta = "At 9:14:20 · Last heard 11 Jan 2026",
+                                                icon = "history",
+                                                platform = Platform.MOBILE,
+                                                onClick = {
+                                                    actions.onPlay("shadows-and-sighs-winter", PlayQueue.SPOKEN, PlayMode.NOW)
+                                                },
+                                                divider = true,
+                                            ),
+                                        )
+                                        ResultRow(
+                                            ResultRowProps(
+                                                title = "Low Tide",
+                                                meta = "At 2:41:05 · Last heard 3 Jun 2025",
+                                                icon = "history",
+                                                platform = Platform.MOBILE,
+                                                onClick = {
+                                                    actions.onPlay("shadows-and-sighs-first", PlayQueue.SPOKEN, PlayMode.NOW)
+                                                },
+                                                divider = true,
                                             ),
                                         )
                                     },

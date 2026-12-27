@@ -15,6 +15,11 @@
   "download": "idle",
   "menu": [
     {
+      "key": "again",
+      "label": "Start again",
+      "icon": "replay"
+    },
+    {
       "key": "finished",
       "label": "Mark as finished",
       "icon": "check_circle"
@@ -33,6 +38,18 @@
       "key": "new:listening",
       "label": "New listening list",
       "icon": "add"
+    }
+  ],
+  "listens": [
+    {
+      "ref": "shadows-and-sighs-winter",
+      "title": "The Long Crossing",
+      "meta": "At 9:14:20 · Last heard 11 Jan 2026"
+    },
+    {
+      "ref": "shadows-and-sighs-first",
+      "title": "Low Tide",
+      "meta": "At 2:41:05 · Last heard 3 Jun 2025"
     }
   ],
   "chapters": [

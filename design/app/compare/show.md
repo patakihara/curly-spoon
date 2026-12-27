@@ -31,7 +31,9 @@ local search's button, "Search this show's episodes". A `MediaHeader` with the s
 "PODCAST", the host, "Weekly · 212 episodes · 5 unplayed", and in place of queue buttons a
 `FollowButton` reading "Subscribed", which follows or unfollows the show for you alone, then the menu (Mark all as played, Add to a digest, New digest, Add to Weekend reads, New
 listening list), whose verbs act on the show. Then
-"Episodes": a `SortFilterBar` "Newest first" and five `EpisodeRow`s newest first, the first
+"Earlier listens": a `ResultRow` for each listen before the latest, led by the history glyph, the episode it
+stopped in over "At 21:40 · Last heard 2 Aug 2026"; a tap continues it, and with none the section is not
+there. Then "Episodes": a `SortFilterBar` "Newest first" and five `EpisodeRow`s newest first, the first
 part-played with its rule and "31 min left", two "Finished", each opening its Episode page, its art's
 play control playing it on the spoken queue. Then "About" in an `ExpandableText`, then "You might
 also like", a shelf of shows, each opening its Show page.
@@ -58,6 +60,7 @@ provisional "YouTube settings" section, so they are not drawn.
   the plan's word, and it stands alone: no bell or gear as in S02; a show's settings go in its menu.
 - Changed on purpose: Spotify's Episodes / About / More like this tabs become sections in that order,
   as on Book, so nothing opens on a hidden tab.
+- Changed on purpose: the earlier listens sit above the episodes, which run long, as on Book.
 - Changed on purpose: the sort row says "Newest first", not "All episodes • Newest"; there is no
   episode filter in nav.json.
 - Changed on purpose: no rating, no verified badge and no play counts; nav.json's header is art,

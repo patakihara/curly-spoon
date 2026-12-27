@@ -21,6 +21,7 @@ data class AddCommand(
     val how: QueueHow,
     val start: Long? = null,
     val from: Long? = null,
+    val listen: String? = null,
     val of: AddedOf? = null,
     val shuffle: Boolean? = null,
 ) : Command
@@ -555,6 +556,7 @@ data class ItemDetail(
     val chapters: List<PlaybackChapter>,
     val episodes: List<ItemEpisode>,
     val tracks: List<ItemTrack>,
+    val listens: List<ItemListen>,
     val episode: ItemEpisodeAbout? = null,
     val sort: ShowSort? = null,
     val seed: Long? = null,
@@ -596,6 +598,17 @@ enum class ItemKind {
     @SerialName("album")
     ALBUM,
 }
+
+@Serializable
+data class ItemListen(
+    val id: String,
+    val ref: MediaRef,
+    val chapter: Long? = null,
+    val title: String?,
+    val position: Double,
+    val duration: Double?,
+    val heardAt: Long,
+)
 
 @Serializable
 data class ItemTrack(

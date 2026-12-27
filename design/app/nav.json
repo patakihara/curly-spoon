@@ -251,13 +251,13 @@
             "provisional": true
           },
           {
-            "name": "Playlists and favourites",
-            "holds": "Your playlists after the library, those imported from Spotify among them, each opening its playlist. Where favourites sit is not drawn yet.",
+            "name": "Playlists",
+            "holds": "Your playlists after the library, those imported from Spotify among them, each opening its playlist.",
             "provisional": true
           }
         ],
         "empty": "No music yet: says the library shows what you've played, added or requested, and points to Search to find, play and add music.",
-        "links": ["album", "artist", "playlist", "favourites", "downloads", "search"]
+        "links": ["album", "artist", "playlist", "downloads", "search"]
       }
     },
     {
@@ -385,30 +385,6 @@
       }
     },
     {
-      "id": "favourites",
-      "route": "/music/favourites",
-      "lights": "music",
-      "close": "opener",
-      "presentation": "screen",
-      "title": "Favourites",
-      "sources": {
-        "sonora": ["kit:mobile/collection", "kit:desktop/collection"],
-        "spotify": []
-      },
-      "structure": {
-        "purpose": "The songs you favourited, the same on every device.",
-        "sections": [
-          {
-            "name": "Songs",
-            "holds": "Song rows, most recently favourited first.",
-            "provisional": true
-          }
-        ],
-        "empty": "No favourites yet: says the heart in Now Playing adds one.",
-        "links": ["album", "artist"]
-      }
-    },
-    {
       "id": "books",
       "route": "/books?sort&seed",
       "lights": "books",
@@ -472,7 +448,11 @@
           },
           {
             "name": "Actions",
-            "holds": "Play or resume, Play next, download on the phone. Unowned: Request, then Requested with its progress."
+            "holds": "Play or resume, Play next, download on the phone; in the menu, starting again. Unowned: Request, then Requested with its progress."
+          },
+          {
+            "name": "Earlier listens",
+            "holds": "The listens before your latest, each the chapter it stopped in, how far and when; a tap continues it. Only when there are any."
           },
           {
             "name": "Chapters",
@@ -623,6 +603,10 @@
           {
             "name": "Local search",
             "holds": "A bar that appears as you scroll and searches only this show's episodes."
+          },
+          {
+            "name": "Earlier listens",
+            "holds": "The listens before your latest, each the episode it stopped in, how far and when; a tap continues it. Only when there are any."
           },
           {
             "name": "Episodes",
@@ -790,7 +774,7 @@
           },
           {
             "name": "Actions",
-            "holds": "Favourite, sleep timer (end of chapter included); music's speed buried in the menu."
+            "holds": "Sleep timer (end of chapter included); music's speed buried in the menu."
           },
           {
             "name": "About cards",

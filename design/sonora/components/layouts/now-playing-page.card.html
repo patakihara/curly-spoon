@@ -28,7 +28,7 @@ function useDemo() {
   const [items, setItems] = React.useState(QUEUE);
   const [queue, setQueue] = React.useState('music');
   return {
-    player: { playing, progress, duration: 214, onTogglePlay: () => setPlaying(!playing), onSeek: setProgress, onFavourite: () => {}, speed: 1.5, sleep: 'Off' },
+    player: { playing, progress, duration: 214, onTogglePlay: () => setPlaying(!playing), onSeek: setProgress, speed: 1.5, sleep: 'Off' },
     lyrics: { lines: LINES, activeIndex: 2, syncMode: sync, onSyncModeChange: setSync },
     queue: {
       items, queues: [{ key: 'music', label: 'Music' }, { key: 'spoken', label: 'Spoken' }], queue, onQueueChange: setQueue,

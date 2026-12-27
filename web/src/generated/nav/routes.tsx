@@ -8,7 +8,6 @@ import Music, { frame as MusicFrame } from '../pages/Music';
 import Album, { frame as AlbumFrame } from '../pages/Album';
 import Artist, { frame as ArtistFrame } from '../pages/Artist';
 import Playlist, { frame as PlaylistFrame } from '../pages/Playlist';
-import Favourites, { frame as FavouritesFrame } from '../pages/Favourites';
 import Books, { frame as BooksFrame } from '../pages/Books';
 import Book, { frame as BookFrame } from '../pages/Book';
 import Author, { frame as AuthorFrame } from '../pages/Author';
@@ -136,7 +135,6 @@ export const pages: readonly PageRoute[] = [
   { id: 'album', path: '/music/albums/:ref', query: [], title: 'Album', lights: 'music', close: 'opener', presentation: 'screen' },
   { id: 'artist', path: '/music/artists/:ref', query: [], title: 'Artist', lights: 'music', close: 'opener', presentation: 'screen' },
   { id: 'playlist', path: '/music/playlists/:ref', query: [], title: 'Playlist', lights: 'music', close: 'opener', presentation: 'screen' },
-  { id: 'favourites', path: '/music/favourites', query: [], title: 'Favourites', lights: 'music', close: 'opener', presentation: 'screen' },
   { id: 'books', path: '/books', query: ['sort','seed'], title: 'Books', lights: 'books', close: 'none', presentation: 'screen' },
   { id: 'book', path: '/books/:ref', query: [], title: 'Book', lights: 'books', close: 'opener', presentation: 'screen' },
   { id: 'author', path: '/books/authors/:ref', query: [], title: 'Author', lights: 'books', close: 'opener', presentation: 'screen' },
@@ -170,7 +168,6 @@ export const routes: RouteObject[] = [
       { id: 'album', path: '/music/albums/:ref', element: <Album />, handle: { frame: AlbumFrame } },
       { id: 'artist', path: '/music/artists/:ref', element: <Artist />, handle: { frame: ArtistFrame } },
       { id: 'playlist', path: '/music/playlists/:ref', element: <Playlist />, handle: { frame: PlaylistFrame } },
-      { id: 'favourites', path: '/music/favourites', element: <Favourites />, handle: { frame: FavouritesFrame } },
       { id: 'books', path: '/books', element: <Books />, handle: { frame: BooksFrame } },
       { id: 'book', path: '/books/:ref', element: <Book />, handle: { frame: BookFrame } },
       { id: 'author', path: '/books/authors/:ref', element: <Author />, handle: { frame: AuthorFrame } },

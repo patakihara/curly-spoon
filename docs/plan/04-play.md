@@ -46,7 +46,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 
 - **Music** and **spoken** (podcasts and audiobooks) follow the same style. Starting one pauses the other as it was; a resume button in Browse brings it back whole.
 - Play next on the other queue's item plays it when the current one ends; Play last, once the playing queue has only autoplay left. Nothing else switches by itself.
-- **Runs**: books and podcasts keep a bookmark for each listen. Playing the title resumes its latest run; Play on an episode starts one there. The title's page lists earlier listens; tapping one continues it, now the latest. Albums and playlists start over.
+- **Runs**: books and podcasts keep a bookmark for each listen. Playing the title resumes its latest run; Play on an episode starts one there, a book's Start again one from its beginning. The title's page lists earlier listens; tapping one continues it, now the latest. Albums and playlists start over.
 - **Shuffle** is saved with each album or playlist; **repeat** covers what you're playing from, or one song.
 - Editing a playlist changes the queue playing from it; editing a queue never changes the playlist.
 - **Back walks what really played**, across both queues, changing neither; Forward retraces it.
@@ -59,7 +59,7 @@ Several songs played or added together, such as a filtered list's, count as one 
 | Autoplay | What it plays |
 |---|---|
 | Music | Similar music you own (Jellyfin's Instant Mix); from M3, YouTube Music's radio for the last track (not personalised) joins it. Then Discovery's algorithm takes over. Without a Jellyfin account, Instant Mix uses Auralis's own. When no source has anything, music stops and says why. |
-| Podcast | The run's next episode, towards newer ones, or down a page sorted Random, if any are unplayed, keeping the filter it started with; then the run before it, from where it stopped; then the first unplayed from the top of the page as sorted (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
+| Podcast | The run's next episode, towards newer ones, or down a page sorted Random. A run started on an unfinished episode skips finished ones, whatever the page's filter; one started on a finished episode plays them all, to its end. Then the run before it, from where it stopped; then the first unplayed from the top of the page as sorted (oldest first for serial shows, newest first for episodic ones, from the feed's `itunes:type`). |
 | Book | Your oldest listening list's top, else the next in the series. A book 10 minutes into a run joins the top by itself; a podcast never does. |
 
 **The server decides, the player plays ahead.** Each session answer lists what is current and the next entries, autoplay's included, ready to play. Offline the player goes down that list as far as it holds the audio, and sends each change on reconnecting, applied through the same queue rules. What played always counts, what plays is never interrupted, and a command applies once.

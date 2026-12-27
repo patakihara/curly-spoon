@@ -1990,6 +1990,22 @@ export const migrations: readonly Migration[] = [
       `),
   },
   {
+    // Which of a title's runs each device is on, as one before the latest may be gone on with there
+    // while another device plays the latest.
+    id: 73,
+    name: 'device_runs',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE device_runs (
+          device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          title_id  TEXT NOT NULL,
+          run_id    TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+          PRIMARY KEY (device_id, title_id)
+        ) STRICT, WITHOUT ROWID;
+        CREATE INDEX idx_device_runs_run ON device_runs (run_id);
+      `),
+  },
+  {
     // When each thing was first finished. A listen of a show under way passes over finished episodes from
     // now on, unless it is known to have begun on one.
     id: 74,

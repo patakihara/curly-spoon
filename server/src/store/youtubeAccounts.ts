@@ -61,7 +61,7 @@ export function connectedAccounts(db: Db): StoredYoutubeAccount[] {
 
 /**
  * Connects a person's account, `accountId` being YouTube's id of it, or null when it is not known. What was
- * last seen and synced stays when it is connected again, and goes when it is known to be another account.
+ * last seen and synced stays only when it is known to be the same account again.
  */
 export function connectAccount(
   db: Db,
@@ -77,15 +77,14 @@ export function connectAccount(
           .update(`${aad(userId)}|${accountId}`)
           .digest('base64');
   db.transaction(() => {
-    db.prepare('DELETE FROM youtube_accounts WHERE user_id = ? AND account_hash <> ?').run(
-      userId,
-      hash,
-    );
+    db.prepare(
+      'DELETE FROM youtube_accounts WHERE user_id = ? AND (account_hash = ?) IS NOT TRUE',
+    ).run(userId, hash);
     db.prepare(
       `INSERT INTO youtube_accounts (user_id, cookies_ciphertext, account_hash, state, connected_at)
        VALUES (?, ?, ?, 'connected', ?)
        ON CONFLICT DO UPDATE SET cookies_ciphertext = excluded.cookies_ciphertext,
-         account_hash = COALESCE(excluded.account_hash, account_hash), state = 'connected',
+         state = 'connected',
          connected_at = max(excluded.connected_at, connected_at + 1)`,
     ).run(userId, encryptSecret(JSON.stringify(cookies), key, aad(userId)), hash, now);
   })();

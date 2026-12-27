@@ -1634,6 +1634,7 @@ export interface components {
             how: components["schemas"]["QueueHow"];
             start?: number;
             from?: number;
+            listen?: string;
             of?: components["schemas"]["AddedOf"];
             shuffle?: boolean;
         };
@@ -2047,6 +2048,15 @@ export interface components {
             sub: string | null;
             duration: number | null;
         };
+        ItemListen: {
+            id: string;
+            ref: components["schemas"]["MediaRef"];
+            chapter?: number;
+            title: string | null;
+            position: number;
+            duration: number | null;
+            heardAt: number;
+        };
         ItemEpisodeAbout: {
             show: components["schemas"]["MediaRef"];
             description: string | null;
@@ -2066,6 +2076,7 @@ export interface components {
             chapters: components["schemas"]["PlaybackChapter"][];
             episodes: components["schemas"]["ItemEpisode"][];
             tracks: components["schemas"]["ItemTrack"][];
+            listens: components["schemas"]["ItemListen"][];
             episode?: components["schemas"]["ItemEpisodeAbout"];
             sort?: components["schemas"]["ShowSort"];
             seed?: number;

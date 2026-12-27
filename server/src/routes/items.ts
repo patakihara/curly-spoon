@@ -15,6 +15,7 @@
  *   It says whether the person follows the show: it is in their own library, or they have begun it
  *   on Audiobookshelf and not unfollowed it, or they see everyone's library. While they do not,
  *   every episode is greyed out (`absent`); playing one follows the show (`routes/play.ts`).
+ * - A book's and a show's page: the person's earlier listens of it (`queues/bookmarks.ts`).
  * - An album's page: its tracks as the index holds them, in disc and track order, and while albums
  *   can be requested, the request for its lossless copy when every track is a kept song
  *   (`albums/catalogue.ts`).
@@ -51,6 +52,7 @@ import {
   type StoredRow,
 } from '../libraryIndex/store.js';
 import { shownChapters } from '../chapters/kept.js';
+import { earlierListens, Reads } from '../queues/bookmarks.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
@@ -239,6 +241,7 @@ export function itemRoutes(
       chapters: [],
       episodes: [],
       tracks: [],
+      listens: [],
       episode: { show: head.ref, description, publishedAt: row.publishedAt, finished, played },
       request: null,
     };
@@ -247,7 +250,7 @@ export function itemRoutes(
   serve(app, getItem, async (request, _reply, _body, { params, query }): Promise<ItemDetail> => {
     const item = await openable(request, params.ref);
     const { row } = item;
-    const none = { chapters: [], episodes: [], tracks: [], request: null };
+    const none = { chapters: [], episodes: [], tracks: [], listens: [], request: null };
     if (item.kind === 'album') {
       return {
         ...entry(row, 'album', null),
@@ -270,6 +273,7 @@ export function itemRoutes(
         duration: null,
         ...none,
         episodes: list,
+        listens: earlierListens(new Reads(db, signedIn(request).id), row),
         sort,
         ...(seed === null ? {} : { seed }),
         following,
@@ -277,11 +281,13 @@ export function itemRoutes(
     }
     if (item.kind === 'episode') return episodePage(signedIn(request).id, item);
     const detail = await item.abs.getBookDetail(row.id).catch(refusalFor);
+    const chapters = shownChapters(db, row.id, detail);
     return {
       ...entry(row, 'book', item.access.standing(row.id).progress),
       duration: detail.duration,
       ...none,
-      chapters: shownChapters(db, row.id, detail),
+      chapters,
+      listens: earlierListens(new Reads(db, signedIn(request).id), row, chapters),
     };
   });
 
