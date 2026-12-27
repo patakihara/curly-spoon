@@ -29,6 +29,11 @@ const placeholder = {
   "download": "idle",
   "menu": [
     {
+      "key": "again",
+      "label": "Start again",
+      "icon": "replay"
+    },
+    {
       "key": "finished",
       "label": "Mark as finished",
       "icon": "check_circle"
@@ -47,6 +52,18 @@ const placeholder = {
       "key": "new:listening",
       "label": "New listening list",
       "icon": "add"
+    }
+  ],
+  "listens": [
+    {
+      "ref": "shadows-and-sighs-winter",
+      "title": "The Long Crossing",
+      "meta": "At 9:14:20 · Last heard 11 Jan 2026"
+    },
+    {
+      "ref": "shadows-and-sighs-first",
+      "title": "Low Tide",
+      "meta": "At 2:41:05 · Last heard 3 Jun 2025"
     }
   ],
   "chapters": [
@@ -463,6 +480,15 @@ export default function Book({ data = placeholder, state = 'full' }: BookProps) 
           platform={platform}
         />
       </Section>
+      {data.listens.length > 0 && (
+        <Section title="Earlier listens" platform={platform}>
+          {data.listens.map((listen, i) => (
+            <Fragment key={i}>
+              <ResultRow icon="history" title={listen.title} meta={listen.meta} onClick={play(listen.ref, 'spoken', 'now')} divider={true} platform={platform} />
+            </Fragment>
+          ))}
+        </Section>
+      )}
       {data.chapters.length > 0 && (
         <Section title="Chapters" platform={platform}>
           {data.chapters.map((chapter, i) => (

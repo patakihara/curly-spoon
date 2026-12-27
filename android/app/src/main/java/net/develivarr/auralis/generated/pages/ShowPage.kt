@@ -28,6 +28,7 @@ import net.develivarr.auralis.generated.ui.OverflowMenuProps
 import net.develivarr.auralis.generated.ui.PageBodyProps
 import net.develivarr.auralis.generated.ui.PageBodyWidth
 import net.develivarr.auralis.generated.ui.Platform
+import net.develivarr.auralis.generated.ui.ResultRowProps
 import net.develivarr.auralis.generated.ui.SectionProps
 import net.develivarr.auralis.generated.ui.ShelfProps
 import net.develivarr.auralis.generated.ui.SortFilterBarProps
@@ -44,6 +45,7 @@ import net.develivarr.auralis.ui.sonora.MediaHeader
 import net.develivarr.auralis.ui.sonora.MiniPlayer
 import net.develivarr.auralis.ui.sonora.OverflowMenu
 import net.develivarr.auralis.ui.sonora.PageBody
+import net.develivarr.auralis.ui.sonora.ResultRow
 import net.develivarr.auralis.ui.sonora.Section
 import net.develivarr.auralis.ui.sonora.Shelf
 import net.develivarr.auralis.ui.sonora.SortFilterBar
@@ -167,6 +169,26 @@ fun ShowPage(navController: NavController, actions: PageActions) {
                                                         ),
                                                     )
                                                 },
+                                            ),
+                                        )
+                                    },
+                                ),
+                            )
+                            Section(
+                                SectionProps(
+                                    title = "Earlier listens",
+                                    platform = Platform.MOBILE,
+                                    children = {
+                                        ResultRow(
+                                            ResultRowProps(
+                                                title = "Weather for Ships",
+                                                meta = "At 21:40 · Last heard 2 Aug 2026",
+                                                icon = "history",
+                                                platform = Platform.MOBILE,
+                                                onClick = {
+                                                    actions.onPlay("the-long-read-summer", PlayQueue.SPOKEN, PlayMode.NOW)
+                                                },
+                                                divider = true,
                                             ),
                                         )
                                     },

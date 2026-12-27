@@ -472,7 +472,11 @@
           },
           {
             "name": "Actions",
-            "holds": "Play or resume, Play next, download on the phone. Unowned: Request, then Requested with its progress."
+            "holds": "Play or resume, Play next, download on the phone; in the menu, starting again. Unowned: Request, then Requested with its progress."
+          },
+          {
+            "name": "Earlier listens",
+            "holds": "The listens before your latest, each the chapter it stopped in, how far and when; a tap continues it. Only when there are any."
           },
           {
             "name": "Chapters",
@@ -623,6 +627,10 @@
           {
             "name": "Local search",
             "holds": "A bar that appears as you scroll and searches only this show's episodes."
+          },
+          {
+            "name": "Earlier listens",
+            "holds": "The listens before your latest, each the episode it stopped in, how far and when; a tap continues it. Only when there are any."
           },
           {
             "name": "Episodes",
