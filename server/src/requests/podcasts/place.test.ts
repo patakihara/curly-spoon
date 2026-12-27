@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { podcastFolderName, podcastPaths } from './place.js';
 
-describe('[M3.podcasts/a] where a new show goes in the Podcasts folder', () => {
-  it('[M3.podcasts/a] names the folder by the title, without the characters a folder name refuses or leading dots', () => {
+describe('where a new show goes in the Podcasts folder', () => {
+  it('names the folder by the title, without the characters a folder name refuses or leading dots', () => {
     expect(podcastFolderName("Dan Carlin's Hardcore History")).toBe(
       "Dan Carlin's Hardcore History",
     );
@@ -10,11 +10,11 @@ describe('[M3.podcasts/a] where a new show goes in the Podcasts folder', () => {
     expect(podcastFolderName('x'.repeat(200))).toHaveLength(120);
   });
 
-  it('[M3.podcasts/a] falls back to a plain name when nothing of the title is left', () => {
+  it('falls back to a plain name when nothing of the title is left', () => {
     expect(podcastFolderName('???')).toBe('Podcast');
   });
 
-  it('[M3.podcasts/a] tries the folder, then " (2)", then " (3)"', () => {
+  it('tries the folder, then " (2)", then " (3)"', () => {
     expect(podcastPaths('/data/Podcasts', 'Show')).toEqual([
       '/data/Podcasts/Show',
       '/data/Podcasts/Show (2)',

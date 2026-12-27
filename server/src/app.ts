@@ -49,6 +49,7 @@ import { requestRoutes } from './routes/requests.js';
 import { MOST_LIVE_REQUESTS } from './store/requests.js';
 import { searchRoutes } from './routes/search.js';
 import type { ShowCatalogue } from './search/podcasts.js';
+import { renameRefs } from './youtube/awaited.js';
 import type { Channels } from './youtube/channels.js';
 import type { SpotifyPlaylistSource } from './search/playlists.js';
 import { sessionRoutes } from './routes/sessions.js';
@@ -235,6 +236,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     cookieSecure,
     publicOrigin: options.publicOrigin,
     now: options.now ?? Date.now,
+  });
+
+  // Of an awaited episode's audio, a player goes on with what it began.
+  app.addHook('preValidation', (request, _reply, done) => {
+    if (request.routeOptions.url !== '/api/media/:ref/tracks/:n') {
+      request.params = renameRefs(db, request.params);
+      request.query = renameRefs(db, request.query);
+      request.body = renameRefs(db, request.body);
+    }
+    done();
   });
 
   const commit = options.commit ?? null;

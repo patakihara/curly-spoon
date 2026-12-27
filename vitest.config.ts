@@ -1,20 +1,13 @@
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
+import testLimit from './scripts/guards/test-limit.mjs';
 
 export default defineConfig({
   // web's tests render JSX; this keeps the transform independent of which tsconfig esbuild finds.
   esbuild: { jsx: 'automatic' },
   test: {
-    include: [
-      'design-codegen/src/**/*.test.ts',
-      'schema/**/*.test.ts',
-      'server/src/**/*.test.ts',
-      'server/e2e/**/*.test.ts',
-      'web/src/**/*.test.{ts,tsx}',
-    ],
-    // Timing tests run on their own, after these (vitest.timing.config.ts). Privileged tests need
-    // root and CAP_SYS_ADMIN, so they run in CI's privileged job, inside the image (node:test).
-    exclude: [...configDefaults.exclude, '**/*.timing.test.ts', '**/*.privileged.test.ts'],
+    include: ['{schema,server,web,design-codegen}/**/*.test.{ts,tsx}'],
     environment: 'node',
     globals: false,
+    reporters: ['default', testLimit],
   },
 });

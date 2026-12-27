@@ -1,8 +1,8 @@
 /**
  * Moving everything Auralis holds of one item onto another, as when an album's lossless track
- * replaces a kept song: queues, history, autoplay, radio, lists, played marks and items, held
- * progress, library claims, unfollowed shows, requests' results, radio seeds, kept shuffles and the
- * spoken queues a digest put aside. One call is one transaction.
+ * replaces a kept song, or Audiobookshelf's episode a channel's awaited one: queues, history, autoplay, radio, lists, played marks and items, held
+ * progress, library claims, unfollowed shows, requests' results, radio seeds, kept shuffles, the runs
+ * of shows and the spoken queues a digest put aside. One call is one transaction.
  *
  * Each place a reference lives is named below, and every other column that could hold one is named
  * with why it is left alone: the library index's own tables, which the index job rewrites from
@@ -10,18 +10,23 @@
  * that is in neither list, so a table added later is never missed.
  *
  * Where a row's key holds the reference (a person's claim or mark on an item), a row already on the
- * new item wins and the old one goes: one person holds one claim, one mark, one place per item.
+ * new item wins and the old one goes: one person holds one claim, one mark, one place per item. Of two
+ * places the newest wins.
  */
 import type { MediaRef } from '@auralis/schema';
 import type { Db } from './connection.js';
 
-/** A column pair holding a reference: its source (null where the table is Jellyfin's alone) and id. */
+/** A column pair holding a reference: its source (null where the table is all of one's) and id. */
 export interface RefColumns {
   table: string;
   source: string | null;
   id: string;
+  /** Whose every reference in the table is, where no column says. */
+  of?: MediaRef['source'];
   /** The pair is in the row's key, so moving it can meet a row already there. */
   keyed?: boolean;
+  /** When a row was last told, where the newest of the two is kept, not the one already there. */
+  newest?: string;
 }
 
 /** Every column pair Auralis keeps a reference in. */
@@ -36,12 +41,14 @@ export const REF_COLUMNS: readonly RefColumns[] = [
   { table: 'listening_sessions', source: 'radio_seed_source', id: 'radio_seed_id' },
   { table: 'list_items', source: 'source', id: 'upstream_id' },
   { table: 'played_marks', source: 'source', id: 'upstream_id', keyed: true },
-  { table: 'held_progress', source: 'source', id: 'item_id', keyed: true },
+  { table: 'held_progress', source: 'source', id: 'item_id', keyed: true, newest: 'updated_at' },
   { table: 'played_items', source: 'source', id: 'item_id', keyed: true },
   { table: 'library_claims', source: 'source', id: 'item_id', keyed: true },
   { table: 'show_unfollows', source: 'source', id: 'item_id', keyed: true },
   { table: 'requests', source: 'result_source', id: 'result_id' },
-  { table: 'streamed_seeds', source: null, id: 'jellyfin_id', keyed: true },
+  { table: 'streamed_seeds', source: null, of: 'jellyfin', id: 'jellyfin_id', keyed: true },
+  { table: 'runs', source: null, of: 'abs', id: 'episode_id' },
+  { table: 'runs', source: null, of: 'abs', id: 'began_on' },
   { table: 'imported_songs', source: 'source', id: 'id' },
   { table: 'saved_shuffles', source: 'source', id: 'upstream_id', keyed: true },
 ];
@@ -96,8 +103,8 @@ function movedJson(text: string, moves: readonly RefMove[]): string | null {
 export function moveRefs(db: Db, moves: readonly RefMove[]): void {
   db.transaction(() => {
     for (const { from, to } of moves) {
-      for (const { table, source, id, keyed } of REF_COLUMNS) {
-        if (source === null && from.source !== 'jellyfin') continue;
+      for (const { table, source, of, id, keyed, newest } of REF_COLUMNS) {
+        if (source === null && from.source !== of) continue;
         const match =
           source === null ? `${id} = @fromId` : `${source} = @fromSource AND ${id} = @fromId`;
         const set = source === null ? `${id} = @toId` : `${source} = @toSource, ${id} = @toId`;
@@ -110,6 +117,13 @@ export function moveRefs(db: Db, moves: readonly RefMove[]): void {
         const params = Object.fromEntries(
           Object.entries(values).filter(([name]) => match.includes(name) || set.includes(name)),
         );
+        if (newest !== undefined) {
+          db.prepare(
+            `DELETE FROM ${table} WHERE ${source} = @toSource AND ${id} = @toId AND ${newest} <
+               (SELECT old.${newest} FROM ${table} old WHERE old.user_id = ${table}.user_id
+                AND old.${source} = @fromSource AND old.${id} = @fromId)`,
+          ).run(values);
+        }
         db.prepare(`UPDATE${keyed ? ' OR IGNORE' : ''} ${table} SET ${set} WHERE ${match}`).run(
           params,
         );

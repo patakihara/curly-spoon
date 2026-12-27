@@ -18,7 +18,7 @@ function tempDir(): string {
   return dir;
 }
 
-describe('[M0.sso/c] an upstream token at rest', () => {
+describe('an upstream token at rest', () => {
   it('decrypts back to the token under the same key and the same row', () => {
     const blob = encryptSecret('abs-token-1', KEY, 'user-1|abs');
     expect(blob).not.toContain('abs-token-1');
@@ -44,7 +44,7 @@ describe('[M0.sso/c] an upstream token at rest', () => {
   });
 });
 
-describe('[M0.sso/c] the key that encrypts upstream tokens', () => {
+describe('the key that encrypts upstream tokens', () => {
   it('is made at first boot as 32 random bytes in a file only the server may read', () => {
     const file = join(tempDir(), 'secret.key');
     const key = loadSecretKey({ file });

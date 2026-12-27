@@ -2,7 +2,8 @@
  * YouTube channels as shows. A channel someone follows is read a few times a day, and each of its
  * new videos is made ready one at a time: its details asked, its audio resolved and its first bytes
  * fetched, so its feed names an exact length and Audiobookshelf's episode shows without the whole
- * file being downloaded. The rest is fetched when somebody plays it.
+ * file being downloaded. The rest is fetched when somebody plays it. Until Audiobookshelf has an episode
+ * of it, a video shows and plays as one of Auralis's own (`awaited.ts`), from the moment its channel is read.
  *
  * YouTube turns away a server that asks too much. So a turn of the job does one thing at most, and a
  * refusal rests everything here, for `FIRST_REST_MS` and twice as long after each refusal that follows,
@@ -33,11 +34,14 @@ import {
   readAgainAt,
   readyVideos,
   videoFailed,
+  videoWaits,
   videoLeftOut,
   videoReady,
   videoToReady,
 } from '../store/youtube.js';
+import { emptyCounts } from '../libraryIndex/store.js';
 import { channelFeedUrl } from './address.js';
+import { awaitedInUse, showAwaited } from './awaited.js';
 import { channelFeed } from './feed.js';
 import { type FollowedChannel, followedChannels } from './flag.js';
 
@@ -63,6 +67,8 @@ const MOST_LOOKED = 100;
 const READIED_BYTES = 2 * 1024 * 1024;
 const MOST_TRIES = 4;
 const FIRST_RETRY_MS = 3_600_000;
+/** The longest a video YouTube refuses waits before it is asked for again. */
+const LONGEST_REFUSED_MS = 7 * 86_400_000;
 
 /** What says a video will never be an episode, and nothing of YouTube's mood. */
 const NEVER = new Set([
@@ -143,6 +149,9 @@ export class Channels {
   /** The same for audio alone. */
   private audioRest: Rest | null = null;
 
+  /** How often YouTube refused while each video still to be ready was asked for. */
+  private readonly refusals = new Map<string, number>();
+
   private readonly looked = new Map<string, { at: number; found: LookedAt }>();
 
   /** Whether the last audio asked for was refused at its address. */
@@ -213,7 +222,7 @@ export class Channels {
       }
       // One video that will not play says nothing of the next.
       for (let n = 0; n < 5 && readyVideos(this.deps.db, channelId).length === 0; n += 1) {
-        if (!(await this.readyOne([channelId]))) break;
+        if ((await this.readyOne([channelId])) === null) break;
       }
     }
     return readyVideos(this.deps.db, channelId).length === 0 ? null : this.feedUrl(channelId);
@@ -234,7 +243,11 @@ export class Channels {
     try {
       const due = channelDue(this.deps.db, followed, this.deps.now());
       if (due !== null) await this.read(due);
-      else await this.readyOne(followed);
+      const channelId = due ?? (await this.readyOne(followed));
+      const show = shows.find((one) => one.channelId === channelId);
+      if (show !== undefined) {
+        showAwaited(this.deps.db, show.showId, this.deps.now(), emptyCounts());
+      }
     } catch (error) {
       if (!(error instanceof YoutubeResting)) throw error;
     }
@@ -343,11 +356,11 @@ export class Channels {
     }
   }
 
-  /** Makes the next waiting video ready; false when none waits. */
-  private async readyOne(channelIds: readonly string[]): Promise<boolean> {
+  /** Makes the next waiting video ready, and answers its channel; null when none waits. */
+  private async readyOne(channelIds: readonly string[]): Promise<string | null> {
     const { db, now, log } = this.deps;
     const next = videoToReady(db, channelIds, now());
-    if (next === null) return false;
+    if (next === null) return null;
     // A rest already on says nothing of this video, so it keeps its place in line.
     const until = this.audioResting();
     if (until !== null) throw new YoutubeResting(until);
@@ -355,7 +368,7 @@ export class Channels {
       const video = await this.ask(() => this.deps.client.video(next.id));
       if (video === null || video.live) {
         videoLeftOut(db, next.id);
-        return true;
+        return next.channelId;
       }
       const { headers, body } = await this.audio(next.id, `bytes=0-${READIED_BYTES - 1}`);
       for await (const chunk of body) void chunk;
@@ -363,18 +376,25 @@ export class Channels {
       const mime = headers['content-type'];
       if (!(size > 0) || mime === undefined) throw new Error('an answer with no size');
       videoReady(db, video, { mime, size });
+      this.refusals.delete(next.id);
     } catch (error) {
       if (error instanceof YoutubeResting) {
-        // It may be this video that is refused, so it does not stay first in line for ever.
-        videoFailed(db, next.id, error.until + FIRST_RETRY_MS);
+        // It may be this video that is refused, and each refusal rests all of YouTube: it waits twice
+        // as long each time.
+        const refused = this.refusals.get(next.id) ?? 0;
+        this.refusals.set(next.id, refused + 1);
+        const wait = Math.min(FIRST_RETRY_MS * 2 ** refused, LONGEST_REFUSED_MS);
+        videoWaits(db, next.id, error.until + wait);
         throw error;
       }
       const reason = reasonOf(error);
-      if (NEVER.has(reason) || next.tries + 1 >= MOST_TRIES) videoLeftOut(db, next.id);
-      else videoFailed(db, next.id, now() + FIRST_RETRY_MS * 2 ** next.tries);
+      const given = next.tries + 1 >= MOST_TRIES;
+      // One somebody is in the middle of or has queued is not taken from them: it may well play.
+      if (NEVER.has(reason) || (given && !awaitedInUse(db, next.id))) videoLeftOut(db, next.id);
+      else videoFailed(db, next.id, now() + FIRST_RETRY_MS * 2 ** Math.min(next.tries, MOST_TRIES));
       log.warn({ reason }, 'a YouTube video could not be made an episode');
     }
-    return true;
+    return next.channelId;
   }
 
   /** Asks YouTube, unless it is resting; a refusal starts a rest. */

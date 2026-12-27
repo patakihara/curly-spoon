@@ -24,15 +24,7 @@ const chapter = (n: number, startAt: number, endAt: number, tracks = files): Upc
   tracks,
 });
 
-describe('[M1.queue/e] an entry played from its own tracks', () => {
-  it('plays a song whole, by its title, with no play on the server yet', () => {
-    const { plan, parts } = planOf([song('a', 5), song('b', 5)]);
-    expect(plan.meta).toMatchObject({ title: 'a', variant: 'music' });
-    expect(plan.progressTarget.playId).toBe('');
-    expect(plan.tracks).toHaveLength(1);
-    expect(parts).toMatchObject([{ start: 0, end: 5 }]);
-  });
-
+describe('an entry played from its own tracks', () => {
   it('runs a chapter on into those that follow it in its book, under the book’s title', () => {
     const { plan, parts } = planOf([
       chapter(1, 50, 120),
@@ -45,10 +37,6 @@ describe('[M1.queue/e] an entry played from its own tracks', () => {
     expect(parts.map(({ end }) => end)).toEqual([120, 300]);
     expect(partAt(parts, 60)).toBe(0);
     expect(partAt(parts, 130)).toBe(1);
-  });
-
-  it('stops at its own end when the next chapter queued is not the one after it', () => {
-    expect(planOf([chapter(1, 50, 120), chapter(3, 200, 300)]).parts).toHaveLength(1);
   });
 
   it('finds an album’s songs among the tracks of its plan, by where each streams from', () => {

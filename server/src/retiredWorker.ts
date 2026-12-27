@@ -4,7 +4,7 @@
  * every visit, so the container answers it with one that retires the old: it takes over at once,
  * deletes every cache, unregisters itself and reloads each open window onto the network. It sends
  * no `Clear-Site-Data`: Chromium applies that before the new worker activates, which strands an
- * open tab on the old app with nothing left to reload it (web/e2e/retired-worker.spec.ts).
+ * open tab on the old app with nothing left to reload it.
  */
 import type { FastifyInstance } from 'fastify';
 

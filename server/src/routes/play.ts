@@ -79,7 +79,7 @@ import { absAccess, Reach } from '../upstream/reach.js';
 import { artOf } from './art.js';
 import { signedIn } from './auth.js';
 import { type JellyfinPlan, jellyfinReports, planJellyfin, planRun } from './jellyfinPlay.js';
-import { type OpenPlays, type UpstreamReport } from './openPlays.js';
+import { DIRECT_IDLE_MS, type OpenPlays, type UpstreamReport } from './openPlays.js';
 import {
   MOST_SONG_SECONDS,
   type Music,
@@ -92,6 +92,7 @@ import { keptTrack } from '../requests/songs/kept.js';
 import { keepAirwyrmPlays } from '../store/importedPlays.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Channels, YoutubeResting } from '../youtube/channels.js';
+import { awaitedVideo, renamedRef } from '../youtube/awaited.js';
 import { channelOfItem, youtubeFlag } from '../youtube/flag.js';
 import { videoOfAudio } from '../youtube/address.js';
 import { isStub } from '../youtube/stub.js';
@@ -132,7 +133,6 @@ export interface PlaybackOptions {
 }
 
 const DEFAULT_IDLE_MS = 10 * 60_000;
-const DEFAULT_DIRECT_IDLE_MS = 60 * 60_000;
 const DEFAULT_SEGMENT_WAIT = { tries: 20, everyMs: 500 };
 /** How often held plays are checked for idleness, besides on every playback request. */
 const SWEEP_EVERY_MS = 60_000;
@@ -347,7 +347,7 @@ export function playRoutes(
   const music = options.music ?? null;
   const segmentWait = options.playback?.segmentWait ?? DEFAULT_SEGMENT_WAIT;
   const transcodeIdleMs = options.playback?.idleMs ?? DEFAULT_IDLE_MS;
-  const directIdleMs = options.playback?.directIdleMs ?? DEFAULT_DIRECT_IDLE_MS;
+  const directIdleMs = options.playback?.directIdleMs ?? DIRECT_IDLE_MS;
   const { open } = options;
   const now = options.now ?? Date.now;
   const sweeper = setInterval(() => void open.sweep(), SWEEP_EVERY_MS);
@@ -606,6 +606,75 @@ export function playRoutes(
     return planned;
   };
 
+  /**
+   * An episode Audiobookshelf does not have yet, played from YouTube. Where the person is in it is
+   * held here, and their own account is told once it has the episode.
+   */
+  const playAwaited = async (
+    request: FastifyRequest,
+    ref: MediaRef,
+    video: string,
+    heldBefore: string | null,
+  ): Promise<PlaybackPlan> => {
+    const row = indexedRow(db, ref.source, ref.id);
+    if (row === undefined || row.parentId === null || row.duration === null) {
+      throw new Refusal(404, 'not_found');
+    }
+    const caller = signedIn(request);
+    const { household, userId, deviceId } = await absFor(request, ref);
+    if (!options.youtube) throw new Refusal(503, 'streaming_unavailable');
+    // Asked before the play starts, so a refusal is said in words and never as silence.
+    const { headers, body } = await audioOf(video, 'bytes=-1');
+    await body.cancel();
+    const { duration } = row;
+    const show = indexedRow(db, 'abs', row.parentId);
+    const playId = randomUUID().replace(/-/g, '');
+    const entries: PlanEntry[] = [{ entry: { ref }, start: 0 }];
+    const hold = ({ position, listened }: UpstreamReport, at = now()) => {
+      const known = renamedRef(db, ref);
+      keepHeld(db, userId, known, { position, duration }, at);
+      if (!household) oweHeld(db, userId, known, listened, now());
+    };
+    await open.planOn({ userId, deviceId }, () =>
+      open.open({
+        playId,
+        userId,
+        deviceId,
+        ref: mediaRefKey(ref),
+        entries,
+        duration,
+        idleMs: directIdleMs,
+        report: async (report) => hold(report),
+        close: async (report, reportedAt) => {
+          if (report !== undefined) hold(report, reportedAt);
+        },
+      }),
+    );
+    listens.claim(caller.id, ref, now());
+    const held = heldOf(db, userId, ref);
+    const plan: PlaybackPlan = {
+      meta: {
+        title: row.title,
+        sub: show?.title ?? null,
+        art: artOf(db, { source: 'abs', id: row.parentId }),
+        variant: 'spoken',
+        youtube: true,
+      },
+      tracks: [
+        {
+          url: `/api/media/${mediaRefKey(ref)}/tracks/0`,
+          mime: headers['content-type'] ?? 'audio/webm',
+          duration,
+          offset: 0,
+        },
+      ],
+      chapters: [],
+      startAt: held === undefined || held.finished ? 0 : held.position,
+      progressTarget: { playId },
+    };
+    return inSession(caller, plan, ref, heldBefore, entries);
+  };
+
   serve(app, play, async (request, _reply, body) => {
     const caller = signedIn(request);
     const heldBefore = open.heldBy({ userId: caller.id, deviceId: caller.deviceId });
@@ -660,6 +729,8 @@ export function playRoutes(
       );
     }
     await positions.settled(caller, body.ref);
+    const awaited = awaitedVideo(body.ref);
+    if (awaited !== null) return playAwaited(request, body.ref, awaited, heldBefore);
     const { abs, household, userId, deviceId } = await absFor(request, body.ref);
     const show = showOf(body.ref.id);
     const device = { deviceId, clientVersion: CLIENT_VERSION };
@@ -801,6 +872,16 @@ export function playRoutes(
       const item = await client.getPlayable(ref.id).catch(refusalFor);
       if (item.Type !== 'Audio') throw new Refusal(404, 'not_found');
       return passOn(await client.openAudio(ref.id, range).catch(refusalFor));
+    }
+    const awaited = awaitedVideo(ref);
+    if (awaited !== null) {
+      // Its player goes on with the same bytes after Audiobookshelf's own episode took its place.
+      const known = renamedRef(db, ref);
+      if (params.n !== '0' || !options.youtube || indexedRow(db, 'abs', known.id) === undefined) {
+        throw new Refusal(404, 'not_found');
+      }
+      await absFor(request, known);
+      return audioOf(awaited, range, signal);
     }
     const { abs } = await absFor(request, ref);
     const show = showOf(ref.id);

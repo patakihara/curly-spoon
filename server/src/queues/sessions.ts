@@ -158,6 +158,7 @@ import {
   switchAtEnd,
   titleOf,
 } from './shown.js';
+import { awaitedVideo } from '../youtube/awaited.js';
 import { type EntryTracks, tracksOf } from './tracks.js';
 import { type Reached, upcoming } from './upcoming.js';
 
@@ -1000,10 +1001,14 @@ export class Sessions {
     return ref.source === 'abs' && row?.kind === 'episode' ? row.parentId : null;
   }
 
-  /** Whether a mark on an indexed episode waits in Auralis, since their own account lacks it. */
+  /**
+   * Whether a mark on an indexed episode waits in Auralis, since their own account lacks it, or
+   * Audiobookshelf itself does yet.
+   */
   private async markWaits(caller: Caller, ref: MediaRef): Promise<boolean> {
     const { householdAbs, ownReaches, db } = this.options;
     const row = indexedRow(db, ref.source, ref.id);
+    if (awaitedVideo(ref) !== null) return true;
     if (householdAbs == null || ownReaches === undefined || row === undefined) return false;
     return !(await ownReaches(caller, row));
   }
@@ -1849,7 +1854,7 @@ export class Sessions {
     kept: boolean,
   ): Promise<Standing | null> {
     const abs: AbsClient | null = this.options.clients(caller).abs;
-    if (ref.source !== 'abs' || abs === null) return null;
+    if (ref.source !== 'abs' || abs === null || awaitedVideo(ref) !== null) return null;
     const read = async (): Promise<Standing | null> => {
       const row = indexedRow(this.options.db, ref.source, ref.id);
       const progress =

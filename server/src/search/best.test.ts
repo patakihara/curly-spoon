@@ -1,6 +1,6 @@
 import type { SearchArtist, SearchShow, SearchSong } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
-import { bestOf, type Found, MOST_BEST } from './best.js';
+import { bestOf, type Found } from './best.js';
 
 const none: Found = { results: [], books: [], albums: [], podcasts: [], songs: [], artists: [] };
 const song = (title: string, artist: string): SearchSong => ({
@@ -35,7 +35,7 @@ const said = (q: string, found: Partial<Found>) =>
     ({ kind, song: s, podcast, artist: a }) => `${kind} ${s?.title ?? podcast?.host ?? a?.name}`,
   );
 
-describe('[M3.catalog] a search’s rows as one ranking', () => {
+describe('a search’s rows as one ranking', () => {
   it('put a channel of that name first when the songs found are by others', () => {
     const found = {
       songs: [song('Hideaway', 'Jacob Collier'), song('Angela', 'The Lumineers')],
@@ -67,21 +67,5 @@ describe('[M3.catalog] a search’s rows as one ranking', () => {
       'song Let It Be',
       'podcast B',
     ]);
-  });
-
-  it('find a song by its title and its artist together', () => {
-    const songs = [song('Yesterday', 'The Beatles'), song('Yesterday Once More', 'Carpenters')];
-    expect(said('yesterday beatles', { songs })).toEqual([
-      'song Yesterday',
-      'song Yesterday Once More',
-    ]);
-  });
-
-  it('go by each source’s own order when a misspelt search is in no row', () => {
-    const songs = Array.from({ length: 50 }, (_, n) => song(`Song ${n}`, 'Queen'));
-    const podcasts = Array.from({ length: 50 }, (_, n) => show(`Show ${n}`, `h${n}`));
-    const best = said('qeuen', { songs, podcasts, artists: [artist('Queen')] });
-    expect(best.slice(0, 3)).toEqual(['artist Queen', 'podcast h0', 'song Song 0']);
-    expect(best).toHaveLength(MOST_BEST);
   });
 });

@@ -17,31 +17,15 @@ part: How it's built
 
 ### Keep the plan clean and the progress true
 
-::: grid g2
-::: card
-#### The plan: edited in place
-
-- Lives in `docs/plan/`, published here with the design's commit stamp.
-- Holds only current decisions, each rewritten where it stands: no dated notes.
-- Every item has an id and a concrete **done when**, and a size limit keeps it readable.
-:::
-
-::: card
-#### The progress: computed, never written
-
-- **Done**: every check tagged with the item's id passes; a sign-off is your git tag.
-- **In progress**: a branch whose description says where it stopped and what's next, gone on merge.
-- **Next**: the first unfinished item of the current milestone.
-:::
-:::
-
+- **The plan is edited in place**, with only current decisions, and every item has an id and a **done when**.
+- **Progress is computed** from the `Done:` lines of commits, your sign-off tags and branches, never written.
 - **"What this plan hasn't verified" stays current.** Each line names the existing item whose work checks it. The session-start summary flags a line whose item is done. A gap a subagent reports is added.
 - **Every commit names its plan item** (a `Plan:` line); CI rejects app changes without one.
 - **Checked with you at every milestone.** The demo ends reading the plan together, and the milestone gets your sign-off tag.
 
 ### No scars
 
-- **Replacing something deletes the old thing in the same change, everywhere it lives:** code, config, containers, secrets, data, docs, notes, scripts on either host. No legacy folders, shims, commented-out code or backups; git history is the record.
+- **Replacing something deletes the old thing in the same change, everywhere it lives:** code, config, containers, secrets, data, docs, notes, scripts on either host.
 - **The old Auralis goes completely.** Its code stays only at the `legacy` tag, and its leftovers on both hosts go once nothing uses them.
 - **Checked before a milestone counts as done:** a sweep for leftovers of removed things, on top of the dead-code lint.
 
@@ -53,8 +37,7 @@ Anything you say about Auralis takes one fixed path.
 2. **Sorted, at set moments:** each milestone demo, when you say "let's go through my ideas", or once about ten are waiting. The orchestrator gives each idea to a fresh subagent that weighs it against the whole plan:
    - **new work**: a new plan item, in the milestone where it belongs (usually a later one; the milestone in progress only takes small fixes to what it builds, or anything you pulled in);
    - **a change** to an existing item: that item is rewritten in place, including its "done when";
-   - **a bug** in something done: a check that catches it is added to that item, which reopens it;
-   - **already planned**: the existing sentence is sharpened if your words add something;
+   - **a bug** in something done: that item is reopened, with the bug added to its "done when";
    - **a call only you can make**: an outbox item with its default, and the idea waits for your answer;
    - **a drop**: only with your OK, asked through the outbox.
 3. **Applied in one commit**: the plan edit, the inbox file's deletion, and a message naming the plan item and inbox file.
@@ -66,6 +49,4 @@ Anything you say about Auralis takes one fixed path.
 
 - **Five kinds only:** a product call that passes your test ("would she have an opinion, and does the answer change what she gets?"); a name; anything published or shared beyond the machines; anything destructive or irreversible; something only you can physically do (try a milestone build, sign off, export YouTube cookies, test in the car).
 - **Every item carries its default**, and work goes ahead on it: a working name is used until you rename it, a product call gets the session's best choice, yours to overturn. Only irreversible or outward-facing actions wait for your answer.
-- **Kept small by checks.** An item without its kind and default is rejected. Answered items are deleted.
 - **Decisions made for you are visible, not queued.** They're written into the plan, their commits carrying a `Decision:` line. The session-start summary and this page list recent ones; overruling one is saying so.
-- **Where you see it:** a "waiting on you" box at the top of this page, in every session's opening summary, and as a phone notification when an item is time-sensitive.

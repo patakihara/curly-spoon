@@ -9,7 +9,7 @@ containers and pages). A component reaches only its own level or an earlier one.
 keeps its components' showcase cards (`*.card.html`) beside them.
 
 Every component is drawn by at least one page of the Auralis canvas (`design/app/pages`),
-directly or through another's `NS()` lookup; `design-codegen/src/prune.test.ts` holds that. A
+directly or through another's `NS()` lookup. A
 component no page uses is deleted everywhere, not kept for later.
 
 ## Keep the export in step with the sources
