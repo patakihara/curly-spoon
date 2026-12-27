@@ -55,7 +55,7 @@
   --motion-fadeThrough-ms: 300;
   --motion-fadeThrough-easingOut: cubic-bezier(.4,0,1,1);
   --motion-fadeThrough-easingIn: cubic-bezier(0,0,.2,1);
-  --motion-fadeThrough-scaleIn: 1;
+  --motion-fadeThrough-scaleIn: 0.92;
   --motion-ripple-duration: 450ms;
   --motion-ripple-fade: 225;
   --motion-morph-fade: 195;

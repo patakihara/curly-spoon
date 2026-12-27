@@ -61,7 +61,7 @@ object DesignTokens {
     val MotionFadeThroughMs = 300f
     val MotionFadeThroughEasingOut = CubicBezierEasing(.4f, 0f, 1f, 1f)
     val MotionFadeThroughEasingIn = CubicBezierEasing(0f, 0f, .2f, 1f)
-    val MotionFadeThroughScaleIn = 1f
+    val MotionFadeThroughScaleIn = 0.92f
     val MotionRippleDuration = 450
     val MotionRippleFade = 225f
     val MotionMorphFade = 195f

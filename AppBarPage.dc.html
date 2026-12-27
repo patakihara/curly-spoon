@@ -10,7 +10,7 @@
 <sc-if value="{{ onDeck }}" hint-placeholder-val="{{ true }}">
 <div data-piece="appBarPage" style="position:absolute;top:0;left:0;right:0;bottom:{{ bottom }}px;pointer-events:none;transform:scale(1)"><div style="position:absolute;inset:0;transform-origin:50% 0;pointer-events:auto">
 <div data-piece="frame" style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{{ width }};overflow:hidden;clip-path:inset(0px)">
-  <div style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }}">
+  <div data-piece="fill" style="position:absolute;left:0;right:0;top:{{ barTop }}px;bottom:0;overflow:hidden;background:{{ fill }}">
     <div ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
       <div data-piece="rows" style="flex:none;display:flex;flex-direction:column">
         <div style="flex:none;height:{{ sheetH }}px"></div>

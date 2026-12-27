@@ -527,12 +527,11 @@
         },
         {
           "do": "reveal",
-          "piece": "appBarPage",
+          "piece": "appBarPage.fill",
           "shape": {
             "fromRect": "frontLayer",
             "toRect": "appBarPage.header.sheet",
-            "open": "bottom",
-            "band": 100
+            "open": "bottom"
           },
           "clock": {
             "clock": "time",
@@ -572,11 +571,15 @@
         {
           "do": "swap",
           "out": [
+            "backLayer.header.title",
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
             "frontLayer.content"
           ],
           "in": [
             "appBarPage.rows",
-            "appBarPage.header.row",
             "appBarPage.header.sheet[]"
           ],
           "commit": false,
@@ -591,9 +594,25 @@
           },
           "easingIn": {
             "token": "motion.fadeThrough.easingIn"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.header.row",
+          "props": {
+            "opacity": {
+              "from": 0,
+              "to": 1
+            }
           },
-          "scaleIn": {
-            "token": "motion.fadeThrough.scaleIn"
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
           }
         },
         {
@@ -621,7 +640,7 @@
         },
         {
           "do": "use",
-          "sequence": "searchBarMoves"
+          "sequence": "appBarRowMoves"
         }
       ],
       "reduced": []
@@ -3445,12 +3464,11 @@
         },
         {
           "do": "reveal",
-          "piece": "appBarPage@before",
+          "piece": "appBarPage.fill@before",
           "shape": {
             "fromRect": "appBarPage.header.sheet@before",
             "toRect": "frontLayer",
-            "open": "bottom",
-            "band": 100
+            "open": "bottom"
           },
           "clock": {
             "clock": "time",
@@ -3491,10 +3509,14 @@
           "do": "swap",
           "out": [
             "appBarPage.rows@before",
-            "appBarPage.header.row@before",
             "appBarPage.header.sheet[]@before"
           ],
           "in": [
+            "backLayer.header.title",
+            "backLayer.header.expanded",
+            "backLayer.actions",
+            "backLayer.controls",
+            "backLayer.panel",
             "frontLayer.content"
           ],
           "commit": false,
@@ -3512,6 +3534,25 @@
           },
           "scaleIn": {
             "token": "motion.fadeThrough.scaleIn"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.header.row@before",
+          "props": {
+            "opacity": {
+              "from": 1,
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
           }
         },
         {
@@ -3539,11 +3580,59 @@
         },
         {
           "do": "use",
-          "sequence": "searchBarMoves"
+          "sequence": "appBarRowMoves"
         }
       ]
     },
     "searchBarMoves": {
+      "steps": [
+        {
+          "do": "travel",
+          "piece": [
+            "appBarPage.header.middle",
+            "backLayer.header.middle"
+          ],
+          "to": "searchField",
+          "path": "straight",
+          "end": "vanish",
+          "props": {
+            "size": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "travel",
+          "piece": "searchField",
+          "to": [
+            "appBarPage.header.middle",
+            "backLayer.header.middle"
+          ],
+          "path": "straight",
+          "end": "vanish",
+          "props": {
+            "size": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        }
+      ]
+    },
+    "appBarRowMoves": {
       "steps": [
         {
           "do": "travel",

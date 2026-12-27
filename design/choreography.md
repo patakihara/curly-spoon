@@ -51,13 +51,14 @@ The old fades out, the change happens, and only then the new comes in, growing a
 With reduced motion each is a short, plain cross through the same pieces, and leaving the launch screen or the sign-in
 page is one too.
 
-## The search bar (`searchBarMoves`)
+## The search bar (`searchBarMoves`, `appBarRowMoves`)
 
-The top bar's search button and the Search deck's field are one thing to the eye: whenever a change puts the bar somewhere
-else (another deck, a page opened or left), its drawing moves and grows from the old place to the new, emphasized and long,
-with its magnifier and words; where the two read differently (a query in the field) the new words fade in on the way. The
-bar row itself does not fade between decks and pages: only the buttons that differ do. With reduced motion it is part of
-the plain cross.
+The top bar's search button and the Search deck's field are one thing to the eye. Going to the Search deck or leaving it,
+its drawing moves and grows from the old place to the new, emphasized and long, with its magnifier and words; where the
+two read differently (a query in the field) the new words fade in on the way. Opening an app-bar page or leaving it, the
+bar moves and resizes the same way to its place in the other row. Between other decks and pages the bar row does not fade
+or move: only the buttons that differ fade, and the bar takes the room they leave. With reduced motion it is part of the
+plain cross.
 
 ## Opening a page and going back (`deck.stack`, `layer.stack`: a backdrop page)
 
@@ -74,10 +75,11 @@ Opening (the stack grew) and going back (it shrank) are two rules, the same but 
 
 ## Opening an app-bar page and leaving it (`deck.stack`, `app.activeDeck`)
 
-The page grows out of the front layer, at once and medium: the surface under it, and the page itself, are cut to the front
-layer's shape and open up to the shape of the page's sheet, which slides up from the front layer's top as they do (the
-page's top band shows from the start). The front layer's content fades out, and the page's rows, its bar's top row and what
-is on its sheet fade in after it. The image of what was tapped flies, straight, onto the page's large image.
+The page grows out of the front layer, at once and medium: the surface under it, and the page below its top row, are cut to
+the front layer's shape and open up to the shape of the page's sheet, which slides up from the front layer's top as they do.
+What is left of the back layer (its title, buttons, tabs) and the front layer's content fade out, so nothing dark covers
+what is still showing; the page's top row fades in over the one it replaces, and the page's rows and what is on its sheet fade
+in after it. The image of what was tapped flies, straight, onto the page's large image.
 
 Leaving it, by going back or by switching deck, is the same read backwards: a still copy of the page shrinks into the front
 layer, fading as it goes, and the content fades back in; the large image flies back to the item it was opened from. With

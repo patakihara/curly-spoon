@@ -829,7 +829,7 @@ export function createSteps({ slow, components }) {
             o.copy.remove();
             if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) ins.push(run(play, el, [{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], { duration: step.slide.ms * ctx.slow, easing: step.slide.easing }));
           }));
-          left.forEach(o => ins.push(run(play, o.copy, [{ opacity: 1 }, { opacity: 0 }], { duration: OUT, easing: step.easingOut, fill: 'forwards' })));
+          left.forEach(o => ins.push(run(play, o.copy, [{ opacity: 0 }], { duration: OUT, easing: step.easingOut, fill: 'forwards' })));
           news.forEach(el => comeIn(part, el, left.length ? OUT : 0));
         } else found[i].forEach(el => comeIn(part, el, 0));
         const e = step.enter;
