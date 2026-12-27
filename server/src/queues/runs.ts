@@ -43,6 +43,8 @@ export interface Run extends Way {
 export interface Show {
   oldest: readonly string[];
   newest: readonly string[];
+  /** What an episode keeps its place in a random order by, from its id. */
+  keptId: (episode: string) => string;
   /** How its page is sorted for them. */
   sort: ShowSort;
   /** What a random `sort` is made of; null in any other. */
@@ -66,7 +68,7 @@ export interface Went {
 /** The show's episodes the way a run goes. */
 const inWay = ({ direction, seed }: Way, show: Show): readonly string[] =>
   seed !== null
-    ? shuffled(show.oldest, seed, (id) => id)
+    ? shuffled(show.oldest, seed, show.keptId)
     : direction === 'newer'
       ? show.oldest
       : show.newest;

@@ -22,6 +22,7 @@ import type { Db } from '../store/connection.js';
 import { type RefMove, moveRefs } from '../store/refs.js';
 import {
   arrivedAs,
+  awaitedId,
   descriptionOf,
   type ListedVideo,
   listedVideos,
@@ -42,8 +43,6 @@ const USUAL_MIME = 'audio/webm';
 
 const AWAITED_ID = /^youtube-([\w-]{11})$/;
 const GUID = /^youtube:([\w-]{11})$/;
-
-const awaitedId = (videoId: string) => `youtube-${videoId}`;
 
 /** The video an episode Audiobookshelf does not have yet is; null for any other item. */
 export const awaitedVideo = (ref: MediaRef): string | null =>

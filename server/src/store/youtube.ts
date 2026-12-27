@@ -19,6 +19,9 @@ const ChannelRow = z
   })
   .transform(({ channel_id: id, ...row }): YtChannel => ({ id, ...row }));
 
+/** The id of a video's episode while Audiobookshelf has none of it. */
+export const awaitedId = (videoId: string) => `youtube-${videoId}`;
+
 /** A video ready to be an episode: listed in its channel's feed, its bytes there to be asked for. */
 export interface ReadyVideo {
   id: string;
@@ -241,6 +244,18 @@ export function videoArrivedAs(db: Db, episodeId: string): string | null {
     .prepare('SELECT video_id FROM youtube_videos WHERE episode_id = ?')
     .get(episodeId) as { video_id: string } | undefined;
   return row?.video_id ?? null;
+}
+
+/**
+ * What each episode is known by for good, by its id now: a video's episode has another id once
+ * Audiobookshelf has it, and is known by the one it had before.
+ */
+export function keptIds(db: Db): (episodeId: string) => string {
+  const rows = db
+    .prepare('SELECT video_id, episode_id FROM youtube_videos WHERE episode_id IS NOT NULL')
+    .all() as { video_id: string; episode_id: string }[];
+  const kept = new Map(rows.map((row) => [row.episode_id, awaitedId(row.video_id)]));
+  return (id) => kept.get(id) ?? id;
 }
 
 /** What a video says of itself; empty until it is ready. */

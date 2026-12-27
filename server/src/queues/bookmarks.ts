@@ -26,6 +26,7 @@ import type { AutoplayPicks, QueueEntry, SessionQueue, SessionValue } from '../s
 import { joinListeningList } from '../store/lists.js';
 import { type Finished, finishedTimes } from '../store/played.js';
 import { endedOn, endRuns, keepRun, openRunOn, openRuns, type StoredRun } from '../store/runs.js';
+import { keptIds } from '../store/youtube.js';
 import type { ShowPage } from './commands.js';
 import { queued } from './engine.js';
 import { ahead, isBehind, playOn, resume, type Run, type Show, turned, type Went } from './runs.js';
@@ -49,6 +50,7 @@ export const isDone = (run: StoredRun, length: number | null, finishedAt = 0): b
  */
 export class Reads {
   private times: ReadonlyMap<string, number> | null = null;
+  private kept: ((episode: string) => string) | null = null;
   private readonly shows = new Map<string, ReturnType<typeof episodeSpans>>();
 
   constructor(
@@ -66,6 +68,12 @@ export class Reads {
     }
     return this.times;
   }
+
+  /** What an episode is known by for good. */
+  readonly keptId = (episode: string): string => {
+    this.kept ??= keptIds(this.db);
+    return this.kept(episode);
+  };
 
   /** Something may have been finished since. */
   finishedMore(): void {
@@ -154,6 +162,7 @@ function known(
   const show: Show = {
     oldest,
     newest,
+    keptId: reads.keptId,
     ...pageOf(sort, seed, sortFor(db, userId, row)),
     finished,
     passed: new Map(

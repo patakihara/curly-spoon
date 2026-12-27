@@ -15,6 +15,7 @@ function show(count: number, sort: Show['sort'], finished: string[] = [], when =
   return {
     oldest,
     newest: [...oldest].reverse(),
+    keptId: (id) => id,
     sort,
     seed: null,
     finished: new Map(finished.map((id) => [id, when])),

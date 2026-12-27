@@ -8,6 +8,7 @@ import { shuffled } from '../library/shuffled.js';
 import { searchText, writeSearchItem } from '../search/items.js';
 import type { Db } from '../store/connection.js';
 import { statement } from '../store/statements.js';
+import { keptIds } from '../store/youtube.js';
 import type {
   IndexFile,
   IndexKind,
@@ -487,9 +488,10 @@ export function episodesInOrder(
     return ids(db, ordered<RawRow>(db, showId, order, 'index_items.*'));
   }
   const rows = ordered<RawRow>(db, showId, 'oldest', 'index_items.*');
+  const keptId = keptIds(db);
   return ids(
     db,
-    shuffled(rows, order, (row) => row.upstream_id),
+    shuffled(rows, order, (row) => keptId(row.upstream_id)),
   );
 }
 
