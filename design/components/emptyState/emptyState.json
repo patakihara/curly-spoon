@@ -1,8 +1,7 @@
 {
   "props": {
     "text": "string",
-    "retry": "boolean",
-    "retryLabel": "string"
+    "retry": "slot"
   },
   "visuals": {
     "ink": {
@@ -52,9 +51,6 @@
           "sm": ""
         }
       }
-    },
-    "retryEmphasis": {
-      "default": "outlined"
     }
   },
   "variants": {
@@ -65,15 +61,5 @@
       ],
       "default": "md"
     }
-  },
-  "events": [
-    {
-      "name": "retry",
-      "payload": null,
-      "from": "retry"
-    }
-  ],
-  "parts": {
-    "retry": "button"
   }
 }

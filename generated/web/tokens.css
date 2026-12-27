@@ -471,7 +471,6 @@
   --emptyState-padX: 24;
   --emptyState-gap: 12;
   --emptyState-icon: [object Object];
-  --emptyState-retryEmphasis: outlined;
   --errorState-ink: [object Object];
   --errorState-iconColor: var(--color-onSurfaceFaint);
   --errorState-iconSize: 36;
@@ -480,7 +479,6 @@
   --errorState-padX: 24;
   --errorState-gap: 12;
   --errorState-icon: [object Object];
-  --errorState-retryEmphasis: outlined;
   --staleBanner-fill: var(--color-surfaceVariant);
   --staleBanner-ink: var(--color-onSurfaceSubtle);
   --staleBanner-fontSize: 12;
@@ -489,7 +487,6 @@
   --staleBanner-gap: 10;
   --staleBanner-icon: cloud_off;
   --staleBanner-iconSize: 18;
-  --staleBanner-retryEmphasis: outlined;
   --button-stateLayer-hover: var(--state-hover-opacity-default);
   --button-stateLayer-pressed: var(--state-pressed-opacity-default);
   --button-stateLayer-keyboardFocus: var(--state-focus-opacity);

@@ -1,9 +1,6 @@
 {
   "extends": "iconButton",
   "variant": true,
-  "props": {
-    "expanded": "boolean"
-  },
   "visuals": {
     "rotation": {
       "default": {

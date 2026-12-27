@@ -36,9 +36,9 @@ export function contractTree(model, specs, composition, opts = {}) {
   const pageIdOf = page => page ? Layout.pageId(page) : null;
   const player = q.playerView() || null;
   // the answer of a config value, on a page: null where none is written; a rule that finds nothing to say is empty text
-  const answer = (x, page) => {
+  const answer = (x, page, scope) => {
     if (x === undefined) return null;
-    const v = val(x, page);
+    const v = val(x, page, scope);
     return v == null || typeof v === 'object' && !Array.isArray(v) ? '' : typeof v === 'number' ? String(v) : v;
   };
 
@@ -49,7 +49,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const X = SCHEMAS[contract], needs = {};
     for (const k of Object.keys(X.needs)) { const name = k.replace('?', ''); if (gifts[name] !== undefined) needs[name] = gifts[name]; }
     const src = { needs, ...entity };
-    const on = extra.on || ctx.page, value = p => p.startsWith('config.') ? answer(read(src, p), on) : read(src, p);   // on: the page rules are answered on
+    const on = extra.on || ctx.page, value = p => p.startsWith('config.') ? answer(read(src, p), on, extra.scope) : read(src, p);   // on: the page rules are answered on
     const props = Object.fromEntries(Object.entries(X.contract.props).map(([k, p]) => [k, value(p)]));
     const give = slot => Object.fromEntries(Object.entries(X.contract.slots[slot].gives).map(([k, p]) => [k, value(p)]));
     const slots = Object.fromEntries(Object.entries(fill(give)).filter(([, v]) => v));
@@ -103,7 +103,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     switch (send) {
       case 'action': {
         if (n.contract === 'item') return item.opens ? { type: 'open', item, origin: ctx.origin } : n.needs.itemAction && !computed.placeholder ? { action: q.resolved(n.needs.itemAction, page, { item }) } : null;
-        return config.action ? { action: q.resolved(config.action, page) } : null;
+        return config.action ? { action: q.resolved(config.action, page, extra.scope) } : null;
       }
       case 'setParams': {
         if (n.contract === 'switch') return computed.next == null ? null : { type: 'setParams', values: { [config.param]: computed.next }, page: pid };
@@ -122,7 +122,6 @@ export function contractTree(model, specs, composition, opts = {}) {
         const panel = n.contract === 'backLayer' || n.contract === 'header' && page && page.config.kind === 'backdrop' && page.back.expanded && ((page.config.back.panel || []).length || (page.back.openMore || []).length);
         return { type: 'scroll', top: Math.max(0, +payload || 0), ...(panel ? { surface: 'panel' } : {}) };
       }
-      case 'retry': return { type: 'retry', dataSource: extra.source, page: pid };
       case 'openFind': return { type: 'openFind' };
       case 'closeFind': return { type: 'closeFind' };
       case 'openLayer': return { type: 'openLayer', layer: config.id };
@@ -147,6 +146,13 @@ export function contractTree(model, specs, composition, opts = {}) {
     const scrolled = +(app ? page.scroll : page.front.scroll) > 0;
     return (scrolled && !F.closed) || F.opened || String(paramOf(page, it.param) ?? '') !== '';
   };
+
+  // ── a button in a slot (none where it is not written or its when does not hold); here: what its binds read as $here
+  function buttonNode(cfg, key, ctx, here = {}) {
+    if (!cfg || !holds(cfg, ctx.page)) return null;
+    const scope = { here: { page: ctx.page ? ctx.page.config.id : undefined, ...here } };
+    return node('button', key + ':' + cfg.name, ctx, {}, { config: cfg, computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
+  }
 
   // ── items: header items, body items, actions, navigation items, overlay items
   const paramOf = (page, name) => page ? q.value(s, c, { bind: 'params.' + name }, page) : undefined;
@@ -240,20 +246,22 @@ export function contractTree(model, specs, composition, opts = {}) {
     };
     const itemCtx = { ...w, origin };
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
+    const stateNode = (slot, notice, give) => node('contentState', key + '.' + slot, w, give(slot), { computed: {} },
+      () => ({ retry: buttonNode(notice.retry, key + '.' + slot + '.retry', inside(w, 'contentState'), { dataSource: C.dataSource }) }), { at: { state: notice.state } });
     const groups = q.groups(s, c, page, shown, C), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
     const computed = {
       groups: groups.map(x => ({ key: x.key, count: x.items.length })), index: !!(G && G.index) && groups.length > 1,
       items: [...shown, ...standIns], itemAction: P.itemAction,
-      state: st ? { state: st, retry: st !== 'empty' && !!view.retry } : null,
-      banner: view.banner ? { state: 'offlineStale', retry: !!view.retry } : null,
+      state: st ? { state: st, retry: st !== 'empty' && view.retry ? c.buttons.retry : null } : null,
+      banner: view.banner ? { state: 'offlineStale', retry: view.retry ? c.buttons.retry : null } : null,
     };
     return node('content', key, ctx, gifts, { config: C, data: d, computed }, give => ({
       items: [
         ...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx, give('items'))),
         ...standIns.map((it, j) => itemNodeOf(it, key + '.items:placeholder:' + j, itemCtx, give('items'), true)),
       ],
-      state: st ? node('contentState', key + '.state', w, give('state'), { computed: {} }, undefined, { at: { state: computed.state.state }, source: C.dataSource }) : null,
-      banner: computed.banner ? node('contentState', key + '.banner', w, give('banner'), { computed: {} }, undefined, { at: { state: computed.banner.state }, source: C.dataSource }) : null,
+      state: st ? stateNode('state', computed.state, give) : null,
+      banner: computed.banner ? stateNode('banner', computed.banner, give) : null,
     }), { at: { presentation: P.key } });
   }
 
@@ -272,9 +280,8 @@ export function contractTree(model, specs, composition, opts = {}) {
           panel: paramControlRows(B.panel, k + '.panel', bw, give('panel'), 'panel'),
           more: moreNode(B, page, k + '.more', bw, give('more')),
         }));
-      const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts,
-        { config: H, computed: { disclosureLabel: text(gifts.expanded ? 'backLayer.conceal' : 'backLayer.reveal') } },
-        give => ({ items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
+      const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts, { config: H, computed: { disclosure: c.buttons.disclosure } },
+        give => ({ disclosure: buttonNode(c.buttons.disclosure, k + '.disclosure', inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
       const frontNode = (F, k, gifts) => {
         const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);
         return node('frontLayer', k, w, gifts,

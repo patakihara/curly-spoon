@@ -294,6 +294,12 @@ export interface ButtonConfig {
   checked?: PropValue<boolean>;                   // a toggle's on / off (shuffle, repeat)
   state?: PropValue<string>;                     // a name for what the button shows now ('pause' | 'playNow', 'repeat' | 'repeatOne'); composition picks tokens by it
 }
+// The buttons that are the same everywhere, each written once; core puts one in a slot where it applies. In their binds,
+// '$here' is where the button sits (page · dataSource · param · placeholder).
+export interface AppButtons {
+  retry: ButtonConfig;                   // a content's empty, failed or offline state, where loading again is offered
+  disclosure: ButtonConfig;              // every front header's
+}
 export interface LogoConfig { kind: 'logo'; name: ItemName; label: PropValue<string>; action?: Actions; when?: Condition }   // the brand; reacts to the player; an action makes it pressable (where composition maps its press)
 export interface TextConfig { kind: 'text'; name: ItemName; text: PropValue<string>; when?: Condition }
 export interface SwitchConfig { kind: 'switch'; name: ItemName; param: ParamName; label: PropValue<string>; when?: Condition }   // steps a choice param to its next option
@@ -395,7 +401,7 @@ export interface BackLayerConfig {
   controls?: ParamControlRowConfig[];    // param-control rows shown concealed and revealed, top to bottom
   panel?: ParamControlRowConfig[];       // param-control rows shown only revealed, top to bottom; they scroll when taller than the room
 }
-export interface FrontHeaderConfig { title: PropValue<string>; items: HeaderItemConfig[] }   // the disclosure is built in: every front header has one
+export interface FrontHeaderConfig { title: PropValue<string>; items: HeaderItemConfig[] }
 export type FrontCollapse = 'partial' | 'full';
 export interface FrontLayerConfig { header: FrontHeaderConfig; collapse: FrontCollapse; content: ContentConfig }
 export interface BackdropPageConfig {
@@ -504,6 +510,7 @@ export interface AppConfig {
   dataTypes: Record<DataTypeName, DataTypeConfig>;
   dataHandshakes: Record<SourceRef, DataHandshakeConfig>;
   navigation: NavigationConfig;
+  buttons: AppButtons;
   pages?: Record<PageTemplateId, PageConfig>;   // OPEN: still a Record · the opened page's id = parent id + '/' + item id
 }
 
@@ -626,7 +633,7 @@ export type SideMode = 'beside' | 'modal' | 'auto';
 export type FrontPosition = 'expanded' | 'partial' | 'full';
 export interface ItemGroup { key: string; items: ItemData[] }
 export interface GroupCount { key: string; count: number }                        // a group as its content node gives it: its items are the node's
-export interface ContentNotice { state: ContentViewState; retry: boolean }        // what a content's state or banner node is given
+export interface ContentNotice { state: ContentViewState; retry: ButtonConfig | null }        // what a content's state or banner node is given
 export type Scope = Record<string, unknown>;   // OPEN: '$item', '$group' … for values resolved in a list
 export interface Queries {
   layoutClass(state: AppState, config: AppConfig): LayoutClass;
@@ -1021,20 +1028,22 @@ export interface ItemSchema {
 }
 export interface ItemContract extends ContractOf<ItemSchema> {}
 
-// contentState: empty · error · offline · offlineStale (the banner) · text: the list's own words; null: design's
+// contentState: empty · error · offline · offlineStale (the banner) · text: the list's own words; null: design's · retry: null where none is offered
 export interface ContentStateSchema {
   needs: {
-    retry: boolean
+    retry: ButtonConfig | null
     text: string | null
   }
   entity: {
   }
   contract: {
     props: {
-      retry: From<'needs.retry'>
       text: From<'needs.text'>
     }
-    intents: RetryIntent
+    slots: {
+      retry: Slot<ButtonContract | null, 'needs.retry'>
+    }
+    intents: never
   }
 }
 export interface ContentStateContract extends ContractOf<ContentStateSchema> {}
@@ -1104,26 +1113,24 @@ export interface BackLayerSchema {
 }
 export interface BackLayerContract extends ContractOf<BackLayerSchema> {}
 
-// frontHeader: the built-in disclosure: expanded, and its label (texts backLayer.reveal / backLayer.conceal)
+// frontHeader: every front header has a disclosure button (app.json buttons.disclosure) · toggleExpanded: the row was pressed
 export interface FrontHeaderSchema {
   needs: {
-    expanded: boolean
     params: PageParams
     findOpen?: boolean
   }
   entity: {
     config: FrontHeaderConfig
     computed: {
-      disclosureLabel: string
+      disclosure: ButtonConfig
     }
   }
   contract: {
     props: {
       title: From<'config.title'>
-      expanded: From<'needs.expanded'>
-      disclosureLabel: From<'computed.disclosureLabel'>
     }
     slots: {
+      disclosure: Slot<ButtonContract, 'computed.disclosure'>
       items: Slot<HeaderItemContract[], 'config.items', { params: 'needs.params'; findOpen: 'needs.findOpen' }>
     }
     intents: ToggleExpandedIntent
@@ -1153,7 +1160,7 @@ export interface FrontLayerSchema {
       top: From<'computed.top'>
     }
     slots: {
-      header: Slot<FrontHeaderContract, 'config.header', { expanded: 'needs.expanded'; params: 'needs.params'; findOpen: 'computed.findOpen' }>
+      header: Slot<FrontHeaderContract, 'config.header', { params: 'needs.params'; findOpen: 'computed.findOpen' }>
       content: Slot<ContentContract, 'config.content', { params: 'needs.params' }>
     }
     intents: ScrollIntent

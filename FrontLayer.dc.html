@@ -32,7 +32,7 @@
 // header's fab slot, the scrolling content (its content slot's layout: ListLayout, GridLayout or ScrollerLayout), the
 // alphabetical index, the scroll thumb and the scrim (parts index · scrim; the scrim shows while partly collapsed).
 // The header: the box holding it is headerHeight, plus the FAB's headerExtra while it holds one; a tap anywhere on it, and
-// on the scrim, is the built-in disclosure's press. The FAB (the first shown one; several share the place): top at
+// on the scrim, is the header's own press (its surface named as its disclosure button is). The FAB (the first shown one; several share the place): top at
 // headerHeight, its end centred under the header's last shown end item (fabEndPad + half the size difference; a closed
 // find field: its button inside the field's padding). The alphabetical index shows while the content node says so (index)
 // and the front layer isn't partly collapsed: one key per group, offsetTop below the header and clipped there while the
@@ -47,13 +47,13 @@ class Component extends DCLogic {
   // the header node as Header takes it, and the FAB its fab slot holds
   headerView(n) {
     const p = this.props, v = p.visuals || {}, sl = n.props.slots || {}, h = +v.headerHeight || 0;
-    const disclosure = (sl.start || []).find(x => x.contract === 'frontHeader');
+    const disclosure = (sl.start || [])[0];
     const fab = (sl.fab || []).find(x => x.shown), extra = fab ? +fab.props.visuals.headerExtra || 0 : 0;
-    const surfaceIx = disclosure ? disclosure.props.ixFor({ key: 'surface', event: 'press', component: 'listItem', label: disclosure.props.label }) : null;
+    const surfaceIx = disclosure ? n.props.ixFor({ key: 'surface', event: 'press', component: 'listItem', label: disclosure.props.label }) : null;
     return {
       header: [{ height: h + extra, props: { ...n.props, extra, divider: v.divider || 'transparent', surfaceIx } }],
       fab: fab ? [{ props: fab.props, top: h, end: this.fabEnd(sl.end || [], +fab.props.visuals.size || 0) }] : [],
-      press: disclosure ? disclosure.props.on.press : null
+      press: n.props.on.press
     };
   }
   fabEnd(end, size) {

@@ -8,14 +8,6 @@
     {
       "prop": "text",
       "text": "content.offline"
-    },
-    {
-      "prop": "retryLabel",
-      "text": "common.retry"
-    },
-    {
-      "event": "retry",
-      "send": "retry"
     }
   ]
 }

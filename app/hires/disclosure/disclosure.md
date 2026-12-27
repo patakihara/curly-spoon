@@ -1,3 +1,3 @@
 # disclosure
 
-Draws the `frontHeader` contract with `caret` (size md). Not placed directly: another hire fills a slot with it.
+Draws the `button` contract with `caret` (size md). Placed: name disclosure.

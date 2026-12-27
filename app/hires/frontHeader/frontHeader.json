@@ -6,7 +6,7 @@
       "slot": "start",
       "fill": [
         {
-          "hire": "disclosure"
+          "from": "disclosure"
         }
       ]
     },
@@ -30,6 +30,10 @@
           ]
         }
       ]
+    },
+    {
+      "event": "press",
+      "send": "toggleExpanded"
     }
   ]
 }

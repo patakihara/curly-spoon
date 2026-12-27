@@ -1,8 +1,7 @@
 {
   "props": {
     "text": "string",
-    "retry": "boolean",
-    "retryLabel": "string"
+    "retry": "slot"
   },
   "visuals": {
     "fill": {
@@ -32,19 +31,6 @@
     },
     "iconSize": {
       "default": 18
-    },
-    "retryEmphasis": {
-      "default": "outlined"
     }
-  },
-  "events": [
-    {
-      "name": "retry",
-      "payload": null,
-      "from": "retry"
-    }
-  ],
-  "parts": {
-    "retry": "button"
   }
 }

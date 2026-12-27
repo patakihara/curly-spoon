@@ -4386,6 +4386,47 @@
    }
   ]
  },
+ "buttons": {
+  "retry": {
+   "kind": "button",
+   "name": "retry",
+   "label": {
+    "text": "common.retry"
+   },
+   "action": {
+    "nav": {
+     "type": "retry",
+     "dataSource": {
+      "bind": "$here.dataSource"
+     },
+     "page": {
+      "bind": "$here.page"
+     }
+    }
+   }
+  },
+  "disclosure": {
+   "kind": "button",
+   "name": "disclosure",
+   "label": {
+    "if": {
+     "path": "back.expanded",
+     "equals": true
+    },
+    "then": {
+     "text": "backLayer.conceal"
+    },
+    "else": {
+     "text": "backLayer.reveal"
+    }
+   },
+   "action": {
+    "nav": {
+     "type": "toggleExpanded"
+    }
+   }
+  }
+ },
  "launch": {
   "minMs": 1000
  },

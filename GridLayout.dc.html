@@ -8,8 +8,8 @@
 <body>
 <x-dc>
 <div ref="{{ rootRef }}">
-<sc-for list="{{ banner }}" as="b" hint-placeholder-count="0"><dc-import name="StaleBanner" symbol-visuals="{{ b.symbolVisuals }}" text="{{ b.text }}" retry="{{ b.retry }}" retry-ix="{{ b.ix }}" visuals="{{ b.visuals }}" hint-size="100%,44px"></dc-import></sc-for>
-<sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" retry-ix="{{ s.ix }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
+<sc-for list="{{ banner }}" as="b" hint-placeholder-count="0"><dc-import name="StaleBanner" symbol-visuals="{{ b.symbolVisuals }}" text="{{ b.text }}" retry="{{ b.retry }}" visuals="{{ b.visuals }}" hint-size="100%,44px"></dc-import></sc-for>
+<sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
 <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div aria-busy="true" style="display:grid;grid-template-columns:{{ cols }};gap:{{ gap }}px"><sc-for list="{{ placeholders }}" as="it" hint-placeholder-count="4"><dc-import name="GridCard" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" aspect="{{ aspect }}" hint-size="100%,200px"></dc-import></sc-for></div></sc-if>
 <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1"><div data-group="{{ g.key }}" style="display:flex;flex-direction:column">
   <sc-if value="{{ g.hasKey }}" hint-placeholder-val="{{ false }}"><div style="position:sticky;top:0;z-index:2"><dc-import name="GroupHeader" text="{{ g.key }}" pad-x="{{ pad }}" visuals="{{ groupVis }}" hint-size="100%,32px"></dc-import></div></sc-if>
@@ -36,11 +36,10 @@ class Component extends DCLogic {
   componentDidUpdate() { this.measureWidth(); }
   componentWillUnmount() { if (this.sizes) this.sizes.disconnect(); }
   measureWidth() { const el = this.rootRef.current, width = el ? el.offsetWidth : 0; if (width && width !== this.state.width) this.setState({ width }); }
-  // a contentState node (empty · error · offline, or the offline banner) as its DC takes it; its retry button is a piece of it
-  stateView(n, retry) {
-    const p = n.props;
-    return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: retry ? p.retryLabel || '' : '',
-      ix: p.ixFor({ key: 'retry', event: 'retry', component: 'button', variant: { emphasis: p.visuals.retryEmphasis }, label: p.retryLabel || '' }) };
+  // a contentState node (empty · error · offline, or the offline banner) as its DC takes it, its retry button among its slots
+  stateView(n) {
+    const p = n.props, retry = ((p.slots || {}).retry || [])[0];
+    return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: retry ? retry.props : null };
   }
   // an item node as its DC takes it
   itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i }; }
@@ -53,7 +52,7 @@ class Component extends DCLogic {
     const loading = nodes.some(n => n.props.placeholder), items = nodes.map((n, i) => this.itemView(n, i));
     const gap = +v.gap || 0, max = +v.maxColumnWidth || 0, pad = +v.margin || 0, inner = this.state.width - 2 * pad;
     const n = max ? Math.max(1, Math.ceil((inner + gap) / (max + gap))) : 1;
-    return { rootRef: this.rootRef, banner: (sl.banner || []).map(n => this.stateView(n, true)), state: (sl.state || []).map(n => this.stateView(n, n.props.retry)),
+    return { rootRef: this.rootRef, banner: (sl.banner || []).map(n => this.stateView(n)), state: (sl.state || []).map(n => this.stateView(n)),
       loading, placeholders: loading ? items : [],
       groups: loading ? [] : this.grouped(items), groupVis: (p.partVisuals || {}).groupHeader,
       cols: 'repeat(' + n + ', minmax(0, 1fr))', gap, pad, padEnd: pad + (+v.scrollbarGutter || 0), aspect: String(+v.itemAspect) };

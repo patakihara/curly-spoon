@@ -703,7 +703,7 @@ export const INVARIANTS = [
     assert(ready.length && ready.every(n => n.given.props.placeholder === false), 'a ready page has placeholders, or an item without the flag');
     const off = tree({ offline: true, get: () => ({ status: 'error', items: [], error: { message: 'x', retryable: false } }) });
     const st = off.given.slots.state;
-    assert(!off.given.slots.items.length && st && st.at.state === 'offline' && !st.given.props.retry, 'offline with nothing saved: no items, an offline state node');
+    assert(!off.given.slots.items.length && st && st.at.state === 'offline' && !st.given.slots.retry, 'offline with nothing saved: no items, an offline state node');
     [{ status: 'ready', items: [] }, { status: 'error', items: [] }].forEach(d => assert(!tree({ get: () => d }).given.slots.items.length, d.status + ' without items has item nodes'));
   }],
   ['retry asks to load the current content again', f => {

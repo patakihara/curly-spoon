@@ -86,5 +86,6 @@
   "sort.newest": "החדשים ביותר",
   "action.playNow": "הפעלה",
   "action.playNext": "הבא",
-  "action.playLast": "אחרון"
+  "action.playLast": "אחרון",
+  "common.retry": "ניסיון חוזר"
 }

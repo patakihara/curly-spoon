@@ -30,6 +30,7 @@ export function placesOf(config) {
       out.push({ contract: 'item', page: page.id, within: ['item', ...w], presentation: pr.key });   // a shelf's entries (data decides whether any exist)
     });
     ['empty', 'error', 'offline', 'offlineStale'].forEach(state => out.push({ contract: 'contentState', page: page.id, within: w, state }));
+    item(page, ['contentState', ...w], config.buttons.retry);
   };
   const control = (page, within, x) => out.push({ contract: 'paramControl', page: page.id, within, param: paramOf(page, x) });
   // param-control rows and their controls, and each control's More (its rows, or the default one row for the same param)
@@ -51,6 +52,7 @@ export function placesOf(config) {
       header(p, b, p.back.header);
       (p.back.actions || []).forEach(i => item(p, b, i));
       rows(p, b, p.back.controls, 0, 'controls'); rows(p, b, p.back.panel, 0, 'panel');
+      item(p, ['frontHeader', ...fr], config.buttons.disclosure);
       p.front.header.items.forEach(i => item(p, ['frontHeader', ...fr], i));
       content(p, fr, p.front.content);
     } else {

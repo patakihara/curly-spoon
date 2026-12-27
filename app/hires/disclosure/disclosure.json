@@ -1,21 +1,17 @@
 {
   "hires": "caret",
-  "contract": "frontHeader",
+  "contract": "button",
   "picks": {
     "size": "md"
   },
   "clauses": [
-    {
-      "prop": "label",
-      "from": "disclosureLabel"
-    },
     {
       "prop": "icon",
       "token": "icon.expand"
     },
     {
       "event": "press",
-      "send": "toggleExpanded"
+      "send": "action"
     }
   ]
 }

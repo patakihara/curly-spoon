@@ -59,7 +59,7 @@
   "accountRailItem",
   "railMenuClose",
   "railExpandedDestination",
-  "signOut",
+  "outlinedButton",
   "signInPage",
   "gateButton",
   "bodyText",
@@ -286,6 +286,22 @@
   {
    "contract": "button",
    "match": {
+    "name": "disclosure"
+   },
+   "within": "frontHeader",
+   "hire": "disclosure"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "retry"
+   },
+   "within": "contentState",
+   "hire": "outlinedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
     "name": "menu"
    },
    "within": "header",
@@ -483,7 +499,7 @@
    "match": {
     "name": "signOut"
    },
-   "hire": "signOut"
+   "hire": "outlinedButton"
   },
   {
    "contract": "button",

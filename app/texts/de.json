@@ -86,5 +86,6 @@
   "sort.newest": "Neueste",
   "action.playNow": "Abspielen",
   "action.playNext": "Als Nächstes",
-  "action.playLast": "Als Letztes"
+  "action.playLast": "Als Letztes",
+  "common.retry": "Erneut versuchen"
 }

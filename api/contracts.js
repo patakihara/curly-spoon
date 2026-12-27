@@ -15,6 +15,10 @@
 // A slot holds another drawn object, one with its own schema. A prop is a plain value about the object itself. Nothing
 // crosses twice: not as a prop and a slot, not in a parent's prop and again in its child's. computed is only for what is
 // written nowhere: neither config nor data.
+//
+// Whatever is pressed and drawn as a button is a button in a slot. One that belongs to one object is written with it; one
+// that is the same everywhere is written once (app.json buttons), and computed holds it where it is offered. In its binds,
+// $here is where the button sits: page · dataSource · param · placeholder.
 
 // slot(holds, from, gives?): one drawn object · slots(…): a list of them · maybe(slot): may be empty
 // holds: a schema, or a named union of them (UNIONS) · from: a path, or several that decide it together · gives: its need → my path
@@ -180,12 +184,12 @@ export const SCHEMAS = {
     },
   },
   contentState: {
-    note: "empty · error · offline · offlineStale (the banner) · text: the list's own words; null: design's",
-    needs: { retry: 'boolean', text: 'string | null' },
+    note: "empty · error · offline · offlineStale (the banner) · text: the list's own words; null: design's · retry: null where none is offered",
+    needs: { retry: 'ButtonConfig | null', text: 'string | null' },
     entity: {},
     contract: {
-      props: { retry: 'needs.retry', text: 'needs.text' },
-      intents: ['retry'],
+      props: { text: 'needs.text' },
+      slots: { retry: maybe(slot('button', 'needs.retry')) },
     },
   },
   content: {
@@ -229,15 +233,16 @@ export const SCHEMAS = {
     },
   },
   frontHeader: {
-    note: "the built-in disclosure: expanded, and its label (texts backLayer.reveal / backLayer.conceal)",
-    needs: { expanded: 'boolean', params: 'PageParams', 'findOpen?': 'boolean' },
+    note: "every front header has a disclosure button (app.json buttons.disclosure) · toggleExpanded: the row was pressed",
+    needs: { params: 'PageParams', 'findOpen?': 'boolean' },
     entity: {
       config: 'FrontHeaderConfig',
-      computed: { disclosureLabel: 'string' },
+      computed: { disclosure: 'ButtonConfig' },
     },
     contract: {
-      props: { title: 'config.title', expanded: 'needs.expanded', disclosureLabel: 'computed.disclosureLabel' },
+      props: { title: 'config.title' },
       slots: {
+        disclosure: slot('button', 'computed.disclosure'),
         items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen' }),
       },
       intents: ['toggleExpanded'],
@@ -254,7 +259,7 @@ export const SCHEMAS = {
     contract: {
       props: computed('position', 'top'),
       slots: {
-        header: slot('frontHeader', 'config.header', { expanded: 'needs.expanded', params: 'needs.params', findOpen: 'computed.findOpen' }),
+        header: slot('frontHeader', 'config.header', { params: 'needs.params', findOpen: 'computed.findOpen' }),
         content: slot('content', 'config.content', { params: 'needs.params' }),
       },
       intents: ['scroll'],
@@ -435,7 +440,7 @@ export const contractIs = (id, base) => { for (let c = id; c; c = (SCHEMAS[c] ||
 // intent types → their TS names ('action' is the config's own Actions)
 export const INTENT_TS = {
   action: 'Actions', setParams: 'SetParamsIntent', toggleExpanded: 'ToggleExpandedIntent', scroll: 'ScrollIntent',
-  retry: 'RetryIntent', openLayer: 'OpenLayerIntent', closeLayer: 'CloseLayerIntent', closeOverlay: 'CloseOverlayIntent',
+  openLayer: 'OpenLayerIntent', closeLayer: 'CloseLayerIntent', closeOverlay: 'CloseOverlayIntent',
   switchDeck: 'SwitchDeckIntent', reselectDeck: 'ReselectDeckIntent', seek: 'Seek', openFind: 'OpenFindIntent', closeFind: 'CloseFindIntent',
   toggleParam: 'ToggleParamIntent', applyParams: 'ApplyParamsIntent', discardParams: 'DiscardParamsIntent', openMore: 'OpenMoreIntent', closeMore: 'CloseMoreIntent',
 };

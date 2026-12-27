@@ -5,6 +5,13 @@
     "end": "slot",
     "fab": "slot"
   },
+  "events": [
+    {
+      "name": "press",
+      "payload": null,
+      "from": "row"
+    }
+  ],
   "visuals": {
     "height": {
       "default": {
@@ -34,7 +41,7 @@
     }
   },
   "parts": {
-    "row": null
+    "row": "listItem"
   },
   "motion": {
     "itemWidth": [

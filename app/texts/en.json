@@ -86,5 +86,6 @@
   "sort.newest": "Newest",
   "action.playNow": "Play",
   "action.playNext": "Next",
-  "action.playLast": "Last"
+  "action.playLast": "Last",
+  "common.retry": "Retry"
 }
