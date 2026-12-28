@@ -247,7 +247,12 @@ function aboutOf(t) {
   }
   return ABOUT[id];
 }
-const tracksOf = c => C.tracks.filter(t => t.of === c.id);
+// the tracks of each collection, looked up once (again when the catalog has grown)
+let trackIndex = null, trackCount = -1;
+const tracksOf = c => {
+  if (trackCount !== C.tracks.length) { trackIndex = new Map(); trackCount = C.tracks.length; C.tracks.forEach(t => { const l = trackIndex.get(t.of); if (l) l.push(t); else trackIndex.set(t.of, [t]); }); }
+  return trackIndex.get(c.id) || [];
+};
 const fmtMs = ms => Math.floor(ms / 60000) + ':' + pad(Math.round(ms / 1000) % 60);
 const clock = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
 

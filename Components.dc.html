@@ -296,7 +296,7 @@ class Component extends DCLogic {
     this.where = where;
     for (let i = 0; i < list.length; i++) {
       const scene = this.runScene(list[i].id); this.runs.set(scene.id, scene);
-      for (let pass = 0; pass < 3; pass++) { await this.mount(scene, i); if (job !== this.job) return; if (!scene.changed) break; }
+      for (let pass = 0; pass < 3; pass++) { await this.mount(scene, i); if (job !== this.job) return; if (!scene.changed && !(scene.settles && !pass)) break; }
       this.found.set(scene.id, this.X.harvest(this.stageRef.current, scene, scene.host.specs));
       const early = want.size ? i === want.size - 1 : i === 11;
       if (early || i === list.length - 1) this.setState({ cards: this.X.byComponent(this.X.scenes.flatMap(s => this.found.get(s.id) || [])), stage: null });

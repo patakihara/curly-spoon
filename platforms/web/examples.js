@@ -9,7 +9,8 @@ import { dcOf, extendsOf } from './draw.js';
 
 const nothing = () => {};
 
-// ── the scenes: [id, where it is, what takes the app there]; a desktop one's id starts with 'd:' ──
+// ── the scenes: [id, where it is, what takes the app there]; a desktop one's id starts with 'd:'. What lies over a page is
+// shown over Search, the page with the least to draw ──
 const items = (h, want) => h.nodes().filter(n => n.contract === 'item' && n.entity.data.opens && want(n.entity.data));
 const openFirst = (h, template) => { const n = items(h, d => d.opens.template === template)[0]; if (n) press(h, m => m.key === n.key); };
 const open = (h, id) => h.send({ type: 'open', item: h.dataSrc.item(id), origin: { deck: h.ms.activeDeck } });
@@ -32,7 +33,6 @@ const SCENES = [
   ['library', 'Library', h => deck(h, 'library')],
   ['libraryOpen', 'Library, back layer open', h => library(h)],
   ['libraryBooks', 'Library, audiobooks', h => library(h, { tab: 'audiobooks' })],
-  ['libraryShows', 'Library, podcasts', h => library(h, { tab: 'podcasts' })],
   ['libraryFiltered', 'Library, filtered', h => { deck(h, 'library'); set(h, { genre: ['rock'] }); }],
   ['libraryYears', 'Library, a range of years', h => library(h, { year: 'range' })],
   ['libraryDates', 'Library, podcasts between dates', h => library(h, { tab: 'podcasts', year: 'range' })],
@@ -52,13 +52,13 @@ const SCENES = [
   ['searchResults', 'Search results', h => results(h, 'salt')],
   ['searchGrid', 'Search results as a grid', h => { results(h, 'salt'); set(h, { view: 'grid' }); }],
   ['searchNothing', 'Search with no results', h => results(h, 'zzzz')],
-  ['playing', 'Browse, something playing', playing],
+  ['playing', 'Something playing', h => { deck(h, 'search'); playing(h); }],
   ['player', 'Now playing', h => player(h)],
   ['upNext', 'Now playing, up next', h => player(h, 'upNext')],
   ['lyrics', 'Now playing, lyrics', h => player(h, 'lyrics')],
   ['related', 'Now playing, related', h => player(h, 'related')],
   ['spoken', 'Now playing, a book', h => { play(h, 'The Glass Orchard'); layer(h, 'nowPlaying'); }],
-  ['drawer', 'Menu drawer', h => layer(h, 'menu')],
+  ['drawer', 'Menu drawer', h => { deck(h, 'search'); layer(h, 'menu'); }],
   ['settings', 'Settings', h => settings(h)],
   ['playback', 'Settings, playback', h => settings(h, 'Playback')],
   ['dropdown', 'Library, sorting', h => { library(h); press(h, n => n.component === 'dropdown', 'press'); }],
@@ -66,8 +66,8 @@ const SCENES = [
   ['choice', 'Settings, choosing', h => { settings(h, 'Playback'); press(h, n => n.contract === 'paramControl' && n.events.press, 'press'); }],
   ['account', 'Account', h => layer(h, 'account')],
   ['menu', 'A row’s menu', h => { open(h, 'Paper Satellites'); press(h, named('more')); }],
-  ['dialog', 'A dialog', h => overlay(h, 'sampleDialog')],
-  ['snackbar', 'A snackbar', h => overlay(h, 'sampleSnackbar')],
+  ['dialog', 'A dialog', h => { deck(h, 'search'); overlay(h, 'sampleDialog'); }],
+  ['snackbar', 'A snackbar', h => { deck(h, 'search'); overlay(h, 'sampleSnackbar'); }],
   ['loading', 'Library, loading', h => { h.dataSrc.flags.slow = true; deck(h, 'library'); }],
   ['loadingBrowse', 'Browse, loading', h => { h.dataSrc.flags.slow = true; }],
   ['loadingAlbum', 'Album page, loading', h => { open(h, 'Paper Satellites'); h.dataSrc.flags.slow = true; h.dataSrc.reload(); }],
@@ -75,9 +75,8 @@ const SCENES = [
   ['offline', 'Offline, saved content', h => { h.tree(); h.dataSrc.flags.offline = true; }],
   ['unsaved', 'Offline, nothing saved', h => { h.dataSrc.flags.offline = true; deck(h, 'library'); }],
   ['failed', 'Loading failed', h => { deck(h, 'library'); h.dataSrc.flags.fail = true; }],
-  ['signIn', 'Sign-in', h => h.send({ type: 'session', event: { type: 'signedOut' } })],
-  ['splash', 'Launch', () => {}],
-  ['d:browse', 'Browse', () => {}],
+  ['signIn', 'Sign-in', h => { deck(h, 'search'); h.send({ type: 'session', event: { type: 'signedOut' } }); }],
+  ['splash', 'Launch', h => deck(h, 'search')],
   ['d:libraryOpen', 'Library, back layer open', h => library(h)],
   ['d:artist', 'Artist page', h => open(h, 'Maren Holt')],
   ['d:album', 'Album page', h => open(h, 'Paper Satellites')],
@@ -93,12 +92,24 @@ export const scenes = SCENES.map(([id, label]) => ({ id, device: id.startsWith('
 
 // Long lists are cut short for the tree, their items being alike: the first ones, then some from all along, so that an
 // alphabetical index keeps its letters. The model still sees them all, so what it counts is as in the app.
-const FIRST = 10, ALONG = 14, ENTRIES = 6;
+const FIRST = 9, ALONG = 6, ENTRIES = 5;
 const few = list => list.length <= FIRST + ALONG ? list : [...list.slice(0, FIRST), ...Array.from({ length: ALONG }, (_, k) => list[FIRST + Math.floor(k * (list.length - FIRST) / ALONG)])];
 const short = data => ({ ...data, get offline() { return data.offline; }, get(ref, params) {
   const d = data.get(ref, params);
   return { ...d, items: few(d.items).map(i => i.entries ? { ...i, entries: i.entries.slice(0, ENTRIES) } : i) };
 } });
+
+// App's props without what lies out of sight in a scene, so that it isn't drawn only to be left out: closed layers, the page
+// under a layer that covers it, the deck's page under an app-bar page, a resting sheet's page.
+const inSight = props => {
+  const s = props.slots, covered = props.covered || {}, put = (n, slots) => ({ ...n, props: { ...n.props, slots: { ...n.props.slots, ...slots } } });
+  const pages = (s.layers || []).filter(n => n.contract === 'fullscreenLayer' && n.props.open), hidden = pages.length > 0 && !!covered.page;
+  return { ...props, slots: { ...s,
+    deck: hidden ? [] : s.deck, under: hidden ? [] : (s.under || []).map(n => { const e = put(n, { back: [], front: [] }); e.props.emptied = true; return e; }),
+    layers: (s.layers || []).filter(n => n.contract === 'sheetLayer' || n.props.open).map(n => n.contract === 'sheetLayer' && !n.props.open ? put(n, { page: [] }) : n) } };
+};
+// the sizes the pages reported, by device: a page starts from those it last had, and is drawn again only if they are not its own
+const sizes = {};
 
 // ── a scene run ──
 // env: { mods (context.js loadModules), design (edits applied), comp, dark (MediaQueryList), own (a component's own motion) }
@@ -106,7 +117,7 @@ const short = data => ({ ...data, get offline() { return data.offline; }, get(re
 export function runScene(id, env) {
   const m = env.mods, device = id.startsWith('d:') ? 'desktop' : 'phone', [, , go] = SCENES.find(s => s[0] === id);
   const h = drawingOn({ M: m.M, S: m.S, P: m.P, IX: m.IX, O: m.O, DL: m.DL, CP: m.CP, K: m.K, DR: m.DR, web: m.web,
-    design: env.design, darkDevice: env.dark, comp: env.comp, state: { layout: device }, props: {}, measured: {}, frozen: false, changed: false,
+    design: env.design, darkDevice: env.dark, comp: env.comp, state: { layout: device }, props: {}, measured: sizes[device] || {}, frozen: false, changed: false,
     keep: { node: () => null, get: () => null, set: nothing }, phoneRef: { current: null }, steps: { own: env.own },
     places: { rectOf: k => h.rects[k] || null, sent: nothing, elementOf: () => null }, rects: {},
     reorder: { bind: () => ({ down: nothing, key: nothing }) },
@@ -121,7 +132,7 @@ export function runScene(id, env) {
     run: a => h.runAction(a),
     send: intent => h.model.dispatch(intent),
     nodes() { const all = []; walk(h.tree(), n => all.push(n)); return all; },
-    measure(n, name, px) { const pid = n.page && n.page.config.id; if (!pid || (h.measured[pid] || {})[name] === px) return; h.measured = { ...h.measured, [pid]: { ...h.measured[pid], [name]: px } }; h.changed = true; },
+    measure(n, name, px) { const pid = n.page && n.page.config.id; if (!pid || (h.measured[pid] || {})[name] === px) return; h.measured = { ...h.measured, [pid]: { ...h.measured[pid], [name]: px } }; sizes[device] = h.measured; h.changed = true; },
     scrollerFor: () => ({ bind: nothing, forward: nothing }),
     frontPlatform: () => ({ refs: { scroller: { current: null } }, pass: nothing, scrolled: () => false, thumb: nothing, scrollbar: nothing }),
     appPagePlatform: () => ({ refs: { scroller: { current: null } }, scrolled: () => false, thumb: nothing, scrollbar: nothing }),
@@ -139,13 +150,14 @@ export function runScene(id, env) {
   return {
     id, host: h, width: DEVICES[device].width, height: PHONE_H, fill: 'transparent',
     get changed() { return h.changed; },
+    settles: id === 'splash',   // comes in over its first frame: read on the second drawing
     act(a) { h.frozen = false; try { h.runAction(a); } finally { h.frozen = true; } },
     props() {
       h.changed = false; h.geometry();
       this.tree = h.tree();
       const app = h.arrange(this.tree, null);
       this.fill = app.backFill;
-      return app.props;
+      return inSight(app.props);
     }
   };
 }
@@ -180,15 +192,20 @@ export function harvest(stage, scene, specs) {
   const frame = stage.getBoundingClientRect(), out = [], nth = {};
   for (const host of stage.querySelectorAll('[data-sc-name]')) {
     const dc = host.getAttribute('data-sc-name'), all = given(host);
-    if (!all || dc === 'App') continue;
+    if (!all || dc === 'App' || all.emptied) continue;
     const roots = [...host.children].flatMap(boxed), r = union(roots.map(e => e.getBoundingClientRect()));
     if (!r) continue;
     const box = size(r);
     if (!box.w || !box.h) continue;
     const props = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('__') && k !== 'key'));
-    const own = specs.components[props.component] && [dc, null].includes(dcOf(specs, props.component, h.web.implements)) || (props.nodeKey && comps.get(props.nodeKey) === props.component) ? props.component : null, id = own || dc[0].toLowerCase() + dc.slice(1);
+    // the node it draws: given itself, or as the interactive part it is made around (ix: the fab)
+    const nodeOf = p => p.component ? p : p.ix && p.ix.component ? p.ix : p, self = !props.component && props.ix && dcOf(specs, props.ix.component, h.web.implements) === dc ? props.ix : props;
+    const own = specs.components[self.component] && [dc, null].includes(dcOf(specs, self.component, h.web.implements)) || (self.nodeKey && comps.get(self.nodeKey) === self.component) ? self.component : null, id = own || dc[0].toLowerCase() + dc.slice(1);
     // the node it is, else the nearest one around it: what it is a part of
-    let key = props.nodeKey, partOf = null;
+    // a component that draws itself through another one is one example, not two
+    const outer = host.parentElement.closest('[data-sc-name]'), around = own && outer && stage.contains(outer) ? nodeOf(given(outer) || {}) : null;
+    if (around && self.nodeKey && around.nodeKey === self.nodeKey && around.component === own) continue;
+    let key = self.nodeKey, partOf = null;
     if (!own || !key || comps.get(key) !== id) {
       for (let e = host.parentElement; e && e !== stage && !partOf; e = e.parentElement) { if (e.hasAttribute('data-sc-name')) { const g = given(e); if (g && g.nodeKey) { partOf = comps.get(g.nodeKey) || g.component; key = g.nodeKey; } } }
     }
