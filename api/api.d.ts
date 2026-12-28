@@ -242,15 +242,41 @@ export type AnyOverlayConfig = DialogConfig | MenuConfig | SnackbarConfig;
 export interface PageLink { kind: 'page'; template: PageTemplateId }
 export interface LayerPageSpec { kind: 'layerPage'; page: PageId }
 export type ItemLink = PageLink | LayerPageSpec;
-// What an item may say of its state. titleText: its title, where the app words it · notes: what follows its subtitle · line: what a list
-// shows under its title in place of subtitle (what it opens keeps subtitle) · progress: how
-// far it is begun, 0 to 1 · badge: a pill that names its state · dot: something new in it, with the words for that · dimmed: it
-// cannot be used yet. layout (a shelf): how its entries are laid out, default a row; 'detailed': with their subtitles; 'tiles': small tiles in columns.
-export type ItemLayout = 'row' | 'detailed' | 'tiles';
+// An item's words: written out, or worded by the app (its texts). A subtitle of several parts is joined with ' · '.
+export type ItemText = string | TextRef;
+export type ItemLayout =
+  | 'row'                                // a shelf's entries in a row (default)
+  | 'detailed'                           // in a row, with their subtitles
+  | 'tiles';                             // small tiles in columns
 export type BadgeTone = 'busy' | 'error' | 'absent';
-export interface ItemBadge { tone: BadgeTone; icon: string; label: TextRef; short?: TextRef }   // short: the words where there is no room for label
-export interface BadgeView { tone: BadgeTone; icon: string; label: string; short: string | null }
-export interface ItemData { id: ItemId; title: string; subtitle: string | null; image: string | null; shape: ItemShape; current: boolean; opens: ItemLink | null; entries?: ItemData[]; layout?: ItemLayout; titleText?: TextRef; notes?: TextRef[]; line?: TextRef[]; progress?: number; badge?: ItemBadge; dot?: TextRef; dimmed?: boolean; [field: string]: unknown }   // opens null = not navigable · entries: a shelf's · OPEN: the other fields are the backend's
+export interface ItemBadge {
+  tone: BadgeTone;
+  icon: string;                          // a symbol's name
+  label: TextRef;                        // what it says
+  short?: TextRef;                       // the words where there is no room for label
+}
+export interface BadgeView {             // an ItemBadge with its words worded
+  tone: BadgeTone;
+  icon: string;
+  label: string;
+  short: string | null;
+}
+export interface ItemData {
+  id: ItemId;
+  title: ItemText;
+  subtitle: ItemText[] | ItemText | null;
+  image: string | null;
+  shape: ItemShape;
+  current: boolean;                      // marked as the one in use
+  opens: ItemLink | null;                // null: not navigable
+  entries?: ItemData[];                  // a shelf's
+  layout?: ItemLayout;                   // a shelf's
+  progress?: number;                     // how far it is begun, 0 to 1
+  badge?: ItemBadge;                     // a pill that names its state
+  dot?: TextRef;                         // something new in it, with the words for that
+  dimmed?: boolean;                      // it cannot be used yet
+  [field: string]: unknown;              // OPEN: the other fields are the backend's ('$item.<field>', '$opener.<field>')
+}
 export interface DeckTarget { deck: DeckId }
 export interface LayerTarget { layer: LayerId }
 export type Origin = DeckTarget | LayerTarget;
@@ -1197,7 +1223,7 @@ export interface ParamControlMoreGiven extends GivenOf<ParamControlMoreSchema> {
 // opens: the kind of what it opens, null: nothing
 // action: open it (its data's opens), else the presentation's itemAction
 // entries: a shelf's, layout: how it lays them out
-// title, subtitle, badge, dot: the item's own words, TextRefs worded (notes follow the subtitle, line stands in its place)
+// title, subtitle, badge, dot: the item's own words, TextRefs worded
 // label: all it says to a screen reader, null where the title does
 export interface ItemNeeds {
   itemAction?: Actions;

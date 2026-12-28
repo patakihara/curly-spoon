@@ -195,7 +195,7 @@ export const SCHEMAS = {
 
   // ── content
   item: {
-    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · title, subtitle, badge, dot: the item's own words, TextRefs worded (notes follow the subtitle, line stands in its place) · label: all it says to a screen reader, null where the title does",
+    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · title, subtitle, badge, dot: the item's own words, TextRefs worded · label: all it says to a screen reader, null where the title does",
     needs: { 'itemAction?': 'Actions' },
     entity: {
       data: 'ItemData',

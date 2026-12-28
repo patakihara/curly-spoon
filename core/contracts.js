@@ -38,6 +38,9 @@ export function contractTree(model, specs, composition, opts = {}) {
   const text = id => q.text(s, c, id);
   const val = (v, page, scope) => q.value(s, c, v, page, scope);
   const holds = (it, page) => !it.when || q.condition(s, c, it.when, page);
+  // an item's words (ItemText, or several parts) and its badge, in the app's language
+  const words = x => Array.isArray(x) ? x.map(words).filter(Boolean).join(' · ') : x && typeof x === 'object' ? text(x) : x;
+  const badgeView = B => ({ tone: B.tone, icon: B.icon, label: text(B.label), short: B.short ? text(B.short) : null });
   const pageIdOf = page => page ? Layout.pageId(page) : null;
   const player = q.playerView() || null;
   // the answer of a value, on a page: null where none is written; a rule answers in text, empty where it finds nothing to say
@@ -255,14 +258,12 @@ export function contractTree(model, specs, composition, opts = {}) {
     }).filter(Boolean);
   }
 
-  // ── an item's words: those it has as TextRefs (titleText, notes after its subtitle or the line in its place, a badge's label, its dot's), worded
+  // ── an item's words, worded; label: all it says to a screen reader, where that is more than its title
   function itemWords(it) {
-    const title = it.titleText ? text(it.titleText) : it.title;
-    const words = it.line || it.notes && [it.subtitle, ...it.notes];
-    const subtitle = words ? words.map(x => x && typeof x === 'object' ? text(x) : x).filter(Boolean).join(' · ') : it.subtitle;
-    const B = it.badge, badge = B ? { tone: B.tone, icon: B.icon, label: text(B.label), short: B.short ? text(B.short) : null } : null;
-    const dot = it.dot ? text(it.dot) : null;
-    const label = words || badge || dot ? [title, subtitle, badge && badge.label, dot].filter(Boolean).join(', ') : null;
+    const title = words(it.title), subtitle = words(it.subtitle) || null;
+    const badge = it.badge ? badgeView(it.badge) : null, dot = it.dot ? text(it.dot) : null;
+    const said = Array.isArray(it.subtitle) || badge || dot;
+    const label = said ? [title, subtitle, badge && badge.label, dot].filter(Boolean).join(', ') : null;
     return { title, subtitle, badge, dot, label };
   }
 

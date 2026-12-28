@@ -65,7 +65,7 @@ const UNAVAILABLE = {
 };
 const ABSENT = new Set(['The Last Lighthouse']);
 const NEW_EPISODES = new Set(['Curious Minds', 'Two Mics', 'The Daily Brief']);
-const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, notes, progress, badge, dot, dimmed)
+const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, progress, badge, dot, dimmed)
 const fact = (id, o) => { FACTS[id] = { ...FACTS[id], ...o }; };
 const note = (id, args) => ({ text: id, ...(args ? { args } : {}) });
 const timeLeft = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? note('item.minutesLeft', { minutes: m }) : note('item.hoursLeft', { hours: Math.floor(m / 60), minutes: m % 60 }); };
@@ -100,23 +100,22 @@ SHOWS.forEach(([name, genre, shows], k) => {
 Object.entries(UNAVAILABLE).forEach(([id, b]) => fact(id, { badge: b, dimmed: true }));
 NEW_EPISODES.forEach(id => fact(id, { dot: note('item.newEpisodes') }));
 // a begun book: its own progress and time left, the chapter it is in, and the next chapter
-const nextUp = [], begunBooks = {};
+const nextUp = [];
 Object.entries(BEGUN_BOOKS).forEach(([t, done]) => {
   const b = C.collections.find(x => x.id === t), chapters = C.tracks.filter(x => x.of === t);
   const total = chapters.reduce((n, x) => n + x.ms, 0), at = done * total;
   let start = 0, k = 0;
   while (k < chapters.length - 1 && start + chapters[k].ms <= at) start += chapters[k++].ms;
   const author = C.people.find(x => x.id === b.by).title;
-  fact(t, { progress: done, subtitle: author, notes: [timeLeft(total - at)] });
+  fact(t, { progress: done, subtitle: [author, timeLeft(total - at)], leftMs: total - at });
   const inside = (at - start) / chapters[k].ms;
-  fact(chapters[k].id, { progress: Math.round(inside * 100) / 100, subtitle: t, notes: [timeLeft(start + chapters[k].ms - at)] });
-  begunBooks[t] = total - at;
+  fact(chapters[k].id, { progress: Math.round(inside * 100) / 100, subtitle: [t, timeLeft(start + chapters[k].ms - at)] });
   if (chapters[k + 1]) nextUp.push(chapters[k + 1]);
 });
 // a begun episode, and the one after it in its show
 Object.entries(BEGUN_EPISODES).forEach(([id, done]) => {
   const e = C.tracks.find(x => x.id === id), eps = C.tracks.filter(x => x.of === e.of), next = eps[eps.indexOf(e) + 1];
-  fact(id, { progress: done, subtitle: e.of, notes: [timeLeft(e.ms * (1 - done))] });
+  fact(id, { progress: done, subtitle: [e.of, timeLeft(e.ms * (1 - done))], leftMs: e.ms * (1 - done) });
   if (next) nextUp.push(next);
 });
 
@@ -157,8 +156,8 @@ function toItem(x) {
 const JUMP = ['The Glass Orchard', 'Why we dream · Curious Minds', 'Blue Hours', 'Running Uphill', 'Monday briefing · The Daily Brief', 'Empires of Ice'];
 const jumpTile = x => {
   const i = toItem(x), kind = note(x.domain === 'music' ? 'kind.album' : x.domain === 'audiobooks' ? 'kind.book' : 'kind.episode');
-  const left = x.domain === 'music' ? [note('item.tracksLeft', { count: 3 })] : i.notes;
-  return { ...i, line: [kind, ...left] };
+  const left = x.domain === 'music' ? [note('item.tracksLeft', { count: 3 })] : [timeLeft(i.leftMs)];
+  return { ...i, subtitle: [kind, ...left] };
 };
 const TOP = [
   { id: 'jumpBack', layout: 'tiles', heading: 'browse.jumpBack', pick: () => JUMP.map(byId), limit: 4, item: jumpTile },
@@ -166,7 +165,7 @@ const TOP = [
 ];
 // those of the chip's kind; a row left with nothing is left out
 const topShelves = f => TOP.map(s => ({ s, xs: s.pick().filter(x => !f || f === 'all' || x.domain === f).slice(0, s.limit) })).filter(t => t.xs.length)
-  .map(({ s, xs }) => ({ id: s.id, title: s.id, titleText: note(s.heading), subtitle: '', domain: f || 'all', layout: s.layout, entries: xs.map(s.item), opens: null }));
+  .map(({ s, xs }) => ({ id: s.id, title: note(s.heading), subtitle: '', domain: f || 'all', layout: s.layout, entries: xs.map(s.item), opens: null }));
 // shelves (Browse carousels): each opens the shelf template with its full list
 const SHELVES = [
   { id: 'Artists to know', domain: 'music', pick: () => C.people.filter(x => x.domain === 'music') },
@@ -244,7 +243,7 @@ export const data = {
     let items = SOURCES[dataSource] ? SOURCES[dataSource](params) : LAYER[dataSource] ? LAYER[dataSource]() : null;
     if (!items) return { status: 'error', items: [] };
     const q = String(params.find || '').trim().toLowerCase();   // local search (the page's 'find' param)
-    if (q) items = items.filter(i => String(i.title || '').toLowerCase().includes(q) || String(i.subtitle || '').toLowerCase().includes(q));
+    if (q) items = items.filter(i => [i.title, ...[].concat(i.subtitle || [])].some(x => typeof x === 'string' && x.toLowerCase().includes(q)));
     return { status: 'ready', items: items.map(toData) };
   }
 };
