@@ -2794,7 +2794,7 @@
           },
           "stagger": {
             "each": 30,
-            "order": "endFirst"
+            "order": "startFirst"
           }
         },
         {
@@ -3337,7 +3337,10 @@
         {
           "do": "travel",
           "id": "drop",
-          "piece": "source.image",
+          "piece": [
+            "source.image",
+            "source"
+          ],
           "to": {
             "by": "position",
             "cases": {

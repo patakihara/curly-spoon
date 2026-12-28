@@ -317,10 +317,10 @@ export function createSteps({ slow, components }) {
   function sourceOf(base, origin) {
     const at = origin && origin.closest && origin.closest('[data-item-id], [data-row]');
     const item = at && (at.dataset.itemId ? at : at.querySelector('[data-item-id]'));
-    if (item && item.querySelector('[data-piece="image"]')) return item;
+    if (item) return item;   // with a picture or without: what is played is what flies
     for (let p = origin || base; p; p = p === base ? null : p.parentElement || base) {
-      const header = detailIn(p);
-      if (header) return header;
+      const header = detailIn(p), image = header && header.querySelector('[data-piece="image"]');
+      if (header) return image && image.getBoundingClientRect().width ? header : null;
     }
     return null;
   }
@@ -651,9 +651,21 @@ export function createSteps({ slow, components }) {
     after(play, ctx, time.start + time.ms, land);
   }
 
+  const solid = el => { const c = getComputedStyle(el).backgroundColor; return c !== 'transparent' && !/^rgba\(|\/ /.test(c); };
+  const hasPicture = el => el.style.backgroundImage !== '' && getComputedStyle(el).backgroundImage !== 'none';
+  // the picture of what a row without one is about: that of the page it is on; else the one shown where it lands
+  function pictureOf(el, step, ctx) {
+    for (let p = el; p; p = p === ctx.base ? null : p.parentElement) {
+      const image = [...p.querySelectorAll('[data-piece="detailHeader"] [data-piece="image"]')].filter(x => !x.closest('[data-still]') && hasPicture(x)).pop();
+      if (image) return image.style.background;
+    }
+    const at = typeof step.to === 'string' && one(step.to, ctx);
+    return at && at.style.background || 'none';
+  }
+
   // ── travel by a fall: a copy of the piece is taken to above another piece or measure, and falls onto it
   function travel(play, step, ctx) {
-    const src = one(step.piece, ctx), fall = step.path;
+    const src = firstOf(step.piece, ctx), fall = step.path;
     if (!fall.minFall) todo('a ' + fall + ' travel path');
     if (!src || !src.getBoundingClientRect().width) return;
     const A = ctx.box(src), cs = getComputedStyle(src), props = step.props || {};
@@ -702,11 +714,24 @@ export function createSteps({ slow, components }) {
     }
     const el = document.createElement('div'), shadow = props.shadow;
     el.style.cssText = 'position:absolute;z-index:' + ABOVE + ';pointer-events:none;left:' + left(A.left, A.w) + 'px;top:' + A.top + 'px;width:' + A.w + 'px;height:' + A.h + 'px;border-radius:' + r0 + 'px;background:' + (src.style.background || cs.background) + ';box-shadow:' + (shadow ? CSS.shadow.of(shadow.to, ctx) : 'none') + ';will-change:transform';
+    const o = { duration: time.ms, delay: time.start, easing: 'linear', fill: 'both' };
+    // a piece that isn't a picture (a row of words) becomes one on its way: its own drawing, laid out as it is and never scaled, is
+    // cut to the shrinking box and fades out, and the picture of what it is about comes in. Both are done when it starts to fall
+    if (!hasPicture(src)) {
+      const words = stillOf(src, ctx), pic = document.createElement('div'), picture = pictureOf(src, step, ctx);
+      let behind = src.parentElement; while (behind !== ctx.base && !solid(behind)) behind = behind.parentElement;   // (a row's own tint is on its drawing)
+      Object.assign(el.style, { background: getComputedStyle(behind).backgroundColor, overflow: 'hidden' });
+      words.dataset.still = '';
+      Object.assign(words.style, { left: '0', right: 'auto', top: 'calc(50% - ' + A.h / 2 + 'px)', boxShadow: 'none', zIndex: 'auto' });
+      pic.style.cssText = 'position:absolute;inset:0;background:' + picture;
+      el.append(words, pic);
+      run(play, words, [{ opacity: 1 }, { opacity: 0, offset: uA * 0.7 }, { opacity: 0 }], o);
+      run(play, pic, [{ opacity: 0 }, { opacity: 0, offset: uA * 0.3 }, { opacity: 1, offset: uA }, { opacity: 1 }], o);
+    }
     // what lies on it goes with it, sized as it is, and is gone by the time it falls
-    lyingOn(src, A, 'out', ctx).forEach(x => {
+    else lyingOn(src, A, 'out', ctx).forEach(x => {
       Object.assign(x.el.style, { left: '0', top: '0', transformOrigin: '0 0', zIndex: 'auto' });
       el.appendChild(x.el);
-      const o = { duration: time.ms, delay: time.start, easing: 'linear', fill: 'both' };
       run(play, x.el, frames.map(f => ({ offset: f.offset, transform: 'scale(' + parseFloat(f.width) / A.w + ',' + parseFloat(f.height) / A.h + ')' })), o);
       marksOf(x.el).forEach(m => run(play, m, [{ opacity: 1 }, { opacity: 0, offset: Math.min(1, uA) }, { opacity: 0 }], o));
       after(play, ctx, time.start + time.ms, () => x.el.remove());
@@ -963,6 +988,14 @@ export function createSteps({ slow, components }) {
     ctx.end = Math.max(ctx.end, ms);
   }
 
+  // measures are taken at rest: a component's own motion that the change set off (the place of the mini player's art opening) is put
+  // at its end while they are, then goes on from where it was
+  function atRest(play, fn) {
+    const going = [...play.roots].flatMap(el => el.getAnimations({ subtree: true })).filter(a => !play.anims.includes(a) && Number.isFinite(a.effect.getComputedTiming().endTime)).map(a => [a, a.currentTime]);
+    going.forEach(([a]) => { a.currentTime = a.effect.getComputedTiming().endTime; });
+    try { fn(); } finally { going.forEach(([a, t]) => { a.currentTime = t; }); }
+  }
+
   // the components steps move
   const componentsOf = steps => steps.flatMap(piecesOf).map(r => r.split(/[.[@]/)[0]).filter(n => components()[n]);
   // while a play's change is being made, what it sends about the components it moves is that play's
@@ -1100,9 +1133,11 @@ export function createSteps({ slow, components }) {
         const move = () => {
           // (all asked before anything moves or is hidden)
           const runs = rest.filter(holding);
-          flights.forEach(f => fly(p, f, ctx));
-          runs.forEach(s => ({ tween, travel, reveal })[s.do](p, s, ctx));
-          keeps.forEach(s => keep(p, s, ctx));
+          atRest(p, () => {
+            flights.forEach(f => fly(p, f, ctx));
+            runs.forEach(s => ({ tween, travel, reveal })[s.do](p, s, ctx));
+            keeps.forEach(s => keep(p, s, ctx));
+          });
           if (moves.length && !under) after(p, ctx, ctx.end, over);
         };
         // (what moves first: a travel finds where it lands before that fades in from nothing)

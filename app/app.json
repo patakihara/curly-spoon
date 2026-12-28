@@ -2525,6 +2525,13 @@
        "reactions": [
         {
          "on": {
+          "type": "paramPending",
+          "name": "q"
+         },
+         "set": true
+        },
+        {
+         "on": {
           "type": "deckSwitch"
          },
          "set": "default"

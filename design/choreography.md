@@ -125,6 +125,10 @@ and the same with reduced motion.
 
 Every position starts with `throwIntoPeek`:
 
+What flies is what starts playing: the pressed item's image, or, where the pressed row has none (a song, a chapter), the row itself. The
+row is cut to the shrinking box as its words fade out, and the image of its album or book comes in; both are done when it starts to
+fall. With a page's Play button it is the page's cover, and nothing flies while that isn't shown.
+
 1. A copy of the source's image, casting a shadow, shrinks to the peek art's size on its way to
    right above its place in the Now playing peek, in a straight line, and falls onto it (`drop`), straight down. The fall
    picks up speed the same way however far it is, up to a top speed it then keeps. Until it falls the peek cuts it off. By position it lands on the art (`now`), beside it
@@ -135,7 +139,7 @@ Every position starts with `throwIntoPeek`:
 `next`: as it starts to fall, title and subtitle slide aside. After a rest the copy slides under the art, which shades
 it, while the title and then the subtitle slide back.
 
-`last`: as it starts to fall, the controls slide aside one after another, the end-most first, with the cover (the peek's
+`last`: as it starts to fall, the controls slide aside one after another, the start-most first, with the cover (the peek's
 colour) under them, moving with the start-most one and hiding the text; its shadow shows only while it covers text. After a rest they slide back all together, and the copy is
 seen only past the end of the first control to move, which shades it.
 

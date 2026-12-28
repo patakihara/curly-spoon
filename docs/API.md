@@ -135,7 +135,7 @@ StatePolicy<T> { default: T, reactions: Reaction<T>[], scope?: StatePath | null 
 Reaction<T>    { on: LifecycleEvent | IntentMatch, set: T | 'default' | 'toggle' | { use: field of the intent },
                  side?: SideMode }   // a layer's `open`: only in that side mode
 BackdropPageStatePolicy { params: { [name]: StatePolicy }, back: { expanded, headerHidden, openMore, scroll }, front: { scroll, find? } }
-LifecycleEvent = { type: return · reselect · conceal · scrollDown · scrollUp · scrollTop · paramChange (name?) · paramReselect (name?) · baseSwitch ⊃ { deckSwitch, layerOpen } }
+LifecycleEvent = { type: return · reselect · conceal · scrollDown · scrollUp · scrollTop · paramChange (name?) · paramReselect (name?) · paramPending (name?) · baseSwitch ⊃ { deckSwitch, layerOpen } }
 ```
 
 ---
@@ -323,6 +323,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 ## 12.0 — page templates ✅
 - A menu closes once one of its items' actions has run: an item node's press is its config action followed by the menu's `closeOverlay`.
 - Items say `opens: { template: 'person' }`; the app's `pages` define them. The opened page reads its item through `$opener.<field>` (title, content params, menus).
+- `paramPending`: a value was typed or picked that waits to be applied (Search's field reveals its suggestions).
 - `paramReselect`: picking the current option again (active tab) can drive policy reactions.
 
 ## 13.0 — component interfaces, player in config ✅

@@ -914,7 +914,12 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         const held = intent.type !== 'resetParams' && !intent.apply ? Object.keys(vals || {}).filter(k => D[k] && waits(P, k) && !emptied(k)) : [];
         const pending = { ...(P.pending || {}) };
         Object.keys(vals || {}).forEach(k => { if (held.includes(k)) pending[k] = clone(vals[k]); else delete pending[k]; });
-        if (JSON.stringify(pending) !== JSON.stringify(P.pending || {})) s = loc.patch(pg => withPending(pg, pending));
+        if (JSON.stringify(pending) !== JSON.stringify(P.pending || {})) {
+          let np = withPending(P, pending);
+          held.forEach(k => { np = applyEvent(np, { type: 'paramPending', name: k }); });
+          s = loc.patch(() => np);
+          pageChanged(ev, P, np);
+        }
         vals = Object.fromEntries(Object.entries(vals || {}).filter(([k]) => !held.includes(k)));
         if (Object.keys(vals).length) s = changeParams(s, paramTargetLoc(s, intent), vals, ev, false);
         break;

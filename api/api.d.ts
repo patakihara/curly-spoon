@@ -549,6 +549,7 @@ export interface LifecycleEvent {
     | 'scrollDown' | 'scrollUp'          // the content scrolled that way
     | 'conceal'                          // the back layer was concealed, however that came about
     | 'paramChange' | 'paramReselect'    // name: only this param's
+    | 'paramPending'                     // a value was typed or picked that waits to be applied; name: only this param's
     | 'baseSwitch'                       // either of the next two
     | 'deckSwitch' | 'layerOpen';
   name?: ParamName;
