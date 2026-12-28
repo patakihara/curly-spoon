@@ -6,7 +6,8 @@
     "image": "string",
     "placeholder": "boolean",
     "entries": "slot",
-    "layout": "string"
+    "layout": "string",
+    "opens": "string"
   },
   "visuals": {
     "entrySize": {
