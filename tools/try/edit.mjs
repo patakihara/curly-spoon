@@ -1,0 +1,25 @@
+// The editor with a stand-in for the artifact's database: edit, look, read back, reload, clear from outside.
+import pw from 'playwright';
+const [html,out]=process.argv.slice(2);const b=await pw.chromium.launch();
+const store={text:null};
+const open=async(w,h,cs)=>{const c=await b.newContext({viewport:{width:w,height:h},colorScheme:cs});const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log('CON',m.text().slice(0,300))});
+ await p.exposeFunction('__get',()=>store.text);await p.exposeFunction('__set',t=>{store.text=t});
+ await p.addInitScript(()=>{const snap=t=>({exists:!!t,data:()=>t?JSON.parse(t):undefined,metadata:{fromCache:false,hasPendingWrites:false}});let cb;
+  const doc={onSnapshot:f=>{cb=f;__get().then(t=>f(snap(t)));},set:async d=>{await new Promise(r=>setTimeout(r,150));await __set(JSON.stringify(d));cb(snap(JSON.stringify(d)))},delete:async()=>{await __set(null);cb(snap(null))}};
+  window.__outside=async()=>cb(snap(await __get()));window.claude={use:async()=>({doc:()=>doc})}});
+ await p.goto('file://'+html+'#components');await p.waitForSelector('#button .cp-btn',{timeout:20000});await p.waitForTimeout(900);return p};
+const p=await open(1440,900,'dark');
+const T=Date.now();await p.click('#button .cp-btn');await p.waitForSelector('.cp-row');await p.waitForTimeout(500);await p.screenshot({path:out+'-a.png'});
+const row=(l,w)=>p.locator('.cp-row').filter({has:p.locator('div[title]>div',{hasText:new RegExp('^'+l+'$')})}).filter(w?{hasText:w}:{}).first();
+await row('Fill','filled').locator('select').selectOption('token:color.play');
+await row('Radius').locator('.num').fill('8');
+await row('Pad x','Md').first().locator('.step').last().click().catch(e=>console.log('padx',e.message.slice(0,80)));
+await row('Ink','outlined').locator('input[type=color]').fill('#00ff88');
+await p.waitForTimeout(1500);await p.screenshot({path:out+'-b.png'});console.log('status',await p.locator('[role=status]').innerText());console.log('stored',store.text);
+await row('Radius').locator('.cp-back').click();await p.waitForTimeout(1200);console.log('after put back',store.text);
+await p.click('text=← All components');await p.waitForTimeout(1500);await p.screenshot({path:out+'-c.png'});
+await p.click('.bn-nav a[data-page=mockup]');await p.waitForTimeout(2500);await p.screenshot({path:out+'-d.png'});
+const q=await open(390,844,'light');await q.screenshot({path:out+'-e.png'});await q.click('#button .cp-btn');await q.waitForTimeout(600);await q.screenshot({path:out+'-f.png'});await q.evaluate(()=>document.querySelector('.bn-main').scrollTop=560);await q.waitForTimeout(300);await q.screenshot({path:out+'-g.png'});
+console.log('phone sideways',await q.evaluate(()=>{const m=document.querySelector('.bn-main');return m.scrollWidth-m.clientWidth}),await q.locator('[role=status]').innerText());
+store.text=null;await q.evaluate(()=>__outside());await q.waitForTimeout(500);console.log('cleared outside:',await q.locator('[role=status]').innerText(),await q.evaluate(()=>localStorage.getItem('backdrop-nav-specs-patch')));
+await b.close();

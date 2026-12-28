@@ -1,0 +1,8 @@
+import pw from 'playwright';
+const [html,out]=process.argv.slice(2);const b=await pw.chromium.launch();const p=await b.newPage({viewport:{width:1440,height:1000}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+html);await p.waitForTimeout(2500);const F='[data-harness="frame"] > [data-harness="frame"]';let i=0;
+const tap=async n=>{const r=await p.evaluate(([F,n])=>{for(const e of [...document.querySelector(F).querySelectorAll('[aria-label],button,[role=button],[role^=menuitem]')].reverse()){const r=e.getBoundingClientRect(),x=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2),l=e.getAttribute('aria-label')||e.innerText.trim();if((l===n||l.startsWith(n+':'))&&x&&(e.contains(x)))return[r.x+r.width/2,r.y+r.height/2]}},[F,n]);if(!r)return console.log('MISS',n);await p.mouse.click(...r);await p.waitForTimeout(1000)};
+const shot=async()=>p.locator(F).screenshot({path:`${out}-${i++}.png`});
+for(const d of ['Desktop 1100','Phone 360']){await p.evaluate(d=>[...document.querySelectorAll('[data-harness="panel"] button')].find(b=>b.innerText.trim().startsWith(d)).click(),d);await p.waitForTimeout(1100);await tap('Library');await tap('Reveal back layer');await shot();
+ await tap('Sort by');await shot();const its=await p.evaluate(F=>[...document.querySelectorAll(F+' [data-piece="menu"] [aria-label]')].map(e=>e.getAttribute('aria-label')+(e.getAttribute('aria-checked')==='true'?'*':'')),F);console.log(d,its.join(' | '));const pick=its.find(x=>!x.endsWith('*'));if(pick)await tap(pick);await shot();if(d[0]==='D')await tap('Conceal back layer')}
+await b.close();

@@ -1,0 +1,9 @@
+import pw from 'playwright';
+const [html,out]=process.argv.slice(2);const b=await pw.chromium.launch();const p=await b.newPage({viewport:{width:1440,height:1000}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+html);await p.waitForTimeout(2500);const F='[data-harness="frame"] > [data-harness="frame"]';let i=0;
+const tap=async(n,wait=900)=>{const r=await p.evaluate(([F,n])=>{for(const e of [...document.querySelector(F).querySelectorAll('[aria-label],button')].reverse()){const r=e.getBoundingClientRect(),x=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if((e.getAttribute('aria-label')||e.innerText.trim())===n&&x&&e.contains(x))return[r.x+r.width/2,r.y+r.height/2]}},[F,n]);if(!r)return console.log('MISS',n);await p.mouse.click(...r);await p.waitForTimeout(wait)};
+const shot=async n=>{await p.locator(F).screenshot({path:`${out}-${i++}.png`});console.log(n,await p.evaluate(F=>{const r=[...document.querySelectorAll(F+' [data-piece="navRail"]')][0];return 'rail '+Math.round(r.getBoundingClientRect().width)},F))};
+await p.evaluate(()=>[...document.querySelectorAll('[data-harness="panel"] button')].find(b=>b.innerText.trim().startsWith('Desktop 1100')).click());await p.waitForTimeout(1100);
+await shot('start');const c=await p.context().newCDPSession(p);await c.send('Animation.enable');await c.send('Animation.setPlaybackRate',{playbackRate:0.1});await tap('Open menu',1400);await shot('opening');await c.send('Animation.setPlaybackRate',{playbackRate:1});await p.waitForTimeout(900);await shot('expanded');
+await tap('Library');await shot('Library');await tap('Settings');await shot('Settings');await tap('Browse');await shot('Browse');await p.keyboard.press('Escape');await p.waitForTimeout(500);await shot('after Escape');await tap('Close menu');await shot('closed');
+await b.close();

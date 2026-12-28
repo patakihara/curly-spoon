@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "what building and trying the mockup needs; the mockup itself needs nothing",
+  "type": "module",
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.49.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

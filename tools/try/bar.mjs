@@ -1,0 +1,12 @@
+import pw from 'playwright';
+const [html,out]=process.argv.slice(2);const b=await pw.chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+html);await p.waitForTimeout(2500);await p.evaluate(()=>[...document.querySelectorAll('[data-harness="panel"] button')].find(b=>b.innerText.trim().startsWith('Desktop 1100')).click());await p.waitForTimeout(1000);
+const F='[data-harness="frame"] > [data-harness="frame"]',bx=await p.locator(F).boundingBox(),clip=bx;
+const th=()=>p.evaluate(F=>{const t=[...document.querySelectorAll(F+' [data-piece="thumb"]')].filter(e=>e.offsetHeight).pop();if(!t)return null;const r=t.getBoundingClientRect(),c=getComputedStyle(t);const s=document.querySelector('[data-scroller]');return{x:r.x+r.width/2,y:r.y,h:Math.round(r.height),w:r.width.toFixed(1),op:(+c.opacity).toFixed(2),bg:c.backgroundColor,top:Math.round(s.scrollTop)}},F);
+const say=async n=>{const t=await th();console.log(n,JSON.stringify(t));return t};
+await p.mouse.move(bx.x+bx.width*.5,bx.y+bx.height*.5);await p.mouse.wheel(0,100);await p.waitForTimeout(300);let t=await say('scrolled');await p.waitForTimeout(1500);await say('faded');
+await p.mouse.move(bx.x+bx.width-5,t.y+20);await p.waitForTimeout(1500);await say('hover 1.5s');await p.screenshot({path:out+'-0.png',clip});
+await p.mouse.down();await p.mouse.move(bx.x+bx.width-60,t.y+150,{steps:8});await p.waitForTimeout(300);await say('dragged');await p.screenshot({path:out+'-1.png',clip});await p.mouse.up();
+await p.mouse.move(bx.x+bx.width*.5,bx.y+bx.height*.5);await p.waitForTimeout(1600);await say('left');
+t=await th();await p.mouse.move(bx.x+bx.width-5,bx.y+bx.height-20);await p.mouse.down();await p.mouse.up();await p.waitForTimeout(400);await say('pressed below');
+await b.close();
