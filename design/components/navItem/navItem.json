@@ -40,7 +40,7 @@
     },
     "fontSize": {
       "default": {
-        "token": "font.size.xs"
+        "token": "size.navItem.font"
       }
     },
     "fontWeight": {

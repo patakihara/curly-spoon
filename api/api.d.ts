@@ -2178,8 +2178,8 @@ export interface Keyframe { at: number | PassingAt; value: MotionValue }        
 export type FromValue = MotionValue | 'current' | 'previous';                    // current: where it is now · previous: where it was before the change
 export interface PropTrack { from?: FromValue; to?: MotionValue; keys?: Keyframe[]; easing?: MotionValue }
 export type PropTracks = Record<string, PropTrack>;                             // a MotionProp, or a visual of the piece's component (fill, indicator …)
-export interface Anchor { step: StepId; point: 'start' | 'end' | 'apex' | 'landed' | number; of?: 'first' | 'last' }   // number = share of that step · of: the run of a staggered step's first / last piece
-export interface TimeClock { clock: 'time'; ms: MotionValue; easing: MotionValue; delay?: MotionValue; at?: Anchor }   // ms 'path': msPerPx × path length
+export interface Anchor { step: StepId; point: 'start' | 'end' | 'falls' | 'landed' | number; of?: 'first' | 'last' }   // falls: where a FallPath starts to fall · number = share of that step · of: the run of a staggered step's first / last piece
+export interface TimeClock { clock: 'time'; ms: MotionValue; easing: MotionValue; delay?: MotionValue; at?: Anchor }   // ms 'path': as long as a FallPath takes
 export type ProgressSource = 'bar' | 'scroll' | 'contentOffset';
 export interface ProgressClock { clock: 'progress'; of: ProgressSource; from: number; to: number; easing?: MotionValue }   // input-driven: applied directly
 export type Clock = TimeClock | ProgressClock;
@@ -2190,8 +2190,10 @@ export interface PieceShown { shown: PieceRef }
 export type MotionCondition = Condition | EventIs | PieceShown | { not: MotionCondition } | { all: MotionCondition[] };
 export type StepTrigger = 'change' | 'press' | 'release' | 'loop';               // component motion: when it runs (default change)
 export interface TweenStep { do: 'tween'; id?: StepId; piece: PieceRef; props: PropTracks; clock: Clock; stagger?: Stagger; loop?: Loop; hold?: Anchor; when?: MotionCondition; trigger?: StepTrigger; reduced?: boolean }   // reduced (component motion): plays under reduced motion too
-export interface ArcPath { apex: 'start' | 'destination' | 'higher'; rise: MotionValue; minFall: MotionValue; msPerPx?: MotionValue }
-export type TravelPath = 'straight' | ArcPath;
+// over: ms of the move to right above the place, at the piece's own height or minFall (px) above the place, if higher. Then it falls
+// straight down, reaching speed (px per ms) in speedUpMs and keeping it, however far it falls
+export interface FallPath { over: MotionValue; minFall: MotionValue; speed: number; speedUpMs: MotionValue }
+export type TravelPath = 'straight' | FallPath;
 export interface JoinEnd { join: PieceRef; under?: PieceRef }                     // becomes part of that piece (rides its motion)
 export type TravelEnd = 'vanish' | JoinEnd | ByEvent;
 export interface TravelStep {

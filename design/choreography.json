@@ -2573,7 +2573,7 @@
             },
             "at": {
               "step": "drop",
-              "point": "apex"
+              "point": "falls"
             }
           }
         },
@@ -2601,7 +2601,7 @@
             },
             "at": {
               "step": "drop",
-              "point": "apex"
+              "point": "falls"
             }
           }
         },
@@ -2758,7 +2758,7 @@
             },
             "at": {
               "step": "drop",
-              "point": "apex"
+              "point": "falls"
             }
           },
           "stagger": {
@@ -2806,11 +2806,11 @@
                     ],
                     "plus": 0.05
                   },
-                  "value": "-3px 0 5px -4px rgba(0,0,0,.18)"
+                  "value": "-3px 0 6px -2px rgba(0,0,0,.45)"
                 },
                 {
                   "at": 1,
-                  "value": "-3px 0 5px -4px rgba(0,0,0,.18)"
+                  "value": "-3px 0 6px -2px rgba(0,0,0,.45)"
                 }
               ]
             }
@@ -2869,7 +2869,7 @@
               "keys": [
                 {
                   "at": 0,
-                  "value": "-3px 0 5px -4px rgba(0,0,0,.18)"
+                  "value": "-3px 0 6px -2px rgba(0,0,0,.45)"
                 },
                 {
                   "at": {
@@ -2879,7 +2879,7 @@
                     ],
                     "plus": -0.05
                   },
-                  "value": "-3px 0 5px -4px rgba(0,0,0,.18)"
+                  "value": "-3px 0 6px -2px rgba(0,0,0,.45)"
                 },
                 {
                   "at": {
@@ -2923,7 +2923,7 @@
             "keep": "after",
             "overshoot": 2,
             "shade": {
-              "color": "rgba(0,0,0,.25)",
+              "color": "rgba(0,0,0,.5)",
               "width": 8
             }
           },
@@ -3331,10 +3331,12 @@
             }
           },
           "path": {
-            "apex": "higher",
-            "rise": 20,
+            "over": {
+              "token": "motion.duration.medium"
+            },
             "minFall": 60,
-            "msPerPx": 0.9
+            "speed": 1.2,
+            "speedUpMs": 300
           },
           "end": {
             "by": "position",
@@ -3355,7 +3357,7 @@
             "clock": "time",
             "ms": "path",
             "easing": {
-              "token": "motion.easing.accelerate"
+              "token": "motion.easing.standard"
             }
           },
           "from": "visible",
@@ -3364,7 +3366,7 @@
           ],
           "shrinkBy": {
             "step": "drop",
-            "point": "apex"
+            "point": "falls"
           },
           "props": {
             "scale": {
@@ -3376,8 +3378,8 @@
               }
             },
             "shadow": {
-              "from": "0 2px 6px rgba(0,0,0,.18)",
-              "to": "0 2px 6px rgba(0,0,0,.18)"
+              "from": "0 2px 8px rgba(0,0,0,.4)",
+              "to": "0 2px 8px rgba(0,0,0,.4)"
             }
           }
         },

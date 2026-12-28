@@ -403,7 +403,7 @@ export function createSteps({ slow, components }) {
     if (clock.at) {
       const s = ctx.steps.get(clock.at.step);
       if (!s) return null;   // anchored on a step that did not run
-      const p = clock.at.point, share = p === 'start' ? 0 : p === 'end' || p === 'landed' ? 1 : p === 'apex' ? s.apex ?? todo('apex of a step without one') : p;
+      const p = clock.at.point, share = p === 'start' ? 0 : p === 'end' || p === 'landed' ? 1 : p === 'falls' ? s.falls ?? todo('falls: of a step without a fall') : p;
       const run = clock.at.of ? (s.runs || todo('of: on a step without pieces'))[clock.at.of === 'first' ? 0 : s.runs.length - 1] : s;
       start += run.start + share * run.ms;
     }
@@ -468,6 +468,7 @@ export function createSteps({ slow, components }) {
       Object.entries(step.props).sort(([a]) => a === 'translateX' ? -1 : 1).forEach(([prop, track]) => {
         const css = CSS[prop] || todo('tweening ' + prop), mine = ctx.tracks.get(el) || ctx.tracks.set(el, {}).get(el);
         let frames, from;
+        const first = !mine[prop];   // a second move of it, waiting for its time, leaves it to the one before
         if (track.keys) frames = keysOf(track.keys, el, moved, ctx);
         else {
           const was = fromBefore(track) ? (ctx.before.get(step.piece + ' ' + prop) || [])[k] : undefined;
@@ -483,7 +484,7 @@ export function createSteps({ slow, components }) {
         }
         // (read before its first frame applies)
         const animation = run(play, el, frames.map(f => ({ offset: f.offset, [css.name]: css.of(f.value, ctx, el) })),
-          { duration: time.ms, delay, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : step.clock.delay ? 'both' : 'forwards' });
+          { duration: time.ms, delay, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : step.clock.delay && first ? 'both' : 'forwards' });
         if (moved && prop === 'translateX') moved.animation = animation;
       });
       runs.push({ start: delay, ms: time.ms });
@@ -643,10 +644,10 @@ export function createSteps({ slow, components }) {
     after(play, ctx, time.start + time.ms, land);
   }
 
-  // ── travel along an arc: a copy of the piece flies to another piece or measure
+  // ── travel by a fall: a copy of the piece is taken to above another piece or measure, and falls onto it
   function travel(play, step, ctx) {
-    const src = one(step.piece, ctx), arc = step.path;
-    if (!arc.apex) todo('a ' + arc + ' travel path');
+    const src = one(step.piece, ctx), fall = step.path;
+    if (!fall.minFall) todo('a ' + fall + ' travel path');
     if (!src || !src.getBoundingClientRect().width) return;
     const A = ctx.box(src), cs = getComputedStyle(src), props = step.props || {};
     Object.keys(props).forEach(k => { if (k !== 'scale' && k !== 'shadow') todo('travel prop ' + k); });
@@ -669,36 +670,33 @@ export function createSteps({ slow, components }) {
     const radiusOf = (s, box) => { const v = s.borderTopLeftRadius, n = parseFloat(v) || 0; return Math.min(v.endsWith('%') ? n / 100 * Math.min(box.w, box.h) : n, Math.min(box.w, box.h) / 2); };
     const r0 = radiusOf(cs, A), r1 = radiusOf(getComputedStyle(likeEl || src), size), radius = likeEl ? getComputedStyle(likeEl).borderRadius : cs.borderRadius;
     const cuts = step.from === 'visible' ? (step.cutBy || []).map(r => boxOf(r, ctx)).filter(Boolean) : step.cutBy ? todo('cutBy without from: visible') : [];
-    // one path, the copy's centre on it: straight up from the original's centre, a semicircle as wide as the horizontal
-    // distance (its top = the apex), straight down onto the destination's centre. The apex (the copy's top): rise above the
-    // original's top, or minFall above the destination (higher: whichever is higher; raised further only if the circle's middle
-    // would sit below the start). The run goes by distance along the path, eased once by the clock.
+    // two moves, the copy's centre on them: in a straight line to right above its place, as high as the original's top but at
+    // least minFall above the place (this takes over ms, eased by the clock); then straight down. The fall picks up speed evenly
+    // for speedUpMs, then keeps it (speed, px per ms): how fast it is at a moment of the fall does not depend on how far it falls.
     const C0 = { x: A.left + A.w / 2, y: A.top + A.h / 2 }, CT = { x: land.left + land.w / 2, y: land.top + land.h / 2 };
-    const D = CT.x - C0.x, R = Math.abs(D) / 2, dir = D >= 0 ? 1 : -1, Mx = (C0.x + CT.x) / 2;
-    const fromStart = A.top - arc.rise, fromEnd = land.top - arc.minFall, apex = arc.apex === 'start' ? fromStart : arc.apex === 'destination' ? fromEnd : Math.min(fromStart, fromEnd);
-    const yc = Math.min(C0.y, CT.y, apex + land.h / 2 + R);
-    const L1 = C0.y - yc, L2 = Math.PI * R, L3 = CT.y - yc, L = L1 + L2 + L3, sA = L1 + L2 / 2;
-    const on = d => d <= L1 ? { x: C0.x, y: C0.y - d } : d <= L1 + L2 ? (f => ({ x: Mx - dir * R * Math.cos(f), y: yc - R * Math.sin(f) }))(R ? (d - L1) / R : 0) : { x: CT.x, y: yc + (d - L1 - L2) };
-    const time = timeOf(step.clock, ctx, (step.clock.ms === 'path' ? (arc.msPerPx || todo('ms: path without msPerPx')) * L : step.clock.ms) * ctx.slow);
+    const top = { x: CT.x, y: Math.min(A.top, land.top - fall.minFall) + land.h / 2 }, high = CT.y - top.y, upTo = fall.speed * fall.speedUpMs / 2;
+    const fallMs = high <= upTo ? Math.sqrt(2 * high * fall.speedUpMs / fall.speed) : fall.speedUpMs + (high - upTo) / fall.speed;
+    const fallen = t => t <= fall.speedUpMs ? fall.speed * t * t / (2 * fall.speedUpMs) : upTo + fall.speed * (t - fall.speedUpMs);
+    if (step.clock.ms !== 'path') todo('a fall with a length of its own');
+    const total = fall.over + fallMs, time = timeOf(step.clock, ctx, total * ctx.slow);
     if (!time) return;
-    const eased = easing(step.clock.easing);
-    // the share of the run's time at which it reaches the apex
-    let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (eased(m) < (L ? sA / L : 1)) lo = m; else hi = m; }
-    const uA = hi;
-    // it takes its new size by shrinkBy (the apex), eased on its own, and is cut by cutBy's pieces until the apex
-    const by = step.shrinkBy ? (step.shrinkBy.step === step.id && step.shrinkBy.point === 'apex' ? uA : todo('shrinkBy another anchor')) : 1;
+    const eased = easing(step.clock.easing), mix = (a, b, e) => a + (b - a) * e;
+    const uA = fall.over / total;   // the share of its time at which it starts to fall
+    const on = u => { if (u >= uA) return { x: CT.x, y: top.y + Math.min(high, fallen((u - uA) * total)) }; const e = eased(u / uA); return { x: mix(C0.x, top.x, e), y: mix(C0.y, top.y, e) }; };
+    // it takes its new size by shrinkBy (the fall), eased on its own, and is cut by cutBy's pieces until it falls
+    const by = step.shrinkBy ? (step.shrinkBy.step === step.id && step.shrinkBy.point === 'falls' ? uA : todo('shrinkBy another anchor')) : 1;
     const shrink = easing(props.scale && props.scale.easing || 'linear');
-    const mix = (a, b, e) => a + (b - a) * e, left = (x, w) => ctx.rtl ? ctx.width - x - w : x;
+    const left = (x, w) => ctx.rtl ? ctx.width - x - w : x;
     const frames = [];
     for (let i = 0; i <= PATH_FRAMES; i++) {
-      const u = i / PATH_FRAMES, e = by > 0 ? shrink(Math.min(1, u / by)) : 1, w = mix(A.w, land.w, e), h = mix(A.h, land.h, e), c = on(L * eased(u));
+      const u = i / PATH_FRAMES, e = by > 0 ? shrink(Math.min(1, u / by)) : 1, w = mix(A.w, land.w, e), h = mix(A.h, land.h, e), c = on(u);
       const x = c.x - w / 2, y = c.y - h / 2, cut = u < uA ? Math.max(0, ...cuts.map(P => Math.min(h, y + h - P.top))) : 0;
       frames.push({ offset: u, left: left(x, w) + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: mix(r0, r1, e) + 'px', clipPath: 'inset(0px 0px ' + cut.toFixed(1) + 'px 0px)' });
     }
     const el = document.createElement('div'), shadow = props.shadow;
     if (shadow && shadow.from !== undefined && shadow.from !== shadow.to) todo('a changing shadow on a travel');
     el.style.cssText = 'position:absolute;z-index:' + ABOVE + ';pointer-events:none;left:' + left(A.left, A.w) + 'px;top:' + A.top + 'px;width:' + A.w + 'px;height:' + A.h + 'px;border-radius:' + r0 + 'px;background:' + (src.style.background || cs.background) + ';box-shadow:' + (shadow ? CSS.shadow.of(shadow.to, ctx) : 'none') + ';will-change:transform';
-    // what lies on it goes with it, sized as it is, and is gone by the apex
+    // what lies on it goes with it, sized as it is, and is gone by the time it falls
     lyingOn(src, A, 'out', ctx).forEach(x => {
       Object.assign(x.el.style, { left: '0', top: '0', transformOrigin: '0 0', zIndex: 'auto' });
       el.appendChild(x.el);
@@ -711,7 +709,7 @@ export function createSteps({ slow, components }) {
     play.nodes.push(el);
     ctx.copies.set(step.id, { el, land });
     const flight = run(play, el, frames, { duration: time.ms, delay: time.start, easing: 'linear', fill: 'forwards' });
-    ctx.steps.set(step.id, { start: time.start, ms: time.ms, apex: uA });
+    ctx.steps.set(step.id, { start: time.start, ms: time.ms, falls: uA });
     ctx.end = Math.max(ctx.end, time.start + time.ms);
     // landing: it becomes part of the piece it joins (rides its motion), painted under `under`
     if (!step.end.join) todo('travel end ' + JSON.stringify(step.end));
@@ -742,15 +740,17 @@ export function createSteps({ slow, components }) {
     // how much of the piece is cut at progress p: the edge's place past the piece's start, `over` further by the time it stops
     const c0 = B.left + (side === 'end' ? B.w : 0) + t.from - copy.land.left, slope = (t.to - t.from + over) || 1;
     const cut = p => clamp(0, size + over, c0 + slope * p);
-    const at = [...new Set([0, 1, -c0 / slope, (size + over - c0) / slope].filter(o => o >= 0 && o <= 1))].sort((a, b) => a - b);
+    // its shade comes in with the edge, from `width` before the piece
+    const w = sh.shade ? sh.shade.width : 0, shaded = p => clamp(0, size + over + w, c0 + slope * p + w);
+    const at = [...new Set([0, 1, -(c0 + w) / slope, -c0 / slope, (size + over - c0) / slope].filter(o => o >= 0 && o <= 1))].sort((a, b) => a - b);
     // made once the reveal starts, on the edge's own start time: not a frame behind the move it follows
     const move = (el, x) => {
-      const a = run(play, el, at.map(o => ({ offset: o, transform: 'translateX(' + (ctx.s * x(cut(o))).toFixed(2) + 'px)' })), { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'forwards' });
+      const a = run(play, el, at.map(o => ({ offset: o, transform: 'translateX(' + (ctx.s * x(o)).toFixed(2) + 'px)' })), { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'forwards' });
       a.startTime = t.animation.startTime;
     };
     ctx.end = Math.max(ctx.end, time.start + time.ms);
     after(play, ctx, time.start, () => {
-      const el = copy.el, win = document.createElement('div'), shade = document.createElement('div'), w = sh.shade ? sh.shade.width : 0;
+      const el = copy.el, win = document.createElement('div'), shade = document.createElement('div');
       win.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden;will-change:transform;z-index:' + el.style.zIndex + ';width:' + el.style.width + ';height:' + el.style.height;
       Object.assign(win.style, { insetInlineStart: el.style.insetInlineStart, top: el.style.top });
       el.parentElement.insertBefore(win, el);
@@ -760,10 +760,10 @@ export function createSteps({ slow, components }) {
       if (sh.shade) {
         shade.style.cssText = 'position:absolute;top:0;bottom:0;inset-inline-start:' + -w + 'px;width:' + w + 'px;pointer-events:none;background:linear-gradient(to ' + (ctx.rtl ? 'left' : 'right') + ', ' + sh.shade.color + ', transparent)';
         el.appendChild(shade);
-        move(shade, c => c + w);
+        move(shade, shaded);
       }
-      move(win, c => c);
-      move(el, c => -c);
+      move(win, cut);
+      move(el, p => -cut(p));
     });
   }
 

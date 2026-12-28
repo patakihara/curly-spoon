@@ -1288,3 +1288,9 @@ Nothing remains. What was moved:
     scenes are drawn once: all of them in about 4 s where it was 8.
 132. `contentBlock` is gone: nothing used it.133. A component's own motions stay in the `motion` section of its own file (Sofia, 2026-12-28); choreography.json keeps what a
     change in the app starts.
+134. No more arc (Sofia, 2026-12-28): a played or queued cover shrinks on its way to right above its place in the mini player and falls
+    straight down. "The distance that it falls is affecting its speed. it shouldn't": the fall speeds up the same way every time, to
+    a top speed (`FallPath` speed, speedUpMs), where before one eased run was stretched over the whole way.
+135. A delayed tween that is the second one on a property leaves the property to the first until its time comes. Since ebb3fb0 it
+    held its own first value from the start, which made title and controls jump aside, and put the clip and the shade of
+    `last` (reveal) one place off, so the picture was neither cut nor shaded by the controls.

@@ -89,6 +89,7 @@ object DesignTokens {
     val StateRippleOpacitySubtle = 0.08f
     val StateUnselectedOpacity = 0.65f
     val StateBusyOpacity = 0.6f
+    val SizeNavItemFont = 12f
     val SizeNavBarHeight = 56f
     val SizeFrontHeaderHeight = 48f
     val SizeIconButton = 36f
@@ -1103,7 +1104,7 @@ object NavItemTokens {
     val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
     val Height = {"variant":"form","cases":{"bar":"100%","rail":56}}
     val PadX = DesignTokens.SizeButtonPadX
-    val FontSize = DesignTokens.FontSizeXs
+    val FontSize = DesignTokens.SizeNavItemFont
     val IconSize = DesignTokens.SizeIconMd
     val IconGap = DesignTokens.Space2xs
     val PadStartWithIcon = DesignTokens.SpaceLg

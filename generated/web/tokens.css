@@ -83,6 +83,7 @@
   --state-ripple-opacity-subtle: 0.08;
   --state-unselected-opacity: 0.65;
   --state-busy-opacity: 0.6;
+  --size-navItem-font: 12;
   --size-navBar-height: 56;
   --size-frontHeader-height: 48;
   --size-iconButton: 36;
@@ -993,7 +994,7 @@
   --navItem-border: [object Object];
   --navItem-height: [object Object];
   --navItem-padX: var(--size-button-padX);
-  --navItem-fontSize: var(--font-size-xs);
+  --navItem-fontSize: var(--size-navItem-font);
   --navItem-iconSize: var(--size-icon-md);
   --navItem-iconGap: var(--space-2xs);
   --navItem-padStartWithIcon: var(--space-lg);
