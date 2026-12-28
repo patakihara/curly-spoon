@@ -257,17 +257,21 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
 
   const indexCovers = new Map<string, string>();
   const indexFound = new Map<string, { at: number; found: FoundShow[] }>();
+  /** `found`, their covers kept anew: a kept search outlives its covers. */
+  const covered = (found: FoundShow[]): FoundShow[] => {
+    for (const { indexId, art } of found) {
+      if (indexId !== undefined && art !== null) keep(indexCovers, indexId, art);
+    }
+    return found;
+  };
   /** The shows PodcastIndex finds; none without its key, or when it does not answer. */
   const indexRows = async (q: string, gone: AbortSignal): Promise<FoundShow[]> => {
     if (!deps.podcastIndex) return [];
     const kept = indexFound.get(plain(q));
-    if (kept !== undefined && now() - kept.at < FOUND_KEPT_MS) return kept.found;
+    if (kept !== undefined && now() - kept.at < FOUND_KEPT_MS) return covered(kept.found);
     try {
       const asked = deps.podcastIndex.searchShows(q).then((shows) => {
-        const found = shows.map((show): FoundShow => {
-          if (show.art !== null) keep(indexCovers, show.indexId, show.art);
-          return { ...show };
-        });
+        const found = covered(shows.map((show): FoundShow => ({ ...show })));
         keep(indexFound, plain(q), { at: now(), found });
         return found;
       });

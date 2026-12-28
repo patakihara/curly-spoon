@@ -333,7 +333,7 @@ export function generateRoutes(nav: Nav, drawn: Set<string>, over?: string): str
  * the layout says the panel sits over the page; and on its own, full screen, where it holds none.
  * On desktop the panel shows the tab the mini-player's Queue or Lyrics holds beside the page
  * showing, which stays, or else Now Playing where the layout opens its panel of its own. The
- * front layer keeps each location's own scroll, and each location's back layer starts afresh.
+ * front layer keeps each location's own scroll, and a page's back layer stays while its query changes.
  *
  * The player is `Player`, Sonora's NowPlaying drawn once with what is loaded, the web player's
  * `usePlaying()`, and nothing while nothing is:
@@ -351,7 +351,7 @@ export function generateWebShell(
   const tabs = Object.entries(sheets);
   return [
     `// ${APP_NOTE}`,
-    "import { cloneElement, isValidElement, useContext, type ComponentProps, type ComponentType } from 'react';",
+    "import { cloneElement, isValidElement, useContext, useState, type ComponentProps, type ComponentType } from 'react';",
     "import { useLocation, useMatches, useOutlet } from 'react-router';",
     "import { InPanel, useShellNav } from '../../shell-nav';",
     "import { useLeaveIdle, usePlaying } from '../../player';",
@@ -402,6 +402,8 @@ export function generateWebShell(
     '  const layout = useLayout();',
     '  const go = useShellNav();',
     '  const location = useLocation();',
+    '  const [opened, setOpened] = useState(location.key);',
+    "  if (location.search === '' && opened !== location.key) setOpened(location.key);",
     '  const outlet = useOutlet();',
     '  const match = useMatches().at(-1);',
     '  const playing = usePlaying();',
@@ -414,6 +416,7 @@ export function generateWebShell(
     '  const context = { platform, leading: chrome.leading };',
     '  const where = location.pathname + location.search;',
     "  // A page has a back layer of its own, which stays as its address's query changes: a kind chosen keeps its row in place.",
+    '  // Opened anew without a query, it starts afresh: Search tapped again takes the keyboard.',
     '  const back = frame.back(frame.placeholder, context);',
     '  const Over = over?.Page;',
     "  // The panel: a sheet's own tab, the one the mini-player holds, or the layout's own Now Playing.",
@@ -421,7 +424,7 @@ export function generateWebShell(
     '  return (',
     '    <BackdropShell',
     '      rail={chrome.rail}',
-    '      back={isValidElement(back) ? cloneElement(back, { key: location.pathname }) : back}',
+    '      back={isValidElement(back) ? cloneElement(back, { key: location.pathname + opened }) : back}',
     '      subheader={frame.subheader?.(frame.placeholder, context)}',
     '      player={chrome.player}',
     '      sheet={',

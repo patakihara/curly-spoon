@@ -10,7 +10,7 @@ const rowSchema = z.object({
   url: z.string(),
   author: z.string().nullish(),
   /** The cover it judges best, on whatever host the feed names. */
-  artwork: z.string().nullish(),
+  artwork: z.string().nullish().catch(null),
   itunesId: z.number().int().nullish(),
   episodeCount: z.number().int().nonnegative().nullish(),
   /** 1 once PodcastIndex has given up on reading the feed. */
