@@ -144,10 +144,14 @@ class Component extends DCLogic {
     const known = t.cell !== 'alias' || text.trim() in this.specs.tokens;
     if (text === this.state.was || text.trim() === '') return this.setState({ editing: null });
     if (!known) return this.setState({ editing: null, status: 'There is no token ' + text.trim(), statusColor: 'var(--accent)' });
+    if (this.sidesAt(t) !== null && /\s/.test(text.trim()) && !Array.isArray(this.parse(text))) return this.setState({ editing: null, status: 'Each side is 0 or a step, such as 0 @space.xl', statusColor: 'var(--accent)' });
     this.apply(t, this.parse(text)); this.setState({ editing: null, status: t.name + ' set', statusColor: 'var(--done)' });
   }
+  // a list of sides as it is written ('0 @space.xl'), else null
+  sidesAt(t) { const v = t.kind === 'tokens' ? null : this.current(t); return this.O.sidesText(t.option && v && v.cases ? v.cases[t.option] : v); }
   parse(text) {
-    const x = text.trim();
+    const x = text.trim(), list = /\s/.test(x) && this.O.sidesOf(x, this.specs.tokens);
+    if (list) return list;
     if (x in this.specs.tokens) return { token: x };
     if (x !== '' && !isNaN(+x)) return +x;
     if (x === 'null') return null;
@@ -179,7 +183,7 @@ class Component extends DCLogic {
         inAlias: on && S.editing.cell === 'alias', showAlias: !(on && S.editing.cell === 'alias'), inValue: on && S.editing.cell === 'value', showValue: !(on && S.editing.cell === 'value'),
         canUnset: on && edit.kind !== 'tokens' && r.mark !== 'inherited',
         // a cell is edited in its place; a system token inherits nothing, so only its value is
-        onValue: edit && !on ? () => this.edit({ ...edit, cell: 'value' }, String(r.value ?? '')) : () => {},
+        onValue: edit && !on ? () => this.edit({ ...edit, cell: 'value' }, this.sidesAt(edit) ?? String(r.value ?? '')) : () => {},
         onAlias: edit && edit.kind !== 'tokens' && !on ? () => this.edit({ ...edit, cell: 'alias' }, r.alias && !r.alias.startsWith('role:') ? r.alias : '') : () => {} });
     };
     const groups = (gs, onRow) => { let any = false; for (const g of gs) { const list = g.tokens.filter(onRow.filter); if (!list.length) continue; any = true; rows.push({ isKind: true, label: g.group }); list.forEach(onRow.each); } return any; };
