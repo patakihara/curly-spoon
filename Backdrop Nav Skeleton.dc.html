@@ -404,7 +404,7 @@ class Component extends DCLogic {
       const v = { pw: DEVICES.phone.width, backBg: 'transparent', phoneH: PHONE_H };
       STUB_LISTS.forEach(k => { v[k] = []; });
       v.app = { show: false, props: null }; v.urlDraft = '';
-      v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
+      v.slowStep = 0; v.slowLabel = ''; v.layoutInfo = 'loading model…'; v.backLabel = 'Back'; v.focusLabel = '—'; v.historyCaption = '';
       v.locales = [];
       return v;
     }
