@@ -322,8 +322,10 @@ class Component extends DCLogic {
     const sp = this.state.specs, P = this.P, surface = o.surface || SURF[id] || 'frontLayer', variant = o.variant || {}, status = o.status || [];
     const flags = { hover: st === 'hover', pressed: st === 'pressed', focus: st === 'focus', keyboardFocus: st === 'keyboardFocus' };
     return { id: 'preview/' + id + '/' + st, label: o.label || id,
-      resolve: () => ({ state: st, enabled: st !== 'disabled', flags, status, activatable: st !== 'disabled' }),
-      look: () => P.resolveVisuals(sp, id, st, { surface, variant, status }),
+      // the preview at rest answers a real pointer, as in the app; the others hold their state
+      resolve: i => { const now = st !== 'enabled' || !i ? st : i.pressed ? 'pressed' : i.hovered ? 'hover' : st;
+        return { state: now, enabled: st !== 'disabled', flags: { ...flags, [now]: true }, status, activatable: st !== 'disabled' }; },
+      look: now => P.resolveVisuals(sp, id, st === 'enabled' && now || st, { surface, variant, status }),
       activate: () => {}, motions: this.motionsOf(id), animate: this.own };
   }
   // each state; an opened card also shows each option of the component's settings

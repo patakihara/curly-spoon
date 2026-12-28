@@ -526,10 +526,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.inOutSoftEnd"
             }
           }
         },
@@ -544,10 +544,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.inOutSoftEnd"
             }
           }
         },
@@ -569,10 +569,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.inOutSoftEnd"
             }
           }
         },
@@ -3564,10 +3564,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.inOutSoftEnd"
             }
           }
         },
@@ -3582,10 +3582,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.inOutSoftEnd"
             }
           }
         },
@@ -3607,10 +3607,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.inOutSoftEnd"
             }
           }
         },

@@ -885,7 +885,7 @@ fields, not nodes · 6 verify ✓ (screens above).
     there from the header corner, an accident of its CSS transition). Added: `CircleShape.else`, for no control.
 84. App-bar pages open and close by steps (2026-12-26): a `reveal` by rects for the surface and the page (`fromRect` /
     `toRect`, with `open: 'bottom'` and `band`, both added), a tween for the sheet, a swap that does not commit (the change
-    is made at once, under it) for what fades, and the straight travel of the image. Leaving is its own sequence
+    is made at once, under it) for what fades, and the straight travel of the image, on the same clock as the sheet it lies on. Leaving is its own sequence
     (`pageCollapses`), the same on a pop and on a deck switch (`app.activeDeck` with `page: appBar`): its pieces are named
     `…@before`, and the player leaves a still copy for them, so the shell keeps no ghost page. New part
     `backdropPage.surface`, seen only while revealed. The `layer.stack` app-bar rule played nothing and is gone. The old
