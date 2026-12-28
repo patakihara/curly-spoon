@@ -948,6 +948,9 @@
   --suggestionRow-iconSize: 20;
   --suggestionRow-iconOpacity: 0.75;
   --suggestionList-gap: 12;
+  --suggestionList-emptyInk: var(--color-onSurfaceVariant);
+  --suggestionList-emptyFontSize: 14;
+  --suggestionList-emptyPadY: 40;
   --morePanel-height: 56;
   --morePanel-gap: 8;
   --morePanel-fontFamily: inherit;

@@ -3,6 +3,10 @@
   "contract": "paramControl",
   "clauses": [
     {
+      "prop": "emptyText",
+      "text": "content.empty"
+    },
+    {
       "event": "pick",
       "send": "setParams",
       "apply": true

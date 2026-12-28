@@ -1088,6 +1088,9 @@ object SuggestionRowTokens {
 
 object SuggestionListTokens {
     val Gap = 12f
+    val EmptyInk = DesignTokens.ColorOnSurfaceVariant
+    val EmptyFontSize = 14f
+    val EmptyPadY = 40f
 }
 
 object MorePanelTokens {

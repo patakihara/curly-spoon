@@ -1,7 +1,8 @@
 {
   "props": {
     "value": "value",
-    "options": "options"
+    "options": "options",
+    "emptyText": "string"
   },
   "events": [
     {
@@ -13,6 +14,17 @@
   "visuals": {
     "gap": {
       "default": 12
+    },
+    "emptyInk": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
+    },
+    "emptyFontSize": {
+      "default": 14
+    },
+    "emptyPadY": {
+      "default": 40
     }
   },
   "option": "suggestionRow"

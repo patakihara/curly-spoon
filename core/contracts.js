@@ -292,7 +292,9 @@ export function contractTree(model, specs, composition, opts = {}) {
       if (held.length && !controls.length) return null;
       // the params of this row whose value waits: Apply and Cancel act on them (a text param applies on submit)
       const waiting = controls.map(([x]) => x).filter(x => x.bind && page.pending && x.bind in page.pending && specOf(page, x).type !== 'text').map(x => x.bind);
-      const computed = { label: controls.length && specOf(page, controls[0][0]).type !== 'flag' ? labelOf(page, controls[0][0]) : null,
+      // no heading over a flag, nor over a source that has nothing to offer
+      const bare = x => specOf(page, x).type === 'flag' || x.options && !sourceItems(x.options, page).length;
+      const computed = { label: controls.length && !bare(controls[0][0]) ? labelOf(page, controls[0][0]) : null,
         pending: waiting.length > 0 };
       return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed },
         (give, press) => ({
