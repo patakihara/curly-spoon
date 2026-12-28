@@ -456,8 +456,9 @@ export function createSteps({ slow, components }) {
     return never === undefined ? out : out.map(k => ({ ...k, value: never }));
   }
   function tween(play, step, ctx) {
-    const els = find(step.piece, ctx, movesOnly(step)), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
-    if (!time) return;
+    const time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
+    if (!time) return;   // (asked first: the copy of a step that did not run is no piece)
+    const els = find(step.piece, ctx, movesOnly(step));
     // a piece that is not there keeps the step's time, for what is timed by it
     if (!els.length) { if (step.id) ctx.steps.set(step.id, { start: time.start, ms: time.ms, runs: [] }); return; }
     const n = els.length, each = step.stagger ? step.stagger.each * ctx.slow : 0;
@@ -719,9 +720,11 @@ export function createSteps({ slow, components }) {
     const host = one(step.end.join, ctx), below = step.end.under && one(step.end.under, ctx), H = host && ctx.box(host);
     if (!host) return;
     after(play, ctx, time.start + time.ms, () => {
+      el.style.willChange = '';   // (from here it rounds to pixels with what it joins)
       flight.cancel();
       Object.assign(el.style, { left: '', insetInlineStart: land.left - H.left + 'px', top: land.top - H.top + 'px', width: land.w + 'px', height: land.h + 'px', borderRadius: radius, zIndex: below ? '0' : String(ABOVE) });
       if (below) below.parentElement.insertBefore(el, below); else host.appendChild(el);
+      (ctx.landed.get(step.id) || []).forEach(fn => fn());   // what was kept until now goes in the same moment
     });
   }
 
@@ -853,8 +856,9 @@ export function createSteps({ slow, components }) {
     const time = timeOf({ at: step.until }, ctx, 0);
     if (!time || !el) return g.remove();
     (play.kept = play.kept || []).push(el);
-    run(play, el, [{ opacity: 0 }, { opacity: 0 }], { duration: time.start });
-    after(play, ctx, time.start, () => g.remove());
+    // let go by the landing itself, not by a clock beside it: else the copy could land under the look still kept
+    const unseen = run(play, el, [{ opacity: 0 }, { opacity: 0 }], { duration: time.start, fill: 'forwards' }), free = () => { unseen.cancel(); g.remove(); };
+    if (step.until.point === 'landed') ctx.landed.set(step.until.step, [...(ctx.landed.get(step.until.step) || []), free]); else after(play, ctx, time.start, free);
     ctx.end = Math.max(ctx.end, time.start);
   }
   // the still copy left for a keep and for '<component>@before': where the piece is, over it, scrolled as it is; kept: piece names, so its
@@ -1033,7 +1037,7 @@ export function createSteps({ slow, components }) {
     if (midway && swaps.some(s => !s.commit)) todo('swaps with and without commit');
     if (midway && keeps.length) todo('a keep beside a swap that commits');
     if (!steps.length) { if (change) change(); return; }
-    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), stills: new Map(), twins: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
+    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), landed: new Map(), stills: new Map(), twins: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
     // the reading direction of what the steps move: distances along x count from its start side
     const readingOf = () => { ctx.rtl = getComputedStyle(componentsOf(steps).map(n => rootOf(base, n)).find(Boolean) || base).direction === 'rtl'; ctx.s = ctx.rtl ? -1 : 1; };
     ctx.box = el => { const r = rectIn(el, base); return ctx.rtl ? { ...r, left: W - r.left - r.w } : r; };

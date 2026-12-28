@@ -2521,7 +2521,7 @@
      },
      "back": {
       "expanded": {
-       "default": true,
+       "default": false,
        "reactions": [
         {
          "on": {
