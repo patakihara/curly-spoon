@@ -1,5 +1,3 @@
 # filterChips
 
-A control for a choices param: one chip per option, each toggling. Composition hires it for input contracts on a choices param; value and options come from the engine.
-
-While its data loads it shows its placeholder form, pulsing (its motion `placeholder`, staggered across rows).
+A control for a choices param: one filterChip per option, each toggling, so several can be on. Composition hires it for input contracts on a choices param; value and options come from the engine.

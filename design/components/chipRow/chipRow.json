@@ -1,0 +1,76 @@
+{
+  "props": {
+    "value": "value",
+    "options": "options"
+  },
+  "placeholder": {
+    "visuals": {
+      "bar": {
+        "default": {
+          "token": "color.placeholder"
+        }
+      },
+      "barStrong": {
+        "default": {
+          "token": "color.placeholderStrong"
+        }
+      }
+    }
+  },
+  "motion": {
+    "placeholder": [
+      {
+        "do": "tween",
+        "piece": "chipRow",
+        "trigger": "loop",
+        "props": {
+          "opacity": {
+            "keys": [
+              {
+                "at": 0,
+                "value": 1
+              },
+              {
+                "at": 0.5,
+                "value": 0.45
+              },
+              {
+                "at": 1,
+                "value": 1
+              }
+            ]
+          }
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.pulse"
+          },
+          "easing": {
+            "token": "motion.easing.smooth"
+          }
+        },
+        "loop": {
+          "count": "forever"
+        },
+        "stagger": {
+          "each": {
+            "token": "motion.duration.short"
+          },
+          "order": "startFirst"
+        }
+      }
+    ]
+  },
+  "visuals": {
+    "height": {
+      "default": 48
+    },
+    "gap": {
+      "default": 6
+    },
+    "inset": {
+      "default": 16
+    }
+  }
+}

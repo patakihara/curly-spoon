@@ -740,6 +740,12 @@ object TitleTokens {
     val Color = {"role":"content"}
 }
 
+object ChipRowTokens {
+    val Height = 48f
+    val Gap = 6f
+    val Inset = 16f
+}
+
 object FilterChipsTokens {
     val Height = 48f
     val Gap = 6f
@@ -845,6 +851,70 @@ object ContentBlockTokens {
 }
 
 object ChipTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusFull
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Ink = DesignTokens.ColorOnSurfaceVariant
+    val InkSelected = DesignTokens.ColorOnAccent
+    val Fill = "transparent"
+    val FillSelected = DesignTokens.ColorAccent
+    val Border = "transparent"
+    val Height = DesignTokens.SizeButtonHeightMd
+    val PadX = 13f
+    val FontSize = DesignTokens.SizeButtonFontSm
+    val IconSize = 18f
+    val IconGap = 6f
+    val PadStartWithIcon = 12f
+    val FontWeight = 700f
+    val Stretch = false
+    val MinWidth = 0f
+    val StretchAlign = "flex-start"
+    val WrappedFill = DesignTokens.ColorFieldFill
+}
+
+object FilterChipTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusFull
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Ink = DesignTokens.ColorOnSurfaceVariant
+    val InkSelected = DesignTokens.ColorOnAccent
+    val Fill = "transparent"
+    val FillSelected = DesignTokens.ColorAccent
+    val Border = "transparent"
+    val Height = DesignTokens.SizeButtonHeightMd
+    val PadX = 13f
+    val FontSize = DesignTokens.SizeButtonFontSm
+    val IconSize = 18f
+    val IconGap = 6f
+    val PadStartWithIcon = 12f
+    val FontWeight = 700f
+    val Stretch = false
+    val MinWidth = 0f
+    val StretchAlign = "flex-start"
+    val WrappedFill = DesignTokens.ColorFieldFill
+}
+
+object ChoiceChipTokens {
     val StateLayerHover = DesignTokens.StateHoverOpacityDefault
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
     val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
@@ -1058,7 +1128,6 @@ object ChoiceChipsTokens {
     val Height = 48f
     val Gap = 6f
     val Inset = 16f
-    val MoreAfter = 4f
 }
 
 object SuggestionRowTokens {

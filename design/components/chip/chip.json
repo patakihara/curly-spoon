@@ -41,43 +41,9 @@
       "default": {
         "token": "color.fieldFill"
       }
-    },
-    "checkIcon": {
-      "default": null,
-      "selected": "check"
-    },
-    "checkSize": {
-      "default": 16
-    },
-    "checkGap": {
-      "default": 6
     }
   },
   "statuses": [
     "selected"
-  ],
-  "motion": {
-    "check": [
-      {
-        "do": "tween",
-        "piece": "chip.check",
-        "props": {
-          "width": {},
-          "opacity": {}
-        },
-        "clock": {
-          "clock": "time",
-          "ms": {
-            "token": "motion.duration.short"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
-          }
-        }
-      }
-    ]
-  },
-  "parts": {
-    "check": null
-  }
+  ]
 }

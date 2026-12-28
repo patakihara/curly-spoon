@@ -1269,3 +1269,8 @@ the motion player).
     `navigation.statePolicy`; the rail's toggle sends `toggleNavigation`, and nothing else turns it. It is kept in the
     snapshot. Before, the drawer layer was the expanded rail on a wide screen, so the drawer's policy (closed on a deck
     switch) collapsed it, and back closed it. The drawer is the narrow screen's menu only: `wide: 'rail'` and `form` are gone.
+
+128. Filter chips and choice chips are two components (Sofia, 2026-12-28): `filterChips` (several on; its option
+    `filterChip`, no check) and `choiceChips` (one on; its option `choiceChip`, a check while selected). They share only
+    their spacing (`chipRow`) and a chip's shape and colours (`chip`), and each has its own DC. Before, both drew the same
+    `chip`, so a check meant for choice chips showed on filter chips too.

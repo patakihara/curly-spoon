@@ -1,88 +1,14 @@
 {
+  "extends": "chipRow",
   "props": {
-    "value": "value",
-    "options": "options",
     "more": "slot"
   },
-  "placeholder": {
-    "visuals": {
-      "bar": {
-        "default": {
-          "token": "color.placeholder"
-        }
-      },
-      "barStrong": {
-        "default": {
-          "token": "color.placeholderStrong"
-        }
-      }
-    }
-  },
-  "motion": {
-    "placeholder": [
-      {
-        "do": "tween",
-        "piece": "filterChips",
-        "trigger": "loop",
-        "props": {
-          "opacity": {
-            "keys": [
-              {
-                "at": 0,
-                "value": 1
-              },
-              {
-                "at": 0.5,
-                "value": 0.45
-              },
-              {
-                "at": 1,
-                "value": 1
-              }
-            ]
-          }
-        },
-        "clock": {
-          "clock": "time",
-          "ms": {
-            "token": "motion.duration.pulse"
-          },
-          "easing": {
-            "token": "motion.easing.smooth"
-          }
-        },
-        "loop": {
-          "count": "forever"
-        },
-        "stagger": {
-          "each": {
-            "token": "motion.duration.short"
-          },
-          "order": "startFirst"
-        }
-      }
-    ]
-  },
   "visuals": {
-    "height": {
-      "default": 48
-    },
-    "gap": {
-      "default": 6
-    },
-    "inset": {
-      "default": 16
-    },
     "moreAfter": {
       "default": 4
     }
   },
   "events": [
-    {
-      "name": "change",
-      "payload": "value",
-      "from": "option"
-    },
     {
       "name": "toggle",
       "payload": "string",
@@ -92,5 +18,5 @@
   "optional": [
     "more"
   ],
-  "option": "chip"
+  "option": "filterChip"
 }

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<sc-if value="{{ row }}" hint-placeholder-val="{{ true }}"><div ref="{{ rowRef }}" style="height:{{ h }}px;display:flex;align-items:center;overflow-x:auto;margin:0 -{{ inset }}px;padding:0 {{ inset }}px"><div style="display:flex;gap:{{ gap }}px;flex:none"><sc-for list="{{ chips }}" as="f" hint-placeholder-count="3"><dc-import name="ChoiceChip" dc-props="{{ f.ix }}" text="{{ f.label }}" hint-size="72px,32px"></dc-import></sc-for></div></div></sc-if>
+<sc-if value="{{ wrap }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:{{ gap }}px"><sc-for list="{{ chips }}" as="f" hint-placeholder-count="3"><dc-import name="ChoiceChip" dc-props="{{ f.ix }}" wrapped="{{ wrap }}" text="{{ f.label }}" hint-size="72px,32px"></dc-import></sc-for></div></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:60},&quot;chips&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ ix: object; label: string }[]&quot;},&quot;wrap&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
+// Web implementation of design component choiceChips (one choice at a time), drawn from its node (platforms/web/draw.js).
+// Props: options [{ value, label, selected }] (the node's), optionProps (each option drawn as its option component, choiceChip:
+// interaction + visuals), wrap (true in panels: chips wrap; else one scrolling row bleeding by `inset`), visuals (resolved: height,
+// gap, inset). A newly chosen chip is scrolled into the row's view. No values of its own.
+class Component extends DCLogic {
+  rowRef = React.createRef();
+  componentDidMount() { this.keepShown(); }
+  componentDidUpdate() { this.keepShown(); }
+  // a newly chosen chip into the row's view, its inset kept clear; once the chips are drawn
+  keepShown() {
+    const sel = (this.props.options || []).filter(o => o.selected).map(o => o.value).join();
+    if (sel === this.sel) return;
+    this.sel = sel;
+    requestAnimationFrame(() => {
+      const row = this.rowRef.current, i = (this.props.options || []).findIndex(o => o.selected), el = row && row.firstElementChild.children[i];
+      if (!el) return;
+      const k = row.offsetWidth / (row.getBoundingClientRect().width || 1), c = el.firstElementChild || el, a = c.getBoundingClientRect(), b = row.getBoundingClientRect(), inset = (+(this.props.visuals || {}).inset || 0) / k;
+      if (a.left < b.left + inset) row.scrollLeft -= (b.left + inset - a.left) * k; else if (a.right > b.right - inset) row.scrollLeft += (a.right - b.right + inset) * k;
+    });
+  }
+  renderVals() {
+    const p = this.props, v = p.visuals || {}, wrap = !!p.wrap, opts = p.options || [], ox = p.optionProps || [];
+    const chips = opts.map((o, i) => ({ label: o.label, ix: ox[i] || {} }));
+    return { chips, rowRef: this.rowRef, wrap, row: !wrap, h: +v.height, gap: +v.gap, inset: +v.inset || 0 };
+  }
+}
+</script>
+</body>
+</html>

@@ -11,8 +11,8 @@
 <sc-if value="{{ wrap }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:{{ gap }}px"><sc-for list="{{ chips }}" as="f" hint-placeholder-count="3"><dc-import name="Chip" dc-props="{{ f.ix }}" wrapped="{{ wrap }}" text="{{ f.label }}" hint-size="72px,32px"></dc-import></sc-for></div></sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:60},&quot;chips&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ ix: object; label: string }[]&quot;},&quot;wrap&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
-// Web implementation of design component filterChips (and its variant choiceChips), drawn from its node (platforms/web/draw.js).
-// Props: options [{ value, label, selected }] (the node's), optionProps (each option drawn as its option component, chip: interaction
+// Web implementation of design component filterChips (several can be on), drawn from its node (platforms/web/draw.js).
+// Props: options [{ value, label, selected }] (the node's), optionProps (each option drawn as its option component, filterChip: interaction
 // + visuals), slots { more } (its More button, as Chip takes it), wrap (true in panels: chips wrap; else one scrolling row bleeding by
 // `inset`), visuals (resolved: height, gap, inset, moreAfter). With a More, it shows the first moreAfter options (config order),
 // then the More chip, when they don't all fit. A newly chosen chip is scrolled into the row's view. No values of its own.

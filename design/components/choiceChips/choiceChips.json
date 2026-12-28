@@ -1,4 +1,11 @@
 {
-  "extends": "filterChips",
-  "variant": true
+  "extends": "chipRow",
+  "events": [
+    {
+      "name": "change",
+      "payload": "value",
+      "from": "option"
+    }
+  ],
+  "option": "choiceChip"
 }
