@@ -88,17 +88,7 @@
       }
     },
     "divider": {
-      "default": {
-        "variant": "tone",
-        "cases": {
-          "back": {
-            "token": "color.divider"
-          },
-          "surface": {
-            "token": "color.divider"
-          }
-        }
-      }
+      "default": "transparent"
     },
     "indicator": {
       "default": {

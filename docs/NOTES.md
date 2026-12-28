@@ -1327,3 +1327,4 @@ Nothing remains. What was moved:
 153. The main decks share one top row (Sofia, 2026-12-28: "just make the header the same on all of the decks"). The search button on Browse and Library is
     drawn by Search's own field (hire `searchBar`), so it is the same field that takes the cursor and widens; the deck switch plays nothing on the row, and
     `searchBarMoves` and the component `searchBar` are gone. What a `focus` in `switchDeck` leads to (`editParam`) is part of the same change.
+154. Tabs have no line under them, on the back layer and in the player's sheet; badges are 20 tall (Sofia, on the Components page, 2026-12-28).

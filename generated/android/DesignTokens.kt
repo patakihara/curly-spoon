@@ -1168,7 +1168,7 @@ object MultiSelectChipsTokens {
 
 object TabBarTokens {
     val PadX = DesignTokens.SpaceXs
-    val Divider = {"variant":"tone","cases":{"back":{"token":"color.divider"},"surface":{"token":"color.divider"}}}
+    val Divider = "transparent"
     val Indicator = DesignTokens.ColorAccentInk
     val IndicatorHeight = 3f
 }
@@ -2026,7 +2026,7 @@ object GroupHeaderTokens {
 }
 
 object BadgeTokens {
-    val Height = 18f
+    val Height = 20f
     val PadX = DesignTokens.SpaceSm
     val Gap = DesignTokens.SpaceXs
     val Radius = DesignTokens.RadiusFull

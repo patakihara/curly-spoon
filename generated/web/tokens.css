@@ -1043,7 +1043,7 @@
   --multiSelectChips-inset: var(--space-xl);
   --multiSelectChips-moreAfter: 4;
   --tabBar-padX: var(--space-xs);
-  --tabBar-divider: [object Object];
+  --tabBar-divider: transparent;
   --tabBar-indicator: var(--color-accentInk);
   --tabBar-indicatorHeight: 3;
   --searchField-stateLayer-hover: var(--state-hover-opacity-default);
@@ -1784,7 +1784,7 @@
   --groupHeader-fontWeight: var(--font-weight-bold);
   --groupHeader-color: [object Object];
   --groupHeader-fill: [object Object];
-  --badge-height: 18;
+  --badge-height: 20;
   --badge-padX: var(--space-sm);
   --badge-gap: var(--space-xs);
   --badge-radius: var(--radius-full);
