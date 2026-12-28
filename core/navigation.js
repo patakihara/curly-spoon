@@ -680,12 +680,13 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     const stays = Object.entries(np.pending || {}).filter(([k]) => !skip.has((np.config.statePolicy.params[k] || {}).scope));
     if (stays.length < Object.keys(np.pending || {}).length) np = withPending(np, Object.fromEntries(stays));
     s = loc.patch(() => np);
+    const opens = !!(P.sheet && !P.sheet.expanded && np.sheet.expanded);   // its content was not showing: it has no motion of its own
     moved.forEach(k => {
       const S = D[k], was = paramValue(P, k), def = paramDefault(P, k);
       if (!fromBack && S.history === 'pushFirst' && JSON.stringify(was) === JSON.stringify(def)) { pushNext = true; if (P.config.kind === 'backdrop') s = record(s, { kind: 'param', deck: s.activeDeck, param: k, page: P.config.id }); }
       let direction = 0;
       if (S.type === 'choice' && S.axis) { const o = optionValues(P, k) || []; direction = Math.sign(o.indexOf(vals[k]) - o.indexOf(was)); }
-      changed(ev, 'page.params', P.config.id, was, vals[k], { name: k, motion: S.motion || 'default', direction });
+      changed(ev, 'page.params', P.config.id, was, vals[k], { name: k, motion: opens ? 'default' : S.motion || 'default', direction });
     });
     pageChanged(ev, P, np);
     if (P.back && np.back && !!P.back.headerHidden !== !!np.back.headerHidden) headerHid(ev, np, !!np.back.headerHidden);
