@@ -75,7 +75,7 @@ object DesignTokens {
     val SizeFrontHeaderHeight = 48f
     val SizeIconButtonXs = 32f
     val SizeIconButtonSm = 36f
-    val SizeIconButtonMd = 40f
+    val SizeIconButtonMd = 36f
     val SizeIconButtonLg = 48f
     val SizeIconButtonXl = 56f
     val SizeIconXs = 18f
