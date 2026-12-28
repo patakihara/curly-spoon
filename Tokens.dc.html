@@ -120,21 +120,21 @@ class Component extends DCLogic {
   writePatch(p) { this.O.savePatch(p); this.rebuild(); }
   rebuild() {
     const p = this.patch(), raw = this.O.applySpecs(this.fileDesign, p), specs = this.DL.resolveExtends(raw);
-    this.specs = specs; this.raw = raw; this.hires = this.O.applyHires(this.fileComp.hires, p);
-    this.setState({ tree: this.B.buildTokenTree(this.rawTokens, raw, specs, this.hires) });
+    this.specs = specs; this.raw = raw; 
+    this.setState({ tree: this.B.buildTokenTree(this.rawTokens, raw, specs, this.fileComp.hires) });
   }
-  // a row → where its value lives: { kind: 'tokens' | 'components' | 'hires', owner, visual, state, option? }
+  // a row → where its value lives: { kind: 'tokens' | 'components', owner, visual, state, option? }
   target(r, owner) {
+    if (owner.is === 'hire') return null;   // a hire has no look of its own: change its component
     const m = r.name.slice(owner.name.length + 1).match(/^([^\[:]+)(?:\[([^\]]+)\])?(?::(.+))?$/);
     if (!m) return null;
-    return { kind: owner.is === 'hire' ? 'hires' : 'components', owner: owner.name, visual: m[1], option: m[2] || null, state: m[3] || 'default' };
+    return { kind: 'components', owner: owner.name, visual: m[1], option: m[2] || null, state: m[3] || 'default' };
   }
   // the value a target holds now in its owner's (patched) visuals, else what it inherits
   current(t) {
-    const own = t.kind === 'hires' ? ((this.hires.find(h => h.name === t.owner) || {}).visuals || {}) : ((this.raw.components[t.owner] || {}).visuals || {});
+    const own = (this.raw.components[t.owner] || {}).visuals || {};
     if (own[t.visual] && own[t.visual][t.state] !== undefined) return own[t.visual][t.state];
-    const comp = t.kind === 'hires' ? (this.hires.find(h => h.name === t.owner) || {}).hires : t.owner;
-    const row = ((this.specs.components[comp] || {}).visuals || {})[t.visual] || {};
+    const row = ((this.specs.components[t.owner] || {}).visuals || {})[t.visual] || {};
     return row[t.state] !== undefined ? row[t.state] : row.default;
   }
   fieldRef = React.createRef();
@@ -213,7 +213,7 @@ class Component extends DCLogic {
       };
       for (const c of T.components) { const at = rows.length; if (block(c, 0, true) && rows.length > at) rows.push({ isBot: true }); }
     }
-    const p = this.O ? this.patch() : {}, edits = ['tokens', 'components', 'hires'].reduce((s, k) => s + Object.keys(p[k] || {}).length, 0);
+    const p = this.O ? this.patch() : {}, edits = ['tokens', 'components'].reduce((s, k) => s + Object.keys(p[k] || {}).length, 0);
     return { rows, nav, query: S.query, onlySet: S.onlySet, draft: S.draft, status: S.status, statusColor: S.statusColor,
       summary: T ? count + ' tokens shown' + (edits ? ' · unsaved edits in ' + edits + ' place' + (edits === 1 ? '' : 's') : '') : 'loading…',
       onQuery: e => this.setState({ query: e.target.value }), onOnlySet: e => this.setState({ onlySet: e.target.checked }), onDraft: e => this.setState({ draft: e.target.value }),

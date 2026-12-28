@@ -91,7 +91,6 @@ export function contractTree(model, specs, composition, opts = {}) {
   function dress(n, h, ctx, extra) {
     const fc = freeComponent(specs.components, h.hires) || { props: {}, slots: [], events: [] };
     n.variants = { ...(fc.picks || {}), ...(h.picks || {}) };   // the settings in force: its component's picks and the hire's
-    n.hireVisuals = h.visuals || null;                           // the hire's own visuals (over its component's)
     const tok = name => specs.tokens[name], given = n.given.props;
     for (const prop of Object.keys(fc.props)) {
       const cl = h.clauses.find(x => x.prop === prop);

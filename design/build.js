@@ -133,10 +133,9 @@ export function buildTokenTree(rawTokens, raw, specs, hires) {
     return out;
   };
   const hireTokens = h => {
-    const C = R[h.hires] || {}, own = h.visuals || {}, out = [];
-    for (const [vis, row] of Object.entries({ ...(C.visuals || {}), ...own })) for (const st of new Set([...Object.keys((C.visuals || {})[vis] || {}), ...Object.keys(own[vis] || {})])) {
-      if (own[vis] && own[vis][st] !== undefined) out.push(...rows(h.name, vis, st, own[vis][st], 'set', h.picks));
-      else out.push(...rows(h.name, vis, st, C.visuals[vis][st], 'inherited', h.picks).map(r => ({ ...r, alias: from(h.hires, h.name, r, vis, st) })));
+    const C = R[h.hires] || {}, out = [];
+    for (const [vis, row] of Object.entries(C.visuals || {})) for (const [st, val] of Object.entries(row)) {
+      out.push(...rows(h.name, vis, st, val, 'inherited', h.picks).map(r => ({ ...r, alias: from(h.hires, h.name, r, vis, st) })));
     }
     for (const cl of h.clauses) {
       if ('token' in cl) out.push({ name: h.name + '.' + cl.prop, visual: cl.prop, state: 'default', alias: cl.token, value: T[cl.token] ?? null, mark: 'set', prop: true });

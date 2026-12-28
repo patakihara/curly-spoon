@@ -695,7 +695,7 @@ export const INVARIANTS = [
     its.forEach(n => {
       const p = n.given.props;
       assert(p.placeholder === true, n.key + ' is not marked a placeholder');
-      assert(!['listRow', 'queueRow', 'gridCard', 'contentBlock', 'carousel'].includes(n.component) || n.props.placeholder === true, n.key + ': ' + n.component + ' is not told it is a placeholder');
+      assert(!['listRow', 'queueRow', 'gridCard', 'carousel'].includes(n.component) || n.props.placeholder === true, n.key + ': ' + n.component + ' is not told it is a placeholder');
       assert(p.title === '' && p.subtitle === null && p.image === null && p.opens === null, n.key + ' shows content');
       Object.values(n.events).forEach(e => assert(e(null) === null, n.key + ' opens something'));
     });

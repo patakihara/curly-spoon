@@ -121,11 +121,10 @@ export function resolveValue(specs, comp, v, ctx = {}, depth = 0) {
   return v;
 }
 
-// a component's visuals for a state from the registry (§15); ctx.over: a hire's own visuals over them
+// a component's visuals for a state from the registry (§15)
 export function resolveVisuals(specs, componentId, stateName, ctx = {}) {
   const C = componentId && specs.components[componentId]; if (!C || !C.visuals) return {};
-  const out = {}, over = ctx.over || {}, V = { ...C.visuals };
-  for (const v in over) V[v] = { ...(V[v] || {}), ...over[v] };   // a hire's own visuals win, per visual and state
+  const out = {}, V = C.visuals;
   for (const v in V) {
     const row = V[v], st = (ctx.status || []).find(x => row[x] !== undefined);
     const val = row[stateName] !== undefined ? row[stateName] : st !== undefined ? row[st] : row.default;

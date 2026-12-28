@@ -59,12 +59,11 @@ const toLoad = { from: LOAD_VIA_BLOB, to: '__bn.load(p)', n: 1 };
 const PAGE_RULES = {
   'Backdrop Nav Skeleton': [
     { from: BLOB_LOADER, to: '', n: 1 }, toLoad,
-    { from: IMPORT_LOAD_APP, to: "__bn.load('./app/load-app.js')", n: 1 },
-    { from: FETCH_FILE, to: toRead, n: 4 },
+    { from: FETCH_FILE, to: toRead, n: 1 },
     { from: /100vh/g, to: '100cqh', n: 1 }
   ],
   Components: [
-    { from: IMPORT_GET, to: '__bn.load(p)', n: 1 },
+    { from: BLOB_LOADER, to: '', n: 1 }, toLoad,
     { from: FETCH_FILE, to: toRead, n: 1 },
     { from: /100vh/g, to: '100cqh', n: 1 }
   ],

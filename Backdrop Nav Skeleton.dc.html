@@ -14,7 +14,7 @@
     <sc-if value="{{ app.show }}" hint-placeholder-val="{{ false }}"><dc-import name="App" dc-props="{{ app.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-if>
   </div>
 
-  <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><dc-import name="BackdropPage" hint-size="1px,1px"></dc-import><dc-import name="BackLayer" hint-size="1px,1px"></dc-import><dc-import name="FrontLayer" hint-size="1px,1px"></dc-import><dc-import name="SheetLayer" hint-size="1px,1px"></dc-import><dc-import name="AppBarPage" hint-size="1px,1px"></dc-import><dc-import name="SearchField" hint-size="1px,1px"></dc-import><dc-import name="SuggestionRow" hint-size="1px,1px"></dc-import><dc-import name="MorePanel" hint-size="1px,1px"></dc-import><dc-import name="Checklist" hint-size="1px,1px"></dc-import><dc-import name="CheckRow" hint-size="1px,1px"></dc-import><dc-import name="IconButton" hint-size="1px,1px"></dc-import><dc-import name="Button" hint-size="1px,1px"></dc-import><dc-import name="Chip" hint-size="1px,1px"></dc-import><dc-import name="ChoiceChip" hint-size="1px,1px"></dc-import><dc-import name="Tab" hint-size="1px,1px"></dc-import><dc-import name="NavItem" hint-size="1px,1px"></dc-import><dc-import name="ListItem" hint-size="1px,1px"></dc-import><dc-import name="ListRow" hint-size="1px,1px"></dc-import><dc-import name="GridCard" hint-size="1px,1px"></dc-import><dc-import name="ContentBlock" hint-size="1px,1px"></dc-import><dc-import name="DetailHeader" hint-size="1px,1px"></dc-import></div>
+  <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><dc-import name="BackdropPage" hint-size="1px,1px"></dc-import><dc-import name="BackLayer" hint-size="1px,1px"></dc-import><dc-import name="FrontLayer" hint-size="1px,1px"></dc-import><dc-import name="SheetLayer" hint-size="1px,1px"></dc-import><dc-import name="AppBarPage" hint-size="1px,1px"></dc-import><dc-import name="SearchField" hint-size="1px,1px"></dc-import><dc-import name="SuggestionRow" hint-size="1px,1px"></dc-import><dc-import name="MorePanel" hint-size="1px,1px"></dc-import><dc-import name="Checklist" hint-size="1px,1px"></dc-import><dc-import name="CheckRow" hint-size="1px,1px"></dc-import><dc-import name="IconButton" hint-size="1px,1px"></dc-import><dc-import name="Button" hint-size="1px,1px"></dc-import><dc-import name="Chip" hint-size="1px,1px"></dc-import><dc-import name="ChoiceChip" hint-size="1px,1px"></dc-import><dc-import name="Tab" hint-size="1px,1px"></dc-import><dc-import name="NavItem" hint-size="1px,1px"></dc-import><dc-import name="ListItem" hint-size="1px,1px"></dc-import><dc-import name="ListRow" hint-size="1px,1px"></dc-import><dc-import name="GridCard" hint-size="1px,1px"></dc-import><dc-import name="DetailHeader" hint-size="1px,1px"></dc-import></div>
   <div data-harness="panel" style="width:300px;display:flex;flex-direction:column;gap:20px;font-size:13px;line-height:1.5">
     <div style="display:flex;flex-direction:column;gap:6px">
       <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">Layout width</div>
@@ -106,31 +106,18 @@
 // Draws the contract tree (core/contracts.js): each node is drawn by the free component composition hired for it.
 // This class only: dispatches intents, reads model state + queries, owns animation state.
 
-/* lint:off harness — simulated devices (the preview frame, not app UI) */
-const PHONE_H = 720;
-const DEVICES = {
-  phone:   { label: 'Phone 360',    width: 360,  touch: true },
-  tablet:  { label: 'Tablet 720',   width: 720,  touch: true },
-  window:  { label: 'Window 720',   width: 720,  touch: false },
-  desktop: { label: 'Desktop 1100', width: 1100, touch: false }
-};
-/* lint:on */
-const underIndex = st => { for (let i = st.length - 1; i >= 0; i--) if (st[i].page.config.kind === 'backdrop') return i; return 0; };
-const SHELL_ACTIONS = ['copyLink'];   // shell actions this mockup implements (§20)
-const INERT = {};   // not a control: an instance without resolve renders disabled
+const PRELOAD = { DEVICES: { phone: { width: 360 } }, PHONE_H: 720 };   // the frame before the modules are in
 const MOVED_BY_BAR = ['app', 'backdropPage', 'backLayer', 'frontLayer', 'frontHeader', 'header', 'detail', 'find', 'appBarPage'];   // the contracts drawn anew while a page's bar collapses
 const STUB_LISTS = ['simToggles', 'layouts', 'stackInfo', 'historyList', 'log'];
 
-async function loadModules() {
+// The modules, and what the shell shares with the Components page: devices, loading and the drawing of the contract tree
+// (platforms/web/context.js).
+async function loadContext() {
   // plain ES modules via blob URLs; relative imports inside them are loaded the same way and rewritten
   const blobs = {}, blobOf = url => blobs[url] || (blobs[url] = (async () => { let src = await (await fetch(url, { cache: 'no-store' })).text(); for (const m of [...src.matchAll(/(from\s*|import\s*\(\s*)(['"])(\.\.?\/[^'"]+)\2/g)]) src = src.split(m[2] + m[3] + m[2]).join(m[2] + await blobOf(new URL(m[3], url).href) + m[2]); return URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); })());
   const load = async p => import(await blobOf(new URL(p, location.href).href));
-  const [M, SM, Pl, P, IX, O, DL, CP, K, DR, SC, ST, RO, web, comp, appCfg] = await Promise.all([load('./core/navigation.js'), load('./app/fake-backend.js'), load('./core/player.js'), load('./core/layout.js'), load('./core/interaction.js'), load('./design/overrides.js'), load('./design/load.js'), load('./core/compose.js'), load('./core/contracts.js'), load('./platforms/web/draw.js'), load('./platforms/web/scroll.js'), load('./platforms/web/steps.js'), load('./platforms/web/reorder.js'), fetch(new URL('./platforms/web.json', location.href).href, { cache: 'no-store' }).then(r => r.json()), load('./app/load-app.js').then(m => m.loadComposition(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()))), import(URL.createObjectURL(new Blob([await (await fetch(new URL('./app/load-app.js', location.href).href, { cache: 'no-store' })).text()], { type: 'text/javascript' }))).then(m => m.loadApp(p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text())))]);
-  const S = { ...SM, ...SM.bind(appCfg) };
-  const fileSpecs = await DL.loadDesignRaw(p => fetch(new URL('./design/' + p, location.href).href, { cache: 'no-store' }).then(r => r.text()));   // raw design; edits patch it, then extends is resolved
-  let design = DL.resolveExtends(fileSpecs);
-  try { design = DL.resolveExtends(O.applySpecs(fileSpecs, JSON.parse(localStorage.getItem(O.PATCH_KEY) || 'null'))); } catch (e) {}
-  return { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, RO, web, comp, design, fileSpecs };
+  const CX = await load('./platforms/web/context.js');
+  return { CX, mods: await CX.loadModules(load, p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => r.text())) };
 }
 
 class Component extends DCLogic {
@@ -151,17 +138,11 @@ class Component extends DCLogic {
     this[name + 'Snap'] = n;
     return kept ? [this.put(kept, { ...platform, leaving: !!entry })] : [];
   }
-  // a drawn node with more props
-  put(n, props) { return { ...n, props: { ...n.props, ...props } }; }
-  measuredFor(ps) { return this.measured[ps.config.id] || {}; }
   scrollRef = React.createRef(); phoneRef = React.createRef();
-  // the design under the preferences (theme, text size)
-  get specs() { return this.model ? this.DL.forPrefs(this.design, this.model.getState().prefs, this.darkDevice.matches) : this.design; }
-  get reduced() { return !!(this.model && this.ms.prefs.reducedMotion); }
-
   async componentDidMount() {
-    const { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, RO, web, comp, design, fileSpecs } = await loadModules();
-    this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.fileComp = comp; this.comp = this.patchedComp(); 
+    const { CX, mods: { M, S, Pl, P, IX, O, DL, CP, K, DR, SC, ST, RO, web, comp, design, fileSpecs } } = await loadContext();
+    CX.drawingOn(this); this.CX = CX;
+    this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.comp = comp; 
     this.darkDevice = matchMedia('(prefers-color-scheme: dark)'); this.onScheme = () => this.forceUpdate(); this.darkDevice.addEventListener('change', this.onScheme);
     this.steps = ST.createSteps({ slow: ST.slowFactor, components: () => this.specs.components });
     this.places = DR.senderPlaces(ST.rectIn);
@@ -170,12 +151,12 @@ class Component extends DCLogic {
     this.M = M; this.S = S; this.P = P; this.IX = IX; this.O = O; this.DL = DL; this.design = design; this.fileSpecs = fileSpecs;
     this.dataSrc = this.S.simulate(() => this.forceUpdate());
     this.player = Pl.createPlayer();
-    this.model = this.newModel(DEVICES.phone);
+    this.model = this.newModel(CX.DEVICES.phone);
     this.sim = this.dataSrc.flags;
     this.audio = this.S.simulateAudio(this.player, () => this.forceUpdate());
     this.onKey = e => this.handleKey(e);
     window.addEventListener('keydown', this.onKey);
-    this.onStorage = e => { if (e.key === this.O.PATCH_KEY) { try { this.design = this.DL.resolveExtends(this.O.applySpecs(this.fileSpecs, e.newValue ? JSON.parse(e.newValue) : null)); this.comp = this.patchedComp(); } catch (x) {} this.forceUpdate(); } };
+    this.onStorage = e => { if (e.key === this.O.PATCH_KEY) { try { this.design = this.DL.resolveExtends(this.O.applySpecs(this.fileSpecs, e.newValue ? JSON.parse(e.newValue) : null)); } catch (x) {} this.forceUpdate(); } };
     window.addEventListener('storage', this.onStorage);
     this.setState({ ready: true });
     this.scheduleLaunch();
@@ -201,7 +182,7 @@ class Component extends DCLogic {
     this.runAction({ nav: i });
   }
   restart() {
-    const snap = this.model.query.snapshot(this.ms, this.model.config), d = DEVICES[this.state.layout];
+    const snap = this.model.query.snapshot(this.ms, this.model.config), d = this.CX.DEVICES[this.state.layout];
     this.model = this.newModel(d);
     this.model.dispatch({ type: 'restore', snapshot: JSON.parse(JSON.stringify(snap)) });
     this.setState({ entry: null });
@@ -222,18 +203,6 @@ class Component extends DCLogic {
     else if (this.SC.restoreScroll(el, want)) this.quietScroll = true;
   }
 
-  // ── model access ───────────────────────────────────────
-  // 18.0: sizes come from design through composition (a look per env); what to draw comes from the contract tree
-  newModel(d) { return this.M.createModel(this.S.config, { width: d.width, touch: d.touch }, this.dataSrc, this.player, this.P.sizes(this.CP.lookAt(this.specs, this.comp, { layout: 'wide' }))); }
-  // the composition with the Tokens page's unsaved hire edits over it (design/overrides.js applyHires)
-  patchedComp() { let p = null; try { p = JSON.parse(localStorage.getItem(this.O.PATCH_KEY) || 'null'); } catch (e) {} return { ...this.fileComp, hires: this.O.applyHires(this.fileComp.hires, p) }; }
-  look() { return this.CP.lookAt(this.specs, this.comp, this.lenv()); }
-  tree() { return this.K.contractTree(this.model, this.specs, this.comp, { look: this.look(), measured: this.measured, peek: this.props.peek ?? 0, data: this.dataSrc, kept: this.keep.node }); }
-  get ms() { return this.model.getState(); }
-  cur() {
-    const s = this.ms, stack = s.decks[s.activeDeck].stack, ui = underIndex(stack);
-    return { s, stack, ui, ps: stack[ui].page, top: stack[stack.length - 1] };
-  }
   log(msg) { this.setState(st => ({ log: [msg, ...st.log].slice(0, 12) })); }
   // played: the event whose motion is already running (its commit is this dispatch)
   dispatch(intent, msg, origin, played) { const ev = this.model.dispatch(intent); if (msg) this.log(msg); this.handleEvents(ev, origin, played); this.forceUpdate(); return ev; }
@@ -279,14 +248,6 @@ class Component extends DCLogic {
   /* lint:on */
 
   // ── geometry (view) ────────────────────────────────────
-  // sizes come from layout (config + design tokens); the shell keeps none of its own
-  geometry() {
-    const D = DEVICES[this.state.layout], g = this.pgeom();
-    this.G = { PW: D.width, PH: g.height, touch: D.touch, layout: this.model.query.layoutClass(this.ms, this.model.config), side: g.side, RAIL: g.railWidth, CW: g.contentWidth, H: g.contentHeight, coveredBottom: g.coveredBottom };
-  }
-  pgeom() { return this.P.geometry(this.ms, this.model.config, this.model.query, this.look()); }
-  lenv() { return this.P.env(this.ms, this.model.config, this.model.query); }
-  frontLayerView(ps) { return this.P.frontLayer(ps, this.pgeom(), this.look(), { measured: this.measuredFor(ps) }, this.props.peek ?? 0); }
   // a scroll surface's state for collapse-first scrolling (platforms/web/scroll.js): its page's bar distance and offset.
   // field: 'front.scroll' (the deck's content) · 'back.scroll' (its back layer's panel) · 'scroll' (an app-bar page)
   surfaceState(field) {
@@ -319,42 +280,8 @@ class Component extends DCLogic {
   }
   focus(target) { const i = { type: 'focus', target }; if (this.ms.focus !== target || this.model.preview(i).length) this.send(i); }
 
-  // ── §20 interactive components: props for one placed instance (state lives in the instance, keyed by id = node key)
-  ix(id, action, run, o = {}) {
-    const comp = o.component || 'button', T = this.specs.tokens, surface = o.surface, variant = o.variant || {};
-    return {
-      id, label: o.label || '', dim: o.op ?? 1,
-      resolve: input => this.IX.resolveInteraction(action, input, { model: this.model, player: this.player, shellActions: SHELL_ACTIONS }, o.facts),
-      look: (st, status) => this.P.resolveVisuals(this.specs, comp, st, { surface, variant, over: o.over, env: this.lenv(), status, page: o.page || null }),
-      activate: run || undefined,
-      motions: this.motionsOf(comp), animate: this.steps.own
-    };
-  }
-  // a component's motions by name: their steps, worked out once for the same specs and motion preference
-  motionsOf(comp) {
-    const specs = this.specs, prefs = this.model ? this.ms.prefs : {}, calm = !!prefs.reducedMotion;
-    if (!this.motions || this.motions.specs !== specs || this.motions.calm !== calm) this.motions = { specs, calm, of: {} };
-    return this.motions.of[comp] || (this.motions.of[comp] = this.motionSteps(comp, prefs));
-  }
-  motionSteps(comp, prefs) {
-    const M = (this.specs.components[comp] || {}).motion || {};
-    return Object.fromEntries(Object.keys(M).map(k => [k, this.P.componentSteps(this.specs, comp, k, prefs)]));
-  }
-  // ── contract nodes (core/contracts.js): the action a node's event sends, its interactive props
-  actOf(n, ev = 'press', payload) { const f = n && n.events && n.events[ev], i = f ? f(payload) : null; return !i ? null : i.action ? i.action : { nav: i }; }
-  nix(n, o = {}) {
-    if (!n || !n.component) return INERT;
-    const a = o.action !== undefined ? o.action : this.actOf(n, o.event || 'press', o.payload);
-    return this.ix(o.key || n.key, a, o.run || (e => this.runAction(a, e)), { component: o.component || n.component, variant: o.variant || n.variants, over: o.component && o.component !== n.component ? null : n.hireVisuals, facts: { checked: n.given.props.checked }, label: o.label ?? (n.props.label || n.given.props.label || n.props.text || n.props.title || n.given.props.title || ''), surface: o.surface, page: n.page });
-  }
-  // a node drawn by its DC (platforms/web/draw.js): props, visuals, interaction, events and slots, on the given surface
-  drawn(n) { return this.DR.drawNode(n, { keep: this.keep, specs: this.specs, implemented: this.web.implements, visuals: (x, sf, extra) => this.vis(x, { surface: sf, ...(extra || {}) }), ix: (x, sf, piece) => this.nix(x, { surface: sf, ...(piece || {}) }),
-    motions: x => this.motionsOf(x.component), animate: this.steps.own, emit: (x, ev, payload, e) => this.runAction(this.actOf(x, ev, payload), e),
-    reduced: this.reduced, measure: (x, name, px) => this.measure(x, name, px), image: this.S.imageCss, rectOf: k => this.places.rectOf(k, this.phoneRef.current), scroller: x => this.scrollerFor(x),
-    reorder: (handle, visuals) => this.reorder.bind(handle.props.on.press, visuals) }); }
   // a size a DC reports that the engine's layout needs (the back layer's panel height): kept per page, drawn again when it changes
   measure(n, name, px) { const id = n.page && n.page.config.id; if (!id) return; const m = this.measured[id] || {}; if (m[name] === px) return; this.measured = { ...this.measured, [id]: { ...m, [name]: px } }; this.forceUpdate(); }
-  vis(n, extra = {}) { return n && n.component ? this.P.resolveVisuals(this.specs, n.component, extra.state || 'enabled', { variant: n.variants || {}, over: n.hireVisuals, env: this.lenv(), ...extra }) : {}; }
   // config actions → the motion-aware paths (anything else dispatches as is)
   runAction(a, e) {
     if (Array.isArray(a)) return a.forEach(x => this.runAction(x, e));
@@ -382,21 +309,18 @@ class Component extends DCLogic {
     this.send(i, i.type === 'open' ? e && e.currentTarget : i.type === 'openLayer' ? this.places.elementOf(i.sentBy) : undefined);
   }
   // ── view values ────────────────────────────────────────
-  // a backdrop page's front layer, plus what only the platform has: the refs the motion player moves, its motion state, and
-  // the content's scroll
-  frontVals(F, ps, bottom, covered) {
-    return this.put(F, { visuals: this.frontLayerView(ps).visual,   // its visuals in the state of its position (Layout)
-      refs: { scroller: this.scrollRef }, covered, bottom,
-      reduced: this.reduced,
+  // what only the platform has of a backdrop page's front layer: the refs the motion player moves, and the content's scroll
+  frontPlatform(ps) {
+    return { refs: { scroller: this.scrollRef },
       pass: el => this.SC.forward(el, () => this.scrollRef.current),
       scrolled: el => this.frontScrolled(ps, el), thumb: (el, t, V) => this.SC.showThumb(el, t, V, 0),
-      scrollbar: (el, t, o) => this.SC.scrollbar(el, t, o) });
+      scrollbar: (el, t, o) => this.SC.scrollbar(el, t, o) };
   }
-  // an app-bar page, plus what only the platform has: the content's scroll surface, the screen's width and the content's scroll
-  appPageVals(n, page, bottom) {
-    return this.put(n, { refs: { scroller: this.ovScrollRef }, width: this.G.CW, bottom,
+  // what only the platform has of an app-bar page: the content's scroll surface and scroll
+  appPagePlatform(page) {
+    return { refs: { scroller: this.ovScrollRef },
       scrolled: el => this.appPageScrolled(page, el), thumb: (el, t, V, clipTop) => this.SC.showThumb(el, t, V, clipTop),
-      scrollbar: (el, t, o) => this.SC.scrollbar(el, t, o) });
+      scrollbar: (el, t, o) => this.SC.scrollbar(el, t, o) };
   }
   // an app-bar page's native scroll: collapse-first scroll dispatch, drawn again while the bar collapses; true: show the thumb
   appPageScrolled(page, el) {
@@ -421,6 +345,7 @@ class Component extends DCLogic {
     return !quiet;
   }
   renderVals() {
+    const { DEVICES, PHONE_H, underIndex } = this.CX || PRELOAD;
     if (!this.model) {
       const v = { pw: DEVICES.phone.width, backBg: 'transparent', phoneH: PHONE_H };
       STUB_LISTS.forEach(k => { v[k] = []; });
@@ -436,33 +361,14 @@ class Component extends DCLogic {
     v.phoneH = PHONE_H;
     // the app: the contract tree's root, drawn by App, each node with what only the platform has
     this.keep.next(this.changed ? null : MOVED_BY_BAR.concat(this.G.layout === 'wide' ? 'sheetLayer' : [])); this.changed = false;   // wide: the peek floats on the front layer's edge
-    const TR = this.tree(), APP = this.drawn(TR), slots = { ...APP.props.slots };
-    const bottom = this.G.PH - this.G.H, covered = top.page.config.kind === 'appBar';
-    // the backdrop page (under the app-bar page that covers it, else the deck's) and its front layer
-    const at = covered ? 'under' : 'deck', BP = slots[at][0], BS = BP.props.slots;
-    // the phone's fill behind the screen is the back layer's
     const alt = (this.props.palette ?? 'Grey') !== 'Grey';
     /* lint:off harness — the mockup's palette tweak */
-    v.backBg = alt ? this.specs.tokens['color.backLayerAlt'] : (BS.back[0].props.visuals || {}).fill || 'transparent';
+    const app = this.arrange(this.tree(), alt ? this.specs.tokens['color.backLayerAlt'] : null);
+    v.backBg = app.backFill;
     /* lint:on */
-    slots[at] = [this.put(BP, { onPress: () => this.focus(this.ms.activeDeck), fill: alt ? v.backBg : null,
-      slots: { ...BS, front: [this.frontVals(BS.front[0], ps, bottom, covered)] } })];
-    if (covered) slots.deck = [this.appPageVals(slots.deck[0], top.page, bottom)];
-
-    const wide = this.G.layout === 'wide';
     v.pw = this.G.PW;
-    // core lays out from the start and end sides (the rail, a side sheet beside the content); here is where they become left and right
-    const dir = APP.props.dir, start = this.G.RAIL, end = this.G.PW - this.G.RAIL - this.G.CW;
-    const insets = { start, end, ...(dir === 'rtl' ? { left: end, right: start } : { left: start, right: end }) };
-    // the layers: the sheet layer's frame and what covers its bottom; the others, which layer each is and the sides it leaves free
-    const layerIds = Object.fromEntries(TR.layers.map(n => [n.key, n.entity.config.id])), frame = { width: this.G.PW, height: this.G.PH };
-    slots.layers = (slots.layers || []).map(n => { const id = layerIds[n.key], onFocus = () => this.focus(id);
-      return this.put(n, n.contract === 'sheetLayer' ? { ...frame, bottom, onFocus } : { ...frame, layerId: id, insets, dir, onFocus }); });
-    slots.overlays = (slots.overlays || []).map(n => n.dc === 'Snackbar' ? this.put(n, { insets, width: this.G.PW, bottom: this.G.coveredBottom }) : n);
-    // the covers: launch splash (AppConfig.launch) and sign-in gate
-    slots.splash = this.coverSlot(slots, 'splash', { fill: alt ? v.backBg : null });
-    slots.gate = this.coverSlot(slots, 'gate', {});
-    v.app = { show: true, props: { ...APP.props, slots, insets } };
+    const wide = this.G.layout === 'wide';
+    v.app = { show: true, props: app.props };
     /* lint:off harness — debug side panel */
     // side panel
     { const SK = 'backdrop-nav-slow-motion'; let st = 0; try { st = Math.max(0, Math.min(4, +localStorage.getItem(SK) || 0)); } catch (e) {}

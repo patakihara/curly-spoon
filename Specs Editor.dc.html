@@ -113,7 +113,7 @@ class Component extends DCLogic {
   }
   edit(fn) {
     const specs = clone(this.state.specs); fn(specs);
-    const { hires } = this.O.readPatch(), patch = { ...this.O.diffSpecs(this.state.fileSpecs, specs), ...(hires ? { hires } : {}) }, n = this.count(patch);   // hires are edited on the Tokens page
+    const patch = this.O.diffSpecs(this.state.fileSpecs, specs), n = this.count(patch);
     this.O.savePatch(patch);
     this.setState({ specs, status: n ? n + ' local change' + (n > 1 ? 's' : '') + ' · live in mockup' : 'matches file', statusColor: n ? '#b26a00' : '#2e7d32' });
   }

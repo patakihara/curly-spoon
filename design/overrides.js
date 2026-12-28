@@ -4,7 +4,6 @@
 // Anything not in the patch always comes from the file, so file updates are never masked by old saves.
 // Patches apply to the raw design (before extends is resolved), so a change to a parent reaches its children.
 // patch = { tokens?: {name: value}, components?: {id: {visuals?: {visual: {state: value | '$unset'}}, placeholder?: (the same, for its look while loading)}},
-//           hires?: {name: {visuals?: {visual: {state: value | '$unset'}}}} (a hire's visuals: app/hires; applyHires),
 //           choreography?: { rules?: {JSON(on): steps}, reduced?: steps, sequences?: {id: steps} } }
 
 export const PATCH_KEY = 'backdrop-nav-specs-patch';
@@ -106,10 +105,3 @@ export function applySpecs(file, p) {
   return s;
 }
 
-// a hire's visuals from the patch over its file's (the Tokens page edits them): hires as loaded (app/load-app.js loadComposition)
-export function applyHires(hires, p) {
-  const P = (p && p.hires) || {};
-  return hires.map(h => {
-    return P[h.name] ? { ...h, visuals: applyVisuals(h.visuals || {}, P[h.name].visuals || {}) } : h;
-  });
-}

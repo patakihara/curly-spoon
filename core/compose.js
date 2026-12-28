@@ -40,13 +40,13 @@ export function freeComponent(components, id, depth = 0) {
   return { props, slots, events, variants, allVariants, picks, optional, option: d.option || (parent ? parent.option : null) };
 }
 
-// a size the hire drawing a place gives: its visual of that name (its own visuals over its component's, with its picks).
+// a size the hire drawing a place gives: its component's visual of that name, with its picks.
 // specs: loaded design (tokens flattened).
 import { resolveVisuals } from './layout.js';
-// a hire's visuals at a place, for a state: its component's, with the hire's picks, and its own visuals over them (per visual and state)
+// a hire's visuals at a place, for a state: its component's, with the hire's picks
 export function visualsAt(specs, composition, at, state = 'enabled', ctx = {}) {
   const hn = placementFor(composition, at), h = hn ? hireOf(composition, hn) : null; if (!h) return null;
-  return resolveVisuals(specs, h.hires, state, { ...ctx, env: at.env, variant: h.picks || {}, over: h.visuals });
+  return resolveVisuals(specs, h.hires, state, { ...ctx, env: at.env, variant: h.picks || {} });
 }
 export function sizeOf(specs, composition, at, name, state = 'enabled') { const v = visualsAt(specs, composition, at, state); return v ? v[name] : undefined; }
 // the look at the current env: what Layout reads instead of config sizes (design through composition)
