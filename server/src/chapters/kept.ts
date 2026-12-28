@@ -71,7 +71,11 @@ export function shownChapters(db: Db, bookId: string, book: FiledBook): BookChap
   const askedAt = row?.asked_at ?? null;
   const held = shown.get(book);
   if (held !== undefined && held.askedAt === askedAt) return held.chapters;
-  const chapters = cutTo(keptFor(db, bookId, book)?.chapters ?? tidied(book), book.duration);
+  // What was kept is tidied as well: its names are as an earlier rule left them.
+  const chapters = cutTo(
+    tidied({ title: book.title, chapters: keptFor(db, bookId, book)?.chapters ?? book.chapters }),
+    book.duration,
+  );
   shown.set(book, { askedAt, chapters });
   return chapters;
 }
@@ -125,7 +129,7 @@ export function keepChapters(
 ): boolean {
   return db.transaction(() => {
     const before = shownChapters(db, bookId, book);
-    const after = cutTo(found ?? tidied(book), book.duration);
+    const after = cutTo(tidied({ ...book, chapters: found ?? book.chapters }), book.duration);
     const moved =
       before.length !== after.length || before.some(({ start }, i) => start !== after[i]!.start);
     if (moved && isQueued(db, bookId)) return false;

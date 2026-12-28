@@ -36,8 +36,24 @@ function namedShare(titles: readonly string[]): number {
   return text.length === 0 ? 0 : text.filter(isNamed).length / text.length;
 }
 
+/** A last chapter this short, in seconds, is what cutting the file left over, not a chapter. */
+const LEFT_OVER = 1;
+
+/** The chapters without a last one that is nothing but left over, which the one before then holds. */
+function withoutLeftOver(chapters: readonly BookChapter[]): readonly BookChapter[] {
+  const last = chapters.at(-1);
+  const before = chapters.at(-2);
+  if (last === undefined || before === undefined || last.end - last.start >= LEFT_OVER)
+    return chapters;
+  return [...chapters.slice(0, -2), { ...before, end: last.end }];
+}
+
 /** The files' own chapters, their names tidied. */
-export function tidied({ title, chapters }: FiledBook): BookChapter[] {
+export function tidied({
+  title,
+  chapters: filed,
+}: Pick<FiledBook, 'title' | 'chapters'>): BookChapter[] {
+  const chapters = withoutLeftOver(filed);
   const names = tidyTitles(
     chapters.map((chapter) => chapter.title),
     title,
