@@ -32,6 +32,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
 .cp-name{font:600 14px/20px ui-monospace,Menlo,monospace}
 .cp-small{font-size:12px;line-height:17px;color:var(--muted);text-wrap:pretty}
 .cp-changed{color:var(--accent)}
+.cp-kin{font-family:ui-monospace,Menlo,monospace;color:var(--ink,inherit)}
 .cp-open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
 .cp-open>.cp-look{position:sticky;top:20px}
 .cp-look{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -85,7 +86,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
     <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="6">
       <div id="{{ c.id }}" class="{{ c.cls }}" onClick="{{ c.open }}">
       <div class="cp-look">
-        <sc-if value="{{ c.shut }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><div><div class="cp-name">{{ c.id }}</div><sc-if value="{{ c.isChanged }}" hint-placeholder-val="{{ false }}"><div class="cp-small cp-changed">changed</div></sc-if></div><button class="cp-btn" aria-label="Edit {{ c.id }}">Edit</button></div></sc-if>
+        <sc-if value="{{ c.shut }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><div><div class="cp-name">{{ c.id }}</div><sc-if value="{{ c.isChanged }}" hint-placeholder-val="{{ false }}"><div class="cp-small cp-changed">changed</div></sc-if><sc-for list="{{ c.kin }}" as="k" hint-placeholder-count="0"><div class="cp-small" style="overflow-wrap:anywhere">{{ k.word }} <span class="cp-kin">{{ k.names }}</span></div></sc-for></div><button class="cp-btn" aria-label="Edit {{ c.id }}">Edit</button></div></sc-if>
 
         <sc-if value="{{ c.hasIx }}" hint-placeholder-val="{{ false }}">
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border-radius:8px;background:{{ c.ixBg }};color:{{ c.ixFg }};font-family:{{ font }}">
@@ -177,10 +178,9 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
         </sc-if>
 
         <div class="cp-small">{{ c.note }}</div>
+        <sc-if value="{{ c.opened }}" hint-placeholder-val="{{ false }}"><div><sc-for list="{{ c.kin }}" as="k" hint-placeholder-count="0"><div class="cp-small" style="overflow-wrap:anywhere">{{ k.word }} <span class="cp-kin">{{ k.names }}</span></div></sc-for></div></sc-if>
         <sc-if value="{{ c.opened }}" hint-placeholder-val="{{ false }}">
           <details class="cp-small"><summary style="cursor:pointer;padding:6px 0">How it is built</summary>
-            <sc-if value="{{ c.contractsText }}" hint-placeholder-val="{{ false }}"><div>{{ c.contractsText }}</div></sc-if>
-            <sc-if value="{{ c.lineage }}" hint-placeholder-val="{{ false }}"><div>{{ c.lineage }}</div></sc-if>
             <sc-if value="{{ c.kidsText }}" hint-placeholder-val="{{ false }}"><div>{{ c.kidsText }}</div></sc-if>
             <div>{{ c.propsText }}</div>
           </details>
@@ -468,14 +468,14 @@ class Component extends DCLogic {
     const T = sp.tokens, patch = this.O.readPatch(), touched = Object.entries(patch.components || {}).flatMap(([id, C]) => [...(C.visuals ? [id] : []), ...(C.placeholder ? ['placeholder:' + id] : [])]);
     const card = id => {
       const opened = S.open === id, base = { id: id.replace('placeholder:', '') + (id.includes(':') ? ', loading' : ''), opened, shut: !opened, cls: opened ? 'cp-open' : 'cp-card shut', open: opened ? () => {} : () => this.show(id), isChanged: touched.includes(id),
-        hasIx: false, hasDc: false, hasPv: false, states: [], dcs: [], frames: [], ...(opened ? this.opened(id) : {}) };
+        kin: [], hasIx: false, hasDc: false, hasPv: false, states: [], dcs: [], frames: [], ...(opened ? this.opened(id) : {}) };
       if (id.startsWith('placeholder:')) { const cid = id.slice(12), PV = ((sp.components[cid] || {}).placeholder || {}).visuals || {}, tv = x => { const d = x && x.default; return d && d.token ? T[d.token] : d; };
         const vis = Object.fromEntries(Object.entries(PV).map(([k, x]) => [k, tv(x)])), flag = { listRow: 'isPhList', gridCard: 'isPhGrid', contentBlock: 'isPhBlock', carousel: 'isPhCarousel' }[cid];
         return { ...base, note: 'What ' + cid + ' looks like while its content loads.', hasDc: true, dcs: [{ pad: '12px', bg: T['color.surface'], fg: 'inherit', caption: '', [flag]: true, ph: { component: cid, placeholder: true, visuals: this.P.resolveVisuals(sp, cid, 'enabled', {}), placeholderVisuals: vis, placeholderIndex: 0 }, carVis: this.P.resolveVisuals(sp, 'carousel', 'enabled', {}), h: cid === 'listRow' ? 77 : 200 }] }; }
       const C = sp.components[id]; if (!C) return null;
       const dcs = this.dcPreview(id), hasIx = !dcs && !!DC[id] && (C.states || []).length > 0, frames = dcs || hasIx ? null : this.preview(id), drawn = dcs || hasIx || frames;
       const note = (S.notes[id] || '').replace(/`/g, '').replace(/^#+\s*/gm, '');
-      return { ...base, note: (drawn ? '' : 'Has no picture of its own here; its changes show in the mockup. ') + (opened ? note : (/^[\s\S]*?(?<!e\.g|i\.e)\.(?=\s|$)/.exec(note) || [note])[0]),
+      return { ...base, kin: this.kinOf(id), note: (drawn ? '' : 'Has no picture of its own here; its changes show in the mockup. ') + (opened ? note : (/^[\s\S]*?(?<!e\.g|i\.e)\.(?=\s|$)/.exec(note) || [note])[0]),
         hasIx, states: hasIx ? this.ixStates(id, C, opened) : [], ixBg: ON_BACK[id] ? T['color.backLayer'] : T['color.surface'], ixFg: T['color.onSurface'],
         hasPv: !!frames, frames: frames || [], hasDc: !!dcs, dcs: dcs || [] };
     };
@@ -489,13 +489,19 @@ class Component extends DCLogic {
       undoLabel: S.sure ? 'Really undo everything?' : 'Undo all changes', undoAll: () => S.sure ? this.save({}) : this.setState({ sure: true }),
       status: hasChanges ? S.saved || 'Saved in this browser.' : S.saved && !/^Saved/.test(S.saved) ? S.saved : 'No changes yet.' };
   }
+  // what a component extends, up to the root, and the contracts it implements (those its hires are for, and those they extend)
+  kinOf(id) {
+    const S = this.state, CS = S.specs.components, up = [], contracts = [...(S.hired[id] || [])];
+    for (let a = (CS[id] || {}).extends; a; a = (CS[a] || {}).extends) up.push(a);
+    for (let i = 0; i < contracts.length; i++) { const c = ((S.contracts || {})[contracts[i]] || {}).extends; if (c && !contracts.includes(c)) contracts.push(c); }
+    return [...up.length ? [{ word: CS[id].variant ? 'variant, extends' : 'extends', names: up.join(' → ') }] : [], ...contracts.length ? [{ word: 'implements', names: contracts.join(', ') }] : []];
+  }
   // what an opened card adds: its rows, and how it is built
   opened(cardId) {
-    const S = this.state, { kinds, more } = this.rowsOf(cardId), C = S.specs.components[cardId], out = { kinds, hasInherited: more > 0 && Object.keys(this.place(cardId).of(S.raw.components[this.place(cardId).id])).length > 0, toggleInherited: () => this.setState({ inherited: !S.inherited }), inheritedLabel: S.inherited ? 'Hide what it inherits' : 'Show ' + more + ' more it inherits', contractsText: '', lineage: '', kidsText: '', propsText: '' };
+    const S = this.state, { kinds, more } = this.rowsOf(cardId), C = S.specs.components[cardId], out = { kinds, hasInherited: more > 0 && Object.keys(this.place(cardId).of(S.raw.components[this.place(cardId).id])).length > 0, toggleInherited: () => this.setState({ inherited: !S.inherited }), inheritedLabel: S.inherited ? 'Hide what it inherits' : 'Show ' + more + ' more it inherits', kidsText: '', propsText: '' };
     if (!C) return out;
-    const kids = Object.keys(S.specs.components).filter(k => S.specs.components[k].extends === cardId), contracts = [...(S.hired[cardId] || [])];
-    for (let i = 0; i < contracts.length; i++) { const up = ((S.contracts || {})[contracts[i]] || {}).extends; if (up && !contracts.includes(up)) contracts.push(up); }   // a contract it is hired for may extend another
-    return { ...out, contractsText: contracts.length ? 'Hired for the contracts: ' + contracts.join(', ') + '.' : '', lineage: C.extends ? (C.variant ? 'A variant of ' + C.extends + ', drawn by it.' : 'Extends ' + C.extends + '.') : '',
+    const kids = Object.keys(S.specs.components).filter(k => S.specs.components[k].extends === cardId);
+    return { ...out,
       kidsText: kids.length ? 'Extended by ' + kids.join(', ') + ': a change here reaches them too, unless they set their own.' : '',
       propsText: Object.keys(C.props || {}).length ? 'Props: ' + Object.entries(C.props).map(([k, x]) => k + ' (' + x + ')').join(', ') + '.' : 'No props.' };
   }
