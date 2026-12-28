@@ -498,6 +498,13 @@
   {
    "contract": "button",
    "match": {
+    "name": "seeAll"
+   },
+   "hire": "linkButton"
+  },
+  {
+   "contract": "button",
+   "match": {
     "name": "retry"
    },
    "within": "contentState",

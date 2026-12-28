@@ -11,6 +11,8 @@
 <div ref="{{ rootRef }}" data-piece="app" dir="{{ dir }}" style="position:absolute;inset:0;transform:scale(1);color:{{ v.ink }};font-size:{{ v.fontSize }}px;color-scheme:{{ v.scheme }}">
   <div data-covers="page" inert="{{ pageInert }}" style="display:contents">
   <sc-for list="{{ backdrop }}" as="b" hint-placeholder-count="0"><dc-import name="BackdropPage" dc-props="{{ b.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
+  </div>
+  <div data-covers="rail" inert="{{ railInert }}" style="display:contents">
   <sc-for list="{{ rail }}" as="n" hint-placeholder-count="0"><dc-import name="NavRail" dc-props="{{ n.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   </div>
   <div data-covers="sheet" inert="{{ sheetInert }}" style="display:contents">
@@ -38,8 +40,9 @@
 // (its under slot while an app-bar page lies over it, that page drawn in its box; else its deck slot), the navigation (NavRail
 // before the sheet layer, NavBar after it), the other layers, and one overlay of each kind (Dialog, Menu, Snackbar), all in the
 // app's reading direction; over them the covers, a gate's page (SignInPage) and the splash. An expanded rail is not modal: it
-// pushes the page aside, the page's box moving with the rail's width.
-// What is covered is inert (the node's covered: page · sheet · layers).
+// pushes the page aside, the page's box moving with the rail's width; an open layer beside it starts after it too.
+// What is covered is inert (the node's covered: page · sheet · layers). The rail goes with the page, but a fullscreen layer
+// lies beside it, not over it: there it stays in use (its items close the layer or swap it, the layers' open policies).
 // Props from the node: dir, covered, visuals, slots { navigation, deck, under, layers, overlays, splash, gate }, each node already holding what
 // only the platform has for it. From the platform (the shell): insets { start, end } (px of the frame's sides the page leaves
 // free: the rail, a side sheet). No values of its own.
@@ -48,12 +51,16 @@ class Component extends DCLogic {
   // Chrome can leave what was drawn anew under an inert box out of hit testing once the box is no longer inert: setting it
   // again, a frame later, when the box's parts are drawn, brings it back; the focus, if it is in there by then, is kept
   componentDidUpdate(prev) {
-    const was = prev.covered || {}, is = this.props.covered || {}, freed = ['page', 'sheet', 'layers'].filter(k => was[k] && !is[k]);
+    const was = this.inerted(prev), is = this.inerted(this.props), freed = Object.keys(was).filter(k => was[k] && !is[k]);
     if (freed.length) requestAnimationFrame(() => freed.forEach(k => (this.rootRef.current ? this.rootRef.current.querySelectorAll(':scope > [data-covers="' + k + '"]') : []).forEach(x => {
       const at = x.contains(document.activeElement) ? document.activeElement : null;
       x.inert = true; void x.offsetHeight; x.inert = false;
       if (at) at.focus({ preventScroll: true });
     })));
+  }
+  inerted(p) {
+    const c = p.covered || {}, beside = ((p.slots || {}).layers || []).some(n => n.dc === 'FullscreenLayer' && n.props.open);
+    return { page: c.page, rail: c.page && (c.layers || !beside), sheet: c.sheet, layers: c.layers };
   }
   renderVals() {
     const p = this.props, sl = p.slots || {}, at = p.insets || {}, dir = p.dir;
@@ -61,11 +68,12 @@ class Component extends DCLogic {
     const page = under || deck, pushed = rail[0] && rail[0].props.expanded ? +rail[0].props.visuals.expandedWidth || 0 : null;
     const layers = sl.layers || [], overlay = dc => (sl.overlays || []).filter(n => n.dc === dc).slice(0, 1);
     const cover = list => (list || []).map(n => ({ props: { ...n.props, dir } }));
-    const covered = p.covered || {}, inert = k => covered[k] ? '' : undefined;
+    const covered = this.inerted(p), inert = k => covered[k] ? '' : undefined;
+    const aside = n => pushed == null || !n.props.insets ? n : { ...n, props: { ...n.props, insets: { ...n.props.insets, [dir === 'rtl' ? 'right' : 'left']: pushed } } };
     return {
-      rootRef: this.rootRef, v: p.visuals || {}, pageInert: inert('page'), sheetInert: inert('sheet'), layerInert: inert('layers'), dir, rail, bar: nav.filter(n => n.is.NavBar),
+      rootRef: this.rootRef, v: p.visuals || {}, pageInert: inert('page'), railInert: inert('rail'), sheetInert: inert('sheet'), layerInert: inert('layers'), dir, rail, bar: nav.filter(n => n.is.NavBar),
       backdrop: page ? [{ props: { ...page.props, start: pushed ?? (at.start || 0), end: at.end || 0, over: under ? deck.props : null } }] : [],
-      sheets: layers.filter(n => n.contract === 'sheetLayer'), layers: layers.filter(n => n.contract !== 'sheetLayer'),
+      sheets: layers.filter(n => n.contract === 'sheetLayer'), layers: layers.filter(n => n.contract !== 'sheetLayer').map(aside),
       dialog: overlay('Dialog'), menu: overlay('Menu'), snackbar: overlay('Snackbar'),
       gate: cover(sl.gate), splash: cover(sl.splash)
     };

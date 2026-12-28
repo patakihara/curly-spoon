@@ -623,7 +623,11 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       const was = s.layers[L.id].open, r = due.find(x => x.set !== 'default') || due[0], set = r.set;
       const open = set === 'default' ? p.default : set === 'toggle' ? !was : set && typeof set === 'object' ? e[set.use] : set;
       if (open && !was) s = openLayer(s, L, e.sentBy, ev);
-      else if (!open && was) { s = closeLayerWithFocus(s, L.id, false, ev); layerToggled(ev, L.id, false); }
+      else if (!open && was) {
+        const at = s.focus, held = at !== L.id && s.layers[at] && s.layers[at].open;   // another layer took over: the focus stays on it
+        s = closeLayerWithFocus(s, L.id, false, held ? [] : ev); if (held) s = { ...s, focus: at };
+        layerToggled(ev, L.id, false);
+      }
     });
     return s;
   }
@@ -883,9 +887,10 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (intent.type === 'setParams') vals = intent.values;
         else if (intent.type === 'toggleParam') { const cur = shownValue(P, intent.name) || []; vals = { [intent.name]: cur.includes(intent.option) ? cur.filter(x => x !== intent.option) : [...cur, intent.option] }; }
         else vals = Object.fromEntries((intent.names || Object.keys(D)).filter(k => D[k]).map(k => [k, clone(paramDefault(P, k))]));
-        // an 'onApply' param's new value waits in pending (unless the intent applies it, or it is a reset); an applied value
-        // replaces any pending one of the same param
-        const held = intent.type !== 'resetParams' && !intent.apply ? Object.keys(vals || {}).filter(k => D[k] && waits(P, k)) : [];
+        // an 'onApply' param's new value waits in pending (unless the intent applies it, it is a reset, or it empties a text);
+        // an applied value replaces any pending one of the same param
+        const emptied = k => vals[k] === '' && P.config.params[k].type === 'text';
+        const held = intent.type !== 'resetParams' && !intent.apply ? Object.keys(vals || {}).filter(k => D[k] && waits(P, k) && !emptied(k)) : [];
         const pending = { ...(P.pending || {}) };
         Object.keys(vals || {}).forEach(k => { if (held.includes(k)) pending[k] = clone(vals[k]); else delete pending[k]; });
         if (JSON.stringify(pending) !== JSON.stringify(P.pending || {})) s = loc.patch(pg => withPending(pg, pending));
