@@ -6,7 +6,7 @@
 // part it draws, 'x[]' each child of x from the start side on, '[first]' / '[last]' one of them, '<step id>' that step's copy,
 // 'source' the item whose control sent the event (else its page's detail header), 'source.<part>' its part; for a page stack,
 // 'source' is the tapped item on a push and the page's detail header on a pop, 'target' the new page's detail header on a push
-// and the item the page was opened from on a pop. '<component>.<part>.<part>' is a part of a part (all of them).
+// and the item the page was opened from on a pop (where it was tapped, if the page shows it in several places). '<component>.<part>.<part>' is a part of a part (all of them).
 // 'origin' is the control that sent the event. '<piece>@before' is that piece as it was before the change: a still copy of its
 // component is left where it was, for the play, so that what leaves can still be moved.
 // Logical directions: x counts from the start side; in a right-to-left layout translateX and shadows are mirrored.
@@ -298,9 +298,24 @@ export function createSteps({ slow, components }) {
     const d = (event && event.details) || {}, stack = !!event && /\.stack$/.test(event.changed);
     if (!stack && !d.page) return { source: sourceOf(base, origin), target: () => null };
     const page = () => detailIn(rootOf(base, d.page === 'appBar' ? 'appBarPage' : 'backLayer'));
-    if (stack && event.to > event.from) return { source: itemOf(origin && origin.closest('[data-item-id]')), target: page };
-    const id = d.openedFrom;
-    return { source: page(), target: () => { const front = id && rootOf(base, 'frontLayer'); return itemOf(front && front.querySelector('[data-item-id="' + CSS_.escape(id) + '"]')); } };
+    if (stack && event.to > event.from) {
+      const item = itemOf(origin && origin.closest('[data-item-id]'));
+      if (item) tapped.set(item.dataset.itemId, rectIn(item, base));
+      return { source: item, target: page };
+    }
+    return { source: page(), target: () => openedFrom(base, d.openedFrom) };
+  }
+  // the item a page was opened from. A page may show one item in several places (a book just begun is in Jump back in too):
+  // of those on the screen, the one nearest to where it was tapped; none on the screen, none
+  const tapped = new Map();
+  function openedFrom(base, id) {
+    const front = id && rootOf(base, 'frontLayer');
+    if (!front) return null;
+    const F = rectIn(front, base), was = tapped.get(id);
+    const far = R => was ? Math.abs(R.left - was.left) + Math.abs(R.top - was.top) : 0;
+    return [...front.querySelectorAll('[data-item-id="' + CSS_.escape(id) + '"]')].filter(itemOf).map(el => ({ el, R: rectIn(el, base) }))
+      .filter(({ R }) => R.left < F.left + F.w && R.left + R.w > F.left && R.top < F.top + F.h && R.top + R.h > F.top)
+      .sort((a, b) => far(a.R) - far(b.R)).map(x => x.el)[0] || null;
   }
   // → the elements a ref names now; [] when it is not there
   // the parts, level by level, of these elements
