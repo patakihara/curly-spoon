@@ -153,12 +153,17 @@ export function among(q: string, shows: FoundShow[], channels: FoundShow[]): Fou
   return [...turns.filter(named), ...turns.filter((show) => !named(show))];
 }
 
-/** `shows`, and after them those `others` that are none of them, by feed or iTunes id. */
+/**
+ * `shows`, and after them those `others` that are none of them, by feed or iTunes id. One that Apple
+ * does not know, named exactly as a show it does, is left out: those are mostly imitations.
+ */
 function andOthers(shows: FoundShow[], others: FoundShow[]): FoundShow[] {
   const feeds = new Set(shows.map((show) => feedKey(show.feedUrl)));
   const ids = new Set(shows.map((show) => show.itunesId));
-  const news = others.filter(({ feedUrl, itunesId }) => {
-    const isNew = !feeds.has(feedKey(feedUrl)) && (itunesId === null || !ids.has(itunesId));
+  const names = new Set(shows.map((show) => plain(show.title)));
+  const news = others.filter(({ title, feedUrl, itunesId }) => {
+    const isKnown = itunesId === null ? names.has(plain(title)) : ids.has(itunesId);
+    const isNew = !isKnown && !feeds.has(feedKey(feedUrl));
     feeds.add(feedKey(feedUrl));
     ids.add(itunesId);
     return isNew;

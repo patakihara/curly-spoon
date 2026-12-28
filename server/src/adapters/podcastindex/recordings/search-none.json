@@ -1,0 +1,31 @@
+{
+  "upstream": "podcastindex",
+  "upstreamVersion": "PodcastIndex API 1.0, search/byterm",
+  "call": "search-none",
+  "request": {
+    "method": "GET",
+    "path": "/api/1.0/search/byterm",
+    "query": {
+      "max": "25",
+      "q": "zqxv plorb wendigast",
+      "similar": "true"
+    },
+    "headers": {
+      "accept": "application/json",
+      "authorization": "<token>",
+      "user-agent": "Auralis"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "feeds": []
+      }
+    }
+  }
+}

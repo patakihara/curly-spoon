@@ -1,0 +1,72 @@
+{
+  "upstream": "podcastindex",
+  "upstreamVersion": "PodcastIndex API 1.0, search/byterm",
+  "call": "search-maintenance-phase",
+  "request": {
+    "method": "GET",
+    "path": "/api/1.0/search/byterm",
+    "query": {
+      "max": "25",
+      "q": "maintenance phase",
+      "similar": "true"
+    },
+    "headers": {
+      "accept": "application/json",
+      "authorization": "<token>",
+      "user-agent": "Auralis"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "json": {
+        "feeds": [
+          {
+            "title": "Maintenance Phase",
+            "url": "https://rss.buzzsprout.com/1411126.rss",
+            "author": "Aubrey Gordon & Michael Hobbes",
+            "itunesId": 1535408667,
+            "dead": 0,
+            "episodeCount": 101
+          },
+          {
+            "title": "Maintenance Phase",
+            "url": "https://anchor.fm/s/6127ece4/podcast/rss",
+            "author": "Independent",
+            "itunesId": null,
+            "dead": 0,
+            "episodeCount": 11
+          },
+          {
+            "title": "Maintenance Phase room",
+            "url": "https://anchor.fm/s/652a6060/podcast/rss",
+            "author": "yelsi",
+            "itunesId": null,
+            "dead": 0,
+            "episodeCount": 10
+          },
+          {
+            "title": "the Maintenance Phase podcast",
+            "url": "https://anchor.fm/s/652aac28/podcast/rss",
+            "author": "frt",
+            "itunesId": null,
+            "dead": 0,
+            "episodeCount": 10
+          },
+          {
+            "title": "Maintenance Phase podcast",
+            "url": "https://anchor.fm/s/652d2f84/podcast/rss",
+            "author": "dedy",
+            "itunesId": null,
+            "dead": 0,
+            "episodeCount": 10
+          }
+        ]
+      }
+    }
+  }
+}

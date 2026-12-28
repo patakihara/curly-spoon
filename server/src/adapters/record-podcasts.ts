@@ -8,7 +8,8 @@
  * it is a public catalogue, so nothing else is scrubbed. Each answer is scanned before it is
  * written, and checked to be what it was asked for.
  *
- * `podcastindex` does the same with PodcastIndex's search, with its key and secret.
+ * `podcastindex` does the same with PodcastIndex's search, with its key and secret, and leaves out the
+ * shows whose feed's host is not among the public ones the scan knows.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
@@ -18,7 +19,7 @@ import { parseFeed, readFeed } from './feed/client.js';
 import { type FetchLike } from './http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';
-import { scanRecording } from './http/scan.js';
+import { PUBLIC_HOSTS, scanRecording } from './http/scan.js';
 import { trimFeedExchange } from './record-sessions.js';
 import { type RawExchange } from './http/scrub.js';
 import { type Clock, ItunesClient } from './itunes/client.js';
@@ -151,9 +152,11 @@ function indexRowsCut(raw: RawExchange): RawExchange {
   if (body === null || !('json' in body)) return raw;
   const { feeds } = body.json as { feeds?: Record<string, unknown>[] };
   if (!Array.isArray(feeds)) return raw;
-  const cut = feeds.map((row) =>
-    Object.fromEntries(Object.entries(row).filter(([key]) => INDEX_FIELDS.includes(key))),
-  );
+  const cut = feeds
+    .filter((row) => PUBLIC_HOSTS.includes(new URL(String(row.url)).hostname))
+    .map((row) =>
+      Object.fromEntries(Object.entries(row).filter(([key]) => INDEX_FIELDS.includes(key))),
+    );
   return { ...raw, response: { ...raw.response, body: { json: { feeds: cut } } } };
 }
 
