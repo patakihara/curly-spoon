@@ -12,7 +12,12 @@
       "default": 64
     },
     "padding": {
-      "default": [0, { "token": "space.xs" }]
+      "default": [
+        0,
+        {
+          "token": "space.xs"
+        }
+      ]
     },
     "fill": {
       "default": "transparent"
@@ -115,6 +120,22 @@
         "piece": "header.start",
         "props": {
           "maxWidth": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "header.middle",
+        "props": {
+          "width": {}
         },
         "clock": {
           "clock": "time",

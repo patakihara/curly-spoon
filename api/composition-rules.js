@@ -23,7 +23,7 @@ export function placesOf(written) {
   const paramOf = (page, x) => { const sp = (page.params || {})[x.bind] || {}; return { name: x.bind, type: sp.type, axis: !!sp.axis, options: !!x.options }; };
   // within: the ancestor contracts, nearest first · items whose when does not hold are still drawn (hidden), so they count
   const item = (page, within, it) => {
-    out.push({ contract: it.kind, page: page.id, within, kind: it.kind, name: it.name });
+    out.push({ contract: it.kind, page: page.id, within, kind: it.kind, name: it.name, ...(it.kind === 'paramControl' ? { param: paramOf(page, it) } : {}) });
     if (it.kind === 'find') [it.openFind, it.closeFind].forEach(b => item(page, ['find', ...within], b));
   };
   const header = (page, within, h) => { const w = ['header', ...within]; out.push({ contract: 'header', page: page.id, within }); h.items.forEach(i => item(page, w, i)); if (h.detail) out.push({ contract: 'detail', page: page.id, within: w }); };

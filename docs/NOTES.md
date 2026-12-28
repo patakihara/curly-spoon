@@ -1141,7 +1141,7 @@ Nothing remains. What was moved:
 105. The top bar is always the same row (Sofia, 2026-12-27): the start button, the end buttons, filled
      circles, and on the main decks the search button between them, a pill over all the room; a page opened from a deck has
      its title there instead (an artist's once its details have scrolled past). The decks show no title, and the header
-     has no logo. On the Search deck the field takes the whole top row, with no buttons beside it. The search button is config
+     has no logo. On the Search deck the field takes the whole top row, with no buttons beside it, while the text cursor is in it (see 151). The search button is config
      (app.json) and its hire; nothing in api/ or core/ knows search. What it needed in general: `switchDeck.focus` and a
      travel that moves a piece's size (`props.size`). Between decks and pages the row stays still; only what differs fades.
 106. One name for one thing (Sofia, 2026-12-28). A sheet layer has one `peek` for both layouts. An overlay's config is
@@ -1317,3 +1317,6 @@ Nothing remains. What was moved:
 148. `last`: the skip button starts to slide aside before the play button. The other order was tried and taken back (Sofia, 2026-12-28).
 149. `last`: the controls move aside over 300 ms with a soft stop (was 150), 60 ms apart (was 30): it ended too abruptly (Sofia, 2026-12-28).
 150. Queueing from a row menu shows no message (Sofia, 2026-12-28): the item is seen flying into the mini player. Removing from the queue and clearing it still offer Undo.
+151. Search's bar looks as on the other decks until the text cursor is in it; then the buttons beside it go and it takes the row (Sofia, 2026-12-28). The field
+    is an item of the header itself (`kind: 'paramControl'`), so it is one field that grows, and Search's row is where every deck's is. The page keeps
+    `params.typing`, set by the new intent `editParam`. On wide screens the bar has its full width anyway, so nothing beside it goes.

@@ -346,33 +346,6 @@ object HeaderTokens {
     val WashMask = "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
 }
 
-object SearchHeaderTokens {
-    val Height = DesignTokens.SpaceLg
-    val Padding = "0 4px"
-    val Fill = "transparent"
-    val Ink = {"role":"content"}
-    val Divider = "transparent"
-    val Align = "center"
-    val TitlePadAfterStart = DesignTokens.SpaceXs
-    val TitlePadAlone = DesignTokens.SpaceLg
-    val SpanInset = DesignTokens.Space3xl
-    val DetailFade = 1.6f
-    val DetailShrink = 0.15f
-    val TitleFadeFrom = 0.5f
-    val ExpandedHeight = 0f
-    val MaxWidth = 0f
-    val Margin = 0f
-    val Gap = 0f
-    val ButtonFill = "transparent"
-    val PairGap = DesignTokens.SpaceXs
-    val PairRadius = DesignTokens.RadiusSm
-    val MiddleMaxWidth = DesignTokens.SizePeekMaxWidth
-    val WashHeight = 0f
-    val WashBlur = 48f
-    val WashOpacity = 0.5f
-    val WashMask = "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
-}
-
 object PeekHeaderTokens {
     val Height = DesignTokens.SizePeekHeight
     val Padding = "0 4px"

@@ -13,6 +13,10 @@
     {
       "event": "submit",
       "send": "applyParams"
+    },
+    {
+      "event": "edit",
+      "send": "editParam"
     }
   ]
 }

@@ -78,6 +78,10 @@
     {
       "name": "submit",
       "payload": "value"
+    },
+    {
+      "name": "edit",
+      "payload": "value"
     }
   ]
 }

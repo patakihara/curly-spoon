@@ -363,6 +363,8 @@ export interface ToggleParamIntent extends AsksToChange<'page.params' | 'page.pe
 export interface ResetParamsIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'resetParams'; names?: ParamName[]; page?: PageId }
 export interface ApplyParamsIntent extends AsksToChange<'page.params' | 'page.pending'> { type: 'applyParams'; names?: ParamName[]; page?: PageId }       // pending → params (default: every pending one); the content refetches
 export interface DiscardParamsIntent extends AsksToChange<'page.pending'> { type: 'discardParams'; names?: ParamName[]; page?: PageId }   // drop pending values (default: all)
+// the text cursor came into the control of a param, or left it. Changes nothing itself: pages react to it (a flag param set to { use: 'editing' })
+export interface EditParamIntent extends AsksToChange<'page.params'> { type: 'editParam'; name: ParamName; editing: boolean; page?: PageId }
 export interface SetExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'setExpanded'; expanded: boolean }   // the focused app-bar page's sheet if it has one, else the back layer under the focus
 export interface ToggleExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'toggleExpanded' }
 export interface SetFollowIntent extends AsksToChange<'pageSheet.away'> { type: 'setFollow'; follow: boolean; page: PageId }   // a sheet's list follows its current item again, or no more
@@ -389,7 +391,7 @@ export interface OpenMoreIntent extends AsksToChange<'backLayer.openMore'> { typ
 export interface CloseMoreIntent extends AsksToChange<'backLayer.openMore'> { type: 'closeMore'; page?: PageId }   // closes the newest open More
 export type Intent =
   | OpenIntent | OpenLayerPageIntent | BackIntent | UpIntent | SwitchDeckIntent | ReselectDeckIntent
-  | SetParamsIntent | ToggleParamIntent | ResetParamsIntent | ApplyParamsIntent | DiscardParamsIntent | SetExpandedIntent | ToggleExpandedIntent | ScrollIntent
+  | SetParamsIntent | ToggleParamIntent | ResetParamsIntent | ApplyParamsIntent | DiscardParamsIntent | EditParamIntent | SetExpandedIntent | ToggleExpandedIntent | ScrollIntent
   | ToggleNavigationIntent | OpenLayerIntent | CloseLayerIntent | FocusIntent | SetDeviceIntent | SetPrefsIntent
   | OpenOverlayIntent | RetryIntent | CloseOverlayIntent | SessionIntent | NavigateUrlIntent | RestoreIntent | LaunchedIntent
   | OpenFindIntent | CloseFindIntent | OpenMoreIntent | CloseMoreIntent | ToggleMarkIntent | SetFollowIntent;
@@ -465,7 +467,8 @@ export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: Deta
 export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue<string>; when?: Condition }   // the player's position
 // app.json's buttons one of that name, in a header; a find switch may say its own words
 export interface SharedButtonConfig { kind: 'shared'; name: keyof AppButtons; placeholder?: PropValue<string> }
-export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig | SharedButtonConfig;
+export interface ParamItemConfig { kind: 'paramControl'; name: ItemName; bind: ParamName; when?: Condition }   // a control for a page param in the header itself (Search's field)
+export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig | ParamItemConfig | SharedButtonConfig;
 export type BodyItemConfig = ButtonConfig | TextConfig | DetailItemConfig | SeekConfig;
 // Items whose `when` does not hold are still drawn, hidden (contract nodes carry shown: false), so they can fade in and out.
 
@@ -1121,9 +1124,6 @@ export interface FindSchema {
 }
 export interface FindGiven extends GivenOf<FindSchema> {}
 
-// what a headerItem slot takes
-export type HeaderItemGiven = ButtonGiven | LogoGiven | TextGiven | SwitchGiven | FindGiven;
-
 // ── detail
 export interface DetailEntity {
   config: DetailConfig;
@@ -1201,6 +1201,7 @@ export interface HeaderSlots {
   items: Slot<HeaderItemGiven[], 'config.items', {
     params: 'needs.params';
     findOpen: 'needs.findOpen';
+    param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref';
   }>;
   detail: Slot<DetailGiven | null, 'config.detail'>;
 }
@@ -1257,6 +1258,7 @@ export interface ParamControlIntents {
   toggleParam: ToggleParamIntent;
   applyParams: ApplyParamsIntent;
   discardParams: DiscardParamsIntent;
+  editParam: EditParamIntent;
   openOverlay: undefined;
 }
 export interface ParamControlContract {
@@ -1270,6 +1272,9 @@ export interface ParamControlSchema {
   contract: ParamControlContract;
 }
 export interface ParamControlGiven extends GivenOf<ParamControlSchema> {}
+
+// what a headerItem slot takes
+export type HeaderItemGiven = ButtonGiven | LogoGiven | TextGiven | SwitchGiven | FindGiven | ParamControlGiven;
 
 // ── paramControlRow
 // its controls whose when holds
@@ -1573,6 +1578,7 @@ export interface FrontHeaderSlots {
   items: Slot<HeaderItemGiven[], 'config.items', {
     params: 'needs.params';
     findOpen: 'needs.findOpen';
+    param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref';
   }>;
 }
 export interface FrontHeaderIntents {

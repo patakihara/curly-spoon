@@ -158,7 +158,7 @@ expanded: {
 - `deck.stack`: `reselectDeck`
 - `frontLayer.scroll`: `scroll`
 - `layer.open`: `openLayer`, `closeLayer`
-- `page.params`: `setParams`, `toggleParam`, `applyParams`
+- `page.params`: `setParams`, `toggleParam`, `applyParams`, `editParam`
 - `page.pending`: `setParams`, `toggleParam`, `applyParams`, `discardParams`
 - `pageSheet.away`: `setFollow`
 - `pageSheet.expanded`: `toggleExpanded`
@@ -784,6 +784,7 @@ export interface FrontHeaderSlots {
   items: Slot<HeaderItemGiven[], 'config.items', {
     params: 'needs.params';
     findOpen: 'needs.findOpen';
+    param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref';
   }>;
 }
 export interface FrontHeaderIntents {
@@ -980,6 +981,7 @@ export interface HeaderSlots {
   items: Slot<HeaderItemGiven[], 'config.items', {
     params: 'needs.params';
     findOpen: 'needs.findOpen';
+    param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref';
   }>;
   detail: Slot<DetailGiven | null, 'config.detail'>;
 }
@@ -1482,7 +1484,7 @@ All of these are one thing: a control for one of the page's params.
 
 One control for one param. Genre chips, the tabs, the sort dropdown and the search field all use it. Which one you see is the hire's choice.
 
-Sits in param control row and page sheet.
+Sits in header, param control row, front header and page sheet.
 
 What it can ask for:
 
@@ -1490,6 +1492,7 @@ What it can ask for:
 - `toggleParam`: asks core to change `page.params` or `page.pending`
 - `applyParams`: asks core to change `page.params` or `page.pending`
 - `discardParams`: asks core to change `page.pending`
+- `editParam`: asks core to change `page.params`
 - `openOverlay`: changes no state: core asks the backend again
 
 The schema:
@@ -1533,6 +1536,7 @@ export interface ParamControlIntents {
   toggleParam: ToggleParamIntent;
   applyParams: ApplyParamsIntent;
   discardParams: DiscardParamsIntent;
+  editParam: EditParamIntent;
   openOverlay: undefined;
 }
 export interface ParamControlContract {

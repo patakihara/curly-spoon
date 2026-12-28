@@ -2068,20 +2068,75 @@
         }
        }
       ]
+     },
+     "typing": {
+      "type": "flag",
+      "data": false
      }
     },
     "back": {
      "header": {
-      "items": []
+      "items": [
+       {
+        "kind": "button",
+        "name": "menu",
+        "label": {
+         "text": "drawer.open"
+        },
+        "action": {
+         "nav": {
+          "type": "openLayer",
+          "layer": "menu"
+         }
+        },
+        "when": {
+         "all": [
+          {
+           "env": "layout",
+           "equals": "compact"
+          },
+          {
+           "path": "params.typing",
+           "equals": false
+          }
+         ]
+        }
+       },
+       {
+        "kind": "paramControl",
+        "name": "search",
+        "bind": "q"
+       },
+       {
+        "kind": "button",
+        "name": "account",
+        "label": {
+         "text": "account.open"
+        },
+        "action": {
+         "nav": {
+          "type": "openLayer",
+          "layer": "account"
+         }
+        },
+        "when": {
+         "any": [
+          {
+           "path": "params.typing",
+           "equals": false
+          },
+          {
+           "not": {
+            "env": "layout",
+            "equals": "compact"
+           }
+          }
+         ]
+        }
+       }
+      ]
      },
      "controls": [
-      {
-       "controls": [
-        {
-         "bind": "q"
-        }
-       ]
-      },
       {
        "controls": [
         {
@@ -2512,6 +2567,27 @@
         {
          "on": {
           "type": "reselect"
+         },
+         "set": "default"
+        }
+       ],
+       "scope": null
+      },
+      "typing": {
+       "default": false,
+       "reactions": [
+        {
+         "on": {
+          "type": "editParam",
+          "name": "q"
+         },
+         "set": {
+          "use": "editing"
+         }
+        },
+        {
+         "on": {
+          "type": "deckSwitch"
          },
          "set": "default"
         }

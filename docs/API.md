@@ -124,7 +124,7 @@ ContentConfig { dataSource, params?, view?: ParamName, presentations: Presentati
 ```
 
 ### Headers ✅ (18.0: one HeaderConfig, items as data)
-`HeaderConfig { items: HeaderItemConfig[], detail? }` serves the back layer, app bars and the peek; the front header adds a title, and every one has the disclosure button (`buttons.disclosure`). Items are plain data — `button · logo · text · switch · find` in headers, `button · text · detail · seek` in bodies — each with a `name`, so composition can place a component by kind or name. Items whose `when` fails stay drawn, hidden (`shown: false`). A logo may carry an `action`; whether its press sends it is composition's call (compact only in the sample app).
+`HeaderConfig { items: HeaderItemConfig[], detail? }` serves the back layer, app bars and the peek; the front header adds a title, and every one has the disclosure button (`buttons.disclosure`). Items are plain data — `button · logo · text · switch · find` in headers, `button · text · detail · seek` in bodies — each with a `name`, so composition can place a component by kind or name. Items whose `when` fails stay drawn, hidden (`shown: false`). A logo may carry an `action`; whether its press sends it is composition's call (compact only in the sample app). An item can be a param's control, `{ kind: 'paramControl', name, bind }` (Search's field).
 
 ### Buttons ✅ (18.0)
 Whatever is pressed and drawn as a button is a `ButtonConfig { kind: 'button', name, label, action, when? }` in a slot; composition hires what draws it by name and place. Every one is written in the config of the object that has its slot: a header's items, a page's actions, a menu's `items`, a dialog's `confirm` and `cancel`, a snackbar's `action` (an overlay's buttons close it: `closeOverlay` with its id, and the result). The shared ones are written once in `AppConfig.buttons` too, and their field may be left out: core puts the shared one there when it takes the config (createModel). Fields, each named as its slot: `FrontHeaderConfig.disclosure` · `FindConfig.openFind` / `closeFind` · `ParamControlConfig.openMore` · `ParamControlMoreConfig.close` (`buttons.closeMore`) · `ParamControlRowConfig.apply` / `cancel` (`applyParams` / `discardParams`) · `ContentConfig.retry`. In their binds `$here` is where the button sits: `page` · `dataSource` · `param` · `params` · `placeholder`. A control's options, destinations and items are not buttons.
@@ -323,6 +323,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 ## 12.0 — page templates ✅
 - A menu closes once one of its items' actions has run: an item node's press is its config action followed by the menu's `closeOverlay`.
 - Items say `opens: { template: 'person' }`; the app's `pages` define them. The opened page reads its item through `$opener.<field>` (title, content params, menus).
+- `editParam { name, editing }`: the text cursor came into a param's control or left it. It changes nothing itself; a page can react to it (`set: { use: 'editing' }`), as Search does to widen its field while you type.
 - `paramPending`: a value was typed or picked that waits to be applied (Search's field reveals its suggestions).
 - `paramReselect`: picking the current option again (active tab) can drive policy reactions.
 

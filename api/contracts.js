@@ -46,7 +46,7 @@ export const SHARED_BUTTONS = {
 };
 
 export const UNIONS = {
-  headerItem: ['button', 'logo', 'text', 'switch', 'find'],
+  headerItem: ['button', 'logo', 'text', 'switch', 'find', 'paramControl'],
   bodyItem: ['button', 'text', 'detail', 'seek'],
 };
 
@@ -141,7 +141,7 @@ export const SCHEMAS = {
     contract: {
       props: { title: 'needs.title', progress: 'needs.progress' },
       slots: {
-        items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen' }),
+        items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen', param: PARAM }),
         detail: maybe(slot('detail', 'config.detail')),
       },
       intents: ['scroll'],
@@ -162,7 +162,7 @@ export const SCHEMAS = {
         description: 'needs.param.description', label: 'needs.param.label', placeholder: 'needs.param.placeholder', min: 'needs.param.min', max: 'needs.param.max', step: 'needs.param.step',
       },
       slots: { openMore: maybe(slot('button', 'config.openMore'), 'config.more') },
-      intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams', 'openOverlay'],
+      intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams', 'editParam', 'openOverlay'],
     },
   },
   paramControlRow: {
@@ -278,7 +278,7 @@ export const SCHEMAS = {
       props: { title: 'config.title' },
       slots: {
         disclosure: slot('button', 'config.disclosure'),
-        items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen' }),
+        items: slots('headerItem', 'config.items', { params: 'needs.params', findOpen: 'needs.findOpen', param: PARAM }),
       },
       intents: ['toggleExpanded'],
     },
@@ -525,5 +525,5 @@ export const INTENT_TS = {
   action: 'Actions', setParams: 'SetParamsIntent', toggleExpanded: 'ToggleExpandedIntent', setFollow: 'SetFollowIntent', scroll: 'ScrollIntent',
   openLayer: 'OpenLayerIntent', closeLayer: 'CloseLayerIntent', closeOverlay: 'CloseOverlayIntent',
   switchDeck: 'SwitchDeckIntent', reselectDeck: 'ReselectDeckIntent', seek: 'Seek',
-  toggleParam: 'ToggleParamIntent', applyParams: 'ApplyParamsIntent', discardParams: 'DiscardParamsIntent',
+  editParam: 'EditParamIntent', toggleParam: 'ToggleParamIntent', applyParams: 'ApplyParamsIntent', discardParams: 'DiscardParamsIntent',
 };

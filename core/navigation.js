@@ -38,7 +38,7 @@ export const deckPageKey = (deck, page) => 'deck:' + deck + '.page:' + page;
 export const overlayKey = id => 'overlay:' + id;
 export const slotKey = (at, slot) => at + '.' + slot;
 export const buttonKey = (at, name) => at + ':' + name;
-export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'toggleNavigation', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore', 'toggleMark', 'setFollow'];
+export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'editParam', 'setExpanded', 'toggleExpanded', 'scroll', 'toggleNavigation', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore', 'toggleMark', 'setFollow'];
 const major = v => parseInt(String(v || '0').split('.')[0], 10);
 export function compatible(v) { return major(v) === major(CONTRACT_VERSION); }
 
@@ -767,9 +767,11 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     return layer.stack.length > 1 ? { type: 'up', target: { layer: s.focus } } : { type: 'closeLayer', layer: s.focus };
   }
 
-  // the keyboard goes to the control of a param on a deck's own page (the back layer's rows)
+  // the keyboard goes to the control of a param on a deck's own page (in the back layer's header, or its rows)
   function focusParam(deck, name, ev) {
     const page = config.decks.find(d => d.id === deck).page, back = slotKey(deckPageKey(deck, page.id), 'back');
+    const inHeader = page.back.header.items.find(x => x.kind === 'paramControl' && x.bind === name);
+    if (inHeader) return ev.push({ command: 'focus', surface: { kind: 'backLayer', deck }, element: slotKey(back, 'header') + '.items:' + inHeader.name });
     for (const group of ['controls', 'panel']) for (const [j, row] of (page.back[group] || []).entries()) {
       const i = row.controls.findIndex(x => x.bind === name);
       if (i >= 0) return ev.push({ command: 'focus', surface: { kind: 'backLayer', deck }, element: slotKey(back, group) + ':' + j + '.controls:' + i });

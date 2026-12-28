@@ -23,7 +23,7 @@ import { resolvedSchemas } from '../api/contracts.js';
 const SCHEMAS = resolvedSchemas();
 // a schema path ('needs.title', 'config.header', 'computed.view.state') in one node's needs and entity.
 // held: the config of the thing a slot gives to — $key reads the entry it names, from the first path whose key it has
-const read = (src, paths, held) => {
+const read = (src, paths, held = {}) => {
   const path = [].concat(paths).find(p => !p.includes('$') || held[p.split('$')[1]] != null);
   return path && path.split('.').reduce((x, k) => x == null ? x : x[k[0] === '$' ? held[k.slice(1)] : k], src);
 };
@@ -164,6 +164,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       }
       case 'toggleParam': return n.contract === 'paramControl' ? { type: 'toggleParam', name: config.bind, option: String(payload), page: pid } : null;
       case 'applyParams': return n.contract === 'paramControl' ? { type: 'applyParams', names: [config.bind], page: pid } : null;
+      case 'editParam': return n.contract === 'paramControl' && config.bind ? { type: 'editParam', name: config.bind, editing: !!payload, page: pid } : null;
       case 'discardParams': return n.contract === 'paramControl' ? { type: 'discardParams', names: [config.bind], page: pid } : null;
       case 'seek': return { action: { player: { type: 'seek', positionMs: +payload || 0 } } };
       case 'toggleExpanded': return { type: 'toggleExpanded' };
@@ -222,6 +223,7 @@ export function contractTree(model, specs, composition, opts = {}) {
         return node('find', k, ctx, gifts, { config: it, computed: { value: String(paramOf(page, it.param) ?? '') } },
           (give, press) => ({ openFind: press('openFind', k, inside(ctx, 'find'), here), closeFind: press('closeFind', k, inside(ctx, 'find'), here) }), { at });
       }
+      case 'paramControl': return paramControlNode(it, k, ctx, gifts, at);
       case 'detail': return detailNode(it.detail, k, ctx, gifts, at);
       case 'seek': {
         const cur = player && player.current;
@@ -234,7 +236,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     (give, press) => ({ link: press('link', key, inside(ctx, 'detail')) }), { at });
   // every item, each with shown (its when holds): a platform keeps hidden ones drawn so they can fade in and out
   const items = (list, key, ctx, gifts) => (list || []).map(it => {
-    const n = itemNode(it, key, ctx, gifts), scope = { item: itemOf(ctx) };
+    const n = itemNode(it, key, ctx, typeof gifts === 'function' ? gifts(it) : gifts), scope = { item: itemOf(ctx) };
     if (n) n.shown = holds(it, ctx.page, scope) && (it.kind !== 'button' || offers(it, ctx.page, scope));
     return n;
   }).filter(Boolean);
@@ -256,7 +258,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   function headerNode(H, key, ctx, gifts) {
     const w = inside(ctx, 'header');
     return node('header', key, ctx, { title: null, progress: 0, ...gifts }, { config: H }, give => ({
-      items: items(H.items, key + '.items', w, give('items')),
+      items: items(H.items, key + '.items', w, it => give('items', it)),
       detail: H.detail ? detailNode(H.detail, key + '.detail', w, give('detail')) : null,
     }));
   }
@@ -266,7 +268,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   // what a control shows: a page param (bind) or a preference (pref): its spec and its name
   const specOf = (page, cfg) => cfg.pref ? c.prefs[cfg.pref] : (page.config.params || {})[cfg.bind] || {};
   const labelOf = (page, cfg) => { const spec = specOf(page, cfg); return spec.label != null ? String(val(spec.label, page) ?? '') : null; };
-  function paramControlNode(cfg, key, ctx, gifts) {
+  function paramControlNode(cfg, key, ctx, gifts, at = {}) {
     const page = ctx.page, name = cfg.pref || cfg.bind, spec = specOf(page, cfg);
     const value = cfg.pref ? s.prefs[name] : val({ bind: 'pending.' + name }, page) ?? null, many = spec.type === 'choices';
     const fetched = cfg.options ? sourceItems(cfg.options, page) : null;
@@ -274,7 +276,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : String(value) === String(o.value) }));
     const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending), summary: options.filter(o => o.selected).map(o => o.label).join(', ') };
     const entity = { config: cfg, computed };
-    return node('paramControl', key, ctx, gifts, entity, (give, press) => ({ openMore: press('openMore', key, inside(ctx, 'paramControl'), { param: name }) }), { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
+    return node('paramControl', key, ctx, gifts, entity, (give, press) => ({ openMore: press('openMore', key, inside(ctx, 'paramControl'), { param: name }) }), { at: { ...at, param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
   }
   // the open More (the newest in BackLayerState.openMore): its rows, or one row with a control for the same param (all its options)
   function moreNode(B, page, key, ctx, gifts) {
@@ -379,7 +381,7 @@ export function contractTree(model, specs, composition, opts = {}) {
           more: moreNode(B, page, slotKey(k, 'more'), bw, give('more')),
         }));
       const frontHeaderNode = (H, k, gifts) => node('frontHeader', k, fw, gifts, { config: H },
-        (give, press) => ({ disclosure: press('disclosure', k, inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader'), give('items')) }));
+        (give, press) => ({ disclosure: press('disclosure', k, inside(fw, 'frontHeader')), items: items(H.items, k + '.items', inside(fw, 'frontHeader'), it => give('items', it)) }));
       const frontNode = (F, k, gifts) => {
         const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);
         return node('frontLayer', k, w, gifts,
@@ -437,7 +439,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });
     return node('navigation', 'nav', { within: [], page: null }, gifts, { config: c.navigation, state: s.navigation, statePolicy: c.navigation.statePolicy, computed: { visible: q.navVisible(s, c) } }, give => ({
       destinations: c.decks.map(d => destinationNode(d, give('destinations'))),
-      items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }, give('items')),
+      items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }, it => give('items', it)),
     }));
   }
   function overlayNode(entry, j) {
@@ -446,7 +448,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null, item: o.item, origin }, key = overlayKey(o.id || j);
     return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({
       confirm: buttonNode(o.confirm, key + '.confirm', ctx), cancel: buttonNode(o.cancel, key + '.cancel', ctx), action: buttonNode(o.action, key + '.action', ctx),
-      items: items(o.items, key + '.items', ctx, give('items')),
+      items: items(o.items, key + '.items', ctx, it => give('items', it)),
     }), { on: ctx.page, at: { overlay: o.kind, name: o.id } });
   }
   const splashNode = () => node('splash', 'splash', { within: [], page: null }, {}, { config: c.launch });
