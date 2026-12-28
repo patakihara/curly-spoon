@@ -604,7 +604,7 @@ export interface FrontHeaderConfig {
   disclosure?: ButtonConfig;             // left out = app.json buttons.disclosure
 }
 export type FrontCollapse = 'partial' | 'full';
-export interface FrontLayerConfig { header: FrontHeaderConfig; collapse: FrontCollapse; content: ContentConfig }
+export interface FrontLayerConfig { header: FrontHeaderConfig; collapse: PropValue<FrontCollapse>; content: ContentConfig }
 export interface PageConfig {         // what every page's config has
   id: PageId;
   kind: 'backdrop' | 'appBar';

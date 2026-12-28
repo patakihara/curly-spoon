@@ -137,8 +137,10 @@ export function resolveVisuals(specs, componentId, stateName, ctx = {}) {
   return out;
 }
 
+// how far a page's front layer goes down now: its config's collapse, which may be a rule on the layout or the page
+export const collapseOf = (page, look) => { let c = page.config.front.collapse; while (c && c.if) c = holds(c.if, { env: look.env, page }) ? c.then : c.else; return c; };
 export function frontLayer(page, g, look, ctx = {}, peek = 0) {
-  const ex = page.back.expanded, full = page.config.front.collapse === 'full';
+  const ex = page.back.expanded, full = collapseOf(page, look) === 'full';
   const st = !ex ? 'expanded' : full ? 'full' : 'partial';
   const visual = look.visuals({ contract: 'frontLayer', page: pageId(page), within: ['backdropPage'] }, st, { page }) || {};
   const hh = +visual.headerHeight || 0, cap = g.contentHeight - hh;
@@ -194,6 +196,6 @@ export function componentSteps(specs, componentId, key, prefs) {
 export function peekPlacement(state, config, g, frontTop, page, look) {
   if (!sheetLayer(config) || !g.wide) return null;
   const h = look.size(PEEK, 'height'), margin = look.size(PEEK, 'margin'), w = Math.min(look.size(PEEK, 'maxWidth'), g.contentWidth - 2 * margin);
-  const fully = page && page.back.expanded && page.config.front.collapse === 'full';
+  const fully = page && page.back.expanded && collapseOf(page, look) === 'full';
   return { top: fully ? frontTop - h / 2 : g.contentHeight - margin - h, left: g.railWidth + (g.contentWidth - w) / 2, w, h };
 }

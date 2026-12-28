@@ -1709,7 +1709,14 @@
        }
       ]
      },
-     "collapse": "partial",
+     "collapse": {
+      "if": {
+       "env": "layout",
+       "equals": "compact"
+      },
+      "then": "full",
+      "else": "partial"
+     },
      "content": {
       "dataSource": "content:library",
       "presentations": [

@@ -383,6 +383,15 @@ back: {
         }
       },
       {
+        kind: 'text',
+        name: 'tab',
+        text: {
+          derived: 'summary',
+          of: 'params.tab'
+        },
+        when: { path: 'back.expanded', equals: true }
+      },
+      {
         kind: 'button',
         name: 'account',
         label: {
@@ -409,7 +418,11 @@ back: {
     {
       controls: [
         { bind: 'tab' }
-      ]
+      ],
+      when: {
+        path: 'back.expanded',
+        equals: false
+      }
     }
   ],
   panel: [
@@ -759,7 +772,7 @@ The types in it:
 ```ts
 interface FrontLayerConfig {
   header: FrontHeaderConfig
-  collapse: FrontCollapse
+  collapse: PropValue<FrontCollapse>
   content: ContentConfig
 }
 ```

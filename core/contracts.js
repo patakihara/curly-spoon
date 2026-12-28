@@ -392,7 +392,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       const frontNode = (F, k, gifts) => {
         const fl = Layout.frontLayer(page, g, look, { measured }, opts.peek || 0);
         return node('frontLayer', k, w, gifts,
-          { config: F, state: page.front, statePolicy: cfg.statePolicy.front, computed: { position: gifts.expanded ? F.collapse : 'expanded', top: fl.top, findOpen: findOpen(page, F.header.items) } },
+          { config: F, state: page.front, statePolicy: cfg.statePolicy.front, computed: { position: gifts.expanded ? Layout.collapseOf(page, look) : 'expanded', top: fl.top, findOpen: findOpen(page, F.header.items) } },
           give => ({
             header: frontHeaderNode(F.header, k + '.header', give('header')),
             content: contentNode(F.content, k + '.content', fw, give('content'), origin),

@@ -1343,3 +1343,4 @@ Nothing remains. What was moved:
     The name flies between the two (travel, props size: the same words in another size of letters grow as one drawing). Tapping another tab reveals too, so that change says `reveals` and has its own rule; there the new tab's name flies (`@after`).
 162. A chip's and a tab's colours fade when it is picked (Sofia, 2026-12-29).
 163. The top bar of a layer (Now playing, Settings, Account) is as tall as a page's, 64, with the same round filled buttons 16 from the edges (Sofia, 2026-12-29).
+164. On a phone Library's front layer goes all the way down, only its header left at the bottom, as in Search; on wide screens it stops under the panel (Sofia, 2026-12-29). A front layer's collapse may be a rule.
