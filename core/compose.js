@@ -1,7 +1,7 @@
 // Backdrop Nav — COMPOSITION (draft for 18.0.0): which hire draws a drawn config object, and what that hire is.
 // Pure: composition (app/composition.json) + design components → hires. Used by the rules, Layout (sizes) and platforms.
 
-// a place: { contract, page, within: ancestor contracts nearest first, kind?, name?, param?, presentation?, state?, overlay?, env? }
+// a place: { contract, page, within: ancestor contracts nearest first, kind?, name?, param?, presentation?, layout?, state?, overlay?, env? }
 // page exceptions first, then the defaults; the first placement whose given fields all match wins
 // within: the nearest ancestor contract, or the nearest few in order (['appBarPage', 'sheetLayer']: a layer page's); an
 // ancestor whose contract extends the one named counts as it (a playerPage is an appBarPage: api/contracts.js)
@@ -13,6 +13,7 @@ const fits = (p, at) => p.contract === at.contract
   && (!p.match || ((!p.match.kind || p.match.kind === at.kind) && (!p.match.name || p.match.name === at.name)))
   && (!p.param || Object.entries(p.param).every(([k, v]) => at.param && at.param[k] === v))
   && (p.presentation == null || p.presentation === at.presentation)
+  && (p.layout == null || p.layout === at.layout)
   && (p.state == null || p.state === at.state)
   && (!p.env || (at.env && at.env[p.env.env] === p.env.equals));
 

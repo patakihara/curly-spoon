@@ -1,0 +1,32 @@
+{
+  "extends": "listItem",
+  "props": {
+    "title": "string",
+    "subtitle": "string",
+    "entries": "slot",
+    "opens": "string"
+  },
+  "visuals": {
+    "inset": {
+      "default": {
+        "token": "space.xl"
+      }
+    },
+    "headingGap": {
+      "default": {
+        "token": "space.md"
+      }
+    },
+    "tileMin": {
+      "default": 160
+    },
+    "gap": {
+      "default": {
+        "token": "space.md"
+      }
+    }
+  },
+  "parts": {
+    "heading": "shelfHeading"
+  }
+}

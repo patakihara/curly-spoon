@@ -11,14 +11,14 @@
 <sc-for list="{{ banner }}" as="b" hint-placeholder-count="0"><dc-import name="StaleBanner" symbol-visuals="{{ b.symbolVisuals }}" text="{{ b.text }}" retry="{{ b.retry }}" visuals="{{ b.visuals }}" hint-size="100%,44px"></dc-import></sc-for>
 <sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" action="{{ s.action }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
 <sc-if value="{{ isCarousels }}" hint-placeholder-val="{{ false }}"><div aria-busy="{{ busy }}" style="padding:{{ carouselPadTop }}px 0 {{ carouselPadBottom }}px;display:flex;flex-direction:column;gap:{{ carouselGap }}px">
-  <sc-for list="{{ items }}" as="it" hint-placeholder-count="3"><dc-import name="Carousel" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" id="{{ it.props.itemId }}" title="{{ it.text }}" sub="{{ it.sub }}" ix="{{ it.props }}" entries="{{ it.entries }}" hint-size="100%,230px"></dc-import></sc-for>
+  <sc-for list="{{ items }}" as="it" hint-placeholder-count="3"><sc-if value="{{ it.isCarousel }}" hint-placeholder-val="{{ true }}"><dc-import name="Carousel" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" id="{{ it.props.itemId }}" title="{{ it.text }}" sub="{{ it.sub }}" ix="{{ it.props }}" entries="{{ it.entries }}" hint-size="100%,230px"></dc-import></sc-if><sc-if value="{{ it.isTiles }}" hint-placeholder-val="{{ false }}"><dc-import name="TileGrid" dc-props="{{ it.props }}" hint-size="100%,170px"></dc-import></sc-if></sc-for>
 </div></sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:400},&quot;groups&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object[]&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component scrollerLayout, drawn from its content node (platforms/web/draw.js): the offline
 // banner, the content state (empty · error · offline) or a vertical scroller of its items, each drawn by the component its
-// node is hired for: carousels, spaced by carouselPadTop / carouselGap / carouselPadBottom. While loading, the items are placeholders, spaced the same way. Props: slots { items, state, banner }, visuals. No values of its own.
+// node is hired for: carousels and tile grids, spaced by carouselPadTop / carouselGap / carouselPadBottom. While loading, the items are placeholders, spaced the same way. Props: slots { items, state, banner }, visuals. No values of its own.
 class Component extends DCLogic {
   // a contentState node (empty · error · offline, or the offline banner) as its DC takes it, its buttons among its slots
   stateView(n) {
@@ -26,11 +26,11 @@ class Component extends DCLogic {
     return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: button('retry'), action: button('action') };
   }
   // an item node as its DC takes it
-  itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i, entries: (p.slots.entries || []).map(e => ({ id: e.props.itemId, title: e.props.title || e.props.itemId, art: e.props.imageCss(e.props.image), shape: e.props.shape || '', sub: e.props.subtitle || '', progress: e.props.progress, dot: e.props.dot || '', dimmed: !!e.props.dimmed, badge: e.props.badge || null, ix: e.props })) }; }
+  itemView(n, i) { const p = n.props; return { props: p, isCarousel: !!n.is.Carousel, isTiles: !!n.is.TileGrid, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i, entries: (p.slots.entries || []).map(e => ({ id: e.props.itemId, title: e.props.title || e.props.itemId, art: e.props.imageCss(e.props.image), shape: e.props.shape || '', sub: e.props.subtitle || '', progress: e.props.progress, dot: e.props.dot || '', dimmed: !!e.props.dimmed, badge: e.props.badge || null, ix: e.props })) }; }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, nodes = sl.items || [];
     const loading = nodes.some(n => n.props.placeholder), items = nodes.map((n, i) => this.itemView(n, i));
-    const carousels = nodes.length > 0 && !!nodes[0].is.Carousel;
+    const carousels = nodes.length > 0 && !!(nodes[0].is.Carousel || nodes[0].is.TileGrid);
     return { banner: (sl.banner || []).map(n => this.stateView(n)), state: (sl.state || []).map(n => this.stateView(n)),
       busy: loading,
       items, isCarousels: carousels,

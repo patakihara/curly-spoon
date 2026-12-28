@@ -328,15 +328,15 @@ export function contractTree(model, specs, composition, opts = {}) {
     // items placed in the player's track (data.at): the last one reached is the current one, those after it are to come
     const position = player ? +player.positionMs || 0 : 0, ahead = it => it.at != null && it.at > position;
     const reached = shown.filter(it => it.at != null && !ahead(it)).pop();
-    const itemNodeOf = (it, k, wctx, given, placeholder = false, place = null) => {
+    const itemNodeOf = (it, k, wctx, given, placeholder = false, place = null, layout = it.layout) => {   // layout: a shelf's own; an entry's: its shelf's
       return node('item', k, wctx, given, { data: it, computed: { placeholder, current: it === reached || isCurrent(it), ahead: ahead(it), ...itemWords(it) } },
         (give, press) => ({
-          entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null,
+          entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'), false, null, it.layout)) : null,
           actions: (given.itemActions || []).map(cfg => buttonNode(cfg, slotKey(k, 'actions'), { ...inside(wctx, 'item'), item: it })).filter(Boolean),
           more: it.note ? null : press('more', k, { ...inside(wctx, 'item'), item: it }),
           move: press('move', k, { ...inside(wctx, 'item'), item: it, place }),
         }),
-        { at: { presentation: P.key } });
+        { at: { presentation: P.key, layout } });
     };
     const itemCtx = { ...w, origin };
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;

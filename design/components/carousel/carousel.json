@@ -41,43 +41,12 @@
     "headingHeight": {
       "default": 44
     },
-    "headingGap": {
-      "default": {
-        "token": "space.md"
-      }
-    },
-    "titleSize": {
-      "default": {
-        "token": "font.size.xl"
-      }
-    },
-    "titleWeight": {
-      "default": {
-        "token": "font.weight.bold"
-      }
-    },
-    "titleFamily": {
-      "default": {
-        "token": "font.text.family"
-      }
-    },
     "subSize": {
       "default": {
         "token": "font.size.2xs"
       }
     },
     "subColor": {
-      "default": {
-        "token": "color.onSurfaceVariant"
-      }
-    },
-    "chevron": {
-      "default": "chevron_right"
-    },
-    "chevronSize": {
-      "default": 22
-    },
-    "chevronColor": {
       "default": {
         "token": "color.onSurfaceVariant"
       }
@@ -112,32 +81,6 @@
     },
     "entryTitleLines": {
       "default": 2
-    },
-    "tileMin": {
-      "default": 160
-    },
-    "tileThumb": {
-      "default": 48
-    },
-    "tileGap": {
-      "default": {
-        "token": "space.md"
-      }
-    },
-    "tileFill": {
-      "default": {
-        "token": "color.surfaceRaised"
-      }
-    },
-    "tileRadius": {
-      "default": {
-        "token": "radius.sm"
-      }
-    },
-    "tileTitleSize": {
-      "default": {
-        "token": "font.size.xs"
-      }
     }
   },
   "placeholder": {
@@ -189,6 +132,7 @@
     }
   },
   "parts": {
+    "heading": "shelfHeading",
     "coverMarks": "coverMarks",
     "badge": "badge",
     "image": null

@@ -1,0 +1,58 @@
+{
+  "props": {
+    "title": "string",
+    "subtitle": "string",
+    "opens": "string"
+  },
+  "visuals": {
+    "inset": {
+      "default": {
+        "token": "space.xl"
+      }
+    },
+    "height": {
+      "default": 44
+    },
+    "gap": {
+      "default": {
+        "token": "space.md"
+      }
+    },
+    "titleSize": {
+      "default": {
+        "token": "font.size.xl"
+      }
+    },
+    "titleWeight": {
+      "default": {
+        "token": "font.weight.bold"
+      }
+    },
+    "titleFamily": {
+      "default": {
+        "token": "font.text.family"
+      }
+    },
+    "subSize": {
+      "default": {
+        "token": "font.size.2xs"
+      }
+    },
+    "subColor": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
+    },
+    "chevron": {
+      "default": "chevron_right"
+    },
+    "chevronSize": {
+      "default": 22
+    },
+    "chevronColor": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
+    }
+  }
+}

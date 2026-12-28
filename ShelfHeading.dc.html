@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
+<div data-item-id="{{ id }}" style="position:relative;height:{{ hh }}px;display:flex;align-items:center;gap:{{ hg }}px;padding:0 {{ inset }}px"><dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div dir="auto" style="font-family:{{ tf }};font-size:{{ ts }}px;font-weight:{{ tw }}">{{ title }}</div><div dir="auto" style="font-size:{{ ss }}px;color:{{ sc }}">{{ sub }}</div></div><sc-if value="{{ hasChev }}" hint-placeholder-val="{{ true }}"><dc-import name="Symbol" icon="{{ chev }}" visuals="{{ chevVis }}" hint-size="22px,22px"></dc-import></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:44}}">
+// Web implementation of design component shelfHeading: a shelf's title, subtitle and chevron. Props: id, title, subtitle, opens,
+// ix (ListItem props: pressing it opens the shelf), visuals, symbolVisuals. No values of its own.
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, v = p.visuals || {};
+    return { id: p.id || '', title: p.title || '', sub: p.subtitle || '', ix: p.ix || {}, hh: +v.height, hg: +v.gap || 0, inset: +v.inset || 0,
+      ts: +v.titleSize, tw: v.titleWeight, tf: v.titleFamily, ss: +v.subSize, sc: v.subColor || 'inherit',
+      chev: v.chevron || '', hasChev: !!p.opens, chevVis: { ...(p.symbolVisuals || {}), size: +v.chevronSize, color: v.chevronColor, padEnd: 0 } };
+  }
+}
+</script>
+</body>
+</html>

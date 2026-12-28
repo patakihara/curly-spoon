@@ -2349,6 +2349,7 @@ export interface Placement {
   match?: ItemSelector;                  // items: a kind or a name (destinations: the deck id; overlays: the kind)
   param?: ParamMatch;                    // param controls
   presentation?: PresentationKey;        // content items
+  layout?: ItemLayout;                   // shelves, and the entries in them
   state?: ContentViewState | 'expanded'; // content states: empty · error · offline · offlineStale · destinations: the rail is expanded
   env?: EnvEquals;                       // e.g. layout compact only
   hire: HireName | null;                 // null: not drawn here (e.g. the menu button on wide, where the rail has it)
@@ -2358,7 +2359,7 @@ export interface CompositionManifest { hires: HireName[]; placements: Placement[
 export interface Composition { hires: Hire[]; placements: Placement[]; pages: PageExceptions[] }   // as loaded
 
 // ── A place: what placement matches on (core/contracts.js builds one per node)
-export interface Place { contract: ContractName; page: PageId | null; within: ContractName[]; kind?: ItemKind; name?: ItemName; param?: ParamMatch; presentation?: PresentationKey; state?: ContentViewState; overlay?: OverlayKind; env?: LayoutEnv }
+export interface Place { contract: ContractName; page: PageId | null; within: ContractName[]; kind?: ItemKind; name?: ItemName; param?: ParamMatch; presentation?: PresentationKey; layout?: ItemLayout; state?: ContentViewState; overlay?: OverlayKind; env?: LayoutEnv }
 // ── Look: sizes and visuals at the current env, read through placements (core/compose.js lookAt)
 export interface Look {
   size(at: Place, name: string, state?: string): number;       // the hire's visual of that name (its own over its component's); 0 where nothing is drawn

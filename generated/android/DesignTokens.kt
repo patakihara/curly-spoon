@@ -1806,7 +1806,70 @@ object CarouselTokens {
     val Inset = DesignTokens.SpaceXl
     val Gap = DesignTokens.SpaceMd
     val HeadingHeight = 44f
+    val SubSize = DesignTokens.FontSize2xs
+    val SubColor = DesignTokens.ColorOnSurfaceVariant
+    val EntryGap = DesignTokens.SpaceMd
+    val EntryFontSize = DesignTokens.FontSizeXs
+    val EntryTitleWeight = DesignTokens.FontWeightSemibold
+    val EntryArtRadius = DesignTokens.RadiusLg
+    val EntryArtRadiusCircle = DesignTokens.RadiusFull
+    val EntryAlignCircle = "center"
+    val EntryTitleLines = 2f
+}
+
+object TileGridTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusNone
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val BusyDelayMs = DesignTokens.StateBusyDelay
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Color = {"role":"content"}
+    val Inset = DesignTokens.SpaceXl
     val HeadingGap = DesignTokens.SpaceMd
+    val TileMin = 160f
+    val Gap = DesignTokens.SpaceMd
+}
+
+object TileTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusSm
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val BusyDelayMs = DesignTokens.StateBusyDelay
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Color = {"role":"content"}
+    val Thumb = 48f
+    val Gap = DesignTokens.SpaceMd
+    val Fill = DesignTokens.ColorSurfaceRaised
+    val TitleSize = DesignTokens.FontSizeXs
+    val PadEnd = DesignTokens.SpaceSm
+    val TitleWeight = DesignTokens.FontWeightSemibold
+    val SubSize = DesignTokens.FontSize2xs
+    val SubColor = DesignTokens.ColorOnSurfaceVariant
+    val ArtFill = DesignTokens.ColorPlaceholder
+}
+
+object ShelfHeadingTokens {
+    val Inset = DesignTokens.SpaceXl
+    val Height = 44f
+    val Gap = DesignTokens.SpaceMd
     val TitleSize = DesignTokens.FontSizeXl
     val TitleWeight = DesignTokens.FontWeightBold
     val TitleFamily = DesignTokens.FontTextFamily
@@ -1815,19 +1878,6 @@ object CarouselTokens {
     val Chevron = "chevron_right"
     val ChevronSize = 22f
     val ChevronColor = DesignTokens.ColorOnSurfaceVariant
-    val EntryGap = DesignTokens.SpaceMd
-    val EntryFontSize = DesignTokens.FontSizeXs
-    val EntryTitleWeight = DesignTokens.FontWeightSemibold
-    val EntryArtRadius = DesignTokens.RadiusLg
-    val EntryArtRadiusCircle = DesignTokens.RadiusFull
-    val EntryAlignCircle = "center"
-    val EntryTitleLines = 2f
-    val TileMin = 160f
-    val TileThumb = 48f
-    val TileGap = DesignTokens.SpaceMd
-    val TileFill = DesignTokens.ColorSurfaceRaised
-    val TileRadius = DesignTokens.RadiusSm
-    val TileTitleSize = DesignTokens.FontSizeXs
 }
 
 object SymbolTokens {

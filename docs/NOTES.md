@@ -1328,3 +1328,6 @@ Nothing remains. What was moved:
     drawn by Search's own field (hire `searchBar`), so it is the same field that takes the cursor and widens; the deck switch plays nothing on the row, and
     `searchBarMoves` and the component `searchBar` are gone. What a `focus` in `switchDeck` leads to (`editParam`) is part of the same change.
 154. Tabs have no line under them, on the back layer and in the player's sheet; badges are 20 tall, tabs 40 (Sofia, on the Components page, 2026-12-28).
+155. Jump back in is a component of its own, `tileGrid`, holding `tile`s (Sofia, 2026-12-28: "it's clearly a different component"); it was the carousel with a
+    setting. A placement may now say `layout`, so composition picks the component by the shelf's layout. Both draw their heading with `shelfHeading`.
+156. Tabs are as wide as their labels at every screen size, from the start side (Sofia, 2026-12-28); they shared the bar's width before.

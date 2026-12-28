@@ -88,6 +88,8 @@
   "list",
   "carousel",
   "carouselEntry",
+  "tileGrid",
+  "tile",
   "gridCard",
   "listRow",
   "layerRow",
@@ -1138,8 +1140,24 @@
   },
   {
    "contract": "item",
+   "layout": "tiles",
+   "within": "item",
+   "hire": "tile"
+  },
+  {
+   "contract": "item",
    "hire": "carouselEntry",
    "within": "item"
+  },
+  {
+   "contract": "item",
+   "layout": "tiles",
+   "presentation": "default",
+   "within": [
+    "content",
+    "frontLayer"
+   ],
+   "hire": "tileGrid"
   },
   {
    "contract": "item",

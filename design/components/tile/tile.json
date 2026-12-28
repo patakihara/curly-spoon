@@ -1,0 +1,67 @@
+{
+  "extends": "listItem",
+  "props": {
+    "title": "string",
+    "subtitle": "string",
+    "image": "string",
+    "progress": "number",
+    "dot": "string",
+    "dimmed": "boolean",
+    "label": "string"
+  },
+  "visuals": {
+    "thumb": {
+      "default": 48
+    },
+    "gap": {
+      "default": {
+        "token": "space.md"
+      }
+    },
+    "fill": {
+      "default": {
+        "token": "color.surfaceRaised"
+      }
+    },
+    "radius": {
+      "default": {
+        "token": "radius.sm"
+      }
+    },
+    "titleSize": {
+      "default": {
+        "token": "font.size.xs"
+      }
+    },
+    "padEnd": {
+      "default": {
+        "token": "space.sm"
+      }
+    },
+    "titleWeight": {
+      "default": {
+        "token": "font.weight.semibold"
+      }
+    },
+    "subSize": {
+      "default": {
+        "token": "font.size.2xs"
+      }
+    },
+    "subColor": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
+    },
+    "artFill": {
+      "default": {
+        "token": "color.placeholder"
+      }
+    }
+  },
+  "parts": {
+    "coverMarks": "coverMarks",
+    "badge": "badge",
+    "image": null
+  }
+}

@@ -32,6 +32,7 @@ export function placesOf(written) {
     c.presentations.forEach(pr => {
       out.push({ contract: 'content', page: page.id, within, presentation: pr.key }, { contract: 'item', page: page.id, within: w, presentation: pr.key });
       out.push({ contract: 'item', page: page.id, within: ['item', ...w], presentation: pr.key });   // a shelf's entries (data decides whether any exist)
+      out.push({ contract: 'item', page: page.id, within: w, presentation: pr.key, layout: 'tiles' }, { contract: 'item', page: page.id, within: ['item', ...w], presentation: pr.key, layout: 'tiles' });   // and in tiles
     });
     ['empty', 'error', 'offline', 'offlineStale'].forEach(state => out.push({ contract: 'contentState', page: page.id, within: w, state }));
     item(page, ['contentState', ...w], c.retry);
@@ -91,7 +92,7 @@ export function placesOf(written) {
 // a placement Q catches every place P catches (P listed later is then never reached)
 const covers = (q, p) => q.contract === p.contract
   && (!q.within || (!!p.within && [].concat(q.within).every((w, i) => [].concat(p.within)[i] === w)))
-  && ['overlay', 'presentation', 'state'].every(k => q[k] == null || q[k] === p[k])
+  && ['overlay', 'presentation', 'layout', 'state'].every(k => q[k] == null || q[k] === p[k])
   && (!q.match || (!!p.match && Object.entries(q.match).every(([k, v]) => p.match[k] === v)))
   && (!q.param || (!!p.param && Object.entries(q.param).every(([k, v]) => p.param[k] === v)))
   && (!q.env || (!!p.env && q.env.env === p.env.env && q.env.equals === p.env.equals));
