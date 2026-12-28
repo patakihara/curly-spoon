@@ -154,24 +154,6 @@
         "reduced": true
       }
     ],
-    "rowHeight": [
-      {
-        "do": "tween",
-        "piece": "header.row",
-        "props": {
-          "height": {}
-        },
-        "clock": {
-          "clock": "time",
-          "ms": {
-            "token": "motion.duration.medium"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
-          }
-        }
-      }
-    ],
     "divider": [
       {
         "do": "tween",

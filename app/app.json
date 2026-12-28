@@ -2052,38 +2052,7 @@
     },
     "back": {
      "header": {
-      "items": [
-       {
-        "kind": "button",
-        "name": "menu",
-        "label": {
-         "text": "drawer.open"
-        },
-        "action": {
-         "nav": {
-          "type": "openLayer",
-          "layer": "menu"
-         }
-        },
-        "when": {
-         "env": "layout",
-         "equals": "compact"
-        }
-       },
-       {
-        "kind": "button",
-        "name": "account",
-        "label": {
-         "text": "account.open"
-        },
-        "action": {
-         "nav": {
-          "type": "openLayer",
-          "layer": "account"
-         }
-        }
-       }
-      ]
+      "items": []
      },
      "controls": [
       {

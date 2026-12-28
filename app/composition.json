@@ -15,6 +15,7 @@
   "backHeader",
   "pageTitle",
   "shelfHeader",
+  "searchHeader",
   "searchBar",
   "personHeader",
   "appBarHeader",
@@ -1299,6 +1300,16 @@
     {
      "contract": "appBarPage",
      "hire": "signInPage"
+    }
+   ]
+  },
+  {
+   "page": "search",
+   "placements": [
+    {
+     "contract": "header",
+     "within": "backLayer",
+     "hire": "searchHeader"
     }
    ]
   },

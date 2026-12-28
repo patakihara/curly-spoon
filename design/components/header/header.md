@@ -8,4 +8,4 @@ Dragging or wheeling on its expanded part (the detail) sends `scroll` with the n
 
 Sizes Layout reads: `expandedHeight` (the bar with its detail; 0: no taller form, a hire with a detail sets it) and `maxWidth` (the peek card's widest; 0: none, the peek hire sets it).
 
-What changes in it moves there (motion): items open and close in width and fade, the row's height and divider change over. Under reduced motion only the fades play.
+What changes in it moves there (motion): items open and close in width and fade, its divider changes over. Under reduced motion only the fades play.

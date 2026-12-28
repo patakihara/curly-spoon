@@ -1,8 +1,8 @@
 /* Generated from design/ by design/build.js — do not edit. */
 :root {
   --color-backLayer: #080808;
-  --color-surface: #141414;
-  --color-surfaceRaised: #1c1b1d;
+  --color-surface: #212121;
+  --color-surfaceRaised: #2a2a2c;
   --color-onSurface: #e1e1e1;
   --color-onSurfaceVariant: #969696;
   --color-divider: rgba(255,255,255,.2);
@@ -15,10 +15,10 @@
   --color-navIndicator: rgba(139,92,246,.24);
   --color-fieldFill: rgba(255,255,255,.1);
   --color-handle: #5a5a5a;
-  --color-placeholder: #262528;
-  --color-placeholderStrong: #333236;
+  --color-placeholder: #303033;
+  --color-placeholderStrong: #3b3b3f;
   --color-scrim: rgba(0,0,0,.6);
-  --color-scrimWash: rgba(20,20,20,.6);
+  --color-scrimWash: rgba(33,33,33,.6);
   --color-scrollThumb: rgba(255,255,255,.35);
   --color-inverseSurface: #e1e1e1;
   --color-onInverseSurface: #191919;

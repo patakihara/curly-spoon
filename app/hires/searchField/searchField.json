@@ -12,11 +12,6 @@
         "token": "radius.full"
       }
     },
-    "maxWidth": {
-      "default": {
-        "token": "size.searchBar.maxWidth"
-      }
-    },
     "padX": {
       "default": 16
     },

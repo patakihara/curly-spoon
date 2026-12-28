@@ -1143,7 +1143,7 @@ the motion player).
 105. The top bar is always the same row (Sofia, 2026-12-27): the start button, the end buttons, filled
      circles, and on the main decks the search button between them, a pill over all the room; a page opened from a deck has
      its title there instead (an artist's once its details have scrolled past). The decks show no title, and the header
-     has no logo. The search button is config
+     has no logo. On the Search deck the field takes the whole top row, with no buttons beside it. The search button is config
      (app.json) and its hire; nothing in api/ or core/ knows search. What it needed in general: `switchDeck.focus` and a
      travel that moves a piece's size (`props.size`). Between decks and pages the row stays still; only what differs fades.
 106. One name for one thing (Sofia, 2026-12-28). A sheet layer has one `peek` for both layouts. An overlay's config is
@@ -1152,7 +1152,8 @@ the motion player).
      layer's pages are a list, found by id. `Point` and `DataLayer` are gone: `DataSource.offline?` says there is no
      network, loading is in `ContentData`, loading again is `LoadAgainCommand`.
 107. The colours are Sonora's (Sofia, 2026-12-28; colours only, type and shapes later). `design/tokens.json` is dark and
-    `$themes.light` the other theme, and the theme preference starts at dark. The token list stays ours: tokens that now mean
+    `$themes.light` the other theme, and the theme preference starts at dark. The dark front layer (`color.surface`) is
+   the colour the bar's round buttons have on the back layer. The token list stays ours: tokens that now mean
     the same are one (one ink and one muted ink on both layers), and the new ones are `color.play`, the rose of playback
     (play button of the player, seek bar; the queue's playing row is a rose tint), and `color.miniPlayer`, the mini player's
     surface. Violet is `color.accent` everywhere else, a shade deeper than Sonora's so that white text on it reads at 4.5:1.

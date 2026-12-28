@@ -60,7 +60,7 @@ page is one too.
 ## The search bar (`searchBarMoves`)
 
 The top bar's search button and the Search deck's field are one thing to the eye. Going to the Search deck or leaving it,
-its drawing moves and grows from the old place to the new, emphasized and long, with its magnifier and words; where the
+its drawing grows from its place between the buttons over the whole row and back, as the buttons fade, emphasized and long, with its magnifier and words; where the
 two read differently (a query in the field) the new words fade in on the way. Between other decks the
 bar row does not fade or move. A page opened from a deck has no search bar: it fades out as the page opens, and in on
 going back. With reduced motion it is part of the plain cross.

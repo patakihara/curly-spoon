@@ -1,0 +1,28 @@
+{
+  "hires": "header",
+  "contract": "header",
+  "clauses": [
+    {
+      "slot": "end",
+      "fill": [
+        {
+          "from": "items",
+          "pick": [
+            {
+              "rest": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "event": "scroll",
+      "send": "scroll"
+    }
+  ],
+  "visuals": {
+    "height": {
+      "default": 8
+    }
+  }
+}
