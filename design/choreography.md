@@ -57,14 +57,13 @@ The old fades out, the change happens, and only then the new comes in, growing a
 With reduced motion each is a short, plain cross through the same pieces, and leaving the launch screen or the sign-in
 page is one too.
 
-## The search bar (`searchBarMoves`, `appBarRowMoves`)
+## The search bar (`searchBarMoves`)
 
 The top bar's search button and the Search deck's field are one thing to the eye. Going to the Search deck or leaving it,
 its drawing moves and grows from the old place to the new, emphasized and long, with its magnifier and words; where the
-two read differently (a query in the field) the new words fade in on the way. Opening an app-bar page or leaving it, the
-bar moves and resizes the same way to its place in the other row. Between other decks and pages the bar row does not fade
-or move: only the buttons that differ fade, and the bar takes the room they leave. With reduced motion it is part of the
-plain cross.
+two read differently (a query in the field) the new words fade in on the way. Between other decks the
+bar row does not fade or move. A page opened from a deck has no search bar: it fades out as the page opens, and in on
+going back. With reduced motion it is part of the plain cross.
 
 ## Opening a page and going back (`deck.stack`, `layer.stack`: a backdrop page)
 

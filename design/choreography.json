@@ -12,10 +12,12 @@
           "id": "header",
           "out": [
             "backLayer.header.start",
+            "backLayer.header.middle",
             "backLayer.header.end"
           ],
           "in": [
             "backLayer.header.start",
+            "backLayer.header.middle",
             "backLayer.header.end"
           ],
           "match": "slot+content",
@@ -131,10 +133,6 @@
               "token": "motion.easing.inOutSoftEnd"
             }
           }
-        },
-        {
-          "do": "use",
-          "sequence": "searchBarMoves"
         }
       ]
     },
@@ -150,10 +148,12 @@
           "id": "header",
           "out": [
             "backLayer.header.start",
+            "backLayer.header.middle",
             "backLayer.header.end"
           ],
           "in": [
             "backLayer.header.start",
+            "backLayer.header.middle",
             "backLayer.header.end"
           ],
           "match": "slot+content",
@@ -247,10 +247,6 @@
               "token": "motion.easing.inOutSoftEnd"
             }
           }
-        },
-        {
-          "do": "use",
-          "sequence": "searchBarMoves"
         }
       ]
     },
@@ -638,10 +634,6 @@
               "token": "motion.easing.inOutSoftEnd"
             }
           }
-        },
-        {
-          "do": "use",
-          "sequence": "appBarRowMoves"
         }
       ],
       "reduced": []
@@ -725,10 +717,12 @@
           "do": "swap",
           "out": [
             "backLayer.header.start",
+            "backLayer.header.middle",
             "backLayer.header.end"
           ],
           "in": [
             "backLayer.header.start",
+            "backLayer.header.middle",
             "backLayer.header.end"
           ],
           "commit": true,
@@ -3618,34 +3612,6 @@
               "token": "motion.easing.inOutSoftEnd"
             }
           }
-        },
-        {
-          "do": "travel",
-          "piece": [
-            "appBarPage.header.middle",
-            "searchField",
-            "backLayer.header.middle"
-          ],
-          "to": [
-            "appBarPage.header.middle",
-            "searchField",
-            "backLayer.header.middle"
-          ],
-          "path": "straight",
-          "end": "vanish",
-          "props": {
-            "size": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.long"
-            },
-            "easing": {
-              "token": "motion.easing.emphasized"
-            },
-            "delay": 120
-          }
         }
       ]
     },
@@ -3653,10 +3619,7 @@
       "steps": [
         {
           "do": "travel",
-          "piece": [
-            "appBarPage.header.middle",
-            "backLayer.header.middle"
-          ],
+          "piece": "backLayer.header.middle",
           "to": "searchField",
           "path": "straight",
           "end": "vanish",
@@ -3676,41 +3639,7 @@
         {
           "do": "travel",
           "piece": "searchField",
-          "to": [
-            "appBarPage.header.middle",
-            "backLayer.header.middle"
-          ],
-          "path": "straight",
-          "end": "vanish",
-          "props": {
-            "size": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.long"
-            },
-            "easing": {
-              "token": "motion.easing.emphasized"
-            }
-          }
-        }
-      ]
-    },
-    "appBarRowMoves": {
-      "steps": [
-        {
-          "do": "travel",
-          "piece": [
-            "appBarPage.header.middle",
-            "searchField",
-            "backLayer.header.middle"
-          ],
-          "to": [
-            "appBarPage.header.middle",
-            "searchField",
-            "backLayer.header.middle"
-          ],
+          "to": "backLayer.header.middle",
           "path": "straight",
           "end": "vanish",
           "props": {

@@ -10,9 +10,6 @@
           "pick": [
             {
               "name": "menu"
-            },
-            {
-              "name": "up"
             }
           ]
         }
@@ -32,14 +29,6 @@
       ]
     },
     {
-      "slot": "title",
-      "fill": [
-        {
-          "hire": "deckTitle"
-        }
-      ]
-    },
-    {
       "slot": "end",
       "fill": [
         {
@@ -53,30 +42,11 @@
       ]
     },
     {
-      "slot": "expanded",
-      "fill": [
-        {
-          "from": "detail"
-        }
-      ]
-    },
-    {
       "event": "scroll",
       "send": "scroll"
     }
   ],
   "visuals": {
-    "height": {
-      "default": {
-        "token": "size.header.titled"
-      }
-    },
-    "row": {
-      "default": 64
-    },
-    "titleHeight": {
-      "default": 56
-    },
     "padding": {
       "default": "0 16px"
     },

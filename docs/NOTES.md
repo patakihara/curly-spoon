@@ -1140,9 +1140,10 @@ the motion player).
      expanded takes no input below its header. A blocking overlay takes the focus and names itself; drawer and fullscreen
      layers are dialogs named by the layer. A restore gives every deck page its saved fields (`scroll` for app-bar pages).
      The header FAB is gone; Listen now goes to the start deck.
-105. The top bar is always the same row (Sofia, 2026-12-27): the start button, the search button as a pill over all the
-     room between, the end buttons, filled circles; a deck page's title is large, under it; the header has no logo. A
-     detail page scrolled past its details keeps the search bar and shows no title beside it. The search button is config
+105. The top bar is always the same row (Sofia, 2026-12-27): the start button, the end buttons, filled
+     circles, and on the main decks the search button between them, a pill over all the room; a page opened from a deck has
+     its title there instead (an artist's once its details have scrolled past). The decks show no title, and the header
+     has no logo. The search button is config
      (app.json) and its hire; nothing in api/ or core/ knows search. What it needed in general: `switchDeck.focus` and a
      travel that moves a piece's size (`props.size`). Between decks and pages the row stays still; only what differs fades.
 106. One name for one thing (Sofia, 2026-12-28). A sheet layer has one `peek` for both layouts. An overlay's config is

@@ -37,15 +37,10 @@
       ]
     },
     {
-      "slot": "middle",
+      "slot": "title",
       "fill": [
         {
-          "from": "items",
-          "pick": [
-            {
-              "name": "search"
-            }
-          ]
+          "hire": "pageTitle"
         }
       ]
     },

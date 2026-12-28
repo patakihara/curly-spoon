@@ -5544,20 +5544,6 @@
          "type": "up"
         }
        }
-      },
-      {
-       "kind": "button",
-       "name": "search",
-       "label": {
-        "text": "deck.search"
-       },
-       "action": {
-        "nav": {
-         "type": "switchDeck",
-         "deck": "search",
-         "focus": "q"
-        }
-       }
       }
      ]
     },
@@ -5825,20 +5811,6 @@
        "action": {
         "nav": {
          "type": "up"
-        }
-       }
-      },
-      {
-       "kind": "button",
-       "name": "search",
-       "label": {
-        "text": "deck.search"
-       },
-       "action": {
-        "nav": {
-         "type": "switchDeck",
-         "deck": "search",
-         "focus": "q"
         }
        }
       }
@@ -6214,20 +6186,6 @@
       "action": {
        "nav": {
         "type": "up"
-       }
-      }
-     },
-     {
-      "kind": "button",
-      "name": "search",
-      "label": {
-       "text": "deck.search"
-      },
-      "action": {
-       "nav": {
-        "type": "switchDeck",
-        "deck": "search",
-        "focus": "q"
        }
       }
      },
@@ -6918,20 +6876,6 @@
       "action": {
        "nav": {
         "type": "up"
-       }
-      }
-     },
-     {
-      "kind": "button",
-      "name": "search",
-      "label": {
-       "text": "deck.search"
-      },
-      "action": {
-       "nav": {
-        "type": "switchDeck",
-        "deck": "search",
-        "focus": "q"
        }
       }
      },

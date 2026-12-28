@@ -73,12 +73,6 @@
       "default": {
         "token": "size.searchBar.maxWidth"
       }
-    },
-    "titleHeight": {
-      "default": 0
-    },
-    "row": {
-      "default": null
     }
   },
   "parts": {

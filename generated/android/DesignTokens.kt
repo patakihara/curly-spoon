@@ -105,7 +105,6 @@ object DesignTokens {
     val SizePeekMaxWidth = 500f
     val SizeSideSheetWidth = 320f
     val SizeHeaderExpandedDetail = 272f
-    val SizeHeaderTitled = 120f
     val SizePageSheetPeek = 69f
     val SizeSearchBarHeight = 48f
     val SizeSearchBarMaxWidth = 720f
@@ -314,7 +313,6 @@ object HeaderTokens {
     val PairGap = 3f
     val PairRadius = DesignTokens.RadiusSm
     val MiddleMaxWidth = DesignTokens.SizeSearchBarMaxWidth
-    val TitleHeight = 0f
 }
 
 object NavBarTokens {
@@ -761,12 +759,12 @@ object LabelTokens {
 }
 
 object TitleTokens {
-    val FontSize = {"variant":"size","cases":{"sm":14,"lg":20,"xl":32}}
-    val FontFamily = {"variant":"size","cases":{"sm":{"token":"font.text.family"},"lg":{"token":"font.title.family"},"xl":{"token":"font.title.family"}}}
-    val FontStretch = {"variant":"size","cases":{"sm":"normal","lg":{"token":"font.title.stretch"},"xl":{"token":"font.title.stretch"}}}
-    val FontWeight = {"variant":"size","cases":{"sm":600,"lg":700,"xl":700}}
+    val FontSize = {"variant":"size","cases":{"sm":14,"lg":20}}
+    val FontFamily = {"variant":"size","cases":{"sm":{"token":"font.text.family"},"lg":{"token":"font.title.family"}}}
+    val FontStretch = {"variant":"size","cases":{"sm":"normal","lg":{"token":"font.title.stretch"}}}
+    val FontWeight = {"variant":"size","cases":{"sm":600,"lg":700}}
     val LetterSpacing = "normal"
-    val PadStart = {"variant":"size","cases":{"sm":0,"lg":4,"xl":0}}
+    val PadStart = {"variant":"size","cases":{"sm":0,"lg":4}}
     val Color = {"role":"content"}
 }
 
@@ -988,8 +986,6 @@ object AppBarTokens {
     val ButtonFill = {"variant":"form","cases":{"page":{"token":"color.fieldFill"},"layer":"transparent"}}
     val PairGap = 3f
     val PairRadius = DesignTokens.RadiusSm
-    val MiddleMaxWidth = DesignTokens.SizeSearchBarMaxWidth
-    val MiddleSurface = {"variant":"form","cases":{"page":"backLayer","layer":null}}
 }
 
 object CaretTokens {

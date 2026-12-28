@@ -16,19 +16,6 @@
       ]
     },
     {
-      "slot": "middle",
-      "fill": [
-        {
-          "from": "items",
-          "pick": [
-            {
-              "name": "search"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "slot": "title",
       "fill": [
         {

@@ -14,7 +14,7 @@
   "splash",
   "backHeader",
   "pageTitle",
-  "deckTitle",
+  "shelfHeader",
   "searchBar",
   "personHeader",
   "appBarHeader",
@@ -1299,6 +1299,16 @@
     {
      "contract": "appBarPage",
      "hire": "signInPage"
+    }
+   ]
+  },
+  {
+   "page": "shelfPage",
+   "placements": [
+    {
+     "contract": "header",
+     "within": "backLayer",
+     "hire": "shelfHeader"
     }
    ]
   },

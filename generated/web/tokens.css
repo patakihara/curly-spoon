@@ -99,7 +99,6 @@
   --size-peek-maxWidth: 500;
   --size-sideSheet-width: 320;
   --size-header-expandedDetail: 272;
-  --size-header-titled: 120;
   --size-pageSheet-peek: 69;
   --size-searchBar-height: 48;
   --size-searchBar-maxWidth: 720;
@@ -285,7 +284,6 @@
   --header-pairGap: 3;
   --header-pairRadius: var(--radius-sm);
   --header-middleMaxWidth: var(--size-searchBar-maxWidth);
-  --header-titleHeight: 0;
   --navBar-radius: var(--radius-full);
   --navBar-focusRing-keyboardFocus: [object Object];
   --navBar-contentOpacity: 1;
@@ -878,8 +876,6 @@
   --appBar-buttonFill: [object Object];
   --appBar-pairGap: 3;
   --appBar-pairRadius: var(--radius-sm);
-  --appBar-middleMaxWidth: var(--size-searchBar-maxWidth);
-  --appBar-middleSurface: [object Object];
   --caret-stateLayer-hover: var(--state-hover-opacity-default);
   --caret-stateLayer-pressed: var(--state-pressed-opacity-default);
   --caret-stateLayer-keyboardFocus: var(--state-focus-opacity);

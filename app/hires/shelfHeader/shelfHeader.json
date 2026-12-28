@@ -1,0 +1,57 @@
+{
+  "hires": "header",
+  "contract": "header",
+  "clauses": [
+    {
+      "slot": "start",
+      "fill": [
+        {
+          "from": "items",
+          "pick": [
+            {
+              "name": "up"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "title",
+      "fill": [
+        {
+          "hire": "pageTitle"
+        }
+      ]
+    },
+    {
+      "slot": "end",
+      "fill": [
+        {
+          "from": "items",
+          "pick": [
+            {
+              "rest": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "event": "scroll",
+      "send": "scroll"
+    }
+  ],
+  "visuals": {
+    "padding": {
+      "default": "0 16px"
+    },
+    "gap": {
+      "default": 8
+    },
+    "buttonFill": {
+      "default": {
+        "token": "color.fieldFill"
+      }
+    }
+  }
+}

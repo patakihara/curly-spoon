@@ -6,8 +6,7 @@
     "size": {
       "options": [
         "sm",
-        "lg",
-        "xl"
+        "lg"
       ],
       "default": "lg"
     }
@@ -18,8 +17,7 @@
         "variant": "size",
         "cases": {
           "sm": 14,
-          "lg": 20,
-          "xl": 32
+          "lg": 20
         }
       }
     },
@@ -32,9 +30,6 @@
           },
           "lg": {
             "token": "font.title.family"
-          },
-          "xl": {
-            "token": "font.title.family"
           }
         }
       }
@@ -46,9 +41,6 @@
           "sm": "normal",
           "lg": {
             "token": "font.title.stretch"
-          },
-          "xl": {
-            "token": "font.title.stretch"
           }
         }
       }
@@ -58,8 +50,7 @@
         "variant": "size",
         "cases": {
           "sm": 600,
-          "lg": 700,
-          "xl": 700
+          "lg": 700
         }
       }
     },
@@ -71,8 +62,7 @@
         "variant": "size",
         "cases": {
           "sm": 0,
-          "lg": 4,
-          "xl": 0
+          "lg": 4
         }
       }
     },

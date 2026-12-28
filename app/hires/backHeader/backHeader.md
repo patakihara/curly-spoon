@@ -1,3 +1,3 @@
 # backHeader
 
-Draws the `header` contract with `header`. Placed: within backLayer.
+A main deck's bar: the menu, the search bar and the account. It shows no title: the navigation says which deck it is.

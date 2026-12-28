@@ -470,7 +470,16 @@ export function createSteps({ slow, components }) {
     });
     return { top: clamp(0, e.h, top - e.top), bottom: clamp(0, e.h, e.top + e.h - bottom) };
   }
-  const hide = (play, el) => { const was = el.style.visibility; el.style.visibility = 'hidden'; const show = () => { el.style.visibility = was; }; play.undo.push(show); return show; };
+  // two steps may hide one piece at once (a swap and a travel): it shows again when the last of them lets go
+  const hidden = new WeakMap();
+  const hide = (play, el) => {
+    const h = hidden.get(el) || { was: el.style.visibility, by: new Set() }, show = () => {
+      if (h.by.delete(show) && !h.by.size) { hidden.delete(el); el.style.visibility = h.was; }
+    };
+    hidden.set(el, h); h.by.add(show); el.style.visibility = 'hidden';
+    play.undo.push(show);
+    return show;
+  };
   // ── travel with props size: the piece's own drawing goes to the other's place and size, laid out all the way (nothing is
   // scaled, so its words and glyphs ride along as they are). Where the two read differently, the other's drawing fades in on it.
   const firstOf = (refs, ctx) => { for (const r of [].concat(refs)) { const el = one(r, ctx); if (el && el.getBoundingClientRect().width) return el; } return null; };

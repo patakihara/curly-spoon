@@ -6,8 +6,7 @@
     "end": "slot",
     "expanded": "slot",
     "progress": "number",
-    "bottom": "slot",
-    "middle": "slot"
+    "bottom": "slot"
   },
   "provides": {
     "onContent": {
@@ -228,20 +227,6 @@
       "default": {
         "token": "radius.sm"
       }
-    },
-    "middleMaxWidth": {
-      "default": {
-        "token": "size.searchBar.maxWidth"
-      }
-    },
-    "middleSurface": {
-      "default": {
-        "variant": "form",
-        "cases": {
-          "page": "backLayer",
-          "layer": null
-        }
-      }
     }
   },
   "variants": {
@@ -260,8 +245,7 @@
     }
   ],
   "parts": {
-    "row": null,
-    "middle": null
+    "row": null
   },
   "motion": {
     "itemWidth": [
