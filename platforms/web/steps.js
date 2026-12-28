@@ -486,6 +486,8 @@ export function createSteps({ slow, components }) {
         const animation = run(play, el, frames.map(f => ({ offset: f.offset, [css.name]: css.of(f.value, ctx, el) })),
           { duration: time.ms, delay, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : step.clock.delay && first ? 'both' : 'forwards' });
         if (moved && prop === 'translateX') moved.animation = animation;
+        // drawn on a layer of its own for the whole play: not taken off it and put back between two moves
+        if (css.name === 'transform' && !el.style.willChange) { el.style.willChange = 'transform'; play.undo.push(() => { el.style.willChange = ''; }); }
       });
       runs.push({ start: delay, ms: time.ms });
       end = Math.max(end, delay + time.ms);

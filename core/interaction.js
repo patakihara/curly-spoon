@@ -69,5 +69,5 @@ export function playerAction(player, intent) {
   const before = player.getState().queue.length, commands = player.dispatch(intent), after = player.getState().queue.length;
   const queuing = intent.type === 'playQueue' || intent.type === 'enqueue', n = Array.isArray(intent.tracks) ? intent.tracks.length : 0;
   const took = queuing && n > 0 && (intent.type === 'playQueue' || after > before);
-  return { commands, events: took ? [{ changed: 'player.queue', id: null, from: before, to: after, by: intent, details: { position: intent.type === 'playQueue' ? 'now' : intent.next ? 'next' : 'last' } }] : [] };
+  return { commands, events: took ? [{ changed: 'player.queue', id: null, from: before, to: after, by: intent, details: { position: intent.type === 'playQueue' || !before ? 'now' : intent.next ? 'next' : 'last' } }] : [] };
 }

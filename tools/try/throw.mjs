@@ -9,7 +9,7 @@ const b = await pw.chromium.launch(); try {
   await panel(size === 'phone' ? 'Phone 360' : 'Desktop 1100'); await p.waitForTimeout(700);
   const spot = (n, nth = 0) => p.evaluate(([F, n, nth]) => { const hit = []; for (const e of document.querySelector(F).querySelectorAll('[aria-label],button,[role=button],[role^=menuitem]')) { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), l = e.getAttribute('aria-label') || e.innerText.trim(); if (l.startsWith(n) && x && e.contains(x)) hit.push([r.x + r.width / 2, r.y + r.height / 2]); } return hit[nth]; }, [F, n, nth]);
   const tap = async (n, nth) => { let r; for (let k = 0; k < 6 && !(r = await spot(n, nth)); k++) await p.waitForTimeout(500); if (!r) return console.log('MISS', n); await p.mouse.click(...r); };
-  for (const n of [...path.split('|'), 'Play']) { await tap(n); await p.waitForTimeout(1100); }
+  for (const n of [...path.split('|'), ...(pos === 'now' ? [] : ['Play'])]) { await tap(n); await p.waitForTimeout(1100); }
   if (pos !== 'now') { await tap('More', row ? 0 : 3); await p.waitForTimeout(700); }
   await p.evaluate(s => { const i = document.querySelector('[data-harness="panel"] input[type=range]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, s); i.dispatchEvent(new Event('input', { bubbles: true })); }, slow);
   await p.waitForTimeout(300);

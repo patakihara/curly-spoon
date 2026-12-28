@@ -2535,6 +2535,29 @@
         {
           "do": "use",
           "sequence": "throwIntoPeek"
+        },
+        {
+          "do": "tween",
+          "piece": "drop",
+          "props": {
+            "opacity": {
+              "from": 1,
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "drop",
+              "point": "end"
+            }
+          }
         }
       ],
       "reduced": []
@@ -2646,11 +2669,11 @@
                 },
                 {
                   "at": 0.3,
-                  "value": "2px 0 6px rgba(0,0,0,.35)"
+                  "value": "2px 0 6px rgba(0,0,0,.28)"
                 },
                 {
                   "at": 0.8,
-                  "value": "2px 0 6px rgba(0,0,0,.35)"
+                  "value": "2px 0 6px rgba(0,0,0,.28)"
                 },
                 {
                   "at": 1,
@@ -2806,11 +2829,11 @@
                     ],
                     "plus": 0.05
                   },
-                  "value": "-3px 0 6px -2px rgba(0,0,0,.45)"
+                  "value": "-3px 0 6px -2px rgba(0,0,0,.3)"
                 },
                 {
                   "at": 1,
-                  "value": "-3px 0 6px -2px rgba(0,0,0,.45)"
+                  "value": "-3px 0 6px -2px rgba(0,0,0,.3)"
                 }
               ]
             }
@@ -2842,20 +2865,16 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.long"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.smooth"
+              "token": "motion.easing.standard"
             },
             "delay": 200,
             "at": {
               "step": "drop",
               "point": "end"
             }
-          },
-          "stagger": {
-            "each": 30,
-            "order": "endFirst"
           }
         },
         {
@@ -2869,7 +2888,7 @@
               "keys": [
                 {
                   "at": 0,
-                  "value": "-3px 0 6px -2px rgba(0,0,0,.45)"
+                  "value": "-3px 0 6px -2px rgba(0,0,0,.3)"
                 },
                 {
                   "at": {
@@ -2879,7 +2898,7 @@
                     ],
                     "plus": -0.05
                   },
-                  "value": "-3px 0 6px -2px rgba(0,0,0,.45)"
+                  "value": "-3px 0 6px -2px rgba(0,0,0,.3)"
                 },
                 {
                   "at": {
@@ -2900,10 +2919,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.long"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.smooth"
+              "token": "motion.easing.standard"
             },
             "at": {
               "step": "back",
@@ -2923,17 +2942,17 @@
             "keep": "after",
             "overshoot": 2,
             "shade": {
-              "color": "rgba(0,0,0,.5)",
+              "color": "rgba(0,0,0,.36)",
               "width": 8
             }
           },
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.long"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.smooth"
+              "token": "motion.easing.standard"
             },
             "delay": 200,
             "at": {
@@ -3378,8 +3397,8 @@
               }
             },
             "shadow": {
-              "from": "0 2px 8px rgba(0,0,0,.4)",
-              "to": "0 2px 8px rgba(0,0,0,.4)"
+              "from": "0 2px 8px rgba(0,0,0,.28)",
+              "to": "0 2px 8px rgba(0,0,0,.28)"
             }
           }
         },

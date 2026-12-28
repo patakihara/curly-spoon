@@ -33,6 +33,14 @@
       </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:6px">
+      <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">Theme</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ themes }}" as="th" hint-placeholder-count="3">
+          <button onClick="{{ th.pick }}" style="flex:none;height:30px;padding:0 12px;border-radius:15px;border:1px solid #1c1c1c;background:{{ th.bg }};color:{{ th.fg }};font:inherit;font-size:12px;white-space:nowrap;cursor:pointer">{{ th.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
       <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">Language</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{ locales }}" as="lc" hint-placeholder-count="5">
@@ -394,6 +402,7 @@ class Component extends DCLogic {
     v.log = this.state.log;
     /* lint:on */
     /* lint:off harness — locale picker */
+    v.themes = cfg.prefs.theme.options.map(o => { const on = ms.prefs.theme === o.value; return { label: q.value(ms, cfg, o.label), bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', pick: () => this.dispatch({ type: 'setPrefs', prefs: { theme: o.value } }, 'prefs · theme ' + o.value) }; });
     v.locales = cfg.locales.supported.map(L => { const on = ms.prefs.locale === L.id; return { label: L.id + (L.dir === 'rtl' ? ' · rtl' : ''), bg: on ? '#1c1c1c' : 'transparent', fg: on ? '#fff' : '#1c1c1c', pick: () => this.dispatch({ type: 'setPrefs', prefs: { locale: L.id } }, 'prefs · locale ' + L.id) }; });
     /* lint:on */
     /* lint:off harness — simulate toggles, address bar */
