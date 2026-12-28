@@ -38,6 +38,11 @@
     "iconOpacity": {
       "default": 0,
       "selected": 1
+    },
+    "iconColor": {
+      "default": {
+        "token": "color.accentInk"
+      }
     }
   },
   "statuses": [

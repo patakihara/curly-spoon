@@ -8,9 +8,9 @@
 <body>
 <x-dc>
 <div style="display:flex;align-items:center;gap:{{ gap }}px;color:{{ ink }}">
-  <input type="number" value="{{ from }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" onChange="{{ onFrom }}" onBlur="{{ onFromLeft }}" onKeyDown="{{ onFromKey }}" aria-label="{{ fromLabel }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:1px solid {{ border }};background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
+  <input type="number" value="{{ from }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" onChange="{{ onFrom }}" onBlur="{{ onFromLeft }}" onKeyDown="{{ onFromKey }}" aria-label="{{ fromLabel }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:0;background:{{ fill }};color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
   <span style="opacity:{{ sop }}">–</span>
-  <input type="number" value="{{ to }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" onChange="{{ onTo }}" onBlur="{{ onToLeft }}" onKeyDown="{{ onToKey }}" aria-label="{{ toLabel }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:1px solid {{ border }};background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
+  <input type="number" value="{{ to }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" onChange="{{ onTo }}" onBlur="{{ onToLeft }}" onKeyDown="{{ onToKey }}" aria-label="{{ toLabel }}" style="width:{{ w }}px;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:0;background:{{ fill }};color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:240,&quot;height&quot;:60},&quot;from&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1990,&quot;tsType&quot;:&quot;number&quot;},&quot;to&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:2020,&quot;tsType&quot;:&quot;number&quot;},&quot;min&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;max&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number&quot;},&quot;onFrom&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: Event) =&gt; void&quot;},&quot;onTo&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: Event) =&gt; void&quot;},&quot;fromLabel&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;From&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;toLabel&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;To&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
@@ -28,7 +28,7 @@ class Component extends DCLogic {
     const key = k => e => { if (e.key === 'Enter') commit(k); };
     return { from: typed[0] ?? v0[0] ?? '', to: typed[1] ?? v0[1] ?? '', min: p.min, max: p.max, step: p.step ?? 1, onFrom: e => type(0, e.target.value), onTo: e => type(1, e.target.value),
       onFromLeft: () => commit(0), onToLeft: () => commit(1), onFromKey: key(0), onToKey: key(1), fromLabel: p.fromLabel || '', toLabel: p.toLabel || '',
-      w: +v.width, h: +v.height, rad: +v.radius || 0, border: v.border, ink: v.ink || 'inherit', fs: +v.fontSize, px: +v.padX || 0, gap: +v.gap || 0, sop: v.separatorOpacity };
+      w: +v.width, h: +v.height, rad: +v.radius || 0, fill: v.fill, ink: v.ink || 'inherit', fs: +v.fontSize, px: +v.padX || 0, gap: +v.gap || 0, sop: v.separatorOpacity };
   }
 }
 </script>

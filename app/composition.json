@@ -39,11 +39,8 @@
   "logo",
   "pressableLogo",
   "playNowButton",
-  "playNowFilled",
   "playNextButton",
-  "playNextFilled",
   "playLastButton",
-  "playLastFilled",
   "peekPlayPause",
   "peekNext",
   "shuffleButton",
@@ -1001,7 +998,7 @@
      "match": {
       "name": "playNow"
      },
-     "hire": "playNowFilled",
+     "hire": "playNowButton",
      "within": "header"
     },
     {
@@ -1009,7 +1006,7 @@
      "match": {
       "name": "playNext"
      },
-     "hire": "playNextFilled",
+     "hire": "playNextButton",
      "within": "header"
     },
     {
@@ -1017,7 +1014,7 @@
      "match": {
       "name": "playLast"
      },
-     "hire": "playLastFilled",
+     "hire": "playLastButton",
      "within": "header"
     },
     {
@@ -1043,7 +1040,7 @@
      "match": {
       "name": "playNow"
      },
-     "hire": "playNowFilled",
+     "hire": "playNowButton",
      "within": "header"
     },
     {
@@ -1051,7 +1048,7 @@
      "match": {
       "name": "playNext"
      },
-     "hire": "playNextFilled",
+     "hire": "playNextButton",
      "within": "header"
     },
     {
@@ -1059,7 +1056,7 @@
      "match": {
       "name": "playLast"
      },
-     "hire": "playLastFilled",
+     "hire": "playLastButton",
      "within": "header"
     }
    ]

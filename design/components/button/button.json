@@ -16,15 +16,7 @@
             "role": "content"
           },
           "filled": {
-            "variant": "tone",
-            "cases": {
-              "default": {
-                "token": "color.onAccent"
-              },
-              "inverse": {
-                "token": "color.backLayer"
-              }
-            }
+            "token": "color.onAccent"
           }
         }
       }
@@ -34,17 +26,11 @@
         "variant": "emphasis",
         "cases": {
           "text": "transparent",
-          "outlined": "transparent",
+          "outlined": {
+            "token": "color.fieldFill"
+          },
           "filled": {
-            "variant": "tone",
-            "cases": {
-              "default": {
-                "token": "color.accent"
-              },
-              "inverse": {
-                "token": "color.onSurface"
-              }
-            }
+            "token": "color.accent"
           }
         }
       }
@@ -55,7 +41,7 @@
         "cases": {
           "text": null,
           "outlined": {
-            "role": "content"
+            "token": "color.divider"
           },
           "filled": null
         }
@@ -119,7 +105,7 @@
       "default": 12
     },
     "fontWeight": {
-      "default": 500
+      "default": 600
     },
     "stretch": {
       "default": false
@@ -141,13 +127,6 @@
         "lg"
       ],
       "default": "md"
-    },
-    "tone": {
-      "options": [
-        "default",
-        "inverse"
-      ],
-      "default": "default"
     }
   },
   "props": {

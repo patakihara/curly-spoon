@@ -8,10 +8,10 @@
 <body>
 <x-dc>
 <div style="display:flex;align-items:center;gap:{{ gap }}px;color:{{ ink }};color-scheme:{{ scheme }}">
-  <input type="date" value="{{ from }}" onChange="{{ onFrom }}" aria-label="{{ fromLabel }}" style="flex:0 1 {{ w }}px;min-width:0;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:1px solid {{ border }};background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
+  <input type="date" value="{{ from }}" onChange="{{ onFrom }}" aria-label="{{ fromLabel }}" style="flex:0 1 {{ w }}px;min-width:0;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:0;background:{{ fill }};color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
   <sc-if value="{{ range }}" hint-placeholder-val="{{ true }}">
     <span style="opacity:{{ sop }}">–</span>
-    <input type="date" value="{{ to }}" onChange="{{ onTo }}" aria-label="{{ toLabel }}" style="flex:0 1 {{ w }}px;min-width:0;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:1px solid {{ border }};background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
+    <input type="date" value="{{ to }}" onChange="{{ onTo }}" aria-label="{{ toLabel }}" style="flex:0 1 {{ w }}px;min-width:0;height:{{ h }}px;box-sizing:border-box;border-radius:{{ rad }}px;border:0;background:{{ fill }};color:inherit;font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px">
   </sc-if>
 </div>
 </x-dc>
@@ -27,7 +27,7 @@ class Component extends DCLogic {
     const put = (k, x) => { if (!range) return send(x); const nv = [from, to]; nv[k] = x; send(nv); };
     return { range, from, to, onFrom: e => put(0, e.target.value), onTo: e => put(1, e.target.value),
       fromLabel: range ? p.fromLabel || '' : p.label || '', toLabel: p.toLabel || '', scheme: v.scheme,
-      w: +v.width, h: +v.height, rad: +v.radius || 0, border: v.border, ink: v.ink || 'inherit', fs: +v.fontSize, px: +v.padX || 0, gap: +v.gap || 0, sop: v.separatorOpacity };
+      w: +v.width, h: +v.height, rad: +v.radius || 0, fill: v.fill, ink: v.ink || 'inherit', fs: +v.fontSize, px: +v.padX || 0, gap: +v.gap || 0, sop: v.separatorOpacity };
   }
 }
 </script>

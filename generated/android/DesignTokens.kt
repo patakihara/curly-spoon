@@ -19,7 +19,6 @@ object DesignTokens {
     val ColorMiniPlayer = Color(0xFF462A3D)
     val ColorBackLayerAlt = Color(0xFF2A1E4A)
     val ColorNavIndicator = Color(139, 92, 246, 61)
-    val ColorChipOutline = Color(255, 255, 255, 102)
     val ColorFieldFill = Color(255, 255, 255, 26)
     val ColorHandle = Color(0xFF5A5A5A)
     val ColorPlaceholder = Color(0xFF262528)
@@ -460,7 +459,7 @@ object ListRowTokens {
 }
 
 object DialogTokens {
-    val Radius = 16.dp
+    val Radius = 24.dp
     val FocusRingKeyboardFocus = {"role":"focusRing"}
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
@@ -540,34 +539,38 @@ object SignInPageTokens {
 object EmptyStateTokens {
     val Ink = {"variant":"size","cases":{"md":{"token":"color.onSurfaceVariant"},"sm":{"token":"color.onSurfaceVariant"}}}
     val IconColor = DesignTokens.ColorOnSurfaceVariant
-    val IconSize = 36f
+    val IconSize = 32f
     val FontSize = 14f
     val PadY = {"variant":"size","cases":{"md":48,"sm":40}}
     val PadX = 24f
     val Gap = 12f
     val Icon = {"variant":"size","cases":{"md":"inbox","sm":""}}
+    val IconBox = 64f
+    val IconFill = DesignTokens.ColorSurfaceRaised
 }
 
 object ErrorStateTokens {
     val Ink = {"variant":"size","cases":{"md":{"token":"color.onSurfaceVariant"},"sm":{"token":"color.onSurfaceVariant"}}}
     val IconColor = DesignTokens.ColorOnSurfaceVariant
-    val IconSize = 36f
+    val IconSize = 32f
     val FontSize = 14f
     val PadY = {"variant":"size","cases":{"md":48,"sm":40}}
     val PadX = 24f
     val Gap = 12f
     val Icon = {"variant":"cause","cases":{"error":"error","offline":"cloud_off"}}
+    val IconBox = 64f
+    val IconFill = DesignTokens.ColorSurfaceRaised
 }
 
 object StaleBannerTokens {
-    val Fill = DesignTokens.ColorSurfaceRaised
-    val Ink = DesignTokens.ColorOnSurfaceVariant
-    val FontSize = 12f
+    val Fill = DesignTokens.ColorAccent
+    val Ink = DesignTokens.ColorOnAccent
+    val FontSize = 13f
     val PadY = 8f
     val PadX = 16f
-    val Gap = 10f
+    val Gap = 12f
     val Icon = "cloud_off"
-    val IconSize = 18f
+    val IconSize = 24f
 }
 
 object ButtonTokens {
@@ -586,16 +589,16 @@ object ButtonTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Ink = {"variant":"emphasis","cases":{"text":{"role":"content"},"outlined":{"role":"content"},"filled":{"variant":"tone","cases":{"default":{"token":"color.onAccent"},"inverse":{"token":"color.backLayer"}}}}}
-    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.accent"},"inverse":{"token":"color.onSurface"}}}}}
-    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
+    val Ink = {"variant":"emphasis","cases":{"text":{"role":"content"},"outlined":{"role":"content"},"filled":{"token":"color.onAccent"}}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
     val Height = {"variant":"size","cases":{"sm":{"token":"size.button.height.sm"},"md":{"token":"size.button.height.md"},"lg":{"token":"size.button.height.lg"}}}
     val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
     val FontSize = {"variant":"size","cases":{"sm":{"token":"size.button.font.sm"},"md":{"token":"size.button.font.md"},"lg":{"token":"size.button.font.lg"}}}
     val IconSize = 18f
     val IconGap = 6f
     val PadStartWithIcon = 12f
-    val FontWeight = 500f
+    val FontWeight = 600f
     val Stretch = false
 }
 
@@ -615,7 +618,7 @@ object IconButtonTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Color = {"role":"contentVariant"}
+    val Color = {"role":"contentVariant","checked":{"token":"color.accentInk"}}
     val ColorChecked = DesignTokens.ColorAccent
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
@@ -642,8 +645,8 @@ object NavItemTokens {
     val FocusRingOffset = -2f
     val Ink = {"role":"contentVariant"}
     val InkSelected = DesignTokens.ColorAccentInk
-    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.accent"},"inverse":{"token":"color.onSurface"}}}}}
-    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
     val Height = {"variant":"form","cases":{"bar":"100%","rail":56}}
     val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
     val FontSize = 12f
@@ -695,7 +698,7 @@ object LogoTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Color = {"role":"contentVariant"}
+    val Color = {"role":"contentVariant","checked":{"token":"color.accentInk"}}
     val ColorChecked = DesignTokens.ColorAccent
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
@@ -861,7 +864,7 @@ object ChipTokens {
     val FillSelected = DesignTokens.ColorAccent
     val Border = "transparent"
     val Height = DesignTokens.SizeButtonHeightSm
-    val PadX = 16f
+    val PadX = 13f
     val FontSize = DesignTokens.SizeButtonFontSm
     val IconSize = 18f
     val IconGap = 6f
@@ -889,8 +892,8 @@ object TabTokens {
     val FocusRingOffset = -2f
     val Ink = DesignTokens.ColorOnSurfaceVariant
     val InkSelected = {"role":"content"}
-    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.accent"},"inverse":{"token":"color.onSurface"}}}}}
-    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
     val Height = 48f
     val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
     val FontSize = {"variant":"size","cases":{"sm":{"token":"size.button.font.sm"},"md":{"token":"size.button.font.md"},"lg":{"token":"size.button.font.lg"}}}
@@ -964,7 +967,7 @@ object CaretTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Color = {"role":"contentVariant"}
+    val Color = {"role":"contentVariant","checked":{"token":"color.accentInk"}}
     val ColorChecked = DesignTokens.ColorAccent
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
@@ -1034,7 +1037,7 @@ object ViewSwitchTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Color = {"role":"contentVariant"}
+    val Color = {"role":"contentVariant","checked":{"token":"color.accentInk"}}
     val ColorChecked = DesignTokens.ColorAccent
     val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
     val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
@@ -1121,6 +1124,7 @@ object CheckRowTokens {
     val IconSize = 20f
     val IconOpacity = 0f
     val IconOpacitySelected = 1f
+    val IconColor = DesignTokens.ColorAccentInk
 }
 
 object ToggleSwitchTokens {
@@ -1129,19 +1133,19 @@ object ToggleSwitchTokens {
     val FontSize = 15f
     val PadX = 8f
     val Radius = DesignTokens.RadiusSm
-    val TrackWidth = 36f
-    val TrackHeight = 20f
+    val TrackWidth = 40f
+    val TrackHeight = 24f
     val TrackRadius = DesignTokens.RadiusFull
     val TrackOff = DesignTokens.ColorHandle
-    val TrackOn = {"role":"content"}
-    val ThumbSize = 16f
-    val ThumbInset = 2f
-    val ThumbFill = DesignTokens.ColorSurfaceRaised
-    val ThumbOnFill = {"role":"onContent"}
+    val TrackOn = DesignTokens.ColorAccent
+    val ThumbSize = 18f
+    val ThumbInset = 3f
+    val ThumbFill = DesignTokens.ColorOnAccent
+    val ThumbOnFill = DesignTokens.ColorOnAccent
 }
 
 object MenuTokens {
-    val Radius = {"if":{"env":"layout","equals":"wide"},"then":"8px","else":"16px 16px 0 0"}
+    val Radius = {"if":{"env":"layout","equals":"wide"},"then":"8px","else":"32px 32px 0 0"}
     val FocusRingKeyboardFocus = {"role":"focusRing"}
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
@@ -1185,7 +1189,7 @@ object MenuItemTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
-    val Height = {"if":{"env":"layout","equals":"wide"},"then":44,"else":52}
+    val Height = {"if":{"env":"layout","equals":"wide"},"then":44,"else":56}
     val FontSize = {"if":{"env":"layout","equals":"wide"},"then":14,"else":15}
     val PadX = 20f
     val Gap = 16f
@@ -1356,7 +1360,7 @@ object DropdownTokens {
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
     val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
     val Ripple = DesignTokens.StateRippleOpacityDefault
-    val Radius = DesignTokens.RadiusSm
+    val Radius = DesignTokens.RadiusFull
     val FocusRingKeyboardFocus = {"role":"focusRing"}
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
@@ -1368,11 +1372,12 @@ object DropdownTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Height = 40f
-    val Border = DesignTokens.ColorChipOutline
+    val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
     val OptionInk = DesignTokens.ColorOnSurface
     val FontSize = 14f
-    val PadX = 10f
+    val PadX = 14f
+    val OptionFill = DesignTokens.ColorSurfaceRaised
 }
 
 object RangeFieldTokens {
@@ -1380,7 +1385,7 @@ object RangeFieldTokens {
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
     val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
     val Ripple = DesignTokens.StateRippleOpacityDefault
-    val Radius = DesignTokens.RadiusSm
+    val Radius = DesignTokens.RadiusFull
     val FocusRingKeyboardFocus = {"role":"focusRing"}
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
@@ -1392,12 +1397,12 @@ object RangeFieldTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Height = 40f
-    val Border = DesignTokens.ColorChipOutline
+    val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
     val Width = 88f
     val Gap = 8f
     val FontSize = 14f
-    val PadX = 10f
+    val PadX = 16f
     val SeparatorOpacity = 0.8f
 }
 
@@ -1406,7 +1411,7 @@ object DateFieldTokens {
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
     val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
     val Ripple = DesignTokens.StateRippleOpacityDefault
-    val Radius = DesignTokens.RadiusSm
+    val Radius = DesignTokens.RadiusFull
     val FocusRingKeyboardFocus = {"role":"focusRing"}
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
@@ -1418,12 +1423,12 @@ object DateFieldTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Height = 40f
-    val Border = DesignTokens.ColorChipOutline
+    val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
     val Width = 148f
     val Gap = 8f
     val FontSize = 14f
-    val PadX = 10f
+    val PadX = 16f
     val SeparatorOpacity = 0.8f
     val Scheme = "dark"
 }
@@ -1448,25 +1453,26 @@ object SeekBarTokens {
     val Track = DesignTokens.ColorDivider
     val Fill = DesignTokens.ColorPlay
     val Thumb = 12f
-    val TimeSize = 12f
+    val TimeSize = 13f
     val TimeColor = DesignTokens.ColorOnSurfaceVariant
-    val Gap = 4f
+    val Gap = 8f
+    val TrackHeight = 4f
 }
 
 object DetailHeaderTokens {
     val ArtSize = {"variant":"layout","cases":{"column":96,"row":120,"peek":40,"player":"100%"}}
-    val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":8,"circle":999}},"row":{"variant":"shape","cases":{"square":8,"circle":999}},"peek":4,"player":8}}
-    val Gap = {"variant":"layout","cases":{"column":8,"row":16,"peek":12,"player":18}}
+    val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":24,"circle":999}},"row":{"variant":"shape","cases":{"square":24,"circle":999}},"peek":4,"player":{"if":{"env":"layout","equals":"wide"},"then":24,"else":32}}}
+    val Gap = {"variant":"layout","cases":{"column":12,"row":24,"peek":12,"player":20}}
     val TextGap = 4f
     val PadX = {"variant":"layout","cases":{"column":24,"row":16,"peek":0,"player":0}}
     val PadTop = {"variant":"layout","cases":{"column":0,"row":8,"peek":0,"player":0}}
     val PadBottom = {"variant":"layout","cases":{"column":24,"row":24,"peek":0,"player":0}}
-    val TitleSize = {"variant":"layout","cases":{"column":22,"row":20,"peek":15,"player":22}}
+    val TitleSize = {"variant":"layout","cases":{"column":22,"row":20,"peek":15,"player":28}}
     val TitleWeight = {"variant":"layout","cases":{"column":900,"row":900,"peek":600,"player":900}}
     val TitleFamily = {"variant":"layout","cases":{"column":{"token":"font.title.family"},"row":{"token":"font.title.family"},"peek":{"token":"font.text.family"},"player":{"token":"font.title.family"}}}
     val TitleStretch = {"variant":"layout","cases":{"column":{"token":"font.title.stretch"},"row":{"token":"font.title.stretch"},"peek":"normal","player":{"token":"font.title.stretch"}}}
-    val TitleLineHeight = {"variant":"layout","cases":{"column":1.2,"row":1.2,"peek":1.2,"player":"normal"}}
-    val SubSize = {"variant":"layout","cases":{"column":12,"row":12,"peek":11,"player":13}}
+    val TitleLineHeight = {"variant":"layout","cases":{"column":1.2,"row":1.2,"peek":1.2,"player":1.15}}
+    val SubSize = {"variant":"layout","cases":{"column":12,"row":12,"peek":11,"player":16}}
     val SubOpacity = {"variant":"layout","cases":{"column":0.8,"row":1,"peek":1,"player":1}}
     val SubColor = {"variant":"layout","cases":{"column":{"role":"contentVariant"},"row":{"role":"contentVariant"},"peek":{"role":"contentVariant"},"player":{"token":"color.onSurfaceVariant"}}}
     val MetaSize = DesignTokens.FontSubtitleSize
@@ -1475,9 +1481,10 @@ object DetailHeaderTokens {
     val ArtShadow = {"variant":"layout","cases":{"column":"none","row":"none","peek":"none","player":"0 8px 24px rgba(0,0,0,.18)"}}
     val ArtMin = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":120}}
     val ArtMax = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":300}}
-    val TitleLines = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":1}}
+    val TitleLines = {"variant":"layout","cases":{"column":2,"row":2,"peek":null,"player":1}}
     val KeepSub = {"variant":"layout","cases":{"column":false,"row":false,"peek":false,"player":true}}
     val ArtEmpty = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":{"token":"color.placeholder"}}}
+    val TextAlign = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":"start"}}
 }
 
 object GroupHeaderTokens {
@@ -1567,8 +1574,8 @@ object DrawerItemTokens {
     val FocusRingOffset = -2f
     val Ink = {"role":"content"}
     val InkSelected = DesignTokens.ColorAccentInk
-    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":"transparent","filled":{"variant":"tone","cases":{"default":{"token":"color.accent"},"inverse":{"token":"color.onSurface"}}}}}
-    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"role":"content"},"filled":null}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
     val Height = {"variant":"size","cases":{"drawer":56,"rail":48}}
     val PadX = {"variant":"size","cases":{"drawer":16,"rail":12}}
     val FontSize = {"variant":"size","cases":{"drawer":15,"rail":14}}

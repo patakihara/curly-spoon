@@ -15,12 +15,12 @@
     },
     "radius": {
       "default": {
-        "token": "radius.sm"
+        "token": "radius.full"
       }
     },
-    "border": {
+    "fill": {
       "default": {
-        "token": "color.chipOutline"
+        "token": "color.fieldFill"
       }
     },
     "ink": {
@@ -38,7 +38,7 @@
       "default": 14
     },
     "padX": {
-      "default": 10
+      "default": 16
     },
     "separatorOpacity": {
       "default": 0.8

@@ -21,15 +21,21 @@
     "fontSize": { "default": 15 },
     "padX": { "default": 8 },
     "radius": { "default": { "token": "radius.sm" } },
-    "trackWidth": { "default": 36 },
-    "trackHeight": { "default": 20 },
+    "trackWidth": { "default": 40 },
+    "trackHeight": { "default": 24 },
     "trackRadius": { "default": { "token": "radius.full" } },
     "trackOff": { "default": { "token": "color.handle" } },
-    "trackOn": { "default": { "role": "content" } },
-    "thumbSize": { "default": 16 },
-    "thumbInset": { "default": 2 },
-    "thumbFill": { "default": { "token": "color.surfaceRaised" } },
-    "thumbOnFill": { "default": { "role": "onContent" } }
+    "trackOn": { "default": {
+      "token": "color.accent"
+    } },
+    "thumbSize": { "default": 18 },
+    "thumbInset": { "default": 3 },
+    "thumbFill": { "default": {
+      "token": "color.onAccent"
+    } },
+    "thumbOnFill": { "default": {
+      "token": "color.onAccent"
+    } }
   },
   "motion": {
     "thumb": [

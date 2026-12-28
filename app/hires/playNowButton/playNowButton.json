@@ -2,8 +2,14 @@
   "hires": "button",
   "contract": "button",
   "picks": {
-    "emphasis": "filled",
-    "tone": "inverse"
+    "emphasis": "filled"
+  },
+  "visuals": {
+    "fill": {
+      "default": {
+        "token": "color.play"
+      }
+    }
   },
   "clauses": [
     {
