@@ -1159,15 +1159,16 @@ the motion player).
     and the new one fades in after it has left.
 108. The type is Sonora's (Sofia, 2026-12-28). Text is Inter (`font.text.family`, set on the app at weight 500, card and list
     titles 600); page titles, section headings and big detail titles are Archivo (`font.title.family`; page and detail
-    titles at `font.title.stretch`, 112 %). Subtitles are the text font too: `font.subtitle.size` stays, the mono family is
-    gone. Sizes are unchanged. The fonts are in `design/assets/fonts`, cut to the app's languages; Hebrew is the system
+    titles at `font.title.stretch`, 112 %). Subtitles are the text font too: `font.subtitle.size` stays; only the
+    mini player's is mono (`font.mono.family`). Sizes are unchanged. The fonts are in `design/assets/fonts`, cut to the app's languages; Hebrew is the system
     font.
-109. The first Sonora components (Sofia, 2026-12-28): chips, tabs, navigation items, section and group headings, cards, list
-    rows and the mini player take Sonora's look. One token is new, `color.accentInk`, the violet for text and marks
-    (navigation labels, the tab underline); `size.peek.height` is 72. Chips have no outline; where they wrap in a panel an
+109. The first Sonora components (Sofia, 2026-12-28): chips, tabs, navigation items, section and group headings, cards and list
+    rows take Sonora's look. One token is new, `color.accentInk`, the violet for text and marks
+    (navigation labels, the tab underline); the mini player keeps its own low
+    shape, 48 (`size.peek.height`), with a mono second line and plain buttons; only its colour is Sonora's. Chips have no outline; where they wrap in a panel an
     unselected one keeps a quiet fill, so that it reads as something to press. A navigation item's pill holds its icon
     only and its label stays under it. Section headings are Inter on every size. Differs from Sonora: tabs have no icons
-    (a param option has none), the selected tab's label is in full ink, and the mini player keeps its next button.
+    (a param option has none), and the selected tab's label is in full ink.
 110. The rest of the components after Sonora (Sofia, 2026-12-28; only where the difference shows). Changed values and
     visuals only; no new token or variant, `color.chipOutline` and the button's `tone` are gone. Play is the rose on every
     page (one `playNowButton`; the `play*Filled` hires are gone), Next and Last are the quiet outlined button. Fields are

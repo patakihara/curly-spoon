@@ -14,7 +14,7 @@
   <div data-piece="artGap" style="width:{{ artGap }}px;flex:none"></div>
   <div style="flex:1;min-width:0;margin-inline-end:{{ gap }}px;display:flex;flex-direction:column;gap:{{ textGap }}px;pointer-events:none">
     <div data-piece="title" dir="auto" style="font-size:{{ titleSize }}px;font-weight:{{ titleWeight }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ title }}</div>
-    <div data-piece="subtitle" dir="auto" style="font-size:{{ subSize }}px;color:{{ subColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ subtitle }}</div>
+    <div data-piece="subtitle" dir="auto" style="font-family:{{ subFamily }};font-size:{{ subSize }}px;color:{{ subColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ subtitle }}</div>
   </div>
   <div style="position:relative;display:flex;align-items:center;align-self:stretch;flex:none">
     <div data-piece="cover" style="position:absolute;top:0;bottom:0;inset-inline-start:0;inset-inline-end:-{{ padEnd }}px;z-index:1;visibility:hidden;pointer-events:none;background:{{ fill }}"></div>
@@ -39,7 +39,7 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {};
     return { image: p.image || 'transparent', artVis: p.image ? 'visible' : 'hidden', fill: p.fill || 'transparent', title: p.title || '', subtitle: p.subtitle || '', controls: p.controls || [], hasRow: !!p.rowIx, rowIx: p.rowIx || {},
       h: +v.height, art: +v.artSize, artW: p.image ? +v.artSize : 0, artGap: p.image ? +v.gap : 0, rootRef: this.rootRef, artR: +v.artRadius || 0, gap: +v.gap, padStart: +v.padStart || 0, padEnd: +v.padEnd || 0, textGap: +v.textGap || 0,
-      titleSize: +v.titleSize, titleWeight: v.titleWeight, subSize: +v.subSize, subColor: v.subColor || 'inherit', controlGap: +v.controlGap || 0, controlsDir: v.controlsDirection };
+      titleSize: +v.titleSize, titleWeight: v.titleWeight, subFamily: v.subFamily || 'inherit', subSize: +v.subSize, subColor: v.subColor || 'inherit', controlGap: +v.controlGap || 0, controlsDir: v.controlsDirection };
   }
 }
 </script>

@@ -100,7 +100,7 @@ object DesignTokens {
     val SizeAppBarExpandedHeight = 240f
     val SizeFabMd = 40f
     val SizeFabLg = 64f
-    val SizePeekHeight = 72f
+    val SizePeekHeight = 48f
     val SizePeekMargin = 16f
     val SizePeekMaxWidth = 500f
     val SizeSideSheetWidth = 320f
@@ -119,6 +119,7 @@ object DesignTokens {
     val FontTextFamily = "Inter, sans-serif"
     val FontTitleFamily = "Archivo, Inter, sans-serif"
     val FontTitleStretch = "112%"
+    val FontMonoFamily = "ui-monospace, Menlo, monospace"
     val FontSubtitleSize = 11f
     val IconMirrored = listOf("arrow_back", "arrow_outward", "chevron_left", "chevron_right", "menu_open", "playlist_play", "queue_music", "view_list")
     val IconMenu = "menu"
@@ -1261,17 +1262,18 @@ object NowPlayingTokens {
     val Fill = DesignTokens.ColorMiniPlayer
     val ControlsDirection = "ltr"
     val Height = DesignTokens.SizePeekHeight
-    val ArtSize = 44f
-    val ArtRadius = 8f
+    val ArtSize = 28f
+    val ArtRadius = 4f
     val Gap = 12f
-    val PadStart = 12f
+    val PadStart = 16f
     val PadEnd = 12f
     val TextGap = 2f
-    val TitleSize = 16f
-    val TitleWeight = 600f
-    val SubSize = 13f
+    val TitleSize = 14f
+    val TitleWeight = 500f
+    val SubFamily = DesignTokens.FontMonoFamily
+    val SubSize = DesignTokens.FontSubtitleSize
     val SubColor = {"role":"contentVariant"}
-    val ControlGap = 4f
+    val ControlGap = 2f
     val BodyPadX = 28f
     val BodyGap = 18f
 }
