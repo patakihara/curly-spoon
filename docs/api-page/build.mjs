@@ -1,10 +1,11 @@
-// Builds the API page from the code. node docs/api-page/build.mjs <out.html>
+// Builds the API page from the code, and api.md beside this file from the page. node docs/api-page/build.mjs <out.html>
 // What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app.json (the examples), design/ (the animations). The words: words.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolvedSchemas, SCHEMAS, UNIONS, INTENT_TS } from '../../api/contracts.js';
 import { GROUPS, OBJECTS, SHARED, FILES, ACTIONS, PLAYER_INTENTS } from './words.mjs';
 import { loadDesign } from '../../design/load.js';
 import { stepsFor } from '../../core/layout.js';
+import { markdown } from './markdown.mjs';
 
 const at = p => new URL('../../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8');
 const S = resolvedSchemas(), dts = read('api/api.d.ts'), app = JSON.parse(read('app/app.json')), style = readFileSync(new URL('./page.css', import.meta.url), 'utf8');
@@ -316,8 +317,8 @@ ${code(typeCode('PlayerState'))}
 <p>It has its own intents. A button sends one through a <code>PlayerAction</code>.</p>
 <ul class="asks two">${playerIntents.map(([ns, w]) => `<li><div>${ns.map(t => `<code>${t}</code>`).join('<br>')}</div><span>${esc(w)}</span></li>`).join('')}</ul></section>
 <section id="motion"><h2>Animations</h2><p>Animations are in no contract. When the state changes, core says which field changed, from what to what, and which intent did it. <code>design/choreography.json</code> has a rule for the changes that move something.</p>
-<ul class="blocks"><li><b>Tween</b>a value goes from one to another</li><li><b>Travel</b>a piece moves to another place</li><li><b>Swap</b>one thing goes, another comes</li><li><b>Reveal</b>a shape opens over something</li></ul>
-<p>Every animation is made of these four. A rule is a list of them, called steps. These are the main steps of the rule for opening an album:</p><figure>${timeline}</figure>
+<ul class="blocks"><li><b>Tween</b>a value goes from one to another</li><li><b>Travel</b>a piece moves to another place</li><li><b>Swap</b>one thing goes, another comes</li><li><b>Reveal</b>a shape opens over something</li><li><b>Keep</b>a thing looks as it did until another step gets somewhere</li></ul>
+<p>Every animation is made of these five. A rule is a list of them, called steps. These are the main steps of the rule for opening an album:</p><figure>${timeline}</figure>
 <p>A step names a <b>piece</b>: a contract's slot, or a part that a component says it draws. This is the front layer's step in the drawing. <code>$ms</code> is filled in by the rule that uses it.</p>
 ${code(json(frontStep, 0), 'js')}
 <p><code>top</code> is empty on purpose. With no start given, a piece moves from where it is on screen. With no end, it goes to where the change puts it. So one step works both ways, and a move that gets cut short carries on from there.</p>
@@ -328,4 +329,5 @@ ${code(json(frontStep, 0), 'js')}
 <li><b>Two ways to change a list.</b> Tapping the back layer goes through a reaction you can read in the app-config. Opening a More doesn't: core adds it to <code>openMore</code> itself.</li></ul></section>
 </main></div></body></html>`;
 writeFileSync(process.argv[2], page);
+writeFileSync(at('docs/api-page/api.md'), markdown(page));   // the same page as Markdown, for a Claude's context
 console.log(process.argv[2], Math.round(page.length / 1024) + ' KB', n + ' objects');
