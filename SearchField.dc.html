@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet><style>input::placeholder{color:var(--placeholder-ink)}</style></helmet>
-<div data-piece="searchField" style="max-width:{{ maxW }};--placeholder-ink:{{ hintInk }};height:{{ h }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ gap }}px;padding:0 {{ px }}px;border-radius:{{ rad }}px;background:{{ fill }};color:{{ ink }}">
+<div data-piece="searchField" style="width:100%;margin-inline:auto;max-width:{{ maxW }};--placeholder-ink:{{ hintInk }};height:{{ h }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ gap }}px;padding:0 {{ px }}px;border-radius:{{ rad }}px;background:{{ fill }};color:{{ ink }}">
   <div style="display:flex;line-height:0;opacity:{{ iop }}"><dc-import name="Symbol" icon="{{ icon }}" visuals="{{ iconVis }}" hint-size="20px,20px"></dc-import></div>
   <input data-key="{{ key }}" aria-label="{{ hint }}" value="{{ value }}" onChange="{{ onInput }}" onKeyDown="{{ onKey }}" placeholder="{{ hint }}" style="flex:1;min-width:0;padding:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:{{ fs }}px">
   <sc-if value="{{ hasValue }}" hint-placeholder-val="{{ false }}"><dc-import name="IconButton" dc-props="{{ clearIx }}" icon="{{ clearIcon }}" hint-size="32px,32px"></dc-import></sc-if>
@@ -17,7 +17,7 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:60},&quot;value&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;hint&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Search&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onInput&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: Event) =&gt; void&quot;},&quot;onKey&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: KeyboardEvent) =&gt; void&quot;},&quot;clearIx&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component searchField, drawn from its node (platforms/web/draw.js). Props: value, placeholder,
 // clearLabel, on.change (typing; the clear button sends ''), on.submit (Enter), ixFor (the clear button's interaction), symbolVisuals,
-// visuals (resolved: … maxWidth, clearIcon, clearSize). The input carries the node's key, for core's focus command. No values of its own.
+// visuals (resolved: … maxWidth: centred when there is more room, clearIcon, clearSize). The input carries the node's key, for core's focus command. No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, on = p.on || {};

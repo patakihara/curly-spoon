@@ -107,7 +107,6 @@ object DesignTokens {
     val SizeHeaderExpandedDetail = 312f
     val SizePageSheetPeek = 69f
     val SizeSearchBarHeight = 48f
-    val SizeSearchBarMaxWidth = 720f
     val GridColumnMax = 140f
     val GridColumnsCompact = 4f
     val GridColumnsWide = 12f
@@ -312,7 +311,7 @@ object HeaderTokens {
     val ButtonFill = "transparent"
     val PairGap = 3f
     val PairRadius = DesignTokens.RadiusSm
-    val MiddleMaxWidth = DesignTokens.SizeSearchBarMaxWidth
+    val MiddleMaxWidth = DesignTokens.SizePeekMaxWidth
     val WashHeight = 0f
     val WashBlur = 48f
     val WashOpacity = 0.5f

@@ -71,7 +71,7 @@
     },
     "middleMaxWidth": {
       "default": {
-        "token": "size.searchBar.maxWidth"
+        "token": "size.peek.maxWidth"
       }
     },
     "washHeight": {

@@ -101,7 +101,6 @@
   --size-header-expandedDetail: 312;
   --size-pageSheet-peek: 69;
   --size-searchBar-height: 48;
-  --size-searchBar-maxWidth: 720;
   --grid-column-max: 140;
   --grid-columns-compact: 4;
   --grid-columns-wide: 12;
@@ -283,7 +282,7 @@
   --header-buttonFill: transparent;
   --header-pairGap: 3;
   --header-pairRadius: var(--radius-sm);
-  --header-middleMaxWidth: var(--size-searchBar-maxWidth);
+  --header-middleMaxWidth: var(--size-peek-maxWidth);
   --header-washHeight: 0;
   --header-washBlur: 48;
   --header-washOpacity: 0.5;
