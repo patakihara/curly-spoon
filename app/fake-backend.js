@@ -51,6 +51,15 @@ const SHOW_GENRES = ['News', 'Comedy', 'Science', 'True crime', 'Culture'];
 const episodes = (i, n) => Array.from({ length: n }, (_, k) => 'On ' + (W1[(i + k * 3) % W1.length] + ' ' + W2[(i * 2 + k * 7) % W2.length]).toLowerCase());
 SHOWS.forEach(([, , shows], i) => shows.forEach(sh => { sh[1] = [...sh[1], ...episodes(i, 16)]; }));
 for (let i = 0; i < 10; i++) SHOWS.push([uniq(FIRST[(i + 11) % FIRST.length] + ' ' + LAST[(i * 9 + 4) % LAST.length]), SHOW_GENRES[i % SHOW_GENRES.length], [[uniq(wordPair(i + 80, 0) + ' Hour'), episodes(i + 80, 12 + i % 8)]]]);
+// ── where things stand (F: facts of an item, by its title) ─
+// begun: how far a book or an episode has been listened to, 0 to 1
+const BEGUN_BOOKS = { 'The Glass Orchard': 0.38, 'Running Uphill': 0.7, 'Empires of Ice': 0.12 };
+const BEGUN_EPISODES = { 'Why we dream · Curious Minds': 0.4, 'Monday briefing · The Daily Brief': 0.65 };
+const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, notes, progress)
+const fact = (id, o) => { FACTS[id] = { ...FACTS[id], ...o }; };
+const note = (id, args) => ({ text: id, ...(args ? { args } : {}) });
+const timeLeft = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? note('item.minutesLeft', { minutes: m }) : note('item.hoursLeft', { hours: Math.floor(m / 60), minutes: m % 60 }); };
+
 const decade = y => y >= 2020 ? '2020s' : y >= 2010 ? '2010s' : y >= 2000 ? '2000s' : 'older';
 const age = y => y >= 2022 ? 'new' : 'classic';
 const pad = n => String(n).padStart(2, '0');
@@ -77,6 +86,27 @@ SHOWS.forEach(([name, genre, shows], k) => {
     eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', published: new Date(Date.UTC(2026, 11, 27) - (i * (i < 2 ? 3 : 11) + k) * 864e5).toISOString().slice(0, 10), of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
   });
 });
+// a begun book: its own progress and time left, the chapter it is in, and the next chapter
+const nextUp = [], begunBooks = {};
+Object.entries(BEGUN_BOOKS).forEach(([t, done]) => {
+  const b = C.collections.find(x => x.id === t), chapters = C.tracks.filter(x => x.of === t);
+  const total = chapters.reduce((n, x) => n + x.ms, 0), at = done * total;
+  let start = 0, k = 0;
+  while (k < chapters.length - 1 && start + chapters[k].ms <= at) start += chapters[k++].ms;
+  const author = C.people.find(x => x.id === b.by).title;
+  fact(t, { progress: done, subtitle: author, notes: [timeLeft(total - at)] });
+  const inside = (at - start) / chapters[k].ms;
+  fact(chapters[k].id, { progress: Math.round(inside * 100) / 100, subtitle: t, notes: [timeLeft(start + chapters[k].ms - at)] });
+  begunBooks[t] = total - at;
+  if (chapters[k + 1]) nextUp.push(chapters[k + 1]);
+});
+// a begun episode, and the one after it in its show
+Object.entries(BEGUN_EPISODES).forEach(([id, done]) => {
+  const e = C.tracks.find(x => x.id === id), eps = C.tracks.filter(x => x.of === e.of), next = eps[eps.indexOf(e) + 1];
+  fact(id, { progress: done, subtitle: e.of, notes: [timeLeft(e.ms * (1 - done))] });
+  if (next) nextUp.push(next);
+});
+
 const byId = id => C.people.find(x => x.id === id) || C.collections.find(x => x.id === id) || C.tracks.find(x => x.id === id);
 // artwork for mock content (the fake backend has no images): an image reference 'mock:<id>' is two colours from the id.
 // imageCss(ref) → a CSS background for any image reference (the web platform draws it); mockArt(id) → the gradient itself
@@ -108,8 +138,22 @@ function toItem(x) {
   if (isE) o.tracks = [track(x)];   // the episode page plays / queues its opener's tracks, like an album's
   if (isC) o.tracks = tracksOf(x).map(track);
   if (isP) { o.tracks = C.tracks.filter(t => t.by === x.id).map(track); o.collectionCount = C.collections.filter(c => c.by === x.id).length; o.trackCount = C.tracks.filter(t => t.by === x.id).length; }
-  return o;
+  return { ...o, ...FACTS[x.id] };
 }
+// Browse's top. Jump back in: what was last listened to, a small tile each (book or episode begun, album left part way)
+const JUMP = ['The Glass Orchard', 'Why we dream · Curious Minds', 'Blue Hours', 'Running Uphill', 'Monday briefing · The Daily Brief', 'Empires of Ice'];
+const jumpTile = x => {
+  const i = toItem(x), kind = note(x.domain === 'music' ? 'kind.album' : x.domain === 'audiobooks' ? 'kind.book' : 'kind.episode');
+  const left = x.domain === 'music' ? [note('item.tracksLeft', { count: 3 })] : i.notes;
+  return { ...i, line: [kind, ...left] };
+};
+const TOP = [
+  { id: 'jumpBack', layout: 'tiles', heading: 'browse.jumpBack', pick: () => JUMP.map(byId), limit: 4, item: jumpTile },
+  { id: 'upNext', layout: 'detailed', heading: 'browse.upNext', pick: () => nextUp, limit: 10, item: x => ({ ...toItem(x), subtitle: x.of, opens: x.domain === 'podcasts' ? { template: 'episode' } : null }) }
+];
+// those of the chip's kind; a row left with nothing is left out
+const topShelves = f => TOP.map(s => ({ s, xs: s.pick().filter(x => !f || f === 'all' || x.domain === f).slice(0, s.limit) })).filter(t => t.xs.length)
+  .map(({ s, xs }) => ({ id: s.id, title: s.id, titleText: note(s.heading), subtitle: '', domain: f || 'all', layout: s.layout, entries: xs.map(s.item), opens: null }));
 // shelves (Browse carousels): each opens the shelf template with its full list
 const SHELVES = [
   { id: 'Artists to know', domain: 'music', pick: () => C.people.filter(x => x.domain === 'music') },
@@ -128,7 +172,7 @@ const shelfItem = (s, sort) => { const xs = sorted(s.pick(), sort); return { id:
 // ── data sources ──────────────────────────────────────────
 const featured = () => { const c = C.collections.filter((x, k) => k % 3 === 0), p = C.people.filter((x, k) => k % 3 === 0), out = []; for (let k = 0; out.length < 24 && (k < c.length || k < p.length); k++) { if (p[k]) out.push(p[k]); if (c[k]) out.push(c[k]); } return out; };
 const SOURCES = {
-  'content:browse': p => SHELVES.filter(s => !p.f || p.f === 'all' || s.domain === p.f).map(s => shelfItem(s, p.sort)),
+  'content:browse': p => [...topShelves(p.f), ...SHELVES.filter(s => !p.f || p.f === 'all' || s.domain === p.f).map(s => shelfItem(s, p.sort))],
   shelf: p => { const s = SHELVES.find(x => x.id === p.id); if (!s) return []; let xs = sorted(s.pick(), p.sort); if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre)); return xs.map(toItem); },
   'options:shelf.genre': p => { const s = SHELVES.find(x => x.id === p.id); return s ? [...new Set(s.pick().map(x => x.genre))].map(g => ({ value: g, label: g })) : []; },
   'options:person.when': p => { const x = byId(p.id); if (!x) return []; const ys = [...new Set(C.collections.filter(c => c.by === x.id).map(c => decade(c.year)))]; return [{ value: 'any', label: x.domain === 'music' ? 'Any year' : 'Any time' }, ...ys.map(y => ({ value: y, label: y === 'older' ? 'Older' : y }))]; },

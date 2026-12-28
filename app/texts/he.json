@@ -100,5 +100,13 @@
   "library.downloaded": "שהורדו בלבד",
   "params.apply": "החלה",
   "params.cancel": "ביטול",
-  "filters.clear": "ניקוי מסננים"
+  "filters.clear": "ניקוי מסננים",
+  "item.minutesLeft": "{minutes, plural, one {נותרה דקה אחת} two {נותרו # דקות} other {נותרו # דקות}}",
+  "item.hoursLeft": "נותרו {hours} שע׳ {minutes} דק׳",
+  "item.tracksLeft": "{count, plural, one {נותרה רצועה אחת} two {נותרו # רצועות} other {נותרו # רצועות}}",
+  "kind.album": "אלבום",
+  "kind.book": "ספר",
+  "kind.episode": "פרק",
+  "browse.jumpBack": "להמשיך להאזין",
+  "browse.upNext": "הבא בתור"
 }

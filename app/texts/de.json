@@ -100,5 +100,13 @@
   "library.downloaded": "Nur heruntergeladene",
   "params.apply": "Anwenden",
   "params.cancel": "Abbrechen",
-  "filters.clear": "Filter zurücksetzen"
+  "filters.clear": "Filter zurücksetzen",
+  "item.minutesLeft": "{minutes, plural, one {noch # Min.} other {noch # Min.}}",
+  "item.hoursLeft": "noch {hours} Std. {minutes} Min.",
+  "item.tracksLeft": "{count, plural, one {noch # Titel} other {noch # Titel}}",
+  "kind.album": "Album",
+  "kind.book": "Hörbuch",
+  "kind.episode": "Folge",
+  "browse.jumpBack": "Weiterhören",
+  "browse.upNext": "Als Nächstes"
 }

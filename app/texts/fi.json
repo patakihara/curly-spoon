@@ -100,5 +100,13 @@
   "library.downloaded": "Vain ladatut",
   "params.apply": "Käytä",
   "params.cancel": "Peruuta",
-  "filters.clear": "Tyhjennä suodattimet"
+  "filters.clear": "Tyhjennä suodattimet",
+  "item.minutesLeft": "{minutes, plural, one {# min jäljellä} other {# min jäljellä}}",
+  "item.hoursLeft": "{hours} t {minutes} min jäljellä",
+  "item.tracksLeft": "{count, plural, one {# kappale jäljellä} other {# kappaletta jäljellä}}",
+  "kind.album": "Albumi",
+  "kind.book": "Kirja",
+  "kind.episode": "Jakso",
+  "browse.jumpBack": "Jatka kuuntelua",
+  "browse.upNext": "Seuraavaksi"
 }

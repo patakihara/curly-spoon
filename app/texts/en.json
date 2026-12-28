@@ -100,5 +100,13 @@
   "library.downloaded": "Downloaded only",
   "params.apply": "Apply",
   "params.cancel": "Cancel",
-  "filters.clear": "Clear filters"
+  "filters.clear": "Clear filters",
+  "item.minutesLeft": "{minutes, plural, one {# min left} other {# min left}}",
+  "item.hoursLeft": "{hours} h {minutes} min left",
+  "item.tracksLeft": "{count, plural, one {# track left} other {# tracks left}}",
+  "kind.album": "Album",
+  "kind.book": "Book",
+  "kind.episode": "Episode",
+  "browse.jumpBack": "Jump back in",
+  "browse.upNext": "Up next"
 }

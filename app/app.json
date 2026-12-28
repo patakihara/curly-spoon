@@ -117,7 +117,10 @@
    "subtitle": "text",
    "domain": "text",
    "entries": "items",
-   "opens": "link"
+   "opens": {
+    "kind": "link",
+    "optional": true
+   }
   },
   "queueEntry": {
    "id": "text",
@@ -632,7 +635,17 @@
       "dataSource": "content:browse",
       "presentations": [
        {
-        "key": "default"
+        "key": "default",
+        "itemAction": {
+         "player": {
+          "type": "playQueue",
+          "tracks": [
+           {
+            "bind": "$item.track"
+           }
+          ]
+         }
+        }
        }
       ]
      }

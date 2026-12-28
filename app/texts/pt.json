@@ -100,5 +100,13 @@
   "library.downloaded": "Só transferidos",
   "params.apply": "Aplicar",
   "params.cancel": "Cancelar",
-  "filters.clear": "Limpar filtros"
+  "filters.clear": "Limpar filtros",
+  "item.minutesLeft": "{minutes, plural, one {falta # min} other {faltam # min}}",
+  "item.hoursLeft": "faltam {hours} h {minutes} min",
+  "item.tracksLeft": "{count, plural, one {falta # faixa} other {faltam # faixas}}",
+  "kind.album": "Álbum",
+  "kind.book": "Livro",
+  "kind.episode": "Episódio",
+  "browse.jumpBack": "Continuar ouvindo",
+  "browse.upNext": "A seguir"
 }
