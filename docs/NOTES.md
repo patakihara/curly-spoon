@@ -1299,3 +1299,6 @@ Nothing remains. What was moved:
 137. Icon buttons are 40 (Sofia's edit on the Components page, 2026-12-28); buttons with text stay 36.
 139. The check is on chips where several can be picked (Library's genres), not where one is (Browse) (Sofia, 2026-12-28: "it's the other
     way around", "the names you used are unclear"). choiceChips / filterChips are singleSelectChips / multiSelectChips, as are their hires.
+138. On the Components page an opened component links to those inside it (Sofia, 2026-12-28: "Components should link to the
+    components they use inside them"): the ones the app draws right in it, read from the scenes (`insideOf`), and the parts it
+    names; nothing is listed by hand. "it should be possible to search them": by name first, then by description.

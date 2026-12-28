@@ -35,6 +35,9 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
 .cp-open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
 .cp-open>.cp-look{position:sticky;top:20px}
 .cp-look{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cp-uses{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.cp-link{border:0;background:none;padding:4px 0;color:var(--accent);font:12px/17px ui-monospace,Menlo,monospace;text-decoration:underline;cursor:pointer}
+.cp-find{box-sizing:border-box;width:min(100%,360px);height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:16px}
 .cp-kind{font-size:12px;color:var(--muted);padding:18px 0 4px}
 .cp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:52px;padding:6px 0;border-top:1px solid var(--line)}
 .cp-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
@@ -64,10 +67,12 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
   <div>
     <h1>Components</h1>
     <div class="cp-lead">Tap a component to change its colours, sizes, corners and text. Everything you change shows in the mockup, and Claude can read it here.</div>
+    <input class="cp-find" style="margin-top:16px" type="search" placeholder="Search components" aria-label="Search components" value="{{ query }}" onInput="{{ onQuery }}" onKeyDown="{{ onQueryKey }}"></input>
   </div>
   </sc-if>
   <div class="cp-bar">
     <sc-if value="{{ isOpen }}" hint-placeholder-val="{{ false }}"><button class="cp-btn" onClick="{{ close }}">← All components</button></sc-if>
+    <sc-if value="{{ hasBack }}" hint-placeholder-val="{{ false }}"><button class="cp-btn" onClick="{{ back }}">← {{ backTo }}</button></sc-if>
     <sc-if value="{{ hasChanges }}" hint-placeholder-val="{{ false }}">
       <button class="cp-btn" onClick="{{ undoAll }}">{{ undoLabel }}</button>
       <sc-if value="{{ overview }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ changed }}" as="x" hint-placeholder-count="0"><button class="cp-btn cp-changed" onClick="{{ x.open }}">{{ x.label }}</button></sc-for></sc-if>
@@ -75,7 +80,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
     <span class="cp-small" role="status">{{ status }}</span>
   </div>
 
-  <sc-if value="{{ overview }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ hasColors }}" hint-placeholder-val="{{ false }}">
   <div style="display:flex;flex-direction:column;gap:12px">
     <h2>Colours everything uses</h2>
     <div class="cp-colors">
@@ -94,6 +99,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
     <sc-for list="{{ stageB }}" as="sc" hint-placeholder-count="0"><div style="position:absolute;inset:0;background:{{ sc.fill }}"><dc-import name="App" dc-props="{{ sc.props }}" style="display:contents" hint-size="0px,0px"></dc-import></div></sc-for>
   </div>
 
+  <sc-if value="{{ nothing }}" hint-placeholder-val="{{ false }}"><div class="cp-lead" role="status">{{ nothing }}</div></sc-if>
   <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
   <div style="display:flex;flex-direction:column;gap:12px">
     <h2>{{ g.title }}</h2>
@@ -103,6 +109,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
       <div class="cp-look">
         <sc-if value="{{ c.shut }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><div><div class="cp-name">{{ c.id }}</div><sc-if value="{{ c.isChanged }}" hint-placeholder-val="{{ false }}"><div class="cp-small cp-changed">changed</div></sc-if><sc-for list="{{ c.kin }}" as="k" hint-placeholder-count="0"><div class="cp-small" style="overflow-wrap:anywhere">{{ k.word }} <span class="cp-kin">{{ k.names }}</span></div></sc-for></div><button class="cp-btn" aria-label="Edit {{ c.id }}">Edit</button></div></sc-if>
 
+        <sc-if value="{{ c.hasUses }}" hint-placeholder-val="{{ false }}"><div class="cp-small cp-uses"><span>Inside it</span><sc-for list="{{ c.uses }}" as="u" hint-placeholder-count="0"><button class="cp-link" onClick="{{ u.open }}">{{ u.id }}</button></sc-for></div></sc-if>
         <sc-for list="{{ c.sets }}" as="set" hint-placeholder-count="0">
           <div class="{{ set.cls }}">
             <sc-for list="{{ set.items }}" as="x" hint-placeholder-count="1">
@@ -252,7 +259,7 @@ const SELECTED = { chip: 'selected', singleSelectChip: 'selected', multiSelectCh
 const SHOWN = 3;   // examples on a shut card
 
 class Component extends DCLogic {
-  state = { specs: null, raw: null, notes: {}, hired: {}, error: '', open: null, inherited: false, draft: null, sure: false, saved: '', cards: null, stage: null };
+  state = { specs: null, raw: null, notes: {}, hired: {}, error: '', open: null, trail: [], query: '', inside: {}, inherited: false, draft: null, sure: false, saved: '', cards: null, stage: null };
   stageRef = React.createRef(); seen = new Set(); found = new Map(); runs = new Map(); job = 0; turn = 0;
   async componentDidMount() {
     this.onStorage = e => { if (this.O && e.key === this.O.PATCH_KEY) this.rebuild(); };   // changed in another tab, or on another device
@@ -299,7 +306,7 @@ class Component extends DCLogic {
       for (let pass = 0; pass < 3; pass++) { await this.mount(scene, i); if (job !== this.job) return; if (!scene.changed && !(scene.settles && !pass)) break; }
       this.found.set(scene.id, this.X.harvest(this.stageRef.current, scene, scene.host.specs));
       const early = want.size ? i === want.size - 1 : i === 11;
-      if (early || i === list.length - 1) this.setState({ cards: this.X.byComponent(this.X.scenes.flatMap(s => this.found.get(s.id) || [])), stage: null });
+      if (early || i === list.length - 1) { const all = this.X.scenes.flatMap(s => this.found.get(s.id) || []); this.setState({ cards: this.X.byComponent(all), inside: this.X.insideOf(all), stage: null }); }
       if (i === list.length - 1) { window.__bnDrawn = this.ready = true; this.turn = list.length; }
     }
   }
@@ -354,7 +361,8 @@ class Component extends DCLogic {
     for (const [o, k] of [[all, vis], [C, key], [comps, id], [p, 'components']]) if (!Object.keys(o[k]).length) delete o[k];
     this.save(p);
   }
-  show(id) { const box = document.querySelector('.bn-main') || document.scrollingElement; if (id) this.wasAt = box.scrollTop; this.setState({ open: id, inherited: false, draft: null, sure: false }, () => { box.scrollTop = id ? 0 : this.wasAt || 0; }); }
+  // trail: the components a link was followed from, for the way back
+  show(id, trail = []) { const box = document.querySelector('.bn-main') || document.scrollingElement; if (id && !this.state.open) this.wasAt = box.scrollTop; this.setState({ open: id, trail, inherited: false, draft: null, sure: false }, () => { box.scrollTop = id ? 0 : this.wasAt || 0; }); }
   // one card's rows, by what they are about
   rowsOf(cardId) {
     const { id, of } = this.place(cardId), S = this.state, T = S.specs.tokens, C = S.specs.components[id], own = of(S.raw.components[id]), inFile = of(this.fileSpecs.components[id]);
@@ -441,11 +449,11 @@ class Component extends DCLogic {
   }
   renderVals() {
     const S = this.state, sp = S.specs, settle = () => { if (this.state.draft) this.setState({ draft: null }); };
-    if (!sp) return { stageRef: this.stageRef, stageW: 0, stageA: [], stageB: [], status: S.error ? 'Could not load: ' + S.error : 'Loading…', overview: true, isOpen: false, hasChanges: false, colors: [], groups: [], changed: [], font: 'inherit', settle };
+    if (!sp) return { stageRef: this.stageRef, stageW: 0, stageA: [], stageB: [], status: S.error ? 'Could not load: ' + S.error : 'Loading…', overview: true, isOpen: false, hasBack: false, hasColors: false, query: '', onQuery: () => {}, onQueryKey: () => {}, nothing: '', hasChanges: false, colors: [], groups: [], changed: [], font: 'inherit', settle };
     const T = sp.tokens, patch = this.O.readPatch(), touched = Object.entries(patch.components || {}).flatMap(([id, C]) => [...(C.visuals ? [id] : []), ...(C.placeholder ? ['placeholder:' + id] : [])]);
     const card = id => {
       const opened = S.open === id, base = { id: id.replace('placeholder:', '') + (id.includes(':') ? ', loading' : ''), opened, shut: !opened, cls: opened ? 'cp-open' : 'cp-card shut', open: opened ? () => {} : () => this.show(id), isChanged: touched.includes(id),
-        kin: [], ...(opened ? this.opened(id) : {}), ...this.pictures(id, opened), domId: id };
+        kin: [], hasUses: false, ...(opened ? this.opened(id) : {}), ...this.pictures(id, opened), domId: id };
       if (id.startsWith('placeholder:')) return { ...base, note: 'What ' + id.slice(12) + ' looks like while its content loads.' };
       if (!sp.components[id]) return null;
       const note = (S.notes[id] || '').replace(/`/g, '').replace(/^#+\s*/gm, '');
@@ -453,14 +461,31 @@ class Component extends DCLogic {
     };
     const listed = new Set(GROUPS.flatMap(g => g[1])), all = [...GROUPS, ['Not drawn on their own', Object.keys(sp.components).filter(id => !listed.has(id))]];
     const groups = S.open ? [{ title: S.open.replace('placeholder:', '') + (S.open.includes(':') ? ', loading' : ''), cls: '', items: [card(S.open)] }] : all.map(([title, ids]) => ({ title, cls: 'cp-grid', items: ids.map(card).filter(Boolean) }));
+    const query = S.query.trim(), shown = S.open || !query ? groups : this.searched(query, all).map(([title, ids]) => ({ title, cls: 'cp-grid', items: ids.map(card).filter(Boolean) })), last = S.trail[S.trail.length - 1];
     const colors = Object.entries(T).filter(([k, v]) => k.startsWith('color.') && typeof v === 'string').map(([name, value]) => ({ name, value, label: words(name.slice(6)), cls: value === this.file.tokens[name] ? '' : 'cp-changed', hex: S.draft && S.draft.key === name ? S.draft.text : toHex(value),
       onChange: e => { const text = e.target.value; this.setState({ draft: { key: name, text } }); this.setToken(name, withAlpha(text, value)); } }));
     const parts = [...Object.keys(patch.tokens || {}).length ? ['colours'] : [], ...touched, ...(patch.choreography ? ['motion'] : [])], hasChanges = parts.length > 0;
     const stage = S.stage, on = odd => stage && stage.odd === odd ? [stage] : [];
-    return { stageRef: this.stageRef, stageW: stage ? stage.width : 0, stageA: on(0), stageB: on(1), overview: !S.open, isOpen: !!S.open, close: () => this.show(null), hasChanges, groups, colors, settle, font: T['font.text.family'],
+    return { stageRef: this.stageRef, stageW: stage ? stage.width : 0, stageA: on(0), stageB: on(1), overview: !S.open, isOpen: !!S.open, close: () => this.show(null), hasChanges, groups: shown, colors, settle, hasColors: !S.open && !query,
+      query: S.query, onQuery: e => this.search(e.target.value), onQueryKey: e => { if (e.key === 'Escape') this.search(''); }, nothing: !shown.length ? 'No component matches “' + query + '”.' : '',
+      hasBack: !!last, backTo: last || '', back: () => this.show(last, S.trail.slice(0, -1)), font: T['font.text.family'],
       changed: touched.map(id => ({ label: id.replace('placeholder:', 'loading ') + ' changed', open: () => this.show(id) })),
       undoLabel: S.sure ? 'Really undo everything?' : 'Undo all changes', undoAll: () => S.sure ? this.save({}) : this.setState({ sure: true }),
       status: hasChanges ? S.saved || 'Saved in this browser.' : S.saved && !/^Saved/.test(S.saved) ? S.saved : 'No changes yet.' };
+  }
+  search(query) { this.near.disconnect(); this.setState({ query }); }   // (the cards are other ones then: each is watched anew)
+  // the components whose name has every word asked for, then those that are described with them
+  searched(query, all) {
+    const flat = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), asked = query.toLowerCase().split(/\s+/).map(flat).filter(Boolean);
+    const has = text => { const t = flat(text); return asked.length > 0 && asked.every(w => t.includes(w)); };
+    const ids = [...new Set(all.flatMap(g => g[1]))], named = ids.filter(has), told = ids.filter(id => !named.includes(id) && has(this.state.notes[id] || ''));
+    const start = id => flat(id).startsWith(flat(query));
+    return [['By name', named.sort((a, b) => start(b) - start(a))], ['By description', told]].filter(g => g[1].length);
+  }
+  // the components inside one: those the app draws right in it, and the parts it names
+  usesOf(id) {
+    const S = this.state, CS = S.specs.components, parts = Object.values((CS[id] || {}).parts || {});
+    return [...new Set([...(S.inside[id] || []), ...parts])].filter(x => x !== id && CS[x]).sort();
   }
   // what a component extends, up to the root, and the contracts it implements (those its hires are for, and those they extend)
   kinOf(id) {
@@ -474,7 +499,8 @@ class Component extends DCLogic {
     const S = this.state, { kinds, more } = this.rowsOf(cardId), C = S.specs.components[cardId], out = { kinds, hasInherited: more > 0 && Object.keys(this.place(cardId).of(S.raw.components[this.place(cardId).id])).length > 0, toggleInherited: () => this.setState({ inherited: !S.inherited }), inheritedLabel: S.inherited ? 'Hide what it inherits' : 'Show ' + more + ' more it inherits', kidsText: '', propsText: '' };
     if (!C) return out;
     const kids = Object.keys(S.specs.components).filter(k => S.specs.components[k].extends === cardId);
-    return { ...out,
+    const uses = this.usesOf(cardId).map(id => ({ id, open: () => this.show(id, [...S.trail, cardId]) }));
+    return { ...out, uses, hasUses: uses.length > 0,
       kidsText: kids.length ? 'Extended by ' + kids.join(', ') + ': a change here reaches them too, unless they set their own.' : '',
       propsText: Object.keys(C.props || {}).length ? 'Props: ' + Object.entries(C.props).map(([k, x]) => k + ' (' + x + ')').join(', ') + '.' : 'No props.' };
   }
