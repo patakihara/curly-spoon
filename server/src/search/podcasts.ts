@@ -3,6 +3,9 @@
  * address names, and for each the row a person sees. A search waits for iTunes only up to the limit,
  * and anything going wrong is no rows, never a failed search.
  *
+ * With a PodcastIndex key, the shows it finds that iTunes did not list follow those, within the same
+ * limit. They have no cover: that would come from any host. What it found is kept an hour.
+ *
  * A pasted feed address is read through the feed guard (`feedFetch`): every hop must resolve to
  * public addresses only, so a private one answers no row, having connected nowhere. Its failure is
  * logged without the address, which a client named. At most `MOST_PASTED_READS` run at once, and a
@@ -31,6 +34,7 @@ import { type FeedFetch, FeedRefused, readCapped } from '../adapters/http/public
 import { type ItunesClient, isItunesArtHost } from '../adapters/itunes/client.js';
 import { isChannelAddress } from '../adapters/youtube/client.js';
 import { isYoutubeArtHost, type YtChannel } from '../adapters/youtube/schemas.js';
+import type { PodcastIndexClient } from '../adapters/podcastindex/client.js';
 import type { JobLog } from '../jobs/schedule.js';
 import { follows } from '../library/follows.js';
 import { feedKey, heldShow } from '../requests/podcasts/held.js';
@@ -50,7 +54,7 @@ const MAX_ART_BYTES = 2 * 1024 * 1024;
 const ART_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 /**
- * A show found for a search: from iTunes, from YouTube, whose channel has no feed until it is asked
+ * A show found for a search: from iTunes, from PodcastIndex, which gives no art, from YouTube, whose channel has no feed until it is asked
  * for, or from a pasted feed, which has no iTunes id or art.
  */
 export interface FoundShow {
@@ -78,7 +82,7 @@ export interface ShowArt {
 }
 
 export interface ShowCatalogue {
-  /** The shows iTunes finds for these words; none past the limit, on any failure, or once `gone` aborts. */
+  /** The shows found for these words; none past the limit, on any failure, or once `gone` aborts. */
   search(q: string, gone: AbortSignal): Promise<FoundShow[]>;
   /** The show a pasted feed address names, once the guard has read its feed; else none. */
   pasted(address: string, gone: AbortSignal): Promise<FoundShow[]>;
@@ -102,6 +106,8 @@ export interface ShowCatalogue {
 
 export interface ShowCatalogueDeps {
   itunes: Pick<ItunesClient, 'searchShows' | 'listed'>;
+  /** PodcastIndex, where its key is. */
+  podcastIndex?: Pick<PodcastIndexClient, 'searchShows'> | null;
   /** Reads a feed address a client named: `feedFetch` where it runs. */
   feed: FeedFetch;
   /** Asks an address iTunes wrote: `publicFetch` where it runs. */
@@ -128,7 +134,9 @@ export function isFeedAddress(q: string): boolean {
 
 /** Channels listed for one search: enough for the one meant, and few beside the podcasts. */
 const MOST_CHANNELS = 6;
-const CHANNELS_KEPT_MS = 3_600_000;
+const FOUND_KEPT_MS = 3_600_000;
+/** Shows only PodcastIndex lists, for one search. */
+const MOST_INDEPENDENT = 10;
 
 const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').trim().toLowerCase();
 
@@ -143,6 +151,19 @@ export function among(q: string, shows: FoundShow[], channels: FoundShow[]): Fou
   ]).flat();
   const named = (show: FoundShow) => plain(show.title) === plain(q);
   return [...turns.filter(named), ...turns.filter((show) => !named(show))];
+}
+
+/** `shows`, and after them those `others` that are none of them, by feed or iTunes id. */
+function andOthers(shows: FoundShow[], others: FoundShow[]): FoundShow[] {
+  const feeds = new Set(shows.map((show) => feedKey(show.feedUrl)));
+  const ids = new Set(shows.map((show) => show.itunesId));
+  const news = others.filter(({ feedUrl, itunesId }) => {
+    const isNew = !feeds.has(feedKey(feedUrl)) && (itunesId === null || !ids.has(itunesId));
+    feeds.add(feedKey(feedUrl));
+    ids.add(itunesId);
+    return isNew;
+  });
+  return [...shows, ...news.slice(0, MOST_INDEPENDENT)];
 }
 
 /** Keeps `value`, letting the oldest go past the most kept. */
@@ -204,7 +225,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
     if (!deps.channels) return [];
     const { channels } = deps;
     const kept = channelsFound.get(plain(q));
-    if (kept !== undefined && now() - kept.at < CHANNELS_KEPT_MS) return kept.found;
+    if (kept !== undefined && now() - kept.at < FOUND_KEPT_MS) return kept.found;
     try {
       const asked = channels.search(q, pasted, gone).then((list) => {
         const found = list.slice(0, MOST_CHANNELS).map(channelShow);
@@ -214,6 +235,25 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
       return await within(asked, limitMs, gone);
     } catch (err) {
       log.error({ reason: err instanceof Error ? err.name : 'unknown' }, 'no channel rows');
+      return [];
+    }
+  };
+
+  const indexFound = new Map<string, { at: number; found: FoundShow[] }>();
+  /** The shows PodcastIndex finds; none without its key, or when it does not answer. */
+  const indexRows = async (q: string, gone: AbortSignal): Promise<FoundShow[]> => {
+    if (!deps.podcastIndex) return [];
+    const kept = indexFound.get(plain(q));
+    if (kept !== undefined && now() - kept.at < FOUND_KEPT_MS) return kept.found;
+    try {
+      const asked = deps.podcastIndex.searchShows(q).then((shows) => {
+        const found = shows.map((show): FoundShow => ({ ...show, art: null }));
+        keep(indexFound, plain(q), { at: now(), found });
+        return found;
+      });
+      return await within(asked, limitMs, gone);
+    } catch (err) {
+      log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no PodcastIndex rows');
       return [];
     }
   };
@@ -255,6 +295,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
   return {
     async search(q, gone) {
       const channels = channelRows(q, false, gone);
+      const others = indexRows(q, gone);
       const found = itunes.searchShows(q).then((shows) =>
         shows.map((show): FoundShow => {
           if (show.art !== null) keep(covers, show.itunesId, show.art);
@@ -265,7 +306,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
         log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no show rows');
         return [];
       });
-      return among(q, shows, await channels);
+      return among(q, andOthers(shows, await others), await channels);
     },
 
     async pasted(address, gone) {

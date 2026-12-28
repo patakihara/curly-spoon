@@ -10,12 +10,12 @@
  * `lookup(ids)` asks `GET /lookup` for shows by their iTunes ids, in the same queue, and keeps nothing.
  *
  * A row is dropped when it has no `feedUrl`, or when its feed's address alone is refused
- * (`refusedFeedUrl`: http or https to a public host, no credentials), as a request for it would
+ * (`publicFeedUrl`: http or https to a public host, no credentials), as a request for it would
  * be. No name is looked up per row. Art is kept only from
  * Apple's image hosts.
  */
 import { type FetchLike, requestJson } from '../http/fetch.js';
-import { refusedFeedUrl } from '../http/publicFetch.js';
+import { publicFeedUrl } from '../http/publicFetch.js';
 import { type ItunesRow, searchAnswerSchema } from './schemas.js';
 
 export const ITUNES_URL = 'https://itunes.apple.com';
@@ -84,18 +84,8 @@ function artOf(address: string | undefined): string | null {
   }
 }
 
-function feedOf(address: string | undefined): string | null {
-  if (address === undefined) return null;
-  try {
-    const url = new URL(address);
-    return refusedFeedUrl(url) === null ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
 function showOf(row: ItunesRow): ItunesShow | null {
-  const feedUrl = feedOf(row.feedUrl);
+  const feedUrl = row.feedUrl === undefined ? null : publicFeedUrl(row.feedUrl);
   if (feedUrl === null) return null;
   return {
     itunesId: String(row.collectionId),

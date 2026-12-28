@@ -119,6 +119,10 @@
  * broad word whose rows include some without a feed, and words nothing matches, each 3 s after the
  * last, every row cut to the fields parsed (record-podcasts.ts).
  *
+ * `--only podcastindex` records PodcastIndex's podcast searches for the same three words, 3 s apart, every
+ * row cut to the fields parsed (record-podcasts.ts). It needs PODCASTINDEX_API_KEY and
+ * PODCASTINDEX_API_SECRET, which no recording holds: they travel in headers it leaves out.
+ *
  * `--only abs-podcasts --abs <url> --abs-folder <path> --abs-version <v> --feed <url> [--itunes-id <id>]` records
  * M3.podcasts' subscribe calls on a throwaway Audiobookshelf, never the household's: the feed as
  * Auralis reads it, then the libraries, the feed as Audiobookshelf reads it and its refusal of a
@@ -189,8 +193,14 @@ import {
 import { MUSICBRAINZ_URL } from './musicbrainz/client.js';
 import { COVERART_URL } from './coverart/client.js';
 import { ITUNES_URL } from './itunes/client.js';
+import { PODCASTINDEX_URL } from './podcastindex/client.js';
 import { recordBrowse } from './record-browse.js';
-import { recordAbsPodcasts, recordAbsStubs, recordItunes } from './record-podcasts.js';
+import {
+  recordAbsPodcasts,
+  recordAbsStubs,
+  recordItunes,
+  recordPodcastIndex,
+} from './record-podcasts.js';
 
 /**
  * The index calls record one page of two items from each library. The fifth page holds the
@@ -216,8 +226,8 @@ Records Audiobookshelf's and Jellyfin's calls into server/src/adapters/*/recordi
                      sessions, shell, lyrics, lists, played, books, albums, shelf, qbit, ytmusic,
                      youtube, sponsorblock,
                      extractor, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, spotify,
-                     spotify-ytmusic, spotify-misfires, coverart, keep, itunes, abs-podcasts,
-                     abs-stubs or browse; or
+                     spotify-ytmusic, spotify-misfires, coverart, keep, itunes, podcastindex,
+                     abs-podcasts, abs-stubs or browse; or
                      oidc, a sign-in and its links
   --lrclib <url>     LRCLIB's base URL, for --only lyrics
   --prowlarr <url>   Prowlarr's base URL, for --only books and albums
@@ -822,13 +832,14 @@ export async function runRecord(io: RecordIo): Promise<number> {
       'spotify-ytmusic',
       'spotify-misfires',
       'itunes',
+      'podcastindex',
       'abs-podcasts',
       'abs-stubs',
       'browse',
     ].includes(only)
   ) {
     io.err(
-      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, youtube, sponsorblock, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, abs-podcasts, abs-stubs or browse, not ${only}`,
+      `--only is abs, jellyfin, index, play, episode, jfplay, progress, sessions, shell, lyrics, lists, played, household, books, albums, shelf, qbit, ytmusic, youtube, sponsorblock, extractor, github, musicbrainz, albums-musicbrainz, albums-qbit, albums-live, coverart, keep, oidc, spotify, spotify-ytmusic, spotify-misfires, itunes, podcastindex, abs-podcasts, abs-stubs or browse, not ${only}`,
     );
     return 2;
   }
@@ -867,6 +878,7 @@ export async function runRecord(io: RecordIo): Promise<number> {
   if (only === 'youtube') return runYoutube(io, root);
   if (only === 'sponsorblock') return runSponsorblock(io, root);
   if (only === 'itunes') return runItunes(io, root);
+  if (only === 'podcastindex') return runPodcastIndex(io, parseKeys(io.stdin), root);
   if (only === 'browse') {
     const { written } = await recordBrowse({ fetch: io.fetch, out: io.out, root });
     return scanWritten(io, written, []);
@@ -1476,6 +1488,27 @@ async function runItunes(io: RecordIo, root: string): Promise<number> {
     out: io.out,
     root,
     itunesUrl: ITUNES_URL,
+  });
+  return scanWritten(io, written, []);
+}
+
+async function runPodcastIndex(
+  io: RecordIo,
+  keys: Record<string, string>,
+  root: string,
+): Promise<number> {
+  const { PODCASTINDEX_API_KEY: key, PODCASTINDEX_API_SECRET: secret } = keys;
+  if (key === undefined || secret === undefined) {
+    io.err(`missing PODCASTINDEX_API_KEY or PODCASTINDEX_API_SECRET on stdin\n\n${USAGE}`);
+    return 2;
+  }
+  const { written } = await recordPodcastIndex({
+    fetch: io.fetch,
+    out: io.out,
+    root,
+    url: PODCASTINDEX_URL,
+    key,
+    secret,
   });
   return scanWritten(io, written, []);
 }

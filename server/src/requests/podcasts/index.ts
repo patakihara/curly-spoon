@@ -3,8 +3,8 @@
  * reads the Podcasts library, and the provisioning key, which alone may subscribe. Without them,
  * shows cannot be requested. Nothing here calls an upstream at start. A request walks its whole
  * route in one go (`prompt`): nothing downloads. With the steps comes what Search lists of shows:
- * iTunes' search, one client for the server so every search waits in its one queue, and a pasted
- * feed address read through the same guard the steps read it through.
+ * iTunes' search, one client for the server so every search waits in its one queue, PodcastIndex's
+ * where its key is, and a pasted feed address read through the same guard the steps read it through.
  */
 import { lookup } from 'node:dns/promises';
 import { AbsClient } from '../../adapters/audiobookshelf/client.js';
@@ -12,6 +12,7 @@ import { AbsProvisioner } from '../../adapters/audiobookshelf/provision.js';
 import type { FetchLike } from '../../adapters/http/fetch.js';
 import { type FeedFetch, feedFetch, publicFetch } from '../../adapters/http/publicFetch.js';
 import { ITUNES_URL, ItunesClient } from '../../adapters/itunes/client.js';
+import { PODCASTINDEX_URL, PodcastIndexClient } from '../../adapters/podcastindex/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import { type FoundShow, type ShowCatalogue, showCatalogue } from '../../search/podcasts.js';
 import type { AppConfig } from '../../config.js';
@@ -42,6 +43,19 @@ export type PodcastSteps =
 const addressesOf = async (host: string) =>
   (await lookup(host, { all: true })).map(({ address }) => address);
 
+/** PodcastIndex, or null without its key and secret: Search then lists Apple's shows alone. */
+function podcastIndex(keyFile: string | null, fetch: FetchLike, log: JobLog) {
+  if (keyFile === null) return null;
+  try {
+    const key = readSecretFile(keyFile, 'PODCASTINDEX_API_KEY');
+    const secret = readSecretFile(keyFile, 'PODCASTINDEX_API_SECRET');
+    return new PodcastIndexClient({ baseUrl: PODCASTINDEX_URL, key, secret, fetch });
+  } catch {
+    log.error({}, 'PodcastIndex is off: PODCASTINDEX_KEY_FILE lacks its key or secret');
+    return null;
+  }
+}
+
 export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): PodcastSteps {
   const { abs, index } = config;
   if (abs === null) return { off: 'ABS_URL' };
@@ -62,6 +76,7 @@ export function podcastSteps(config: AppConfig, deps: PodcastStepsDeps): Podcast
     itunes,
     catalogue: showCatalogue({
       itunes,
+      podcastIndex: podcastIndex(config.podcastIndexKeyFile, fetch, log),
       keptArt: (id) => (candidate(db, 'podcasts', id) as FoundShow | undefined)?.art ?? null,
       feed,
       channels: deps.channels ?? null,

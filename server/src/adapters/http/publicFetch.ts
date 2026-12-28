@@ -81,6 +81,12 @@ export function refusedFeedUrl(url: URL): string | null {
   return refusedHost(url);
 }
 
+/** A feed's address as a catalogue lists it, or null when that alone rules it out. */
+export function publicFeedUrl(address: string): string | null {
+  const url = URL.canParse(address) ? new URL(address) : null;
+  return url === null || refusedFeedUrl(url) !== null ? null : url.toString();
+}
+
 /** `https.request`'s shape, so a test can hold a connection to a local server. */
 export type PinnedRequest = typeof httpsRequest;
 

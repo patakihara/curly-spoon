@@ -7,6 +7,8 @@
  * and words nothing matches (`search-none`). Each answer is cut to the fields the client parses;
  * it is a public catalogue, so nothing else is scrubbed. Each answer is scanned before it is
  * written, and checked to be what it was asked for.
+ *
+ * `podcastindex` does the same with PodcastIndex's search, with its key and secret.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
@@ -20,6 +22,7 @@ import { scanRecording } from './http/scan.js';
 import { trimFeedExchange } from './record-sessions.js';
 import { type RawExchange } from './http/scrub.js';
 import { type Clock, ItunesClient } from './itunes/client.js';
+import { PodcastIndexClient } from './podcastindex/client.js';
 import { PODCAST_SCHEDULE, podcastFolderName } from '../requests/podcasts/place.js';
 import { episodeFilenames } from '../stubs/filename.js';
 import { DEFAULT_PREFIX, type RangeAnswer, writeStub } from '../stubs/format.js';
@@ -132,6 +135,56 @@ export async function recordItunes(input: ItunesRecordInput): Promise<{ written:
           );
         }
         if ('none' in search) check(rows.length === 0, `${call}: something was found`);
+        scanned(recording);
+      },
+    });
+    written.push(join(dir, `${call}.json`));
+    input.out(`${call}: ${shows.length} shows with a feed`);
+  }
+  return { written };
+}
+
+const INDEX_FIELDS = ['title', 'url', 'author', 'itunesId', 'episodeCount', 'dead'];
+
+function indexRowsCut(raw: RawExchange): RawExchange {
+  const body = raw.response.body;
+  if (body === null || !('json' in body)) return raw;
+  const { feeds } = body.json as { feeds?: Record<string, unknown>[] };
+  if (!Array.isArray(feeds)) return raw;
+  const cut = feeds.map((row) =>
+    Object.fromEntries(Object.entries(row).filter(([key]) => INDEX_FIELDS.includes(key))),
+  );
+  return { ...raw, response: { ...raw.response, body: { json: { feeds: cut } } } };
+}
+
+export async function recordPodcastIndex(input: {
+  fetch: FetchLike;
+  out: (line: string) => void;
+  root: string;
+  url: string;
+  key: string;
+  secret: string;
+}): Promise<{ written: string[] }> {
+  const { url: baseUrl, key, secret } = input;
+  const dir = join(input.root, 'podcastindex', 'recordings');
+  const rec = createRecorder({
+    fetch: input.fetch,
+    dir,
+    upstream: 'podcastindex',
+    upstreamVersion: 'PodcastIndex API 1.0, search/byterm',
+    secrets: [key, secret],
+    baseUrl,
+    prepare: indexRowsCut,
+  });
+  const index = new PodcastIndexClient({ baseUrl, key, secret, fetch: rec.fetch });
+  const written: string[] = [];
+  for (const [call, search] of Object.entries(ITUNES_SEARCHES)) {
+    await realClock.sleep(ITUNES_RECORD_GAP_MS);
+    const shows = await rec.capture(call, () => index.searchShows(search.words), {
+      verify: (found, recording) => {
+        const isNamed = !('title' in search) || found.some((show) => show.title === search.title);
+        check(isNamed, `${call}: the show is not among them`);
+        check('none' in search || found.length > 0, `${call}: nothing was found`);
         scanned(recording);
       },
     });
