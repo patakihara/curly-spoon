@@ -1286,4 +1286,5 @@ Nothing remains. What was moved:
     draws. The shell and that page share platforms/web/context.js. Only what can be seen in a
     scene is mounted (closed layers and covered pages are left out), and a page starts from the sizes it last reported, so most
     scenes are drawn once: all of them in about 4 s where it was 8.
-132. `contentBlock` is gone: nothing used it.
+132. `contentBlock` is gone: nothing used it.133. A component's own motions stay in the `motion` section of its own file (Sofia, 2026-12-28); choreography.json keeps what a
+    change in the app starts.
