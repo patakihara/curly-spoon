@@ -1,6 +1,7 @@
 {
   "extends": "surface",
   "provides": {
+    "surface": { "token": "color.surfaceRaised" },
     "onContent": {
       "token": "color.surfaceRaised"
     },

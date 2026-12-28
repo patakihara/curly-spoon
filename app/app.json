@@ -2796,7 +2796,7 @@
                   "action": [
                    {
                     "player": {
-                     "type": "unremove"
+                     "type": "undoRemove"
                     }
                    },
                    {
@@ -6218,7 +6218,7 @@
              "action": [
               {
                "player": {
-                "type": "unremove"
+                "type": "undoRemove"
                }
               },
               {

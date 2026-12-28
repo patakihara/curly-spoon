@@ -3,7 +3,7 @@
 // createPlayer() → { getState, dispatch(intent) → PlayerCommand[], current }
 
 const RESTART_THRESHOLD_MS = 3000;
-export const PLAYER_INTENT_TYPES = ['playQueue', 'enqueue', 'play', 'pause', 'toggle', 'next', 'previous', 'seek', 'setRepeat', 'setShuffle', 'toggleShuffle', 'cycleRepeat', 'playIndex', 'move', 'moveNext', 'remove', 'clearNext', 'unremove', 'reported'];
+export const PLAYER_INTENT_TYPES = ['playQueue', 'enqueue', 'play', 'pause', 'toggle', 'next', 'previous', 'seek', 'setRepeat', 'setShuffle', 'toggleShuffle', 'cycleRepeat', 'playIndex', 'move', 'moveNext', 'remove', 'clearNext', 'undoRemove', 'reported'];
 const TRANSPORT = ['play', 'pause', 'toggle', 'next', 'previous', 'seek', 'playIndex', 'move', 'moveNext', 'remove'];
 const REPEAT_CYCLE = { off: 'all', all: 'one', one: 'off' };
 
@@ -17,7 +17,7 @@ function permutation(n, seed) {
 export function createPlayer(seed = 7) {
   let s = { queue: [], index: -1, status: 'idle', positionMs: 0, repeat: 'off', shuffle: false, order: [] };
   const linear = n => Array.from({ length: n }, (_, i) => i);
-  let removed = null;   // the queue before the last removal, for unremove; kept: the old index of each entry that stayed
+  let removed = null;   // the queue before the last removal, for undoRemove; kept: the old index of each entry that stayed
   const pos = (x = s) => x.order.indexOf(x.index);            // position of current track in play order
   const load = (autoplay, positionMs = 0) => {
     const t = s.queue[s.index];
@@ -64,7 +64,7 @@ export function createPlayer(seed = 7) {
     return commands;
   }
   // what was removed is back in its place; what plays goes on, unless it only took over from a removed one that still can
-  function unremove() {
+  function undoRemove() {
     if (!removed) return [];
     const { before, kept, took, playing } = removed; removed = null;
     if (before.index >= 0 && !kept.includes(before.index) && s.index === (took ?? -1)) {
@@ -113,7 +113,7 @@ export function createPlayer(seed = 7) {
       }
       case 'remove': return i.index >= 0 && i.index < s.queue.length ? remove([i.index]) : [];
       case 'clearNext': return s.index < 0 ? [] : remove(s.order.slice(pos() + 1));
-      case 'unremove': return unremove();
+      case 'undoRemove': return undoRemove();
       case 'setShuffle': {
         if (i.shuffle === s.shuffle) return [];
         const n = s.queue.length;
@@ -139,7 +139,7 @@ export function createPlayer(seed = 7) {
     if (i.type === 'playQueue' || i.type === 'enqueue') return !!(i.tracks && i.tracks.length);
     if (TRANSPORT.includes(i.type)) return s.index >= 0;
     if (i.type === 'clearNext') return s.index >= 0 && pos() < s.order.length - 1;
-    if (i.type === 'unremove') return !!removed;
+    if (i.type === 'undoRemove') return !!removed;
     return true;
   }
 

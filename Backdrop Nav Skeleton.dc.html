@@ -280,7 +280,7 @@ class Component extends DCLogic {
   // sizes come from layout (config + design tokens); the shell keeps none of its own
   geometry() {
     const D = DEVICES[this.state.layout], g = this.pgeom();
-    this.G = { PW: D.width, PH: g.height, touch: D.touch, layout: this.model.query.layoutClass(this.ms, this.model.config), side: g.side, RAIL: g.railWidth, CW: g.contentWidth, H: g.contentHeight };
+    this.G = { PW: D.width, PH: g.height, touch: D.touch, layout: this.model.query.layoutClass(this.ms, this.model.config), side: g.side, RAIL: g.railWidth, CW: g.contentWidth, H: g.contentHeight, coveredBottom: g.coveredBottom };
   }
   pgeom() { return this.P.geometry(this.ms, this.model.config, this.model.query, this.look()); }
   lenv() { return this.P.env(this.ms, this.model.config, this.model.query); }
@@ -438,7 +438,7 @@ class Component extends DCLogic {
     const layerIds = Object.fromEntries(TR.layers.map(n => [n.key, n.entity.config.id])), frame = { width: this.G.PW, height: this.G.PH };
     slots.layers = (slots.layers || []).map(n => { const id = layerIds[n.key], onFocus = () => this.focus(id);
       return this.put(n, n.contract === 'sheetLayer' ? { ...frame, bottom, onFocus } : { ...frame, layerId: id, insets, dir, onFocus }); });
-    slots.overlays = (slots.overlays || []).map(n => n.dc === 'Snackbar' ? this.put(n, { insets, width: this.G.PW, bottom }) : n);
+    slots.overlays = (slots.overlays || []).map(n => n.dc === 'Snackbar' ? this.put(n, { insets, width: this.G.PW, bottom: this.G.coveredBottom }) : n);
     // the covers: launch splash (AppConfig.launch) and sign-in gate
     slots.splash = this.coverSlot(slots, 'splash', { fill: alt ? v.backBg : null });
     slots.gate = this.coverSlot(slots, 'gate', {});

@@ -5,6 +5,7 @@
     "page": "slot"
   },
   "provides": {
+    "surface": { "token": "color.surface" },
     "onContent": {
       "token": "color.surfaceRaised"
     },

@@ -193,7 +193,7 @@ export interface MoveInQueue extends AsksToChange<'player.queue'> { type: 'move'
 export interface PlayNextInQueue extends AsksToChange<'player.queue'> { type: 'moveNext'; index: number }      // that entry plays right after the current one
 export interface RemoveFromQueue extends AsksToChange<'player.queue' | 'player.index'> { type: 'remove'; index: number }   // the current one: the next takes over
 export interface ClearUpNext extends AsksToChange<'player.queue'> { type: 'clearNext' }                        // takes out all that is to come
-export interface UndoRemove extends AsksToChange<'player.queue' | 'player.index'> { type: 'unremove' }         // puts back what the last remove / clearNext took out
+export interface UndoRemove extends AsksToChange<'player.queue' | 'player.index'> { type: 'undoRemove' }         // puts back what the last remove / clearNext took out
 export interface Seek extends AsksToChange<'player.positionMs'> { type: 'seek'; positionMs: number }
 export interface SetRepeat extends AsksToChange<'player.repeat'> { type: 'setRepeat'; repeat: RepeatMode }
 export interface SetShuffle extends AsksToChange<'player.shuffle'> { type: 'setShuffle'; shuffle: boolean }
@@ -211,7 +211,7 @@ export interface PlayerModel {
   getState(): PlayerState;
   dispatch(i: PlayerIntent): PlayerCommand[];
   current(): Track | null;
-  supports(i: PlayerIntent): boolean;    // transport / seek / playIndex / move / moveNext / remove need a queue; playQueue / enqueue need tracks; clearNext something to come; unremove a removal
+  supports(i: PlayerIntent): boolean;    // transport / seek / playIndex / move / moveNext / remove need a queue; playQueue / enqueue need tracks; clearNext something to come; undoRemove a removal
 }
 export declare const PLAYER_INTENT_TYPES: readonly PlayerIntent['type'][];
 // ── D5. Overlay (§9) — transient UI above everything; back closes the topmost blocking one first
@@ -821,7 +821,7 @@ export interface Queries {
 // M. LAYOUT (§14) — pure "what to draw and how it moves" (no pixels, no timers)
 // ═════════════════════════════════════════════════════════════
 export interface LayoutEnv { layout: LayoutClass; touch: boolean; sheet: 'none' | 'beside' | 'over'; dir: Direction }
-export interface Geometry { width: number; height: number; railWidth: number; navHeight: number; peekHeight: number; contentWidth: number; contentHeight: number }
+export interface Geometry { width: number; height: number; railWidth: number; navHeight: number; peekHeight: number; contentWidth: number; contentHeight: number; coveredBottom: number }   // coveredBottom: the height covered at the bottom of what is on top
 export interface LayoutGeometry extends Geometry { side: SideMode | null; wide: boolean; navigation: HireName | null }
 export interface FrontLayerView { top: number; state: FrontPosition; visual: Record<string, unknown> }
 // PageScroll (15.0): a page's scroll (FrontLayerState.scroll / AppBarPageState.scroll) is collapse-first — 0 … distance
@@ -1284,10 +1284,10 @@ export interface ParamControlMoreGiven extends GivenOf<ParamControlMoreSchema> {
 // current: marked by its data, or its track is the player's current one
 // label: all it says to a screen reader, null where the title does
 export interface ItemNeeds {
-  itemAction?: Actions;
-  itemMore?: ButtonConfig;
-  itemActions?: ButtonConfig[];
-  itemMove?: ButtonConfig;
+  itemAction?: Actions | null;
+  itemMore?: ButtonConfig | null;
+  itemActions?: ButtonConfig[] | null;
+  itemMove?: ButtonConfig | null;
 }
 export interface ItemComputed {
   placeholder: boolean;
@@ -1352,7 +1352,7 @@ export interface ContentStateNeeds {
   retry: ButtonConfig;
   offersRetry: boolean;
   text: string | null;
-  action?: ButtonConfig;
+  action?: ButtonConfig | null;
 }
 export interface ContentStateEntity {}
 export interface ContentStateProps {

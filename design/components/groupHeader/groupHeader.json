@@ -20,7 +20,7 @@
     },
     "fill": {
       "default": {
-        "token": "color.surface"
+        "role": "surface"
       }
     }
   },

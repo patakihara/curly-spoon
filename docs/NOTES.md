@@ -917,12 +917,16 @@ fields, not nodes · 6 verify ✓ (screens above).
     timing; its patch holds `sequences` too.
 118. The queue, and moving rows (Auralis's, 2026-12-28). Up next shows Played (fainter, `ItemData.past`), Now playing and
     Up next in play order, the last header saying how many and how long; opened, it scrolls to the playing row. The player
-    takes `moveNext`, `remove`, `clearNext` and `unremove`, and `move` under shuffle moves the play order. A list takes
+    takes `moveNext`, `remove`, `clearNext` and `undoRemove`, and `move` under shuffle moves the play order. A list takes
     moves where its presentation has `onMove` and its items are `movable`: the row's handle is a button (`buttons.move`,
     whose action is `onMove`, with `$item` and `$move`), dragged or moved by the arrow keys (`platforms/web/reorder.js`,
     motion: the sequence `rowDrag`), and what it says afterwards is its `announce`. A playlist's songs move too, by a
     `DataAction`; the order lasts while the app runs. A group may have a button in its header (`GroupConfig.action`: Clear),
     and a `note` item is one line of words in a list (nothing is up next).
+119. Fixes (2026-12-28). A group header takes the colour of the surface it lies on (the role `surface`, which the surfaces
+    with lists provide). A snackbar sits above what covers the bottom of what is on top (`Geometry.coveredBottom`: nothing
+    under an open player or full-screen layer). The player's `unremove` is `undoRemove`. An item's needs say that each
+    gift may be null, as their slots give them.
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.

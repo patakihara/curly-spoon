@@ -39,7 +39,8 @@ export function geometry(state, config, q, look) {
   const width = state.device.width, height = state.device.height || look.size(APP, 'frameHeight');
   const contentWidth = width - rail - (wide && side === 'beside' && sheetOpen ? look.size(SHEET_LAYER, 'sideWidth') : 0);
   const contentHeight = height - navHeight - peekHeight;
-  return { width, height, railWidth: rail, navHeight, peekHeight, contentWidth, contentHeight, side, wide, navigation };
+  const coveredBottom = q.covered(state, config).page ? 0 : navHeight + peekHeight;
+  return { width, height, railWidth: rail, navHeight, peekHeight, contentWidth, contentHeight, coveredBottom, side, wide, navigation };
 }
 
 // back-layer regions (18.0: fixed) — header · actions · controls (the 'always' param-control rows) show concealed and expanded and

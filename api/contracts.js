@@ -200,7 +200,7 @@ export const SCHEMAS = {
   // ── content
   item: {
     note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · more: its own menu's button, in a list · actions: the buttons the list gives its rows · featured: shown large · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one · label: all it says to a screen reader, null where the title does",
-    needs: { 'itemAction?': 'Actions', 'itemMore?': 'ButtonConfig', 'itemActions?': 'ButtonConfig[]', 'itemMove?': 'ButtonConfig' },
+    needs: { 'itemAction?': 'Actions | null', 'itemMore?': 'ButtonConfig | null', 'itemActions?': 'ButtonConfig[] | null', 'itemMove?': 'ButtonConfig | null' },
     entity: {
       data: 'ItemData',
       // placeholder: core makes the stand-ins of a loading list
@@ -219,7 +219,7 @@ export const SCHEMAS = {
   },
   contentState: {
     note: "what a list shows when it is empty, failed or offline, and the stale banner (offlineStale) · text: the list's own words; null: design's · retry: drawn only where loading again is offered (offersRetry) · action: what an empty list offers to do",
-    needs: { retry: 'ButtonConfig', offersRetry: 'boolean', text: 'string | null', 'action?': 'ButtonConfig' },
+    needs: { retry: 'ButtonConfig', offersRetry: 'boolean', text: 'string | null', 'action?': 'ButtonConfig | null' },
     entity: {},
     contract: {
       props: { text: 'needs.text' },

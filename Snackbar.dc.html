@@ -16,7 +16,7 @@
 // Web implementation of design component snackbar (overlay contract), drawn from its node (platforms/web/draw.js): props text,
 // slots { action } (its button, as Button takes it); look from its visuals (padding is written top, end, bottom, start). It sits at
 // the start of the content, `margin` in from its sides, at most maxWidth wide, `bottom` above what covers the frame's bottom. From the platform: insets (the sides left free by the rail and a side
-// sheet), width (the frame's), bottom (the height covered at its bottom).
+// sheet), width (the frame's), bottom (the height covered at the bottom of what is on top).
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, action = ((p.slots || {}).action || [])[0];
