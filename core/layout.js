@@ -46,7 +46,7 @@ export function geometry(state, config, q, look) {
 
 // back-layer regions (18.0: fixed) — header · actions · controls (the 'always' param-control rows) show concealed and expanded and
 // stay put; panel (the 'expanded' rows) shows only expanded. An open More is the whole back layer: the panel holds it, at the top,
-// and every other region fades out
+// and every other region fades out. A controls row whose when fails takes no room; without any left the controls fade out too, where they were
 // a header with a detail shrinks from expandedHeight to height over the first (expandedHeight − height) of scroll (progress 0 → 1; collapse-first, 15.0)
 const scrollOf = page => +getField(page, page.config.kind === 'appBar' ? 'scroll' : 'front.scroll') || 0;
 const progressOf = (scroll, from, to) => from > to ? Math.max(0, Math.min(1, scroll / (from - to))) : 1;
@@ -62,12 +62,13 @@ export function contentOffset(page, look, within = []) { return Math.max(0, scro
 // the panel's own offset: its scroll past the collapse
 export function panelOffset(page, look) { return Math.max(0, panelScroll(page) - barView(page, look).distance); }
 export const BACK_REGIONS = ['header', 'actions', 'controls', 'panel'];
+const controlRows = (page, look) => (page.config.back.controls || []).filter(r => holds(r.when, { env: look.env, page }));
 function regionHeights(page, look, measured) {
   const B = page.config.back, at = backAt(page);
   return {
     header: barView(page, look).height,
     actions: (B.actions || []).length ? look.size(at, 'actionsHeight') : 0,
-    controls: (B.controls || []).length * look.size(at, 'basicHeight'),   // each controls row: the design's row height
+    controls: controlRows(page, look).length * look.size(at, 'basicHeight'),   // each controls row: the design's row height
     panel: has(page, 'panel') ? +((measured || {}).panel || 0) : 0,
   };
 }
@@ -83,8 +84,8 @@ export function regions(page, look, measured, g) {
   let top = -lift;
   for (const region of BACK_REGIONS) {
     if (!has(page, region)) continue;
-    const panel = region === 'panel', shown = more ? panel : !panel || ex, at = more && panel ? 0 : top;
-    const height = panel ? Math.min(H.panel, Math.max(0, front - at)) : H[region];
+    const panel = region === 'panel', gone = region === 'controls' && !H.controls, shown = more ? panel : panel ? ex : !gone, at = more && panel ? 0 : top;
+    const height = panel ? Math.min(H.panel, Math.max(0, front - at)) : gone ? page.config.back.controls.length * look.size(backAt(page), 'basicHeight') : H[region];
     out.push({ region, top: at, height, opacity: shown ? 1 : 0, interactive: shown, scrolls: panel && H.panel > height });
     top += H[region];
   }

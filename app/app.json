@@ -1326,6 +1326,18 @@
         }
        },
        {
+        "kind": "text",
+        "name": "tab",
+        "text": {
+         "derived": "summary",
+         "of": "params.tab"
+        },
+        "when": {
+         "path": "back.expanded",
+         "equals": true
+        }
+       },
+       {
         "kind": "button",
         "name": "account",
         "label": {
@@ -1374,7 +1386,11 @@
         {
          "bind": "tab"
         }
-       ]
+       ],
+       "when": {
+        "path": "back.expanded",
+        "equals": false
+       }
       }
      ],
      "panel": [

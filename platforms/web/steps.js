@@ -640,13 +640,16 @@ export function createSteps({ slow, components, condition }) {
     play.nodes.push(u);
     return u;
   }
-  function liftSized(play, step, ctx) {
+  // (a piece asked for '@after' the change is lifted once that is drawn)
+  function liftSized(play, step, ctx, late) {
+    if (!late && [].concat(step.piece).every(r => r.endsWith('@after'))) return { step, sized: true, late: true };
     const src = firstOf(step.piece, ctx);
     if (!src) return null;
-    const under = backing(play, src, ctx), g = flying(play, src, ctx);
+    const under = [src, ...src.querySelectorAll('*')].some(painted) ? backing(play, src, ctx) : document.createElement('div'), g = flying(play, src, ctx);
     return { step, sized: true, src, under, g, S: rectIn(src, ctx.base), words: wordsOf(src), show: hide(play, src) };
   }
   function flySized(play, flight, ctx) {
+    if (flight.late) { flight = liftSized(play, flight.step, ctx, true); if (!flight) return; }
     const { step, src, under, g, S } = flight, to = firstOf(step.to, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
     const T = to && rectIn(to, ctx.base), host = hostOf(step, ctx);
     const land = () => { under.remove(); if (T && time && joins(step, g, T, ctx, host)) return release(step, ctx); g.remove(); flight.show(); release(step, ctx); };
@@ -654,11 +657,16 @@ export function createSteps({ slow, components, condition }) {
     timed(step, time, ctx);
     const box = r => ({ left: r.left + 'px', top: r.top + 'px', width: r.w + 'px', height: r.h + 'px' });
     const o = { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'both' };
+    // the same words in another size of letters: they grow or shrink as one drawing, from the start side
+    const type = el => parseFloat(getComputedStyle(el).fontSize), k = wordsOf(to) === flight.words && ![src, to].some(el => el.querySelector('input,button,svg,img')) ? type(to) / type(src) : 1;
     const reads = wordsOf(to) !== flight.words && flying(play, to, ctx);
     const show = to === src || to === host ? null : hide(play, to);
     if (ctx.twins.has(src)) hide(play, ctx.twins.get(src));
     run(play, under, [box(S), box(T)], o);
-    run(play, g, [box(S), box(T)], o);
+    if (k !== 1) {
+      Object.assign(g.style, { whiteSpace: 'nowrap', transformOrigin: '0 0' });
+      run(play, g, [{ transform: 'none' }, { transform: 'translate(' + (T.left - S.left) + 'px,' + (T.top - S.top) + 'px) scale(' + k + ')' }], o);
+    } else run(play, g, [box(S), box(T)], o);
     if (reads) { run(play, g, [{ opacity: 1 }, { opacity: 0 }], o); run(play, reads, [{ ...box(S), opacity: 0 }, { ...box(T), opacity: 1 }], o); }
     ctx.end = Math.max(ctx.end, time.start + time.ms);
     after(play, ctx, time.start + time.ms, () => { if (reads) reads.remove(); if (show && !joinOf(step)) show(); land(); });

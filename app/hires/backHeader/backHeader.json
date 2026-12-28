@@ -29,6 +29,19 @@
       ]
     },
     {
+      "slot": "title",
+      "fill": [
+        {
+          "from": "items",
+          "pick": [
+            {
+              "name": "tab"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "slot": "end",
       "fill": [
         {

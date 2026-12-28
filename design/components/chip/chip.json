@@ -41,5 +41,27 @@
   },
   "statuses": [
     "selected"
-  ]
+  ],
+  "motion": {
+    "selection": [
+      {
+        "do": "tween",
+        "piece": "chip",
+        "props": {
+          "background": {},
+          "color": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        },
+        "reduced": true
+      }
+    ]
+  }
 }

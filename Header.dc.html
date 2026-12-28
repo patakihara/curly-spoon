@@ -21,6 +21,7 @@
     <sc-if value="{{ hi.is.Button }}" hint-placeholder-val="{{ true }}"><dc-import name="Button" dc-props="{{ hi.props }}" style="display:flex;width:100%" hint-size="100%,48px"></dc-import></sc-if>
     <sc-if value="{{ hi.is.SearchField }}" hint-placeholder-val="{{ false }}"><dc-import name="SearchField" dc-props="{{ hi.props }}" style="display:flex;width:100%" hint-size="100%,40px"></dc-import></sc-if>
   </div></sc-for>
+  <sc-if value="{{ titleOver }}" hint-placeholder-val="{{ false }}"><div data-piece="title" style="position:absolute;top:0;height:{{ h }}px;inset-inline-start:{{ overStart }};inset-inline-end:{{ overEnd }};display:flex;align-items:center;opacity:{{ overOp }};pointer-events:none"><dc-import name="Title" dc-props="{{ titleProps }}" style="flex:1;min-width:0" hint-size="100%,24px"></dc-import></div></sc-if>
   <sc-if value="{{ titleInRow }}" hint-placeholder-val="{{ true }}"><div data-piece="title" style="position:relative;flex:1;min-width:0;align-self:stretch;max-height:{{ h }}px;display:flex;align-items:center;max-width:{{ titleMaxW }};padding-inline-start:{{ titlePad }}px;opacity:{{ titleOp }};pointer-events:{{ titleEv }}"><sc-if value="{{ hasTitleIx }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ titleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if><div style="flex:1;min-width:0"><sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ true }}"><dc-import name="Title" dc-props="{{ titleProps }}" height="{{ h }}" hint-size="100%,24px"></dc-import></sc-if></div></div></sc-if>
   <sc-if value="{{ spacer }}" hint-placeholder-val="{{ false }}"><div style="flex:1"></div></sc-if>
   <div style="flex:{{ sideFlex }};min-width:{{ sideMin }};height:{{ h }}px;display:flex;align-items:center;justify-content:flex-end;margin-inline-start:{{ endAuto }};padding-inline-start:{{ endGap }}px"><sc-for list="{{ end }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;margin-inline-start:{{ hi.lead }}px;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
@@ -117,7 +118,7 @@ class Component extends DCLogic {
     const hideRest = a => a.map(x => x.spans ? x : { ...x, maxW: 0, op: 0, ev: 'none' });
     if (spans) { if (!v.spanKeepsStart) start = hideRest(start); end = hideRest(end); }
     const gap = list => list.some(x => x.op) ? +v.gap || 0 : 0;
-    const middle = arrange('middle'), titleInRow = !!T && !middle.length;
+    const middle = arrange('middle'), titleInRow = !!T && !middle.length, over = !!T && middle.length > 0;   // with a middle item the title lies over the row, from its start to its end items: they take turns
     // the bar's round buttons: filled; two side by side at the end are one split pair, round outside and barely inside
     const shown = end.filter(x => x.op), pair = shown.length === 2 && shown.every(x => x.is.IconButton);
     const filled = (x, inner) => {
@@ -143,6 +144,7 @@ class Component extends DCLogic {
     return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, middle, sideFlex: middle.length ? '1 0 0' : 'none', endAuto: middle.length ? '0' : 'auto', middleFlex: middleW ? 'none' : '0 1 ' + most + 'px', middleWidth: middleW ? middleW + 'px' : '', sideMin: middle.length ? '0' : 'auto', titleInRow, spacer: !middle.length && !titleInRow, startGap: middle.length ? gapW : gap(start), endGap: middle.length ? gapW : gap(end), fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, finds, buttonsW: searching ? 'auto' : '100%', infoClip: 'inset(0 0 ' + (prog ? 0 : -40) + 'px)',
       buttons: barButtons.map(d => ({ width: searching ? circle(d) + 'px' : 'auto', props: { ...d.props, text: searching && d.props.icon ? '' : d.props.text, look: (st, status) => ({ ...look(d)(st, status), stretch: true, stretchAlign: 'center', ...(searching ? { minWidth: 0, padX: 0 } : {}) }) } })), infoH, sheetShadow: prog < 1 ? 'none' : v.sheetShadow, barInfoH: Math.max(0, (+v.expandedHeight || +p.height || 0) - box), barWash: hasSheet ? [] : wash, sheetWash: hasSheet ? wash : [], rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
       divider: p.divider || v.divider || 'transparent',
+      titleOver: over, overOp: over && T.shown !== false ? 1 : 0, overStart: startPad, overEnd: parseFloat(endPad) + side(end) + 'px',
       hasTitle: !!T, titleProps: T ? T.props : {}, titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,
       hasDetail: !!X && !hasSheet, detailProps, detailOp, detailSc: 1 - (+v.detailShrink || 0) * prog };

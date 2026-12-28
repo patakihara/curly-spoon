@@ -61,7 +61,8 @@ class Component extends DCLogic {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, on = p.on || {};
     const box = r => ({ top: r.top, height: r.height, op: r.opacity, ev: r.interactive ? 'auto' : 'none', inert: r.interactive ? undefined : '', h: r.scrolls ? r.height + 'px' : 'auto', ov: r.scrolls ? 'auto' : 'visible' });
     const of = name => (p.regions || []).filter(r => r.region === name).map(box);
-    const controls = of('controls'), rows = sl.controls || [], more = (sl.more || []).filter(Boolean);
+    const controls = of('controls'), all = sl.controls || [], live = all.filter(r => r.shown !== false), rows = live.length ? live : all,   // with none shown, the region fades with them all
+       more = (sl.more || []).filter(Boolean);
     const panelButtons = more.length ? [] : (sl.panelActions || []).filter(b => b.shown);
     return { inert: p.covered ? '' : undefined, rootRef: this.rootRef, scrollRef: this.scrollRef, panelRef: this.panelRef, v, ink: v.ink || 'inherit', gap: +v.panelGap || 0,
       header: of('header'), headerNodes: sl.header || [],

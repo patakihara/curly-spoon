@@ -53,6 +53,7 @@ export function sizeOf(specs, composition, at, name, state = 'enabled') { const 
 // the look at the current env: what Layout reads instead of config sizes (design through composition)
 //   size(at, name, state?) → number (0 where nothing is drawn) · visuals(at, state?, ctx?) → the hire's visuals | null
 export const lookAt = (specs, composition, env) => ({
+  env,
   size: (at, name, state) => +(sizeOf(specs, composition, { ...at, env }, name, state) || 0),
   visuals: (at, state, ctx) => visualsAt(specs, composition, { ...at, env }, state, ctx),
   hire: at => placementFor(composition, { ...at, env }) || null,

@@ -292,7 +292,8 @@ export function contractTree(model, specs, composition, opts = {}) {
   // group: the back layer's group the rows sit in ('controls' · 'panel'; a More's rows have none) — placements match it as the row's name
   function paramControlRows(rows, key, ctx, gifts, group) {
     const page = ctx.page, rw = inside(ctx, 'paramControlRow');
-    return (rows || []).map((r, j) => [r, j]).filter(([r]) => holds(r, page)).map(([r, j]) => {
+    // (as with items, a hidden row of the controls stays there, with shown false, so that it can fade)
+    return (rows || []).map((r, j) => [r, j, holds(r, page)]).filter(([, , on]) => on || group === 'controls').map(([r, j, on]) => {
       const held = r.controls.map((x, i) => [x, i]).filter(([x]) => holds(x, page)), controls = held.filter(([x]) => !unavailable(x, page));
       if (held.length && !controls.length) return null;
       // the params of this row whose value waits: Apply and Cancel act on them (a text param applies on submit)
@@ -301,12 +302,14 @@ export function contractTree(model, specs, composition, opts = {}) {
       const bare = x => specOf(page, x).type === 'flag' || x.options && !sourceItems(x.options, page).length;
       const computed = { label: controls.length && !bare(controls[0][0]) ? labelOf(page, controls[0][0]) : null,
         pending: waiting.length > 0 };
-      return node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed },
+      const n = node('paramControlRow', key + ':' + j, ctx, gifts, { config: r, computed },
         (give, press) => ({
           controls: controls.map(([x, i]) => paramControlNode(x, key + ':' + j + '.controls:' + i, rw, give('controls', x))),
           apply: press('apply', key + ':' + j, rw, { params: waiting }), cancel: press('cancel', key + ':' + j, rw, { params: waiting }),
         }),
         group ? { at: { name: group } } : {});
+      n.shown = on;
+      return n;
     }).filter(Boolean);
   }
 

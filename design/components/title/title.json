@@ -6,6 +6,7 @@
     "size": {
       "options": [
         "sm",
+        "md",
         "lg"
       ],
       "default": "lg"
@@ -18,6 +19,9 @@
         "cases": {
           "sm": {
             "token": "font.size.sm"
+          },
+          "md": {
+            "token": "font.size.2xl"
           },
           "lg": {
             "token": "font.size.2xl"
@@ -32,6 +36,9 @@
           "sm": {
             "token": "font.text.family"
           },
+          "md": {
+            "token": "font.text.family"
+          },
           "lg": {
             "token": "font.title.family"
           }
@@ -43,6 +50,7 @@
         "variant": "size",
         "cases": {
           "sm": "normal",
+          "md": "normal",
           "lg": {
             "token": "font.title.stretch"
           }
@@ -55,6 +63,9 @@
         "cases": {
           "sm": {
             "token": "font.weight.semibold"
+          },
+          "md": {
+            "token": "font.weight.bold"
           },
           "lg": {
             "token": "font.weight.bold"
@@ -70,6 +81,7 @@
         "variant": "size",
         "cases": {
           "sm": 0,
+          "md": 0,
           "lg": {
             "token": "space.xs"
           }
@@ -81,5 +93,8 @@
         "role": "content"
       }
     }
+  },
+  "parts": {
+    "text": null
   }
 }

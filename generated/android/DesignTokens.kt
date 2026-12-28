@@ -1144,12 +1144,12 @@ object LabelTokens {
 }
 
 object TitleTokens {
-    val FontSize = {"variant":"size","cases":{"sm":{"token":"font.size.sm"},"lg":{"token":"font.size.2xl"}}}
-    val FontFamily = {"variant":"size","cases":{"sm":{"token":"font.text.family"},"lg":{"token":"font.title.family"}}}
-    val FontStretch = {"variant":"size","cases":{"sm":"normal","lg":{"token":"font.title.stretch"}}}
-    val FontWeight = {"variant":"size","cases":{"sm":{"token":"font.weight.semibold"},"lg":{"token":"font.weight.bold"}}}
+    val FontSize = {"variant":"size","cases":{"sm":{"token":"font.size.sm"},"md":{"token":"font.size.2xl"},"lg":{"token":"font.size.2xl"}}}
+    val FontFamily = {"variant":"size","cases":{"sm":{"token":"font.text.family"},"md":{"token":"font.text.family"},"lg":{"token":"font.title.family"}}}
+    val FontStretch = {"variant":"size","cases":{"sm":"normal","md":"normal","lg":{"token":"font.title.stretch"}}}
+    val FontWeight = {"variant":"size","cases":{"sm":{"token":"font.weight.semibold"},"md":{"token":"font.weight.bold"},"lg":{"token":"font.weight.bold"}}}
     val LetterSpacing = "normal"
-    val PadStart = {"variant":"size","cases":{"sm":0,"lg":{"token":"space.xs"}}}
+    val PadStart = {"variant":"size","cases":{"sm":0,"md":0,"lg":{"token":"space.xs"}}}
     val Color = {"role":"content"}
 }
 

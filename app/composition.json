@@ -14,6 +14,7 @@
   "splash",
   "backHeader",
   "pageTitle",
+  "tabTitle",
   "shelfHeader",
   "searchBar",
   "personHeader",
@@ -1019,6 +1020,14 @@
    "contract": "text",
    "within": "appBarPage",
    "hire": "bodyText"
+  },
+  {
+   "contract": "text",
+   "match": {
+    "name": "tab"
+   },
+   "within": "header",
+   "hire": "tabTitle"
   },
   {
    "contract": "text",

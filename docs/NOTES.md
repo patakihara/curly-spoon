@@ -1338,3 +1338,7 @@ Nothing remains. What was moved:
     One item does both: a button's action may be a rule (`IfActions`), as its label and state may.
 159. The last button of a front header sits under the account button: both end 16 from the edge (Sofia, 2026-12-29).
 160. On Components every picture works, whatever its size, not only the first small one (Sofia, 2026-12-29). A menu row is 48 on every layout, as she set it there.
+161. In Library, while the back layer is revealed, the tabs are gone and the name of the tab in use is the top row's title, beside the X (Sofia, 2026-12-29).
+    The controls row has a when; a text item `tab` in the header carries the name. A controls row that is hidden stays drawn, with shown false, so the region can fade, but takes no room: the panel moves up.
+    The name flies between the two (travel, props size: the same words in another size of letters grow as one drawing). Tapping another tab reveals too, so that change says `reveals` and has its own rule; there the new tab's name flies (`@after`).
+162. A chip's and a tab's colours fade when it is picked (Sofia, 2026-12-29).
