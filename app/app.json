@@ -2601,6 +2601,14 @@
        "reactions": [
         {
          "on": {
+          "type": "editParam",
+          "name": "q",
+          "editing": true
+         },
+         "set": true
+        },
+        {
+         "on": {
           "type": "paramPending",
           "name": "q"
          },

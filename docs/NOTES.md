@@ -1312,7 +1312,8 @@ Nothing remains. What was moved:
     are too, for `next` and `last`, which move them on their own.
 144. A copy that lands lets go of what `keep` held in the same moment (steps.js, `ctx.landed`), instead of two clocks ending side by side, and from then on rounds to pixels with the row it joins. For a cover seen landing under the kept one and a little off it (Sofia, 2026-12-28). A step anchored on one that did not run is skipped before its piece is looked up: playing a chapter whose cover isn't on the screen threw an error.
 145. Going to Search leaves its front layer up; its filters are behind the reveal button, as on the other decks (Sofia, 2026-12-28).
-    Typing reveals the suggestions, by the new lifecycle event `paramPending`.
+    A press on the search bar collapses it (Sofia, 2026-12-28; `editParam`), and so does typing on after a search (the new lifecycle event
+    `paramPending`): the filters and suggestions are there.
 146. `docs/api-page/api.md` is the API page as Markdown, written by the page's own build (markdown.mjs), for a Claude's context (Sofia, 2026-12-28). Build the page after a change in api/, app/app.json or words.mjs.
 147. What starts playing is what flies into the mini player: a row without a picture flies itself and becomes the cover on its way (Sofia, 2026-12-28).
 148. `last`: the skip button starts to slide aside before the play button. The other order was tried and taken back (Sofia, 2026-12-28).
