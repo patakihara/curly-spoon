@@ -57,7 +57,7 @@
   "accountRailItem",
   "railMenuClose",
   "railExpandedDestination",
-  "outlinedButton",
+  "tonalButton",
   "signInPage",
   "bodyText",
   "switchRow",
@@ -408,7 +408,7 @@
     "name": "removeDownloads"
    },
    "within": "appBarPage",
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",
@@ -501,7 +501,7 @@
     "name": "retry"
    },
    "within": "contentState",
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",
@@ -509,7 +509,7 @@
     "name": "goSearch"
    },
    "within": "contentState",
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",
@@ -517,7 +517,7 @@
     "name": "clearKind"
    },
    "within": "contentState",
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",
@@ -525,7 +525,7 @@
     "name": "retryRequest"
    },
    "within": "contentState",
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",
@@ -549,7 +549,7 @@
     "name": "subscribe"
    },
    "within": "item",
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",
@@ -927,7 +927,7 @@
    "match": {
     "name": "signOut"
    },
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",
@@ -987,7 +987,7 @@
     "name": "applyParams"
    },
    "within": "paramControlRow",
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",
@@ -1003,7 +1003,7 @@
     "name": "clearFilters"
    },
    "within": "backLayer",
-   "hire": "outlinedButton"
+   "hire": "tonalButton"
   },
   {
    "contract": "button",

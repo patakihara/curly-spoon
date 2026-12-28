@@ -18,9 +18,6 @@
         "token": "color.accent"
       }
     },
-    "border": {
-      "default": "transparent"
-    },
     "padX": {
       "default": {
         "token": "space.lg"

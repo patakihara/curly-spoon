@@ -12,7 +12,7 @@
           "text": {
             "role": "content"
           },
-          "outlined": {
+          "tonal": {
             "role": "content"
           },
           "filled": {
@@ -29,7 +29,7 @@
         "variant": "emphasis",
         "cases": {
           "text": "transparent",
-          "outlined": {
+          "tonal": {
             "token": "color.fieldFill"
           },
           "filled": {
@@ -38,19 +38,6 @@
           "play": {
             "token": "color.play"
           }
-        }
-      }
-    },
-    "border": {
-      "default": {
-        "variant": "emphasis",
-        "cases": {
-          "text": null,
-          "outlined": {
-            "token": "color.divider"
-          },
-          "filled": null,
-          "play": null
         }
       }
     },
@@ -101,7 +88,7 @@
     "emphasis": {
       "options": [
         "text",
-        "outlined",
+        "tonal",
         "filled",
         "play"
       ],

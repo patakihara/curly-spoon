@@ -49,7 +49,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
 .cp-set{display:flex;flex-direction:column;gap:10px;min-width:0}
 .cp-set.cp-cells{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .cp-ex{display:flex;flex-direction:column;gap:4px;min-width:0}
-.cp-cells>.cp-ex{flex:1 1 90px;max-width:100%}
+.cp-cells>.cp-ex{flex:1 0 auto;min-width:90px;max-width:100%}
 .cp-on{overflow:hidden;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);padding:10px 0;display:flex;justify-content:center;min-width:0}
 .cp-fit{position:relative;flex:none}
 .cp-app{position:relative;transform-origin:0 0;line-height:normal;text-align:start}
@@ -329,7 +329,7 @@ class Component extends DCLogic {
   // pictures wider or taller than their card are scaled down
   fit() {
     document.querySelectorAll('.cp-fit').forEach(el => {
-      const w = +el.dataset.w, h = +el.dataset.h, cell = el.closest('.cp-ex'), room = cell.clientWidth - 2;
+      const w = +el.dataset.w, h = +el.dataset.h, cell = el.closest('.cp-ex'), room = (el.closest('.cp-cells') || cell).clientWidth - 2;   // states go onto more lines, never smaller
       const k = Math.min(1, room / w, 480 / h);
       el.style.width = w * k + 'px'; el.style.height = h * k + 'px';
       el.firstElementChild.style.transform = k < 1 ? 'scale(' + k + ')' : '';

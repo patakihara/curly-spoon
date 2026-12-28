@@ -1,3 +1,3 @@
 # subscribeButton
 
-Subscribes to a show: an outlined button that says whether you are subscribed.
+Subscribes to a show: a quiet filled button that says whether you are subscribed.

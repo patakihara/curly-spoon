@@ -1294,3 +1294,6 @@ Nothing remains. What was moved:
 135. A delayed tween that is the second one on a property leaves the property to the first until its time comes. Since ebb3fb0 it
     held its own first value from the start, which made title and controls jump aside, and put the clip and the shade of
     `last` (reveal) one place off, so the picture was neither cut nor shaded by the controls.
+136. No button has an outline (Sofia, 2026-12-28: "I don't want that disgusting outline on buttons"): the visual `border` of button and
+    chip is gone, and the emphasis `outlined` is `tonal`, a quiet fill.
+137. Icon buttons are 40 (Sofia's edit on the Components page, 2026-12-28); buttons with text stay 36.

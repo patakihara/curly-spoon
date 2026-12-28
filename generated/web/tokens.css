@@ -86,7 +86,7 @@
   --size-navItem-font: 12;
   --size-navBar-height: 56;
   --size-frontHeader-height: 48;
-  --size-iconButton: 36;
+  --size-iconButton: 40;
   --size-icon-xs: 18;
   --size-icon-sm: 22;
   --size-icon-md: 22;
@@ -817,7 +817,6 @@
   --button-focusRingOffset: -2;
   --button-ink: [object Object];
   --button-fill: [object Object];
-  --button-border: [object Object];
   --button-height: var(--size-button-height);
   --button-padX: var(--size-button-padX);
   --button-fontSize: var(--size-button-font);
@@ -843,7 +842,6 @@
   --searchBar-focusRingOffset: -2;
   --searchBar-ink: var(--color-onSurfaceVariant);
   --searchBar-fill: var(--color-fieldFill);
-  --searchBar-border: [object Object];
   --searchBar-height: var(--size-searchBar-height);
   --searchBar-padX: var(--space-xl);
   --searchBar-fontSize: var(--font-size-md);
@@ -869,7 +867,6 @@
   --textButton-focusRingOffset: -2;
   --textButton-ink: [object Object];
   --textButton-fill: [object Object];
-  --textButton-border: [object Object];
   --textButton-height: var(--size-button-height);
   --textButton-padX: 0;
   --textButton-fontSize: var(--size-button-font);
@@ -895,7 +892,6 @@
   --link-focusRingOffset: -2;
   --link-ink: var(--color-accentInk);
   --link-fill: [object Object];
-  --link-border: [object Object];
   --link-height: 22;
   --link-padX: 0;
   --link-fontSize: var(--font-size-sm);
@@ -922,7 +918,6 @@
   --valueButton-ink: [object Object];
   --valueButton-ink-checked: var(--color-accentInk);
   --valueButton-fill: [object Object];
-  --valueButton-border: [object Object];
   --valueButton-height: var(--size-button-height);
   --valueButton-padX: var(--space-sm);
   --valueButton-fontSize: var(--size-button-font);
@@ -991,7 +986,6 @@
   --navItem-ink: [object Object];
   --navItem-ink-selected: var(--color-accentInk);
   --navItem-fill: [object Object];
-  --navItem-border: [object Object];
   --navItem-height: [object Object];
   --navItem-padX: var(--size-button-padX);
   --navItem-fontSize: var(--size-navItem-font);
@@ -1142,7 +1136,6 @@
   --chip-ink-selected: var(--color-onAccent);
   --chip-fill: transparent;
   --chip-fill-selected: var(--color-accent);
-  --chip-border: transparent;
   --chip-height: var(--size-button-height);
   --chip-padX: var(--space-lg);
   --chip-fontSize: var(--font-size-xs);
@@ -1171,7 +1164,6 @@
   --filterChip-ink-selected: var(--color-onAccent);
   --filterChip-fill: transparent;
   --filterChip-fill-selected: var(--color-accent);
-  --filterChip-border: transparent;
   --filterChip-height: var(--size-button-height);
   --filterChip-padX: var(--space-lg);
   --filterChip-fontSize: var(--font-size-xs);
@@ -1200,7 +1192,6 @@
   --choiceChip-ink-selected: var(--color-onAccent);
   --choiceChip-fill: transparent;
   --choiceChip-fill-selected: var(--color-accent);
-  --choiceChip-border: transparent;
   --choiceChip-height: var(--size-button-height);
   --choiceChip-padX: var(--space-lg);
   --choiceChip-fontSize: var(--font-size-xs);
@@ -1231,7 +1222,6 @@
   --tab-ink: var(--color-onSurfaceVariant);
   --tab-ink-selected: [object Object];
   --tab-fill: [object Object];
-  --tab-border: [object Object];
   --tab-height: var(--size-button-height);
   --tab-padX: var(--size-button-padX);
   --tab-fontSize: var(--size-button-font);
@@ -1876,7 +1866,6 @@
   --drawerItem-ink: [object Object];
   --drawerItem-ink-selected: var(--color-accentInk);
   --drawerItem-fill: [object Object];
-  --drawerItem-border: [object Object];
   --drawerItem-height: [object Object];
   --drawerItem-padX: [object Object];
   --drawerItem-fontSize: [object Object];

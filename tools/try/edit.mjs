@@ -14,7 +14,7 @@ const row=(l,w)=>p.locator('.cp-row').filter({has:p.locator('div[title]>div',{ha
 await row('Fill','filled').locator('select').selectOption('token:color.play');
 await row('Radius').locator('.num').fill('8');
 await row('Pad x','Md').first().locator('.step').last().click().catch(e=>console.log('padx',e.message.slice(0,80)));
-await row('Ink','outlined').locator('input[type=color]').fill('#00ff88');
+await row('Ink','tonal').locator('input[type=color]').fill('#00ff88');
 await p.waitForTimeout(1500);await p.screenshot({path:out+'-b.png'});console.log('status',await p.locator('[role=status]').innerText());console.log('stored',store.text);
 await row('Radius').locator('.cp-back').click();await p.waitForTimeout(1200);console.log('after put back',store.text);
 await p.click('text=← All components');await p.waitForTimeout(1500);await p.screenshot({path:out+'-c.png'});

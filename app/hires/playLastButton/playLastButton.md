@@ -1,3 +1,3 @@
 # playLastButton
 
-Draws the `button` contract with `button` (emphasis outlined). Placed: within backLayer, name playLast.
+Draws the `button` contract with `button` (emphasis tonal). Placed: within backLayer, name playLast.
