@@ -139,7 +139,7 @@ fall. With a page's Play button it is the page's cover, and nothing flies while 
 `next`: as it starts to fall, title and subtitle slide aside. After a rest the copy slides under the art, which shades
 it, while the title and then the subtitle slide back.
 
-`last`: as it starts to fall, the controls slide aside one after another, the start-most first, with the cover (the peek's
+`last`: as it starts to fall, the controls slide aside one after another, the end-most first, with the cover (the peek's
 colour) under them, moving with the start-most one and hiding the text; its shadow shows only while it covers text. After a rest they slide back all together, and the copy is
 seen only past the end of the first control to move, which shades it.
 

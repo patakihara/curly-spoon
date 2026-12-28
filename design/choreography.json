@@ -2794,7 +2794,7 @@
           },
           "stagger": {
             "each": 30,
-            "order": "startFirst"
+            "order": "endFirst"
           }
         },
         {
