@@ -76,8 +76,45 @@
       "default": 18
     }
   },
+  "motion": {
+    "place": [
+      {
+        "do": "tween",
+        "piece": "nowPlaying.art",
+        "props": {
+          "width": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "nowPlaying.artGap",
+        "props": {
+          "width": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.emphasized"
+          }
+        }
+      }
+    ]
+  },
   "parts": {
     "art": null,
+    "artGap": null,
     "title": null,
     "subtitle": null,
     "controls": null,

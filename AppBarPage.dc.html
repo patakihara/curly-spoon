@@ -60,7 +60,7 @@
       <sc-if value="{{ b.is.Row }}" hint-placeholder-val="{{ false }}"><dc-import name="Row" children="{{ b.children }}" visuals="{{ controlsVis }}" hint-size="100%,64px"></dc-import></sc-if>
       </sc-for>
     </div>
-    <div data-piece="row" inert="{{ miniInert }}" style="position:absolute;left:0;right:0;top:0;opacity:{{ miniOp }};pointer-events:{{ miniEv }}"><dc-import name="NowPlaying" image="{{ miniRow.image }}" title="{{ miniRow.title }}" subtitle="{{ miniRow.subtitle }}" controls="{{ miniRow.controls }}" visuals="{{ mv }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
+    <div data-piece="row" inert="{{ miniInert }}" style="position:absolute;left:0;right:0;top:0;opacity:{{ miniOp }};pointer-events:{{ miniEv }}"><dc-import name="NowPlaying" image="{{ miniRow.image }}" title="{{ miniRow.title }}" subtitle="{{ miniRow.subtitle }}" controls="{{ miniRow.controls }}" visuals="{{ mv }}" motions="{{ miniMo }}" animate="{{ animate }}" style="width:100%" hint-size="100%,48px"></dc-import></div>
     <sc-for list="{{ sheet }}" as="sh" hint-placeholder-count="1"><dc-import name="BottomSheet" dc-props="{{ sh.props }}" style="display:contents" hint-size="0px,0px"></dc-import></sc-for>
   </div></sc-if>
 </div>
@@ -112,7 +112,7 @@ class Component extends DCLogic {
     const d = (body.find(x => x.contract === 'detail') || { props: {} }).props, peekH = S ? +S.props.visuals.peekHeight || 0 : 0;
     return { inLayer: true, onDeck: false, rows: sl.controls || [], hasRows: !!(sl.controls || []).length, piece: hasBody ? 'playerPage' : '', header: [{ props: header, op: ex ? 0 : 1, inert: ex ? '' : undefined }], lists: hasBody || body.length ? [] : sl.content || [], plain: !S && !!body.length, v, sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, mv, peekH,
       controlsVis: { ...parts.controls, justify: v.controlsJustify, direction: v.controlsDirection }, bodyOp: ex ? 0 : 1, bodyInert: ex ? '' : undefined, miniInert: ex ? undefined : '', miniOp: ex ? 1 : 0, miniEv: ex ? 'auto' : 'none',
-      miniRow: { image: d.image ? p.imageCss(d.image) : '', title: d.title || '', subtitle: d.subtitle || '', controls: mini.controls || [] },
+      miniMo: mini.motions, animate: p.animate, miniRow: { image: d.image ? p.imageCss(d.image) : '', title: d.title || '', subtitle: d.subtitle || '', controls: mini.controls || [] },
       sheet: S ? [{ props: { ...S.props, top: ex ? (+mv.height || 0) + 'px' : 'calc(100% - ' + peekH + 'px)' } }] : [] };
   }
   renderVals() {

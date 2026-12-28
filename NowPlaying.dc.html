@@ -8,10 +8,11 @@
 <body>
 <x-dc>
 <helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
-<div data-piece="nowPlaying" style="position:relative;width:100%;height:{{ h }}px;box-sizing:border-box;display:flex;align-items:center;gap:{{ gap }}px;padding-block:0;padding-inline:{{ padStart }}px {{ padEnd }}px;overflow:hidden">
+<div ref="{{ rootRef }}" data-piece="nowPlaying" style="position:relative;width:100%;height:{{ h }}px;box-sizing:border-box;display:flex;align-items:center;padding-block:0;padding-inline:{{ padStart }}px {{ padEnd }}px;overflow:hidden">
   <sc-if value="{{ hasRow }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ rowIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
-  <div data-piece="art" style="position:relative;z-index:1;pointer-events:none;visibility:{{ artVis }};width:{{ art }}px;height:{{ art }}px;border-radius:{{ artR }}px;background:{{ image }};flex:none"></div>
-  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:{{ textGap }}px;pointer-events:none">
+  <div data-piece="art" style="position:relative;z-index:1;pointer-events:none;visibility:{{ artVis }};width:{{ artW }}px;height:{{ art }}px;border-radius:{{ artR }}px;background:{{ image }};flex:none"></div>
+  <div data-piece="artGap" style="width:{{ artGap }}px;flex:none"></div>
+  <div style="flex:1;min-width:0;margin-inline-end:{{ gap }}px;display:flex;flex-direction:column;gap:{{ textGap }}px;pointer-events:none">
     <div data-piece="title" dir="auto" style="font-size:{{ titleSize }}px;font-weight:{{ titleWeight }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ title }}</div>
     <div data-piece="subtitle" dir="auto" style="font-size:{{ subSize }}px;color:{{ subColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ subtitle }}</div>
   </div>
@@ -26,13 +27,18 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:48},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Orbit&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;subtitle&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Maren Holt · Paper Satellites&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;image&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;linear-gradient(135deg,#c63,#633)&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;},&quot;controls&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ ix: unknown; icon: string }[]&quot;},&quot;rowIx&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;unknown&quot;},&quot;fill&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;}}">
 // Web implementation of design component nowPlaying: one row (art, title, subtitle, controls) used by the peek, the floating card
 // and the bar above an expanded Up next sheet. Props: image (CSS), title, subtitle, controls [{ ix, icon }], rowIx (tap target: the whole row but its controls), visuals (resolved), fill (the surface the row is on, CSS). No values of its own.
-// Parts motion names: art (hidden while empty) · title · subtitle · controls · cover (the surface's colour from the controls' start to
+// While there is no art its place (art, artGap) is closed up, so the text starts where the art would; its motions open it when
+// art comes. motions, animate (the player of a component's own motion). Parts motion names: art (hidden while empty) · artGap · title · subtitle · controls · cover (the surface's colour from the controls' start to
 // the row's end, under the controls; hidden at rest, a motion slides it with them to cover the text).
 class Component extends DCLogic {
+  rootRef = React.createRef();
+  componentDidMount() { this.moved(); }
+  componentDidUpdate() { this.moved(); }
+  moved() { if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions); }
   renderVals() {
     const p = this.props, v = p.visuals || {};
     return { image: p.image || 'transparent', artVis: p.image ? 'visible' : 'hidden', fill: p.fill || 'transparent', title: p.title || '', subtitle: p.subtitle || '', controls: p.controls || [], hasRow: !!p.rowIx, rowIx: p.rowIx || {},
-      h: +v.height, art: +v.artSize, artR: +v.artRadius || 0, gap: +v.gap, padStart: +v.padStart || 0, padEnd: +v.padEnd || 0, textGap: +v.textGap || 0,
+      h: +v.height, art: +v.artSize, artW: p.image ? +v.artSize : 0, artGap: p.image ? +v.gap : 0, rootRef: this.rootRef, artR: +v.artRadius || 0, gap: +v.gap, padStart: +v.padStart || 0, padEnd: +v.padEnd || 0, textGap: +v.textGap || 0,
       titleSize: +v.titleSize, titleWeight: v.titleWeight, subSize: +v.subSize, subColor: v.subColor || 'inherit', controlGap: +v.controlGap || 0, controlsDir: v.controlsDirection };
   }
 }
