@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<div data-piece="backLayer" inert="{{ inert }}" onClick="{{ onTap }}" style="position:absolute;inset:0;transform-origin:50% 0;transform:scale(1);color:{{ ink }}">
+<div ref="{{ rootRef }}" data-piece="backLayer" inert="{{ inert }}" onClick="{{ onTap }}" style="position:absolute;inset:0;transform-origin:50% 0;transform:scale(1);color:{{ ink }}">
   <sc-for list="{{ header }}" as="r" hint-placeholder-count="1"><div data-piece="header" inert="{{ r.inert }}" style="position:absolute;left:0;right:0;top:{{ r.top }}px;height:{{ r.height }}px;opacity:{{ r.op }};pointer-events:{{ r.ev }}">
     <div style="height:{{ r.height }}px"><sc-for list="{{ headerNodes }}" as="n" hint-placeholder-count="1"><dc-import name="Header" dc-props="{{ n.props }}" style="height:100%" hint-size="100%,64px"></dc-import></sc-for></div>
   </div></sc-for>
@@ -37,6 +37,7 @@
 // for motion, under its slot's name (header · controls · actions · panel), the whole layer as backLayer. Props: regions, slots { header, actions, controls,
 // panel, panelActions, more }, visuals, on, measure, scroller; from the page holding it: covered (an app-bar page lies over it). No values of its own.
 class Component extends DCLogic {
+  rootRef = React.createRef();
   scrollRef = React.createRef();
   panelRef = React.createRef();
   componentDidMount() { this.sync(); }
@@ -45,6 +46,9 @@ class Component extends DCLogic {
   sync() {
     const p = this.props, el = this.scrollRef.current, pe = this.panelRef.current;
     if (el && p.scroller) p.scroller.bind(el);
+    // anywhere on it scrolls what its header's detail does: the panel while revealed, else the content below
+    const header = ((p.slots || {}).header || [])[0], pass = header && header.props.scroller;
+    if (pass && this.rootRef.current) pass.forward(this.rootRef.current);
     if (pe !== this.seen) {   // the panel's content can grow after a render (a DC loading late): measure again when it resizes
       if (this.ro) this.ro.disconnect();
       this.seen = pe; this.ro = pe && window.ResizeObserver ? new ResizeObserver(() => this.report()) : null;
@@ -59,7 +63,7 @@ class Component extends DCLogic {
     const of = name => (p.regions || []).filter(r => r.region === name).map(box);
     const controls = of('controls'), rows = sl.controls || [], more = (sl.more || []).filter(Boolean);
     const panelButtons = more.length ? [] : (sl.panelActions || []).filter(b => b.shown);
-    return { inert: p.covered ? '' : undefined, scrollRef: this.scrollRef, panelRef: this.panelRef, v, ink: v.ink || 'inherit', gap: +v.panelGap || 0,
+    return { inert: p.covered ? '' : undefined, rootRef: this.rootRef, scrollRef: this.scrollRef, panelRef: this.panelRef, v, ink: v.ink || 'inherit', gap: +v.panelGap || 0,
       header: of('header'), headerNodes: sl.header || [],
       controls, controlRows: rows, rowH: rows.length && controls.length ? controls[0].height / rows.length : 0,
       actions: of('actions'), buttons: (sl.actions || []).filter(b => b.shown),

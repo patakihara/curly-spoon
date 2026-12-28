@@ -39,7 +39,7 @@
 // Props from the node: position, top, slots { header, content }, visuals, partVisuals. From the platform (the
 // shell): refs { scroller }, covered (an app-bar page lies over it: the content isn't
 // shown), bottom (px of the screen covered below the content), reduced (jumps
-// without smooth scrolling), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals), scrollbar(el, thumbEl, options) (the mouse on the
+// without smooth scrolling), pass(el) (el scrolls the content), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals), scrollbar(el, thumbEl, options) (the mouse on the
 // thumb). No values of its own.
 class Component extends DCLogic {
   thumbRef = React.createRef();
@@ -60,6 +60,7 @@ class Component extends DCLogic {
   componentDidMount() { this.componentDidUpdate(); }
   componentDidUpdate() {
     const p = this.props, sc = (p.refs || {}).scroller;
+    if (p.pass && this.thumbRef.current) p.pass(this.thumbRef.current.parentElement);   // its header scrolls the content too
     if (p.scrollbar && sc) p.scrollbar(sc.current, this.thumbRef.current, { visuals: p.visuals || {}, motions: p.motions, animate: p.animate });
   }
   renderVals() {

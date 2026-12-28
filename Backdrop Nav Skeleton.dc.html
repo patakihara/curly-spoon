@@ -372,6 +372,7 @@ class Component extends DCLogic {
     return this.put(F, { visuals: this.frontLayerView(ps).visual,   // its visuals in the state of its position (Layout)
       refs: { scroller: this.scrollRef }, covered, bottom,
       reduced: this.reduced,
+      pass: el => this.SC.forward(el, () => this.scrollRef.current),
       scrolled: el => this.frontScrolled(ps, el), thumb: (el, t, V) => this.SC.showThumb(el, t, V, 0),
       scrollbar: (el, t, o) => this.SC.scrollbar(el, t, o) });
   }

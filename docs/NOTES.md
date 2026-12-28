@@ -1252,3 +1252,7 @@ the motion player).
     a press above or below it moves a page. The thumb shows the whole offset, collapse included, on the
     expanded surface's track, so scrolling down always moves it down. Touch and pen scroll as before. Where the
     alphabetical index shows, the thumb and strip stand inside of it.
+124. The whole page scrolls from anywhere on it (Sofia, 2026-12-28: "In artist pages, it's not possible to scroll just from
+    the back layer"). A wheel or a vertical swipe on the back layer (its buttons, tabs and top row too) or on the front
+    layer's header does what one on the header's detail does: the panel while revealed, else the content. Of nested
+    surfaces the innermost answers; a sideways swipe stays with what is under it.

@@ -27,12 +27,22 @@ function take(el, dy, e) {
   el._moved = true; s.send(next); return true;
 }
 
+// one surface answers a wheel or a move: the innermost (_cf on the event). What is passed on keeps to the vertical: a sideways
+// wheel or swipe stays with what is under it (a row of chips)
 function listen(src, target) {
-  let y = null, manual = false;
-  src.addEventListener('wheel', e => { const t = target(); if (!t) return; const dy = deltaOf(e, t); if (take(t, dy, e)) return; if (src !== t) { if (e.cancelable) e.preventDefault(); t.scrollTop += dy; } }, { passive: false });
-  src.addEventListener('touchstart', e => { y = e.touches[0].clientY; manual = false; }, { passive: true });
+  let y = null, x = null, manual = false, sideways = null;
+  const mine = e => { if (e._cf) return false; e._cf = true; return true; };
+  src.addEventListener('wheel', e => {
+    const t = target(); if (!t || (src !== t && Math.abs(e.deltaX) > Math.abs(e.deltaY)) || !mine(e)) return;
+    const dy = deltaOf(e, t); if (take(t, dy, e)) return;
+    if (src !== t) { if (e.cancelable) e.preventDefault(); t.scrollTop += dy; }
+  }, { passive: false });
+  src.addEventListener('touchstart', e => { ({ clientX: x, clientY: y } = e.touches[0]); manual = false; sideways = null; }, { passive: true });
   src.addEventListener('touchmove', e => {
-    const t = target(); if (y == null || !t) return; const ny = e.touches[0].clientY, dy = y - ny; y = ny;
+    const t = target(); if (y == null || !t) return; const { clientX: nx, clientY: ny } = e.touches[0], dy = y - ny;
+    if (sideways === null) sideways = src !== t && Math.abs(nx - x) > Math.abs(dy);
+    if (sideways || !mine(e)) return;
+    y = ny;
     if (take(t, dy, e)) { manual = true; return; }
     if ((manual || src !== t) && e.cancelable) { e.preventDefault(); t.scrollTop += dy; }   // a gesture that began collapsing the bar (or one forwarded) keeps scrolling by hand
   }, { passive: false });
@@ -48,8 +58,9 @@ export function bind(el, s) {
 }
 
 export function forward(el, target) {
-  if (!el || el._cfFwd) return; el._cfFwd = true;
-  listen(el, target);
+  if (!el) return;
+  const bound = el._cfFwd; el._cfFwd = target;   // keep the newest target
+  if (!bound) listen(el, () => el._cfFwd());
 }
 
 // the collapsed part of a surface's bar, and the distance it can collapse
