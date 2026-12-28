@@ -41,9 +41,7 @@
       }
     },
     "padX": {
-      "default": {
-        "token": "space.xs"
-      }
+      "default": 0
     },
     "minWidth": {
       "default": 120

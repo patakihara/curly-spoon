@@ -1704,7 +1704,7 @@ object MenuItemTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
-    val Height = {"if":{"env":"layout","equals":"wide"},"then":44,"else":56}
+    val Height = 48f
     val FontSize = {"if":{"env":"layout","equals":"wide"},"then":{"token":"font.size.sm"},"else":{"token":"font.size.md"}}
     val PadX = DesignTokens.Space2xl
     val Gap = DesignTokens.SpaceXl
@@ -1761,7 +1761,7 @@ object LocalSearchTokens {
     val Height = DesignTokens.SizeButtonHeight
     val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
-    val PadX = DesignTokens.SpaceXs
+    val PadX = 0f
     val Gap = DesignTokens.SpaceMd
     val PlaceholderInk = DesignTokens.ColorOnSurfaceVariant
     val FontSize = DesignTokens.FontSizeXs
@@ -2222,7 +2222,7 @@ object DrawerItemTokens {
 
 object FrontHeaderTokens {
     val Height = DesignTokens.SizeFrontHeaderHeight
-    val Padding = "0 6px 0 4px"
+    val Padding = "0 16px 0 4px"
     val Fill = "transparent"
     val Ink = "inherit"
     val Align = "flex-start"

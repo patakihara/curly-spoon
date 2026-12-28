@@ -7,8 +7,8 @@
       "from": "state",
       "cases": [
         {
-          "equals": "menu",
-          "token": "icon.menu"
+          "equals": "account",
+          "token": "icon.account"
         },
         {
           "equals": "close",

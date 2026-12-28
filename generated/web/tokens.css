@@ -1501,7 +1501,7 @@
   --menuItem-focusRingWidth: 2;
   --menuItem-focusRingOffset: -2;
   --menuItem-color: [object Object];
-  --menuItem-height: [object Object];
+  --menuItem-height: 48;
   --menuItem-fontSize: [object Object];
   --menuItem-padX: var(--space-2xl);
   --menuItem-gap: var(--space-xl);
@@ -1552,7 +1552,7 @@
   --localSearch-height: var(--size-button-height);
   --localSearch-fill: var(--color-fieldFill);
   --localSearch-ink: [object Object];
-  --localSearch-padX: var(--space-xs);
+  --localSearch-padX: 0;
   --localSearch-gap: var(--space-md);
   --localSearch-placeholderInk: var(--color-onSurfaceVariant);
   --localSearch-fontSize: var(--font-size-xs);
@@ -1953,7 +1953,7 @@
   --drawerItem-gap: var(--space-lg);
   --drawerItem-labelMaxWidth: 200;
   --frontHeader-height: var(--size-frontHeader-height);
-  --frontHeader-padding: 0 6px 0 4px;
+  --frontHeader-padding: 0 16px 0 4px;
   --frontHeader-fill: transparent;
   --frontHeader-ink: inherit;
   --frontHeader-align: flex-start;

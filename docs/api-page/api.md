@@ -352,49 +352,18 @@ back: {
       {
         kind: 'button',
         name: 'menu',
-        label: {
-          if: {
-            any: [
-              { path: 'back.expanded', equals: true },
-              {
-                not: { env: 'layout', equals: 'compact' }
-              }
-            ]
-          },
-          then: { text: 'action.close' },
-          else: { text: 'drawer.open' }
-        },
+        label: { text: 'drawer.open' },
         action: {
-          if: {
-            any: [
-              { path: 'back.expanded', equals: true },
-              {
-                not: { env: 'layout', equals: 'compact' }
-              }
-            ]
-          },
-          then: { nav: { type: 'toggleExpanded' } },
-          else: {
-            nav: { type: 'openLayer', layer: 'menu' }
-          }
+          nav: { type: 'openLayer', layer: 'menu' }
         },
         when: {
-          any: [
+          all: [
             { env: 'layout', equals: 'compact' },
-            { path: 'back.expanded', equals: true }
+            {
+              path: 'back.expanded',
+              equals: false
+            }
           ]
-        },
-        state: {
-          if: {
-            any: [
-              { path: 'back.expanded', equals: true },
-              {
-                not: { env: 'layout', equals: 'compact' }
-              }
-            ]
-          },
-          then: 'close',
-          else: 'menu'
         }
       },
       {
@@ -416,13 +385,22 @@ back: {
       {
         kind: 'button',
         name: 'account',
-        label: { text: 'account.open' },
-        action: {
-          nav: { type: 'openLayer', layer: 'account' }
+        label: {
+          if: { path: 'back.expanded', equals: true },
+          then: { text: 'action.close' },
+          else: { text: 'account.open' }
         },
-        when: {
-          path: 'back.expanded',
-          equals: false
+        action: {
+          if: { path: 'back.expanded', equals: true },
+          then: { nav: { type: 'toggleExpanded' } },
+          else: {
+            nav: { type: 'openLayer', layer: 'account' }
+          }
+        },
+        state: {
+          if: { path: 'back.expanded', equals: true },
+          then: 'close',
+          else: 'account'
         }
       }
     ]
@@ -1118,49 +1096,18 @@ In app.json: a button:
 {
   kind: 'button',
   name: 'menu',
-  label: {
-    if: {
-      any: [
-        { path: 'back.expanded', equals: true },
-        {
-          not: { env: 'layout', equals: 'compact' }
-        }
-      ]
-    },
-    then: { text: 'action.close' },
-    else: { text: 'drawer.open' }
-  },
+  label: { text: 'drawer.open' },
   action: {
-    if: {
-      any: [
-        { path: 'back.expanded', equals: true },
-        {
-          not: { env: 'layout', equals: 'compact' }
-        }
-      ]
-    },
-    then: { nav: { type: 'toggleExpanded' } },
-    else: {
-      nav: { type: 'openLayer', layer: 'menu' }
-    }
+    nav: { type: 'openLayer', layer: 'menu' }
   },
   when: {
-    any: [
+    all: [
       { env: 'layout', equals: 'compact' },
-      { path: 'back.expanded', equals: true }
+      {
+        path: 'back.expanded',
+        equals: false
+      }
     ]
-  },
-  state: {
-    if: {
-      any: [
-        { path: 'back.expanded', equals: true },
-        {
-          not: { env: 'layout', equals: 'compact' }
-        }
-      ]
-    },
-    then: 'close',
-    else: 'menu'
   }
 }
 ```

@@ -440,7 +440,7 @@ class Component extends DCLogic {
     if (!list.length) return { sets: [], none: cardId === 'app' ? 'The whole mockup' : 'Not used in the app' };
     const caption = e => [this.where[e.scene], how || (e.partOf ? 'part of ' + e.partOf : ''), e.hire ? 'hire ' + e.hire : ''].filter(Boolean).join(' · ');
     const loading = cardId.startsWith('placeholder:'), states = opened && !loading && this.X.stateful(sp, list[0].id, list[0]);
-    const shots = (opened ? list : list.slice(0, SHOWN)).map((e, i) => this.shot(e, caption(e), { live: i === 0 && !loading && e.box.h < 600 }));
+    const shots = (opened ? list : list.slice(0, SHOWN)).map(e => this.shot(e, caption(e), { live: !loading }));
     if (!states) return { sets: [{ cls: 'cp-set', items: shots }], none: '' };
     const view = e => (e.props.resolve || e.props.ix.resolve)({});
     const chosen = e => (view(e).status || []).some(x => x === 'selected' || x === 'checked') || e.props.checked === true;
