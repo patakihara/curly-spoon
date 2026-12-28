@@ -1,0 +1,222 @@
+// Backdrop Nav — web: examples of the components, made by the app itself, for the Components page.
+// The app is run as the shell runs it (context.js), with the pretend server and player, and taken through a list of scenes by
+// intents. The page mounts each scene's App out of sight; harvest() then takes every component drawn in it, with the very
+// props it was drawn with, the box it has there, what it inherits and the surface under it. Nothing here has values of its own.
+
+import { drawingOn, DEVICES, PHONE_H } from './context.js';
+import { walk } from '../../core/contracts.js';
+import { dcOf, extendsOf } from './draw.js';
+
+const nothing = () => {};
+
+// ── the scenes: [id, where it is, what takes the app there]; a desktop one's id starts with 'd:' ──
+const items = (h, want) => h.nodes().filter(n => n.contract === 'item' && n.entity.data.opens && want(n.entity.data));
+const openFirst = (h, template) => { const n = items(h, d => d.opens.template === template)[0]; if (n) press(h, m => m.key === n.key); };
+const open = (h, id) => h.send({ type: 'open', item: h.dataSrc.item(id), origin: { deck: h.ms.activeDeck } });
+const deck = (h, d) => h.send({ type: 'switchDeck', deck: d });
+const layer = (h, l) => h.send({ type: 'openLayer', layer: l });
+const set = (h, values) => h.send({ type: 'setParams', values });
+const library = (h, values) => { deck(h, 'library'); h.send({ type: 'toggleExpanded' }); if (values) set(h, values); };
+const search = (h, q) => { deck(h, 'search'); h.send({ type: 'focus', target: 'search' }); set(h, { q }); };
+const results = (h, q) => { search(h, q); h.send({ type: 'applyParams', names: ['q'] }); };
+const press = (h, want, ev, payload) => { const n = h.nodes().find(want); if (n) h.run(h.actOf(n, ev || 'press', payload)); };
+const named = name => n => n.at && n.at.kind === 'button' && n.at.name === name;
+const play = (h, id) => { open(h, id); press(h, named('playNow')); };
+const playing = h => { play(h, 'Paper Satellites'); h.send({ type: 'back' }); };
+const player = (h, then) => { playing(h); layer(h, 'nowPlaying'); if (then) { h.send({ type: 'setExpanded', expanded: true }); press(h, n => n.contract === 'paramControl' && n.component === 'tabBar' && n.at.within[0] === 'pageSheet', 'change', then); } };
+const settings = (h, sub) => { layer(h, 'Dedede'); if (sub) press(h, n => n.contract === 'item' && n.entity.data.id === sub); };
+const overlay = (h, name) => h.send({ type: 'openOverlay', overlay: h.S.fixtures[name] });
+
+const SCENES = [
+  ['browse', 'Browse', () => {}],
+  ['library', 'Library', h => deck(h, 'library')],
+  ['libraryOpen', 'Library, back layer open', h => library(h)],
+  ['libraryBooks', 'Library, audiobooks', h => library(h, { tab: 'audiobooks' })],
+  ['libraryShows', 'Library, podcasts', h => library(h, { tab: 'podcasts' })],
+  ['libraryRequests', 'Library, requests', h => { deck(h, 'library'); set(h, { tab: 'requests' }); }],
+  ['libraryGrid', 'Library as a grid', h => { h.send({ type: 'setPrefs', prefs: { libraryView: 'grid' } }); deck(h, 'library'); }],
+  ['libraryFind', 'Library, searching in it', h => { deck(h, 'library'); press(h, n => n.contract === 'button' && n.at.within[0] === 'find' && n.at.name !== 'closeFind'); }],
+  ['more', 'Library, a More open', h => { library(h); press(h, named('openMore')); }],
+  ['artist', 'Artist page', h => open(h, 'Maren Holt')],
+  ['album', 'Album page', h => open(h, 'Paper Satellites')],
+  ['book', 'Book page', h => open(h, 'The Glass Orchard')],
+  ['show', 'Show page', h => open(h, 'Curious Minds')],
+  ['episode', 'Episode page', h => { open(h, 'Curious Minds'); openFirst(h, 'episode'); }],
+  ['shelf', 'A shelf, all of it', h => press(h, n => n.contract === 'item' && n.given.slots.entries, 'press')],
+  ['missing', 'Page of something not here', h => open(h, 'Arcadia')],
+  ['search', 'Search', h => deck(h, 'search')],
+  ['searchTyped', 'Search, typing', h => search(h, 'sa')],
+  ['searchResults', 'Search results', h => results(h, 'salt')],
+  ['searchGrid', 'Search results as a grid', h => { results(h, 'salt'); set(h, { view: 'grid' }); }],
+  ['searchNothing', 'Search with no results', h => results(h, 'zzzz')],
+  ['playing', 'Browse, something playing', playing],
+  ['player', 'Now playing', h => player(h)],
+  ['upNext', 'Now playing, up next', h => player(h, 'upNext')],
+  ['lyrics', 'Now playing, lyrics', h => player(h, 'lyrics')],
+  ['related', 'Now playing, related', h => player(h, 'related')],
+  ['spoken', 'Now playing, a book', h => { play(h, 'The Glass Orchard'); layer(h, 'nowPlaying'); }],
+  ['drawer', 'Menu drawer', h => layer(h, 'menu')],
+  ['settings', 'Settings', h => settings(h)],
+  ['playback', 'Settings, playback', h => settings(h, 'Playback')],
+  ['dropdown', 'Library, sorting', h => { library(h); press(h, n => n.component === 'dropdown', 'press'); }],
+  ['appearance', 'Settings, appearance', h => settings(h, 'Appearance')],
+  ['choice', 'Settings, choosing', h => { settings(h, 'Playback'); press(h, n => n.contract === 'paramControl' && n.events.press, 'press'); }],
+  ['account', 'Account', h => layer(h, 'account')],
+  ['menu', 'A row’s menu', h => { open(h, 'Paper Satellites'); press(h, named('more')); }],
+  ['dialog', 'A dialog', h => overlay(h, 'sampleDialog')],
+  ['snackbar', 'A snackbar', h => overlay(h, 'sampleSnackbar')],
+  ['loading', 'Library, loading', h => { h.dataSrc.flags.slow = true; deck(h, 'library'); }],
+  ['loadingBrowse', 'Browse, loading', h => { h.dataSrc.flags.slow = true; }],
+  ['loadingPage', 'Artist page, loading', h => { open(h, 'Maren Holt'); h.dataSrc.flags.slow = true; h.dataSrc.reload(); }],
+  ['offline', 'Offline, saved content', h => { h.tree(); h.dataSrc.flags.offline = true; }],
+  ['unsaved', 'Offline, nothing saved', h => { h.dataSrc.flags.offline = true; deck(h, 'library'); }],
+  ['failed', 'Loading failed', h => { h.dataSrc.flags.fail = true; }],
+  ['signIn', 'Sign-in', h => h.send({ type: 'session', event: { type: 'signedOut' } })],
+  ['splash', 'Launch', () => {}],
+  ['d:browse', 'Browse', () => {}],
+  ['d:libraryOpen', 'Library, back layer open', h => library(h)],
+  ['d:artist', 'Artist page', h => open(h, 'Maren Holt')],
+  ['d:album', 'Album page', h => open(h, 'Paper Satellites')],
+  ['d:playing', 'Now playing beside Browse', h => { playing(h); layer(h, 'nowPlaying'); }],
+  ['d:peek', 'Browse, something playing', h => { playing(h); h.send({ type: 'closeLayer', layer: 'nowPlaying' }); }],
+  ['d:results', 'Search results', h => results(h, 'salt')],
+  ['d:rail', 'Rail opened', h => h.send({ type: 'toggleNavigation' })],
+  ['d:settings', 'Settings', h => settings(h)],
+  ['d:menu', 'A row’s menu', h => { open(h, 'Paper Satellites'); press(h, named('more')); }]
+];
+
+export const scenes = SCENES.map(([id, label]) => ({ id, device: id.startsWith('d:') ? 'desktop' : 'phone', label: label + (id.startsWith('d:') ? ', desktop' : ', phone') }));
+
+// Long lists are cut short for the tree, their items being alike: the first ones, then some from all along, so that an
+// alphabetical index keeps its letters. The model still sees them all, so what it counts is as in the app.
+const FIRST = 10, ALONG = 14, ENTRIES = 6;
+const few = list => list.length <= FIRST + ALONG ? list : [...list.slice(0, FIRST), ...Array.from({ length: ALONG }, (_, k) => list[FIRST + Math.floor(k * (list.length - FIRST) / ALONG)])];
+const short = data => ({ ...data, get offline() { return data.offline; }, get(ref, params) {
+  const d = data.get(ref, params);
+  return { ...d, items: few(d.items).map(i => i.entries ? { ...i, entries: i.entries.slice(0, ENTRIES) } : i) };
+} });
+
+// ── a scene run ──
+// env: { mods (context.js loadModules), design (edits applied), comp, dark (MediaQueryList), own (a component's own motion) }
+// → { props(): App's props, as they are now · changed: a size it reported since · width · height · fill }
+export function runScene(id, env) {
+  const m = env.mods, device = id.startsWith('d:') ? 'desktop' : 'phone', [, , go] = SCENES.find(s => s[0] === id);
+  const h = drawingOn({ M: m.M, S: m.S, P: m.P, IX: m.IX, O: m.O, DL: m.DL, CP: m.CP, K: m.K, DR: m.DR, web: m.web,
+    design: env.design, darkDevice: env.dark, fileComp: m.comp, comp: env.comp, state: { layout: device }, props: {}, measured: {}, frozen: false, changed: false,
+    keep: { node: () => null, get: () => null, set: nothing }, phoneRef: { current: null }, steps: { own: env.own },
+    places: { rectOf: k => h.rects[k] || null, sent: nothing, elementOf: () => null }, rects: {},
+    reorder: { bind: () => ({ down: nothing, key: nothing }) },
+    // nothing drawn from here changes the app: what a control would do is done only while the scene is being set
+    runAction(a) {
+      if (h.frozen || !a) return;
+      if (Array.isArray(a)) return a.forEach(x => h.runAction(x));
+      if (a.player) return m.IX.playerAction(h.player, a.player).commands.forEach(c => { if (c.type === 'load') { h.player.dispatch({ type: 'reported', fact: { kind: 'ready' } }); h.player.dispatch({ type: 'reported', fact: { kind: 'position', ms: 61000 } }); } });
+      if (a.nav) h.model.dispatch(a.nav);
+    },
+    run: a => h.runAction(a),
+    send: intent => h.model.dispatch(intent),
+    nodes() { const all = []; walk(h.tree(), n => all.push(n)); return all; },
+    measure(n, name, px) { const pid = n.page && n.page.config.id; if (!pid || (h.measured[pid] || {})[name] === px) return; h.measured = { ...h.measured, [pid]: { ...h.measured[pid], [name]: px } }; h.changed = true; },
+    scrollerFor: () => ({ bind: nothing, forward: nothing }),
+    frontPlatform: () => ({ refs: { scroller: { current: null } }, pass: nothing, scrolled: () => false, thumb: nothing, scrollbar: nothing }),
+    appPagePlatform: () => ({ refs: { scroller: { current: null } }, scrolled: () => false, thumb: nothing, scrollbar: nothing }),
+    coverSlot: (slots, name, platform) => (slots[name] || []).slice(0, 1).map(n => h.put(n, platform)),
+    focus: nothing
+  });
+  h.player = m.Pl.createPlayer();
+  h.dataSrc = m.S.simulate(nothing);
+  h.model = h.newModel(DEVICES[device]);
+  const shown = short(h.dataSrc);
+  h.tree = () => m.K.contractTree(h.model, h.specs, h.comp, { look: h.look(), measured: h.measured, data: shown });
+  if (id !== 'splash') h.send({ type: 'launched' });
+  go(h);
+  h.frozen = true;
+  return {
+    id, host: h, width: DEVICES[device].width, height: PHONE_H, fill: 'transparent',
+    get changed() { return h.changed; },
+    props() {
+      h.changed = false; h.geometry();
+      this.tree = h.tree();
+      const app = h.arrange(this.tree, null);
+      this.fill = app.backFill;
+      return app.props;
+    }
+  };
+}
+
+// ── what a mounted scene drew ──
+const fiberOf = el => el[Object.keys(el).find(k => k.startsWith('__reactFiber'))];
+// the props the component behind a host element was given
+const given = el => { for (let f = fiberOf(el); f; f = f.return) if (f.memoizedProps && '__tplId' in f.memoizedProps) return f.memoizedProps; return null; };
+// the boxes an element takes: its own, or (drawn through, display: contents) its children's
+const boxed = el => getComputedStyle(el).display === 'contents' ? [...el.children].flatMap(boxed) : [el];
+const union = rects => rects.reduce((a, r) => !a ? r : { left: Math.min(a.left, r.left), top: Math.min(a.top, r.top), right: Math.max(a.right, r.right), bottom: Math.max(a.bottom, r.bottom) }, null);
+const size = r => ({ x: r.left, y: r.top, w: Math.round((r.right - r.left) * 10) / 10, h: Math.round((r.bottom - r.top) * 10) / 10 });
+const INHERITED = ['color', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color-scheme', 'direction', 'text-align'];
+const seeThrough = c => c === 'transparent' || /,\s*0\)$|\/ 0\)$/.test(c);
+const solid = c => !seeThrough(c) && !/^rgba\(|\//.test(c);
+// what lies under an element up to the scene's edge, the nearest first; stops at the first opaque colour
+function under(el, stage, fill) {
+  const layers = [];
+  for (let e = el; e && e !== stage; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (cs.backgroundImage !== 'none') layers.push(cs.backgroundImage);
+    if (!seeThrough(cs.backgroundColor)) { if (solid(cs.backgroundColor)) return [layers, cs.backgroundColor]; layers.push('linear-gradient(' + cs.backgroundColor + ',' + cs.backgroundColor + ')'); }
+  }
+  return [layers, fill];
+}
+
+// every component drawn in a scene mounted in stage → [{ id (component), dc, props, style, box, fit, look, scene, where,
+// hire, partOf, key, signature, visible }]
+export function harvest(stage, scene, specs) {
+  const h = scene.host, hires = new Map(), comps = new Map();
+  walk(scene.tree, n => { hires.set(n.key, n.hire); comps.set(n.key, n.component); });
+  const frame = stage.getBoundingClientRect(), out = [];
+  for (const host of stage.querySelectorAll('[data-sc-name]')) {
+    const dc = host.getAttribute('data-sc-name'), all = given(host);
+    if (!all || dc === 'App') continue;
+    const roots = [...host.children].flatMap(boxed), r = union(roots.map(e => e.getBoundingClientRect()));
+    if (!r) continue;
+    const box = size(r);
+    if (!box.w || !box.h) continue;
+    const props = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('__') && k !== 'key'));
+    const own = dcOf(specs, props.component, h.web.implements) === dc ? props.component : null, id = own || dc[0].toLowerCase() + dc.slice(1);
+    // the node it is, else the nearest one around it: what it is a part of
+    let key = props.nodeKey, partOf = null;
+    if (!own || !key || comps.get(key) !== id) {
+      for (let e = host.parentElement; e && e !== stage && !partOf; e = e.parentElement) { if (e.hasAttribute('data-sc-name')) { const g = given(e); if (g && g.nodeKey) { partOf = comps.get(g.nodeKey) || g.component; key = g.nodeKey; } } }
+    }
+    const root = roots[0], cs = getComputedStyle(root), parent = host.parentElement, ps = getComputedStyle(parent);
+    // a box placed by hand keeps its place in what holds it; one in the flow is its box, its margins taken back
+    const placed = cs.position === 'absolute' || cs.position === 'fixed', holder = placed && root.offsetParent && stage.contains(root.offsetParent) ? size(root.offsetParent.getBoundingClientRect()) : placed ? size(frame) : null;
+    const margin = holder ? [0, 0] : [parseFloat(cs.marginLeft) || 0, parseFloat(cs.marginTop) || 0];
+    const fit = holder ? { position: 'absolute', left: holder.x - box.x, top: holder.y - box.y, width: holder.w, height: holder.h, display: 'block' }
+      : { position: 'relative', left: -margin[0], top: -margin[1], width: box.w + 2 * margin[0], height: box.h + 2 * margin[1], display: 'grid' };
+    const [layers, color] = under(parent, stage, scene.fill);
+    const look = { ...Object.fromEntries(INHERITED.map(p => [p, ps.getPropertyValue(p)])), 'background-color': color, 'background-image': layers.join(',') || 'none' };
+    const visible = root.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && r.right > frame.left && r.left < frame.right && r.bottom > frame.top && r.top < frame.bottom && !host.closest('[data-covers][inert]');
+    const filled = Object.keys(props).filter(k => typeof props[k] === 'string' && props[k] !== '' && k !== 'nodeKey').concat(Object.keys(props.slots || {}).filter(k => (props.slots[k] || []).length)).sort();
+    out.push({ id, dc, props, style: host.getAttribute('style') || '', box, fit, look, scene: scene.id, key: key || scene.id + '/' + out.length,
+      hire: hires.get(key) || null, partOf: partOf && partOf !== id ? partOf : null, placeholder: !!props.placeholder, visible,
+      signature: [hires.get(key), dc, partOf, filled.join(), props.shape, props.form, props.checked, String((props.resolve || (props.ix || {}).resolve || (() => ({})))({}).status || ''), props.visuals && JSON.stringify(props.visuals), Math.round(box.h / 8)].join('|') });
+  }
+  return out;
+}
+
+// per component (a loading one's apart, as 'placeholder:<id>'): its examples, one for each different hire, look and shape,
+// the most common first (how many nodes are drawn so)
+export function byComponent(found) {
+  const of = new Map();
+  for (const e of found) {
+    if (!e.visible) continue;
+    const id = (e.placeholder ? 'placeholder:' : '') + e.id;
+    if (!of.has(id)) of.set(id, new Map());
+    const all = of.get(id);
+    if (!all.has(e.signature)) all.set(e.signature, { e, keys: new Set() });
+    all.get(e.signature).keys.add(e.key);
+  }
+  return Object.fromEntries([...of].map(([id, all]) => [id, [...all.values()].sort((a, b) => b.keys.size - a.keys.size).map(x => ({ ...x.e, count: x.keys.size }))]));
+}
+
+// whether a component takes states: one of its examples is, or holds, an interactive control
+export const stateful = (specs, id, e) => extendsOf(specs, id, 'interactive') && !!(e.props.resolve || (e.props.ix && e.props.ix.resolve));

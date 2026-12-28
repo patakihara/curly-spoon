@@ -25,7 +25,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
 .cp-color{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
 .cp-swatch{flex:none;position:relative;width:36px;height:36px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;cursor:pointer;background:repeating-conic-gradient(#999 0 25%,#ccc 0 50%) 0 0/12px 12px}
 .cp-swatch>i{position:absolute;inset:0}.cp-swatch>input{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);opacity:0;cursor:pointer}
-.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,392px),1fr));gap:16px;align-items:start}
 .cp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .cp-card.shut{cursor:pointer}.cp-card.shut:hover{border-color:var(--muted)}
 .cp-card.shut .cp-look>:not(:first-child){pointer-events:none}
@@ -47,6 +47,17 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
 .cp-ctl input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 .cp-back{border:0;background:none;padding:0;color:var(--accent);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;text-align:start}
 .cp :is(button,input,select,summary):focus-visible,.cp-swatch:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.cp-set{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cp-set.cp-cells{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
+.cp-ex{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cp-cells>.cp-ex{flex:1 1 90px;max-width:100%}
+.cp-on{border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);padding:10px 0;display:flex;justify-content:center;min-width:0}
+.cp-fit{position:relative;flex:none}
+.cp-app{position:relative;transform-origin:0 0;line-height:normal;text-align:start}
+.cp-app.cp-clip{overflow:hidden}.cp-app.cp-frame{border-radius:18px;box-shadow:0 0 0 1px var(--line)}
+.cp-app .ms{font-size:24px}.cp-app *{scrollbar-width:none}
+.cp-stage{contain:strict;position:fixed;left:0;top:0;height:720px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1;line-height:normal;text-align:start;font-family:Helvetica,Arial,sans-serif;color:#1c1c1c}
+.cp-stage .ms{font-size:24px}.cp-stage *{scrollbar-width:none}
 @media (max-width:900px){.cp{padding:18px 14px 60px}.cp-open{grid-template-columns:minmax(0,1fr);gap:8px}.cp-open>.cp-look{position:static}.cp-ctl .txt,.cp-ctl select{width:150px}}
 </style></helmet>
 <div class="cp">
@@ -79,103 +90,97 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
   </div>
   </sc-if>
 
+  <div class="cp-stage" data-stage="true" ref="{{ stageRef }}" inert="true" aria-hidden="true" style="width:{{ stageW }}px">
+    <sc-for list="{{ stageA }}" as="sc" hint-placeholder-count="0"><div style="position:absolute;inset:0;background:{{ sc.fill }}"><dc-import name="App" dc-props="{{ sc.props }}" style="display:contents" hint-size="0px,0px"></dc-import></div></sc-for>
+    <sc-for list="{{ stageB }}" as="sc" hint-placeholder-count="0"><div style="position:absolute;inset:0;background:{{ sc.fill }}"><dc-import name="App" dc-props="{{ sc.props }}" style="display:contents" hint-size="0px,0px"></dc-import></div></sc-for>
+  </div>
+
   <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
   <div style="display:flex;flex-direction:column;gap:12px">
     <h2>{{ g.title }}</h2>
     <div class="{{ g.cls }}">
     <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="6">
-      <div id="{{ c.id }}" class="{{ c.cls }}" onClick="{{ c.open }}">
+      <div id="{{ c.domId }}" class="{{ c.cls }}" onClick="{{ c.open }}">
       <div class="cp-look">
         <sc-if value="{{ c.shut }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><div><div class="cp-name">{{ c.id }}</div><sc-if value="{{ c.isChanged }}" hint-placeholder-val="{{ false }}"><div class="cp-small cp-changed">changed</div></sc-if><sc-for list="{{ c.kin }}" as="k" hint-placeholder-count="0"><div class="cp-small" style="overflow-wrap:anywhere">{{ k.word }} <span class="cp-kin">{{ k.names }}</span></div></sc-for></div><button class="cp-btn" aria-label="Edit {{ c.id }}">Edit</button></div></sc-if>
 
-        <sc-if value="{{ c.hasIx }}" hint-placeholder-val="{{ false }}">
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border-radius:8px;background:{{ c.ixBg }};color:{{ c.ixFg }};font-family:{{ font }}">
-            <sc-for list="{{ c.states }}" as="s" hint-placeholder-count="6">
-              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0">
-                <div style="width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;position:relative">
-                  <sc-if value="{{ s.isIconButton }}" hint-placeholder-val="{{ false }}"><div style="border-radius:999px;background:{{ s.wrapBg }};color:{{ s.wrapFg }};overflow:hidden;display:flex"><dc-import symbol-visuals="{{ d.symVis }}" name="IconButton" dc-props="{{ s.ix }}" icon="{{ s.icon }}" component="{{ s.component }}" hint-size="48px,48px"></dc-import></div></sc-if>
-                  <sc-if value="{{ s.isButton }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Button" dc-props="{{ s.ix }}" text="{{ s.text }}" hint-size="96px,36px"></dc-import></sc-if>
-                  <sc-if value="{{ s.isChip }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Chip" dc-props="{{ s.ix }}" text="{{ s.text }}" hint-size="72px,32px"></dc-import></sc-if>
-                  <sc-if value="{{ s.isTab }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:44px;display:flex"><dc-import symbol-visuals="{{ d.symVis }}" name="Tab" dc-props="{{ s.ix }}" text="{{ s.text }}" style="flex:1" hint-size="100%,44px"></dc-import></div></sc-if>
-                  <sc-if value="{{ s.isNav }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:56px;display:flex"><dc-import symbol-visuals="{{ d.symVis }}" name="NavItem" dc-props="{{ s.ix }}" form="{{ s.form }}" text="{{ s.text }}" icon="{{ s.icon }}" hint-size="100%,56px"></dc-import></div></sc-if>
-                  <sc-if value="{{ s.isListItem }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;height:44px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px"><dc-import symbol-visuals="{{ d.symVis }}" name="ListItem" dc-props="{{ s.ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><span style="opacity:{{ s.dim }}">{{ s.text }}</span></div></sc-if>
-                  <sc-if value="{{ s.isListRow }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="ListRow" dc-props="{{ s.ix }}" item-id="{{ s.text }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" trailing="{{ s.trailing }}" thumb="36" hint-size="100%,56px"></dc-import></div></sc-if>
-                  <sc-if value="{{ s.isGridCard }}" hint-placeholder-val="{{ false }}"><div style="width:96px"><dc-import symbol-visuals="{{ d.symVis }}" name="GridCard" dc-props="{{ s.ix }}" item-id="{{ s.text }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" shape="{{ s.shape }}" style="width:100%" hint-size="96px,150px"></dc-import></div></sc-if>
-                  <sc-if value="{{ s.isBlock }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="ContentBlock" dc-props="{{ s.ix }}" item-id="{{ s.text }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" hint-size="100%,80px"></dc-import></div></sc-if>
+        <sc-for list="{{ c.sets }}" as="set" hint-placeholder-count="0">
+          <div class="{{ set.cls }}">
+            <sc-for list="{{ set.items }}" as="x" hint-placeholder-count="1">
+              <div class="cp-ex">
+                <div class="cp-on" style="{{ x.surface }}">
+                  <div class="cp-fit" data-w="{{ x.w }}" data-h="{{ x.h }}"><div class="{{ x.cls }}" style="{{ x.look }}" inert="{{ x.inert }}"><div style="{{ x.fit }}">
+                    <sc-if value="{{ x.is.AlphaIndex }}" hint-placeholder-val="{{ false }}"><dc-import name="AlphaIndex" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.AppBarPage }}" hint-placeholder-val="{{ false }}"><dc-import name="AppBarPage" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.BackLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="BackLayer" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.BackdropPage }}" hint-placeholder-val="{{ false }}"><dc-import name="BackdropPage" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Badge }}" hint-placeholder-val="{{ false }}"><dc-import name="Badge" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.BottomSheet }}" hint-placeholder-val="{{ false }}"><dc-import name="BottomSheet" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Button }}" hint-placeholder-val="{{ false }}"><dc-import name="Button" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Carousel }}" hint-placeholder-val="{{ false }}"><dc-import name="Carousel" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.CheckRow }}" hint-placeholder-val="{{ false }}"><dc-import name="CheckRow" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Checklist }}" hint-placeholder-val="{{ false }}"><dc-import name="Checklist" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Chip }}" hint-placeholder-val="{{ false }}"><dc-import name="Chip" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.ContentBlock }}" hint-placeholder-val="{{ false }}"><dc-import name="ContentBlock" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.CoverMarks }}" hint-placeholder-val="{{ false }}"><dc-import name="CoverMarks" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.DateField }}" hint-placeholder-val="{{ false }}"><dc-import name="DateField" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.DetailHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="DetailHeader" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Dialog }}" hint-placeholder-val="{{ false }}"><dc-import name="Dialog" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Drawer }}" hint-placeholder-val="{{ false }}"><dc-import name="Drawer" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.DrawerItem }}" hint-placeholder-val="{{ false }}"><dc-import name="DrawerItem" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Dropdown }}" hint-placeholder-val="{{ false }}"><dc-import name="Dropdown" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.EmptyState }}" hint-placeholder-val="{{ false }}"><dc-import name="EmptyState" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Fab }}" hint-placeholder-val="{{ false }}"><dc-import name="Fab" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.FilterChips }}" hint-placeholder-val="{{ false }}"><dc-import name="FilterChips" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.FrontLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="FrontLayer" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.FullscreenLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="FullscreenLayer" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.GridCard }}" hint-placeholder-val="{{ false }}"><dc-import name="GridCard" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.GroupHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="GroupHeader" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Header }}" hint-placeholder-val="{{ false }}"><dc-import name="Header" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.IconButton }}" hint-placeholder-val="{{ false }}"><dc-import name="IconButton" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Label }}" hint-placeholder-val="{{ false }}"><dc-import name="Label" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.ListItem }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.ListLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="ListLayout" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.ListRow }}" hint-placeholder-val="{{ false }}"><dc-import name="ListRow" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Logo }}" hint-placeholder-val="{{ false }}"><dc-import name="Logo" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Menu }}" hint-placeholder-val="{{ false }}"><dc-import name="Menu" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.MenuItem }}" hint-placeholder-val="{{ false }}"><dc-import name="MenuItem" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.MorePanel }}" hint-placeholder-val="{{ false }}"><dc-import name="MorePanel" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Morph }}" hint-placeholder-val="{{ false }}"><dc-import name="Morph" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.NavBar }}" hint-placeholder-val="{{ false }}"><dc-import name="NavBar" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.NavItem }}" hint-placeholder-val="{{ false }}"><dc-import name="NavItem" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.NavRail }}" hint-placeholder-val="{{ false }}"><dc-import name="NavRail" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.NowPlaying }}" hint-placeholder-val="{{ false }}"><dc-import name="NowPlaying" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.PanelRow }}" hint-placeholder-val="{{ false }}"><dc-import name="PanelRow" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.PeekCard }}" hint-placeholder-val="{{ false }}"><dc-import name="PeekCard" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.RangeField }}" hint-placeholder-val="{{ false }}"><dc-import name="RangeField" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Row }}" hint-placeholder-val="{{ false }}"><dc-import name="Row" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Scrim }}" hint-placeholder-val="{{ false }}"><dc-import name="Scrim" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.ScrollerLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="ScrollerLayout" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.SearchField }}" hint-placeholder-val="{{ false }}"><dc-import name="SearchField" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.SeekBar }}" hint-placeholder-val="{{ false }}"><dc-import name="SeekBar" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.SheetLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="SheetLayer" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.SignInPage }}" hint-placeholder-val="{{ false }}"><dc-import name="SignInPage" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Snackbar }}" hint-placeholder-val="{{ false }}"><dc-import name="Snackbar" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Splash }}" hint-placeholder-val="{{ false }}"><dc-import name="Splash" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.StaleBanner }}" hint-placeholder-val="{{ false }}"><dc-import name="StaleBanner" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.SuggestionList }}" hint-placeholder-val="{{ false }}"><dc-import name="SuggestionList" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.SuggestionRow }}" hint-placeholder-val="{{ false }}"><dc-import name="SuggestionRow" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Symbol }}" hint-placeholder-val="{{ false }}"><dc-import name="Symbol" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Tab }}" hint-placeholder-val="{{ false }}"><dc-import name="Tab" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.TabBar }}" hint-placeholder-val="{{ false }}"><dc-import name="TabBar" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.Title }}" hint-placeholder-val="{{ false }}"><dc-import name="Title" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.ToggleSwitch }}" hint-placeholder-val="{{ false }}"><dc-import name="ToggleSwitch" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.App }}" hint-placeholder-val="{{ false }}"><dc-import name="App" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                  </div></div></div>
                 </div>
-                <div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;opacity:.7;text-align:center">{{ s.name }}</div>
+                <div class="cp-small" style="overflow-wrap:anywhere">{{ x.caption }}</div>
               </div>
             </sc-for>
           </div>
-        </sc-if>
-
-        <sc-if value="{{ c.hasDc }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <sc-for list="{{ c.dcs }}" as="d" hint-placeholder-count="1">
-              <div style="display:flex;flex-direction:column;gap:4px">
-                <div style="position:relative;min-height:48px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:{{ d.pad }};border-radius:8px;background:{{ d.bg }};color:{{ d.fg }};font-family:{{ font }};overflow:hidden">
-                  <sc-if value="{{ d.isSymbol }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ d.icons }}" as="ic" hint-placeholder-count="5"><dc-import name="Symbol" icon="{{ ic }}" visuals="{{ d.vis }}" hint-size="32px,24px"></dc-import></sc-for></sc-if>
-                  <sc-if value="{{ d.isLabel }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Label" text="{{ d.text }}" visuals="{{ d.vis }}" hint-size="80px,16px"></dc-import></sc-if>
-                  <sc-if value="{{ d.isTitle }}" hint-placeholder-val="{{ false }}"><dc-import name="Title" text="{{ d.text }}" visuals="{{ d.vis }}" style="width:100%" hint-size="100%,24px"></dc-import></sc-if>
-                  <sc-if value="{{ d.isGroupHeader }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import name="GroupHeader" text="{{ d.text }}" visuals="{{ d.vis }}" hint-size="100%,32px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isAlphaIndex }}" hint-placeholder-val="{{ false }}"><dc-import name="AlphaIndex" keys="{{ d.keys }}" visuals="{{ d.vis }}" hint-size="20px,150px"></dc-import></sc-if>
-                  <sc-if value="{{ d.isPanelRow }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="PanelRow" dc-props="{{ d.node }}" hint-size="100%,16px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isMorph }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Morph" dc-props="{{ d.morph }}" hint-size="250px,40px"></dc-import></sc-if>
-                  <sc-if value="{{ d.isFab }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Fab" ix="{{ d.ix }}" icon="{{ d.text }}" visuals="{{ d.vis }}" hint-size="40px,40px"></dc-import></sc-if>
-                  <sc-if value="{{ d.isDetail }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:{{ d.h }}px"><dc-import symbol-visuals="{{ d.symVis }}" name="DetailHeader" title="{{ d.title }}" subtitle="{{ d.sub }}" meta="{{ d.meta }}" image="{{ d.img }}" visuals="{{ d.vis }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isTabBar }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="TabBar" dc-props="{{ d.node }}" hint-size="100%,48px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isFilterChips }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="FilterChips" dc-props="{{ d.node }}" wrap="{{ d.wrap }}" hint-size="100%,48px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isSearchField }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="SearchField" dc-props="{{ d.node }}" hint-size="100%,48px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isDropdown }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Dropdown" dc-props="{{ d.node }}" hint-size="140px,40px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isRange }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="RangeField" dc-props="{{ d.node }}" hint-size="200px,40px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isDate }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="DateField" dc-props="{{ d.node }}" hint-size="100%,40px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isSuggest }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="SuggestionRow" ix="{{ d.ix }}" text="{{ d.text }}" symbol-visuals="{{ d.symVis }}" visuals="{{ d.vis }}" hint-size="100%,40px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isSuggestList }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="SuggestionList" dc-props="{{ d.node }}" hint-size="100%,160px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isCheckRow }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="CheckRow" ix="{{ d.ix }}" text="{{ d.text }}" symbol-visuals="{{ d.symVis }}" visuals="{{ d.vis }}" hint-size="100%,44px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isChecklist }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Checklist" dc-props="{{ d.node }}" hint-size="100%,176px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isMorePanel }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="MorePanel" dc-props="{{ d.node }}" hint-size="100%,48px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isStale }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="StaleBanner" symbol-visuals="{{ d.symVis }}" text="{{ d.text }}" retry="{{ d.retry }}" visuals="{{ d.vis }}" hint-size="100%,40px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isEmpty }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="EmptyState" symbol-visuals="{{ d.symVis }}" text="{{ d.text }}" icon="{{ d.icon }}" retry="{{ d.retry }}" visuals="{{ d.vis }}" hint-size="100%,160px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isCarousel }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="Carousel" symbol-visuals="{{ d.symVis }}" id="c" title="New music" sub="13 albums" opens="backdrop" ix="{{ d.ix }}" entries="{{ d.entries }}" visuals="{{ d.vis }}" hint-size="100%,230px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isMenu }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="Menu" symbol-visuals="{{ d.symVis }}" slots="{{ d.slots }}" sent-by="{{ d.sentBy }}" rect-of="{{ d.rectOf }}" visuals="{{ d.vis }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isDialog }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Dialog" title="Remove download?" body="It stays in your library." slots="{{ d.slots }}" visuals="{{ d.vis }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isSnack }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Snackbar" width="{{ 360 }}" text="Link copied" slots="{{ d.slots }}" visuals="{{ d.vis }}" hint-size="100%,48px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isDrawerItem }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="DrawerItem" dc-props="{{ d.ix }}" icon="{{ d.icon }}" text="{{ d.text }}" filled="{{ d.filled }}" bg="{{ d.bgItem }}" collapsed="{{ d.collapsed }}" width="100%" visuals="{{ d.vis }}" symbol-visuals="{{ d.symVis }}" hint-size="100%,56px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isSeek }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="SeekBar" value="61000" duration-ms="196000" label="Seek" visuals="{{ d.vis }}" hint-size="100%,40px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isRow }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Row" children="{{ d.children }}" visuals="{{ d.vis }}" hint-size="100%,64px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isHeader }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;height:{{ d.h }}px"><dc-import symbol-visuals="{{ d.symVis }}" name="Header" dc-props="{{ d.node }}" style="height:100%" hint-size="100%,64px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isNavBar }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="NavBar" slots="{{ d.slots }}" visuals="{{ d.vis }}" hint-size="100%,56px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isNavRail }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><div style="height:{{ d.h }}px;display:flex"><dc-import name="NavRail" expanded="{{ d.expanded }}" slots="{{ d.slots }}" visuals="{{ d.vis }}" hint-size="80px,100%"></dc-import></div></div></sc-if>
-                  <sc-if value="{{ d.isDrawer }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><div style="height:{{ d.h }}px;width:280px"><dc-import name="Drawer" dc-props="{{ d.node }}" hint-size="100%,260px"></dc-import></div></div></sc-if>
-                  <sc-if value="{{ d.isSplash }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Splash" animate="{{ d.animate }}" label="Loading" visuals="{{ d.vis }}" state-visuals="{{ d.stateVis }}" part-visuals="{{ d.partVis }}" part-motions="{{ d.partMo }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isSignIn }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="SignInPage" animate="{{ d.animate }}" slots="{{ d.slots }}" part-visuals="{{ d.partVis }}" part-motions="{{ d.partMo }}" visuals="{{ d.vis }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isSideSheet }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;height:{{ d.h }}px;overflow:hidden"><dc-import name="SheetLayer" dc-props="{{ d.layer }}" style="display:contents" hint-size="0px,0px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isPhList }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="ListRow" dc-props="{{ d.ph }}" hint-size="100%,77px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isPhGrid }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="GridCard" dc-props="{{ d.ph }}" aspect="0.75" hint-size="100%,200px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isPhBlock }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="ContentBlock" dc-props="{{ d.ph }}" hint-size="100%,200px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isPhCarousel }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="Carousel" dc-props="{{ d.ph }}" visuals="{{ d.carVis }}" hint-size="100%,230px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isNowPlaying }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="NowPlaying" image="{{ d.img }}" title="{{ d.title }}" subtitle="{{ d.sub }}" controls="{{ d.controls }}" visuals="{{ d.vis }}" style="width:100%" hint-size="100%,48px"></dc-import></div></sc-if>
-                </div>
-                <sc-if value="{{ d.caption }}" hint-placeholder-val="{{ false }}"><div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted)">{{ d.caption }}</div></sc-if>
-              </div>
-            </sc-for>
-          </div>
-        </sc-if>
-        <sc-if value="{{ c.hasPv }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <sc-for list="{{ c.frames }}" as="fr" hint-placeholder-count="1">
-              <div style="display:flex;flex-direction:column;gap:4px">
-                <div style="position:relative;box-sizing:border-box;min-height:{{ fr.h }}px;display:flex;flex-direction:{{ fr.dir }};align-items:{{ fr.align }};justify-content:{{ fr.justify }};flex-wrap:{{ fr.wrap }};gap:{{ fr.gap }}px;padding:{{ fr.pad }};border-radius:{{ fr.r }};background:{{ fr.bg }};color:{{ fr.fg }};font-family:{{ font }};border:{{ fr.border }};overflow:{{ fr.overflow }};margin-bottom:{{ fr.mb }}px">
-                  <sc-for list="{{ fr.items }}" as="p" hint-placeholder-count="3">
-                    <sc-if value="{{ p.isText }}" hint-placeholder-val="{{ false }}"><div style="flex:{{ p.flex }};min-width:0;font-size:{{ p.size }}px;font-weight:{{ p.weight }};color:{{ p.color }};opacity:{{ p.op }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:{{ p.align }};letter-spacing:{{ p.ls }}">{{ p.text }}</div></sc-if>
-                    <sc-if value="{{ p.isBox }}" hint-placeholder-val="{{ false }}"><div style="flex:none;position:{{ p.pos }};inset-inline-end:{{ p.end }}px;bottom:{{ p.bottom }}px;width:{{ p.w }};height:{{ p.h }}px;border-radius:{{ p.r }};background:{{ p.bg }};border:{{ p.border }};box-shadow:{{ p.shadow }};color:{{ p.fg }};display:flex;align-items:center;justify-content:{{ p.justify }};gap:6px;padding:{{ p.pad }};box-sizing:border-box;font-size:{{ p.fs }}px;overflow:hidden"><sc-if value="{{ p.hasIcon }}" hint-placeholder-val="{{ false }}"><span class="ms" style="font-size:{{ p.isz }}px">{{ p.icon }}</span></sc-if><sc-if value="{{ p.hasText }}" hint-placeholder-val="{{ false }}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.text }}</span></sc-if></div></sc-if>
-                  </sc-for>
-                </div>
-                <sc-if value="{{ fr.caption }}" hint-placeholder-val="{{ false }}"><div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted)">{{ fr.caption }}</div></sc-if>
-              </div>
-            </sc-for>
-          </div>
-        </sc-if>
+        </sc-for>
+        <sc-if value="{{ c.none }}" hint-placeholder-val="{{ false }}"><div class="cp-small">{{ c.none }}</div></sc-if>
 
         <div class="cp-small">{{ c.note }}</div>
         <sc-if value="{{ c.opened }}" hint-placeholder-val="{{ false }}"><div><sc-for list="{{ c.kin }}" as="k" hint-placeholder-count="0"><div class="cp-small" style="overflow-wrap:anywhere">{{ k.word }} <span class="cp-kin">{{ k.names }}</span></div></sc-for></div></sc-if>
@@ -219,9 +224,10 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
-// The Components page: an overview of every component, and one component opened to edit its visuals. Previews: interactive components
-// are the web shell's real DC instances, each forced into a state through its resolve / look props (the same contract the shell uses);
-// the others are their real DCs too, or a sample of their surface. Edits go into the patch of design/overrides.js.
+// The Components page: an overview of every component, and one component opened to edit its visuals. The pictures are the app's
+// own: platforms/web/examples.js runs the app through its screens, this page mounts each out of sight and shows the components
+// drawn there again, each with the props, box and surface it has in the app. A pressable one also shows its states, on its
+// most used example. Edits go into the patch of design/overrides.js.
 const GROUPS = [
   ['Interactive', ['interactive', 'iconButton', 'caret', 'viewSwitch', 'logo', 'fab', 'button', 'chip', 'tab', 'navItem', 'drawerItem', 'listItem', 'suggestionRow', 'checkRow', 'listRow', 'queueRow', 'gridCard', 'contentBlock', 'carousel']],
   ['Inputs', ['tabBar', 'filterChips', 'choiceChips', 'searchField', 'localSearch', 'morph', 'dropdown', 'rangeField', 'dateField', 'checklist', 'seekBar']],
@@ -231,42 +237,85 @@ const GROUPS = [
   ['Placeholders', ['placeholder:listRow', 'placeholder:gridCard', 'placeholder:contentBlock', 'placeholder:carousel']],
   ['Overlays & states', ['menu', 'dialog', 'snackbar', 'emptyState', 'errorState', 'staleBanner']]
 ];
-const DC = { iconButton: 'isIconButton', caret: 'isIconButton', viewSwitch: 'isIconButton', logo: 'isIconButton', fab: 'isIconButton', interactive: 'isListItem', button: 'isButton', chip: 'isChip', tab: 'isTab', navItem: 'isNav', drawerItem: 'isNav', listItem: 'isListItem', suggestionRow: 'isListItem', checkRow: 'isListItem', listRow: 'isListRow', queueRow: 'isListRow', gridCard: 'isGridCard', contentBlock: 'isBlock', carousel: 'isBlock' };
-const ON_BACK = { chip: 1, tab: 1, navItem: 1, logo: 1, suggestionRow: 1, checkRow: 1 };
+// the surface whose roles a card's colour controls show
 const SURF = { chip: 'backLayer', tab: 'backLayer', navItem: 'navBar', logo: 'backLayer', suggestionRow: 'backLayer', checkRow: 'backLayer' };
-const art = id => { let x = 0; for (const ch of String(id)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; const h = x % 360; return 'linear-gradient(135deg, oklch(0.62 0.13 ' + h + '), oklch(0.42 0.11 ' + ((h + 60) % 360) + '))'; };
 const words = s => { const x = String(s).replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase().replace(/^on /, 'on '); return x[0].toUpperCase() + x.slice(1); };
 const rgba = v => { const m = /^rgba?\(([^)]+)\)/.exec(v || ''); if (m) return m[1].split(/[\s,/]+/).map(Number); const h = /^#([0-9a-f]{3,8})$/i.exec(v || ''); if (!h) return null; const x = h[1].length < 6 ? h[1].replace(/./g, '$&$&') : h[1]; return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };
 const toHex = v => { const c = rgba(v); return c ? '#' + c.slice(0, 3).map(n => Math.round(n).toString(16).padStart(2, '0')).join('') : '#888888'; };
 const withAlpha = (hex, old) => { const o = rgba(old); return o && o[3] !== undefined && o[3] < 1 ? 'rgba(' + rgba(hex).join(',') + ',' + o[3] + ')' : hex; };   // a see-through colour stays as see-through
 const ROLES = [{ value: 'role:content', label: 'Text colour' }, { value: 'role:contentVariant', label: 'Quieter text colour' }];
 const KINDS = [['colour', 'Colours'], ['size', 'Sizes and spaces'], ['radius', 'Corners'], ['type', 'Text'], ['icon', 'Icons and handles'], ['motion', 'Motion'], ['other', 'Other']];
-const txt = (text, o = {}) => ({ isText: true, text, size: o.size || 14, weight: o.weight || 400, color: o.color || 'inherit', op: o.op ?? 1, flex: o.flex || 'none', align: o.align || 'start', ls: o.ls || 'normal' });
-const box = (o = {}) => ({ isBox: true, w: o.w == null ? 'auto' : typeof o.w === 'number' ? o.w + 'px' : o.w, h: o.h || 40, r: o.r == null ? '8px' : typeof o.r === 'number' ? o.r + 'px' : o.r, bg: o.bg || 'transparent', border: o.border || '0', shadow: o.shadow || 'none', fg: o.fg || 'inherit', justify: o.justify || 'center', pad: o.pad || '0', fs: o.fs || 13, hasIcon: !!o.icon, icon: o.icon || '', isz: o.isz || 20, hasText: !!o.text, text: o.text || '', pos: o.pos || 'relative', end: o.end ?? 0, bottom: o.bottom ?? 0 });
-const frame = (items, o = {}) => ({ items, h: o.h || 48, dir: o.dir || 'row', align: o.align || 'center', justify: o.justify || 'flex-start', wrap: o.wrap || 'nowrap', gap: o.gap ?? 8, pad: o.pad || '0 12px', r: o.r || '8px', bg: o.bg || 'transparent', fg: o.fg || 'inherit', border: o.border || '0', caption: o.caption || '', overflow: o.overflow || 'hidden', mb: o.mb || 0 });
+const camel = k => k.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+const styled = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [camel(k), v]));
+const SELECTED = { chip: 'selected', tab: 'selected', navItem: 'selected', drawerItem: 'checked', checkRow: 'selected' };
+const SHOWN = 4;   // examples on a shut card
 
 class Component extends DCLogic {
-  state = { specs: null, raw: null, notes: {}, hired: {}, error: '', open: null, inherited: false, draft: null, sure: false, saved: '' };
+  state = { specs: null, raw: null, notes: {}, hired: {}, error: '', open: null, inherited: false, draft: null, sure: false, saved: '', cards: null, stage: null };
+  stageRef = React.createRef(); seen = new Set(); found = new Map(); job = 0;
   async componentDidMount() {
     this.onStorage = e => { if (this.O && e.key === this.O.PATCH_KEY) this.rebuild(); };   // changed in another tab, or on another device
     this.onSaved = () => this.setState({ saved: window.__bnSaved || '' });
     window.addEventListener('storage', this.onStorage); window.addEventListener('design-saved', this.onSaved); this.onSaved();
+    // cards are drawn as they come into view
+    this.near = new IntersectionObserver(es => { const now = es.filter(e => e.isIntersecting && !this.seen.has(e.target.id)); now.forEach(e => this.seen.add(e.target.id)); if (now.length) this.forceUpdate(); }, { rootMargin: '300px' });
+    this.onSize = () => this.fit(); window.addEventListener('resize', this.onSize);
+    this.dark = matchMedia('(prefers-color-scheme: dark)'); this.onScheme = () => this.draw(); this.dark.addEventListener('change', this.onScheme);
     try {
-      const get = p => fetch(new URL(p, location.href).href, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.text(); });
-      const imp = async p => import(URL.createObjectURL(new Blob([await get(p)], { type: 'text/javascript' })));
-      const [DL, P, K, CT, B, ST, O] = await Promise.all([imp('./design/load.js'), imp('./core/layout.js'), imp('./app/load-app.js').then(m => m.loadComposition(p => get('./' + p))), imp('./api/contracts.js'), imp('./design/build.js'), imp('./platforms/web/steps.js'), imp('./design/overrides.js')]);
-      const read = p => get('./design/' + p);
-      this.file = await DL.loadDesignRaw(read); this.fileSpecs = DL.resolveExtends(this.file);
-      const notes = await DL.loadNotes(read, Object.keys(this.file.components));
+      // plain ES modules via blob URLs; relative imports inside them are loaded the same way and rewritten
+      const blobs = {}, blobOf = url => blobs[url] || (blobs[url] = (async () => { let src = await (await fetch(url, { cache: 'no-store' })).text(); for (const m of [...src.matchAll(/(from\s*|import\s*\(\s*)(['"])(\.\.?\/[^'"]+)\2/g)]) src = src.split(m[2] + m[3] + m[2]).join(m[2] + await blobOf(new URL(m[3], url).href) + m[2]); return URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); })());
+      const load = async p => import(await blobOf(new URL(p, location.href).href));
+      const get = p => fetch(new URL('./' + p, location.href).href, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.text(); });
+      const [CX, X, CT, B] = await Promise.all([load('./platforms/web/context.js'), load('./platforms/web/examples.js'), load('./api/contracts.js'), load('./design/build.js')]);
+      const mods = await CX.loadModules(load, get), { DL, P, ST, O } = mods;
+      this.X = X; this.mods = mods; this.file = mods.fileSpecs; this.fileSpecs = DL.resolveExtends(this.file);
+      const notes = await DL.loadNotes(p => get('design/' + p), Object.keys(this.file.components));
       this.P = P; this.DL = DL; this.B = B; this.O = O;
-      this.own = ST.createOwn({ slow: () => 1 });
-      const hired = {}; K.hires.forEach(h => { (hired[h.hires] = hired[h.hires] || new Set()).add(h.contract); });   // composition: which contracts each component is hired for
+      // the scenes out of sight keep still
+      const own = ST.createOwn({ slow: () => 1 }), away = el => !!(el && el.closest('[data-stage]'));
+      this.own = { change: (el, m) => { if (!away(el)) own.change(el, m); }, run: (el, m, name) => away(el) ? undefined : own.run(el, m, name), press: (el, m) => away(el) ? null : own.press(el, m), loop: (el, m, name, on) => { if (!away(el)) own.loop(el, m, name, on); } };
+      const hired = {}; mods.comp.hires.forEach(h => { (hired[h.hires] = hired[h.hires] || new Set()).add(h.contract); });   // composition: which contracts each component is hired for
       this.setState({ notes, hired, contracts: CT.SCHEMAS });
       this.rebuild();
-    } catch (e) { this.setState({ error: e.message }); }
+    } catch (e) { console.error(e); this.setState({ error: e.message }); }
   }
-  componentWillUnmount() { clearTimeout(this.later); window.removeEventListener('storage', this.onStorage); window.removeEventListener('design-saved', this.onSaved); }
-  rebuild() { const raw = this.O.applySpecs(this.file, this.O.readPatch()); this.setState({ raw, specs: this.DL.resolveExtends(raw) }); }
+  componentDidUpdate() {
+    document.querySelectorAll('.cp-card').forEach(el => this.near.observe(el));
+    this.fit();
+  }
+  componentWillUnmount() { this.job++; clearTimeout(this.later); this.near.disconnect(); window.removeEventListener('resize', this.onSize); this.dark.removeEventListener('change', this.onScheme); window.removeEventListener('storage', this.onStorage); window.removeEventListener('design-saved', this.onSaved); }
+  rebuild() { const raw = this.O.applySpecs(this.file, this.O.readPatch()); this.setState({ raw, specs: this.DL.resolveExtends(raw) }, () => this.draw()); }
+  // ── the pictures: every scene run, mounted out of sight and read back ──
+  async draw() {
+    const job = ++this.job, p = this.O.readPatch(), S = this.state;
+    const env = { mods: this.mods, design: S.specs, comp: { ...this.mods.comp, hires: this.O.applyHires(this.mods.comp.hires, p) }, dark: this.dark, own: this.own };
+    // the scenes the opened card is drawn from come first
+    const want = new Set(((S.cards || {})[S.open] || []).map(e => e.scene)), list = [...this.X.scenes].sort((a, b) => want.has(b.id) - want.has(a.id));
+    const where = Object.fromEntries(list.map(s => [s.id, s.label]));
+    this.where = where;
+    for (let i = 0; i < list.length; i++) {
+      const scene = this.X.runScene(list[i].id, env);
+      for (let pass = 0; pass < 3; pass++) { await this.mount(scene, i); if (job !== this.job) return; if (!scene.changed) break; }
+      this.found.set(scene.id, this.X.harvest(this.stageRef.current, scene, scene.host.specs));
+      const early = want.size ? i === want.size - 1 : i === 11;
+      if (early || i === list.length - 1) this.setState({ cards: this.X.byComponent(this.X.scenes.flatMap(s => this.found.get(s.id) || [])), stage: null });
+    }
+  }
+  // a scene on the stage, once its components have loaded and measured themselves
+  async mount(scene, i) {
+    const props = scene.props(), stage = { odd: i % 2, width: scene.width, fill: scene.fill, props };
+    await new Promise(done => this.setState({ stage }, done));
+    for (let k = 0; k < 200; k++) { await new Promise(done => requestAnimationFrame(() => setTimeout(done))); if (!this.stageRef.current.querySelector('.sc-placeholder')) break; }
+  }
+  // pictures wider or taller than their card are scaled down
+  fit() {
+    document.querySelectorAll('.cp-fit').forEach(el => {
+      const w = +el.dataset.w, h = +el.dataset.h, cell = el.closest('.cp-ex'), room = cell.clientWidth - 2;
+      const k = Math.min(1, room / w, 480 / h);
+      el.style.width = w * k + 'px'; el.style.height = h * k + 'px';
+      el.firstElementChild.style.transform = k < 1 ? 'scale(' + k + ')' : '';
+    });
+  }
   // ── editing: every change goes into the patch (design/overrides.js), which every page and the mockup draw over the files ──
   save(patch) { this.O.savePatch(patch); clearTimeout(this.later); this.later = setTimeout(() => this.rebuild(), 60); this.setState({ sure: false }); }   // a colour being dragged sends many changes
   setToken(name, value) {
@@ -318,175 +367,74 @@ class Component extends DCLogic {
     const sp = this.state.specs, M = (sp.components[id] || {}).motion || {};
     return Object.fromEntries(Object.keys(M).map(k => [k, this.P.componentSteps(sp, id, k, {})]));
   }
-  forced(id, st, o = {}) {
-    const sp = this.state.specs, P = this.P, surface = o.surface || SURF[id] || 'frontLayer', variant = o.variant || {}, status = o.status || [];
-    const flags = { hover: st === 'hover', pressed: st === 'pressed', focus: st === 'focus', keyboardFocus: st === 'keyboardFocus' };
-    return { id: 'preview/' + id + '/' + st, label: o.label || id,
-      // the preview at rest answers a real pointer, as in the app; the others hold their state
+  // one example as the template takes it; more over it
+  shot(e, caption, over = {}) {
+    const props = over.props || e.props, frame = e.box.w >= 360 && e.box.h >= 600;
+    return { is: { [e.dc]: true }, props, style: e.style || undefined, w: e.box.w, h: e.box.h, caption, inert: over.live ? undefined : '',
+      surface: styled({ 'background-color': e.look['background-color'], 'background-image': e.look['background-image'] }),
+      look: { ...styled(e.look), width: e.box.w, height: e.box.h }, fit: e.fit,
+      cls: 'cp-app' + (frame ? ' cp-clip cp-frame' : e.fit.position === 'absolute' ? ' cp-clip' : '') };
+  }
+  // an example in one of its states: the same control, its state held (at rest it answers the pointer)
+  held(e, id, st, status) {
+    const top = !!e.props.resolve, base = top ? e.props : e.props.ix, view = base.resolve({});
+    const flags = st === 'enabled' ? {} : { [st]: true }, marks = status ? [...(view.status || []), status] : view.status;
+    const ix = { ...base, id: 'preview/' + id + '/' + (status || st), held: st === 'pressed', activate: () => {},
       resolve: i => { const now = st !== 'enabled' || !i ? st : i.pressed ? 'pressed' : i.hovered ? 'hover' : st;
-        return { state: now, enabled: st !== 'disabled', flags: { ...flags, [now]: true }, status, activatable: st !== 'disabled' }; },
-      look: now => P.resolveVisuals(sp, id, st === 'enabled' && now || st, { surface, variant, status }),
-      held: st === 'pressed', activate: () => {}, motions: this.motionsOf(id), animate: this.own };
+        return { ...view, state: now, enabled: st !== 'disabled', activatable: st !== 'disabled', flags: { ...flags, [now]: true }, status: marks }; },
+      look: (now, s) => base.look(now, s) };
+    return top ? ix : { ...e.props, ix };
   }
-  // each state; an opened card also shows each option of the component's settings
-  ixStates(id, C, opened) {
-    const T = this.state.specs.tokens, kind = DC[id];
-    const TEXT = { chip: 'Jazz', tab: 'Albums', navItem: 'Library', drawerItem: 'Settings', button: 'Retry', suggestionRow: 'Blue Hours', checkRow: 'Jazz', listRow: 'Orbit', queueRow: 'Orbit', gridCard: 'Northbound', contentBlock: 'Curious Minds', carousel: 'New music', interactive: 'Any surface', listItem: 'Any surface' };
-    const SUB = { listRow: 'Maren Holt · 3:16', queueRow: 'Maren Holt · 3:16', gridCard: 'Maren Holt', contentBlock: 'Mira Castell', carousel: '13 · music' };
-    const options = opened ? Object.entries(C.variants || {}).filter(([k]) => !(C.picks || {})[k]).flatMap(([k, V]) => V.options.map(x => ({ st: 'enabled', only: { [k]: x }, name: words(k).toLowerCase() + ' ' + x }))) : [];
-    // what can be selected shows that too, beside the same states of what is not
-    const selected = { chip: 'selected', tab: 'selected', navItem: 'selected', drawerItem: 'checked' }[id];
-    return [...(C.states || []).map(st => ({ st })), ...(selected ? [{ st: 'enabled', status: selected, name: selected }] : []), ...options].map(({ st, only, status, name }) => {
-      const o = {};
-      if (status) o.status = [status];
-      if (id === 'caret' || id === 'viewSwitch') o.variant = { size: 'xs' };
-      if (id === 'fab') o.variant = { size: 'md' };
-      if (only) o.variant = { ...o.variant, ...only };
-      const s = { name: name || st, ix: this.forced(id, st, o), isIconButton: false, isButton: false, isChip: false, isTab: false, isNav: false, isListItem: false, isListRow: false, isGridCard: false, isBlock: false,
-        icon: { caret: 'expand_more', viewSwitch: 'grid_view', fab: 'play_arrow' }[id] || 'favorite', component: id, text: TEXT[id] || id, sub: SUB[id] || '', art: art(id), trailing: id === 'queueRow' ? 'drag_handle' : '', shape: 'square', form: 'bar',
-        wrapBg: id === 'fab' ? (T['color.accent'] || '#e8590c') : 'transparent', wrapFg: id === 'fab' ? (T['color.onAccent'] || '#fff') : 'inherit' };
-      s.dim = s.ix.look(st).contentOpacity ?? 1;
-      s[kind] = true;
-      return s;
-    });
-  }
-  // components with their own web DC: preview the real DC, fed its resolved visuals (same as the shell)
-  dcPreview(id) {
-    const sp = this.state.specs, T = sp.tokens, V = (cid, ctx = {}) => this.P.resolveVisuals(sp, cid, 'enabled', ctx), back = T['color.backLayer'], on = T['color.onSurface'];
-    const base = { symVis: V('symbol'), pad: '12px', bg: T['color.surface'], fg: on, caption: '', isSymbol: false, isLabel: false, isPanelRow: false, isMorph: false, isFab: false, isDetail: false, isNowPlaying: false, icons: [], text: '', vis: {} };
-    const m = o => ({ ...base, ...o });
-    switch (id) {
-      case 'symbol': return [m({ isSymbol: true, icons: ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings'], vis: V('symbol', { surface: 'frontLayer' }), caption: 'Material Symbols Rounded' }), m({ isSymbol: true, icons: ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings'], vis: V('symbol', { surface: 'backLayer', status: ['selected'] }), bg: back, fg: on, caption: 'selected → fill 1, on the back layer' })];
-      case 'title': return [['lg', 'Library'], ['sm', 'All (7)']].map(([size, text]) => m({ isTitle: true, text, vis: V('title', { surface: 'backLayer', variant: { size } }), bg: back, fg: on, caption: 'size ' + size }));
-      case 'groupHeader': return [m({ isGroupHeader: true, text: '1990s', vis: V('groupHeader', { surface: 'frontLayer' }), pad: '0' })];
-      case 'alphaIndex': return [m({ isAlphaIndex: true, keys: 'ABCFHLNPS'.split('').map(key => ({ key, go: () => {} })), vis: V('alphaIndex', { surface: 'frontLayer' }) })];
-      case 'label': return [m({ isLabel: true, text: '2 filters', vis: V('label', { surface: 'frontLayer' }) })];
-      case 'morph': case 'localSearch': {   // the morph's node, drawn: from = the search icon button, to = the field
-        const morph = morphed => ({ component: 'morph', morphed, width: 240, motions: this.motionsOf('morph'), animate: this.own, on: {}, slots: { from: [{ props: { component: 'iconButton', icon: 'search', visuals: V('iconButton'), on: {}, slots: {} } }], to: [{ props: { component: 'localSearch', value: '', placeholder: 'Search albums', visuals: V('localSearch'), on: {}, slots: { end: [] } } }] } });
-        return [m({ isMorph: true, morph: morph(false), caption: 'morphed false — the search icon' }), m({ isMorph: true, morph: morph(true), caption: 'morphed true — the field (containerMorph)' })]; }
-      case 'fab': return ['enabled', 'hover', 'pressed'].map(st => m({ isFab: true, text: 'play_arrow', vis: this.P.resolveVisuals(sp, 'fab', st, {}), ix: this.forced('fab', st, { variant: { size: 'md' } }), caption: st })).concat([{ size: 'lg' }, { tone: 'ink' }].map(variant => m({ isFab: true, text: 'play_arrow', vis: V('fab', { variant }), ix: this.forced('fab', 'enabled', { variant }), caption: Object.entries(variant)[0].join(' ') })));
-      case 'detailHeader': return [m({ isDetail: true, h: 210, title: 'Maren Holt', sub: 'Artist · Pop', meta: '2 collections · 9 tracks', img: art('Maren Holt'), vis: V('detailHeader', { surface: 'backLayer', variant: { shape: 'circle', layout: 'column' } }), bg: back, fg: on, pad: '0', caption: 'shape circle · layout column (backdrop pages)' }),
-        m({ isDetail: true, h: 300, title: 'Paper Satellites', sub: 'Maren Holt · 2023', img: art('Paper Satellites'), vis: V('detailHeader', { surface: 'appBar', variant: { shape: 'square', layout: 'cover' } }), bg: back, fg: on, pad: '0', caption: 'shape square · layout cover (album and artist pages)' })];
-      case 'nowPlaying': return [m({ isNowPlaying: true, img: art('Orbit'), title: 'Orbit', sub: 'Maren Holt · Paper Satellites', controls: [{ ix: this.forced('iconButton', 'enabled', { variant: { size: 'sm' } }), icon: 'pause' }, { ix: this.forced('iconButton', 'enabled', { variant: { size: 'sm' } }), icon: 'skip_next' }], vis: V('nowPlaying', { surface: 'bottomSheet' }), bg: V('nowPlaying').fill, pad: '0', caption: 'peek · floating card · bar above an expanded queue — one component' })];
-      default: return this.dcPreview2(id);
+  // where a card's pictures come from: its own examples; else what draws it as a part, or what extends it
+  examplesOf(id) {
+    const cards = this.state.cards, CS = this.state.specs.components;
+    if (cards[id]) return { list: cards[id] };
+    if (id.startsWith('placeholder:')) return { list: [] };
+    for (const [parent, C] of Object.entries(CS)) if (Object.values(C.parts || {}).includes(id) && cards[parent]) {
+      const fits = cards[parent].filter(e => e.props.form === id);
+      return { list: fits.length ? fits : cards[parent], how: 'part of ' + parent };
     }
+    const heirs = Object.keys(cards).filter(k => { for (let c = (CS[k] || {}).extends; c; c = (CS[c] || {}).extends) if (c === id) return true; return false; })
+      .sort((a, b) => cards[b][0].count - cards[a][0].count);
+    return heirs.length ? { list: cards[heirs[0]], how: 'shown as ' + heirs[0] + ', which extends it' } : { list: [] };
   }
-  dcPreview2(id) {
-    const sp = this.state.specs, T = sp.tokens, V = (cid, ctx = {}, st = 'enabled') => this.P.resolveVisuals(sp, cid, st, ctx), back = T['color.backLayer'], on = T['color.onSurface'], surf = T['color.surface'];
-    const m = o => ({ node: {}, symVis: V('symbol'), pad: '12px', bg: surf, fg: T['color.onSurface'], caption: '', h: 48, icons: [], text: '', vis: {}, ...o });
-    const F = (cid, st = 'enabled', o = {}) => this.forced(cid, st, o), onBack = { bg: back, fg: on };
-    const btn = (text, variant, surface) => ({ ...F('button', 'enabled', { variant, surface, label: text }), component: 'button', text });   // a button as its DC takes it
-    const item = (icon, label, surface) => ({ is: { IconButton: true }, props: { ...F('iconButton', 'enabled', { label, surface }), icon, component: 'iconButton' } });   // header items: drawn nodes (platforms/web/draw.js)
-    const navItems = [['explore', 'Browse'], ['library_music', 'Library'], ['search', 'Search']].map(([icon, label], k) => ({ is: { NavItem: true }, shown: true, props: { ...F('navItem', 'enabled', { status: k ? [] : ['selected'], label, surface: 'navRail' }), component: 'navItem', icon, text: label } }));   // drawn destination nodes
-    const drawerRows = [['explore', 'Listen now', 1], ['settings', 'Settings', 0], ['account_circle', 'Account', 0]].map(([icon, text, c]) => ({ contract: 'button', shown: true, props: { ...F('drawerItem', 'enabled', { label: text, status: c ? ['checked'] : [] }), component: 'drawerItem', icon, text, visuals: V('drawerItem', { variant: { size: 'drawer' } }), symbolVisuals: V('symbol', { surface: 'drawer' }) } }));
-    // a param control's node as draw.js feeds it: options (label, selected), optionProps (interaction + visuals of the design's option component)
-    const ctl = (cid, labels, sel, surface, variant = {}) => { const opt = (this.state.specs.components[cid] || {}).option || ((this.state.specs.components[(this.state.specs.components[cid] || {}).extends] || {}).option);
-      const options = labels.map((l, k) => ({ value: l.toLowerCase(), label: l, selected: sel.includes(k) }));
-      return { component: cid, options, value: null, on: {}, slots: {}, visuals: V(cid, { surface, variant }), symbolVisuals: V('symbol', { surface }), motions: this.motionsOf(cid), animate: this.own,
-        optionProps: options.map(o => ({ ...F(opt, 'enabled', { status: o.selected ? ['selected'] : [], label: o.label, surface }), visuals: V(opt, { surface, status: o.selected ? ['selected'] : [] }) })) }; };
-    const logoVis = V('logo'), logoMo = this.motionsOf('logo');
-    switch (id) {
-      // a param control's node, drawn (platforms/web/draw.js): options, each option's interaction + visuals as its option component
-      case 'tabBar': return [m({ isTabBar: true, node: ctl('tabBar', ['Albums', 'Songs', 'Similar'], [0], 'backLayer', { tone: 'back' }), ...onBack, caption: 'tone back' }), m({ isTabBar: true, node: ctl('tabBar', ['Albums', 'Songs', 'Similar'], [0], 'bottomSheet', { tone: 'surface' }), bg: T['color.surfaceRaised'], caption: 'tone surface (Now playing sheet)' })];
-      case 'filterChips': case 'choiceChips': { const L = ['All', 'Music', 'Audiobooks', 'Podcasts', 'Kids', 'Live'];
-        return [m({ isFilterChips: true, node: ctl(id, L.slice(0, 4), [0], 'backLayer'), ...onBack, caption: "a controls row: one scrolling row" }), m({ isFilterChips: true, node: ctl(id, L.slice(0, 4), [0], 'backLayer'), wrap: true, ...onBack, caption: 'panel: wraps' }),
-        m({ isFilterChips: true, node: { ...ctl(id, L, [0], 'backLayer'), slots: { more: [{ props: { ...F('chip', 'enabled', { label: 'More' }), text: 'More' } }] } }, wrap: true, ...onBack, caption: 'with a More: the first moreAfter (' + V(id).moreAfter + '), then More' })]; }
-      case 'searchField': return [m({ isSearchField: true, node: { ...ctl('searchField', [], [], 'backLayer'), value: 'blue hours', placeholder: 'Search', clearLabel: 'Clear', ixFor: x => F(x.component, 'enabled', { variant: x.variant, label: x.label }) }, ...onBack })];
-      case 'dropdown': return [m({ isDropdown: true, node: { ...this.forced('dropdown', 'enabled', { surface: 'backLayer', label: 'Sort' }), text: 'Name' }, ...onBack })];
-      case 'rangeField': return [m({ isRange: true, node: { ...ctl('rangeField', [], [], 'backLayer'), value: [1990, 2020], min: 1950, max: 2026, fromLabel: 'From', toLabel: 'To' }, ...onBack })];
-      case 'dateField': return [m({ isDate: true, node: { ...ctl('dateField', [], [], 'backLayer'), value: ['2026-12-01', ''], fromLabel: 'From', toLabel: 'To' }, ...onBack, caption: 'from – to, one end open' })];
-      case 'suggestionList': return [m({ isSuggestList: true, h: 160, node: ctl('suggestionList', ['blue hours', 'blueprint', 'bluebird radio'], [], 'backLayer'), ...onBack, caption: 'one suggestionRow per option' })];
-      case 'checklist': return [m({ isChecklist: true, h: 176, node: ctl('checklist', ['Pop', 'Rock', 'Jazz', 'Folk'], [2], 'backLayer'), ...onBack, caption: 'one checkRow per option (a More)' })];
-      case 'checkRow': return [['enabled', []], ['hover', []], ['enabled', ['selected']]].map(([st, status]) => m({ isCheckRow: true, text: 'Jazz', ix: F('checkRow', st, { status, label: 'Jazz' }), vis: V('checkRow', { surface: 'backLayer', status }), symVis: V('symbol'), ...onBack, caption: status.length ? 'selected' : st }));
-      case 'morePanel': { const row = { props: { component: 'panelRow', visuals: V('panelRow', { surface: 'backLayer' }), slots: { content: [{ is: { Checklist: true }, props: ctl('checklist', ['Pop', 'Rock', 'Jazz'], [2], 'backLayer') }] } } };
-        return [m({ isMorePanel: true, h: 220, node: { title: 'Genre', visuals: V('morePanel', { surface: 'backLayer' }), slots: { close: [{ props: { ...F('iconButton', 'enabled', { label: 'Close', surface: 'backLayer' }), icon: 'close', component: 'iconButton' } }], content: [row] } }, ...onBack, caption: "a More: ✕ and its param's label, then its rows (moreRow: no heading)" })]; }
-      // a param control row: its heading, then its controls (panel rows wrap their chips; controls rows don't, and have no heading)
-      case 'panelRow': { const chips = () => ({ is: { FilterChips: true }, props: ctl('filterChips', ['All', 'Music', 'Audiobooks', 'Podcasts', 'Kids'], [0], 'backLayer') });
-        return [m({ isPanelRow: true, node: { text: 'Sort by', visuals: V('panelRow', { surface: 'backLayer' }), slots: {} }, ...onBack, caption: 'a heading only' }),
-          m({ isPanelRow: true, h: 96, node: { text: 'Show', visuals: V('panelRow', { surface: 'backLayer' }), slots: { content: [chips()] } }, ...onBack, caption: 'place panel: heading + controls; chips wrap' }),
-          m({ isPanelRow: true, node: { visuals: V('panelRow', { surface: 'backLayer', variant: { place: 'controls' } }), slots: { content: [chips()] } }, ...onBack, caption: 'place controls (controlsRow): no heading; chips scroll' })]; }
-      case 'suggestionRow': return ['enabled', 'hover'].map(st => m({ isSuggest: true, text: 'blue hours', ix: F('suggestionRow', st, { label: 'blue hours' }), vis: V('suggestionRow', { surface: 'backLayer' }), ...onBack, caption: st }));
-      case 'staleBanner': return [m({ isStale: true, text: 'Offline — showing saved content', retry: btn('Retry', { emphasis: 'text', size: 'sm' }), vis: V('staleBanner'), pad: '0' })];
-      case 'emptyState': return [m({ isEmpty: true, text: 'Nothing here yet', icon: V('emptyState').icon, vis: V('emptyState'), h: 150 }), m({ isEmpty: true, text: 'Nothing playing', icon: '', vis: V('emptyState', { variant: { size: 'sm' } }), h: 100, caption: 'size sm (queue)' })];
-      case 'errorState': { const ev = V('errorState'); return [m({ isEmpty: true, text: 'Couldn’t load', icon: ev.icon, retry: btn('Retry', { emphasis: 'outlined' }), vis: ev, h: 190 })]; }
-      case 'carousel': return [m({ isCarousel: true, ix: F('listItem'), entries: ['Northbound', 'Paper Satellites', 'Low Tide', 'Field Notes'].map((t, k) => ({ id: t, title: t, art: art(t), shape: k ? '' : 'circle', ix: F('gridCard', 'enabled', { label: t }) })), vis: { ...V('carousel'), entrySize: +T['grid.column.max'] || 140 }, pad: '0', h: 240 })];
-      case 'menu': { const items = [['play_arrow', 'Play'], ['queue_music', 'Add to queue'], ['link', 'Copy link']].map(([icon, text]) => ({ shown: true, props: { ...F('menuItem', 'enabled', { label: text, surface: 'menu' }), component: 'menuItem', icon, text, visuals: V('menuItem', { surface: 'menu' }), symbolVisuals: V('symbol', { surface: 'menu' }) } }));
-        return [m({ isMenu: true, slots: { items }, vis: V('menu', { env: { layout: 'compact' } }), h: 230, pad: '0', caption: 'compact: bottom sheet' }), m({ isMenu: true, slots: { items }, sentBy: 'preview', rectOf: () => ({ top: 8, left: 10000, w: 0, h: 0 }), vis: V('menu', { env: { layout: 'wide' } }), h: 210, pad: '0', caption: 'wide: anchored popup' })]; }
-      case 'dialog': return [m({ isDialog: true, slots: { cancel: [{ props: btn('Cancel', { emphasis: 'text' }) }], confirm: [{ props: btn('OK', { emphasis: 'filled' }) }] }, vis: V('dialog'), h: 230, pad: '0' })];
-      case 'snackbar': return [m({ isSnack: true, slots: { action: [{ props: btn('Dismiss', { emphasis: 'text', size: 'sm' }, 'snackbar') }] }, vis: V('snackbar') })];
-      case 'drawerItem': return [m({ isDrawerItem: true, icon: 'explore', text: 'Listen now', filled: true, bgItem: T['color.navIndicator'], ix: F('drawerItem'), vis: V('drawerItem', { variant: { size: 'drawer' } }), bg: T['color.surfaceRaised'], caption: 'size drawer · checked' }),
-        m({ isDrawerItem: true, icon: 'settings', text: 'Settings', ix: F('drawerItem'), vis: V('drawerItem', { surface: 'navRail', variant: { size: 'rail' } }), ...onBack, caption: 'size rail · expanded' }), m({ isDrawerItem: true, icon: 'settings', text: 'Settings', collapsed: true, ix: F('drawerItem'), vis: V('drawerItem', { surface: 'navRail', variant: { size: 'rail' } }), ...onBack, caption: 'size rail · collapsed' })];
-      case 'seekBar': return [m({ isSeek: true, vis: V('seekBar', { surface: 'bottomSheet' }), bg: T['color.surfaceRaised'] })];
-      case 'row': { const rowButton = (icon, label) => ({ icon, ix: item(icon, label, 'bottomSheet').props }); return [m({ isRow: true, vis: V('row', { variant: { justify: 'spread' } }), bg: T['color.surfaceRaised'], h: 72, caption: 'justify spread · transport', children: [rowButton('shuffle', 'Shuffle'), rowButton('skip_previous', 'Previous'), { isFab: true, icon: 'play_arrow', ix: F('fab', 'enabled', { variant: { size: 'lg', tone: 'ink' } }), vis: V('fab', { variant: { size: 'lg', tone: 'ink' } }) }, rowButton('skip_next', 'Next'), rowButton('repeat', 'Repeat')] })]; }
-      case 'header': { const hv = V('header', { surface: 'backLayer' }), it = (icon, label) => { const x = item(icon, label, 'backLayer'); return { ...x, props: { ...x.props, visuals: V('iconButton', { surface: 'backLayer' }) }, shown: true, contract: 'button', variants: {} }; };
-        const title = text => [{ is: { Title: true }, props: { component: 'title', text, visuals: V('title', { surface: 'backLayer' }) } }];
-        const detail = [{ is: { DetailHeader: true }, props: { component: 'detailHeader', title: 'Maren Holt', subtitle: 'Artist · Pop', meta: '6 collections · 66 tracks', image: art('Maren Holt'), visuals: V('detailHeader', { surface: 'backLayer', variant: { shape: 'circle', layout: 'column' } }) } }];
-        return [m({ isHeader: true, h: 64, node: { progress: 1, visuals: hv, slots: { start: [it('menu', 'Menu')], title: title('Browse'), end: [it('account_circle', 'Account')], expanded: [] } }, ...onBack, pad: '0', caption: 'start · title · end' }),
-          m({ isHeader: true, h: 290, node: { height: 290, progress: 0, visuals: hv, slots: { start: [it('arrow_back', 'Back')], title: title('Maren Holt'), end: [], expanded: detail } }, ...onBack, pad: '0', caption: 'expanded slot (the detail), progress 0: the title waits; it shrinks and fades as the bar collapses' })]; }
-      case 'frontHeader': { const it = (icon, label) => { const x = item(icon, label, 'frontLayer'); return { ...x, props: { ...x.props, visuals: V('iconButton', { surface: 'frontLayer', variant: { size: 'md' } }) }, shown: true, contract: 'button', variants: {} }; };
-        return [m({ isHeader: true, h: 48, node: { visuals: V('frontHeader', { surface: 'frontLayer' }), slots: { start: [it('expand_more', 'Filters')], title: [{ is: { Title: true }, props: { component: 'title', text: 'All (7)', visuals: V('title', { surface: 'frontLayer', variant: { size: 'sm' } }) } }], end: [it('search', 'Search')] } }, pad: '0' })]; }
-      case 'appBar': { const AV = V('appBar', { surface: 'appBar', variant: { form: 'page' } }), XV = V('detailHeader', { surface: 'appBar', variant: { shape: 'square', layout: 'cover' } });
-        const it = (icon, label) => { const x = item(icon, label, 'backLayer'); return { ...x, props: { ...x.props, visuals: V('iconButton', { surface: 'backLayer' }) }, shown: true, contract: 'button', variants: {} }; };
-        const play = { is: { Button: true }, contract: 'button', shown: true, props: { ...F('button', 'enabled', { variant: { emphasis: 'filled' }, label: 'Play' }), text: 'Play', icon: 'play_arrow' } };
-        const slots = { start: [it('close', 'Close')], title: [{ is: { Title: true }, props: { component: 'title', text: 'Paper Satellites', visuals: V('title', { surface: 'backLayer' }) } }], end: [it('more_vert', 'More')], bottom: [play],
-          expanded: [{ is: { DetailHeader: true }, props: { component: 'detailHeader', title: 'Paper Satellites', subtitle: 'Maren Holt · 2023', image: art('Paper Satellites'), visuals: XV } }] };
-        return [m({ isHeader: true, h: 56, node: { visuals: V('appBar', { surface: 'appBar', variant: { form: 'layer' } }), slots: { start: [{ is: { IconButton: true }, contract: 'button', shown: true, variants: {}, props: { ...item('close', 'Close', 'appBar').props, visuals: V('iconButton', { surface: 'appBar' }) } }], title: [{ is: { Title: true }, props: { component: 'title', text: 'Account', visuals: V('title', { surface: 'appBar' }) } }] } }, pad: '0', caption: 'form layer' }),
-        ...[0, 1].map(k => { const h = k ? +AV.height : +AV.expandedHeight;
-          return m({ isHeader: true, h, node: { progress: k, height: h, visuals: AV, slots }, pad: '0', caption: 'form page · ' + (k ? 'collapsed' : 'expanded') }); })]; }
-      case 'navBar': return [m({ isNavBar: true, slots: { destinations: navItems }, vis: V('navBar'), h: V('navBar').height, pad: '0' })];
-      case 'navRail': { const railRow = (icon, text, is, component) => ({ is, shown: true, props: { ...F('drawerItem', 'enabled', { label: text, surface: 'navRail' }), component, icon, text, visuals: V('drawerItem', { surface: 'navRail', variant: { size: 'rail' } }), symbolVisuals: V('symbol') } });
-        const top = [{ shown: true, props: { ...F('iconButton', 'enabled', { label: 'Menu', surface: 'navRail' }), component: 'iconButton', icon: 'menu' } }], bottom = [['settings', 'Settings'], ['account_circle', 'Account']].map(([icon, text]) => railRow(icon, text, { DrawerItem: true }, 'drawerItem'));
-        const open = [['explore', 'Browse'], ['library_music', 'Library'], ['search', 'Search']].map(([icon, text]) => railRow(icon, text, { DrawerItem: true }, 'drawerItem'));
-        return [false, true].map(ex => m({ isNavRail: true, expanded: ex, slots: { top, destinations: ex ? open : navItems, bottom }, vis: V('navRail', { surface: 'navRail' }), h: 380, pad: '0', caption: ex ? 'expanded (menu layer, wide rail)' : 'collapsed' })); }
-      case 'drawer': { const header = [{ props: { slots: { title: [{ props: { component: 'title', text: 'Menu', visuals: V('title', { surface: 'appBar' }) } }] } } }];
-        return [m({ isDrawer: true, node: { open: true, form: 'modal', visuals: V('drawer'), slots: { page: [{ props: { slots: { header, body: drawerRows } } }] } }, h: 260, pad: '0', bg: '#ecebe8' })]; }
-      case 'splash': { const sv = { ...V('splash'), logoSize: 64 };
-        return [m({ isSplash: true, vis: sv, stateVis: { entering: sv }, partVis: { logo: logoVis }, partMo: { logo: logoMo }, animate: this.own, h: 160, pad: '0' })]; }
-      case 'signInPage': { const slots = { header: [{ props: { slots: { title: [{ props: { text: 'Welcome' } }] } } }], body: [{ contract: 'text', props: { text: 'Sign in to sync your library across devices.' } }, { contract: 'button', props: { ...F('button', 'enabled', { variant: { emphasis: 'filled' }, label: 'Sign in' }), text: 'Sign in' } }] };
-        return [m({ isSignIn: true, slots, partVis: { logo: logoVis }, partMo: { logo: logoMo }, animate: this.own, vis: V('signInPage', { surface: 'signInPage' }), h: 320, pad: '0' })]; }
-      case 'sideSheet': return [m({ isSideSheet: true, h: 120, pad: '0', layer: { form: 'sideSheet', side: 'auto', open: false, on: {}, slots: {}, imageCss: x => x, ixFor: () => ({}), partVisuals: { side: V('sideSheet') }, symbolVisuals: V('symbol') }, caption: 'part handle (auto mode, closed): pointing at it or tapping it opens the sheet' })];
-    }
-    return null;
-  }
-  preview(id) {
-    const sp = this.state.specs, T = sp.tokens, V = (ctx = {}) => this.P.resolveVisuals(sp, id, 'enabled', { env: { layout: 'compact' }, ...ctx }), row = (o = {}) => box({ w: '100%', h: 36, r: 0, bg: T['color.fieldFill'], ...o });
-    const surface = (radius, o = {}) => { const v = V(), pr = (sp.components[id].provides) || {}, res = k => this.P.resolveValue(sp, id, pr[k], {});
-      return [frame([txt('Main text', { color: res('content'), size: 15, weight: 500 }), txt('quieter text', { color: res('contentVariant'), size: 13 })], { bg: v.fill, h: 72, gap: 14, pad: '0 16px', r: radius(v), border: '0', ...o })]; };
-    const px = x => typeof x === 'number' ? x + 'px' : x || '0';
-    switch (id) {
-      case 'listLayout': return [frame([0, 1, 2].map(() => row({ bg: T['color.surface'] })), { dir: 'column', h: 116, gap: 1, pad: '0', bg: V().divider, caption: 'rows with the divider between them' })];
-      case 'gridLayout': { const v = V(); return [frame(Array.from({ length: 6 }, (_, k) => box({ w: 70, h: 70, r: 12, bg: art('g' + k) })), { wrap: 'wrap', h: 180, gap: +v.gap || 0, pad: px(v.margin), caption: 'on a phone: ' + v.gap + ' between covers, ' + v.margin + ' at the edges' })]; }
-      case 'scrollerLayout': { const v = V(); return [frame([row({ r: 12, h: 40 }), row({ r: 12, h: 40 })], { dir: 'column', h: 120, gap: +v.gap || 0, pad: px(v.padding) })]; }
-      case 'backLayer': return surface(() => '12px');
-      case 'frontLayer': return surface(v => px(v.cornerTL) + ' ' + px(v.cornerTR) + ' 0 0');
-      case 'bottomSheet': return surface(v => px(v.cornerTop) + ' ' + px(v.cornerTop) + ' 0 0');
-      case 'peekCard': return surface(v => px(v.radius));
-    }
-    return null;
+  // a card's sets of pictures: its states on the most used example, then its examples
+  pictures(cardId, opened) {
+    const S = this.state, sp = S.specs;
+    if (!S.cards || !(opened || this.seen.has(cardId))) return { sets: [], none: 'Drawing…' };
+    const { list, how } = this.examplesOf(cardId);
+    if (!list.length) return { sets: [], none: 'Not used in the app' };
+    const caption = e => [this.where[e.scene], how || (e.partOf ? 'part of ' + e.partOf : ''), e.hire ? 'hire ' + e.hire : ''].filter(Boolean).join(' · ');
+    const states = !cardId.startsWith('placeholder:') && this.X.stateful(sp, list[0].id, list[0]), live = states;
+    const shots = (opened ? list : list.slice(0, SHOWN)).map(e => this.shot(e, caption(e), { live }));
+    if (!states) return { sets: [{ cls: 'cp-set', items: shots }], none: '' };
+    const view = e => (e.props.resolve || e.props.ix.resolve)({});
+    const chosen = e => (view(e).status || []).some(x => x === 'selected' || x === 'checked') || e.props.checked === true;
+    const real = list.find(e => view(e).enabled && !chosen(e)) || list[0], mark = SELECTED[list[0].id];
+    const cell = (e, st, name, status) => this.shot(e, name, { props: this.held(e, cardId, st, status), live: st === 'enabled' });
+    const cells = (sp.components[list[0].id].states || []).map(st => cell(real, st, st));
+    if (mark) { const on = list.find(chosen); cells.push(cell(on || real, 'enabled', mark, on ? undefined : mark)); }
+    return { sets: [{ cls: 'cp-set' + (real.box.w > 170 ? '' : ' cp-cells'), items: cells }, { cls: 'cp-set', items: shots }], none: '' };
   }
   renderVals() {
     const S = this.state, sp = S.specs, settle = () => { if (this.state.draft) this.setState({ draft: null }); };
-    if (!sp) return { status: S.error ? 'Could not load: ' + S.error : 'Loading…', overview: true, isOpen: false, hasChanges: false, colors: [], groups: [], changed: [], font: 'inherit', settle };
+    if (!sp) return { stageRef: this.stageRef, stageW: 0, stageA: [], stageB: [], status: S.error ? 'Could not load: ' + S.error : 'Loading…', overview: true, isOpen: false, hasChanges: false, colors: [], groups: [], changed: [], font: 'inherit', settle };
     const T = sp.tokens, patch = this.O.readPatch(), touched = Object.entries(patch.components || {}).flatMap(([id, C]) => [...(C.visuals ? [id] : []), ...(C.placeholder ? ['placeholder:' + id] : [])]);
     const card = id => {
       const opened = S.open === id, base = { id: id.replace('placeholder:', '') + (id.includes(':') ? ', loading' : ''), opened, shut: !opened, cls: opened ? 'cp-open' : 'cp-card shut', open: opened ? () => {} : () => this.show(id), isChanged: touched.includes(id),
-        kin: [], hasIx: false, hasDc: false, hasPv: false, states: [], dcs: [], frames: [], ...(opened ? this.opened(id) : {}) };
-      if (id.startsWith('placeholder:')) { const cid = id.slice(12), PV = ((sp.components[cid] || {}).placeholder || {}).visuals || {}, tv = x => { const d = x && x.default; return d && d.token ? T[d.token] : d; };
-        const vis = Object.fromEntries(Object.entries(PV).map(([k, x]) => [k, tv(x)])), flag = { listRow: 'isPhList', gridCard: 'isPhGrid', contentBlock: 'isPhBlock', carousel: 'isPhCarousel' }[cid];
-        return { ...base, note: 'What ' + cid + ' looks like while its content loads.', hasDc: true, dcs: [{ pad: '12px', bg: T['color.surface'], fg: 'inherit', caption: '', [flag]: true, ph: { component: cid, placeholder: true, visuals: this.P.resolveVisuals(sp, cid, 'enabled', {}), placeholderVisuals: vis, placeholderIndex: 0 }, carVis: this.P.resolveVisuals(sp, 'carousel', 'enabled', {}), h: cid === 'listRow' ? 77 : 200 }] }; }
-      const C = sp.components[id]; if (!C) return null;
-      const dcs = this.dcPreview(id), hasIx = !dcs && !!DC[id] && (C.states || []).length > 0, frames = dcs || hasIx ? null : this.preview(id), drawn = dcs || hasIx || frames;
+        kin: [], ...(opened ? this.opened(id) : {}), ...this.pictures(id, opened), domId: id };
+      if (id.startsWith('placeholder:')) return { ...base, note: 'What ' + id.slice(12) + ' looks like while its content loads.' };
+      if (!sp.components[id]) return null;
       const note = (S.notes[id] || '').replace(/`/g, '').replace(/^#+\s*/gm, '');
-      return { ...base, kin: this.kinOf(id), note: (drawn ? '' : 'Has no picture of its own here; its changes show in the mockup. ') + (opened ? note : (/^[\s\S]*?(?<!e\.g|i\.e)\.(?=\s|$)/.exec(note) || [note])[0]),
-        hasIx, states: hasIx ? this.ixStates(id, C, opened) : [], ixBg: ON_BACK[id] ? T['color.backLayer'] : T['color.surface'], ixFg: T['color.onSurface'],
-        hasPv: !!frames, frames: frames || [], hasDc: !!dcs, dcs: dcs || [] };
+      return { ...base, kin: this.kinOf(id), note: opened ? note : (/^[\s\S]*?(?<!e\.g|i\.e)\.(?=\s|$)/.exec(note) || [note])[0] };
     };
     const listed = new Set(GROUPS.flatMap(g => g[1])), all = [...GROUPS, ['Not drawn on their own', Object.keys(sp.components).filter(id => !listed.has(id))]];
     const groups = S.open ? [{ title: S.open.replace('placeholder:', '') + (S.open.includes(':') ? ', loading' : ''), cls: '', items: [card(S.open)] }] : all.map(([title, ids]) => ({ title, cls: 'cp-grid', items: ids.map(card).filter(Boolean) }));
     const colors = Object.entries(T).filter(([k, v]) => k.startsWith('color.') && typeof v === 'string').map(([name, value]) => ({ name, value, label: words(name.slice(6)), cls: value === this.file.tokens[name] ? '' : 'cp-changed', hex: S.draft && S.draft.key === name ? S.draft.text : toHex(value),
       onChange: e => { const text = e.target.value; this.setState({ draft: { key: name, text } }); this.setToken(name, withAlpha(text, value)); } }));
     const parts = [...Object.keys(patch.tokens || {}).length ? ['colours'] : [], ...touched, ...Object.keys(patch.hires || {}), ...(patch.choreography ? ['motion'] : [])], hasChanges = parts.length > 0;
-    return { overview: !S.open, isOpen: !!S.open, close: () => this.show(null), hasChanges, groups, colors, settle, font: T['font.text.family'],
+    const stage = S.stage, on = odd => stage && stage.odd === odd ? [stage] : [];
+    return { stageRef: this.stageRef, stageW: stage ? stage.width : 0, stageA: on(0), stageB: on(1), overview: !S.open, isOpen: !!S.open, close: () => this.show(null), hasChanges, groups, colors, settle, font: T['font.text.family'],
       changed: touched.map(id => ({ label: id.replace('placeholder:', 'loading ') + ' changed', open: () => this.show(id) })),
       undoLabel: S.sure ? 'Really undo everything?' : 'Undo all changes', undoAll: () => S.sure ? this.save({}) : this.setState({ sure: true }),
       status: hasChanges ? S.saved || 'Saved in this browser.' : S.saved && !/^Saved/.test(S.saved) ? S.saved : 'No changes yet.' };
