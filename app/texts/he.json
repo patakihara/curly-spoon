@@ -50,8 +50,8 @@
   "view.gridShort": "רשת",
   "view.listShort": "רשימה",
   "library.layout": "פריסה",
-  "library.header": "{tab, select, audiobooks {{kind, select, people {הסופרים שלך} tracks {הפרקים שלך} other {הספרים שלך}}} podcasts {{kind, select, tracks {הפרקים שלך} other {התוכניות שלך}}} other {{kind, select, people {האמנים שלך} tracks {השירים שלך} other {האלבומים שלך}}}} ({count})",
-  "find.library": "{tab, select, audiobooks {{kind, select, people {חיפוש סופרים} tracks {חיפוש פרקים} other {חיפוש ספרים}}} podcasts {{kind, select, tracks {חיפוש פרקים} other {חיפוש תוכניות}}} other {{kind, select, people {חיפוש אמנים} tracks {חיפוש שירים} other {חיפוש אלבומים}}}}",
+  "library.header": "{tab, select, audiobooks {{kind, select, series {הסדרות שלך} people {הסופרים שלך} tracks {הפרקים שלך} other {הספרים שלך}}} podcasts {{kind, select, tracks {הפרקים שלך} other {התוכניות שלך}}} other {{kind, select, playlists {הפלייליסטים שלך} people {האמנים שלך} tracks {השירים שלך} other {האלבומים שלך}}}} ({count})",
+  "find.library": "{tab, select, audiobooks {{kind, select, series {חיפוש סדרות} people {חיפוש סופרים} tracks {חיפוש פרקים} other {חיפוש ספרים}}} podcasts {{kind, select, tracks {חיפוש פרקים} other {חיפוש תוכניות}}} other {{kind, select, playlists {חיפוש פלייליסטים} people {חיפוש אמנים} tracks {חיפוש שירים} other {חיפוש אלבומים}}}}",
   "find.in": "חיפוש ב{what}",
   "layer.nowPlaying": "מתנגן עכשיו",
   "player.close": "סגירת הנגן",
@@ -145,5 +145,10 @@
   "menu.playingNext": "יתנגן הבא",
   "menu.queued": "נוסף לתור",
   "menu.playNext": "ניגון הבא בתור",
+  "series.number": "ספר {number}",
+  "count.books": "{count, plural, one {ספר אחד} two {שני ספרים} other {# ספרים}}",
+  "count.finished": "{count, plural, one {אחד הסתיים} two {שניים הסתיימו} other {# הסתיימו}}",
+  "count.songs": "{count, plural, one {שיר אחד} two {שני שירים} other {# שירים}}",
+  "action.goToSeries": "מעבר לסדרה",
   "menu.copyFailed": "לא ניתן היה להעתיק את הקישור"
 }

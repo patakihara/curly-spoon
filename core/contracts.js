@@ -57,6 +57,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     if (x === undefined) return null;
     if (!isRule(x)) return x;
     const v = val(x, page, scope);
+    if (v && /\.image$/.test(x.bind || '')) return v;   // a picture, or the several a cover is made of: as they are
     if (/^\$(opener|item)\./.test(x.bind || '') && v) {   // an item's words and badge, worded
       if (v.tone) return badgeView(v);
       if (v.text || Array.isArray(v)) return words(v);

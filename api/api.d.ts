@@ -248,6 +248,7 @@ export interface LayerPageSpec { kind: 'layerPage'; page: PageId }
 export type ItemLink = PageLink | LayerPageSpec;
 // An item's words: written out, or worded by the app (its texts). A subtitle of several parts is joined with ' · '.
 export type ItemText = string | TextRef;
+export type ImageRef = string | string[];      // a picture, or several the cover is made of (four cells; fewer than four: the first)
 export type ItemLayout =
   | 'row'                                // a shelf's entries in a row (default)
   | 'detailed'                           // in a row, with their subtitles
@@ -269,7 +270,7 @@ export interface ItemData {
   id: ItemId;
   title: ItemText;
   subtitle: ItemText[] | ItemText | null;
-  image: string | null;
+  image: ImageRef | null;
   shape: ItemShape;
   current: boolean;                      // marked as the one in use; an item whose track is the player's current one is marked too
   opens: ItemLink | null;                // null: not navigable
@@ -395,7 +396,7 @@ export interface FindConfig { kind: 'find'; name: ItemName; param: ParamName; pl
 export interface DetailConfig {          // one item shown large: the opened item, the current track, the account, its facts
   title: PropValue<string>;              // empty: no title line
   subtitle?: PropValue<string>;
-  image?: PropValue<string>;
+  image?: PropValue<ImageRef>;
   meta?: PropValue<string>;              // a line of facts
   progress?: PropValue<number>;          // how far it is begun, 0 to 1
   badge?: PropValue<string>;             // a bind to an ItemBadge: the pill that names its state

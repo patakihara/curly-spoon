@@ -50,8 +50,8 @@
   "view.gridShort": "Grid",
   "view.listShort": "List",
   "library.layout": "Layout",
-  "library.header": "{tab, select, audiobooks {{kind, select, people {Your authors} tracks {Your chapters} other {Your books}}} podcasts {{kind, select, tracks {Your episodes} other {Your shows}}} other {{kind, select, people {Your artists} tracks {Your songs} other {Your albums}}}} ({count})",
-  "find.library": "{tab, select, audiobooks {{kind, select, people {Search authors} tracks {Search chapters} other {Search books}}} podcasts {{kind, select, tracks {Search episodes} other {Search shows}}} other {{kind, select, people {Search artists} tracks {Search songs} other {Search albums}}}}",
+  "library.header": "{tab, select, audiobooks {{kind, select, series {Your series} people {Your authors} tracks {Your chapters} other {Your books}}} podcasts {{kind, select, tracks {Your episodes} other {Your shows}}} other {{kind, select, playlists {Your playlists} people {Your artists} tracks {Your songs} other {Your albums}}}} ({count})",
+  "find.library": "{tab, select, audiobooks {{kind, select, series {Search series} people {Search authors} tracks {Search chapters} other {Search books}}} podcasts {{kind, select, tracks {Search episodes} other {Search shows}}} other {{kind, select, playlists {Search playlists} people {Search artists} tracks {Search songs} other {Search albums}}}}",
   "find.in": "Search {what}",
   "layer.nowPlaying": "Now playing",
   "player.close": "Close player",
@@ -145,5 +145,10 @@
   "menu.playingNext": "Playing next",
   "menu.queued": "Added to queue",
   "menu.playNext": "Play next",
+  "series.number": "Book {number}",
+  "count.books": "{count, plural, one {# book} other {# books}}",
+  "count.finished": "{count, plural, one {# finished} other {# finished}}",
+  "count.songs": "{count, plural, one {# song} other {# songs}}",
+  "action.goToSeries": "Go to series",
   "menu.copyFailed": "Could not copy the link"
 }

@@ -50,8 +50,8 @@
   "view.gridShort": "Ruudukko",
   "view.listShort": "Lista",
   "library.layout": "Asettelu",
-  "library.header": "{tab, select, audiobooks {{kind, select, people {Kirjailijasi} tracks {Lukusi} other {Kirjasi}}} podcasts {{kind, select, tracks {Jaksosi} other {Ohjelmasi}}} other {{kind, select, people {Artistisi} tracks {Kappaleesi} other {Albumisi}}}} ({count})",
-  "find.library": "{tab, select, audiobooks {{kind, select, people {Hae kirjailijoita} tracks {Hae lukuja} other {Hae kirjoja}}} podcasts {{kind, select, tracks {Hae jaksoja} other {Hae ohjelmia}}} other {{kind, select, people {Hae artisteja} tracks {Hae kappaleita} other {Hae albumeita}}}}",
+  "library.header": "{tab, select, audiobooks {{kind, select, series {Sarjasi} people {Kirjailijasi} tracks {Lukusi} other {Kirjasi}}} podcasts {{kind, select, tracks {Jaksosi} other {Ohjelmasi}}} other {{kind, select, playlists {Soittolistasi} people {Artistisi} tracks {Kappaleesi} other {Albumisi}}}} ({count})",
+  "find.library": "{tab, select, audiobooks {{kind, select, series {Hae sarjoja} people {Hae kirjailijoita} tracks {Hae lukuja} other {Hae kirjoja}}} podcasts {{kind, select, tracks {Hae jaksoja} other {Hae ohjelmia}}} other {{kind, select, playlists {Hae soittolistoja} people {Hae artisteja} tracks {Hae kappaleita} other {Hae albumeita}}}}",
   "find.in": "Hae: {what}",
   "layer.nowPlaying": "Nyt soi",
   "player.close": "Sulje soitin",
@@ -145,5 +145,10 @@
   "menu.playingNext": "Soitetaan seuraavaksi",
   "menu.queued": "Lisätty jonoon",
   "menu.playNext": "Soita seuraavaksi",
+  "series.number": "Osa {number}",
+  "count.books": "{count, plural, one {# kirja} other {# kirjaa}}",
+  "count.finished": "{count, plural, one {# valmis} other {# valmista}}",
+  "count.songs": "{count, plural, one {# kappale} other {# kappaletta}}",
+  "action.goToSeries": "Siirry sarjaan",
   "menu.copyFailed": "Linkin kopiointi ei onnistunut"
 }

@@ -1186,3 +1186,11 @@ the motion player).
     `done` is the backend's, and nothing would read a mark. Beside it: a header's other buttons are their icons while its
     find is open, a list with nothing in it has no search (`$content.empty`), and a popup menu with no room under its
     control opens above it.
+114. Playlists and series (Auralis's, 2026-12-28). Library's kinds have Playlists (music) and Series (audiobooks); both open
+    the `collection` page. `ItemData.image` is an `ImageRef`: one picture or several, and the app's image function draws four
+    or more as four cells. A playlist's rows have their album's cover; a series' rows are its books, "Book 1" on, and its
+    Resume plays the book you are in. A book's series line is a link and its menu has Go to series. A shared header item may
+    say its own words, so the find switch is written once (`buttons.find`). A `ShellAction` says what runs when it is done
+    or has failed (Copy link: the snackbar says which). Dragging a playlist's rows is not there: nothing drags a row yet (the
+    queue's handle is only drawn, and nothing sends `move`), and a new order would need an intent and a write on the data
+    source.

@@ -55,6 +55,21 @@ for (let i = 0; i < 10; i++) SHOWS.push([uniq(FIRST[(i + 11) % FIRST.length] + '
 // begun: how far a book or an episode has been listened to, 0 to 1
 const BEGUN_BOOKS = { 'The Glass Orchard': 0.38, 'Running Uphill': 0.7, 'Empires of Ice': 0.12 };
 const BEGUN_EPISODES = { 'Why we dream · Curious Minds': 0.4, 'Monday briefing · The Daily Brief': 0.65 };
+// series, in reading order: its author and which of that author's books it holds (their places in BOOKS)
+const SERIES = [['The Orchard Quartet', 0, [2, 0, 1, 3]], ['Night Sky', 1, [0, 1, 2]], ['The Salt Road Cycle', 2, [0, 2, 3]], ['Cold Ages', 3, [0, 1, 2, 3]], ['The Lighthouse Keepers', 5, [1, 0, 2]]]
+  .map(([name, a, places]) => ({ name, author: BOOKS[a][0], genre: BOOKS[a][1], books: places.map(k => BOOKS[a][2][k][0]) }));
+const SERIES_OF = {};   // book → [its series' name, its number in it]
+SERIES.forEach(x => x.books.forEach((b, i) => { SERIES_OF[b] = [x.name, i + 1]; }));
+// playlists: name, genre, and the songs as [album, its song's place]
+const PLAYLISTS = [
+  ['Late walks', 'Folk', [['Small Fires', 0], ['Harbour Hymns', 0], ['Blue Hours', 3], ['Northbound', 2], ['Small Fires', 2], ['Harbour Hymns', 2], ['Blue Hours', 1], ['Paper Satellites', 2], ['Small Fires', 1]]],
+  ['Sunday kitchen', 'Jazz', [['Blue Hours', 0], ['Lagos Nights', 0], ['Soft Focus', 1], ['Blue Hours', 2], ['Small Fires', 3], ['Lagos Nights', 2], ['Northbound', 3], ['Soft Focus', 0]]],
+  ['Night drive', 'Electronic', [['Neon Weather', 2], ['Paper Satellites', 0], ['Static Bloom', 1], ['Neon Weather', 0], ['High Water', 0], ['Neon Weather', 3], ['Compass', 1], ['Static Bloom', 0], ['Paper Satellites', 3], ['Neon Weather', 1]]],
+  ['Loud mornings', 'Rock', [['High Water', 1], ['Static Bloom', 2], ['High Water', 3], ['Compass', 2], ['First Draft', 1], ['Northbound', 0], ['High Water', 2]]],
+  ['Block party', 'Hip-hop', [['Compass', 2], ['First Draft', 0], ['Compass', 0], ['First Draft', 2], ['Paper Satellites', 4], ['Compass', 3], ['Neon Weather', 4]]],
+  ['Singalong', 'Pop', [['Paper Satellites', 1], ['Soft Focus', 2], ['Northbound', 1], ['Soft Focus', 0], ['Paper Satellites', 4], ['Northbound', 3]]],
+  ['Two records', 'Pop', [['Northbound', 0], ['Soft Focus', 1], ['Northbound', 3], ['Soft Focus', 2]]]
+];
 // asked for and not there to play yet (no tracks of theirs exist) · absent: not in the library, so not listed there
 const badge = (tone, icon, id, args, short) => ({ tone, icon, label: { text: id, ...(args ? { args } : {}) }, ...(short ? { short: { text: short, args } } : {}) });
 const UNAVAILABLE = {
@@ -63,7 +78,8 @@ const UNAVAILABLE = {
   'Cold Files': badge('busy', 'search', 'badge.searching'),
   'The Last Lighthouse': badge('absent', 'cloud_off', 'badge.absent')
 };
-const ABSENT = new Set(['The Last Lighthouse']);
+UNAVAILABLE[SERIES[0].books[3]] = badge('absent', 'cloud_off', 'badge.absent');
+const ABSENT = new Set(['The Last Lighthouse', SERIES[0].books[3]]);
 const NEW_EPISODES = new Set(['Curious Minds', 'Two Mics', 'The Daily Brief']);
 const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, progress, badge, dot, dimmed, done)
 const fact = (id, o) => { FACTS[id] = { ...FACTS[id], ...o }; };
@@ -71,8 +87,7 @@ const note = (id, args) => ({ text: id, ...(args ? { args } : {}) });
 const timeLeft = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? note('item.minutesLeft', { minutes: m }) : note('item.hoursLeft', { hours: Math.floor(m / 60), minutes: m % 60 }); };
 const lengthOf = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? note('length.minutes', { minutes: m }) : note('length.hours', { hours: Math.floor(m / 60), minutes: m % 60 }); };
 const dateOf = iso => { const [y, m, d] = iso.split('-'); return note('date.day', { day: +d, month: 'm' + +m, year: y }); };
-// what a detail page says beside the catalog's own: a book's series, who reads it, show notes
-const SERIES = { 'The Glass Orchard': ['The Orchard Quartet', 2], 'A Quiet Murder': ['The Orchard Quartet', 3], 'Small Stars': ['Night Sky', 1], 'The Salt Road': ['The Salt Road', 1], 'Empires of Ice': ['Cold Ages', 1] };
+// what a detail page says beside the catalog's own: who reads a book, show notes
 const NARRATORS = ['Ada Quill', 'Jonas Vale', 'Ruth Amari', 'Theo Marsh', 'Sanna Heikki'];
 const FINISHED = new Set(['The octopus question · Curious Minds', 'Light from dead stars · Curious Minds', 'Election week · The Daily Brief', 'Bad advice · Two Mics']);
 const OPENINGS = ['A short question turns into a long afternoon.', 'We start with a listener’s letter and end somewhere else.', 'Something small happened, and nobody could let it go.', 'This one took three weeks and two wrong turns.'];
@@ -83,7 +98,7 @@ const hash = id => [...id].reduce((n, ch) => n * 31 + ch.charCodeAt(0) >>> 0, 0)
 const decade = y => y >= 2020 ? '2020s' : y >= 2010 ? '2010s' : y >= 2000 ? '2000s' : 'older';
 const age = y => y >= 2022 ? 'new' : 'classic';
 const pad = n => String(n).padStart(2, '0');
-const C = { people: [], collections: [], tracks: [], hosts: {} };   // hosts: show → who makes it
+const C = { people: [], collections: [], tracks: [], series: [], playlists: [], hosts: {} };   // hosts: show → who makes it
 const add = (bucket, o) => { C[bucket].push(o); return o; };
 MUSIC.forEach(([name, genre, albums]) => {
   const a = add('people', { id: name, title: name, domain: 'music', genre, sub: 'Artist · ' + genre, year: Math.max(...albums.map(x => x[1])) });
@@ -108,6 +123,19 @@ SHOWS.forEach(([name, genre, shows], k) => {
     if (!UNAVAILABLE[t]) eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', published: new Date(Date.UTC(2026, 11, 27) - (i * (i < 2 ? 3 : 11) + k) * 864e5).toISOString().slice(0, 10), of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
   });
 });
+const collection = id => C.collections.find(x => x.id === id);
+// a book's length, whether or not it is here to play
+const bookMs = n => Array.from({ length: n }, (_, i) => (1500 + (i + 1) * 97) * 1000).reduce((a, b) => a + b, 0);
+SERIES.forEach(x => {
+  const books = x.books.map(collection);
+  add('series', { id: 'series:' + x.name, title: x.name, domain: 'audiobooks', genre: x.genre, year: Math.max(...books.map(b => b.year)), by: x.author, sub: x.author, books: x.books, ms: x.books.reduce((n, id) => n + bookMs(BOOKS.flatMap(a => a[2]).find(b => b[0] === id)[2]), 0) });
+});
+PLAYLISTS.forEach(([name, genre, picks]) => {
+  const songs = picks.map(([album, k]) => C.tracks.filter(t => t.of === album)[k]);
+  add('playlists', { id: 'playlist:' + name, title: name, domain: 'music', genre, year: Math.max(...songs.map(t => t.year)), sub: '', songs: songs.map(t => t.id), albums: [...new Set(songs.map(t => t.of))] });
+});
+// the first book of the first series is finished
+[SERIES[0].books[0]].forEach(b => { fact(b, { done: true }); C.tracks.filter(t => t.of === b).forEach(t => fact(t.id, { done: true })); });
 Object.entries(UNAVAILABLE).forEach(([id, b]) => fact(id, { badge: b, dimmed: true }));
 NEW_EPISODES.forEach(id => fact(id, { dot: note('item.newEpisodes') }));
 // a new show's two latest episodes are new, unless heard
@@ -135,11 +163,15 @@ Object.entries(BEGUN_EPISODES).forEach(([id, done]) => {
   if (next) nextUp.push(next);
 });
 
-const byId = id => C.people.find(x => x.id === id) || C.collections.find(x => x.id === id) || C.tracks.find(x => x.id === id);
+const byId = id => [C.people, C.collections, C.tracks, C.series, C.playlists].flatMap(b => b.filter(x => x.id === id))[0];
 // artwork for mock content (the fake backend has no images): an image reference 'mock:<id>' is two colours from the id.
 // imageCss(ref) → a CSS background for any image reference (the web platform draws it); mockArt(id) → the gradient itself
 export const mockArt = id => { let x = 0; for (const ch of String(id || '')) x = (x * 31 + ch.charCodeAt(0)) >>> 0; const h1 = x % 360, h2 = (h1 + 40 + (x >> 9) % 80) % 360; return 'linear-gradient(135deg, oklch(0.62 0.13 ' + h1 + '), oklch(0.42 0.11 ' + h2 + '))'; };
-export const imageCss = x => !x ? 'transparent' : String(x).startsWith('mock:') ? mockArt(String(x).slice(5)) : 'center / cover no-repeat url("' + x + '")';
+// a list of references: a cover of four cells, or the first one's picture where there are fewer
+const art = x => String(x).startsWith('mock:') ? mockArt(String(x).slice(5)) : 'url("' + x + '")';
+const CELLS = ['left top', 'right top', 'left bottom', 'right bottom'];
+export const imageCss = x => Array.isArray(x) ? (x.length < 4 ? imageCss(x[0]) : CELLS.map((at, i) => art(x[i]) + ' ' + at + ' / 50% 50% no-repeat').join(', '))
+  : !x ? 'transparent' : String(x).startsWith('mock:') ? art(x) : 'center / cover no-repeat ' + art(x);
 export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: 'mock:' + (t.domain === 'podcasts' ? t.id : t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id) });
 const tracksOf = c => C.tracks.filter(t => t.of === c.id);
 const fmtMs = ms => Math.floor(ms / 60000) + ':' + pad(Math.round(ms / 1000) % 60);
@@ -147,8 +179,8 @@ const clock = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600),
 
 // labels the engine shows for each domain (backend content: arrives localized)
 const DOMAIN = {
-  music: { people: 'Artists', collections: 'Albums', tracks: 'Songs', genres: ['Pop', 'Rock', 'Jazz', 'Electronic', 'Folk', 'Hip-hop'], when: ['any', '2020s', '2010s', '2000s', 'older', 'range'], whenLabel: { any: 'Any year', '2020s': '2020s', '2010s': '2010s', '2000s': '2000s', older: 'Older', range: 'From – to' } },
-  audiobooks: { people: 'Authors', collections: 'Books', tracks: 'Chapters', genres: ['Fiction', 'Mystery', 'Science', 'History', 'Biography'], when: ['any', 'new', 'classic', 'range'], whenLabel: { any: 'Any time', new: 'New releases', classic: 'Classics', range: 'From – to' } },
+  music: { people: 'Artists', collections: 'Albums', tracks: 'Songs', playlists: 'Playlists', genres: ['Pop', 'Rock', 'Jazz', 'Electronic', 'Folk', 'Hip-hop'], when: ['any', '2020s', '2010s', '2000s', 'older', 'range'], whenLabel: { any: 'Any year', '2020s': '2020s', '2010s': '2010s', '2000s': '2000s', older: 'Older', range: 'From – to' } },
+  audiobooks: { people: 'Authors', collections: 'Books', tracks: 'Chapters', series: 'Series', genres: ['Fiction', 'Mystery', 'Science', 'History', 'Biography'], when: ['any', 'new', 'classic', 'range'], whenLabel: { any: 'Any time', new: 'New releases', classic: 'Classics', range: 'From – to' } },
   podcasts: { people: 'Hosts', collections: 'Shows', tracks: 'Episodes', genres: ['News', 'Comedy', 'Science', 'True crime', 'Culture'], when: ['any', 'week', 'month', 'range'], whenLabel: { any: 'Any time', week: 'This week', month: 'This month', range: 'From – to' } }
 };
 // every third thing counts as downloaded (by its id, so it stays the same)
@@ -161,6 +193,8 @@ const SINCE = { week: daysAgo(7), month: daysAgo(30) };   // "This week" / "This
 
 // an item of the catalog as the engine sees it
 function toItem(x) {
+  if (C.series.includes(x)) return seriesItem(x);
+  if (C.playlists.includes(x)) return playlistItem(x);
   const isP = C.people.includes(x), isC = C.collections.includes(x), isT = C.tracks.includes(x), isE = isT && x.domain === 'podcasts';
   const o = { id: x.id, title: x.title, subtitle: x.sub + (isT ? ' · ' + fmtMs(x.ms) : ''), image: 'mock:' + x.id, domain: x.domain, year: x.year, shape: isP ? 'circle' : 'square', opens: isP ? { template: 'person' } : isC ? { template: 'collection' } : isE ? { template: 'episode' } : null, resumeAt: 0, resumeMs: 0 };
   if (isT) o.track = track(x);
@@ -170,6 +204,24 @@ function toItem(x) {
   if (isP) { o.tracks = C.tracks.filter(t => t.by === x.id).map(track); o.collectionCount = C.collections.filter(c => c.by === x.id).length; o.trackCount = C.tracks.filter(t => t.by === x.id).length; }
   const it = { ...o, ...FACTS[x.id] };
   return isC || isE ? { ...it, ...detailOf(x, it) } : it;
+}
+const cover = ids => ids.length < 4 ? 'mock:' + ids[0] : ids.slice(0, 4).map(id => 'mock:' + id);
+const totalMs = tracks => tracks.reduce((n, t) => n + t.ms, 0);
+// what series and playlists share: they open a collection's page
+const listItem = (x, o) => ({ id: x.id, title: x.title, domain: x.domain, year: x.year, shape: 'square', opens: { template: 'collection' }, resumeAt: 0, resumeMs: 0, ...o });
+function playlistItem(x) {
+  const songs = x.songs.map(byId), facts = [note('count.songs', { count: songs.length }), lengthOf(totalMs(songs))];
+  return listItem(x, { kind: 'playlist', subtitle: facts, facts, image: cover(x.albums), tracks: songs.map(track) });
+}
+// a series plays the book you are in: the begun one, else the first not finished, among those that are here
+function seriesItem(x) {
+  const books = x.books.map(collection), here = books.filter(b => !UNAVAILABLE[b.id]);
+  const now = here.find(b => (FACTS[b.id] || {}).begun) || here.find(b => !(FACTS[b.id] || {}).done) || here[0];
+  const at = (now && FACTS[now.id]) || {}, finished = books.filter(b => (FACTS[b.id] || {}).done).length;
+  const count = note('count.books', { count: books.length }), author = linked(x.by);
+  return listItem(x, { kind: 'series', subtitle: [author.title, count], image: cover(x.books), author,
+    facts: [count, ...(finished ? [note('count.finished', { count: finished })] : []), lengthOf(x.ms)],
+    ...(now ? { tracks: tracksOf(now).map(track), begun: !!at.begun, resumeAt: at.resumeAt || 0, resumeMs: at.resumeMs || 0 } : {}) });
 }
 // another item as one of an item's links ($item.album, $item.show …), made once
 const LINKED = new Map();
@@ -188,12 +240,17 @@ function detailOf(x, it) {
   }
   const author = linked(x.by);
   if (x.domain === 'music') return { ...why, author, artist: author, facts: [String(x.year), ...(tracks.length ? [note('count.tracks', { count: tracks.length }), ...length] : [])] };
-  const n = hash(x.id), series = SERIES[x.id];
-  return { ...why, author, ...(series ? { series: note('series.book', { series: series[0], number: series[1] }) } : {}),
+  const n = hash(x.id), series = SERIES_OF[x.id];
+  return { ...why, author, ...(series ? { series: linked('series:' + series[0]), seriesLine: note('series.book', { series: series[0], number: series[1] }) } : {}),
     facts: [note('book.readBy', { name: NARRATORS[n % NARRATORS.length] }), ...length, ...(it.begun ? [timeLeft(it.leftMs)] : []), note('book.rating', { score: (39 + n % 11) / 10, count: 300 + n % 17000 })] };
 }
 // the rows of a collection's own page: numbered tracks and chapters, a show's episodes with their date
 const rowsOf = (c, order) => {
+  if (C.playlists.includes(c)) return c.songs.map(byId).map(t => ({ ...toItem(t), image: 'mock:' + t.of, subtitle: toData(toItem(byId(t.by))).title + ' · ' + fmtMs(t.ms) }));
+  if (C.series.includes(c)) return c.books.map(collection).map((b, i) => {
+    const it = toItem(b), tail = it.done ? note('item.finished') : it.begun ? timeLeft(it.leftMs) : lengthOf(bookMs(BOOKS.flatMap(a => a[2]).find(x => x[0] === b.id)[2]));
+    return { ...it, subtitle: [note('series.number', { number: i + 1 }), tail] };
+  });
   const tracks = tracksOf(c);
   if (c.domain === 'podcasts') return (order === 'old' ? [...tracks].reverse() : tracks).map(episodeRow);
   let start = 0;
@@ -260,11 +317,11 @@ const SOURCES = {
   },
   'content:search': (p, id) => {
     const q = String(p.q || '').trim().toLowerCase(); if (!q) return featured().map(toItem);   // nothing typed: what's popular
-    return [...C.people, ...C.collections, ...C.tracks].filter(x => x.title.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)).slice(0, 30).map(toItem);
+    return [...C.people, ...C.series, ...C.playlists, ...C.collections, ...C.tracks].filter(x => x.title.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)).slice(0, 30).map(toItem);
   },
   suggest: p => {
     const q = String(p.prefix || '').trim().toLowerCase();
-    const pool = [...C.people, ...C.collections].map(x => x.title);
+    const pool = [...C.people, ...C.collections, ...C.series, ...C.playlists].map(x => x.title);
     return (q ? pool.filter(t => t.toLowerCase().includes(q)) : ['Velvet Arcade', 'Blue Hours', 'The Glass Orchard', 'Curious Minds', 'Maren Holt']).slice(0, 5).map(t => ({ value: t, label: t }));   // options for the query param
   },
   // Now playing sheet: the queue (from the player, passed as params), lyrics and related of the current track
@@ -277,7 +334,7 @@ const SOURCES = {
       return { ...(x ? { domain: x.domain, ...linksOf(x) } : {}), id: t.id + '#' + i, title: t.title, subtitle: t.subtitle, image: t.image, tracks: [t], index: i, current: i === p.index, opens: null };
     });
   },
-  'options:library.kind': p => (p.tab === 'podcasts' ? ['collections', 'tracks'] : ['people', 'collections', 'tracks']).map(v => ({ value: v, label: DOMAIN[p.tab || 'music'][v] })),
+  'options:library.kind': p => ({ music: ['people', 'collections', 'tracks', 'playlists'], audiobooks: ['people', 'collections', 'tracks', 'series'], podcasts: ['collections', 'tracks'] })[p.tab || 'music'].map(v => ({ value: v, label: DOMAIN[p.tab || 'music'][v] })),
   'options:library.genre': p => DOMAIN[p.tab || 'music'].genres.map(g => ({ value: g, label: g })),
   'options:library.year': p => { const D = DOMAIN[p.tab || 'music']; return D.when.map(v => ({ value: v, label: D.whenLabel[v] })); }
 };

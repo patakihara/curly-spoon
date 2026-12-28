@@ -117,6 +117,7 @@
   "goAlbumMenuItem",
   "goPersonMenuItem",
   "goBookMenuItem",
+  "goSeriesMenuItem",
   "goShowMenuItem",
   "playLastMenuItem",
   "linkMenuItem",
@@ -558,6 +559,14 @@
    },
    "within": "overlay",
    "hire": "goBookMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "goSeries"
+   },
+   "within": "overlay",
+   "hire": "goSeriesMenuItem"
   },
   {
    "contract": "button",
