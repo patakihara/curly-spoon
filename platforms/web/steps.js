@@ -331,8 +331,12 @@ export function createSteps({ slow, components }) {
       .sort((a, b) => far(a.R) - far(b.R)).map(x => x.el)[0] || null;
   }
   // → the elements a ref names now; [] when it is not there
-  // the parts, level by level, of these elements
-  const partsOf = (roots, parts) => parts.reduce((els, part) => [...new Set(els.flatMap(el => [...el.querySelectorAll('[data-piece="' + part + '"]')]))], roots);
+  // the parts, level by level, of these elements; of one inside another of the same name (the header in the back layer's header
+  // region) only the outer
+  const partsOf = (roots, parts) => parts.reduce((els, part) => {
+    const q = '[data-piece="' + part + '"]', found = [...new Set(els.flatMap(el => [...el.querySelectorAll(q)]))], all = new Set(found);
+    return found.filter(el => { for (let p = el.parentElement; p; p = p.parentElement) if (all.has(p)) return false; return true; });
+  }, roots);
   function find(ref, ctx, every) {
     const before = ref.endsWith('@before');
     if (!before && ref.includes('@')) todo('piece ' + ref);
@@ -889,9 +893,10 @@ export function createSteps({ slow, components }) {
           news.forEach(el => comeIn(part, el, left.length ? OUT : 0));
         } else found[i].forEach(el => comeIn(part, el, 0));
         const e = step.enter;
+        // up to how it is drawn: a header's title stays hidden while its details show
         if (e) e.pieces.flatMap(r => find(r, ctx)).forEach((el, k, all) => {
           const delay = ((e.clock.delay || 0) + (e.stagger.order === 'startFirst' ? k : all.length - 1 - k) * e.stagger.each) * ctx.slow;
-          ins.push(run(play, el, [{ opacity: 0, transform: 'translateY(' + e.distance + 'px)' }, { opacity: 1, transform: 'none' }], { duration: e.clock.ms * ctx.slow, delay, easing: e.clock.easing, fill: 'backwards' }));
+          ins.push(run(play, el, [{ offset: 0, opacity: 0, transform: 'translateY(' + e.distance + 'px)' }], { duration: e.clock.ms * ctx.slow, delay, easing: e.clock.easing, fill: 'backwards' }));
         });
       });
       held(play, ins, () => Promise.allSettled(ins.map(a => a.finished)).then(() => { if (plays.has(play)) finished(); }));

@@ -9,7 +9,7 @@
 <x-dc>
 <div data-piece="backLayer" inert="{{ inert }}" onClick="{{ onTap }}" style="position:absolute;inset:0;transform-origin:50% 0;transform:scale(1);color:{{ ink }}">
   <sc-for list="{{ header }}" as="r" hint-placeholder-count="1"><div data-piece="header" inert="{{ r.inert }}" style="position:absolute;left:0;right:0;top:{{ r.top }}px;height:{{ r.height }}px;opacity:{{ r.op }};pointer-events:{{ r.ev }}">
-    <sc-for list="{{ headerNodes }}" as="n" hint-placeholder-count="1"><dc-import name="Header" dc-props="{{ n.props }}" style="height:100%" hint-size="100%,64px"></dc-import></sc-for>
+    <div style="height:{{ r.height }}px"><sc-for list="{{ headerNodes }}" as="n" hint-placeholder-count="1"><dc-import name="Header" dc-props="{{ n.props }}" style="height:100%" hint-size="100%,64px"></dc-import></sc-for></div>
   </div></sc-for>
   <sc-for list="{{ controls }}" as="r" hint-placeholder-count="1"><div data-piece="controls" inert="{{ r.inert }}" style="position:absolute;left:0;right:0;top:{{ r.top }}px;opacity:{{ r.op }};pointer-events:{{ r.ev }}">
     <sc-for list="{{ controlRows }}" as="row" hint-placeholder-count="1"><div style="height:{{ rowH }}px;box-sizing:border-box;overflow:hidden;padding:{{ v.basicPadding }}"><dc-import name="PanelRow" dc-props="{{ row.props }}" hint-size="100%,48px"></dc-import></div></sc-for>
@@ -30,7 +30,7 @@
 // Web implementation of design component backLayer, drawn from its node (platforms/web/draw.js). Its regions (the node's regions:
 // Layout.regions — where each sits, how tall, whether it shows, takes input or scrolls) in the order header · controls · actions ·
 // panel, moved and shown by the choreography's steps. The header region holds its
-// header slot (Header); the controls region its controls rows, each the region's height over the rows, padded by basicPadding;
+// header slot (Header), at the height it goes to, so that nothing in it moves while the region grows; the controls region its controls rows, each the region's height over the rows, padded by basicPadding;
 // the actions region its buttons, centred; the panel its panel rows and under them its own buttons, or an open More in their place (morePanel; its padding and
 // divider then). The panel is a scroll surface (collapse-first, its scroll event: the engine's panel scroll) and reports its
 // content's height (measure 'panel': Layout needs it). Tapping the layer outside any control sends tap. Each region is a piece
