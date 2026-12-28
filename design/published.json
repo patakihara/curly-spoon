@@ -21,13 +21,13 @@
       "scripts/canvas/build.mjs",
       "scripts/canvas/install.mjs"
     ],
-    "commit": "90dd6968ba4b2d6fbba6db3dc222a6c144b05bd9",
-    "tree": "44dad1150adacfbada1bf652332078afa8761e16",
-    "version": "1798402928-1738",
+    "commit": "40732e35f7f4d5e82366d55db186e7cf41d3751f",
+    "tree": "4da23caa8bf7f449c45c0ae73f1e45279ade2ff5",
+    "version": "1798486221-76e8",
     "installs": {
       "sonora": "1798402797-ea1b"
     },
-    "publishedAt": "2026-12-27T20:22:15.470Z"
+    "publishedAt": "2026-12-28T19:30:26.624Z"
   },
   "plan": {
     "url": "https://claude.ai/artifact/81FfkqDpQSEe2VwYcT1sjq",
