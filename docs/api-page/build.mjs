@@ -89,14 +89,20 @@ function drawing(id) {
     ...['config', 'data', 'state'].filter(k => E[k]).map(k => [k, { config: 'you write it', data: 'from the backend', state: 'core keeps it' }[k], typeFields(E[k]).filter(n => !['statePolicy', 'kind', 'id', 'name', 'config', 'opener', 'template'].includes(n) || C.props.deck === k + '.' + n)]),
     ['computed', 'core works it out', Object.keys(E.computed).map(k => k.replace('?', ''))],
   ].filter(g => g[2].length);
-  // when nothing crosses straight from the other parts, computed goes on top, so the lines stay short
-  if (![...Object.values(C.props), ...Object.values(C.slots).flatMap(s => [...s.from, ...(s.while ? [s.while] : [])])].some(p => !p.startsWith('computed.'))) groups.unshift(groups.pop());
   const used = new Set();
   const src = p => { const [a, b] = p.split('.'); used.add(a + '.' + b); return a + '.' + b; };
   const lines = [], right = [];
   const props = Object.entries(C.props).map(([k, p]) => ({ k, from: [src(p)], cls: 'p' }));
   const slots = Object.entries(C.slots).map(([k, s]) => ({ k, from: [...new Set([...s.from, ...(s.while ? [s.while] : [])].map(src))], gives: Object.values(s.gives).flat().map(src), cls: 'q', opt: s.optional }));
   const intents = C.intents.map(t => ({ k: t === 'action' ? 'its own action' : t, cls: 'n', to: t === 'action' ? [] : changesOf(t).filter(f => own[id] && f.startsWith(own[id] + '.')).map(f => 'state.' + f.split('.')[1]) }));
+  // the lines cross as little as they can: what becomes a prop comes first, then what fills a slot, then what only core reads;
+  // props and slots follow the order of what they come from
+  const role = p => props.some(r => r.from.includes(p)) ? 0 : slots.some(r => r.from.includes(p)) ? 1 : slots.some(r => r.gives.includes(p)) ? 2 : 3;
+  const first = g => Math.min(...g[2].map(f => role(g[0] + '.' + f)));
+  for (const g of groups) g[2].sort((a, b) => role(g[0] + '.' + a) - role(g[0] + '.' + b));
+  groups.sort((a, b) => first(a) - first(b));
+  const place = groups.flatMap(g => g[2].map(f => g[0] + '.' + f)), by = r => Math.min(...r.from.map(p => place.indexOf(p)));
+  props.sort((a, b) => by(a) - by(b)); slots.sort((a, b) => by(a) - by(b));
   let y = 8;
   for (const [g, note, fields] of groups) {
     L.push(`<text class="h" x="4" y="${y + 11}">${g}</text><text class="m" x="${12 + g.length * 9.6}" y="${y + 11}">${note}</text>`); y += R;
