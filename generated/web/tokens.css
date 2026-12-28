@@ -653,11 +653,10 @@
   --title-padStart: [object Object];
   --title-color: [object Object];
   --filterChips-height: 48;
-  --filterChips-gap: 8;
+  --filterChips-gap: 6;
   --filterChips-inset: 16;
   --filterChips-moreAfter: 4;
   --tabBar-padX: 4;
-  --tabBar-height: 48;
   --tabBar-divider: [object Object];
   --tabBar-indicator: var(--color-accentInk);
   --tabBar-indicatorHeight: 3;
@@ -760,7 +759,7 @@
   --chip-fill: transparent;
   --chip-fill-selected: var(--color-accent);
   --chip-border: transparent;
-  --chip-height: var(--size-button-height-sm);
+  --chip-height: var(--size-button-height-md);
   --chip-padX: 13;
   --chip-fontSize: var(--size-button-font-sm);
   --chip-iconSize: 18;
@@ -791,7 +790,7 @@
   --tab-ink-selected: [object Object];
   --tab-fill: [object Object];
   --tab-border: [object Object];
-  --tab-height: 48;
+  --tab-height: 36;
   --tab-padX: [object Object];
   --tab-fontSize: [object Object];
   --tab-iconSize: 18;
@@ -923,7 +922,7 @@
   --viewSwitch-fill: transparent;
   --viewSwitch-figureSize: [object Object];
   --choiceChips-height: 48;
-  --choiceChips-gap: 8;
+  --choiceChips-gap: 6;
   --choiceChips-inset: 16;
   --choiceChips-moreAfter: 4;
   --suggestionRow-stateLayer-hover: var(--state-hover-opacity-default);

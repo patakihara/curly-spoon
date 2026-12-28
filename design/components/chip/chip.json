@@ -23,7 +23,7 @@
     },
     "height": {
       "default": {
-        "token": "size.button.height.sm"
+        "token": "size.button.height.md"
       }
     },
     "padX": {

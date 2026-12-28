@@ -85,9 +85,6 @@
     "padX": {
       "default": 4
     },
-    "height": {
-      "default": 48
-    },
     "divider": {
       "default": {
         "variant": "tone",

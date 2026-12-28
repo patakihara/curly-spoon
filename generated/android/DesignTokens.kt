@@ -742,14 +742,13 @@ object TitleTokens {
 
 object FilterChipsTokens {
     val Height = 48f
-    val Gap = 8f
+    val Gap = 6f
     val Inset = 16f
     val MoreAfter = 4f
 }
 
 object TabBarTokens {
     val PadX = 4f
-    val Height = 48f
     val Divider = {"variant":"tone","cases":{"back":{"token":"color.divider"},"surface":{"token":"color.divider"}}}
     val Indicator = DesignTokens.ColorAccentInk
     val IndicatorHeight = 3f
@@ -864,7 +863,7 @@ object ChipTokens {
     val Fill = "transparent"
     val FillSelected = DesignTokens.ColorAccent
     val Border = "transparent"
-    val Height = DesignTokens.SizeButtonHeightSm
+    val Height = DesignTokens.SizeButtonHeightMd
     val PadX = 13f
     val FontSize = DesignTokens.SizeButtonFontSm
     val IconSize = 18f
@@ -898,7 +897,7 @@ object TabTokens {
     val InkSelected = {"role":"content"}
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
     val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
-    val Height = 48f
+    val Height = 36f
     val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
     val FontSize = {"variant":"size","cases":{"sm":{"token":"size.button.font.sm"},"md":{"token":"size.button.font.md"},"lg":{"token":"size.button.font.lg"}}}
     val IconSize = 18f
@@ -1057,7 +1056,7 @@ object ViewSwitchTokens {
 
 object ChoiceChipsTokens {
     val Height = 48f
-    val Gap = 8f
+    val Gap = 6f
     val Inset = 16f
     val MoreAfter = 4f
 }
