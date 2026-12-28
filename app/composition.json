@@ -107,6 +107,7 @@
   "textButton",
   "filledButton",
   "menu",
+  "menuSheet",
   "snackbar",
   "recentMenuItem",
   "savedMenuItem",
@@ -1271,6 +1272,22 @@
    "contract": "overlay",
    "overlay": "dialog",
    "hire": "dialog"
+  },
+  {
+   "contract": "overlay",
+   "overlay": "menu",
+   "match": {
+    "name": "menu"
+   },
+   "hire": "menuSheet"
+  },
+  {
+   "contract": "overlay",
+   "overlay": "menu",
+   "match": {
+    "name": "menuSleep"
+   },
+   "hire": "menuSheet"
   },
   {
    "contract": "overlay",

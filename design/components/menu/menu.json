@@ -33,63 +33,33 @@
       }
     },
     "radius": {
-      "default": {
-        "if": {
-          "env": "layout",
-          "equals": "wide"
-        },
-        "then": [{ "token": "radius.sm" }],
-        "else": [{ "token": "radius.2xl" }, { "token": "radius.2xl" }, 0, 0]
-      }
+      "default": [
+        {
+          "token": "radius.sm"
+        }
+      ]
     },
     "padding": {
-      "default": {
-        "if": {
-          "env": "layout",
-          "equals": "wide"
+      "default": [
+        {
+          "token": "space.md"
         },
-        "then": [{ "token": "space.md" }, 0],
-        "else": [{ "token": "space.md" }, 0, { "token": "space.xl" }]
-      }
+        0
+      ]
     },
     "shadow": {
       "default": {
-        "if": {
-          "env": "layout",
-          "equals": "wide"
-        },
-        "then": {
-          "token": "shadow.popup"
-        },
-        "else": {
-          "token": "shadow.bottomSheet"
-        }
+        "token": "shadow.popup"
       }
     },
     "scrim": {
-      "default": {
-        "if": {
-          "env": "layout",
-          "equals": "wide"
-        },
-        "then": "transparent",
-        "else": {
-          "token": "color.scrim"
-        }
-      }
+      "default": "transparent"
     },
     "maxWidth": {
       "default": 400
     },
     "form": {
-      "default": {
-        "if": {
-          "env": "layout",
-          "equals": "wide"
-        },
-        "then": "popup",
-        "else": "sheet"
-      }
+      "default": "popup"
     },
     "handleWidth": {
       "default": 32
@@ -116,7 +86,15 @@
       }
     },
     "handleMargin": {
-      "default": [{ "token": "space.xs" }, 0, { "token": "space.md" }]
+      "default": [
+        {
+          "token": "space.xs"
+        },
+        0,
+        {
+          "token": "space.md"
+        }
+      ]
     }
   },
   "events": [

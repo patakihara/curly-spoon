@@ -22,7 +22,7 @@ The tour must end with `missing [] errors 0` on the phone. On `wide-en` seven st
 
 `tools/try/` has small scripts, each `node <name>.mjs <absolute path of index.html> <prefix of the pictures>` unless its first lines say
 otherwise: `album`, `slow`, `marks` film an animation slowed down; `throw` films a cover thrown into the mini player; `look2` clicks through a list of labels; `back`, `touch`, `glide`,
-`bar`, `cost` are about scrolling and what a drawing costs; `tabs`, `slide` the player's tabs; `rail`, `drop`, `chip`, `centre` those
+`land`, `stack` say in numbers how a cover lands, `bars` how the search bar moves between the decks; `bar`, `cost` are about scrolling and what a drawing costs; `tabs`, `slide` the player's tabs; `rail`, `drop`, `chip`, `centre` those
 components; `comp`, `cards`, `edit`, `kin`, `pressc`, `same`, `tok` the Components and Tokens pages (`#components`, `#tokens`).
 
 Pages in the built file: the mockup (no hash), `#components`, `#tokens`, `#specs`, `#rules`.

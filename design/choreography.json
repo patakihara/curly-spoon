@@ -731,12 +731,10 @@
           "do": "swap",
           "out": [
             "backLayer.header.start",
-            "backLayer.header.middle",
             "backLayer.header.end"
           ],
           "in": [
             "backLayer.header.start",
-            "backLayer.header.middle",
             "backLayer.header.end"
           ],
           "commit": true,

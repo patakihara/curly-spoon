@@ -1664,6 +1664,33 @@ object ToggleSwitchTokens {
 }
 
 object MenuTokens {
+    val Radius = "8px"
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = 1f
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val BusyDelayMs = DesignTokens.StateBusyDelay
+    val Cursor = "default"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Fill = DesignTokens.ColorSurfaceRaised
+    val Ink = DesignTokens.ColorOnSurface
+    val Padding = "8px 0"
+    val Shadow = DesignTokens.ShadowPopup
+    val Scrim = "transparent"
+    val MaxWidth = 400f
+    val Form = "popup"
+    val HandleWidth = 32f
+    val HandleHeight = 4f
+    val Handle = DesignTokens.ColorHandle
+    val HandleRadius = DesignTokens.RadiusFull
+    val PopupGap = 0f
+    val PopupMinEdge = DesignTokens.SpaceMd
+    val HandleMargin = "4px 0 8px"
+}
+
+object MenuSheetTokens {
     val Radius = {"if":{"env":"layout","equals":"wide"},"then":[{"token":"radius.sm"}],"else":[{"token":"radius.2xl"},{"token":"radius.2xl"},0,0]}
     val FocusRingKeyboardFocus = {"role":"focusRing"}
     val ContentOpacity = 1f

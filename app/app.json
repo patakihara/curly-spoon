@@ -2985,7 +2985,7 @@
                "nav": {
                 "type": "openOverlay",
                 "overlay": {
-                 "id": "sleep",
+                 "id": "menuSleep",
                  "kind": "menu",
                  "blocking": true,
                  "items": [

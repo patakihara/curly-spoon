@@ -768,14 +768,20 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   }
 
   // the keyboard goes to the control of a param on a deck's own page (in the back layer's header, or its rows)
-  function focusParam(deck, name, ev) {
+  // → the state in which its page has heard that it is being edited: what follows from that is part of the same change
+  function focusParam(s, deck, name, ev) {
     const page = config.decks.find(d => d.id === deck).page, back = slotKey(deckPageKey(deck, page.id), 'back');
     const inHeader = page.back.header.items.find(x => x.kind === 'paramControl' && x.bind === name);
-    if (inHeader) return ev.push({ command: 'focus', surface: { kind: 'backLayer', deck }, element: slotKey(back, 'header') + '.items:' + inHeader.name });
+    const to = element => {
+      ev.push({ command: 'focus', surface: { kind: 'backLayer', deck }, element });
+      return patchDeck(s, deck, d => ({ ...d, stack: [{ ...d.stack[0], page: applyEvent(d.stack[0].page, { type: 'editParam', name, editing: true }) }, ...d.stack.slice(1)] }));
+    };
+    if (inHeader) return to(slotKey(back, 'header') + '.items:' + inHeader.name);
     for (const group of ['controls', 'panel']) for (const [j, row] of (page.back[group] || []).entries()) {
       const i = row.controls.findIndex(x => x.bind === name);
-      if (i >= 0) return ev.push({ command: 'focus', surface: { kind: 'backLayer', deck }, element: slotKey(back, group) + ':' + j + '.controls:' + i });
+      if (i >= 0) return to(slotKey(back, group) + ':' + j + '.controls:' + i);
     }
+    return s;
   }
 
   // ── reducer ──────────────────────────────────────────────
@@ -884,12 +890,12 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         s = { ...s, focus: to };
         s = record(s, { kind: 'deckSwitch', from, to });
         deckSwitched(ev, from, to);
-        if (intent.focus) focusParam(to, intent.focus, ev);
+        if (intent.focus) s = focusParam(s, to, intent.focus, ev);
         break;
       }
       case 'reselectDeck': {
         const id = intent.deck;
-        if (intent.focus) focusParam(id, intent.focus, ev);
+        if (intent.focus) s = focusParam(s, id, intent.focus, ev);
         const st = s.decks[id].stack;
         if (st.length < 2) {
           const before = st[0].page, after = applyEvent(before, { type: 'reselect' });

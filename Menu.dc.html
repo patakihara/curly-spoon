@@ -18,7 +18,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:300},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ items: object[] }&quot;},&quot;on&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ close: () =&gt; void }&quot;},&quot;sentBy&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string | null&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component menu (overlay), drawn from its overlay node (platforms/web/draw.js): a bottom sheet or an
-// anchored popup by its `form` visual (design: layout), its rows (slot items, drawn as menuItem by MenuItem) and its scrim, which
+// anchored popup by its `form` visual (design: menu a popup, menuSheet a sheet on a phone), its rows (slot items, drawn as menuItem by MenuItem) and its scrim, which
 // sends the node's close. Props: the node's visuals, on (close), slots (items), sentBy (the key of the node that opened it) and
 // rectOf (platform: that node's control as a rectangle in the app frame): the popup hangs below it, its end edge on the control's
 // end edge (its start edge on the start edge, of a control in the frame's start half), popupGap under it (over it where there is no room under) and at least popupMinEdge from the frame's end; the frame's width is this component's own width.

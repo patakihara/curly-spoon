@@ -1,0 +1,22 @@
+{
+  "hires": "menuSheet",
+  "contract": "overlay",
+  "clauses": [
+    {
+      "slot": "items",
+      "fill": [
+        {
+          "from": "items"
+        }
+      ]
+    },
+    {
+      "prop": "sentBy",
+      "from": "sentBy"
+    },
+    {
+      "event": "close",
+      "send": "closeOverlay"
+    }
+  ]
+}

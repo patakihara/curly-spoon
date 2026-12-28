@@ -1308,7 +1308,8 @@ Nothing remains. What was moved:
     controls until the new cover lands. It already works, and is read, as the new one. Of the other rules none needs it: page changes,
     launch hide the piece a copy flies to until it lands, next and last change nothing in the peek, and the rest move no copies.
 142. Busy controls dim only after `state.busy.delay` (500 ms): every play dimmed the play button for the moment a track took to load.
-143. The mini player row is always on a layer of its own (`will-change` in NowPlaying.dc.html). Before, a play put it on one at the press (steps.js, tween) for the dip at the landing. Likely why its lines and controls shifted by some pixels at the press (Sofia, 2026-12-28); from the code, not seen here.
+143. The mini player row is always on a layer of its own (`will-change` in NowPlaying.dc.html). Before, a play put it on one at the press (steps.js, tween) for the dip at the landing. That is why its lines and controls shifted by some pixels at the press (Sofia, 2026-12-28, who saw it gone). The title, the subtitle and each control
+    are too, for `next` and `last`, which move them on their own.
 144. A copy that lands lets go of what `keep` held in the same moment (steps.js, `ctx.landed`), instead of two clocks ending side by side, and from then on rounds to pixels with the row it joins. For a cover seen landing under the kept one and a little off it (Sofia, 2026-12-28). A step anchored on one that did not run is skipped before its piece is looked up: playing a chapter whose cover isn't on the screen threw an error.
 145. Going to Search leaves its front layer up; its filters are behind the reveal button, as on the other decks (Sofia, 2026-12-28).
     Typing reveals the suggestions, by the new lifecycle event `paramPending`.
@@ -1320,3 +1321,7 @@ Nothing remains. What was moved:
 151. Search's bar looks as on the other decks until the text cursor is in it; then the buttons beside it go and it takes the row (Sofia, 2026-12-28). The field
     is an item of the header itself (`kind: 'paramControl'`), so it is one field that grows, and Search's row is where every deck's is. The page keeps
     `params.typing`, set by the new intent `editParam`. On wide screens the bar has its full width anyway, so nothing beside it goes.
+152. A menu is a popup beside what opened it at every size; only what a ⋮ button opens is a bottom sheet on a phone (Sofia, 2026-12-28): `menu` and its
+    child `menuSheet`, placed by the overlay's id (`menu`, and `menuSleep` for the sleep timer's opened from one).
+153. Going to Search by its bar widens the bar with the page change, not after it: what a `focus` in `switchDeck` leads to (`editParam`) is part of the
+    same change. The bar itself is left out of the deck switch's fade, which made it blink; only `searchBarMoves` moves it (Sofia, 2026-12-28).

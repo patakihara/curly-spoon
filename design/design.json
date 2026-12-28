@@ -70,6 +70,7 @@
     "checkRow",
     "toggleSwitch",
     "menu",
+    "menuSheet",
     "menuItem",
     "nowPlaying",
     "localSearch",

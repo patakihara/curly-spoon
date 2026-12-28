@@ -65,6 +65,7 @@ const SCENES = [
   ['appearance', 'Settings, appearance', h => settings(h, 'Appearance')],
   ['choice', 'Settings, choosing', h => { settings(h, 'Playback'); press(h, n => n.contract === 'paramControl' && n.events.press, 'press'); }],
   ['account', 'Account', h => layer(h, 'account')],
+  ['choices', 'A dropdown’s menu', h => { library(h); press(h, n => n.component === 'dropdown'); }],
   ['menu', 'A row’s menu', h => { open(h, 'Paper Satellites'); press(h, named('more')); }],
   ['dialog', 'A dialog', h => { deck(h, 'search'); overlay(h, 'sampleDialog'); }],
   ['snackbar', 'A snackbar', h => { deck(h, 'search'); overlay(h, 'sampleSnackbar'); }],
