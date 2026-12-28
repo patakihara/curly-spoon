@@ -1,5 +1,6 @@
 // Generated from listRow.json by design/build.js — edit the .json, not this file.
 import type { ListItemProps } from '../listItem/listItem';
+export type ParamValue = string | string[] | boolean | number | [number, number] | [string, string] | null;   // api.d.ts §1
 
 /** One item in a list. Composition hires it for the item contract: its values (title, subtitle, opens) come from the engine, and it opens the item. A person's artwork (shape circle) is round, any other square. The icon at its end (trailing) says what it opens; without one, the hire's. Rows with nothing to open and nothing to play are not pressable: disabled, dimmed unless the hire says otherwise.
  *  Extends listItem. */
@@ -11,5 +12,10 @@ export interface ListRowProps extends ListItemProps {
   trailing: string;
   placeholder: boolean;
   shape: string;
+  progress: number;
+  badge: ParamValue;
+  dot: string;
+  dimmed: boolean;
+  label: string;
 }
 export type ListRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

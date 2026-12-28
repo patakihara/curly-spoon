@@ -527,6 +527,23 @@ export function createSteps({ slow, components }) {
     after(play, ctx, time.start + time.ms, () => { if (reads) reads.remove(); if (show) show(); land(); });
   }
 
+  // what lies on a travelling piece (its marks on a cover) is not part of the image that flies: a copy of it, without the
+  // piece's own drawing, rides along from where the image starts to where it lands, fading out as it leaves or in as it arrives
+  function lying(play, el, S, T, time, easingCss, arriving, ctx) {
+    if (!el.firstElementChild) return;
+    const g = stillOf(el, ctx);
+    g.style.background = 'none';
+    g.style.visibility = 'visible';
+    g.dataset.still = '';
+    const at = arriving ? T : S;
+    Object.assign(g.style, { left: at.left + 'px', top: at.top + 'px', width: at.w + 'px', height: at.h + 'px', zIndex: String(ABOVE) });
+    ctx.base.appendChild(g);
+    play.nodes.push(g);
+    const from = arriving ? S : T, moved = 'translate(' + (from.left - at.left) + 'px,' + (from.top - at.top) + 'px)';
+    const frames = arriving ? [{ transform: moved, opacity: 0 }, { opacity: 0, offset: 0.5 }, { transform: 'none', opacity: 1 }] : [{ transform: 'none', opacity: 1 }, { opacity: 0, offset: 0.5 }, { transform: moved, opacity: 0 }];
+    play.anims.push(g.animate(frames, { duration: time.ms, delay: time.start, easing: easingCss, fill: 'both' }));
+    return g;
+  }
   function lift(play, step, ctx) {
     if (step.end !== 'vanish') todo('a straight travel ending ' + JSON.stringify(step.end));
     if (step.props && step.props.size) return liftSized(play, step, ctx);
@@ -567,8 +584,9 @@ export function createSteps({ slow, components }) {
     play.nodes.push(flight.copy.root);
     flight.copy.run(time.ms, step.clock.easing, easing(step.clock.easing), time.start);
     play.anims.push(...flight.copy.anims);
+    const on = [lying(play, src, S, T, time, step.clock.easing, false, ctx), lying(play, to, S, T, time, step.clock.easing, true, ctx)];
     ctx.end = Math.max(ctx.end, time.start + time.ms);
-    after(play, ctx, time.start + time.ms, land);
+    after(play, ctx, time.start + time.ms, () => { on.forEach(g => g && g.remove()); land(); });
   }
 
   // ── travel along an arc: a copy of the piece flies to another piece or measure

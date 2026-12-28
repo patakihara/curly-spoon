@@ -255,6 +255,17 @@ export function contractTree(model, specs, composition, opts = {}) {
     }).filter(Boolean);
   }
 
+  // ── an item's words: those it has as TextRefs (titleText, notes after its subtitle or the line in its place, a badge's label, its dot's), worded
+  function itemWords(it) {
+    const title = it.titleText ? text(it.titleText) : it.title;
+    const words = it.line || it.notes && [it.subtitle, ...it.notes];
+    const subtitle = words ? words.map(x => x && typeof x === 'object' ? text(x) : x).filter(Boolean).join(' · ') : it.subtitle;
+    const B = it.badge, badge = B ? { tone: B.tone, icon: B.icon, label: text(B.label), short: B.short ? text(B.short) : null } : null;
+    const dot = it.dot ? text(it.dot) : null;
+    const label = words || badge || dot ? [title, subtitle, badge && badge.label, dot].filter(Boolean).join(', ') : null;
+    return { title, subtitle, badge, dot, label };
+  }
+
   // ── content: the page's data under its params, by presentation
   function contentNode(C, key, ctx, gifts, origin) {
     const page = ctx.page, w = inside(ctx, 'content');
@@ -263,7 +274,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     // while loading: stand-ins for the items to come, with nothing to show and nothing to open
     const standIns = Array.from({ length: view.placeholders }, (_, j) => ({ id: 'placeholder:' + j, title: '', subtitle: null, image: null, shape: 'square', current: false, opens: null }));
     const itemNodeOf = (it, k, wctx, given, placeholder = false) => {
-      return node('item', k, wctx, given, { data: it, computed: { placeholder } },
+      return node('item', k, wctx, given, { data: it, computed: { placeholder, ...itemWords(it) } },
         give => ({ entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null }),
         { at: { presentation: P.key } });
     };

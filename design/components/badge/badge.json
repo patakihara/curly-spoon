@@ -1,0 +1,62 @@
+{
+  "props": {
+    "label": "string",
+    "icon": "string",
+    "tone": "string"
+  },
+  "visuals": {
+    "height": {
+      "default": 18
+    },
+    "padX": {
+      "default": 6
+    },
+    "gap": {
+      "default": 3
+    },
+    "radius": {
+      "default": {
+        "token": "radius.full"
+      }
+    },
+    "fontSize": {
+      "default": 11
+    },
+    "fontWeight": {
+      "default": 700
+    },
+    "iconSize": {
+      "default": 13
+    },
+    "busyFill": {
+      "default": {
+        "token": "color.inverseSurface"
+      }
+    },
+    "busyInk": {
+      "default": {
+        "token": "color.onInverseSurface"
+      }
+    },
+    "errorFill": {
+      "default": {
+        "token": "color.play"
+      }
+    },
+    "errorInk": {
+      "default": {
+        "token": "color.onAccent"
+      }
+    },
+    "absentFill": {
+      "default": {
+        "token": "color.scrim"
+      }
+    },
+    "absentInk": {
+      "default": {
+        "token": "color.onAccent"
+      }
+    }
+  }
+}

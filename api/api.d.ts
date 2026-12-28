@@ -242,7 +242,15 @@ export type AnyOverlayConfig = DialogConfig | MenuConfig | SnackbarConfig;
 export interface PageLink { kind: 'page'; template: PageTemplateId }
 export interface LayerPageSpec { kind: 'layerPage'; page: PageId }
 export type ItemLink = PageLink | LayerPageSpec;
-export interface ItemData { id: ItemId; title: string; subtitle: string | null; image: string | null; shape: ItemShape; current: boolean; opens: ItemLink | null; entries?: ItemData[]; [field: string]: unknown }   // opens null = not navigable · entries: a shelf's · OPEN: the other fields are the backend's
+// What an item may say of its state. titleText: its title, where the app words it · notes: what follows its subtitle · line: what a list
+// shows under its title in place of subtitle (what it opens keeps subtitle) · progress: how
+// far it is begun, 0 to 1 · badge: a pill that names its state · dot: something new in it, with the words for that · dimmed: it
+// cannot be used yet. layout (a shelf): how its entries are laid out, default a row; 'detailed': with their subtitles; 'tiles': small tiles in columns.
+export type ItemLayout = 'row' | 'detailed' | 'tiles';
+export type BadgeTone = 'busy' | 'error' | 'absent';
+export interface ItemBadge { tone: BadgeTone; icon: string; label: TextRef; short?: TextRef }   // short: the words where there is no room for label
+export interface BadgeView { tone: BadgeTone; icon: string; label: string; short: string | null }
+export interface ItemData { id: ItemId; title: string; subtitle: string | null; image: string | null; shape: ItemShape; current: boolean; opens: ItemLink | null; entries?: ItemData[]; layout?: ItemLayout; titleText?: TextRef; notes?: TextRef[]; line?: TextRef[]; progress?: number; badge?: ItemBadge; dot?: TextRef; dimmed?: boolean; [field: string]: unknown }   // opens null = not navigable · entries: a shelf's · OPEN: the other fields are the backend's
 export interface DeckTarget { deck: DeckId }
 export interface LayerTarget { layer: LayerId }
 export type Origin = DeckTarget | LayerTarget;
@@ -1188,25 +1196,38 @@ export interface ParamControlMoreGiven extends GivenOf<ParamControlMoreSchema> {
 // ── item
 // opens: the kind of what it opens, null: nothing
 // action: open it (its data's opens), else the presentation's itemAction
-// entries: a shelf's
+// entries: a shelf's, layout: how it lays them out
+// title, subtitle, badge, dot: the item's own words, TextRefs worded (notes follow the subtitle, line stands in its place)
+// label: all it says to a screen reader, null where the title does
 export interface ItemNeeds {
   itemAction?: Actions;
 }
 export interface ItemComputed {
   placeholder: boolean;
+  title: string;
+  subtitle: string | null;
+  badge: BadgeView | null;
+  dot: string | null;
+  label: string | null;
 }
 export interface ItemEntity {
   data: ItemData;
   computed: ItemComputed;
 }
 export interface ItemProps {
-  title: From<'data.title'>;
-  subtitle: From<'data.subtitle'>;
   image: From<'data.image'>;
   shape: From<'data.shape'>;
   current: From<'data.current'>;
   opens: From<'data.opens.kind'>;
+  progress: From<'data.progress'>;
+  dimmed: From<'data.dimmed'>;
+  layout: From<'data.layout'>;
   placeholder: From<'computed.placeholder'>;
+  title: From<'computed.title'>;
+  subtitle: From<'computed.subtitle'>;
+  badge: From<'computed.badge'>;
+  dot: From<'computed.dot'>;
+  label: From<'computed.label'>;
 }
 export interface ItemSlots {
   entries: Slot<ItemGiven[] | null, 'data.entries', { itemAction: 'needs.itemAction' }>;

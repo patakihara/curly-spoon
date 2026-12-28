@@ -7,7 +7,12 @@
     "opens": "string",
     "trailing": "string",
     "placeholder": "boolean",
-    "shape": "string"
+    "shape": "string",
+    "progress": "number",
+    "badge": "value",
+    "dot": "string",
+    "dimmed": "boolean",
+    "label": "string"
   },
   "optional": [
     "trailing"
@@ -144,5 +149,10 @@
         "default": 0.4
       }
     }
+  },
+  "parts": {
+    "coverMarks": "coverMarks",
+    "badge": "badge",
+    "image": null
   }
 }

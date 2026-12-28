@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div data-piece="coverMarks" aria-hidden="true" style="position:absolute;inset:0;border-radius:{{ radius }}px;overflow:hidden;pointer-events:none">
+  <sc-if value="{{ dimmed }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:{{ dimFill }};backdrop-filter:grayscale(1)"></div></sc-if>
+  <sc-if value="{{ hasDot }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:{{ dotInset }}px;inset-inline-end:{{ dotInset }}px;width:{{ dotSize }}px;height:{{ dotSize }}px;border-radius:50%;background:{{ dotFill }}"></div></sc-if>
+  <sc-for list="{{ badges }}" as="b" hint-placeholder-count="0"><div data-badge-room="true" style="position:absolute;bottom:{{ badgeInset }}px;inset-inline:{{ badgeInset }}px;display:flex"><dc-import name="Badge" short="{{ b.short }}" label="{{ b.label }}" icon="{{ b.icon }}" tone="{{ b.tone }}" visuals="{{ badgeVisuals }}" hint-size="80px,18px"></dc-import></div></sc-for>
+  <sc-if value="{{ hasLine }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;bottom:{{ lineBottom }}px;inset-inline:{{ lineSide }}px;height:{{ lineHeight }}px;border-radius:{{ lineRadius }}px;overflow:hidden;background:{{ lineTrack }}"><div style="width:{{ percent }}%;height:100%;background:{{ lineFill }}"></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:160,&quot;height&quot;:160}}">
+// Web implementation of design component coverMarks, over a cover (its box places it). Props: progress (0 to 1; none: no line), dot
+// (something new: its words), dimmed, badge (a BadgeView, where the cover has room for it), radius (the cover's corners),
+// visuals, badgeVisuals (resolved). The line's ends stay clear of a round corner. No values of its own.
+class Component extends DCLogic {
+  renderVals() { const p = this.props, v = p.visuals || {}, radius = +p.radius || 0, done = p.progress == null || p.progress === '' ? null : +p.progress;
+    return { radius, dimmed: !!p.dimmed, dimFill: v.dimFill, hasDot: !!p.dot, dotSize: +v.dotSize, dotInset: +v.dotInset, dotFill: v.dotFill,
+      badges: p.badge ? [p.badge] : [], badgeVisuals: p.badgeVisuals, badgeInset: +v.badgeInset,
+      hasLine: done !== null, percent: Math.round((done || 0) * 100), lineBottom: +v.lineInset, lineSide: Math.max(+v.lineInset, Math.min(radius, 24) * 0.6), lineHeight: +v.lineHeight, lineRadius: +v.lineRadius, lineTrack: v.lineTrack, lineFill: v.lineFill }; }
+}
+</script>
+</body>
+</html>

@@ -5,7 +5,8 @@
     "subtitle": "string",
     "image": "string",
     "placeholder": "boolean",
-    "entries": "slot"
+    "entries": "slot",
+    "layout": "string"
   },
   "visuals": {
     "entrySize": {
@@ -88,6 +89,28 @@
     },
     "entryTitleLines": {
       "default": 2
+    },
+    "tileMin": {
+      "default": 160
+    },
+    "tileThumb": {
+      "default": 48
+    },
+    "tileGap": {
+      "default": 8
+    },
+    "tileFill": {
+      "default": {
+        "token": "color.surfaceRaised"
+      }
+    },
+    "tileRadius": {
+      "default": {
+        "token": "radius.sm"
+      }
+    },
+    "tileTitleSize": {
+      "default": 13
     }
   },
   "placeholder": {
@@ -133,5 +156,10 @@
         "default": 8
       }
     }
+  },
+  "parts": {
+    "coverMarks": "coverMarks",
+    "badge": "badge",
+    "image": null
   }
 }

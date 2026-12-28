@@ -1310,6 +1310,12 @@ object CarouselTokens {
     val EntryArtRadiusCircle = 999f
     val EntryAlignCircle = "center"
     val EntryTitleLines = 2f
+    val TileMin = 160f
+    val TileThumb = 48f
+    val TileGap = 8f
+    val TileFill = DesignTokens.ColorSurfaceRaised
+    val TileRadius = DesignTokens.RadiusSm
+    val TileTitleSize = 13f
 }
 
 object SymbolTokens {
@@ -1493,6 +1499,35 @@ object GroupHeaderTokens {
     val FontWeight = 700f
     val Color = {"role":"content"}
     val Fill = DesignTokens.ColorSurface
+}
+
+object BadgeTokens {
+    val Height = 18f
+    val PadX = 6f
+    val Gap = 3f
+    val Radius = DesignTokens.RadiusFull
+    val FontSize = 11f
+    val FontWeight = 700f
+    val IconSize = 13f
+    val BusyFill = DesignTokens.ColorInverseSurface
+    val BusyInk = DesignTokens.ColorOnInverseSurface
+    val ErrorFill = DesignTokens.ColorPlay
+    val ErrorInk = DesignTokens.ColorOnAccent
+    val AbsentFill = DesignTokens.ColorScrim
+    val AbsentInk = DesignTokens.ColorOnAccent
+}
+
+object CoverMarksTokens {
+    val DimFill = DesignTokens.ColorScrim
+    val LineHeight = 3f
+    val LineInset = 4f
+    val LineRadius = DesignTokens.RadiusFull
+    val LineTrack = DesignTokens.ColorScrim
+    val LineFill = DesignTokens.ColorPlay
+    val DotSize = 9f
+    val DotInset = 4f
+    val DotFill = DesignTokens.ColorAccent
+    val BadgeInset = 6f
 }
 
 object AlphaIndexTokens {

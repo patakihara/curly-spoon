@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style></helmet>
+<span ref="{{ rootRef }}" data-piece="badge" style="min-width:0;display:inline-flex;align-items:center;gap:{{ gap }}px;height:{{ height }}px;max-width:100%;box-sizing:border-box;padding:0 {{ padX }}px;border-radius:{{ radius }}px;background:{{ fill }};color:{{ ink }};font-size:{{ size }}px;font-weight:{{ weight }};white-space:nowrap;overflow:hidden"><span class="ms" aria-hidden="true" style="font-size:{{ iconSize }}px;flex:none">{{ icon }}</span><span ref="{{ wordsRef }}" dir="auto" style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ words }}</span></span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:160,&quot;height&quot;:24}}">
+// Web implementation of design component badge. Props: label, icon, tone ('busy' · 'error' · 'absent', picking its fill and ink),
+// short (the words where there is no room for label), visuals (resolved). No values of its own.
+class Component extends DCLogic {
+  state = { tight: false };
+  rootRef = React.createRef(); wordsRef = React.createRef();
+  componentDidMount() { this.sizes = window.ResizeObserver ? new ResizeObserver(() => this.fit()) : null; if (this.sizes) this.sizes.observe(this.rootRef.current.closest('[data-badge-room]') || this.rootRef.current.parentElement); this.fit(); }
+  componentDidUpdate(prev) { if (prev.label !== this.props.label) { this.full = 0; if (this.state.tight) return this.setState({ tight: false }); } this.fit(); }
+  componentWillUnmount() { if (this.sizes) this.sizes.disconnect(); }
+  // whether label fits its box: its full width is noted while it is the one drawn
+  fit() { const el = this.rootRef.current, w = this.wordsRef.current; if (!el || !w || !this.props.short || !el.offsetWidth) return;
+    if (!this.state.tight) this.full = el.offsetWidth + w.scrollWidth - w.clientWidth;
+    const room = (el.closest('[data-badge-room]') || el.parentElement).clientWidth, tight = room > 0 && this.full > room;
+    if (tight !== this.state.tight) this.setState({ tight }); }
+  renderVals() { const p = this.props, v = p.visuals || {}; return { rootRef: this.rootRef, wordsRef: this.wordsRef, words: (this.state.tight ? p.short : p.label) || '', icon: p.icon || '', fill: v[p.tone + 'Fill'], ink: v[p.tone + 'Ink'], gap: +v.gap, height: +v.height, padX: +v.padX, radius: +v.radius, size: +v.fontSize, weight: v.fontWeight, iconSize: +v.iconSize }; }
+}
+</script>
+</body>
+</html>

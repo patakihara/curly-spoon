@@ -68,6 +68,8 @@
     "seekBar",
     "detailHeader",
     "groupHeader",
+    "badge",
+    "coverMarks",
     "alphaIndex",
     "row",
     "queueRow",

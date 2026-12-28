@@ -1165,3 +1165,8 @@ the motion player).
     closes the cover's place while nothing plays. Differs from Sonora: the seek bar is one thin line with a round thumb on
     both layouts; a dialog, the snackbar and the drawer keep their shape. Not done: the playing track's marker in a track
     list. `ItemData.current` is set only by the now playing queue's data, and `listRow` has no `current` prop.
+111. An item says its state itself (Auralis's progress and status, 2026-12-28). Fields of `ItemData`: `progress`, `dot`,
+    `dimmed`, `badge`, and words the app has in its locale files (`titleText`, `notes`, `line`); core words them and builds
+    the label a screen reader hears. Rows, cards and carousel entries draw the marks with `coverMarks` and `badge`. A shelf
+    says its `layout`: a row, a row with subtitles (`detailed`), or small tiles in columns (`tiles`: Jump back in). The
+    marks are not part of the flying image; they fade out where a cover leaves and in where it lands.

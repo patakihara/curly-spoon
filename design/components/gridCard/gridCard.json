@@ -5,7 +5,12 @@
     "subtitle": "string",
     "image": "string",
     "placeholder": "boolean",
-    "shape": "string"
+    "shape": "string",
+    "progress": "number",
+    "badge": "value",
+    "dot": "string",
+    "dimmed": "boolean",
+    "label": "string"
   },
   "visuals": {
     "artRadius": {
@@ -114,5 +119,10 @@
         ]
       }
     }
+  },
+  "parts": {
+    "coverMarks": "coverMarks",
+    "badge": "badge",
+    "image": null
   }
 }

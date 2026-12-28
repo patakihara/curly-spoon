@@ -10,12 +10,17 @@
 <helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <sc-if value="{{ isItem }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-direction:column;gap:{{ gap }}px">
-  <div data-item-id="{{ id }}" style="position:relative;height:{{ hh }}px;display:flex;align-items:center;gap:{{ hg }}px;padding:0 {{ inset }}px"><dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div dir="auto" style="font-family:{{ tf }};font-size:{{ ts }}px;font-weight:{{ tw }}">{{ title }}</div><div dir="auto" style="font-size:{{ ss }}px;color:{{ sc }}">{{ sub }}</div></div><dc-import name="Symbol" icon="{{ chev }}" visuals="{{ chevVis }}" hint-size="22px,22px"></dc-import></div>
-  <div style="display:flex;overflow-x:auto;padding:0 {{ rowPad }}px;scroll-snap-type:x mandatory;scroll-padding:0 {{ rowPad }}px">
+  <div data-item-id="{{ id }}" style="position:relative;height:{{ hh }}px;display:flex;align-items:center;gap:{{ hg }}px;padding:0 {{ inset }}px"><dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="flex:1;min-width:0;display:flex;flex-direction:column"><div dir="auto" style="font-family:{{ tf }};font-size:{{ ts }}px;font-weight:{{ tw }}">{{ title }}</div><div dir="auto" style="font-size:{{ ss }}px;color:{{ sc }}">{{ sub }}</div></div><sc-if value="{{ hasChev }}" hint-placeholder-val="{{ true }}"><dc-import name="Symbol" icon="{{ chev }}" visuals="{{ chevVis }}" hint-size="22px,22px"></dc-import></sc-if></div>
+  <sc-if value="{{ isRow }}" hint-placeholder-val="{{ true }}"><div style="display:flex;overflow-x:auto;padding:0 {{ rowPad }}px;scroll-snap-type:x mandatory;scroll-padding:0 {{ rowPad }}px">
     <sc-for list="{{ entries }}" as="en" hint-placeholder-count="4">
-      <div data-item-id="{{ en.id }}" style="position:relative;flex:none;width:{{ w }}px;display:flex;flex-direction:column;gap:{{ eg }}px;padding:{{ pad }}px;scroll-snap-align:{{ snap }};border-radius:{{ ir }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ en.ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="width:{{ w }}px;height:{{ w }}px;border-radius:{{ en.rad }}px;background:{{ en.art }}"></div><div dir="auto" style="font-size:{{ efs }}px;font-weight:{{ etw }};display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:{{ lines }};overflow-wrap:anywhere;overflow:hidden;text-align:{{ en.align }}">{{ en.title }}</div></div>
+      <div data-item-id="{{ en.id }}" style="position:relative;flex:none;width:{{ w }}px;display:flex;flex-direction:column;gap:{{ eg }}px;padding:{{ pad }}px;scroll-snap-align:{{ snap }};border-radius:{{ ir }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ en.ix }}" style="position:absolute;inset:0;z-index:1" hint-size="100%,100%"></dc-import><div data-piece="image" style="position:relative;width:{{ w }}px;height:{{ w }}px;border-radius:{{ en.rad }}px;background:{{ en.art }}"><sc-for list="{{ en.marks }}" as="m" hint-placeholder-count="0"><dc-import name="CoverMarks" progress="{{ m.progress }}" dot="{{ m.dot }}" dimmed="{{ m.dimmed }}" badge="{{ m.badge }}" radius="{{ en.rad }}" visuals="{{ m.visuals }}" badge-visuals="{{ m.badgeVisuals }}" hint-size="100%,100%"></dc-import></sc-for></div><div dir="auto" style="font-size:{{ efs }}px;font-weight:{{ etw }};display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:{{ lines }};overflow-wrap:anywhere;overflow:hidden;text-align:{{ en.align }}">{{ en.title }}</div><sc-if value="{{ en.hasSub }}" hint-placeholder-val="{{ false }}"><div dir="auto" style="margin-top:-{{ eg }}px;font-size:{{ ss }}px;color:{{ sc }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:{{ en.align }}">{{ en.sub }}</div></sc-if></div>
     </sc-for>
-  </div>
+  </div></sc-if>
+  <sc-if value="{{ isTiles }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax({{ tileMin }}px,1fr));gap:{{ tileGap }}px;padding:0 {{ inset }}px">
+    <sc-for list="{{ entries }}" as="en" hint-placeholder-count="4">
+      <div data-item-id="{{ en.id }}" style="position:relative;min-width:0;display:flex;align-items:center;gap:{{ tileGap }}px;background:{{ tileFill }};border-radius:{{ tileR }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ en.ix }}" style="position:absolute;inset:0;z-index:1" hint-size="100%,100%"></dc-import><div data-piece="image" style="position:relative;flex:none;width:{{ thumb }}px;height:{{ thumb }}px;border-radius:{{ tileR }}px;background:{{ en.art }}"><sc-for list="{{ en.marks }}" as="m" hint-placeholder-count="0"><dc-import name="CoverMarks" progress="{{ m.progress }}" dot="{{ m.dot }}" dimmed="{{ m.dimmed }}" radius="{{ tileR }}" visuals="{{ m.visuals }}" badge-visuals="{{ m.badgeVisuals }}" hint-size="100%,100%"></dc-import></sc-for></div><div style="flex:1;min-width:0;display:flex;flex-direction:column;padding-inline-end:{{ tileEnd }}px"><div dir="auto" style="font-size:{{ tts }}px;font-weight:{{ etw }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ en.title }}</div><div dir="auto" style="font-size:{{ ss }}px;color:{{ sc }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ en.sub }}</div></div></div>
+    </sc-for>
+  </div></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ isPlaceholder }}" hint-placeholder-val="{{ false }}"><div ref="{{ phRef }}" style="display:flex;flex-direction:column;gap:{{ gap }}px">
@@ -33,7 +38,9 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:240},&quot;id&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;New releases&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;sub&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;12 albums&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;ix&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;entries&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ id: string; title: string; art: string; shape: string; ix: object }[]&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component carousel (item; heading + a snapping row of entries). Props: id, title, sub, ix (ListItem props for the heading),
-// entries [{ id, title, art, shape, ix }], visuals (resolved carousel visuals). While placeholder (the content is loading):
+// entries [{ id, title, sub, art, shape, progress, dot, dimmed, badge, ix }], layout ('tiles': small tiles in columns instead of the
+// row · 'detailed': the row's entries with their subtitles; else only a begun one's), partVisuals (coverMarks, badge: the marks on
+// each cover), visuals (resolved carousel visuals). While placeholder (the content is loading):
 // placeholderVisuals and placeholderIndex draw its placeholder form, a heading and a row of entries. No values of its own.
 class Component extends DCLogic {
   phRef = React.createRef();
@@ -41,6 +48,8 @@ class Component extends DCLogic {
   componentDidUpdate() { this.moved(); }
   // its placeholder form pulses (motion placeholder)
   moved() { if (this.props.animate && this.phRef.current) this.props.animate.loop(this.phRef.current, this.props.motions, 'placeholder', true); }
+  // what lies on an entry's cover, where it has any of it
+  marks(e) { const parts = this.props.partVisuals || {}; return e.progress != null || e.dot || e.dimmed || e.badge ? [{ progress: e.progress, dot: e.dot || '', dimmed: !!e.dimmed, badge: e.badge || null, visuals: parts.coverMarks, badgeVisuals: parts.badge }] : []; }
   renderVals() {
     const v = this.props.visuals || {}, pad = +v.itemPadding || 0, inset = +v.inset || 0;
     const ph = this.props.placeholderVisuals || {}, W = ph.lineWidths || [];
@@ -48,9 +57,10 @@ class Component extends DCLogic {
       headW: W[(+this.props.placeholderIndex || 0) % (W.length || 1)], phEntries: Array.from({ length: +ph.entries || 0 }, (_, i) => i), artR: +v.entryArtRadius || 0,
       id: this.props.id || '', title: this.props.title || '', sub: this.props.sub || '', ix: this.props.ix || {},
       gap: +v.gap || 0, hh: +v.headingHeight, hg: +v.headingGap || 0, inset, ts: +v.titleSize, tw: v.titleWeight, tf: v.titleFamily, ss: +v.subSize, sc: v.subColor || 'inherit',
-      chev: v.chevron || '', chevVis: { ...(this.props.symbolVisuals || {}), size: +v.chevronSize, color: v.chevronColor, padEnd: 0 },
+      chev: v.chevron || '', hasChev: this.props.opens !== null, isTiles: this.props.layout === 'tiles', isRow: this.props.layout !== 'tiles',
+      tileMin: +v.tileMin, thumb: +v.tileThumb, tileGap: +v.tileGap, tileEnd: (+v.tileGap || 0) / 2, tileFill: v.tileFill, tileR: +v.tileRadius || 0, tts: +v.tileTitleSize, chevVis: { ...(this.props.symbolVisuals || {}), size: +v.chevronSize, color: v.chevronColor, padEnd: 0 },
       rowPad: Math.max(0, inset - pad), w: +v.entrySize, pad, ir: +v.itemRadius || 0, eg: +v.entryGap || 0, efs: +v.entryFontSize, etw: v.entryTitleWeight, lines: v.enlarged ? 'none' : v.entryTitleLines, snap: v.snap,
-      entries: (this.props.entries || []).map(e => ({ ...e, rad: e.shape === 'circle' ? +v.entryArtRadiusCircle : +v.entryArtRadius || 0, align: e.shape === 'circle' ? v.entryAlignCircle : '' })) };
+      entries: (this.props.entries || []).map(e => ({ ...e, hasSub: !!e.sub && (this.props.layout === 'detailed' || e.progress != null), marks: this.marks(e), rad: e.shape === 'circle' ? +v.entryArtRadiusCircle : +v.entryArtRadius || 0, align: e.shape === 'circle' ? v.entryAlignCircle : '' })) };
   }
 }
 </script>

@@ -1,0 +1,49 @@
+{
+  "props": {
+    "progress": "number",
+    "dot": "string",
+    "dimmed": "boolean"
+  },
+  "visuals": {
+    "dimFill": {
+      "default": {
+        "token": "color.scrim"
+      }
+    },
+    "lineHeight": {
+      "default": 3
+    },
+    "lineInset": {
+      "default": 4
+    },
+    "lineRadius": {
+      "default": {
+        "token": "radius.full"
+      }
+    },
+    "lineTrack": {
+      "default": {
+        "token": "color.scrim"
+      }
+    },
+    "lineFill": {
+      "default": {
+        "token": "color.play"
+      }
+    },
+    "dotSize": {
+      "default": 9
+    },
+    "dotInset": {
+      "default": 4
+    },
+    "dotFill": {
+      "default": {
+        "token": "color.accent"
+      }
+    },
+    "badgeInset": {
+      "default": 6
+    }
+  }
+}
