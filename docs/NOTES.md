@@ -1183,7 +1183,8 @@ the motion player).
     `dimmed`, `badge`, and words the app has in its locale files (`titleText`, `notes`, `line`); core words them and builds
     the label a screen reader hears. Rows, cards and carousel entries draw the marks with `coverMarks` and `badge`. A shelf
     says its `layout`: a row, a row with subtitles (`detailed`), or small tiles in columns (`tiles`: Jump back in). The
-    marks are not part of the flying image; they fade out where a cover leaves and in where it lands.
+    marks belong to the cover: a flying cover carries them, moved, sized, cut and rounded with it as one drawing (Sofia,
+    2026-12-28), and they fade out on it as it leaves a cover that has them, or in as it reaches one.
 112. Detail pages (Auralis's, 2026-12-28). An item's words are `ItemText` (written out or a `TextRef`; a subtitle may be
     several), so `titleText`, `notes` and `line` are gone. A book, album or show is the `collection` page and an episode the
     `episode` page: the app bar's info has a link under the title (`DetailConfig.link`), and under the bar a deck page's

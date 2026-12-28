@@ -82,6 +82,12 @@ export function rectIn(el, base) { const b = base.getBoundingClientRect(), r = e
 // the travelling image of a straight travel: a copy resting at T's box, flown from S by transform (translate + scale); its top is
 // cut where something hides it (cS at the start, cT at the end, px; between them see cutAlong). The cut: an overflow-hidden window moved down by the cut, the image in it moved back up by the
 // same, transforms only, no clip-path. Corners on the innermost element. bS / bT: the same at the bottom.
+// on: what lies on the picture, [{ el, w, h, fades }]: drawn w x h, laid inside the picture and stretched to it, so that it is
+// moved, sized, cut and rounded with it as one drawing; its marks fade out (fades: 'out') in the first half of the way, or in
+// ('in') in the second.
+const MARKS_FADE = { out: [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], in: [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }] };
+// each mark fades by itself: a veil that greys what is under it stops doing so in a see-through parent
+const marksOf = el => { const m = [...el.querySelectorAll('[data-mark]')]; return m.length ? m : [el]; };
 // How much of a flying picture is hidden at one end, in px, at each share e of its way (h: its height there). near(e): where that
 // end of it is, counted into the screen from what hides it; at S and T it is cut by cS and cT. What hides it stays where it is
 // and the picture slides out from behind it, or in behind it. Where its way crosses that edge the cut opens early on, and
@@ -94,7 +100,7 @@ function cutAlong(near, S, T, cS, cT) {
   if (edge) return (e, h) => Math.min(h, Math.max(0, edge(e) - near(e)));
   return (e, h) => h * (cS / S.h * (1 - soft(e / QUICK)) + cT / T.h * soft((e - 1 + QUICK) / QUICK));
 }
-export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
+export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0, on = []) {
   const root = document.createElement('div'), fl = document.createElement('div'), win = document.createElement('div'), winB = document.createElement('div'), art = document.createElement('div');
   const sx = S.w / T.w, sy = S.h / T.h, start = 'translate(' + (S.left - T.left) + 'px,' + (S.top - T.top) + 'px) scale(' + sx + ',' + sy + ')';
   const rad = (r, kx, ky) => (r / kx).toFixed(2) + 'px / ' + (r / ky).toFixed(2) + 'px', c0 = cS / sy, b0 = bS / sy;
@@ -102,7 +108,11 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
   fl.style.cssText = 'position:absolute;left:' + T.left + 'px;top:' + T.top + 'px;width:' + T.w + 'px;height:' + T.h + 'px;transform-origin:0 0;will-change:transform;transform:' + start;
   win.style.cssText = 'position:absolute;inset:0;overflow:hidden;transform:translateY(' + c0 + 'px)';
   winB.style.cssText = 'position:absolute;inset:0;overflow:hidden;transform:translateY(' + (-c0 - b0) + 'px)';
-  art.style.cssText = 'position:absolute;inset:0;background:' + bg + ';border-radius:' + rad(S.rad, sx, sy) + ';transform:translateY(' + b0 + 'px)';
+  art.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:' + bg + ';border-radius:' + rad(S.rad, sx, sy) + ';transform:translateY(' + b0 + 'px)';
+  on.forEach(({ el, w, h }) => {
+    Object.assign(el.style, { left: '0', top: '0', width: w + 'px', height: h + 'px', transformOrigin: '0 0', transform: 'scale(' + T.w / w + ',' + T.h / h + ')', zIndex: 'auto' });
+    art.appendChild(el);
+  });
   winB.appendChild(art); win.appendChild(winB); fl.appendChild(win); root.appendChild(fl); base.appendChild(root);
   const above = cutAlong(e => S.top + (T.top - S.top) * e, S, T, cS, cT);
   const below = cutAlong(e => -(S.top + S.h + (T.top + T.h - S.top - S.h) * e), S, T, bS, bT);
@@ -115,6 +125,7 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
     for (let k = 0; k <= N; k++) { const e = es(k / N), w = S.w + (T.w - S.w) * e, h = S.h + (T.h - S.h) * e, c = above(e, h) * T.h / h, b = below(e, h) * T.h / h; kC.push({ offset: k / N, transform: 'translateY(' + c + 'px)' }); kf.push({ offset: k / N, transform: 'translateY(' + b + 'px)', borderRadius: rad(S.rad + (T.rad - S.rad) * e, w / T.w, h / T.h) }); kB.push({ offset: k / N, transform: 'translateY(' + (-c - b) + 'px)' }); }
     anims.push(fly, win.animate(kC, { ...o, easing: 'linear' }),
       art.animate(kf, { ...o, easing: 'linear' }), winB.animate(kB, { ...o, easing: 'linear' }));
+    on.filter(x => x.fades).forEach(x => marksOf(x.el).forEach(m => anims.push(m.animate(MARKS_FADE[x.fades], o))));
     return fly;
   };
   return { root, run, anims };
@@ -569,22 +580,14 @@ export function createSteps({ slow, components }) {
     after(play, ctx, time.start + time.ms, () => { if (reads) reads.remove(); if (show) show(); land(); });
   }
 
-  // what lies on a travelling piece (its marks on a cover) is not part of the image that flies: a copy of it, without the
-  // piece's own drawing, rides along from where the image starts to where it lands, fading out as it leaves or in as it arrives
-  function lying(play, el, S, T, time, easingCss, arriving, ctx) {
-    if (!el.firstElementChild) return;
+  // what lies on a travelling piece (its marks on a cover), as a copy without the piece's own drawing, for the flying picture
+  // to carry; none: []
+  function lyingOn(el, box, fades, ctx) {
+    if (!el.firstElementChild) return [];
     const g = stillOf(el, ctx);
-    g.style.background = 'none';
-    g.style.visibility = 'visible';
+    Object.assign(g.style, { background: 'none', boxShadow: 'none', visibility: 'visible' });
     g.dataset.still = '';
-    const at = arriving ? T : S;
-    Object.assign(g.style, { left: at.left + 'px', top: at.top + 'px', width: at.w + 'px', height: at.h + 'px', zIndex: String(ABOVE) });
-    ctx.base.appendChild(g);
-    play.nodes.push(g);
-    const from = arriving ? S : T, moved = 'translate(' + (from.left - at.left) + 'px,' + (from.top - at.top) + 'px)';
-    const frames = arriving ? [{ transform: moved, opacity: 0 }, { opacity: 0, offset: 0.5 }, { transform: 'none', opacity: 1 }] : [{ transform: 'none', opacity: 1 }, { opacity: 0, offset: 0.5 }, { transform: moved, opacity: 0 }];
-    play.anims.push(g.animate(frames, { duration: time.ms, delay: time.start, easing: easingCss, fill: 'both' }));
-    return g;
+    return [{ el: g, w: box.w, h: box.h, fades }];
   }
   function lift(play, step, ctx) {
     if (step.end !== 'vanish') todo('a straight travel ending ' + JSON.stringify(step.end));
@@ -593,7 +596,7 @@ export function createSteps({ slow, components }) {
     const src = one(step.piece, ctx);
     if (!src || !src.getBoundingClientRect().width) return null;
     const S = boxWithCorners(src, ctx), cs = hiddenOf(src, step.cutBy || [], ctx), bg = src.style.background || getComputedStyle(src).background;
-    const flight = { step, src, S, cs, bg, copy: cutCopy(ctx.base, bg, S, S, cs.top, cs.top, cs.bottom, cs.bottom), show: hide(play, src) };
+    const flight = { step, src, S, cs, bg, copy: cutCopy(ctx.base, bg, S, S, cs.top, cs.top, cs.bottom, cs.bottom, lyingOn(src, S, null, ctx)), show: hide(play, src) };
     play.nodes.push(flight.copy.root);
     return flight;
   }
@@ -622,13 +625,12 @@ export function createSteps({ slow, components }) {
     flight.shown = hide(play, to);
     if (ctx.twins.has(src)) hide(play, ctx.twins.get(src));
     flight.copy.root.remove();
-    flight.copy = cutCopy(ctx.base, bg, S, T, cs.top, ct.top, cs.bottom, ct.bottom);
+    flight.copy = cutCopy(ctx.base, bg, S, T, cs.top, ct.top, cs.bottom, ct.bottom, [...lyingOn(src, S, 'out', ctx), ...lyingOn(to, T, 'in', ctx)]);
     play.nodes.push(flight.copy.root);
     flight.copy.run(time.ms, step.clock.easing, easing(step.clock.easing), time.start);
     play.anims.push(...flight.copy.anims);
-    const on = [lying(play, src, S, T, time, step.clock.easing, false, ctx), lying(play, to, S, T, time, step.clock.easing, true, ctx)];
     ctx.end = Math.max(ctx.end, time.start + time.ms);
-    after(play, ctx, time.start + time.ms, () => { on.forEach(g => g && g.remove()); land(); });
+    after(play, ctx, time.start + time.ms, land);
   }
 
   // ── travel along an arc: a copy of the piece flies to another piece or measure
@@ -686,6 +688,15 @@ export function createSteps({ slow, components }) {
     const el = document.createElement('div'), shadow = props.shadow;
     if (shadow && shadow.from !== undefined && shadow.from !== shadow.to) todo('a changing shadow on a travel');
     el.style.cssText = 'position:absolute;z-index:' + ABOVE + ';pointer-events:none;left:' + left(A.left, A.w) + 'px;top:' + A.top + 'px;width:' + A.w + 'px;height:' + A.h + 'px;border-radius:' + r0 + 'px;background:' + (src.style.background || cs.background) + ';box-shadow:' + (shadow ? CSS.shadow.of(shadow.to, ctx) : 'none') + ';will-change:transform';
+    // what lies on it goes with it, sized as it is, and is gone by the apex
+    lyingOn(src, A, 'out', ctx).forEach(x => {
+      Object.assign(x.el.style, { left: '0', top: '0', transformOrigin: '0 0', zIndex: 'auto' });
+      el.appendChild(x.el);
+      const o = { duration: time.ms, delay: time.start, easing: 'linear', fill: 'both' };
+      run(play, x.el, frames.map(f => ({ offset: f.offset, transform: 'scale(' + parseFloat(f.width) / A.w + ',' + parseFloat(f.height) / A.h + ')' })), o);
+      marksOf(x.el).forEach(m => run(play, m, [{ opacity: 1 }, { opacity: 0, offset: Math.min(1, uA) }, { opacity: 0 }], o));
+      after(play, ctx, time.start + time.ms, () => x.el.remove());
+    });
     ctx.base.appendChild(el);
     play.nodes.push(el);
     ctx.copies.set(step.id, { el, land });

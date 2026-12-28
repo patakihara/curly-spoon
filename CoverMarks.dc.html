@@ -8,10 +8,10 @@
 <body>
 <x-dc>
 <div data-piece="coverMarks" aria-hidden="true" style="position:absolute;inset:0;border-radius:{{ radius }}px;overflow:hidden;pointer-events:none">
-  <sc-if value="{{ dimmed }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:{{ dimFill }};backdrop-filter:grayscale(1)"></div></sc-if>
-  <sc-if value="{{ hasDot }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:{{ dotInset }}px;inset-inline-end:{{ dotInset }}px;width:{{ dotSize }}px;height:{{ dotSize }}px;border-radius:50%;background:{{ dotFill }}"></div></sc-if>
-  <sc-for list="{{ badges }}" as="b" hint-placeholder-count="0"><div data-badge-room="true" style="position:absolute;bottom:{{ badgeInset }}px;inset-inline:{{ badgeInset }}px;display:flex"><dc-import name="Badge" short="{{ b.short }}" label="{{ b.label }}" icon="{{ b.icon }}" tone="{{ b.tone }}" visuals="{{ badgeVisuals }}" hint-size="80px,18px"></dc-import></div></sc-for>
-  <sc-if value="{{ hasLine }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;bottom:{{ lineBottom }}px;inset-inline:{{ lineSide }}px;height:{{ lineHeight }}px;border-radius:{{ lineRadius }}px;overflow:hidden;background:{{ lineTrack }}"><div style="width:{{ percent }}%;height:100%;background:{{ lineFill }}"></div></div></sc-if>
+  <sc-if value="{{ dimmed }}" hint-placeholder-val="{{ false }}"><div data-mark="veil" style="position:absolute;inset:0;background:{{ dimFill }};backdrop-filter:grayscale(1)"></div></sc-if>
+  <sc-if value="{{ hasDot }}" hint-placeholder-val="{{ false }}"><div data-mark="dot" style="position:absolute;top:{{ dotInset }}px;inset-inline-end:{{ dotInset }}px;width:{{ dotSize }}px;height:{{ dotSize }}px;border-radius:50%;background:{{ dotFill }}"></div></sc-if>
+  <sc-for list="{{ badges }}" as="b" hint-placeholder-count="0"><div data-mark="badge" data-badge-room="true" style="position:absolute;bottom:{{ badgeInset }}px;inset-inline:{{ badgeInset }}px;display:flex"><dc-import name="Badge" short="{{ b.short }}" label="{{ b.label }}" icon="{{ b.icon }}" tone="{{ b.tone }}" visuals="{{ badgeVisuals }}" hint-size="80px,18px"></dc-import></div></sc-for>
+  <sc-if value="{{ hasLine }}" hint-placeholder-val="{{ false }}"><div data-mark="line" style="position:absolute;bottom:{{ lineBottom }}px;inset-inline:{{ lineSide }}px;height:{{ lineHeight }}px;border-radius:{{ lineRadius }}px;overflow:hidden;background:{{ lineTrack }}"><div style="width:{{ percent }}%;height:100%;background:{{ lineFill }}"></div></div></sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:160,&quot;height&quot;:160}}">
