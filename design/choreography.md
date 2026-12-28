@@ -83,7 +83,7 @@ Opening (the stack grew) and going back (it shrank) are two rules, the same but 
 
 The page grows out of the front layer, at once and medium: the surface under it, and the page below its top row, are cut to
 the front layer's shape and open up to the shape of the page's sheet, which slides up from the front layer's top as they do.
-What is left of the back layer (its title, buttons, tabs) and the front layer's content fade out, so nothing dark covers
+What is left of the back layer (its title, glow, buttons, tabs) and the front layer's content fade out, so nothing dark covers
 what is still showing; the page's top row fades in over the one it replaces, and the page's rows and what is on its sheet fade
 in after it. The image of what was tapped flies, straight, onto the page's large image.
 

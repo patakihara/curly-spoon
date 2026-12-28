@@ -34,7 +34,7 @@
   "menu.play": "ניגון",
   "menu.queue": "הוספה לתור",
   "menu.copyLink": "העתקת קישור",
-  "person.counts": "{collections, plural, one {אוסף אחד} other {# אוספים}} · {tracks, plural, one {רצועה אחת} other {# רצועות}}",
+  "person.counts": "{domain, select, audiobooks {{collections, plural, one {ספר אחד} other {# ספרים}}} other {{collections, plural, one {אלבום אחד} other {# אלבומים}} · {tracks, plural, one {שיר אחד} other {# שירים}}}}",
   "menu.copied": "הקישור הועתק",
   "app.name": "Bororo",
   "deck.browse": "עיון",

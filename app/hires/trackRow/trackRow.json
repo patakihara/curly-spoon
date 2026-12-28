@@ -4,6 +4,18 @@
   "visuals": {
     "thumb": {
       "default": 40
+    },
+    "padY": {
+      "default": 6
+    },
+    "divider": {
+      "default": "none"
+    },
+    "numberedSub": {
+      "default": "end"
+    },
+    "numberWidth": {
+      "default": 24
     }
   },
   "clauses": [

@@ -5802,6 +5802,9 @@
         },
         "tracks": {
          "bind": "$opener.trackCount"
+        },
+        "domain": {
+         "bind": "$opener.domain"
         }
        }
       }
@@ -5899,15 +5902,17 @@
    "front": {
     "header": {
      "title": {
-      "text": "header.count",
-      "args": {
-       "label": {
-        "derived": "summary",
-        "of": "params.section"
-       },
-       "count": {
-        "derived": "total"
-       }
+      "if": {
+       "path": "params.section",
+       "equals": "related"
+      },
+      "then": {
+       "derived": "summary",
+       "of": "params.section"
+      },
+      "else": {
+       "derived": "summary",
+       "of": "params.sort"
       }
      },
      "items": [
@@ -6506,6 +6511,9 @@
         "equals": null
        }
       }
+     },
+     "meta": {
+      "bind": "$opener.facts"
      }
     }
    },
@@ -6726,9 +6734,6 @@
      "name": "facts",
      "detail": {
       "title": "",
-      "meta": {
-       "bind": "$opener.facts"
-      },
       "badge": {
        "bind": "$opener.badge"
       },
@@ -6756,6 +6761,28 @@
         }
        }
       }
+     },
+     "when": {
+      "any": [
+       {
+        "not": {
+         "path": "$opener.badge",
+         "equals": null
+        }
+       },
+       {
+        "not": {
+         "path": "$opener.progress",
+         "equals": null
+        }
+       },
+       {
+        "not": {
+         "path": "$opener.series",
+         "equals": null
+        }
+       }
+      ]
      }
     },
     {
@@ -6988,6 +7015,9 @@
         "equals": null
        }
       }
+     },
+     "meta": {
+      "bind": "$opener.facts"
      }
     }
    },
@@ -7011,15 +7041,34 @@
      "name": "facts",
      "detail": {
       "title": "",
-      "meta": {
-       "bind": "$opener.facts"
-      },
       "badge": {
        "bind": "$opener.badge"
       },
       "progress": {
        "bind": "$opener.progress"
       }
+     },
+     "when": {
+      "any": [
+       {
+        "not": {
+         "path": "$opener.badge",
+         "equals": null
+        }
+       },
+       {
+        "not": {
+         "path": "$opener.progress",
+         "equals": null
+        }
+       },
+       {
+        "not": {
+         "path": "$opener.series",
+         "equals": null
+        }
+       }
+      ]
      }
     },
     {

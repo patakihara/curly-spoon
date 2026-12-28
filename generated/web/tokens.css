@@ -98,7 +98,7 @@
   --size-peek-margin: 16;
   --size-peek-maxWidth: 500;
   --size-sideSheet-width: 320;
-  --size-header-expandedDetail: 272;
+  --size-header-expandedDetail: 312;
   --size-pageSheet-peek: 69;
   --size-searchBar-height: 48;
   --size-searchBar-maxWidth: 720;
@@ -284,6 +284,10 @@
   --header-pairGap: 3;
   --header-pairRadius: var(--radius-sm);
   --header-middleMaxWidth: var(--size-searchBar-maxWidth);
+  --header-washHeight: 0;
+  --header-washBlur: 48;
+  --header-washOpacity: 0.5;
+  --header-washMask: radial-gradient(75% 100% at 50% 0,#000 15%,transparent);
   --navBar-radius: var(--radius-full);
   --navBar-focusRing-keyboardFocus: [object Object];
   --navBar-contentOpacity: 1;
@@ -441,6 +445,8 @@
   --listRow-dragEdge: 64;
   --listRow-dragSpeed: 14;
   --listRow-aheadOpacity: 0.5;
+  --listRow-numberedSub: below;
+  --listRow-numberWidth: 52;
   --dialog-radius: 24px;
   --dialog-focusRing-keyboardFocus: [object Object];
   --dialog-contentOpacity: 1;
@@ -565,6 +571,7 @@
   --button-fontWeight: 600;
   --button-stretch: false;
   --button-minWidth: 0;
+  --button-stretchAlign: flex-start;
   --iconButton-stateLayer-hover: var(--state-hover-opacity-default);
   --iconButton-stateLayer-pressed: var(--state-pressed-opacity-default);
   --iconButton-stateLayer-keyboardFocus: var(--state-focus-opacity);
@@ -616,6 +623,7 @@
   --navItem-fontWeight: 700;
   --navItem-stretch: false;
   --navItem-minWidth: 0;
+  --navItem-stretchAlign: flex-start;
   --navItem-indicator: transparent;
   --navItem-indicator-selected: var(--color-navIndicator);
   --navItem-width: [object Object];
@@ -805,6 +813,7 @@
   --chip-fontWeight: 700;
   --chip-stretch: false;
   --chip-minWidth: 0;
+  --chip-stretchAlign: flex-start;
   --chip-wrappedFill: var(--color-fieldFill);
   --tab-stateLayer-hover: var(--state-hover-opacity-default);
   --tab-stateLayer-pressed: var(--state-pressed-opacity-default);
@@ -834,6 +843,7 @@
   --tab-fontWeight: 700;
   --tab-stretch: false;
   --tab-minWidth: 0;
+  --tab-stretchAlign: flex-start;
   --appBar-radius: var(--radius-full);
   --appBar-focusRing-keyboardFocus: [object Object];
   --appBar-contentOpacity: 1;
@@ -864,8 +874,6 @@
   --appBar-bottomRowGap: 8;
   --appBar-bottomRowPadX: 16;
   --appBar-sheetPadTop: 8;
-  --appBar-infoArtMin: 56;
-  --appBar-infoPadBottom: 4;
   --appBar-startSurface: [object Object];
   --appBar-titleSurface: [object Object];
   --appBar-endSurface: [object Object];
@@ -876,6 +884,14 @@
   --appBar-buttonFill: [object Object];
   --appBar-pairGap: 3;
   --appBar-pairRadius: var(--radius-sm);
+  --appBar-bottomRowAlign: [object Object];
+  --appBar-washHeight: [object Object];
+  --appBar-washBlur: 48;
+  --appBar-washOpacity: 0.5;
+  --appBar-detailFade: 1.2;
+  --appBar-detailShrink: 0.15;
+  --appBar-titleFadeFrom: 0.5;
+  --appBar-washMask: linear-gradient(#000,transparent);
   --caret-stateLayer-hover: var(--state-hover-opacity-default);
   --caret-stateLayer-pressed: var(--state-pressed-opacity-default);
   --caret-stateLayer-keyboardFocus: var(--state-focus-opacity);
@@ -925,6 +941,7 @@
   --gridLayout-itemAspect: 0.75;
   --gridLayout-snap: none;
   --gridLayout-scrollbarGutter: 8;
+  --gridLayout-padTop: 12;
   --scrollerLayout-gap: 14;
   --scrollerLayout-padding: 16;
   --scrollerLayout-listGap: 14;
@@ -1454,6 +1471,8 @@
   --queueRow-dragEdge: 64;
   --queueRow-dragSpeed: 14;
   --queueRow-aheadOpacity: 0.5;
+  --queueRow-numberedSub: below;
+  --queueRow-numberWidth: 52;
   --queueRow-fill: transparent;
   --drawerItem-stateLayer-hover: var(--state-hover-opacity-default);
   --drawerItem-stateLayer-pressed: var(--state-pressed-opacity-default);
@@ -1483,6 +1502,7 @@
   --drawerItem-fontWeight: 500;
   --drawerItem-stretch: false;
   --drawerItem-minWidth: 0;
+  --drawerItem-stretchAlign: flex-start;
   --drawerItem-indicator: transparent;
   --drawerItem-indicator-selected: var(--color-navIndicator);
   --drawerItem-indicator-checked: var(--color-navIndicator);

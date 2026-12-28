@@ -73,13 +73,26 @@
       "default": {
         "token": "size.searchBar.maxWidth"
       }
+    },
+    "washHeight": {
+      "default": 0
+    },
+    "washBlur": {
+      "default": 48
+    },
+    "washOpacity": {
+      "default": 0.5
+    },
+    "washMask": {
+      "default": "radial-gradient(75% 100% at 50% 0,#000 15%,transparent)"
     }
   },
   "parts": {
     "row": null,
     "find": null,
     "sheet": null,
-    "middle": null
+    "middle": null,
+    "wash": null
   },
   "events": [
     {

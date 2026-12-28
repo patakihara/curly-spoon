@@ -13,7 +13,7 @@
 <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div aria-busy="true" style="display:grid;grid-template-columns:{{ cols }};gap:{{ gap }}px"><sc-for list="{{ placeholders }}" as="it" hint-placeholder-count="4"><dc-import name="GridCard" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" aspect="{{ aspect }}" hint-size="100%,200px"></dc-import></sc-for></div></sc-if>
 <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1"><div data-group="{{ g.key }}" style="display:flex;flex-direction:column">
   <sc-if value="{{ g.hasKey }}" hint-placeholder-val="{{ false }}"><div style="position:sticky;top:0;z-index:2"><dc-import name="GroupHeader" text="{{ g.key }}" pad-x="{{ pad }}" visuals="{{ groupVis }}" hint-size="100%,32px"></dc-import></div></sc-if>
-  <div style="display:grid;grid-template-columns:{{ cols }};gap:{{ gap }}px;padding-block:0;padding-inline:{{ pad }}px {{ padEnd }}px">
+  <div style="display:grid;grid-template-columns:{{ cols }};gap:{{ gap }}px;padding-block:{{ g.padTop }}px 0;padding-inline:{{ pad }}px {{ padEnd }}px">
     <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="4"><div style="min-width:0;display:flex;flex-direction:column"><dc-import name="GridCard" dc-props="{{ it.props }}" text="{{ it.text }}" sub="{{ it.sub }}" art="{{ it.art }}" style="width:100%" hint-size="100%,200px"></dc-import></div></sc-for>
   </div>
 </div></sc-for>
@@ -23,7 +23,7 @@
 // Web implementation of design component gridLayout, drawn from its content node (platforms/web/draw.js): the offline banner,
 // the content state (empty · error · offline) or the items in a grid (GridCard), under sticky group headers (GroupHeader, its
 // visuals the node's partVisuals) when the node has groups. As many columns as keep each at most maxColumnWidth wide in the
-// width it measures of itself, inside margin (and scrollbarGutter at the end). While loading, the items are placeholders.
+// width it measures of itself, inside margin (and scrollbarGutter at the end), padTop below what is above them (a group header has its own room). While loading, the items are placeholders.
 // Props: groups, slots { items, state, banner }, visuals, partVisuals. No values of its own.
 class Component extends DCLogic {
   state = { width: 0 };
@@ -45,7 +45,7 @@ class Component extends DCLogic {
   itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i }; }
   grouped(items) {
     let at = 0;
-    return (this.props.groups || []).map(g => ({ key: g.key, hasKey: !!g.key, items: items.slice(at, at += g.count) }));
+    return (this.props.groups || []).map(g => ({ key: g.key, padTop: g.key ? 0 : +(this.props.visuals || {}).padTop || 0, hasKey: !!g.key, items: items.slice(at, at += g.count) }));
   }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, nodes = sl.items || [];

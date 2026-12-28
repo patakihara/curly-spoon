@@ -17,6 +17,9 @@
       "default": {
         "token": "color.fieldFill"
       }
+    },
+    "washHeight": {
+      "default": 440
     }
   },
   "clauses": [

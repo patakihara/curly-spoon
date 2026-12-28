@@ -163,6 +163,12 @@
     },
     "aheadOpacity": {
       "default": 0.5
+    },
+    "numberedSub": {
+      "default": "below"
+    },
+    "numberWidth": {
+      "default": 52
     }
   },
   "placeholder": {

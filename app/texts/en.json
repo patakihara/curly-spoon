@@ -34,7 +34,7 @@
   "menu.play": "Play",
   "menu.queue": "Add to queue",
   "menu.copyLink": "Copy link",
-  "person.counts": "{collections, plural, one {# collection} other {# collections}} · {tracks, plural, one {# track} other {# tracks}}",
+  "person.counts": "{domain, select, audiobooks {{collections, plural, one {# book} other {# books}}} other {{collections, plural, one {# album} other {# albums}} · {tracks, plural, one {# song} other {# songs}}}}",
   "menu.copied": "Link copied",
   "app.name": "Bororo",
   "deck.browse": "Browse",

@@ -5,5 +5,38 @@
     "shape": "circle",
     "layout": "column"
   },
+  "visuals": {
+    "artSize": {
+      "default": 120
+    },
+    "artShadow": {
+      "default": "0 12px 32px rgba(0,0,0,.35)"
+    },
+    "gap": {
+      "default": 16
+    },
+    "textGap": {
+      "default": 6
+    },
+    "padBottom": {
+      "default": 16
+    },
+    "titleSize": {
+      "default": {
+        "if": {
+          "env": "layout",
+          "equals": "wide"
+        },
+        "then": 36,
+        "else": 30
+      }
+    },
+    "subSize": {
+      "default": 13
+    },
+    "metaSize": {
+      "default": 13
+    }
+  },
   "clauses": []
 }

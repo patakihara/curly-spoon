@@ -20,7 +20,7 @@
     "layout": {
       "options": [
         "column",
-        "row",
+        "cover",
         "peek",
         "player",
         "facts",
@@ -35,7 +35,7 @@
         "variant": "layout",
         "cases": {
           "column": 96,
-          "row": 120,
+          "cover": 168,
           "peek": 40,
           "player": "100%",
           "facts": 0,
@@ -54,7 +54,7 @@
               "circle": 999
             }
           },
-          "row": {
+          "cover": {
             "variant": "shape",
             "cases": {
               "square": 24,
@@ -92,7 +92,14 @@
         "variant": "layout",
         "cases": {
           "column": 12,
-          "row": 24,
+          "cover": {
+            "if": {
+              "env": "layout",
+              "equals": "wide"
+            },
+            "then": 28,
+            "else": 16
+          },
           "peek": 12,
           "player": 20,
           "facts": 0,
@@ -105,7 +112,7 @@
         "variant": "layout",
         "cases": {
           "column": 4,
-          "row": 4,
+          "cover": 6,
           "peek": 4,
           "player": 4,
           "facts": 8,
@@ -118,7 +125,14 @@
         "variant": "layout",
         "cases": {
           "column": 24,
-          "row": 16,
+          "cover": {
+            "if": {
+              "env": "layout",
+              "equals": "wide"
+            },
+            "then": 16,
+            "else": 24
+          },
           "peek": 0,
           "player": 0,
           "facts": 0,
@@ -131,7 +145,7 @@
         "variant": "layout",
         "cases": {
           "column": 0,
-          "row": 8,
+          "cover": 16,
           "peek": 0,
           "player": 0,
           "facts": 12,
@@ -144,7 +158,7 @@
         "variant": "layout",
         "cases": {
           "column": 24,
-          "row": 24,
+          "cover": 0,
           "peek": 0,
           "player": 0,
           "facts": 4,
@@ -157,7 +171,14 @@
         "variant": "layout",
         "cases": {
           "column": 22,
-          "row": 20,
+          "cover": {
+            "if": {
+              "env": "layout",
+              "equals": "wide"
+            },
+            "then": 40,
+            "else": 24
+          },
           "peek": 15,
           "player": 28,
           "facts": 22,
@@ -170,7 +191,7 @@
         "variant": "layout",
         "cases": {
           "column": 900,
-          "row": 900,
+          "cover": 900,
           "peek": 600,
           "player": 900,
           "facts": 900,
@@ -185,7 +206,7 @@
           "column": {
             "token": "font.title.family"
           },
-          "row": {
+          "cover": {
             "token": "font.title.family"
           },
           "peek": {
@@ -210,7 +231,7 @@
           "column": {
             "token": "font.title.stretch"
           },
-          "row": {
+          "cover": {
             "token": "font.title.stretch"
           },
           "peek": "normal",
@@ -231,7 +252,7 @@
         "variant": "layout",
         "cases": {
           "column": 1.2,
-          "row": 1.2,
+          "cover": 1.15,
           "peek": 1.2,
           "player": 1.15,
           "facts": 1.2,
@@ -244,7 +265,7 @@
         "variant": "layout",
         "cases": {
           "column": 12,
-          "row": 12,
+          "cover": 14,
           "peek": 11,
           "player": 16,
           "facts": 14,
@@ -257,7 +278,7 @@
         "variant": "layout",
         "cases": {
           "column": 0.8,
-          "row": 1,
+          "cover": 1,
           "peek": 1,
           "player": 1,
           "facts": 1,
@@ -272,7 +293,7 @@
           "column": {
             "role": "contentVariant"
           },
-          "row": {
+          "cover": {
             "role": "contentVariant"
           },
           "peek": {
@@ -303,7 +324,14 @@
         "variant": "layout",
         "cases": {
           "column": "center",
-          "row": "start",
+          "cover": {
+            "if": {
+              "env": "layout",
+              "equals": "wide"
+            },
+            "then": "start",
+            "else": "center"
+          },
           "peek": "start",
           "player": "center",
           "facts": "start",
@@ -316,7 +344,7 @@
         "variant": "layout",
         "cases": {
           "column": "none",
-          "row": "none",
+          "cover": "0 12px 32px rgba(0,0,0,.35)",
           "peek": "none",
           "player": "0 8px 24px rgba(0,0,0,.18)",
           "facts": "none",
@@ -329,7 +357,7 @@
         "variant": "layout",
         "cases": {
           "column": null,
-          "row": null,
+          "cover": null,
           "peek": null,
           "player": 120,
           "facts": null,
@@ -342,7 +370,7 @@
         "variant": "layout",
         "cases": {
           "column": null,
-          "row": null,
+          "cover": null,
           "peek": null,
           "player": 300,
           "facts": null,
@@ -355,7 +383,7 @@
         "variant": "layout",
         "cases": {
           "column": 2,
-          "row": 2,
+          "cover": 2,
           "peek": null,
           "player": 1,
           "facts": null,
@@ -368,7 +396,7 @@
         "variant": "layout",
         "cases": {
           "column": false,
-          "row": false,
+          "cover": false,
           "peek": false,
           "player": true,
           "facts": false,
@@ -381,7 +409,7 @@
         "variant": "layout",
         "cases": {
           "column": null,
-          "row": null,
+          "cover": null,
           "peek": null,
           "player": {
             "token": "color.placeholder"
@@ -396,7 +424,7 @@
         "variant": "layout",
         "cases": {
           "column": null,
-          "row": null,
+          "cover": null,
           "peek": null,
           "player": "start",
           "facts": null,
@@ -412,7 +440,7 @@
         "variant": "layout",
         "cases": {
           "column": 240,
-          "row": 240,
+          "cover": 240,
           "peek": 240,
           "player": 240,
           "facts": "100%",
@@ -446,7 +474,7 @@
         "variant": "layout",
         "cases": {
           "column": "transparent",
-          "row": "transparent",
+          "cover": "transparent",
           "peek": "transparent",
           "player": "transparent",
           "facts": "transparent",
@@ -461,7 +489,7 @@
         "variant": "layout",
         "cases": {
           "column": 0,
-          "row": 0,
+          "cover": 0,
           "peek": 0,
           "player": 0,
           "facts": 0,
@@ -474,7 +502,7 @@
         "variant": "layout",
         "cases": {
           "column": "0",
-          "row": "0",
+          "cover": "0",
           "peek": "0",
           "player": "0",
           "facts": "0",
@@ -487,7 +515,7 @@
         "variant": "layout",
         "cases": {
           "column": false,
-          "row": false,
+          "cover": false,
           "peek": false,
           "player": false,
           "facts": false,
@@ -500,7 +528,7 @@
         "variant": "layout",
         "cases": {
           "column": false,
-          "row": false,
+          "cover": false,
           "peek": false,
           "player": false,
           "facts": false,

@@ -27,7 +27,7 @@
       "default": {
         "variant": "form",
         "cases": {
-          "page": 208,
+          "page": 136,
           "layer": 56
         }
       }
@@ -36,7 +36,14 @@
       "default": {
         "variant": "form",
         "cases": {
-          "page": 268,
+          "page": {
+            "if": {
+              "env": "layout",
+              "equals": "wide"
+            },
+            "then": 328,
+            "else": 436
+          },
           "layer": {
             "token": "size.appBar.expandedHeight"
           }
@@ -150,12 +157,6 @@
     "sheetPadTop": {
       "default": 8
     },
-    "infoArtMin": {
-      "default": 56
-    },
-    "infoPadBottom": {
-      "default": 4
-    },
     "startSurface": {
       "default": {
         "variant": "form",
@@ -227,6 +228,44 @@
       "default": {
         "token": "radius.sm"
       }
+    },
+    "bottomRowAlign": {
+      "default": {
+        "if": {
+          "env": "layout",
+          "equals": "wide"
+        },
+        "then": "flex-start",
+        "else": "center"
+      }
+    },
+    "washHeight": {
+      "default": {
+        "if": {
+          "env": "layout",
+          "equals": "wide"
+        },
+        "then": 264,
+        "else": 372
+      }
+    },
+    "washBlur": {
+      "default": 48
+    },
+    "washOpacity": {
+      "default": 0.5
+    },
+    "detailFade": {
+      "default": 1.2
+    },
+    "detailShrink": {
+      "default": 0.15
+    },
+    "titleFadeFrom": {
+      "default": 0.5
+    },
+    "washMask": {
+      "default": "linear-gradient(#000,transparent)"
     }
   },
   "variants": {
@@ -245,7 +284,10 @@
     }
   ],
   "parts": {
-    "row": null
+    "row": null,
+    "wash": null,
+    "buttons": null,
+    "button": null
   },
   "motion": {
     "itemWidth": [
@@ -378,6 +420,40 @@
           "easing": "ease"
         },
         "reduced": true
+      }
+    ],
+    "buttonsMakeRoom": [
+      {
+        "do": "tween",
+        "piece": "appBar.buttons",
+        "props": {
+          "width": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
+      },
+      {
+        "do": "tween",
+        "piece": "appBar.button",
+        "props": {
+          "width": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.medium"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
       }
     ]
   }

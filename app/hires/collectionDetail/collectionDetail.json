@@ -3,7 +3,12 @@
   "contract": "detail",
   "picks": {
     "shape": "square",
-    "layout": "row"
+    "layout": "cover"
+  },
+  "visuals": {
+    "metaSize": {
+      "default": 13
+    }
   },
   "clauses": []
 }

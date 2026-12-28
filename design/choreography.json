@@ -50,6 +50,7 @@
           "out": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -58,6 +59,7 @@
           "in": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -187,6 +189,7 @@
           "out": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -195,6 +198,7 @@
           "in": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -300,6 +304,7 @@
           "out": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -308,6 +313,7 @@
           "in": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -435,6 +441,7 @@
           "out": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -443,6 +450,7 @@
           "in": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -573,6 +581,7 @@
           "out": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -759,6 +768,7 @@
           "out": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -767,6 +777,7 @@
           "in": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",
@@ -3554,6 +3565,7 @@
           "in": [
             "backLayer.header.title",
             "backLayer.header.expanded",
+            "backLayer.header.wash",
             "backLayer.actions",
             "backLayer.controls",
             "backLayer.panel",

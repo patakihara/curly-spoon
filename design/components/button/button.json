@@ -112,6 +112,9 @@
     },
     "minWidth": {
       "default": 0
+    },
+    "stretchAlign": {
+      "default": "flex-start"
     }
   },
   "variants": {

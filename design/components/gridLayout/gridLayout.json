@@ -55,6 +55,9 @@
     },
     "scrollbarGutter": {
       "default": 8
+    },
+    "padTop": {
+      "default": 12
     }
   },
   "props": {

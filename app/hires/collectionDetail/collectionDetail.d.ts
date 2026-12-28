@@ -2,5 +2,5 @@
 import type { DetailHeaderProps as ComponentProps } from '../../../design/components/detailHeader/detailHeader';
 
 /** Draws the `detail` contract with `detailHeader` (shape square, layout row). Placed: page collection; page episode.
- *  Contract `detail`; component `detailHeader` (picks shape square, layout row). */
+ *  Contract `detail`; component `detailHeader` (picks shape square, layout cover). */
 export type CollectionDetailProps = ComponentProps;

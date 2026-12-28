@@ -7,7 +7,8 @@
 </head>
 <body>
 <x-dc>
-<div ref="{{ rootRef }}" data-piece="header" style="height:100%;display:flex;flex-direction:column;color:{{ v.ink }}">
+<div ref="{{ rootRef }}" data-piece="header" style="position:relative;height:100%;display:flex;flex-direction:column;color:{{ v.ink }}">
+<sc-for list="{{ barWash }}" as="w" hint-placeholder-count="0"><div data-piece="wash" aria-hidden="true" style="position:absolute;top:-10%;left:-10%;right:-10%;height:{{ w.height }}px;overflow:hidden;-webkit-mask-image:{{ w.mask }};mask-image:{{ w.mask }};pointer-events:none"><div style="position:absolute;inset:-25%;opacity:{{ w.op }};background:{{ w.image }};filter:blur({{ w.blur }}px)"></div></div></sc-for>
 <div data-piece="row" style="position:relative;height:{{ box }}px;flex:none;box-sizing:border-box;display:flex;align-items:{{ v.align }};padding-block:{{ padBlock }};padding-inline:{{ padInline }};background:{{ v.fill }};border-bottom:1px solid {{ divider }};overflow:hidden">
   <sc-if value="{{ hasSurface }}" hint-placeholder-val="{{ false }}"><dc-import name="ListItem" dc-props="{{ surfaceIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></sc-if>
   <div style="height:{{ h }}px;display:flex;align-items:center;margin-inline-end:{{ startGap }}px"><sc-for list="{{ start }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
@@ -28,15 +29,16 @@
     <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ false }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
   </div></sc-for></div>
 </div>
-<sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}"><div data-piece="expanded" ref="{{ detailRef }}" style="flex:1;min-height:0;overflow:hidden;opacity:{{ detailOp }};transform:scale({{ detailSc }});transform-origin:50% 0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if>
+<sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}"><div data-piece="expanded" ref="{{ detailRef }}" style="flex:1;min-height:0;overflow:hidden;opacity:{{ detailOp }};transform:scale({{ detailSc }});transform-origin:50% 0"><div style="height:{{ barInfoH }}px"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></div></sc-if>
 <sc-if value="{{ hasSheet }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;clip-path:inset(0px -100vmax -100vmax -100vmax)">
-<div ref="{{ sheetRef }}" data-piece="sheet" style="position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-top:{{ v.sheetPadTop }}px;background:{{ v.sheetFill }};color:{{ v.sheetInk }};border-radius:{{ v.sheetRadius }}px {{ v.sheetRadius }}px 0px 0px;box-shadow:{{ v.sheetShadow }};overflow:hidden">
-  <div style="flex:1;min-height:0;position:relative;overflow:hidden"><sc-if value="{{ hasSheetDetail }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;inset:0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if></div>
-  <div style="flex:none;height:{{ v.bottomRowHeight }}px;box-sizing:border-box;padding:0 {{ v.bottomRowPadX }}px;display:flex;align-items:center;gap:{{ v.bottomRowGap }}px">
-    <div ref="{{ fieldRef }}" data-piece="find" style="flex:1;min-width:0;height:{{ v.bottomRowHeight }}px;display:flex;align-items:center;justify-content:flex-end;overflow:hidden"><sc-for list="{{ finds }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
+<div ref="{{ sheetRef }}" data-piece="sheet" style="position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-top:{{ v.sheetPadTop }}px;background:{{ v.sheetFill }};color:{{ v.sheetInk }};border-radius:{{ v.sheetRadius }}px {{ v.sheetRadius }}px 0px 0px;box-shadow:{{ sheetShadow }};overflow:hidden">
+  <sc-for list="{{ sheetWash }}" as="w" hint-placeholder-count="0"><div data-piece="wash" aria-hidden="true" style="position:absolute;top:-10%;left:-10%;right:-10%;height:{{ w.height }}px;overflow:hidden;-webkit-mask-image:{{ w.mask }};mask-image:{{ w.mask }};pointer-events:none"><div style="position:absolute;inset:-25%;opacity:{{ w.op }};background:{{ w.image }};filter:blur({{ w.blur }}px)"></div></div></sc-for>
+  <div style="flex:1;min-height:0;position:relative;clip-path:{{ infoClip }}"><sc-if value="{{ hasSheetDetail }}" hint-placeholder-val="{{ true }}"><div data-piece="info" style="position:absolute;left:0;right:0;top:0;height:{{ infoH }}px;opacity:{{ detailOp }};transform:scale({{ detailSc }});transform-origin:50% 0"><dc-import name="DetailHeader" dc-props="{{ detailProps }}" style="width:100%;height:100%" hint-size="100%,100%"></dc-import></div></sc-if></div>
+  <div style="position:relative;flex:none;height:{{ v.bottomRowHeight }}px;box-sizing:border-box;padding:0 {{ v.bottomRowPadX }}px;display:flex;align-items:center">
+    <div ref="{{ fieldRef }}" data-piece="find" style="position:absolute;top:0;left:{{ v.bottomRowPadX }}px;right:{{ v.bottomRowPadX }}px;pointer-events:none;height:{{ v.bottomRowHeight }}px;display:flex;align-items:center;justify-content:flex-end;overflow:hidden"><sc-for list="{{ finds }}" as="hi" hint-placeholder-count="1"><div data-piece="{{ hi.slot }}" style="position:relative;z-index:1;flex:none;display:flex;align-items:center;overflow:hidden;max-width:{{ hi.maxW }}px;opacity:{{ hi.op }};pointer-events:{{ hi.ev }}">
       <sc-if value="{{ hi.is.Morph }}" hint-placeholder-val="{{ true }}"><dc-import name="Morph" dc-props="{{ hi.props }}" hint-size="48px,40px"></dc-import></sc-if>
     </div></sc-for></div>
-    <div style="flex:none;display:flex;gap:{{ v.bottomRowGap }}px"><sc-for list="{{ buttons }}" as="bb" hint-placeholder-count="1"><dc-import name="Button" dc-props="{{ bb.props }}" hint-size="88px,40px"></dc-import></sc-for></div>
+    <div data-piece="buttons" style="position:relative;flex:none;width:{{ buttonsW }};display:flex;justify-content:{{ v.bottomRowAlign }};gap:{{ v.bottomRowGap }}px"><sc-for list="{{ buttons }}" as="bb" hint-placeholder-count="1"><div data-piece="button" style="flex:none;display:flex;width:{{ bb.width }}"><dc-import name="Button" dc-props="{{ bb.props }}" style="display:flex;width:100%" hint-size="88px,40px"></dc-import></div></sc-for></div>
   </div>
 </div>
 </div></sc-if>
@@ -50,8 +52,9 @@
 // titleFadeFrom). The detail is a scroll surface (NOTES decision 47): wheel / touch on it scroll what the header's scroll event
 // scrolls (the panel while revealed, else the content).
 // A header whose visuals give a sheetFill (the app bar's page form) holds its expanded slot and its bottom slot in a sheet
-// (part sheet) below the row, to the height its holder gives: the info stays, its artwork shrinking with the sheet down to
-// infoArtMin, and the title stays hidden while there is one. The sheet's bottom row: the find field spans what the buttons leave.
+// (part sheet) below the row, to the height its holder gives: the info fades and the title shows in the row as in any bar. The
+// sheet's bottom row holds the buttons (bottomRowAlign); beside the opened find field each is a circle.
+// With a washHeight the item's picture, blurred (washBlur), glows behind the info (part wash; washMask fades its edges out; it reaches past the screen's edges, for when it grows in).
 // The middle item (the search button) takes the room between, up to middleMaxWidth, in the place of a title in the row. With a buttonFill the icon buttons are filled
 // circles (gap apart from the middle), and two at the end form a split pair (pairGap apart, inner corners pairRadius).
 // Items: each drawn by its node's DC, in a row; a hidden one (when fails) takes no room; a find field spanning the bar (variant
@@ -86,16 +89,19 @@ class Component extends DCLogic {
     const others = startNodes.filter(d => d.contract !== 'find' && d.shown).reduce((s, d) => { const V = d.props.visuals || {}; return s + (+(V.slotWidth ?? V.size) || 0); }, 0);
     const span = Math.max(0, this.state.w - (+v.spanInset || 0) - others);
     let spans = false;
+    // the sheet's buttons: beside the opened find field each is a circle with its icon
+    const barButtons = (sl.bottom || []).filter(d => d.contract !== 'find' && d.shown), look = d => d.props.look || (() => ({}));
+    const circle = d => +(d.props.visuals || {}).height || 0, besideField = barButtons.reduce((s, d) => s + circle(d) + (+v.bottomRowGap || 0), 0);
     const arrange = slot => (sl[slot] || []).map(d => {
       const V = d.props.visuals || {};
       const x = { is: d.is, props: d.props, maxW: +V.slotMaxWidth || 0, slot };
       if (d.contract === 'find' && d.dc === 'Morph') {
         const F = ((d.props.slots || {}).from || [])[0], To = ((d.props.slots || {}).to || [])[0] || d, fv = To.props.visuals || {};
         const open = !!d.props.morphed, wide = ['header', 'row'].includes((d.variants || {}).span);
-        const room = slot === 'bottom' ? Math.max(0, this.state.field - 2 * (+fv.padX || 0)) : span;
+        const room = slot === 'bottom' ? Math.max(0, this.state.field - besideField - 2 * (+fv.padX || 0)) : span;
         const w = open ? (wide ? Math.max(+fv.minWidth || 0, room) : +fv.width || 0) : 0, bs = F ? +(F.props.visuals || {}).size || 0 : 0;
         x.props = { ...d.props, width: w };
-        x.spans = open && wide; if (x.spans) spans = true;
+        x.spans = open && wide; if (x.spans && slot !== 'bottom') spans = true;
         x.maxW = (open ? w : bs) + 2 * (+fv.padX || 0) + (+fv.slotPad || 0);
       }
       return d.shown ? { ...x, op: 1, ev: 'auto' } : { ...x, maxW: 0, op: 0, ev: 'none' };
@@ -115,18 +121,19 @@ class Component extends DCLogic {
     start = start.map(x => filled(x));
     end = end.map(x => { const i = shown.indexOf(x); return { ...filled(x, pair ? (i ? 'start' : 'end') : ''), lead: i > 0 ? +(pair ? v.pairGap : v.gap) || 0 : 0 }; });
     const bottom = hasSheet ? sl.bottom || [] : [], finds = hasSheet ? arrange('bottom').filter((x, i) => bottom[i].contract === 'find') : [];
-    const from = +v.titleFadeFrom || 0, titleOp = spans ? 0 : !X ? 1 : hasSheet ? 0 : Math.min(1, Math.max(0, (prog - from) / (1 - from || 1)));
-    // the sheet's info stays: its artwork shrinks with the sheet
-    let detailProps = X ? X.props : {};
-    if (X && hasSheet) {
-      const XV = X.props.visuals || {}, padBottom = +v.infoPadBottom || 0, room = Math.max(0, (+p.height || 0) - box - (+v.sheetPadTop || 0) - (+v.bottomRowHeight || 0));
-      detailProps = { ...X.props, visuals: { ...XV, padBottom, artSize: Math.max(+v.infoArtMin || 0, Math.min(+XV.artSize || 0, room - (+XV.padTop || 0) - padBottom)) } };
-    }
-    return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, middle, middleMaxW: +v.middleMaxWidth || 0, titleInRow, spacer: !middle.length && !titleInRow, startGap: gap(start), endGap: gap(end), fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, finds, buttons: bottom.filter(d => d.contract !== 'find' && d.shown).map(d => finds.some(x => x.props.width > 0) && d.props.icon ? { ...d, props: { ...d.props, text: '' } } : d), rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
+    const from = +v.titleFadeFrom || 0, titleOp = spans ? 0 : !X ? 1 : Math.min(1, Math.max(0, (prog - from) / (1 - from || 1)));
+    // the info keeps its size while the bar or its sheet collapses over it
+    const infoH = Math.max(0, (+v.expandedHeight || 0) - box - (+v.sheetPadTop || 0) - (+v.bottomRowHeight || 0));
+    const detailProps = X ? X.props : {}, detailOp = Math.max(0, 1 - prog * +v.detailFade || 0), searching = finds.some(x => x.spans);
+    // the glow: the opened item's own picture, blurred, behind the info
+    const picture = X && +v.washHeight ? detailProps.image && (detailProps.imageCss ? detailProps.imageCss(detailProps.image) : detailProps.image) : '';
+    const wash = picture ? [{ image: picture, height: +v.washHeight, blur: +v.washBlur, mask: v.washMask, op: detailOp * +v.washOpacity }] : [];
+    return { padBlock: top + ' ' + bottomPad, padInline: startPad + ' ' + endPad, middle, middleMaxW: +v.middleMaxWidth || 0, titleInRow, spacer: !middle.length && !titleInRow, startGap: gap(start), endGap: gap(end), fieldRef: this.fieldRef, sheetRef: this.sheetRef, hasSheet, hasSheetDetail: hasSheet && !!X, finds, buttonsW: searching ? 'auto' : '100%', infoClip: 'inset(0 0 ' + (prog ? 0 : -40) + 'px)',
+      buttons: barButtons.map(d => ({ width: searching ? circle(d) + 'px' : 'auto', props: { ...d.props, text: searching && d.props.icon ? '' : d.props.text, look: (st, status) => ({ ...look(d)(st, status), stretch: true, stretchAlign: 'center', ...(searching ? { minWidth: 0, padX: 0 } : {}) }) } })), infoH, sheetShadow: prog < 1 ? 'none' : v.sheetShadow, barInfoH: Math.max(0, (+v.expandedHeight || +p.height || 0) - box), barWash: hasSheet ? [] : wash, sheetWash: hasSheet ? wash : [], rootRef: this.rootRef, detailRef: this.detailRef, v, h, box, start, end, hasTitleIx: !!p.titleIx, titleIx: p.titleIx || {}, titleEv: p.titleIx ? 'inherit' : 'none', hasSurface: !!p.surfaceIx, surfaceIx: p.surfaceIx || {},
       divider: p.divider || v.divider || 'transparent',
       hasTitle: !!T, titleProps: T ? T.props : {}, titleOp, titleMaxW: spans ? '0px' : '100%',
       titlePad: start.some(x => x.op) ? +v.titlePadAfterStart || 0 : +v.titlePadAlone || 0,
-      hasDetail: !!X && !hasSheet, detailProps, detailOp: Math.max(0, 1 - prog * +v.detailFade || 0), detailSc: 1 - (+v.detailShrink || 0) * prog };
+      hasDetail: !!X && !hasSheet, detailProps, detailOp, detailSc: 1 - (+v.detailShrink || 0) * prog };
   }
 }
 </script>
