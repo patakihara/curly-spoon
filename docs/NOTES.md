@@ -1222,3 +1222,10 @@ the motion player).
     thing that is not here has Request on its row and its page; asked for, it says so and the snackbar's View opens
     Library's Requests. A button is heard by its label, its hire's words only where it has none. A badge takes its `short`
     words where its line does not fit. Library offers no genre or year for playlists and series, which have none to pick by.
+120. Lyrics and spoken things (Auralis's, 2026-12-28). A track says whether it is speech (`spoken`), its unit and who made
+    it; core knows no books or podcasts, config conditions read those. The player holds a `speed` for spoken tracks, a sleep
+    timer (a time, or the end of the track) and `seekBy`. Items placed in a track (`data.at`) mark the one reached and fade
+    those ahead; a sheet's list follows it until scrolled by hand (`PageSheetState.away`), with a button to follow again,
+    and a press on a line seeks there. A spoken track has speed, 15 s back, play, 15 s forward and the sleep timer in place
+    of the music transport, and music has the sleep timer in Now playing's menu. Under the transport, a card about the
+    maker is reached by scrolling.

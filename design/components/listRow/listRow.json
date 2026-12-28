@@ -21,7 +21,8 @@
     "actions": "slot",
     "past": "boolean",
     "note": "boolean",
-    "move": "slot"
+    "move": "slot",
+    "ahead": "boolean"
   },
   "optional": [
     "trailing",
@@ -31,7 +32,8 @@
     "actions",
     "past",
     "note",
-    "move"
+    "move",
+    "ahead"
   ],
   "visuals": {
     "artRadiusCircle": {
@@ -155,6 +157,12 @@
     },
     "dragSpeed": {
       "default": 14
+    },
+    "currentTitleSize": {
+      "default": null
+    },
+    "aheadOpacity": {
+      "default": 0.5
     }
   },
   "placeholder": {

@@ -220,7 +220,25 @@ const art = x => String(x).startsWith('mock:') ? mockArt(String(x).slice(5)) : '
 const CELLS = ['left top', 'right top', 'left bottom', 'right bottom'];
 export const imageCss = x => Array.isArray(x) ? (x.length < 4 ? imageCss(x[0]) : CELLS.map((at, i) => art(x[i]) + ' ' + at + ' / 50% 50% no-repeat').join(', '))
   : !x ? 'transparent' : String(x).startsWith('mock:') ? art(x) : 'center / cover no-repeat ' + art(x);
-export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: 'mock:' + (t.domain === 'podcasts' ? t.id : t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id) });
+// what a track says of itself: speech or not, what one of them is called, and who made it
+const UNITS = { music: 'song', audiobooks: 'chapter', podcasts: 'episode' };
+export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: 'mock:' + (t.domain === 'podcasts' ? t.id : t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id),
+  spoken: t.domain !== 'music', unit: UNITS[t.domain], about: aboutOf(t) });
+// the card about a track's maker: a song's artist, a book's author, an episode's show
+const ABOUT_A = ['Writes slowly and records at night, with the window open.', 'Started out in a friend’s kitchen and never quite left.', 'Keeps a notebook of overheard sentences and works from it.', 'Spent some years doing something else entirely before this.', 'Prefers small rooms, long takes and very little advertising.'];
+const ABOUT_B = ['The newer work is quieter and takes its time.', 'Each new piece begins where the last one stopped.', 'There is usually a river in it somewhere.', 'Friends turn up in the credits again and again.', 'Much of it is about leaving places and coming back.'];
+const ABOUT = {};
+function aboutOf(t) {
+  const kind = t.domain === 'music' ? 'artist' : t.domain === 'audiobooks' ? 'author' : 'show', id = kind === 'show' ? t.of : t.by;
+  if (!ABOUT[id]) {
+    const x = byId(id), n = hash(id), image = 'mock:' + id;
+    ABOUT[id] = { heading: { text: 'about.' + kind }, name: x.title, image, go: { text: 'action.goTo' + kind[0].toUpperCase() + kind.slice(1) },
+      text: ABOUT_A[n % ABOUT_A.length] + ' ' + ABOUT_B[(n >>> 3) % ABOUT_B.length],
+      // enough of its item to open its page; the page asks for the rest
+      item: { id, title: x.title, subtitle: x.sub, image, domain: x.domain, year: x.year, shape: kind === 'show' ? 'square' : 'circle', current: false, opens: { kind: 'page', template: kind === 'show' ? 'collection' : 'person' } } };
+  }
+  return ABOUT[id];
+}
 const tracksOf = c => C.tracks.filter(t => t.of === c.id);
 const fmtMs = ms => Math.floor(ms / 60000) + ':' + pad(Math.round(ms / 1000) % 60);
 const clock = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
@@ -425,7 +443,7 @@ const SOURCES = {
   // Now playing sheet: the queue (from the player, passed as params), lyrics and related of the current track
   nowPlaying: p => {
     const q = Array.isArray(p.queue) ? p.queue : [], cur = q[p.index];
-    if (p.tab === 'lyrics') return cur ? LYRICS.map((l, i) => ({ id: 'line ' + i, title: l, opens: null })) : [];
+    if (p.tab === 'lyrics') return cur ? lyricsOf(cur) : [];
     if (p.tab === 'related') { const t = cur && C.tracks.find(x => x.id === cur.id); return t ? C.collections.filter(c => c.domain === t.domain && c.id !== t.of).slice(0, 6).map(toItem) : []; }
     if (!cur) return [];
     // in play order, in three parts; a track's id is it and which of its turns in the queue this is, so it stays put
@@ -445,7 +463,25 @@ const SOURCES = {
   'options:library.genre': p => ((DOMAIN[p.tab || 'music'] || {}).genres || []).map(g => ({ value: g, label: g })),
   'options:library.year': p => { const D = DOMAIN[p.tab || 'music'] || { when: [] }; return D.when.map(v => ({ value: v, label: D.whenLabel[v] })); }
 };
-const LYRICS = ['(instrumental intro)', 'Paper boats on a silver line', 'Counting lights until the morning', 'Every signal finds its way home', 'Hold the static, let it ring', 'Paper boats on a silver line'];
+// made-up words, a song's twenty lines picked from these by its name; a few songs have none
+const LINES = [
+  'The kettle hums a tune it made itself', 'I left the porch light talking to the moths', 'You drew a map of streets we never walked', 'The morning came in wearing borrowed shoes',
+  'We counted windows till we lost the number', 'There is a ladder leaning on the evening', 'I keep your postcard where the spoons are', 'The buses sigh and fold their doors to sleep',
+  'Somebody painted rain along the fence', 'My pockets full of buttons and old tickets', 'The harbour wears its lamps like loose change', 'I learned your laugh by heart, then lost the middle',
+  'A paper crane is waiting on the sill', 'The radio forgets the second verse', 'We planted pennies, hoping for a tram', 'The stairwell keeps the echo of your keys',
+  'Tonight the clouds are moving furniture', 'I wrote your name in flour on the table', 'The dogs next door debate the colour blue', 'Some doors stay open just to hear the street',
+  'You said the hills were only sleeping cats', 'I fold the quiet, put it in a drawer', 'The orchard drops its letters one by one', 'We borrowed summer and returned it late',
+  'A yellow scarf is running down the platform', 'The clock upstairs is practising its patience', 'I saved a chair for whatever comes next', 'The river tries on every bridge in turn',
+  'Your bicycle still dreams against the wall', 'We traded secrets for a bag of plums', 'The streetlamp bows to let the fog go past', 'I hum the part where no one knows the words',
+  'Leave the window, let the night come in', 'And if it rains, we will be made of rain', 'Carry me the long way round the square', 'There is room enough for both of us in this'
+];
+const WORDLESS = new Set(['Tidal', 'Rain on Brass', 'Lowlight']);
+function lyricsOf(t) {
+  if (WORDLESS.has(t.title)) return [];
+  const n = hash(t.id), ms = t.durationMs || 200000, intro = Math.min(8000, ms / 10), each = (ms - intro) / 21;
+  // 7 and the count of lines share no factor: twenty different ones
+  return Array.from({ length: 20 }, (_, i) => ({ id: 'line ' + i + ' ' + t.id, title: LINES[(n + i * 7) % LINES.length], opens: null, at: Math.round(intro + i * each) }));
+}
 const LAYER = {
   'layer:nowPlaying:recent': id => [C.collections[3], C.collections[12], C.people[8]].map(toItem),
   'layer:nowPlaying:saved': id => [C.collections[0], C.collections[16], C.people[0]].map(toItem),
@@ -479,16 +515,19 @@ export const data = {
 // the mockup's simulated audio: a load is ready after 200 ms and what plays moves on once a second, both reported to the player.
 // run(commands): the player's commands. changed(): something to draw again.
 export function simulateAudio(player, changed) {
+  let speed = 1;
   const run = commands => {
     commands.forEach(c => {
+      if (c.speed != null) speed = c.speed;
       if (c.type === 'load') setTimeout(() => { player.dispatch({ type: 'reported', fact: { kind: 'ready' } }); if (!c.autoplay) player.dispatch({ type: 'pause' }); changed(); }, 200);
     });
     changed();
   };
   const tick = setInterval(() => {
+    if (player.getState().sleep === 'timer') run(player.dispatch({ type: 'reported', fact: { kind: 'time' } }));
     const s = player.getState(), t = player.current();
     if (s.status !== 'playing' || !t) return;
-    const pos = s.positionMs + 1000;
+    const pos = s.positionMs + 1000 * speed;
     if (t.durationMs && pos >= t.durationMs) run(player.dispatch({ type: 'reported', fact: { kind: 'ended' } }));
     else { player.dispatch({ type: 'reported', fact: { kind: 'position', ms: pos } }); changed(); }
   }, 1000);

@@ -59,7 +59,7 @@ export const SCHEMAS = {
       config: 'ButtonConfig',
     },
     contract: {
-      props: { label: 'config.label', checked: 'config.checked', state: 'config.state', announce: 'config.announce' },
+      props: { label: 'config.label', text: 'config.text', checked: 'config.checked', state: 'config.state', announce: 'config.announce' },
       intents: ['action'],
     },
   },
@@ -113,7 +113,7 @@ export const SCHEMAS = {
       config: 'DetailConfig',
     },
     contract: {
-      props: { title: 'config.title', subtitle: 'config.subtitle', image: 'config.image', meta: 'config.meta', progress: 'config.progress', badge: 'config.badge' },
+      props: { heading: 'config.heading', title: 'config.title', subtitle: 'config.subtitle', image: 'config.image', meta: 'config.meta', progress: 'config.progress', badge: 'config.badge' },
       slots: {
         link: maybe(slot('button', 'config.link')),
       },
@@ -199,15 +199,15 @@ export const SCHEMAS = {
 
   // ── content
   item: {
-    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · more: its own menu's button, in a list · actions: the buttons the list gives its rows · featured: shown large · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one · label: all it says to a screen reader, null where the title does",
+    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · more: its own menu's button, in a list · actions: the buttons the list gives its rows · featured: shown large · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one, or it is the last one reached of those placed in the track (data.at) · ahead: placed later in it · label: all it says to a screen reader, null where the title does",
     needs: { 'itemAction?': 'Actions | null', 'itemMore?': 'ButtonConfig | null', 'itemActions?': 'ButtonConfig[] | null', 'itemMove?': 'ButtonConfig | null' },
     entity: {
       data: 'ItemData',
       // placeholder: core makes the stand-ins of a loading list
-      computed: { placeholder: 'boolean', current: 'boolean', title: 'string', subtitle: 'string | null', badge: 'BadgeView | null', dot: 'string | null', label: 'string | null' },
+      computed: { placeholder: 'boolean', current: 'boolean', ahead: 'boolean', title: 'string', subtitle: 'string | null', badge: 'BadgeView | null', dot: 'string | null', label: 'string | null' },
     },
     contract: {
-      props: { image: 'data.image', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', featured: 'data.featured', past: 'data.past', note: 'data.note', ...computed('placeholder', 'current', 'title', 'subtitle', 'badge', 'dot', 'label') },
+      props: { image: 'data.image', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', featured: 'data.featured', past: 'data.past', note: 'data.note', ...computed('placeholder', 'current', 'ahead', 'title', 'subtitle', 'badge', 'dot', 'label') },
       slots: {
         entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction' })),
         actions: maybe(slots('button', 'needs.itemActions')),
@@ -307,14 +307,16 @@ export const SCHEMAS = {
       config: 'PageSheetConfig',
       state: 'PageSheetState',
       statePolicy: 'PageSheetStatePolicy',
+      computed: { follows: 'boolean', follow: 'ButtonConfig | null' },   // of the presentation in use
     },
     contract: {
-      props: { expanded: 'state.expanded' },
+      props: { expanded: 'state.expanded', away: 'state.away', ...computed('follows') },
       slots: {
         paramControl: maybe(slot('paramControl', 'config.paramControl', { param: PARAM })),
         content: slot('content', 'config.content', { params: 'needs.params' }),
+        follow: maybe(slot('button', 'computed.follow'), 'computed.follow'),
       },
-      intents: ['toggleExpanded'],
+      intents: ['toggleExpanded', 'setFollow'],
     },
   },
   // ── pages
@@ -520,7 +522,7 @@ export const resolvedSchemas = (defs = SCHEMAS) => {
 
 // intent types → their TS names ('action' is the config's own Actions)
 export const INTENT_TS = {
-  action: 'Actions', setParams: 'SetParamsIntent', toggleExpanded: 'ToggleExpandedIntent', scroll: 'ScrollIntent',
+  action: 'Actions', setParams: 'SetParamsIntent', toggleExpanded: 'ToggleExpandedIntent', setFollow: 'SetFollowIntent', scroll: 'ScrollIntent',
   openLayer: 'OpenLayerIntent', closeLayer: 'CloseLayerIntent', closeOverlay: 'CloseOverlayIntent',
   switchDeck: 'SwitchDeckIntent', reselectDeck: 'ReselectDeckIntent', seek: 'Seek',
   toggleParam: 'ToggleParamIntent', applyParams: 'ApplyParamsIntent', discardParams: 'DiscardParamsIntent',

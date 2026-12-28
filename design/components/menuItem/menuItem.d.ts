@@ -6,5 +6,6 @@ import type { ListItemProps } from '../listItem/listItem';
 export interface MenuItemProps extends ListItemProps {
   text: string;
   icon: string;
+  checked: boolean;
 }
 export type MenuItemState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

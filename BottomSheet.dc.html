@@ -11,12 +11,13 @@
   <div style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:{{ v.handleGap }}px;padding-top:{{ v.handleTop }}px"><dc-import name="ListItem" dc-props="{{ handleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="width:{{ v.handleWidth }}px;height:{{ v.handleHeight }}px;border-radius:{{ v.handleRadius }}px;background:{{ v.handle }}"></div>
     <div style="position:relative;z-index:1;align-self:stretch;padding:0 {{ v.tabInset }}px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="1"><dc-import name="TabBar" dc-props="{{ t.props }}" hint-size="100%,48px"></dc-import></sc-for></div>
   </div>
-  <div ref="{{ scroller }}" inert="{{ inert }}" style="flex:1;min-height:0;overflow:auto;padding:{{ v.contentPadY }}px 0">
+  <div ref="{{ scroller }}" inert="{{ inert }}" onWheel="{{ byHand }}" onTouchMove="{{ byHand }}" onKeyDown="{{ byKey }}" style="flex:1;min-height:0;overflow:auto;padding:{{ v.contentPadY }}px 0 {{ padEnd }}px">
     <sc-for list="{{ content }}" as="c" hint-placeholder-count="1">
     <sc-if value="{{ c.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
     <sc-if value="{{ c.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
     </sc-for>
   </div>
+  <sc-for list="{{ follow }}" as="f" hint-placeholder-count="0"><div style="position:absolute;left:0;right:0;bottom:{{ v.followGap }}px;display:flex;justify-content:center;pointer-events:none"><div style="display:flex;pointer-events:auto"><dc-import name="Button" dc-props="{{ f.props }}" hint-size="160px,40px"></dc-import></div></div></sc-for>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:640},&quot;expanded&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;boolean&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
@@ -24,14 +25,37 @@
 // surface, corners, shadow, the drag handle (a tap sends the node's press), its paramControl slot (the tabs) and its content
 // slot's layout, scrolling.
 // Opened, or its content changed, on a list with a row in use (aria-current), it scrolls to that row, one row before it in view.
-// Props from the node: expanded, slots { paramControl, content }, visuals, on. From the page holding it: top (CSS: where its
+// A list that follows (follows) instead keeps that row followAt of the way down, moving smoothly to each next one (reduced
+// motion: at once). Scrolled by hand it sends follow false (away) and is left where it is; the node's button (slot follow),
+// or another list, takes it back.
+// Props from the node: expanded, follows, away, slots { paramControl, content, follow }, visuals, on. From the platform: reduced. From the page holding it: top (CSS: where its
 // top edge is). No values of its own.
 class Component extends DCLogic {
   scroller = React.createRef();
+  state = { room: 0 };
   componentDidMount() { this.reveal(); }
   componentDidUpdate() { this.reveal(); }
+  // the row in use, followAt of the way down the list
+  keep() {
+    const p = this.props, box = this.scroller.current, v = p.visuals || {};
+    // a followed list can bring its last row up to the same place
+    const room = p.follows ? Math.round(box.clientHeight * (1 - +v.followAt)) : 0;
+    if (room !== this.state.room) return this.setState({ room });
+    if (!p.follows) { if (this.followed) box.scrollTop = 0; this.followed = null; return; }
+    const first = box.querySelector('[data-item-id]'), list = first ? first.dataset.itemId : '';
+    if (p.away && this.followed && this.followed.list !== list) p.on.follow(true);
+    const row = box.querySelector('[aria-current="true"]'), id = row ? row.dataset.itemId : '';
+    const was = this.followed, at = { list, id, away: !!p.away, open: !!p.expanded };
+    this.followed = at;
+    if (p.away || was && was.list === list && was.id === id && !was.away && was.open === at.open) return;
+    const top = row ? box.scrollTop + row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * +v.followAt : 0;
+    box.scrollTo({ top, behavior: !p.reduced && was && was.list === list && was.open && at.open ? 'smooth' : 'auto' });
+  }
+  byHand() { const p = this.props; if (p.follows && p.expanded && !p.away) p.on.follow(false); }
   reveal() {
     const box = this.scroller.current; if (!box) return;
+    this.keep();
+    if (this.props.follows) { this.shown = false; return; }
     const row = this.props.expanded ? box.querySelector('[aria-current="true"]') : null, shown = !!row;
     if (shown && !this.shown) requestAnimationFrame(() => {
       const group = row.closest('[data-group]'), head = group && group.firstElementChild !== row.parentElement ? group.firstElementChild.offsetHeight : 0;
@@ -42,7 +66,8 @@ class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, tabs = sl.paramControl || [];
     const label = tabs.length ? ((tabs[0].props.options || [])[0] || {}).label || '' : '';
-    return { v, scroller: this.scroller, overflow: v.clip ? 'hidden' : 'visible', top: p.top || '0px', tabs, content: sl.content || [], inert: p.expanded ? undefined : '',
+    return { v, scroller: this.scroller, follow: (sl.follow || []).filter(n => n.shown), padEnd: p.follows ? this.state.room : +v.contentPadY || 0,
+      byHand: () => this.byHand(), byKey: e => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) this.byHand(); }, overflow: v.clip ? 'hidden' : 'visible', top: p.top || '0px', tabs, content: sl.content || [], inert: p.expanded ? undefined : '',
       handleIx: p.ixFor ? p.ixFor({ key: 'handle', event: 'press', component: 'listItem', label }) : {} };
   }
 }

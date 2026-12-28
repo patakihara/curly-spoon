@@ -11,4 +11,5 @@ export interface DetailHeaderProps {
   progress: number;
   badge: ParamValue;
   link: Slot;
+  heading: string;
 }

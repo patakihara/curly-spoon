@@ -6,7 +6,8 @@
     "meta": "string",
     "progress": "number",
     "badge": "value",
-    "link": "slot"
+    "link": "slot",
+    "heading": "string"
   },
   "variants": {
     "shape": {
@@ -22,7 +23,8 @@
         "row",
         "peek",
         "player",
-        "facts"
+        "facts",
+        "card"
       ],
       "default": "column"
     }
@@ -36,7 +38,8 @@
           "row": 120,
           "peek": 40,
           "player": "100%",
-          "facts": 0
+          "facts": 0,
+          "card": 56
         }
       }
     },
@@ -73,6 +76,13 @@
               "square": 24,
               "circle": 999
             }
+          },
+          "card": {
+            "variant": "shape",
+            "cases": {
+              "square": 12,
+              "circle": 999
+            }
           }
         }
       }
@@ -85,7 +95,8 @@
           "row": 24,
           "peek": 12,
           "player": 20,
-          "facts": 0
+          "facts": 0,
+          "card": 16
         }
       }
     },
@@ -97,7 +108,8 @@
           "row": 4,
           "peek": 4,
           "player": 4,
-          "facts": 8
+          "facts": 8,
+          "card": 4
         }
       }
     },
@@ -109,7 +121,8 @@
           "row": 16,
           "peek": 0,
           "player": 0,
-          "facts": 0
+          "facts": 0,
+          "card": 16
         }
       }
     },
@@ -121,7 +134,8 @@
           "row": 8,
           "peek": 0,
           "player": 0,
-          "facts": 12
+          "facts": 12,
+          "card": 16
         }
       }
     },
@@ -133,7 +147,8 @@
           "row": 24,
           "peek": 0,
           "player": 0,
-          "facts": 4
+          "facts": 4,
+          "card": 16
         }
       }
     },
@@ -145,7 +160,8 @@
           "row": 20,
           "peek": 15,
           "player": 28,
-          "facts": 22
+          "facts": 22,
+          "card": 18
         }
       }
     },
@@ -157,7 +173,8 @@
           "row": 900,
           "peek": 600,
           "player": 900,
-          "facts": 900
+          "facts": 900,
+          "card": 900
         }
       }
     },
@@ -179,6 +196,9 @@
           },
           "facts": {
             "token": "font.title.family"
+          },
+          "card": {
+            "token": "font.title.family"
           }
         }
       }
@@ -199,6 +219,9 @@
           },
           "facts": {
             "token": "font.title.stretch"
+          },
+          "card": {
+            "token": "font.title.stretch"
           }
         }
       }
@@ -211,7 +234,8 @@
           "row": 1.2,
           "peek": 1.2,
           "player": 1.15,
-          "facts": 1.2
+          "facts": 1.2,
+          "card": 1.2
         }
       }
     },
@@ -223,7 +247,8 @@
           "row": 12,
           "peek": 11,
           "player": 16,
-          "facts": 14
+          "facts": 14,
+          "card": 13
         }
       }
     },
@@ -235,7 +260,8 @@
           "row": 1,
           "peek": 1,
           "player": 1,
-          "facts": 1
+          "facts": 1,
+          "card": 1
         }
       }
     },
@@ -257,6 +283,9 @@
           },
           "facts": {
             "role": "contentVariant"
+          },
+          "card": {
+            "role": "contentVariant"
           }
         }
       }
@@ -277,7 +306,8 @@
           "row": "start",
           "peek": "start",
           "player": "center",
-          "facts": "start"
+          "facts": "start",
+          "card": "start"
         }
       }
     },
@@ -289,7 +319,8 @@
           "row": "none",
           "peek": "none",
           "player": "0 8px 24px rgba(0,0,0,.18)",
-          "facts": "none"
+          "facts": "none",
+          "card": "none"
         }
       }
     },
@@ -301,7 +332,8 @@
           "row": null,
           "peek": null,
           "player": 120,
-          "facts": null
+          "facts": null,
+          "card": null
         }
       }
     },
@@ -313,7 +345,8 @@
           "row": null,
           "peek": null,
           "player": 300,
-          "facts": null
+          "facts": null,
+          "card": null
         }
       }
     },
@@ -325,7 +358,8 @@
           "row": 2,
           "peek": null,
           "player": 1,
-          "facts": null
+          "facts": null,
+          "card": 2
         }
       }
     },
@@ -337,7 +371,8 @@
           "row": false,
           "peek": false,
           "player": true,
-          "facts": false
+          "facts": false,
+          "card": false
         }
       }
     },
@@ -351,7 +386,8 @@
           "player": {
             "token": "color.placeholder"
           },
-          "facts": null
+          "facts": null,
+          "card": null
         }
       }
     },
@@ -363,7 +399,8 @@
           "row": null,
           "peek": null,
           "player": "start",
-          "facts": null
+          "facts": null,
+          "card": null
         }
       }
     },
@@ -378,7 +415,8 @@
           "row": 240,
           "peek": 240,
           "player": 240,
-          "facts": "100%"
+          "facts": "100%",
+          "card": 240
         }
       }
     },
@@ -402,6 +440,81 @@
     },
     "barMaxWidth": {
       "default": 560
+    },
+    "cardFill": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": "transparent",
+          "row": "transparent",
+          "peek": "transparent",
+          "player": "transparent",
+          "facts": "transparent",
+          "card": {
+            "token": "color.fieldFill"
+          }
+        }
+      }
+    },
+    "cardRadius": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": 0,
+          "row": 0,
+          "peek": 0,
+          "player": 0,
+          "facts": 0,
+          "card": 16
+        }
+      }
+    },
+    "cardMargin": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": "0",
+          "row": "0",
+          "peek": "0",
+          "player": "0",
+          "facts": "0",
+          "card": "0 0 8px"
+        }
+      }
+    },
+    "wraps": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": false,
+          "row": false,
+          "peek": false,
+          "player": false,
+          "facts": false,
+          "card": true
+        }
+      }
+    },
+    "below": {
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": false,
+          "row": false,
+          "peek": false,
+          "player": false,
+          "facts": false,
+          "card": true
+        }
+      }
+    },
+    "headingSize": {
+      "default": 13
+    },
+    "headingColor": {
+      "default": {
+        "role": "contentVariant"
+      }
     }
   },
   "parts": {
@@ -411,6 +524,7 @@
   "optional": [
     "link",
     "progress",
-    "badge"
+    "badge",
+    "heading"
   ]
 }

@@ -156,6 +156,9 @@
   --icon-retry: refresh;
   --icon-remove: delete;
   --icon-move: drag_handle;
+  --icon-seekBack: replay;
+  --icon-seekForward: forward_media;
+  --icon-sleep: bedtime;
   --shadow-bottomSheet: 0 -1px 0 rgba(255,255,255,.1), 0 -6px 16px rgba(0,0,0,.5);
   --shadow-sideBeside: -1px 0 0 rgba(255,255,255,.1);
   --scheme: dark;
@@ -342,6 +345,8 @@
   --bottomSheet-closedRadius: 12px 12px 0 0;
   --bottomSheet-handleRadius: 2;
   --bottomSheet-peekHeight: var(--size-pageSheet-peek);
+  --bottomSheet-followAt: 0.33;
+  --bottomSheet-followGap: 16;
   --sideSheet-radius: var(--radius-full);
   --sideSheet-focusRing-keyboardFocus: [object Object];
   --sideSheet-contentOpacity: 1;
@@ -436,6 +441,7 @@
   --listRow-dragShadow: 0 0 0 1px rgba(128,128,128,.2), 0 6px 18px rgba(0,0,0,.35);
   --listRow-dragEdge: 64;
   --listRow-dragSpeed: 14;
+  --listRow-aheadOpacity: 0.5;
   --dialog-radius: 24px;
   --dialog-focusRing-keyboardFocus: [object Object];
   --dialog-contentOpacity: 1;
@@ -559,6 +565,7 @@
   --button-padStartWithIcon: 12;
   --button-fontWeight: 600;
   --button-stretch: false;
+  --button-minWidth: 0;
   --iconButton-stateLayer-hover: var(--state-hover-opacity-default);
   --iconButton-stateLayer-pressed: var(--state-pressed-opacity-default);
   --iconButton-stateLayer-keyboardFocus: var(--state-focus-opacity);
@@ -581,6 +588,7 @@
   --iconButton-markSize: [object Object];
   --iconButton-slotMaxWidth: 48;
   --iconButton-fill: transparent;
+  --iconButton-figureSize: [object Object];
   --navItem-stateLayer-hover: var(--state-hover-opacity-default);
   --navItem-stateLayer-pressed: var(--state-pressed-opacity-default);
   --navItem-stateLayer-keyboardFocus: var(--state-focus-opacity);
@@ -608,6 +616,7 @@
   --navItem-padStartWithIcon: 12;
   --navItem-fontWeight: 700;
   --navItem-stretch: false;
+  --navItem-minWidth: 0;
   --navItem-indicator: transparent;
   --navItem-indicator-selected: var(--color-navIndicator);
   --navItem-width: [object Object];
@@ -652,6 +661,7 @@
   --logo-markSize: [object Object];
   --logo-slotMaxWidth: 48;
   --logo-fill: transparent;
+  --logo-figureSize: [object Object];
   --logo-unit: var(--size-logo-unit);
   --logo-bars: 2 5 13 7 3 11 2;
   --logo-barRadius: var(--radius-logoBar);
@@ -795,6 +805,7 @@
   --chip-padStartWithIcon: 12;
   --chip-fontWeight: 700;
   --chip-stretch: false;
+  --chip-minWidth: 0;
   --chip-wrappedFill: var(--color-fieldFill);
   --tab-stateLayer-hover: var(--state-hover-opacity-default);
   --tab-stateLayer-pressed: var(--state-pressed-opacity-default);
@@ -823,6 +834,7 @@
   --tab-padStartWithIcon: 12;
   --tab-fontWeight: 700;
   --tab-stretch: false;
+  --tab-minWidth: 0;
   --appBar-radius: var(--radius-full);
   --appBar-focusRing-keyboardFocus: [object Object];
   --appBar-contentOpacity: 1;
@@ -889,6 +901,7 @@
   --caret-markSize: [object Object];
   --caret-slotMaxWidth: 48;
   --caret-fill: transparent;
+  --caret-figureSize: [object Object];
   --caret-rotation: [object Object];
   --panelRow-fontSize: var(--font-subtitle-size);
   --panelRow-letterSpacing: .4px;
@@ -943,6 +956,7 @@
   --viewSwitch-markSize: [object Object];
   --viewSwitch-slotMaxWidth: 48;
   --viewSwitch-fill: transparent;
+  --viewSwitch-figureSize: [object Object];
   --choiceChips-height: 48;
   --choiceChips-gap: 8;
   --choiceChips-inset: 16;
@@ -1337,11 +1351,18 @@
   --detailHeader-barRadius: var(--radius-full);
   --detailHeader-figures: tabular-nums;
   --detailHeader-barMaxWidth: 560;
+  --detailHeader-cardFill: [object Object];
+  --detailHeader-cardRadius: [object Object];
+  --detailHeader-cardMargin: [object Object];
+  --detailHeader-wraps: [object Object];
+  --detailHeader-below: [object Object];
+  --detailHeader-headingSize: 13;
+  --detailHeader-headingColor: [object Object];
   --groupHeader-height: 32;
   --groupHeader-fontSize: 13;
   --groupHeader-fontWeight: 700;
   --groupHeader-color: [object Object];
-  --groupHeader-fill: var(--color-surface);
+  --groupHeader-fill: [object Object];
   --badge-height: 18;
   --badge-padX: 6;
   --badge-gap: 3;
@@ -1430,6 +1451,7 @@
   --queueRow-dragShadow: 0 0 0 1px rgba(128,128,128,.2), 0 6px 18px rgba(0,0,0,.35);
   --queueRow-dragEdge: 64;
   --queueRow-dragSpeed: 14;
+  --queueRow-aheadOpacity: 0.5;
   --queueRow-fill: transparent;
   --drawerItem-stateLayer-hover: var(--state-hover-opacity-default);
   --drawerItem-stateLayer-pressed: var(--state-pressed-opacity-default);
@@ -1458,6 +1480,7 @@
   --drawerItem-padStartWithIcon: 12;
   --drawerItem-fontWeight: 500;
   --drawerItem-stretch: false;
+  --drawerItem-minWidth: 0;
   --drawerItem-indicator: transparent;
   --drawerItem-indicator-selected: var(--color-navIndicator);
   --drawerItem-indicator-checked: var(--color-navIndicator);
@@ -1520,6 +1543,7 @@
   --playerPage-controlsDirection: ltr;
   --playerPage-headerTitle: false;
   --playerPage-headerDivider: transparent;
+  --playerPage-belowPeek: 56;
   --playerPage-controlsJustify: space-between;
   --sheetLayer-surface: [object Object];
   --sheetLayer-sideWidth: var(--size-sideSheet-width);

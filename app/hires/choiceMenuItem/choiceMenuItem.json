@@ -1,0 +1,24 @@
+{
+  "hires": "menuItem",
+  "contract": "button",
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "prop": "icon",
+      "from": "checked",
+      "cases": [
+        {
+          "equals": "true",
+          "token": "icon.check"
+        }
+      ]
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

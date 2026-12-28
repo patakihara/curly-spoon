@@ -109,6 +109,9 @@
     },
     "stretch": {
       "default": false
+    },
+    "minWidth": {
+      "default": 0
     }
   },
   "variants": {
@@ -139,7 +142,8 @@
   ],
   "statuses": [
     "busy",
-    "error"
+    "error",
+    "checked"
   ],
   "extends": "interactive"
 }

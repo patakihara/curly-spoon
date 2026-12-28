@@ -10,7 +10,30 @@
     },
     "contentOpacity": {
       "disabled": 1
+    },
+    "titleSize": {
+      "default": 17
+    },
+    "currentTitleSize": {
+      "default": 22
+    },
+    "currentFill": {
+      "default": "transparent"
+    },
+    "currentIcon": {
+      "default": ""
+    },
+    "aheadOpacity": {
+      "default": 0.5
+    },
+    "trailing": {
+      "default": ""
     }
   },
-  "clauses": []
+  "clauses": [
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
 }

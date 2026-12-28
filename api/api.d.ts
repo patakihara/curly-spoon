@@ -75,7 +75,7 @@ export interface PathIncludes { path: StatePath; includes: unknown } // the list
 export interface EnvEquals { env: 'layout' | 'touch' | 'sheet' | 'dir'; equals: unknown }   // 'compact' | 'wide' · boolean · 'none' | 'beside' | 'over' · Direction
 export interface DerivedEquals { derived: DerivedId; of?: StatePath; equals: unknown }
 export interface LayerOpen { layer: LayerId; open: boolean }      // is the layer open (e.g. the rail hamburger toggles)
-export interface PlayerIs { player: 'status' | 'queue' | 'shuffle' | 'repeat'; of?: StatePath; equals: unknown }   // queue: QueueRelation of the tracks at `of`
+export interface PlayerIs { player: 'status' | 'queue' | 'shuffle' | 'repeat' | 'speed' | 'sleep'; of?: StatePath; equals: unknown }   // queue: QueueRelation of the tracks at `of`
 // recursive: refers to Not, All, Any (defined below)
 export type Condition = PathEquals | PathIncludes | EnvEquals | DerivedEquals | PlayerIs | LayerOpen | Not | All | Any;
 export interface All { all: Condition[] }
@@ -109,7 +109,11 @@ export type ParamMotion = string;        // picks a page.params choreography rul
 export type NumberRange = [number, number];
 export type DateRange = [string, string];
 export type ParamValue = string | string[] | boolean | number | NumberRange | DateRange | null;
-export interface ParamOption { value: string; label: TextRef | string }
+export interface ParamOption {
+  value: string;
+  label: TextRef | string;
+  when?: Condition;                      // offered only while it holds; chosen and then gone, the default counts
+}
 export type ParamApply =
   | 'immediate'                          // a change applies at once
   | 'onApply';                           // a change waits in the page's pending values until applyParams (search while typing; an Apply button)
@@ -172,7 +176,14 @@ export interface Snapshot { version: number; contractVersion?: SemVer; activeDec
 // Invariant: restore(snapshot(state)) equals state on every persisted field.
 // ── D4. Player (§13) — OPTIONAL domain. Core owns WHAT plays; shells make sound and report facts.
 // Without a player, player actions are unavailable, '$player' paths are undefined and PlayerIs conditions are false.
-export interface Track { id: ItemId; title: string; durationMs?: number; source: SourceRef; [field: string]: unknown }   // extra fields: content for components
+export interface Track {
+  id: ItemId;
+  title: string;
+  durationMs?: number;
+  source: SourceRef;
+  spoken?: boolean;                      // speech, not music: it plays at the player's speed
+  [field: string]: unknown;              // extra fields: content for components
+}
 export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error';
 export type RepeatMode = 'off' | 'all' | 'one';
 export interface PlayerState {
@@ -183,7 +194,12 @@ export interface PlayerState {
   repeat: RepeatMode;
   shuffle: boolean;
   order: number[];
+  speed: number;                         // what a spoken track plays at
+  sleep: SleepMode;
+  sleepMs: number;                       // the timer's chosen length; 0 without one
+  sleepMinutes: number;                  // what is left of it, rounded up; 0 without one
 }
+export type SleepMode = 'off' | 'timer' | 'trackEnd';   // trackEnd: it stops where the track in use ends
 export interface PlayQueue extends AsksToChange<'player.queue' | 'player.index'> { type: 'playQueue'; tracks: Track[]; start?: number; positionMs?: number }   // start: which track, positionMs: where in it
 export interface Enqueue extends AsksToChange<'player.queue'> { type: 'enqueue'; tracks: Track[]; next?: boolean }
 export interface Transport extends AsksToChange<'player.status' | 'player.index'> { type: 'play' | 'pause' | 'toggle' | 'next' | 'previous' }
@@ -195,24 +211,29 @@ export interface RemoveFromQueue extends AsksToChange<'player.queue' | 'player.i
 export interface ClearUpNext extends AsksToChange<'player.queue'> { type: 'clearNext' }                        // takes out all that is to come
 export interface UndoRemove extends AsksToChange<'player.queue' | 'player.index'> { type: 'undoRemove' }         // puts back what the last remove / clearNext took out
 export interface Seek extends AsksToChange<'player.positionMs'> { type: 'seek'; positionMs: number }
+export interface SeekBy extends AsksToChange<'player.positionMs'> { type: 'seekBy'; ms: number }   // from where it is; negative: back
+export interface SetSpeed extends AsksToChange<'player.speed'> { type: 'setSpeed'; speed: number }
+export interface SetSleep extends AsksToChange<'player.sleep'> { type: 'setSleep'; ms?: number; atTrackEnd?: boolean }   // neither: off
 export interface SetRepeat extends AsksToChange<'player.repeat'> { type: 'setRepeat'; repeat: RepeatMode }
 export interface SetShuffle extends AsksToChange<'player.shuffle'> { type: 'setShuffle'; shuffle: boolean }
 export interface PositionFact { kind: 'position'; ms: number }
 export interface ErrorFact { kind: 'error'; message: string }
-export interface SimpleFact { kind: 'ended' | 'buffering' | 'ready' }
+export interface SimpleFact { kind: 'ended' | 'buffering' | 'ready' | 'time' }   // time: the clock has moved (the sleep timer)
 export type PlayerFact = PositionFact | ErrorFact | SimpleFact;
-export interface Reported extends AsksToChange<'player.status' | 'player.positionMs' | 'player.index'> { type: 'reported'; fact: PlayerFact }
-export type PlayerIntent = PlayQueue | Enqueue | Transport | PlayerToggle | PlayIndex | MoveInQueue | PlayNextInQueue | RemoveFromQueue | ClearUpNext | UndoRemove | Seek | SetRepeat | SetShuffle | Reported;
-export interface LoadCommand { type: 'load'; track: Track; autoplay: boolean; positionMs: number }
+export interface Reported extends AsksToChange<'player.status' | 'player.positionMs' | 'player.index' | 'player.sleep'> { type: 'reported'; fact: PlayerFact }
+export type PlayerIntent = PlayQueue | Enqueue | Transport | PlayerToggle | PlayIndex | MoveInQueue | PlayNextInQueue | RemoveFromQueue | ClearUpNext | UndoRemove | Seek | SeekBy | SetSpeed | SetSleep | SetRepeat | SetShuffle | Reported;
+export interface LoadCommand { type: 'load'; track: Track; autoplay: boolean; positionMs: number; speed: number }
+export interface SpeedCommand { type: 'speed'; speed: number }   // what the track in use plays at now
 export interface SeekCommand { type: 'seek'; positionMs: number }
 export interface SimpleCommand { type: 'play' | 'pause' | 'stop' }
-export type PlayerCommand = LoadCommand | SeekCommand | SimpleCommand;
+export type PlayerCommand = LoadCommand | SeekCommand | SpeedCommand | SimpleCommand;
 export interface PlayerModel {
   getState(): PlayerState;
   dispatch(i: PlayerIntent): PlayerCommand[];
   current(): Track | null;
-  supports(i: PlayerIntent): boolean;    // transport / seek / playIndex / move / moveNext / remove need a queue; playQueue / enqueue need tracks; clearNext something to come; undoRemove a removal
+  supports(i: PlayerIntent): boolean;    // transport / seek / seekBy / playIndex / move / moveNext / remove / setSleep need a queue; playQueue / enqueue need tracks; clearNext something to come; undoRemove a removal
 }
+export declare function speedOf(state: PlayerState, track: Track | null): number;   // what a track plays at
 export declare const PLAYER_INTENT_TYPES: readonly PlayerIntent['type'][];
 // ── D5. Overlay (§9) — transient UI above everything; back closes the topmost blocking one first
 export type OverlayKind = 'dialog' | 'menu' | 'snackbar';
@@ -290,6 +311,7 @@ export interface ItemData {
   note?: boolean;                        // a line of words in the list, not a thing: nothing to open, press or pick
   dimmed?: boolean;                      // it cannot be used yet
   featured?: boolean;                    // shown large: the one to look at first
+  at?: number;                           // ms into the player's track where it belongs: the last reached is current
   [field: string]: unknown;              // OPEN: the other fields are the backend's ('$item.<field>', '$opener.<field>')
 }
 export interface DeckTarget { deck: DeckId }
@@ -327,6 +349,7 @@ export interface ApplyParamsIntent extends AsksToChange<'page.params' | 'page.pe
 export interface DiscardParamsIntent extends AsksToChange<'page.pending'> { type: 'discardParams'; names?: ParamName[]; page?: PageId }   // drop pending values (default: all)
 export interface SetExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'setExpanded'; expanded: boolean }   // the focused app-bar page's sheet if it has one, else the back layer under the focus
 export interface ToggleExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'toggleExpanded' }
+export interface SetFollowIntent extends AsksToChange<'pageSheet.away'> { type: 'setFollow'; follow: boolean; page: PageId }   // a sheet's list follows its current item again, or no more
 export type ScrollSurface =
   | 'content'                            // the front layer's content, or an app-bar page
   | 'panel';                             // the back layer's panel (BackLayerState.scroll)
@@ -352,7 +375,7 @@ export type Intent =
   | SetParamsIntent | ToggleParamIntent | ResetParamsIntent | ApplyParamsIntent | DiscardParamsIntent | SetExpandedIntent | ToggleExpandedIntent | ScrollIntent
   | OpenLayerIntent | CloseLayerIntent | FocusIntent | SetDeviceIntent | SetPrefsIntent
   | OpenOverlayIntent | RetryIntent | CloseOverlayIntent | SessionIntent | NavigateUrlIntent | RestoreIntent | LaunchedIntent
-  | OpenFindIntent | CloseFindIntent | OpenMoreIntent | CloseMoreIntent | ToggleMarkIntent;
+  | OpenFindIntent | CloseFindIntent | OpenMoreIntent | CloseMoreIntent | ToggleMarkIntent | SetFollowIntent;
 export type IntentType = Intent['type'];
 export declare const INTENT_TYPES: readonly IntentType[];
 
@@ -383,6 +406,8 @@ export type ItemKind = 'button' | 'logo' | 'text' | 'switch' | 'find' | 'detail'
 export interface ButtonConfig {
   kind: 'button'; name: ItemName; label: PropValue<string>; action: Actions; when?: Condition;
   checked?: PropValue<boolean>;                   // a toggle's on / off (shuffle, repeat)
+  id?: string;                                   // tells apart buttons of one name in one list (presets)
+  text?: PropValue<string>;                      // words it shows that are not its label (the speed, the time left)
   state?: PropValue<string>;                     // a name for what the button shows now ('pause' | 'playNow', 'repeat' | 'repeatOne'); composition picks tokens by it
   announce?: PropValue<string>;                  // what a screen reader is told once it has done its work; buttons.move: where the row is now ('$place' { position, count })
 }
@@ -416,6 +441,7 @@ export interface DetailConfig {          // one item shown large: the opened ite
   meta?: PropValue<string>;              // a line of facts
   progress?: PropValue<number>;          // how far it is begun, 0 to 1
   badge?: PropValue<string>;             // a bind to an ItemBadge: the pill that names its state
+  heading?: PropValue<string>;           // a line over the title: what kind of card this is
   link?: ButtonConfig;                   // a link under its title (its author, its show)
 }
 export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
@@ -466,7 +492,7 @@ export type PresentationKey = string;
 export interface ContentParam { name: string; value: PropValue }
 export type GroupKey = 'initial' | 'value' | 'decade';
 export interface GroupConfig { by: StatePath; key: GroupKey; when?: Condition; index?: boolean; action?: ButtonConfig }   // first matching wins · index: a fast-scroll index over the keys · action: a button in each group's header, where its when holds for '$item', the group's first item
-export interface PresentationConfig { key: PresentationKey; when?: Condition; groups?: GroupConfig[]; itemAction?: Actions; onMove?: Actions }   // when: it is used whatever the view param says, while this holds · itemAction: what activating an item that does not open does (a track plays) · onMove: its movable rows can be moved, and this is what a move does ('$item' the row, '$move' { id, from, to, over }: its places in the list, and the item whose place it takes) · the layout: composition
+export interface PresentationConfig { key: PresentationKey; when?: Condition; groups?: GroupConfig[]; itemAction?: Actions; onMove?: Actions; follow?: ButtonConfig }   // when: it is used whatever the view param says, while this holds · itemAction: what activating an item that does not open does (a track plays) · onMove: its movable rows can be moved, and this is what a move does ('$item' the row, '$move' { id, from, to, over }: its places in the list, and the item whose place it takes) · follow: in a page's sheet the list keeps its current item in view; scrolled by hand, this button takes it back · the layout: composition
 export interface ContentConfig {
   dataSource: SourceRef;
   params?: ContentParam[];               // extra dataSource params ({ name: 'id', value: { bind: '$opener.id' } })
@@ -673,7 +699,7 @@ export interface BackLayerState {
   scroll: number;                       // the panel's collapse-first scroll (0 … the header's distance collapses it, then the panel scrolls)
 }
 export interface FrontLayerState { scroll: Scoped<number>; find?: FindState }   // collapse-first scroll offset (15.0): see PageScroll below
-export interface PageSheetState { expanded: boolean }
+export interface PageSheetState { expanded: boolean; away?: boolean }   // away: scrolled by hand off the item its list follows
 export interface PageState<C> {     // what every page's state holds
   config: C;
   opener?: ItemData;                     // an opened page: the item that opened it ($opener)
@@ -932,6 +958,7 @@ export interface ButtonEntity {
 }
 export interface ButtonProps {
   label: From<'config.label'>;
+  text: From<'config.text'>;
   checked: From<'config.checked'>;
   state: From<'config.state'>;
   announce: From<'config.announce'>;
@@ -1068,6 +1095,7 @@ export interface DetailEntity {
   config: DetailConfig;
 }
 export interface DetailProps {
+  heading: From<'config.heading'>;
   title: From<'config.title'>;
   subtitle: From<'config.subtitle'>;
   image: From<'config.image'>;
@@ -1281,7 +1309,8 @@ export interface ParamControlMoreGiven extends GivenOf<ParamControlMoreSchema> {
 // actions: the buttons the list gives its rows
 // featured: shown large
 // title, subtitle, badge, dot: the item's own words, TextRefs worded
-// current: marked by its data, or its track is the player's current one
+// current: marked by its data, or its track is the player's current one, or it is the last one reached of those placed in the track (data.at)
+// ahead: placed later in it
 // label: all it says to a screen reader, null where the title does
 export interface ItemNeeds {
   itemAction?: Actions | null;
@@ -1292,6 +1321,7 @@ export interface ItemNeeds {
 export interface ItemComputed {
   placeholder: boolean;
   current: boolean;
+  ahead: boolean;
   title: string;
   subtitle: string | null;
   badge: BadgeView | null;
@@ -1316,6 +1346,7 @@ export interface ItemProps {
   note: From<'data.note'>;
   placeholder: From<'computed.placeholder'>;
   current: From<'computed.current'>;
+  ahead: From<'computed.ahead'>;
   title: From<'computed.title'>;
   subtitle: From<'computed.subtitle'>;
   badge: From<'computed.badge'>;
@@ -1567,20 +1598,29 @@ export interface FrontLayerGiven extends GivenOf<FrontLayerSchema> {}
 export interface PageSheetNeeds {
   params: PageParams;
 }
+export interface PageSheetComputed {
+  follows: boolean;
+  follow: ButtonConfig | null;
+}
 export interface PageSheetEntity {
   config: PageSheetConfig;
   state: PageSheetState;
   statePolicy: PageSheetStatePolicy;
+  computed: PageSheetComputed;
 }
 export interface PageSheetProps {
   expanded: From<'state.expanded'>;
+  away: From<'state.away'>;
+  follows: From<'computed.follows'>;
 }
 export interface PageSheetSlots {
   paramControl: Slot<ParamControlGiven | null, 'config.paramControl', { param: 'needs.params.specs.$bind' | 'needs.params.prefs.$pref' }>;
   content: Slot<ContentGiven, 'config.content', { params: 'needs.params' }>;
+  follow: Slot<ButtonGiven | null, 'computed.follow', {}, 'computed.follow'>;
 }
 export interface PageSheetIntents {
   toggleExpanded: ToggleExpandedIntent;
+  setFollow: SetFollowIntent;
 }
 export interface PageSheetContract {
   props: PageSheetProps;

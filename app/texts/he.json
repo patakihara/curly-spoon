@@ -197,5 +197,21 @@
   "queue.played": "נוגנו",
   "queue.clear": "ניקוי",
   "queue.nothingNext": "אין פריטים בהמשך",
-  "queue.upNext": "הבאים בתור · {count, plural, one {פריט אחד} two {שני פריטים} other {# פריטים}} · {minutes} דק׳"
+  "queue.upNext": "הבאים בתור · {count, plural, one {פריט אחד} two {שני פריטים} other {# פריטים}} · {minutes} דק׳",
+  "player.speedValue": "{speed, number}×",
+  "player.speedLabel": "מהירות השמעה {speed, number}×",
+  "player.seekBack": "{seconds, plural, one {שנייה אחורה} two {שתי שניות אחורה} other {# שניות אחורה}}",
+  "player.seekForward": "{seconds, plural, one {שנייה קדימה} two {שתי שניות קדימה} other {# שניות קדימה}}",
+  "player.follow": "לעקוב אחרי השיר",
+  "sleep.timer": "טיימר שינה",
+  "sleep.running": "{minutes, plural, one {טיימר שינה, נותרה דקה} two {טיימר שינה, נותרו שתי דקות} other {טיימר שינה, נותרו # דקות}}",
+  "sleep.runningTrackEnd": "טיימר שינה, {unit, select, chapter {סוף הפרק} episode {סוף הפרק} other {סוף השיר}}",
+  "sleep.left": "{minutes} דק׳",
+  "sleep.minutes": "{minutes, plural, one {דקה} two {שתי דקות} other {# דקות}}",
+  "sleep.trackEnd": "{unit, select, chapter {סוף הפרק} episode {סוף הפרק} other {סוף השיר}}",
+  "sleep.off": "כבוי",
+  "sheet.empty": "{tab, select, lyrics {אין מילים לשיר הזה} other {לא מתנגן כלום}}",
+  "about.artist": "על האמן",
+  "about.author": "על המחבר",
+  "about.show": "על התוכנית"
 }

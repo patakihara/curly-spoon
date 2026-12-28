@@ -16,7 +16,8 @@
 // (collapse-first scrolling for the node's scroll event: bind(el) makes el a scroll surface, forward(el, to?) passes wheel /
 // touch on el to the surface the node scrolls (or the one in the ref to), offset() the native offset el should hold; platforms/web/scroll.js),
 // rectOf(key) (where the control that sent that node's intent was, as a rectangle in the app frame; null when unknown),
-// reorder(handle, visuals) (a movable row's: what drags it by its handle button; platforms/web/reorder.js).
+// reorder(handle, visuals) (a movable row's: what drags it by its handle button; platforms/web/reorder.js), reduced (motion is
+// to be reduced).
 // Surface: a node sits on the nearest drawn ancestor whose component provides colour roles (design `provides`), unless that
 // ancestor's visuals name another surface for the slot the node is in (<slot>Surface: the app bar's top row and sheet). A
 // node with no such ancestor sits on the one its own design names (visual surface), else on itself.
@@ -93,7 +94,7 @@ const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((sp
 //   ix(node, surface, piece?) → interaction props (piece: { key, event, payload, component, variant, label } for a piece of the node),
 //   motions(node) → its design motions by name, emit(node, event, payload, domEvent), transition() → the latest change's timing,
 //   measure(node, name, px), image(ref) → CSS background, rectOf(key), scroller(node) → { bind(el), forward(el, to?), offset() },
-//   reorder(handle, visuals) → { down(event), key(event) } }
+//   reorder(handle, visuals) → { down(event), key(event) }, reduced }
 const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
@@ -116,6 +117,7 @@ export function drawNode(n, ctx, surface) {
   props.symbolMotions = ctx.motions({ component: 'symbol' });
   props.ixFor = piece => ({ ...ctx.ix(n, inner, { key: n.key + '/' + piece.key, ...piece }), symbolVisuals: props.symbolVisuals, symbolMotions: props.symbolMotions });
   props.measure = (name, px) => { if (ctx.measure) ctx.measure(n, name, px); };
+  props.reduced = !!ctx.reduced;
   props.imageCss = ctx.image || (x => x || 'transparent');
   props.rectOf = key => ctx.rectOf ? ctx.rectOf(key) : null;
   props.scroller = n.events && n.events.scroll && ctx.scroller ? ctx.scroller(n) : null;

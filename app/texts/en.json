@@ -197,5 +197,21 @@
   "queue.played": "Played",
   "queue.clear": "Clear",
   "queue.nothingNext": "Nothing is up next",
-  "queue.upNext": "Up next · {count, plural, one {# item} other {# items}} · {minutes} min"
+  "queue.upNext": "Up next · {count, plural, one {# item} other {# items}} · {minutes} min",
+  "player.speedValue": "{speed, number}×",
+  "player.speedLabel": "Playback speed {speed, number}×",
+  "player.seekBack": "{seconds, plural, one {Back # second} other {Back # seconds}}",
+  "player.seekForward": "{seconds, plural, one {Forward # second} other {Forward # seconds}}",
+  "player.follow": "Follow the song",
+  "sleep.timer": "Sleep timer",
+  "sleep.running": "{minutes, plural, one {Sleep timer, # minute left} other {Sleep timer, # minutes left}}",
+  "sleep.runningTrackEnd": "Sleep timer, {unit, select, chapter {end of chapter} episode {end of episode} other {end of song}}",
+  "sleep.left": "{minutes} min",
+  "sleep.minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+  "sleep.trackEnd": "End of {unit, select, chapter {chapter} episode {episode} other {song}}",
+  "sleep.off": "Off",
+  "sheet.empty": "{tab, select, lyrics {No lyrics for this song} other {Nothing playing}}",
+  "about.artist": "About the artist",
+  "about.author": "About the author",
+  "about.show": "About the show"
 }

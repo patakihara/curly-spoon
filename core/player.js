@@ -3,8 +3,8 @@
 // createPlayer() → { getState, dispatch(intent) → PlayerCommand[], current }
 
 const RESTART_THRESHOLD_MS = 3000;
-export const PLAYER_INTENT_TYPES = ['playQueue', 'enqueue', 'play', 'pause', 'toggle', 'next', 'previous', 'seek', 'setRepeat', 'setShuffle', 'toggleShuffle', 'cycleRepeat', 'playIndex', 'move', 'moveNext', 'remove', 'clearNext', 'undoRemove', 'reported'];
-const TRANSPORT = ['play', 'pause', 'toggle', 'next', 'previous', 'seek', 'playIndex', 'move', 'moveNext', 'remove'];
+export const PLAYER_INTENT_TYPES = ['playQueue', 'enqueue', 'play', 'pause', 'toggle', 'next', 'previous', 'seek', 'setRepeat', 'setShuffle', 'toggleShuffle', 'cycleRepeat', 'playIndex', 'move', 'moveNext', 'remove', 'clearNext', 'undoRemove', 'seekBy', 'setSpeed', 'setSleep', 'reported'];
+const TRANSPORT = ['play', 'pause', 'toggle', 'next', 'previous', 'seek', 'playIndex', 'move', 'moveNext', 'remove', 'seekBy', 'setSleep'];
 const REPEAT_CYCLE = { off: 'all', all: 'one', one: 'off' };
 
 function permutation(n, seed) {
@@ -14,15 +14,20 @@ function permutation(n, seed) {
   return a;
 }
 
-export function createPlayer(seed = 7) {
-  let s = { queue: [], index: -1, status: 'idle', positionMs: 0, repeat: 'off', shuffle: false, order: [] };
+// what a track plays at: a spoken one takes the player's speed, any other plays at 1
+export const speedOf = (state, track) => track && track.spoken ? state.speed : 1;
+
+export function createPlayer(seed = 7, now = () => Date.now()) {
+  let s = { queue: [], index: -1, status: 'idle', positionMs: 0, repeat: 'off', shuffle: false, order: [], speed: 1, sleep: 'off', sleepMs: 0, sleepMinutes: 0 };
+  let sleepEndsAt = 0;   // when the sleep timer runs out, on the clock
+  const NO_SLEEP = { sleep: 'off', sleepMs: 0, sleepMinutes: 0 };
   const linear = n => Array.from({ length: n }, (_, i) => i);
   let removed = null;   // the queue before the last removal, for undoRemove; kept: the old index of each entry that stayed
   const pos = (x = s) => x.order.indexOf(x.index);            // position of current track in play order
   const load = (autoplay, positionMs = 0) => {
     const t = s.queue[s.index];
     s = { ...s, status: 'loading', positionMs };
-    return [{ type: 'load', track: t, autoplay, positionMs }];
+    return [{ type: 'load', track: t, autoplay, positionMs, speed: speedOf(s, t) }];
   };
 
   function step(dir) {
@@ -75,6 +80,31 @@ export function createPlayer(seed = 7) {
     return [];
   }
 
+  // sleep: for a time (ms), up to the end of the track in use, or off
+  function setSleep({ ms, atTrackEnd }) {
+    if (atTrackEnd) s = { ...s, ...NO_SLEEP, sleep: 'trackEnd' };
+    else if (ms > 0) { sleepEndsAt = now() + ms; s = { ...s, sleep: 'timer', sleepMs: ms, sleepMinutes: Math.ceil(ms / 60000) }; }
+    else s = { ...s, ...NO_SLEEP };
+    return [];
+  }
+  // the clock has moved: what is left of the timer; run out, it pauses and is off
+  function tick() {
+    if (s.sleep !== 'timer') return [];
+    const left = sleepEndsAt - now();
+    if (left > 0) { s = { ...s, sleepMinutes: Math.ceil(left / 60000) }; return []; }
+    s = { ...s, ...NO_SLEEP };
+    return dispatch({ type: 'pause' });
+  }
+  // the track has played to its end with the sleep timer waiting for that: what comes next is ready, and does not start
+  function fallAsleep() {
+    s = { ...s, ...NO_SLEEP };
+    const p = pos(), more = p + 1 < s.order.length || s.repeat === 'all';
+    if (s.repeat === 'one') return load(false);
+    if (!more) { s = { ...s, status: 'ended' }; return [{ type: 'stop' }]; }
+    s = { ...s, index: s.order[(p + 1) % s.order.length] };
+    return load(false);
+  }
+
   function dispatch(i) {
     if (['playQueue', 'enqueue', 'setShuffle'].includes(i.type)) removed = null;
     switch (i.type) {
@@ -101,6 +131,16 @@ export function createPlayer(seed = 7) {
         if (s.positionMs > RESTART_THRESHOLD_MS || pos() === 0 && s.repeat !== 'all') { s = { ...s, positionMs: 0 }; return [{ type: 'seek', positionMs: 0 }]; }
         return step(-1);
       case 'seek': s = { ...s, positionMs: Math.max(0, i.positionMs) }; return [{ type: 'seek', positionMs: s.positionMs }];
+      case 'seekBy': {
+        const end = (s.queue[s.index] || {}).durationMs, to = Math.max(0, s.positionMs + i.ms);
+        return dispatch({ type: 'seek', positionMs: end ? Math.min(end, to) : to });
+      }
+      case 'setSpeed': {
+        const t = s.queue[s.index], before = speedOf(s, t);
+        s = { ...s, speed: i.speed };
+        return speedOf(s, t) === before ? [] : [{ type: 'speed', speed: i.speed }];
+      }
+      case 'setSleep': return s.index < 0 ? [] : setSleep(i);
       case 'setRepeat': s = { ...s, repeat: i.repeat }; return [];
       case 'cycleRepeat': s = { ...s, repeat: REPEAT_CYCLE[s.repeat] || 'off' }; return [];
       case 'toggleShuffle': return dispatch({ type: 'setShuffle', shuffle: !s.shuffle });
@@ -127,7 +167,8 @@ export function createPlayer(seed = 7) {
         if (f.kind === 'ready') { s = { ...s, status: s.status === 'loading' ? 'playing' : s.status }; return []; }
         if (f.kind === 'buffering') { s = { ...s, status: 'loading' }; return []; }
         if (f.kind === 'error') { s = { ...s, status: 'error' }; return []; }
-        if (f.kind === 'ended') { if (s.repeat === 'one') return load(true); return step(1); }
+        if (f.kind === 'ended') { if (s.sleep === 'trackEnd') return fallAsleep(); if (s.repeat === 'one') return load(true); return step(1); }
+        if (f.kind === 'time') return tick();
         return [];
       }
     }

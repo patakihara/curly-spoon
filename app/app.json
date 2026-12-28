@@ -2483,6 +2483,33 @@
         "player": {
          "type": "next"
         }
+       },
+       "when": {
+        "not": {
+         "path": "$player.current.spoken",
+         "equals": true
+        }
+       }
+      },
+      {
+       "kind": "button",
+       "name": "forward",
+       "label": {
+        "text": "player.seekForward",
+        "args": {
+         "seconds": 15
+        }
+       },
+       "action": {
+        "player": {
+         "type": "seekBy",
+         "ms": 15000
+        }
+       },
+       "text": "15",
+       "when": {
+        "path": "$player.current.spoken",
+        "equals": true
        }
       }
      ],
@@ -2585,6 +2612,199 @@
                 "page": "saved"
                }
               }
+             },
+             {
+              "kind": "button",
+              "name": "sleepMenu",
+              "label": {
+               "if": {
+                "player": "sleep",
+                "equals": "timer"
+               },
+               "then": {
+                "text": "sleep.running",
+                "args": {
+                 "minutes": {
+                  "bind": "$player.sleepMinutes"
+                 }
+                }
+               },
+               "else": {
+                "text": "sleep.timer"
+               }
+              },
+              "action": {
+               "nav": {
+                "type": "openOverlay",
+                "overlay": {
+                 "id": "sleep",
+                 "kind": "menu",
+                 "blocking": true,
+                 "items": [
+                  {
+                   "kind": "button",
+                   "name": "sleepFor",
+                   "label": {
+                    "text": "sleep.minutes",
+                    "args": {
+                     "minutes": 15
+                    }
+                   },
+                   "action": {
+                    "player": {
+                     "type": "setSleep",
+                     "ms": 900000
+                    }
+                   },
+                   "id": "15",
+                   "checked": {
+                    "if": {
+                     "player": "sleepMs",
+                     "equals": 900000
+                    },
+                    "then": true,
+                    "else": false
+                   }
+                  },
+                  {
+                   "kind": "button",
+                   "name": "sleepFor",
+                   "label": {
+                    "text": "sleep.minutes",
+                    "args": {
+                     "minutes": 30
+                    }
+                   },
+                   "action": {
+                    "player": {
+                     "type": "setSleep",
+                     "ms": 1800000
+                    }
+                   },
+                   "id": "30",
+                   "checked": {
+                    "if": {
+                     "player": "sleepMs",
+                     "equals": 1800000
+                    },
+                    "then": true,
+                    "else": false
+                   }
+                  },
+                  {
+                   "kind": "button",
+                   "name": "sleepFor",
+                   "label": {
+                    "text": "sleep.minutes",
+                    "args": {
+                     "minutes": 45
+                    }
+                   },
+                   "action": {
+                    "player": {
+                     "type": "setSleep",
+                     "ms": 2700000
+                    }
+                   },
+                   "id": "45",
+                   "checked": {
+                    "if": {
+                     "player": "sleepMs",
+                     "equals": 2700000
+                    },
+                    "then": true,
+                    "else": false
+                   }
+                  },
+                  {
+                   "kind": "button",
+                   "name": "sleepFor",
+                   "label": {
+                    "text": "sleep.minutes",
+                    "args": {
+                     "minutes": 60
+                    }
+                   },
+                   "action": {
+                    "player": {
+                     "type": "setSleep",
+                     "ms": 3600000
+                    }
+                   },
+                   "id": "60",
+                   "checked": {
+                    "if": {
+                     "player": "sleepMs",
+                     "equals": 3600000
+                    },
+                    "then": true,
+                    "else": false
+                   }
+                  },
+                  {
+                   "kind": "button",
+                   "name": "sleepTrackEnd",
+                   "label": {
+                    "text": "sleep.trackEnd",
+                    "args": {
+                     "unit": {
+                      "bind": "$player.current.unit"
+                     }
+                    }
+                   },
+                   "action": {
+                    "player": {
+                     "type": "setSleep",
+                     "atTrackEnd": true
+                    }
+                   },
+                   "checked": {
+                    "if": {
+                     "player": "sleep",
+                     "equals": "trackEnd"
+                    },
+                    "then": true,
+                    "else": false
+                   }
+                  },
+                  {
+                   "kind": "button",
+                   "name": "sleepOff",
+                   "label": {
+                    "text": "sleep.off"
+                   },
+                   "action": {
+                    "player": {
+                     "type": "setSleep"
+                    }
+                   },
+                   "when": {
+                    "not": {
+                     "player": "sleep",
+                     "equals": "off"
+                    }
+                   }
+                  }
+                 ]
+                }
+               }
+              },
+              "when": {
+               "all": [
+                {
+                 "not": {
+                  "player": "status",
+                  "equals": "idle"
+                 }
+                },
+                {
+                 "not": {
+                  "path": "$player.current.spoken",
+                  "equals": true
+                 }
+                }
+               ]
+              }
              }
             ]
            }
@@ -2638,6 +2858,206 @@
         },
         "checked": {
          "bind": "$player.shuffle"
+        },
+        "when": {
+         "not": {
+          "path": "$player.current.spoken",
+          "equals": true
+         }
+        }
+       },
+       {
+        "kind": "button",
+        "name": "speed",
+        "label": {
+         "text": "player.speedLabel",
+         "args": {
+          "speed": {
+           "bind": "$player.speed"
+          }
+         }
+        },
+        "action": {
+         "nav": {
+          "type": "openOverlay",
+          "overlay": {
+           "id": "speed",
+           "kind": "menu",
+           "blocking": true,
+           "items": [
+            {
+             "kind": "button",
+             "name": "speedPreset",
+             "label": {
+              "text": "player.speedValue",
+              "args": {
+               "speed": 0.8
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSpeed",
+               "speed": 0.8
+              }
+             },
+             "id": "0.8",
+             "checked": {
+              "if": {
+               "player": "speed",
+               "equals": 0.8
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "speedPreset",
+             "label": {
+              "text": "player.speedValue",
+              "args": {
+               "speed": 1
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSpeed",
+               "speed": 1
+              }
+             },
+             "id": "1",
+             "checked": {
+              "if": {
+               "player": "speed",
+               "equals": 1
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "speedPreset",
+             "label": {
+              "text": "player.speedValue",
+              "args": {
+               "speed": 1.2
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSpeed",
+               "speed": 1.2
+              }
+             },
+             "id": "1.2",
+             "checked": {
+              "if": {
+               "player": "speed",
+               "equals": 1.2
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "speedPreset",
+             "label": {
+              "text": "player.speedValue",
+              "args": {
+               "speed": 1.5
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSpeed",
+               "speed": 1.5
+              }
+             },
+             "id": "1.5",
+             "checked": {
+              "if": {
+               "player": "speed",
+               "equals": 1.5
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "speedPreset",
+             "label": {
+              "text": "player.speedValue",
+              "args": {
+               "speed": 1.75
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSpeed",
+               "speed": 1.75
+              }
+             },
+             "id": "1.75",
+             "checked": {
+              "if": {
+               "player": "speed",
+               "equals": 1.75
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "speedPreset",
+             "label": {
+              "text": "player.speedValue",
+              "args": {
+               "speed": 2
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSpeed",
+               "speed": 2
+              }
+             },
+             "id": "2",
+             "checked": {
+              "if": {
+               "player": "speed",
+               "equals": 2
+              },
+              "then": true,
+              "else": false
+             }
+            }
+           ]
+          }
+         }
+        },
+        "text": {
+         "text": "player.speedValue",
+         "args": {
+          "speed": {
+           "bind": "$player.speed"
+          }
+         }
+        },
+        "checked": {
+         "if": {
+          "player": "speed",
+          "equals": 1
+         },
+         "then": false,
+         "else": true
+        },
+        "when": {
+         "path": "$player.current.spoken",
+         "equals": true
         }
        },
        {
@@ -2650,6 +3070,33 @@
          "player": {
           "type": "previous"
          }
+        },
+        "when": {
+         "not": {
+          "path": "$player.current.spoken",
+          "equals": true
+         }
+        }
+       },
+       {
+        "kind": "button",
+        "name": "back",
+        "label": {
+         "text": "player.seekBack",
+         "args": {
+          "seconds": 15
+         }
+        },
+        "action": {
+         "player": {
+          "type": "seekBy",
+          "ms": -15000
+         }
+        },
+        "text": "15",
+        "when": {
+         "path": "$player.current.spoken",
+         "equals": true
         }
        },
        {
@@ -2707,6 +3154,33 @@
          "player": {
           "type": "next"
          }
+        },
+        "when": {
+         "not": {
+          "path": "$player.current.spoken",
+          "equals": true
+         }
+        }
+       },
+       {
+        "kind": "button",
+        "name": "forward",
+        "label": {
+         "text": "player.seekForward",
+         "args": {
+          "seconds": 15
+         }
+        },
+        "action": {
+         "player": {
+          "type": "seekBy",
+          "ms": 15000
+         }
+        },
+        "text": "15",
+        "when": {
+         "path": "$player.current.spoken",
+         "equals": true
         }
        },
        {
@@ -2735,6 +3209,269 @@
          },
          "then": "repeatOne",
          "else": "repeat"
+        },
+        "when": {
+         "not": {
+          "path": "$player.current.spoken",
+          "equals": true
+         }
+        }
+       },
+       {
+        "kind": "button",
+        "name": "sleep",
+        "label": {
+         "if": {
+          "player": "sleep",
+          "equals": "timer"
+         },
+         "then": {
+          "text": "sleep.running",
+          "args": {
+           "minutes": {
+            "bind": "$player.sleepMinutes"
+           }
+          }
+         },
+         "else": {
+          "if": {
+           "player": "sleep",
+           "equals": "trackEnd"
+          },
+          "then": {
+           "text": "sleep.runningTrackEnd",
+           "args": {
+            "unit": {
+             "bind": "$player.current.unit"
+            }
+           }
+          },
+          "else": {
+           "text": "sleep.timer"
+          }
+         }
+        },
+        "action": {
+         "nav": {
+          "type": "openOverlay",
+          "overlay": {
+           "id": "sleep",
+           "kind": "menu",
+           "blocking": true,
+           "items": [
+            {
+             "kind": "button",
+             "name": "sleepFor",
+             "label": {
+              "text": "sleep.minutes",
+              "args": {
+               "minutes": 15
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSleep",
+               "ms": 900000
+              }
+             },
+             "id": "15",
+             "checked": {
+              "if": {
+               "player": "sleepMs",
+               "equals": 900000
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "sleepFor",
+             "label": {
+              "text": "sleep.minutes",
+              "args": {
+               "minutes": 30
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSleep",
+               "ms": 1800000
+              }
+             },
+             "id": "30",
+             "checked": {
+              "if": {
+               "player": "sleepMs",
+               "equals": 1800000
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "sleepFor",
+             "label": {
+              "text": "sleep.minutes",
+              "args": {
+               "minutes": 45
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSleep",
+               "ms": 2700000
+              }
+             },
+             "id": "45",
+             "checked": {
+              "if": {
+               "player": "sleepMs",
+               "equals": 2700000
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "sleepFor",
+             "label": {
+              "text": "sleep.minutes",
+              "args": {
+               "minutes": 60
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSleep",
+               "ms": 3600000
+              }
+             },
+             "id": "60",
+             "checked": {
+              "if": {
+               "player": "sleepMs",
+               "equals": 3600000
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "sleepTrackEnd",
+             "label": {
+              "text": "sleep.trackEnd",
+              "args": {
+               "unit": {
+                "bind": "$player.current.unit"
+               }
+              }
+             },
+             "action": {
+              "player": {
+               "type": "setSleep",
+               "atTrackEnd": true
+              }
+             },
+             "checked": {
+              "if": {
+               "player": "sleep",
+               "equals": "trackEnd"
+              },
+              "then": true,
+              "else": false
+             }
+            },
+            {
+             "kind": "button",
+             "name": "sleepOff",
+             "label": {
+              "text": "sleep.off"
+             },
+             "action": {
+              "player": {
+               "type": "setSleep"
+              }
+             },
+             "when": {
+              "not": {
+               "player": "sleep",
+               "equals": "off"
+              }
+             }
+            }
+           ]
+          }
+         }
+        },
+        "text": {
+         "if": {
+          "player": "sleep",
+          "equals": "timer"
+         },
+         "then": {
+          "text": "sleep.left",
+          "args": {
+           "minutes": {
+            "bind": "$player.sleepMinutes"
+           }
+          }
+         },
+         "else": ""
+        },
+        "checked": {
+         "if": {
+          "player": "sleep",
+          "equals": "off"
+         },
+         "then": false,
+         "else": true
+        },
+        "when": {
+         "path": "$player.current.spoken",
+         "equals": true
+        }
+       },
+       {
+        "kind": "detail",
+        "name": "about",
+        "detail": {
+         "heading": {
+          "bind": "$player.current.about.heading"
+         },
+         "title": {
+          "bind": "$player.current.about.name"
+         },
+         "subtitle": {
+          "bind": "$player.current.about.text"
+         },
+         "image": {
+          "bind": "$player.current.about.image"
+         },
+         "link": {
+          "kind": "button",
+          "name": "aboutLink",
+          "label": {
+           "bind": "$player.current.about.go"
+          },
+          "action": {
+           "nav": {
+            "type": "open",
+            "item": {
+             "bind": "$player.current.about.item"
+            }
+           }
+          }
+         }
+        },
+        "when": {
+         "not": {
+          "path": "$player.current.about",
+          "equals": null
+         }
         }
        }
       ],
@@ -2841,7 +3578,36 @@
           }
          },
          {
-          "key": "lyrics"
+          "key": "lyrics",
+          "itemAction": [
+           {
+            "player": {
+             "type": "seek",
+             "positionMs": {
+              "bind": "$item.at"
+             }
+            }
+           },
+           {
+            "nav": {
+             "type": "setFollow",
+             "follow": true
+            }
+           }
+          ],
+          "follow": {
+           "kind": "button",
+           "name": "followSong",
+           "label": {
+            "text": "player.follow"
+           },
+           "action": {
+            "nav": {
+             "type": "setFollow",
+             "follow": true
+            }
+           }
+          }
          },
          {
           "key": "related",
@@ -2877,7 +3643,22 @@
            "bind": "$player.order"
           }
          }
-        ]
+        ],
+        "empty": {
+         "text": "sheet.empty",
+         "args": {
+          "tab": {
+           "if": {
+            "player": "status",
+            "equals": "idle"
+           },
+           "then": "none",
+           "else": {
+            "bind": "params.tab"
+           }
+          }
+         }
+        }
        },
        "paramControl": {
         "bind": "tab"
@@ -2899,6 +3680,12 @@
           "value": "lyrics",
           "label": {
            "text": "player.lyrics"
+          },
+          "when": {
+           "not": {
+            "path": "$player.current.spoken",
+            "equals": true
+           }
           }
          },
          {

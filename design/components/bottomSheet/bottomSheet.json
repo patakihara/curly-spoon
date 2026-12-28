@@ -68,11 +68,30 @@
       "default": {
         "token": "size.pageSheet.peek"
       }
+    },
+    "followAt": {
+      "default": 0.33
+    },
+    "followGap": {
+      "default": 16
     }
   },
   "props": {
     "expanded": "boolean",
     "paramControl": "slot",
-    "content": "slot"
-  }
+    "content": "slot",
+    "follows": "boolean",
+    "away": "boolean",
+    "follow": "slot"
+  },
+  "optional": [
+    "away",
+    "follow"
+  ],
+  "events": [
+    {
+      "name": "follow",
+      "payload": "boolean"
+    }
+  ]
 }

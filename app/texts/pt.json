@@ -197,5 +197,21 @@
   "queue.played": "Tocadas",
   "queue.clear": "Limpar",
   "queue.nothingNext": "Não há nada a seguir",
-  "queue.upNext": "A seguir · {count, plural, one {# item} other {# itens}} · {minutes} min"
+  "queue.upNext": "A seguir · {count, plural, one {# item} other {# itens}} · {minutes} min",
+  "player.speedValue": "{speed, number}×",
+  "player.speedLabel": "Velocidade de reprodução {speed, number}×",
+  "player.seekBack": "{seconds, plural, one {Recuar # segundo} other {Recuar # segundos}}",
+  "player.seekForward": "{seconds, plural, one {Avançar # segundo} other {Avançar # segundos}}",
+  "player.follow": "Acompanhar a música",
+  "sleep.timer": "Temporizador de sono",
+  "sleep.running": "{minutes, plural, one {Temporizador de sono, falta # minuto} other {Temporizador de sono, faltam # minutos}}",
+  "sleep.runningTrackEnd": "Temporizador de sono, {unit, select, chapter {fim do capítulo} episode {fim do episódio} other {fim da música}}",
+  "sleep.left": "{minutes} min",
+  "sleep.minutes": "{minutes, plural, one {# minuto} other {# minutos}}",
+  "sleep.trackEnd": "{unit, select, chapter {Fim do capítulo} episode {Fim do episódio} other {Fim da música}}",
+  "sleep.off": "Desativado",
+  "sheet.empty": "{tab, select, lyrics {Não há letra para esta música} other {Nada tocando}}",
+  "about.artist": "Sobre o artista",
+  "about.author": "Sobre o autor",
+  "about.show": "Sobre o programa"
 }

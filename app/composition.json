@@ -136,7 +136,16 @@
   "requestPageButton",
   "requestRowButton",
   "playRowButton",
-  "subscribeRowButton"
+  "subscribeRowButton",
+  "backButton",
+  "forwardButton",
+  "peekForwardButton",
+  "speedButton",
+  "sleepButton",
+  "choiceMenuItem",
+  "sleepMenuItem",
+  "followButton",
+  "aboutCard"
  ],
  "placements": [
   {
@@ -315,6 +324,99 @@
    "hire": "peekHeader"
   },
   {
+   "contract": "button",
+   "match": {
+    "name": "forward"
+   },
+   "within": [
+    "header",
+    "sheetLayer"
+   ],
+   "hire": "peekForwardButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "back"
+   },
+   "hire": "backButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "forward"
+   },
+   "hire": "forwardButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "speed"
+   },
+   "hire": "speedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "sleep"
+   },
+   "hire": "sleepButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "speedPreset"
+   },
+   "within": "overlay",
+   "hire": "choiceMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "sleepFor"
+   },
+   "within": "overlay",
+   "hire": "choiceMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "sleepTrackEnd"
+   },
+   "within": "overlay",
+   "hire": "choiceMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "sleepOff"
+   },
+   "within": "overlay",
+   "hire": "choiceMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "sleepMenu"
+   },
+   "within": "overlay",
+   "hire": "sleepMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "followSong"
+   },
+   "hire": "followButton"
+  },
+  {
+   "contract": "detail",
+   "match": {
+    "name": "about"
+   },
+   "hire": "aboutCard"
+  },
+  {
    "contract": "detail",
    "within": [
     "header",
@@ -355,6 +457,13 @@
     "name": "move"
    },
    "hire": "moveButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "aboutLink"
+   },
+   "hire": "linkButton"
   },
   {
    "contract": "button",

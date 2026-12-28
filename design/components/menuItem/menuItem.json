@@ -3,10 +3,12 @@
   "variant": true,
   "props": {
     "text": "string",
-    "icon": "string"
+    "icon": "string",
+    "checked": "boolean"
   },
   "optional": [
-    "icon"
+    "icon",
+    "checked"
   ],
   "parts": {
     "icon": null,

@@ -5,6 +5,10 @@
     {
       "event": "press",
       "send": "toggleExpanded"
+    },
+    {
+      "event": "follow",
+      "send": "setFollow"
     }
   ]
 }

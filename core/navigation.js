@@ -12,19 +12,21 @@ export function formatMessage(msg, args = {}, locale = 'en') {
     let d = 0, j = i; for (; j < msg.length; j++) { if (msg[j] === '{') d++; else if (msg[j] === '}' && --d === 0) break; }
     if (j >= msg.length) throw new Error('unbalanced message: ' + msg);
     const body = msg.slice(i + 1, j); i = j + 1;
-    const m = body.match(/^\s*(\w+)\s*(?:,\s*(plural|select)\s*,([\s\S]*))?$/);
+    const m = body.match(/^\s*(\w+)\s*(?:,\s*(number)\s*|,\s*(plural|select)\s*,([\s\S]*))?$/);
     if (!m) throw new Error('bad placeholder {' + body + '}');
     const v = args[m[1]];
-    if (!m[2]) { out += v == null ? '' : String(v); continue; }
-    const cases = {}, rest = m[3]; let k = 0;
+    const [, , number, kind, rest] = m;
+    if (number) { out += v == null ? '' : new Intl.NumberFormat(locale).format(+v); continue; }
+    if (!kind) { out += v == null ? '' : String(v); continue; }
+    const cases = {}; let k = 0;
     while (k < rest.length) {
       const mm = rest.slice(k).match(/^\s*(=?[\w-]+)\s*\{/); if (!mm) { if (rest.slice(k).trim()) throw new Error('bad case in ' + body); break; }
       let dd = 0, st = k + mm[0].length - 1, e = st; for (; e < rest.length; e++) { if (rest[e] === '{') dd++; else if (rest[e] === '}' && --dd === 0) break; }
       cases[mm[1]] = rest.slice(st + 1, e); k = e + 1;
     }
     if (!('other' in cases)) throw new Error('no other case in ' + body);
-    const pick = m[2] === 'plural' ? (cases['=' + v] ?? cases[new Intl.PluralRules(locale).select(+v)] ?? cases.other) : (cases[v] ?? cases.other);
-    out += formatMessage(m[2] === 'plural' ? pick.replace(/#/g, new Intl.NumberFormat(locale).format(+v)) : pick, args, locale);
+    const pick = kind === 'plural' ? (cases['=' + v] ?? cases[new Intl.PluralRules(locale).select(+v)] ?? cases.other) : (cases[v] ?? cases.other);
+    out += formatMessage(kind === 'plural' ? pick.replace(/#/g, new Intl.NumberFormat(locale).format(+v)) : pick, args, locale);
   }
   return out;
 }
@@ -36,7 +38,7 @@ export const deckPageKey = (deck, page) => 'deck:' + deck + '.page:' + page;
 export const overlayKey = id => 'overlay:' + id;
 export const slotKey = (at, slot) => at + '.' + slot;
 export const buttonKey = (at, name) => at + ':' + name;
-export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore', 'toggleMark'];
+export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore', 'toggleMark', 'setFollow'];
 const major = v => parseInt(String(v || '0').split('.')[0], 10);
 export function compatible(v) { return major(v) === major(CONTRACT_VERSION); }
 
@@ -151,7 +153,13 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   };
 
   // ── params ───────────────────────────────────────────────
-  function paramValue(page, name) { return page && page.config.statePolicy.params && page.config.statePolicy.params[name] ? getField(page, 'params.' + name) : undefined; }
+  function paramValue(page, name) {
+    if (!(page && page.config.statePolicy.params && page.config.statePolicy.params[name])) return undefined;
+    const v = getField(page, 'params.' + name), S = (page.config.params || {})[name];
+    // a chosen option that is not offered now counts as the default
+    const gone = S && Array.isArray(S.options) && S.options.some(o => o.value === v && o.when && !query.condition(state, config, o.when, page));
+    return gone ? paramDefault(page, name) : v;
+  }
   const paramDefault = (page, name) => page.config.statePolicy.params[name].default;
   // what a control shows: the pending value ('onApply' params), else the applied one
   function shownValue(page, name) { return page && page.pending && name in page.pending ? page.pending[name] : paramValue(page, name); }
@@ -403,7 +411,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     },
     paramOptions(s, c, page, name) {
       const S = page && page.config.params && page.config.params[name]; if (!S || !S.options) return [];
-      return sourceList(S.options, page).map(o => ({ value: o.value, label: typeof o.label === 'object' && o.label ? query.text(s, c, o.label) : o.label == null ? o.value : o.label }));
+      return sourceList(S.options, page).filter(o => !o.when || query.condition(s, c, o.when, page)).map(o => ({ value: o.value, label: typeof o.label === 'object' && o.label ? query.text(s, c, o.label) : o.label == null ? o.value : o.label }));
     },
     paramTarget(s, intent) { return paramTargetLoc(s, intent).page; },
     groups(s, c, page, items, cc) {
@@ -924,6 +932,13 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           ev.push({ command: 'focus', surface: on, element: buttonKey(slotKey(more, 'close'), control.more.close.name) });
         }
         changed(ev, 'backLayer.openMore', P.config.id, open, now, { name: intent.name });
+        break;
+      }
+      case 'setFollow': {   // a sheet's list follows its current item, until it is scrolled by hand
+        const loc = findPage(s, intent.page), p = loc.page;
+        if (!p || !p.sheet || !!p.sheet.away !== intent.follow) break;
+        s = loc.patch(pg => ({ ...pg, sheet: { ...pg.sheet, away: !intent.follow } }));
+        changed(ev, 'pageSheet.away', p.config.id, !!p.sheet.away, !intent.follow);
         break;
       }
       case 'toggleExpanded': {   // a sheet flips; a back layer does what its page's reaction to this intent says (nothing without one)

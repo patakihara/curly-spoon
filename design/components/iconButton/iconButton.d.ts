@@ -7,5 +7,6 @@ export interface IconButtonProps extends InteractiveProps {
   icon: string;
   label: string;
   announce: string;
+  figure: string;
 }
 export type IconButtonState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

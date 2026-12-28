@@ -1,0 +1,45 @@
+{
+  "hires": "button",
+  "contract": "button",
+  "picks": {
+    "emphasis": "text"
+  },
+  "visuals": {
+    "ink": {
+      "default": {
+        "role": "content"
+      },
+      "checked": {
+        "token": "color.accentInk"
+      }
+    },
+    "height": {
+      "default": 48
+    },
+    "padX": {
+      "default": 6
+    },
+    "padStartWithIcon": {
+      "default": 4
+    },
+    "iconSize": {
+      "default": 22
+    },
+    "iconGap": {
+      "default": 4
+    },
+    "minWidth": {
+      "default": 48
+    }
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "text"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

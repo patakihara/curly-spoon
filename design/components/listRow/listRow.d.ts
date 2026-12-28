@@ -27,5 +27,6 @@ export interface ListRowProps extends ListItemProps {
   past: boolean;
   note: boolean;
   move: Slot;
+  ahead: boolean;
 }
 export type ListRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

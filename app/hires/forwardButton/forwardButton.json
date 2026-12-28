@@ -1,0 +1,21 @@
+{
+  "hires": "iconButton",
+  "contract": "button",
+  "picks": {
+    "size": "lg"
+  },
+  "clauses": [
+    {
+      "prop": "icon",
+      "token": "icon.seekForward"
+    },
+    {
+      "prop": "figure",
+      "from": "text"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

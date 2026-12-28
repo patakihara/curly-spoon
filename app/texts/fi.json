@@ -197,5 +197,21 @@
   "queue.played": "Soitetut",
   "queue.clear": "Tyhjennä",
   "queue.nothingNext": "Jonossa ei ole seuraavaa",
-  "queue.upNext": "Seuraavaksi · {count, plural, one {# kappale} other {# kappaletta}} · {minutes} min"
+  "queue.upNext": "Seuraavaksi · {count, plural, one {# kappale} other {# kappaletta}} · {minutes} min",
+  "player.speedValue": "{speed, number}×",
+  "player.speedLabel": "Toistonopeus {speed, number}×",
+  "player.seekBack": "{seconds, plural, one {Taaksepäin # sekunti} other {Taaksepäin # sekuntia}}",
+  "player.seekForward": "{seconds, plural, one {Eteenpäin # sekunti} other {Eteenpäin # sekuntia}}",
+  "player.follow": "Seuraa kappaletta",
+  "sleep.timer": "Uniajastin",
+  "sleep.running": "{minutes, plural, one {Uniajastin, # minuutti jäljellä} other {Uniajastin, # minuuttia jäljellä}}",
+  "sleep.runningTrackEnd": "Uniajastin, {unit, select, chapter {luvun loppuun} episode {jakson loppuun} other {kappaleen loppuun}}",
+  "sleep.left": "{minutes} min",
+  "sleep.minutes": "{minutes, plural, one {# minuutti} other {# minuuttia}}",
+  "sleep.trackEnd": "{unit, select, chapter {Luvun loppuun} episode {Jakson loppuun} other {Kappaleen loppuun}}",
+  "sleep.off": "Pois päältä",
+  "sheet.empty": "{tab, select, lyrics {Tälle kappaleelle ei ole sanoja} other {Ei toistoa}}",
+  "about.artist": "Artistista",
+  "about.author": "Kirjailijasta",
+  "about.show": "Ohjelmasta"
 }

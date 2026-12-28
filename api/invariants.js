@@ -766,7 +766,7 @@ export const INVARIANTS = [
         if (path) assert(inPolicy(page.statePolicy, path), x.name + ': ' + path + ' not in ' + page.id + "'s policy");
         else if ('env' in a) assert(a.env === 'layout' || a.env === 'touch', 'unknown env ' + a.env);
         else if ('layer' in a && 'open' in a) assert(f.config.layers.some(L => L.id === a.layer), 'unknown layer ' + a.layer);
-        else if ('player' in a) assert(['status', 'queue', 'shuffle', 'repeat'].includes(a.player), 'unknown player field ' + a.player);
+        else if ('player' in a) assert(['status', 'queue', 'shuffle', 'repeat', 'speed', 'sleep'].includes(a.player), 'unknown player field ' + a.player);
         else if ('derived' in a) assert(m.query.derived(S(m), m.config, a.derived, page0) !== undefined, 'unknown derived value ' + a.derived);
         else assert(false, 'unknown condition/value ' + JSON.stringify(a));
       });

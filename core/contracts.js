@@ -58,7 +58,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     if (!isRule(x)) return x;
     const v = val(x, page, scope);
     if (v && /\.image$/.test(x.bind || '')) return v;   // a picture, or the several a cover is made of: as they are
-    if (/^\$(opener|item)\./.test(x.bind || '') && v) {   // an item's words and badge, worded
+    if (/^\$(opener|item|player)\./.test(x.bind || '') && v) {   // an item's words and badge, worded
       if (v.tone) return badgeView(v);
       if (v.text || Array.isArray(v)) return words(v);
     }
@@ -125,18 +125,21 @@ export function contractTree(model, specs, composition, opts = {}) {
     }
   }
 
+  // following is the sheet's of the page the action sits on
+  const followsOn = (pid, a) => Array.isArray(a) ? a.map(x => followsOn(pid, x)) : a.nav && a.nav.type === 'setFollow' ? { nav: { ...a.nav, page: pid } } : a;
   // ── intents: what a node's event sends ('action': the config's own action, or an item's open / itemAction)
   function intentFor(n, send, payload, ctx, extra, cl) {
     const page = ctx.page, pid = page ? page.config.id : undefined, { config, data: item, computed } = n.entity, given = n.given.props;
     switch (send) {
       case 'action': {
-        if (n.contract === 'item') return item.opens ? { type: 'open', item, origin: ctx.origin } : n.needs.itemAction && !computed.placeholder && !item.note ? { action: q.resolved(n.needs.itemAction, page, { item }) } : null;
+        if (n.contract === 'item') return item.opens ? { type: 'open', item, origin: ctx.origin } : n.needs.itemAction && !computed.placeholder && !item.note ? { action: followsOn(pid, q.resolved(n.needs.itemAction, page, { item })) } : null;
         if (!config.action) return null;
         // a movable row's handle: payload is the place it is moved to, among those it can move among
         const P = ctx.place, move = P ? { id: ctx.item.id, from: P.position - 1, to: payload, over: P.items[payload] } : undefined;
         const a = q.resolved(config.action, page, { ...extra.scope, move });
         // a button that opens an item (a link) opens it from where it sits
-        return { action: a.nav && a.nav.type === 'open' && !a.nav.origin ? { nav: { ...a.nav, origin: ctx.origin } } : a };
+        const nav = a.nav && a.nav.type === 'open' && !a.nav.origin ? { ...a.nav, origin: ctx.origin } : null;
+        return { action: nav ? { nav } : followsOn(pid, a) };
       }
       case 'setParams': {
         if (n.contract === 'switch') return computed.next == null ? null : { type: 'setParams', values: { [config.param]: computed.next }, page: pid };
@@ -150,6 +153,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       case 'discardParams': return n.contract === 'paramControl' ? { type: 'discardParams', names: [config.bind], page: pid } : null;
       case 'seek': return { action: { player: { type: 'seek', positionMs: +payload || 0 } } };
       case 'toggleExpanded': return { type: 'toggleExpanded' };
+      case 'setFollow': return { type: 'setFollow', follow: !!payload, page: pid };
       case 'scroll': {   // a header's detail scrolls the surface below it: the back layer's panel while revealed, else the content; a back layer's own scroll is its panel's
         const panel = n.contract === 'backLayer' || n.contract === 'header' && page && page.config.kind === 'backdrop' && page.back.expanded && ((page.config.back.panel || []).length || (page.back.openMore || []).length);
         return { type: 'scroll', top: Math.max(0, +payload || 0), ...(panel ? { surface: 'panel' } : {}) };
@@ -189,7 +193,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   // ── items: header items, body items, actions, navigation items, overlay items
   const paramOf = (page, name) => page ? q.value(s, c, { bind: 'params.' + name }, page) : undefined;
   function itemNode(it, key, ctx, gifts) {
-    const page = ctx.page, k = key + ':' + it.name, at = { kind: it.kind, name: it.name };
+    const page = ctx.page, k = key + ':' + it.name + (it.id ? '.' + it.id : ''), at = { kind: it.kind, name: it.name };
     const make = (computed = {}, extra = {}) => node(it.kind, k, ctx, gifts, { config: it, computed }, undefined, { at, ...extra });
     switch (it.kind) {
       case 'button': return make({}, { scope: { item: itemOf(ctx) } });
@@ -302,8 +306,11 @@ export function contractTree(model, specs, composition, opts = {}) {
     const shown = view.showItems ? q.visibleItems(page, d) : [];
     // while loading: stand-ins for the items to come, with nothing to show and nothing to open
     const standIns = Array.from({ length: view.placeholders }, (_, j) => ({ id: 'placeholder:' + j, title: '', subtitle: null, image: null, shape: 'square', current: false, opens: null }));
+    // items placed in the player's track (data.at): the last one reached is the current one, those after it are to come
+    const position = player ? +player.positionMs || 0 : 0, ahead = it => it.at != null && it.at > position;
+    const reached = shown.filter(it => it.at != null && !ahead(it)).pop();
     const itemNodeOf = (it, k, wctx, given, placeholder = false, place = null) => {
-      return node('item', k, wctx, given, { data: it, computed: { placeholder, current: isCurrent(it), ...itemWords(it) } },
+      return node('item', k, wctx, given, { data: it, computed: { placeholder, current: it === reached || isCurrent(it), ahead: ahead(it), ...itemWords(it) } },
         (give, press) => ({
           entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null,
           actions: (given.itemActions || []).map(cfg => buttonNode(cfg, slotKey(k, 'actions'), { ...inside(wctx, 'item'), item: it })).filter(Boolean),
@@ -373,9 +380,11 @@ export function contractTree(model, specs, composition, opts = {}) {
     const computed = { params, headerProgress: bar.progress, findOpen: findOpen(page, cfg.header.items) };
     const sheetNode = (S, k, gifts) => {
       const sw = inside(w, 'pageSheet'), state = page.sheet || { expanded: false };
-      return node('pageSheet', k, w, gifts, { config: S, state, statePolicy: cfg.statePolicy.sheet }, give => ({
+      const follow = q.presentation(page, S.content).follow, computed = { follows: !!follow, follow: (state.away && follow) || null };
+      return node('pageSheet', k, w, gifts, { config: S, state, statePolicy: cfg.statePolicy.sheet, computed }, (give, press) => ({
         paramControl: S.paramControl ? paramControlNode(S.paramControl, k + '.paramControl', sw, give('paramControl', S.paramControl)) : null,
         content: contentNode(S.content, k + '.content', sw, give('content'), origin),
+        follow: press('follow', k, sw),
       }));
     };
     return node(pc, key, ctx, {}, { config: cfg, state: page, statePolicy: cfg.statePolicy, computed }, give => ({

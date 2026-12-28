@@ -197,5 +197,21 @@
   "queue.played": "Gespielt",
   "queue.clear": "Leeren",
   "queue.nothingNext": "Als Nächstes kommt nichts",
-  "queue.upNext": "Als Nächstes · {count, plural, one {# Titel} other {# Titel}} · {minutes} Min."
+  "queue.upNext": "Als Nächstes · {count, plural, one {# Titel} other {# Titel}} · {minutes} Min.",
+  "player.speedValue": "{speed, number}×",
+  "player.speedLabel": "Wiedergabegeschwindigkeit {speed, number}×",
+  "player.seekBack": "{seconds, plural, one {# Sekunde zurück} other {# Sekunden zurück}}",
+  "player.seekForward": "{seconds, plural, one {# Sekunde vor} other {# Sekunden vor}}",
+  "player.follow": "Dem Song folgen",
+  "sleep.timer": "Sleeptimer",
+  "sleep.running": "{minutes, plural, one {Sleeptimer, noch # Minute} other {Sleeptimer, noch # Minuten}}",
+  "sleep.runningTrackEnd": "Sleeptimer, {unit, select, chapter {Ende des Kapitels} episode {Ende der Folge} other {Ende des Songs}}",
+  "sleep.left": "{minutes} Min.",
+  "sleep.minutes": "{minutes, plural, one {# Minute} other {# Minuten}}",
+  "sleep.trackEnd": "{unit, select, chapter {Ende des Kapitels} episode {Ende der Folge} other {Ende des Songs}}",
+  "sleep.off": "Aus",
+  "sheet.empty": "{tab, select, lyrics {Kein Songtext für diesen Song} other {Keine Wiedergabe}}",
+  "about.artist": "Über den Act",
+  "about.author": "Über die Autorin oder den Autor",
+  "about.show": "Über die Sendung"
 }
