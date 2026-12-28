@@ -1302,3 +1302,4 @@ Nothing remains. What was moved:
 138. On the Components page an opened component links to those inside it (Sofia, 2026-12-28: "Components should link to the
     components they use inside them"): the ones the app draws right in it, read from the scenes (`insideOf`), and the parts it
     names; nothing is listed by hand. "it should be possible to search them": by name first, then by description.
+140. The search bar and the field it opens are 40, a range field is 36 (Sofia's edits on the Components page, 2026-12-28).

@@ -115,7 +115,7 @@ object DesignTokens {
     val SizeSideSheetWidth = 320f
     val SizeHeaderExpandedDetail = 312f
     val SizePageSheetPeek = 69f
-    val SizeSearchBarHeight = 48f
+    val SizeSearchBarHeight = 40f
     val GridColumnMax = 140f
     val GridColumnsCompact = 4f
     val GridColumnsWide = 12f
@@ -340,7 +340,7 @@ object HeaderTokens {
 }
 
 object SearchHeaderTokens {
-    val Height = 8f
+    val Height = DesignTokens.SpaceLg
     val Padding = "0 4px"
     val Fill = "transparent"
     val Ink = {"role":"content"}
@@ -1895,7 +1895,7 @@ object RangeFieldTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Height = 40f
+    val Height = DesignTokens.SizeButtonHeight
     val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
     val Width = 88f
@@ -1919,7 +1919,7 @@ object DateFieldTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Height = 40f
+    val Height = DesignTokens.SizeButtonHeight
     val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
     val Width = 148f

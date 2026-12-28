@@ -11,7 +11,9 @@
   },
   "visuals": {
     "height": {
-      "default": 40
+      "default": {
+        "token": "size.button.height"
+      }
     },
     "radius": {
       "default": {

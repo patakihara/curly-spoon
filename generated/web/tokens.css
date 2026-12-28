@@ -109,7 +109,7 @@
   --size-sideSheet-width: 320;
   --size-header-expandedDetail: 312;
   --size-pageSheet-peek: 69;
-  --size-searchBar-height: 48;
+  --size-searchBar-height: 40;
   --grid-column-max: 140;
   --grid-columns-compact: 4;
   --grid-columns-wide: 12;
@@ -308,7 +308,7 @@
   --header-washBlur: 48;
   --header-washOpacity: 0.5;
   --header-washMask: radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent);
-  --searchHeader-height: 8;
+  --searchHeader-height: var(--space-lg);
   --searchHeader-padding: 0 4px;
   --searchHeader-fill: transparent;
   --searchHeader-ink: [object Object];
@@ -1665,7 +1665,7 @@
   --rangeField-cursor-disabled: default;
   --rangeField-focusRingWidth: 2;
   --rangeField-focusRingOffset: -2;
-  --rangeField-height: 40;
+  --rangeField-height: var(--size-button-height);
   --rangeField-fill: var(--color-fieldFill);
   --rangeField-ink: [object Object];
   --rangeField-width: 88;
@@ -1686,7 +1686,7 @@
   --dateField-cursor-disabled: default;
   --dateField-focusRingWidth: 2;
   --dateField-focusRingOffset: -2;
-  --dateField-height: 40;
+  --dateField-height: var(--size-button-height);
   --dateField-fill: var(--color-fieldFill);
   --dateField-ink: [object Object];
   --dateField-width: 148;

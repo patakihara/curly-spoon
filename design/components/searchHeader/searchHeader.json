@@ -3,7 +3,9 @@
   "variant": true,
   "visuals": {
     "height": {
-      "default": 8
+      "default": {
+        "token": "space.lg"
+      }
     }
   }
 }
