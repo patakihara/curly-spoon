@@ -7,50 +7,88 @@
 </head>
 <body>
 <x-dc>
-<helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>body{margin:0;background:#ecebe8;font-family:Helvetica,Arial,sans-serif;color:#1c1c1c}a{color:#1c1c1c}a:hover{color:#555}.ms{font-family:'Material Symbols Rounded';line-height:1;font-feature-settings:'liga'}.sc-placeholder:not(:has(.sc-placeholder-error)){visibility:hidden}</style></helmet>
-<div style="min-height:100vh;box-sizing:border-box;padding:40px 32px;display:flex;flex-direction:column;gap:32px">
-  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
-    <div style="display:flex;flex-direction:column;gap:6px">
-      <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">design/ · generated preview</div>
-      <div style="font-size:26px;font-weight:500">Components</div>
-      <div style="font-size:13px;color:#666;max-width:620px;text-wrap:pretty">Built from each component's .json and .md at load time. Interactive components are the web shell's real instances, forced into each state; the rest are drawn from their resolved visuals and tokens. ↑ marks a prop inherited from the parent.</div>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <div style="font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#777">{{ summary }}</div>
-      <a href="Specs Editor.dc.html" style="height:36px;padding:0 16px;border-radius:18px;border:1px solid #1c1c1c;display:flex;align-items:center;font-size:13px;text-decoration:none;white-space:nowrap">Edit in Specs Editor</a>
-    </div>
+<helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>
+:root{--ground:#F9F9F7;--card:#FCFCFB;--ink:#0B0B0B;--muted:#6F6D67;--line:rgba(11,11,11,.12);--hover:rgba(11,11,11,.05);--accent:#B4532F}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;--ground:#141413;--card:#1B1B1A;--ink:#F3F2EE;--muted:#A3A19A;--line:rgba(243,242,238,.14);--hover:rgba(243,242,238,.07);--accent:#E08A6D}}
+:root[data-theme="dark"]{color-scheme:dark;--ground:#141413;--card:#1B1B1A;--ink:#F3F2EE;--muted:#A3A19A;--line:rgba(243,242,238,.14);--hover:rgba(243,242,238,.07);--accent:#E08A6D}
+body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ms{font-family:'Material Symbols Rounded';line-height:1;font-feature-settings:'liga'}
+.sc-placeholder:not(:has(.sc-placeholder-error)){visibility:hidden}
+.cp{min-height:100vh;box-sizing:border-box;padding:28px 28px 80px;display:flex;flex-direction:column;gap:28px}
+.cp h1,.cp h2{margin:0;font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:400}
+.cp h1{font-size:34px;line-height:40px}.cp h2{font-size:22px;line-height:28px}
+.cp-lead{color:var(--muted);max-width:60ch;margin-top:6px;text-wrap:pretty}
+.cp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cp-btn{min-height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;cursor:pointer}
+.cp-btn:hover{background:var(--hover)}
+.cp-colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.cp-color{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+.cp-swatch{flex:none;position:relative;width:36px;height:36px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;cursor:pointer;background:repeating-conic-gradient(#999 0 25%,#ccc 0 50%) 0 0/12px 12px}
+.cp-swatch>i{position:absolute;inset:0}.cp-swatch>input{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);opacity:0;cursor:pointer}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.cp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.cp-card.shut{cursor:pointer}.cp-card.shut:hover{border-color:var(--muted)}
+.cp-card.shut .cp-look>:not(:first-child){pointer-events:none}
+.cp-name{font:600 14px/20px ui-monospace,Menlo,monospace}
+.cp-small{font-size:12px;line-height:17px;color:var(--muted);text-wrap:pretty}
+.cp-changed{color:var(--accent)}
+.cp-open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+.cp-open>.cp-look{position:sticky;top:20px}
+.cp-look{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cp-kind{font-size:12px;color:var(--muted);padding:18px 0 4px}
+.cp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:52px;padding:6px 0;border-top:1px solid var(--line)}
+.cp-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.cp-ctl input:not([type=color]):not([type=checkbox]),.cp-ctl select{height:36px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:inherit;font:inherit;padding:0 8px;min-width:0}
+.cp-ctl .num{width:72px;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.cp-ctl .num::-webkit-inner-spin-button{appearance:none}
+.cp-ctl .txt{width:190px}.cp-ctl select{width:170px}
+.cp-ctl .step{width:36px;height:36px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font:18px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer}
+.cp-ctl input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.cp-back{border:0;background:none;padding:0;color:var(--accent);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;text-align:start}
+.cp :is(button,input,select,summary):focus-visible,.cp-swatch:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:900px){.cp{padding:18px 14px 60px}.cp-open{grid-template-columns:minmax(0,1fr);gap:8px}.cp-open>.cp-look{position:static}.cp-ctl .txt,.cp-ctl select{width:150px}}
+</style></helmet>
+<div class="cp">
+  <sc-if value="{{ overview }}" hint-placeholder-val="{{ true }}">
+  <div>
+    <h1>Components</h1>
+    <div class="cp-lead">Tap a component to change its colours, sizes, corners and text. Everything you change shows in the mockup, and Claude can read it here.</div>
+  </div>
+  </sc-if>
+  <div class="cp-bar">
+    <sc-if value="{{ isOpen }}" hint-placeholder-val="{{ false }}"><button class="cp-btn" onClick="{{ close }}">← All components</button></sc-if>
+    <sc-if value="{{ hasChanges }}" hint-placeholder-val="{{ false }}">
+      <button class="cp-btn" onClick="{{ undoAll }}">{{ undoLabel }}</button>
+      <sc-if value="{{ overview }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ changed }}" as="x" hint-placeholder-count="0"><button class="cp-btn cp-changed" onClick="{{ x.open }}">{{ x.label }}</button></sc-for></sc-if>
+    </sc-if>
+    <span class="cp-small" role="status">{{ status }}</span>
   </div>
 
+  <sc-if value="{{ overview }}" hint-placeholder-val="{{ false }}">
   <div style="display:flex;flex-direction:column;gap:12px">
-    <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">Colour tokens</div>
-    <div style="display:flex;flex-wrap:wrap;gap:12px">
+    <h2>Colours everything uses</h2>
+    <div class="cp-colors">
       <sc-for list="{{ colors }}" as="t" hint-placeholder-count="4">
-        <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e3e2de;border-radius:8px;padding:6px 10px 6px 6px">
-          <div style="width:28px;height:28px;border-radius:6px;border:1px solid rgba(0,0,0,.1);background:{{ t.value }}"></div>
-          <div style="display:flex;flex-direction:column;gap:2px">
-            <div style="font-family:ui-monospace,Menlo,monospace;font-size:11px">{{ t.name }}</div>
-            <div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#888">{{ t.value }}</div>
-          </div>
-        </div>
+        <label class="cp-color" title="{{ t.name }}">
+          <span class="cp-swatch"><i style="background:{{ t.value }}"></i><input type="color" value="{{ t.hex }}" onChange="{{ t.onChange }}" onBlur="{{ settle }}" aria-label="{{ t.label }}"></input></span>
+          <span style="min-width:0"><span style="display:block">{{ t.label }}</span><span class="cp-small {{ t.cls }}">{{ t.value }}</span></span>
+        </label>
       </sc-for>
     </div>
   </div>
+  </sc-if>
 
   <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
   <div style="display:flex;flex-direction:column;gap:12px">
-    <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">{{ g.title }}</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px">
+    <h2>{{ g.title }}</h2>
+    <div class="{{ g.cls }}">
     <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="6">
-      <div id="{{ c.id }}" style="background:#fff;border:1px solid #e3e2de;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
-          <div style="font-family:ui-monospace,Menlo,monospace;font-size:14px;font-weight:600">{{ c.id }}</div>
-          <sc-for list="{{ c.roles }}" as="r" hint-placeholder-count="1">
-            <div title="{{ r.title }}" style="height:20px;padding:0 8px;border-radius:10px;background:{{ r.bg }};color:{{ r.fg }};font-style:{{ r.style }};font-size:11px;display:flex;align-items:center">{{ r.label }}</div>
-          </sc-for>
-        </div>
+      <div id="{{ c.id }}" class="{{ c.cls }}" onClick="{{ c.open }}">
+      <div class="cp-look">
+        <sc-if value="{{ c.shut }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><div><div class="cp-name">{{ c.id }}</div><sc-if value="{{ c.isChanged }}" hint-placeholder-val="{{ false }}"><div class="cp-small cp-changed">changed</div></sc-if></div><button class="cp-btn" aria-label="Edit {{ c.id }}">Edit</button></div></sc-if>
 
         <sc-if value="{{ c.hasIx }}" hint-placeholder-val="{{ false }}">
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border-radius:8px;background:{{ c.ixBg }};color:{{ c.ixFg }}">
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border-radius:8px;background:{{ c.ixBg }};color:{{ c.ixFg }};font-family:{{ font }}">
             <sc-for list="{{ c.states }}" as="s" hint-placeholder-count="6">
               <div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0">
                 <div style="width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;position:relative">
@@ -64,7 +102,7 @@
                   <sc-if value="{{ s.isGridCard }}" hint-placeholder-val="{{ false }}"><div style="width:96px"><dc-import symbol-visuals="{{ d.symVis }}" name="GridCard" dc-props="{{ s.ix }}" item-id="{{ s.text }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" shape="{{ s.shape }}" style="width:100%" hint-size="96px,150px"></dc-import></div></sc-if>
                   <sc-if value="{{ s.isBlock }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="ContentBlock" dc-props="{{ s.ix }}" item-id="{{ s.text }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" hint-size="100%,80px"></dc-import></div></sc-if>
                 </div>
-                <div style="font-family:ui-monospace,Menlo,monospace;font-size:10px;opacity:.6">{{ s.name }}</div>
+                <div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;opacity:.7;text-align:center">{{ s.name }}</div>
               </div>
             </sc-for>
           </div>
@@ -74,9 +112,12 @@
           <div style="display:flex;flex-direction:column;gap:10px">
             <sc-for list="{{ c.dcs }}" as="d" hint-placeholder-count="1">
               <div style="display:flex;flex-direction:column;gap:4px">
-                <div style="position:relative;min-height:48px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:{{ d.pad }};border-radius:8px;background:{{ d.bg }};color:{{ d.fg }};border:1px solid #e3e2de;overflow:hidden">
+                <div style="position:relative;min-height:48px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:{{ d.pad }};border-radius:8px;background:{{ d.bg }};color:{{ d.fg }};font-family:{{ font }};overflow:hidden">
                   <sc-if value="{{ d.isSymbol }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ d.icons }}" as="ic" hint-placeholder-count="5"><dc-import name="Symbol" icon="{{ ic }}" visuals="{{ d.vis }}" hint-size="32px,24px"></dc-import></sc-for></sc-if>
                   <sc-if value="{{ d.isLabel }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Label" text="{{ d.text }}" visuals="{{ d.vis }}" hint-size="80px,16px"></dc-import></sc-if>
+                  <sc-if value="{{ d.isTitle }}" hint-placeholder-val="{{ false }}"><dc-import name="Title" text="{{ d.text }}" visuals="{{ d.vis }}" style="width:100%" hint-size="100%,24px"></dc-import></sc-if>
+                  <sc-if value="{{ d.isGroupHeader }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import name="GroupHeader" text="{{ d.text }}" visuals="{{ d.vis }}" hint-size="100%,32px"></dc-import></div></sc-if>
+                  <sc-if value="{{ d.isAlphaIndex }}" hint-placeholder-val="{{ false }}"><dc-import name="AlphaIndex" keys="{{ d.keys }}" visuals="{{ d.vis }}" hint-size="20px,150px"></dc-import></sc-if>
                   <sc-if value="{{ d.isPanelRow }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="PanelRow" dc-props="{{ d.node }}" hint-size="100%,16px"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isMorph }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Morph" dc-props="{{ d.morph }}" hint-size="250px,40px"></dc-import></sc-if>
                   <sc-if value="{{ d.isFab }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Fab" ix="{{ d.ix }}" icon="{{ d.text }}" visuals="{{ d.vis }}" hint-size="40px,40px"></dc-import></sc-if>
@@ -95,7 +136,7 @@
                   <sc-if value="{{ d.isStale }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="StaleBanner" symbol-visuals="{{ d.symVis }}" text="{{ d.text }}" retry="{{ d.retry }}" visuals="{{ d.vis }}" hint-size="100%,40px"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isEmpty }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="EmptyState" symbol-visuals="{{ d.symVis }}" text="{{ d.text }}" icon="{{ d.icon }}" retry="{{ d.retry }}" visuals="{{ d.vis }}" hint-size="100%,160px"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isCarousel }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="Carousel" symbol-visuals="{{ d.symVis }}" id="c" title="New music" sub="13 albums" opens="backdrop" ix="{{ d.ix }}" entries="{{ d.entries }}" visuals="{{ d.vis }}" hint-size="100%,230px"></dc-import></div></sc-if>
-                  <sc-if value="{{ d.isMenu }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="Menu" symbol-visuals="{{ d.symVis }}" sheet="{{ d.sheet }}" items="{{ d.items }}" sent-by="{{ d.sentBy }}" rect-of="{{ d.rectOf }}" visuals="{{ d.vis }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
+                  <sc-if value="{{ d.isMenu }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="Menu" symbol-visuals="{{ d.symVis }}" slots="{{ d.slots }}" sent-by="{{ d.sentBy }}" rect-of="{{ d.rectOf }}" visuals="{{ d.vis }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isDialog }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Dialog" title="Remove download?" body="It stays in your library." slots="{{ d.slots }}" visuals="{{ d.vis }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isSnack }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import symbol-visuals="{{ d.symVis }}" name="Snackbar" width="{{ 360 }}" text="Link copied" slots="{{ d.slots }}" visuals="{{ d.vis }}" hint-size="100%,48px"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isDrawerItem }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="DrawerItem" dc-props="{{ d.ix }}" icon="{{ d.icon }}" text="{{ d.text }}" filled="{{ d.filled }}" bg="{{ d.bgItem }}" collapsed="{{ d.collapsed }}" width="100%" visuals="{{ d.vis }}" symbol-visuals="{{ d.symVis }}" hint-size="100%,56px"></dc-import></div></sc-if>
@@ -114,7 +155,7 @@
                   <sc-if value="{{ d.isPhCarousel }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;min-height:{{ d.h }}px;display:flex;flex-direction:column;justify-content:center"><dc-import name="Carousel" dc-props="{{ d.ph }}" visuals="{{ d.carVis }}" hint-size="100%,230px"></dc-import></div></sc-if>
                   <sc-if value="{{ d.isNowPlaying }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="NowPlaying" image="{{ d.img }}" title="{{ d.title }}" subtitle="{{ d.sub }}" controls="{{ d.controls }}" visuals="{{ d.vis }}" style="width:100%" hint-size="100%,48px"></dc-import></div></sc-if>
                 </div>
-                <sc-if value="{{ d.caption }}" hint-placeholder-val="{{ false }}"><div style="font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#888">{{ d.caption }}</div></sc-if>
+                <sc-if value="{{ d.caption }}" hint-placeholder-val="{{ false }}"><div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted)">{{ d.caption }}</div></sc-if>
               </div>
             </sc-for>
           </div>
@@ -123,35 +164,53 @@
           <div style="display:flex;flex-direction:column;gap:10px">
             <sc-for list="{{ c.frames }}" as="fr" hint-placeholder-count="1">
               <div style="display:flex;flex-direction:column;gap:4px">
-                <div style="position:relative;box-sizing:border-box;min-height:{{ fr.h }}px;display:flex;flex-direction:{{ fr.dir }};align-items:{{ fr.align }};justify-content:{{ fr.justify }};flex-wrap:{{ fr.wrap }};gap:{{ fr.gap }}px;padding:{{ fr.pad }};border-radius:{{ fr.r }};background:{{ fr.bg }};color:{{ fr.fg }};border:{{ fr.border }};overflow:{{ fr.overflow }};margin-bottom:{{ fr.mb }}px">
+                <div style="position:relative;box-sizing:border-box;min-height:{{ fr.h }}px;display:flex;flex-direction:{{ fr.dir }};align-items:{{ fr.align }};justify-content:{{ fr.justify }};flex-wrap:{{ fr.wrap }};gap:{{ fr.gap }}px;padding:{{ fr.pad }};border-radius:{{ fr.r }};background:{{ fr.bg }};color:{{ fr.fg }};font-family:{{ font }};border:{{ fr.border }};overflow:{{ fr.overflow }};margin-bottom:{{ fr.mb }}px">
                   <sc-for list="{{ fr.items }}" as="p" hint-placeholder-count="3">
-                    <sc-if value="{{ p.isSym }}" hint-placeholder-val="{{ false }}"><span class="ms" style="flex:none;font-size:{{ p.size }}px;color:{{ p.color }};font-variation-settings:'FILL' {{ p.fill }}, 'wght' {{ p.wght }};transform:rotate({{ p.rot }}deg)">{{ p.icon }}</span></sc-if>
                     <sc-if value="{{ p.isText }}" hint-placeholder-val="{{ false }}"><div style="flex:{{ p.flex }};min-width:0;font-size:{{ p.size }}px;font-weight:{{ p.weight }};color:{{ p.color }};opacity:{{ p.op }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:{{ p.align }};letter-spacing:{{ p.ls }}">{{ p.text }}</div></sc-if>
                     <sc-if value="{{ p.isBox }}" hint-placeholder-val="{{ false }}"><div style="flex:none;position:{{ p.pos }};inset-inline-end:{{ p.end }}px;bottom:{{ p.bottom }}px;width:{{ p.w }};height:{{ p.h }}px;border-radius:{{ p.r }};background:{{ p.bg }};border:{{ p.border }};box-shadow:{{ p.shadow }};color:{{ p.fg }};display:flex;align-items:center;justify-content:{{ p.justify }};gap:6px;padding:{{ p.pad }};box-sizing:border-box;font-size:{{ p.fs }}px;overflow:hidden"><sc-if value="{{ p.hasIcon }}" hint-placeholder-val="{{ false }}"><span class="ms" style="font-size:{{ p.isz }}px">{{ p.icon }}</span></sc-if><sc-if value="{{ p.hasText }}" hint-placeholder-val="{{ false }}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.text }}</span></sc-if></div></sc-if>
-                    <sc-if value="{{ p.isBreak }}" hint-placeholder-val="{{ false }}"><div style="flex-basis:100%;height:0"></div></sc-if>
                   </sc-for>
                 </div>
-                <sc-if value="{{ fr.caption }}" hint-placeholder-val="{{ false }}"><div style="font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#888">{{ fr.caption }}</div></sc-if>
+                <sc-if value="{{ fr.caption }}" hint-placeholder-val="{{ false }}"><div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted)">{{ fr.caption }}</div></sc-if>
               </div>
             </sc-for>
           </div>
         </sc-if>
 
-        <sc-if value="{{ c.hasLineage }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:8px;background:#f4f3f0">
-            <sc-if value="{{ c.lineage }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;font-weight:600">{{ c.lineage }}</div><div style="font-size:12px;color:#555;text-wrap:pretty">{{ c.lineageNote }}</div></sc-if>
-            <sc-if value="{{ c.kidsText }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#555">{{ c.kidsText }}</div></sc-if>
-          </div>
+        <div class="cp-small">{{ c.note }}</div>
+        <sc-if value="{{ c.opened }}" hint-placeholder-val="{{ false }}">
+          <details class="cp-small"><summary style="cursor:pointer;padding:6px 0">How it is built</summary>
+            <sc-if value="{{ c.contractsText }}" hint-placeholder-val="{{ false }}"><div>{{ c.contractsText }}</div></sc-if>
+            <sc-if value="{{ c.lineage }}" hint-placeholder-val="{{ false }}"><div>{{ c.lineage }}</div></sc-if>
+            <sc-if value="{{ c.kidsText }}" hint-placeholder-val="{{ false }}"><div>{{ c.kidsText }}</div></sc-if>
+            <div>{{ c.propsText }}</div>
+          </details>
         </sc-if>
-        <div style="font-size:13px;line-height:1.45;color:#444;text-wrap:pretty">{{ c.note }}</div>
-        <div style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#777;text-wrap:pretty">{{ c.propsText }}</div>
-        <sc-if value="{{ c.hasValues }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto">
-            <sc-for list="{{ c.values }}" as="v" hint-placeholder-count="2">
-              <div title="{{ v.title }}" style="display:flex;gap:8px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:{{ v.color }}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ v.name }}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#888">{{ v.alias }}</span><span style="flex:none;max-width:35%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ v.value }}</span><span style="flex:none;width:40px;text-align:end;color:{{ v.markColor }}">{{ v.mark }}</span></div>
-            </sc-for>
-          </div>
-        </sc-if>
+      </div>
+      <sc-if value="{{ c.opened }}" hint-placeholder-val="{{ false }}">
+      <div>
+        <sc-for list="{{ c.kinds }}" as="k" hint-placeholder-count="3">
+          <div class="cp-kind">{{ k.label }}</div>
+          <sc-for list="{{ k.rows }}" as="r" hint-placeholder-count="4">
+            <div class="cp-row">
+              <div style="min-width:0" title="{{ r.name }}"><div>{{ r.label }}</div><sc-if value="{{ r.when }}" hint-placeholder-val="{{ false }}"><div class="cp-small">{{ r.when }}</div></sc-if><sc-if value="{{ r.isChanged }}" hint-placeholder-val="{{ false }}"><button class="cp-back" onClick="{{ r.putBack }}">{{ r.was }}</button></sc-if></div>
+              <div class="cp-ctl">
+                <sc-if value="{{ r.isColor }}" hint-placeholder-val="{{ false }}">
+                  <label class="cp-swatch"><i style="background:{{ r.swatch }}"></i><input type="color" value="{{ r.hex }}" onChange="{{ r.onHex }}" onBlur="{{ settle }}" aria-label="{{ r.aria }}"></input></label>
+                  <select value="{{ r.pick }}" onChange="{{ r.onPick }}" aria-label="{{ r.aria }}"><sc-for list="{{ r.options }}" as="o" hint-placeholder-count="2"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select>
+                </sc-if>
+                <sc-if value="{{ r.isNum }}" hint-placeholder-val="{{ false }}">
+                  <button class="step" onClick="{{ r.less }}" aria-label="{{ r.aria }}, less">−</button><input class="num" type="number" inputMode="decimal" step="any" value="{{ r.text }}" onChange="{{ r.onText }}" onBlur="{{ settle }}" aria-label="{{ r.aria }}"></input><button class="step" onClick="{{ r.more }}" aria-label="{{ r.aria }}, more">+</button>
+                </sc-if>
+                <sc-if value="{{ r.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" checked="{{ r.on }}" onChange="{{ r.onToggle }}" aria-label="{{ r.aria }}"></input></sc-if>
+                <sc-if value="{{ r.isText }}" hint-placeholder-val="{{ false }}"><input class="txt" type="text" placeholder="none" value="{{ r.text }}" onChange="{{ r.onText }}" onBlur="{{ settle }}" aria-label="{{ r.aria }}"></input></sc-if>
+                <sc-if value="{{ r.isFixed }}" hint-placeholder-val="{{ false }}"><span class="cp-small">{{ r.text }}</span></sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </sc-for>
+        <sc-if value="{{ c.hasInherited }}" hint-placeholder-val="{{ false }}"><button class="cp-btn" style="margin-top:16px" onClick="{{ c.toggleInherited }}">{{ c.inheritedLabel }}</button></sc-if>
+      </div>
+      </sc-if>
       </div>
     </sc-for>
     </div>
@@ -160,8 +219,9 @@
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
-// Previews: interactive components are the web shell's real DC instances, each forced into a state through its
-// resolve / look props (the same contract the shell uses); everything else is drawn from resolved visuals + tokens.
+// The Components page: an overview of every component, and one component opened to edit its visuals. Previews: interactive components
+// are the web shell's real DC instances, each forced into a state through its resolve / look props (the same contract the shell uses);
+// the others are their real DCs too, or a sample of their surface. Edits go into the patch of design/overrides.js.
 const GROUPS = [
   ['Interactive', ['interactive', 'iconButton', 'caret', 'viewSwitch', 'logo', 'fab', 'button', 'chip', 'tab', 'navItem', 'drawerItem', 'listItem', 'suggestionRow', 'checkRow', 'listRow', 'queueRow', 'gridCard', 'contentBlock', 'carousel']],
   ['Inputs', ['tabBar', 'filterChips', 'choiceChips', 'searchField', 'localSearch', 'morph', 'dropdown', 'rangeField', 'dateField', 'checklist', 'seekBar']],
@@ -175,31 +235,83 @@ const DC = { iconButton: 'isIconButton', caret: 'isIconButton', viewSwitch: 'isI
 const ON_BACK = { chip: 1, tab: 1, navItem: 1, logo: 1, suggestionRow: 1, checkRow: 1 };
 const SURF = { chip: 'backLayer', tab: 'backLayer', navItem: 'navBar', logo: 'backLayer', suggestionRow: 'backLayer', checkRow: 'backLayer' };
 const art = id => { let x = 0; for (const ch of String(id)) x = (x * 31 + ch.charCodeAt(0)) >>> 0; const h = x % 360; return 'linear-gradient(135deg, oklch(0.62 0.13 ' + h + '), oklch(0.42 0.11 ' + ((h + 60) % 360) + '))'; };
-const sym = (icon, o = {}) => ({ isSym: true, icon, size: o.size || 24, color: o.color || 'inherit', fill: o.fill || 0, wght: o.wght || 400, rot: o.rot || 0 });
+const words = s => { const x = String(s).replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase().replace(/^on /, 'on '); return x[0].toUpperCase() + x.slice(1); };
+const rgba = v => { const m = /^rgba?\(([^)]+)\)/.exec(v || ''); if (m) return m[1].split(/[\s,/]+/).map(Number); const h = /^#([0-9a-f]{3,8})$/i.exec(v || ''); if (!h) return null; const x = h[1].length < 6 ? h[1].replace(/./g, '$&$&') : h[1]; return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };
+const toHex = v => { const c = rgba(v); return c ? '#' + c.slice(0, 3).map(n => Math.round(n).toString(16).padStart(2, '0')).join('') : '#888888'; };
+const withAlpha = (hex, old) => { const o = rgba(old); return o && o[3] !== undefined && o[3] < 1 ? 'rgba(' + rgba(hex).join(',') + ',' + o[3] + ')' : hex; };   // a see-through colour stays as see-through
+const ROLES = [{ value: 'role:content', label: 'Text colour' }, { value: 'role:contentVariant', label: 'Quieter text colour' }];
+const KINDS = [['colour', 'Colours'], ['size', 'Sizes and spaces'], ['radius', 'Corners'], ['type', 'Text'], ['icon', 'Icons and handles'], ['motion', 'Motion'], ['other', 'Other']];
 const txt = (text, o = {}) => ({ isText: true, text, size: o.size || 14, weight: o.weight || 400, color: o.color || 'inherit', op: o.op ?? 1, flex: o.flex || 'none', align: o.align || 'start', ls: o.ls || 'normal' });
 const box = (o = {}) => ({ isBox: true, w: o.w == null ? 'auto' : typeof o.w === 'number' ? o.w + 'px' : o.w, h: o.h || 40, r: o.r == null ? '8px' : typeof o.r === 'number' ? o.r + 'px' : o.r, bg: o.bg || 'transparent', border: o.border || '0', shadow: o.shadow || 'none', fg: o.fg || 'inherit', justify: o.justify || 'center', pad: o.pad || '0', fs: o.fs || 13, hasIcon: !!o.icon, icon: o.icon || '', isz: o.isz || 20, hasText: !!o.text, text: o.text || '', pos: o.pos || 'relative', end: o.end ?? 0, bottom: o.bottom ?? 0 });
-const br = { isBreak: true };
-const frame = (items, o = {}) => ({ items, h: o.h || 48, dir: o.dir || 'row', align: o.align || 'center', justify: o.justify || 'flex-start', wrap: o.wrap || 'nowrap', gap: o.gap ?? 8, pad: o.pad || '0 12px', r: o.r || '8px', bg: o.bg || '#fafaf8', fg: o.fg || '#1c1c1c', border: o.border || '1px solid #e3e2de', caption: o.caption || '', overflow: o.overflow || 'hidden', mb: o.mb || 0 });
+const frame = (items, o = {}) => ({ items, h: o.h || 48, dir: o.dir || 'row', align: o.align || 'center', justify: o.justify || 'flex-start', wrap: o.wrap || 'nowrap', gap: o.gap ?? 8, pad: o.pad || '0 12px', r: o.r || '8px', bg: o.bg || 'transparent', fg: o.fg || 'inherit', border: o.border || '0', caption: o.caption || '', overflow: o.overflow || 'hidden', mb: o.mb || 0 });
 
 class Component extends DCLogic {
-  state = { specs: null, notes: {}, hired: {}, error: '' };
+  state = { specs: null, raw: null, notes: {}, hired: {}, error: '', open: null, inherited: false, draft: null, sure: false, saved: '' };
   async componentDidMount() {
+    this.onStorage = e => { if (this.O && e.key === this.O.PATCH_KEY) this.rebuild(); };   // changed in another tab, or on another device
+    this.onSaved = () => this.setState({ saved: window.__bnSaved || '' });
+    window.addEventListener('storage', this.onStorage); window.addEventListener('design-saved', this.onSaved); this.onSaved();
     try {
       const get = p => fetch(new URL(p, location.href).href, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.text(); });
       const imp = async p => import(URL.createObjectURL(new Blob([await get(p)], { type: 'text/javascript' })));
-      const [DL, P, K, CT, B, ST] = await Promise.all([imp('./design/load.js'), imp('./core/layout.js'), imp('./app/load-app.js').then(m => m.loadComposition(p => get('./' + p))), imp('./api/contracts.js'), imp('./design/build.js'), imp('./platforms/web/steps.js')]);
+      const [DL, P, K, CT, B, ST, O] = await Promise.all([imp('./design/load.js'), imp('./core/layout.js'), imp('./app/load-app.js').then(m => m.loadComposition(p => get('./' + p))), imp('./api/contracts.js'), imp('./design/build.js'), imp('./platforms/web/steps.js'), imp('./design/overrides.js')]);
       const read = p => get('./design/' + p);
-      const raw = await DL.loadDesignRaw(read), specs = DL.resolveExtends(raw);
-      const notes = await DL.loadNotes(read, Object.keys(specs.components));
-      this.P = P;
+      this.file = await DL.loadDesignRaw(read); this.fileSpecs = DL.resolveExtends(this.file);
+      const notes = await DL.loadNotes(read, Object.keys(this.file.components));
+      this.P = P; this.DL = DL; this.B = B; this.O = O;
       this.own = ST.createOwn({ slow: () => 1 });
       const hired = {}; K.hires.forEach(h => { (hired[h.hires] = hired[h.hires] || new Set()).add(h.contract); });   // composition: which contracts each component is hired for
-      // every level's tokens (as the Tokens page), keyed by owner: a component's own rows show on its card
-      const tree = B.buildTokenTree(JSON.parse(await read('tokens.json')), raw, specs, K.hires), owners = {};
-      const walk = o => { if (o.is !== 'hire') owners[o.name] = o; (o.children || []).forEach(walk); (o.hires || []).forEach(walk); };
-      tree.components.forEach(walk);
-      this.setState({ specs, raw, notes, hired, contracts: CT.SCHEMAS, owners });
+      this.setState({ notes, hired, contracts: CT.SCHEMAS });
+      this.rebuild();
     } catch (e) { this.setState({ error: e.message }); }
+  }
+  componentWillUnmount() { clearTimeout(this.later); window.removeEventListener('storage', this.onStorage); window.removeEventListener('design-saved', this.onSaved); }
+  rebuild() { const raw = this.O.applySpecs(this.file, this.O.readPatch()); this.setState({ raw, specs: this.DL.resolveExtends(raw) }); }
+  // ── editing: every change goes into the patch (design/overrides.js), which every page and the mockup draw over the files ──
+  save(patch) { this.O.savePatch(patch); clearTimeout(this.later); this.later = setTimeout(() => this.rebuild(), 60); this.setState({ sure: false }); }   // a colour being dragged sends many changes
+  setToken(name, value) {
+    const p = this.O.readPatch(), tokens = { ...(p.tokens || {}), [name]: value };
+    if (value === this.file.tokens[name]) delete tokens[name];
+    if (Object.keys(tokens).length) p.tokens = tokens; else delete p.tokens;
+    this.save(p);
+  }
+  // where a card's values live: a component's visuals, or its look while loading
+  place(cardId) { const loading = cardId.startsWith('placeholder:'); return { id: loading ? cardId.slice(12) : cardId, key: loading ? 'placeholder' : 'visuals', of: C => (loading ? (C || {}).placeholder || {} : C || {}).visuals || {} }; }
+  setLeaf(cardId, vis, st, path, value) {
+    const { id, key, of } = this.place(cardId), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), p = this.O.readPatch();
+    const comps = p.components = { ...(p.components || {}) }, C = comps[id] = { ...(comps[id] || {}) }, all = C[key] = { ...(C[key] || {}) }, row = all[vis] = { ...(all[vis] || {}) };
+    const inFile = of(this.fileSpecs.components[id])[vis][st], now = row[st] !== undefined && row[st] !== '$unset' ? row[st] : of(this.DL.resolveExtends(this.O.applySpecs(this.file, p)).components[id])[vis][st];
+    row[st] = this.O.withLeaf(now, path, value);
+    if (eq(row[st], inFile)) delete row[st];   // as in the files again: nothing to keep
+    for (const [o, k] of [[all, vis], [C, key], [comps, id], [p, 'components']]) if (!Object.keys(o[k]).length) delete o[k];
+    this.save(p);
+  }
+  show(id) { const box = document.querySelector('.bn-main') || document.scrollingElement; if (id) this.wasAt = box.scrollTop; this.setState({ open: id, inherited: false, draft: null, sure: false }, () => { box.scrollTop = id ? 0 : this.wasAt || 0; }); }
+  // one card's rows, by what they are about
+  rowsOf(cardId) {
+    const { id, of } = this.place(cardId), S = this.state, T = S.specs.tokens, C = S.specs.components[id], own = of(S.raw.components[id]), inFile = of(this.fileSpecs.components[id]);
+    const provides = (S.specs.components[SURF[id] || 'frontLayer'] || {}).provides || {}, final = v => { for (let k = 0; k < 12 && v && typeof v === 'object'; k++) { if ('token' in v) v = T[v.token]; else if ('role' in v) v = provides[v.role]; else break; } return v; };
+    const palette = Object.keys(T).filter(k => k.startsWith('color.') && typeof T[k] === 'string').map(k => ({ value: 'token:' + k, label: words(k.slice(6)) })), kinds = {}, all = S.inherited || !Object.keys(own).length; let more = 0;   // a component that sets nothing shows what it inherits
+   
+    for (const [vis, row] of Object.entries(of(C))) for (const [st, whole] of Object.entries(row)) for (const { path, value, when } of this.O.leavesOf(whole, C.picks)) {
+      const mine = !!own[vis] && own[vis][st] !== undefined, leafIn = v => path.reduce((o, k) => o == null ? undefined : o[k], v), before = leafIn((inFile[vis] || {})[st]), isChanged = JSON.stringify(before) !== JSON.stringify(value);
+      if (!mine) { more++; if (!all) continue; }
+      const alias = value && typeof value === 'object' ? value.token || (value.role ? 'role:' + value.role : null) : null, v = final(value), key = [vis, st, ...path].join('/'), draft = S.draft && S.draft.key === key ? S.draft.text : null;
+      const set = x => this.setLeaf(cardId, vis, st, path, x), kind = this.B.kindOf(vis, alias, v), isColor = kind === 'colour' && vis !== 'stateLayerColor' && (v == null || (typeof v === 'string' && (/^(#|rgb|hsl)/.test(v) || v === 'transparent' || v === 'inherit')));
+      const plain = value === null || typeof value !== 'object', isNum = !isColor && typeof v === 'number', isBool = typeof v === 'boolean', isText = !isColor && (plain || !!alias) && (v == null || typeof v === 'string');
+      const step = Math.abs(v) <= 2 && /opacity|scale|fade|ripple|layer|shrink|from|aspect|at$/i.test(vis) ? 0.05 : /weight/i.test(vis) ? 100 : /ms$/i.test(vis) ? 10 : 1, nudge = d => () => { this.setState({ draft: null }); set(Math.round((v + d * step) * 1000) / 1000); };
+      const tell = x => { const a = x && typeof x === 'object' ? x.token || x.role : null, role = x && x.role && ROLES.find(r => r.value === 'role:' + x.role); return role ? role.label.toLowerCase() : a ? words(a.replace(/^color\./, '')).toLowerCase() : x == null ? 'none' : typeof x === 'object' ? 'as before' : String(x); };
+      const label = words(vis), where = [...when.map(w => words(w).toLowerCase()), ...(st === 'default' ? [] : ['when ' + words(st).toLowerCase()])].join(', ');
+      (kinds[kind] = kinds[kind] || []).push({ name: id + '.' + vis + (st === 'default' ? '' : ':' + st) + (alias ? ' → ' + alias : ''), label, when: where, aria: label + (where ? ', ' + where : ''), isChanged, was: 'Put back: ' + tell(before), putBack: () => { this.setState({ draft: null }); set(before); },
+        isColor, isNum, isBool, isText, isFixed: !isColor && !isNum && !isBool && !isText, on: v === true, onToggle: e => set(e.target.checked), less: nudge(-1), more: nudge(1),
+        text: draft !== null ? draft : v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v),
+        onText: e => { const text = e.target.value; this.setState({ draft: { key, text } }); if (isNum) { if (text.trim() !== '' && isFinite(+text)) set(+text); } else set(text.trim() === '' ? null : isFinite(+text) ? +text : text); },
+        swatch: v == null || v === 'inherit' ? 'transparent' : v, hex: draft !== null ? draft : toHex(v), onHex: e => { const text = e.target.value; this.setState({ draft: { key, text } }); set(withAlpha(text, v)); },
+        pick: value === null ? 'none' : value === 'transparent' ? 'transparent' : alias ? (alias.startsWith('role:') ? alias : 'token:' + alias) : 'own',
+        options: isColor ? [...ROLES, ...(alias && alias.startsWith('role:') && !ROLES.some(r => r.value === alias) ? [{ value: alias, label: words(alias.slice(5)) }] : []), ...palette, { value: 'transparent', label: 'See-through' }, { value: 'none', label: 'None' }, { value: 'own', label: 'A colour of its own' }] : [],
+        onPick: e => { const x = e.target.value; this.setState({ draft: null }); set(x === 'none' ? null : x === 'transparent' ? x : x === 'own' ? (typeof v === 'string' && v !== 'inherit' ? v : '#888888') : x.startsWith('role:') ? { role: x.slice(5) } : { token: x.slice(6) }); } });
+    }
+    return { kinds: KINDS.filter(([k]) => kinds[k]).map(([k, label]) => ({ label, rows: kinds[k] })), more };
   }
   // a component's motions by name: their steps
   motionsOf(id) {
@@ -214,17 +326,20 @@ class Component extends DCLogic {
       look: () => P.resolveVisuals(sp, id, st, { surface, variant, status }),
       activate: () => {}, motions: this.motionsOf(id), animate: this.own };
   }
-  ixStates(id, C) {
+  // each state; an opened card also shows each option of the component's settings
+  ixStates(id, C, opened) {
     const T = this.state.specs.tokens, kind = DC[id];
     const TEXT = { chip: 'Jazz', tab: 'Albums', navItem: 'Library', drawerItem: 'Settings', button: 'Retry', suggestionRow: 'Blue Hours', checkRow: 'Jazz', listRow: 'Orbit', queueRow: 'Orbit', gridCard: 'Northbound', contentBlock: 'Curious Minds', carousel: 'New music', interactive: 'Any surface', listItem: 'Any surface' };
     const SUB = { listRow: 'Maren Holt · 3:16', queueRow: 'Maren Holt · 3:16', gridCard: 'Maren Holt', contentBlock: 'Mira Castell', carousel: '13 · music' };
-    return (C.states || []).map(st => {
+    const options = opened ? Object.entries(C.variants || {}).filter(([k]) => !(C.picks || {})[k]).flatMap(([k, V]) => V.options.map(x => ({ st: 'enabled', only: { [k]: x }, name: words(k).toLowerCase() + ' ' + x }))) : [];
+    return [...(C.states || []).map(st => ({ st })), ...options].map(({ st, only, name }) => {
       const o = {};
       if (['chip', 'tab', 'navItem'].includes(id) && st === 'enabled') o.status = ['selected'];
       if (id === 'drawerItem' && st === 'enabled') o.status = ['checked'];
       if (id === 'caret' || id === 'viewSwitch') o.variant = { size: 'xs' };
       if (id === 'fab') o.variant = { size: 'md' };
-      const s = { name: st + (o.status ? ' · ' + o.status.join(' ') : ''), ix: this.forced(id, st, o), isIconButton: false, isButton: false, isChip: false, isTab: false, isNav: false, isListItem: false, isListRow: false, isGridCard: false, isBlock: false,
+      if (only) { o.variant = { ...o.variant, ...only }; delete o.status; }
+      const s = { name: name || st + (o.status ? ' · ' + o.status.join(' ') : ''), ix: this.forced(id, st, o), isIconButton: false, isButton: false, isChip: false, isTab: false, isNav: false, isListItem: false, isListRow: false, isGridCard: false, isBlock: false,
         icon: { caret: 'expand_more', viewSwitch: 'grid_view', fab: 'play_arrow' }[id] || 'favorite', component: id, text: TEXT[id] || id, sub: SUB[id] || '', art: art(id), trailing: id === 'queueRow' ? 'drag_handle' : '', shape: 'square', form: 'bar',
         wrapBg: id === 'fab' ? (T['color.accent'] || '#e8590c') : 'transparent', wrapFg: id === 'fab' ? (T['color.onAccent'] || '#fff') : 'inherit' };
       s[kind] = true;
@@ -234,18 +349,21 @@ class Component extends DCLogic {
   // components with their own web DC: preview the real DC, fed its resolved visuals (same as the shell)
   dcPreview(id) {
     const sp = this.state.specs, T = sp.tokens, V = (cid, ctx = {}) => this.P.resolveVisuals(sp, cid, 'enabled', ctx), back = T['color.backLayer'], on = T['color.onSurface'];
-    const base = { symVis: V('symbol'), pad: '12px', bg: '#fafaf8', fg: '#1c1c1c', caption: '', isSymbol: false, isLabel: false, isPanelRow: false, isMorph: false, isFab: false, isDetail: false, isNowPlaying: false, icons: [], text: '', vis: {} };
+    const base = { symVis: V('symbol'), pad: '12px', bg: T['color.surface'], fg: on, caption: '', isSymbol: false, isLabel: false, isPanelRow: false, isMorph: false, isFab: false, isDetail: false, isNowPlaying: false, icons: [], text: '', vis: {} };
     const m = o => ({ ...base, ...o });
     switch (id) {
       case 'symbol': return [m({ isSymbol: true, icons: ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings'], vis: V('symbol', { surface: 'frontLayer' }), caption: 'Material Symbols Rounded' }), m({ isSymbol: true, icons: ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings'], vis: V('symbol', { surface: 'backLayer', status: ['selected'] }), bg: back, fg: on, caption: 'selected → fill 1, on the back layer' })];
+      case 'title': return [['lg', 'Library'], ['sm', 'All (7)']].map(([size, text]) => m({ isTitle: true, text, vis: V('title', { surface: 'backLayer', variant: { size } }), bg: back, fg: on, caption: 'size ' + size }));
+      case 'groupHeader': return [m({ isGroupHeader: true, text: '1990s', vis: V('groupHeader', { surface: 'frontLayer' }), pad: '0' })];
+      case 'alphaIndex': return [m({ isAlphaIndex: true, keys: 'ABCFHLNPS'.split('').map(key => ({ key, go: () => {} })), vis: V('alphaIndex', { surface: 'frontLayer' }) })];
       case 'label': return [m({ isLabel: true, text: '2 filters', vis: V('label', { surface: 'frontLayer' }) })];
       case 'morph': case 'localSearch': {   // the morph's node, drawn: from = the search icon button, to = the field
         const morph = morphed => ({ component: 'morph', morphed, width: 240, motions: this.motionsOf('morph'), animate: this.own, on: {}, slots: { from: [{ props: { component: 'iconButton', icon: 'search', visuals: V('iconButton'), on: {}, slots: {} } }], to: [{ props: { component: 'localSearch', value: '', placeholder: 'Search albums', visuals: V('localSearch'), on: {}, slots: { end: [] } } }] } });
         return [m({ isMorph: true, morph: morph(false), caption: 'morphed false — the search icon' }), m({ isMorph: true, morph: morph(true), caption: 'morphed true — the field (containerMorph)' })]; }
-      case 'fab': return ['enabled', 'hover', 'pressed'].map(st => m({ isFab: true, text: 'play_arrow', vis: this.P.resolveVisuals(sp, 'fab', st, {}), ix: this.forced('fab', st, { variant: { size: 'md' } }), caption: st }));
+      case 'fab': return ['enabled', 'hover', 'pressed'].map(st => m({ isFab: true, text: 'play_arrow', vis: this.P.resolveVisuals(sp, 'fab', st, {}), ix: this.forced('fab', st, { variant: { size: 'md' } }), caption: st })).concat([{ size: 'lg' }, { tone: 'ink' }].map(variant => m({ isFab: true, text: 'play_arrow', vis: V('fab', { variant }), ix: this.forced('fab', 'enabled', { variant }), caption: Object.entries(variant)[0].join(' ') })));
       case 'detailHeader': return [m({ isDetail: true, h: 210, title: 'Maren Holt', sub: 'Artist · Pop', meta: '2 collections · 9 tracks', img: art('Maren Holt'), vis: V('detailHeader', { surface: 'backLayer', variant: { shape: 'circle', layout: 'column' } }), bg: back, fg: on, pad: '0', caption: 'shape circle · layout column (backdrop pages)' }),
-        m({ isDetail: true, h: 300, title: 'Paper Satellites', sub: 'Maren Holt · 2023', img: art('Paper Satellites'), vis: V('detailHeader', { surface: 'appBar', variant: { shape: 'square', layout: 'cover' } }), bg: '#fff', pad: '0', caption: 'shape square · layout cover (album and artist pages)' })];
-      case 'nowPlaying': return [m({ isNowPlaying: true, img: art('Orbit'), title: 'Orbit', sub: 'Maren Holt · Paper Satellites', controls: [{ ix: this.forced('iconButton', 'enabled', { variant: { size: 'sm' } }), icon: 'pause' }, { ix: this.forced('iconButton', 'enabled', { variant: { size: 'sm' } }), icon: 'skip_next' }], vis: V('nowPlaying', { surface: 'bottomSheet' }), bg: '#fff', pad: '0', caption: 'peek · floating card · bar above an expanded queue — one component' })];
+        m({ isDetail: true, h: 300, title: 'Paper Satellites', sub: 'Maren Holt · 2023', img: art('Paper Satellites'), vis: V('detailHeader', { surface: 'appBar', variant: { shape: 'square', layout: 'cover' } }), bg: back, fg: on, pad: '0', caption: 'shape square · layout cover (album and artist pages)' })];
+      case 'nowPlaying': return [m({ isNowPlaying: true, img: art('Orbit'), title: 'Orbit', sub: 'Maren Holt · Paper Satellites', controls: [{ ix: this.forced('iconButton', 'enabled', { variant: { size: 'sm' } }), icon: 'pause' }, { ix: this.forced('iconButton', 'enabled', { variant: { size: 'sm' } }), icon: 'skip_next' }], vis: V('nowPlaying', { surface: 'bottomSheet' }), bg: V('nowPlaying').fill, pad: '0', caption: 'peek · floating card · bar above an expanded queue — one component' })];
       default: return this.dcPreview2(id);
     }
   }
@@ -265,7 +383,7 @@ class Component extends DCLogic {
     const logoVis = V('logo'), logoMo = this.motionsOf('logo');
     switch (id) {
       // a param control's node, drawn (platforms/web/draw.js): options, each option's interaction + visuals as its option component
-      case 'tabBar': return [m({ isTabBar: true, node: ctl('tabBar', ['Albums', 'Songs', 'Similar'], [0], 'backLayer', { tone: 'back' }), ...onBack, caption: 'tone back' }), m({ isTabBar: true, node: ctl('tabBar', ['Albums', 'Songs', 'Similar'], [0], 'bottomSheet', { tone: 'surface' }), bg: '#fff', caption: 'tone surface (Now playing sheet)' })];
+      case 'tabBar': return [m({ isTabBar: true, node: ctl('tabBar', ['Albums', 'Songs', 'Similar'], [0], 'backLayer', { tone: 'back' }), ...onBack, caption: 'tone back' }), m({ isTabBar: true, node: ctl('tabBar', ['Albums', 'Songs', 'Similar'], [0], 'bottomSheet', { tone: 'surface' }), bg: T['color.surfaceRaised'], caption: 'tone surface (Now playing sheet)' })];
       case 'filterChips': case 'choiceChips': { const L = ['All', 'Music', 'Audiobooks', 'Podcasts', 'Kids', 'Live'];
         return [m({ isFilterChips: true, node: ctl(id, L.slice(0, 4), [0], 'backLayer'), ...onBack, caption: "a controls row: one scrolling row" }), m({ isFilterChips: true, node: ctl(id, L.slice(0, 4), [0], 'backLayer'), wrap: true, ...onBack, caption: 'panel: wraps' }),
         m({ isFilterChips: true, node: { ...ctl(id, L, [0], 'backLayer'), slots: { more: [{ props: { ...F('chip', 'enabled', { label: 'More' }), text: 'More' } }] } }, wrap: true, ...onBack, caption: 'with a More: the first moreAfter (' + V(id).moreAfter + '), then More' })]; }
@@ -288,19 +406,19 @@ class Component extends DCLogic {
       case 'emptyState': return [m({ isEmpty: true, text: 'Nothing here yet', icon: V('emptyState').icon, vis: V('emptyState'), h: 150 }), m({ isEmpty: true, text: 'Nothing playing', icon: '', vis: V('emptyState', { variant: { size: 'sm' } }), h: 100, caption: 'size sm (queue)' })];
       case 'errorState': { const ev = V('errorState'); return [m({ isEmpty: true, text: 'Couldn’t load', icon: ev.icon, retry: btn('Retry', { emphasis: 'outlined' }), vis: ev, h: 190 })]; }
       case 'carousel': return [m({ isCarousel: true, ix: F('listItem'), entries: ['Northbound', 'Paper Satellites', 'Low Tide', 'Field Notes'].map((t, k) => ({ id: t, title: t, art: art(t), shape: k ? '' : 'circle', ix: F('gridCard', 'enabled', { label: t }) })), vis: { ...V('carousel'), entrySize: +T['grid.column.max'] || 140 }, pad: '0', h: 240 })];
-      case 'menu': { const items = [['play_arrow', 'Play'], ['queue_music', 'Add to queue'], ['link', 'Copy link']].map(([icon, label]) => ({ icon, label, ix: F('listItem', 'enabled', { label }) }));
-        return [m({ isMenu: true, sheet: true, items, vis: V('menu', { env: { layout: 'compact' } }), h: 230, pad: '0', caption: 'compact: bottom sheet' }), m({ isMenu: true, sheet: false, items, sentBy: 'preview', rectOf: () => ({ top: 8, left: 10000, w: 0, h: 0 }), vis: V('menu', { env: { layout: 'wide' } }), h: 170, pad: '0', caption: 'wide: anchored popup' })]; }
+      case 'menu': { const items = [['play_arrow', 'Play'], ['queue_music', 'Add to queue'], ['link', 'Copy link']].map(([icon, text]) => ({ shown: true, props: { ...F('menuItem', 'enabled', { label: text, surface: 'menu' }), component: 'menuItem', icon, text, visuals: V('menuItem', { surface: 'menu' }), symbolVisuals: V('symbol', { surface: 'menu' }) } }));
+        return [m({ isMenu: true, slots: { items }, vis: V('menu', { env: { layout: 'compact' } }), h: 230, pad: '0', caption: 'compact: bottom sheet' }), m({ isMenu: true, slots: { items }, sentBy: 'preview', rectOf: () => ({ top: 8, left: 10000, w: 0, h: 0 }), vis: V('menu', { env: { layout: 'wide' } }), h: 210, pad: '0', caption: 'wide: anchored popup' })]; }
       case 'dialog': return [m({ isDialog: true, slots: { cancel: [{ props: btn('Cancel', { emphasis: 'text' }) }], confirm: [{ props: btn('OK', { emphasis: 'filled' }) }] }, vis: V('dialog'), h: 230, pad: '0' })];
       case 'snackbar': return [m({ isSnack: true, slots: { action: [{ props: btn('Dismiss', { emphasis: 'text', size: 'sm' }, 'snackbar') }] }, vis: V('snackbar') })];
-      case 'drawerItem': return [m({ isDrawerItem: true, icon: 'explore', text: 'Listen now', filled: true, bgItem: T['color.navIndicator'], ix: F('drawerItem'), vis: V('drawerItem', { variant: { size: 'drawer' } }), bg: '#fff', caption: 'size drawer · checked' }),
+      case 'drawerItem': return [m({ isDrawerItem: true, icon: 'explore', text: 'Listen now', filled: true, bgItem: T['color.navIndicator'], ix: F('drawerItem'), vis: V('drawerItem', { variant: { size: 'drawer' } }), bg: T['color.surfaceRaised'], caption: 'size drawer · checked' }),
         m({ isDrawerItem: true, icon: 'settings', text: 'Settings', ix: F('drawerItem'), vis: V('drawerItem', { surface: 'navRail', variant: { size: 'rail' } }), ...onBack, caption: 'size rail · expanded' }), m({ isDrawerItem: true, icon: 'settings', text: 'Settings', collapsed: true, ix: F('drawerItem'), vis: V('drawerItem', { surface: 'navRail', variant: { size: 'rail' } }), ...onBack, caption: 'size rail · collapsed' })];
-      case 'seekBar': return [m({ isSeek: true, vis: V('seekBar', { surface: 'bottomSheet' }), bg: '#fff' })];
-      case 'row': return [m({ isRow: true, vis: V('row', { variant: { justify: 'spread' } }), bg: '#fff', h: 72, caption: 'justify spread · transport', children: [item('shuffle', 'Shuffle', 'bottomSheet'), item('skip_previous', 'Previous', 'bottomSheet'), { isFab: true, icon: 'play_arrow', ix: F('fab', 'enabled', { variant: { size: 'lg', tone: 'ink' } }), vis: V('fab', { variant: { size: 'lg', tone: 'ink' } }) }, item('skip_next', 'Next', 'bottomSheet'), item('repeat', 'Repeat', 'bottomSheet')] })];
+      case 'seekBar': return [m({ isSeek: true, vis: V('seekBar', { surface: 'bottomSheet' }), bg: T['color.surfaceRaised'] })];
+      case 'row': { const rowButton = (icon, label) => ({ icon, ix: item(icon, label, 'bottomSheet').props }); return [m({ isRow: true, vis: V('row', { variant: { justify: 'spread' } }), bg: T['color.surfaceRaised'], h: 72, caption: 'justify spread · transport', children: [rowButton('shuffle', 'Shuffle'), rowButton('skip_previous', 'Previous'), { isFab: true, icon: 'play_arrow', ix: F('fab', 'enabled', { variant: { size: 'lg', tone: 'ink' } }), vis: V('fab', { variant: { size: 'lg', tone: 'ink' } }) }, rowButton('skip_next', 'Next'), rowButton('repeat', 'Repeat')] })]; }
       case 'header': { const hv = V('header', { surface: 'backLayer' }), it = (icon, label) => { const x = item(icon, label, 'backLayer'); return { ...x, props: { ...x.props, visuals: V('iconButton', { surface: 'backLayer' }) }, shown: true, contract: 'button', variants: {} }; };
         const title = text => [{ is: { Title: true }, props: { component: 'title', text, visuals: V('title', { surface: 'backLayer' }) } }];
         const detail = [{ is: { DetailHeader: true }, props: { component: 'detailHeader', title: 'Maren Holt', subtitle: 'Artist · Pop', meta: '6 collections · 66 tracks', image: art('Maren Holt'), visuals: V('detailHeader', { surface: 'backLayer', variant: { shape: 'circle', layout: 'column' } }) } }];
         return [m({ isHeader: true, h: 64, node: { progress: 1, visuals: hv, slots: { start: [it('menu', 'Menu')], title: title('Browse'), end: [it('account_circle', 'Account')], expanded: [] } }, ...onBack, pad: '0', caption: 'start · title · end' }),
-          m({ isHeader: true, h: 290, node: { progress: 0, visuals: hv, slots: { start: [it('arrow_back', 'Back')], title: title('Maren Holt'), end: [], expanded: detail } }, ...onBack, pad: '0', caption: 'expanded slot (the detail), progress 0: the title waits; it shrinks and fades as the bar collapses' })]; }
+          m({ isHeader: true, h: 290, node: { height: 290, progress: 0, visuals: hv, slots: { start: [it('arrow_back', 'Back')], title: title('Maren Holt'), end: [], expanded: detail } }, ...onBack, pad: '0', caption: 'expanded slot (the detail), progress 0: the title waits; it shrinks and fades as the bar collapses' })]; }
       case 'frontHeader': { const it = (icon, label) => { const x = item(icon, label, 'frontLayer'); return { ...x, props: { ...x.props, visuals: V('iconButton', { surface: 'frontLayer', variant: { size: 'md' } }) }, shown: true, contract: 'button', variants: {} }; };
         return [m({ isHeader: true, h: 48, node: { visuals: V('frontHeader', { surface: 'frontLayer' }), slots: { start: [it('expand_more', 'Filters')], title: [{ is: { Title: true }, props: { component: 'title', text: 'All (7)', visuals: V('title', { surface: 'frontLayer', variant: { size: 'sm' } }) } }], end: [it('search', 'Search')] } }, pad: '0' })]; }
       case 'appBar': { const AV = V('appBar', { surface: 'appBar', variant: { form: 'page' } }), XV = V('detailHeader', { surface: 'appBar', variant: { shape: 'square', layout: 'cover' } });
@@ -311,7 +429,7 @@ class Component extends DCLogic {
         return [m({ isHeader: true, h: 56, node: { visuals: V('appBar', { surface: 'appBar', variant: { form: 'layer' } }), slots: { start: [{ is: { IconButton: true }, contract: 'button', shown: true, variants: {}, props: { ...item('close', 'Close', 'appBar').props, visuals: V('iconButton', { surface: 'appBar' }) } }], title: [{ is: { Title: true }, props: { component: 'title', text: 'Account', visuals: V('title', { surface: 'appBar' }) } }] } }, pad: '0', caption: 'form layer' }),
         ...[0, 1].map(k => { const h = k ? +AV.height : +AV.expandedHeight;
           return m({ isHeader: true, h, node: { progress: k, height: h, visuals: AV, slots }, pad: '0', caption: 'form page · ' + (k ? 'collapsed' : 'expanded') }); })]; }
-      case 'navBar': return [m({ isNavBar: true, slots: { destinations: navItems }, vis: V('navBar'), pad: '0' })];
+      case 'navBar': return [m({ isNavBar: true, slots: { destinations: navItems }, vis: V('navBar'), h: V('navBar').height, pad: '0' })];
       case 'navRail': { const railRow = (icon, text, is, component) => ({ is, shown: true, props: { ...F('drawerItem', 'enabled', { label: text, surface: 'navRail' }), component, icon, text, visuals: V('drawerItem', { surface: 'navRail', variant: { size: 'rail' } }), symbolVisuals: V('symbol') } });
         const top = [{ shown: true, props: { ...F('iconButton', 'enabled', { label: 'Menu', surface: 'navRail' }), component: 'iconButton', icon: 'menu' } }], bottom = [['settings', 'Settings'], ['account_circle', 'Account']].map(([icon, text]) => railRow(icon, text, { DrawerItem: true }, 'drawerItem'));
         const open = [['explore', 'Browse'], ['library_music', 'Library'], ['search', 'Search']].map(([icon, text]) => railRow(icon, text, { DrawerItem: true }, 'drawerItem'));
@@ -326,89 +444,58 @@ class Component extends DCLogic {
     }
     return null;
   }
-  preview(id, C) {
-    const sp = this.state.specs, T = sp.tokens, V = (st = 'enabled', ctx = {}) => this.P.resolveVisuals(sp, id, st, ctx);
-    const back = T['color.backLayer'], on = T['color.onSurface'], surf = T['color.surface'], acc = T['color.accent'];
-    const chips = (labels, sel) => labels.map((l, k) => box({ h: 32, r: 999, pad: '0 12px', text: l, border: '0', bg: sel.includes(k) ? acc : 'transparent', fg: sel.includes(k) ? T['color.onAccent'] : T['color.onSurfaceVariant'] }));
-    const D = { bg: back, fg: on, border: '0' };
+  preview(id) {
+    const sp = this.state.specs, T = sp.tokens, V = (ctx = {}) => this.P.resolveVisuals(sp, id, 'enabled', { env: { layout: 'compact' }, ...ctx }), row = (o = {}) => box({ w: '100%', h: 36, r: 0, bg: T['color.fieldFill'], ...o });
+    const surface = (radius, o = {}) => { const v = V(), pr = (sp.components[id].provides) || {}, res = k => this.P.resolveValue(sp, id, pr[k], {});
+      return [frame([txt('Main text', { color: res('content'), size: 15, weight: 500 }), txt('quieter text', { color: res('contentVariant'), size: 13 })], { bg: v.fill, h: 72, gap: 14, pad: '0 16px', r: radius(v), border: '0', ...o })]; };
+    const px = x => typeof x === 'number' ? x + 'px' : x || '0';
     switch (id) {
-      case 'symbol': { const icons = ['home', 'search', 'library_music', 'play_arrow', 'favorite', 'settings', 'account_circle']; return [frame(icons.map(i => sym(i)), { gap: 14, caption: 'Material Symbols Rounded · fill 0' }), frame(icons.map(i => sym(i, { fill: 1 })), { gap: 14, caption: 'fill 1 (selected / checked) · icon change → symbolMorph' })]; }
-      case 'morph': case 'localSearch': { const fv = this.P.resolveVisuals(sp, 'localSearch', 'enabled', {}); return [frame([sym('expand_more', { size: 20 }), txt('Your albums (13)', { flex: 1, size: 14, weight: 500 }), sym('search', { size: 20 })], { h: 32, caption: 'morphed false — from: the search icon' }), frame([sym('expand_more', { size: 20 }), box({ w: '100%', h: Math.min(+fv.height || 32, 28), r: (+fv.radius || 6), bg: 'rgba(0,0,0,.06)', justify: 'flex-start', pad: '0 8px', icon: 'search', isz: 16, text: 'Search albums', fs: 13 })], { h: 32, caption: 'morphed true — to: the field, spanning the bar (containerMorph)' })]; }
-      case 'dropdown': return [frame([box({ h: +V().height || 40, r: +V().radius || 8, border: '1px solid ' + on, fg: on, pad: '0 12px', text: 'Name', icon: 'arrow_drop_down', isz: 20, justify: 'space-between' })], { ...D, h: 56 })];
-      case 'rangeField': return [frame([box({ w: 88, h: 40, r: 8, border: '1px solid ' + on, fg: on, text: '2000' }), txt('–', { color: on }), box({ w: 88, h: 40, r: 8, border: '1px solid ' + on, fg: on, text: '2026' })], { ...D, h: 56, caption: 'number range param (min / max clamp)' })];
-      case 'dateField': return [frame([box({ w: 148, h: 40, r: 8, border: '1px solid ' + on, fg: on, text: '2026-12-01' }), txt('–', { color: on }), box({ w: 148, h: 40, r: 8, border: '1px solid ' + on, fg: on, text: '' })], { ...D, h: 56, caption: 'date param (one field, or from – to)' })];
-      case 'seekBar': return [frame([box({ w: '100%', h: 4, r: 2, bg: 'linear-gradient(90deg,#1c1c1c 35%,' + T['color.divider'] + ' 35%)' }), br, txt('1:12', { size: 12, op: .7 }), txt('', { flex: 1 }), txt('3:16', { size: 12, op: .7 })], { h: 56, wrap: 'wrap', gap: 6, pad: '10px 12px' })];
-      case 'detailHeader': return [frame([box({ w: 96, h: 96, r: 999, bg: art('Maren Holt') }), txt('Maren Holt', { size: 22, weight: 600, align: 'center' }), txt('Artist · Pop', { size: 13, op: .8 }), txt('2 collections · 9 tracks', { size: 12, op: .7 })], { ...D, h: 190, dir: 'column', justify: 'center', gap: 6, caption: 'shape circle (people) — in a bar\'s expanded slot, fades as it collapses' }), frame([box({ w: 96, h: 96, r: 8, bg: art('Paper Satellites') }), txt('Paper Satellites', { size: 20, weight: 500 })], { h: 120, gap: 16, caption: 'shape square (collections)' })];
-      case 'groupHeader': return [frame([txt('A', { size: 13, weight: 600, color: '#555' })], { h: +V().height || 32 }), frame([txt('1990s', { size: 13, weight: 600, color: '#555' })], { h: +V().height || 32, caption: 'sticky while its group scrolls' })];
-      case 'alphaIndex': return [frame('ABCFHLNPS'.split('').map(k => txt(k, { size: 10, weight: 600, color: '#555' })), { h: 150, dir: 'column', justify: 'center', gap: 2, pad: '0', caption: 'tap / drag scrolls to the group' })];
-      case 'row': return [frame([sym('shuffle'), sym('skip_previous', { size: 32 }), box({ w: 64, h: 64, r: 999, bg: '#1c1c1c', fg: '#fff', icon: 'play_arrow', isz: 32 }), sym('skip_next', { size: 32 }), sym('repeat')], { h: 80, justify: 'space-between', pad: '0 20px', caption: 'justify spread — the transport controls' })];
-      case 'header': return [frame([sym('menu'), box({ w: 18, h: 28, r: 2, bg: on }), txt('Library', { size: 20, weight: 500, flex: 1 }), sym('account_circle')], { ...D, h: 56, gap: 14, caption: 'role bar: start · title · end' }), frame([sym('arrow_back'), txt('Maren Holt', { size: 20, weight: 500, flex: 1, op: 0.35 })], { ...D, h: 56, gap: 14, caption: 'with an expanded slot: title fades in as the bar collapses' })];
-      case 'frontHeader': { const h = +V().height || 32, e = +(T['size.fab.edge'] || 20); return [frame([sym('expand_more', { size: 20 }), txt('Your albums (13)', { flex: 1, size: 14, weight: 500 }), sym('search', { size: 20 })], { h, r: '16px 16px 0 0', caption: h + 'px — starts with the caret' }), frame([sym('expand_more', { size: 20 }), txt('Albums (2)', { flex: 1, size: 14, weight: 500 }), sym('search', { size: 20 }), box({ pos: 'absolute', end: 2, bottom: -20, w: 40, h: 40, r: 999, bg: acc, fg: '#fff', icon: 'play_arrow', isz: 22, shadow: '0 3px 8px rgba(0,0,0,.25)' })], { h: h + e, align: 'flex-start', pad: '10px 12px 0', r: '16px 16px 0 0', overflow: 'visible', mb: 24, caption: (h + e) + 'px with a FAB (+' + e + ' at the bottom; FAB under the last end item)' })]; }
-      case 'appBar': { const h = +V().height || 56; return [frame([sym('arrow_back'), txt('Paper Satellites', { flex: 1, size: 20, weight: 500 }), sym('search'), sym('more_vert')], { h, bg: '#fff', gap: 14, caption: h + 'px' })]; }
-      case 'title': return [frame([txt('Library', { size: 20, weight: 500 })], D)];
-      case 'label': return [frame([txt('2 filters', { size: 11, color: '#777' })])];
-      case 'panelRow': { const v = V(); return [frame([txt('Sort by', { size: +v.fontSize || 11, ls: v.letterSpacing || 'normal', op: v.opacity ?? 1 })], { ...D, caption: (v.fontSize || '') + 'px · ' + (v.textTransform || 'none') })]; }
-      case 'tabBar': return [frame([txt('MUSIC', { flex: 1, align: 'center', size: 14, weight: 500 }), txt('AUDIOBOOKS', { flex: 1, align: 'center', size: 14, op: .7 }), txt('PODCASTS', { flex: 1, align: 'center', size: 14, op: .7 })], { ...D, h: 52, caption: 'indicator slides (move)' })];
-      case 'filterChips': return [frame(chips(['Pop', 'Rock', 'Jazz', 'Folk'], [0, 2]), { ...D, h: 56, caption: 'choices: any number selected' })];
-      case 'choiceChips': return [frame(chips(['All', 'Music', 'Audiobooks'], [0]), { ...D, h: 56, caption: 'choice: one selected' })];
-      case 'searchField': return [frame([box({ w: '100%', h: 48, r: 8, bg: 'rgba(255,255,255,.1)', fg: on, justify: 'flex-start', pad: '0 12px', icon: 'search', text: 'Artists, albums, books, podcasts' })], { ...D, h: 64 })];
-      case 'listLayout': return [frame([0, 1, 2].map(k => box({ w: '100%', h: 36, r: 0, bg: k % 2 ? '#f4f3f0' : '#fff' })), { dir: 'column', h: 124, gap: 1, pad: '6px', caption: 'rows separated by color.divider' })];
-      case 'gridLayout': { const v = V('enabled', { env: { layout: 'compact' } }); return [frame(Array.from({ length: 6 }, (_, k) => box({ w: 70, h: 70, r: 4, bg: art('g' + k) })), { wrap: 'wrap', h: 180, gap: +v.gap || 8, pad: (+v.margin || 16) + 'px', caption: 'columns ≤ ' + (v.maxColumnWidth || 140) + 'px; as many as fit · gutter ' + v.gap + ' · margin ' + v.margin })]; }
-      case 'carousel': { const p = +(V().itemPadding ?? 6), w = +(T['grid.column.max'] || 140) * 0.6; return [frame([0, 1, 2, 3].map(k => box({ w: w + 2 * p, h: w + 2 * p + 22, r: 8, pad: p + 'px', bg: k === 1 ? 'color-mix(in srgb, #1c1c1c 8%, transparent)' : 'transparent', justify: 'flex-start', text: '' })), { h: w + 2 * p + 30, gap: 0, pad: '4px ' + Math.max(0, 16 - p) + 'px', caption: 'no gap: each entry padded ' + p + 'px, so hover (2nd) covers the space around the image; row starts at margin − padding' })]; }
-      case 'scrollerLayout': return [frame([box({ w: '100%', h: 40, bg: '#f4f3f0' }), box({ w: '100%', h: 40, bg: '#f4f3f0' })], { dir: 'column', h: 110, pad: '8px', caption: 'vertical stack of item components' })];
-      case 'backLayer': case 'navBar': case 'navRail': case 'frontLayer': case 'bottomSheet': case 'sideSheet': case 'peekCard': case 'nowPlaying': case 'signInPage': {
-        const pr = C.provides || {}, res = k => this.P.resolveValue(sp, id, pr[k], {}), bg = { backLayer: back, navBar: back, navRail: back }[id] || (id === 'frontLayer' ? surf : '#fff');
-        return [frame([txt('Aa content', { color: res('content'), size: 15, weight: 500 }), txt('Aa variant', { color: res('contentVariant'), size: 13 }), box({ w: 28, h: 28, r: 999, border: '2px solid ' + res('focusRing') })], { bg, h: 56, gap: 14, r: id === 'frontLayer' ? '16px 16px 0 0' : '8px', caption: 'provides content · contentVariant · focusRing' })]; }
-      case 'splash': return [frame([box({ w: 40, h: 60, r: 4, bg: acc })], { ...D, h: 100, justify: 'center', caption: 'the logo in color.accent, levels loop' })];
-      case 'menu': return [frame([['history', 'Recently played'], ['bookmark', 'Saved'], ['link', 'Copy link']].map(([i, t]) => box({ w: '100%', h: 40, r: 0, justify: 'flex-start', pad: '0 12px', icon: i, text: t, fs: 14 })), { dir: 'column', gap: 0, h: 128, pad: '4px 0', bg: '#fff' })];
-      case 'dialog': return [frame([txt('Sure?', { size: 18, weight: 500 }), br, txt('This can’t be undone.', { size: 14, op: .7 }), br, txt('', { flex: 1 }), box({ h: 36, pad: '0 12px', text: 'Cancel' }), box({ h: 36, pad: '0 12px', text: 'OK' })], { wrap: 'wrap', h: 140, pad: '20px', bg: '#fff', r: '16px', gap: 8 })];
-      case 'snackbar': return [frame([txt('Link copied', { flex: 1, color: '#fff' }), txt('DISMISS', { color: T['color.snackbarAction'], weight: 500 })], { bg: '#323232', fg: '#fff', border: '0', h: 48, pad: '0 16px' })];
-      case 'emptyState': return [frame([sym('inbox', { size: 36, color: '#888' }), txt('Nothing here yet', { color: '#666' })], { dir: 'column', h: 110, justify: 'center' })];
-      case 'errorState': return [frame([sym('error', { size: 36, color: '#888' }), txt('Couldn’t load', { color: '#666' }), box({ h: 32, r: 999, pad: '0 14px', border: '1px solid #1c1c1c', text: 'Retry' })], { dir: 'column', h: 140, justify: 'center' })];
-      case 'staleBanner': return [frame([sym('cloud_off', { size: 18 }), txt('Offline — showing saved content', { size: 13 })], { bg: '#fff4e5', h: 36 })];
+      case 'listLayout': return [frame([0, 1, 2].map(() => row({ bg: T['color.surface'] })), { dir: 'column', h: 116, gap: 1, pad: '0', bg: V().divider, caption: 'rows with the divider between them' })];
+      case 'gridLayout': { const v = V(); return [frame(Array.from({ length: 6 }, (_, k) => box({ w: 70, h: 70, r: 12, bg: art('g' + k) })), { wrap: 'wrap', h: 180, gap: +v.gap || 0, pad: px(v.margin), caption: 'on a phone: ' + v.gap + ' between covers, ' + v.margin + ' at the edges' })]; }
+      case 'scrollerLayout': { const v = V(); return [frame([row({ r: 12, h: 40 }), row({ r: 12, h: 40 })], { dir: 'column', h: 120, gap: +v.gap || 0, pad: px(v.padding) })]; }
+      case 'backLayer': return surface(() => '12px');
+      case 'frontLayer': return surface(v => px(v.cornerTL) + ' ' + px(v.cornerTR) + ' 0 0');
+      case 'bottomSheet': return surface(v => px(v.cornerTop) + ' ' + px(v.cornerTop) + ' 0 0');
+      case 'peekCard': return surface(v => px(v.radius));
     }
     return null;
   }
   renderVals() {
-    const sp = this.state.specs;
-    if (!sp) return { summary: this.state.error || 'loading design/…', colors: [], groups: [] };
-    const show = v => v == null ? 'none' : typeof v === 'object' && 'token' in v ? '@' + v.token + ' = ' + sp.tokens[v.token] : typeof v === 'object' ? JSON.stringify(v) : String(v);
-    const raw = this.state.raw || { components: {} }, T = sp.tokens;
+    const S = this.state, sp = S.specs, settle = () => { if (this.state.draft) this.setState({ draft: null }); };
+    if (!sp) return { status: S.error ? 'Could not load: ' + S.error : 'Loading…', overview: true, isOpen: false, hasChanges: false, colors: [], groups: [], changed: [], font: 'inherit', settle };
+    const T = sp.tokens, patch = this.O.readPatch(), touched = Object.entries(patch.components || {}).flatMap(([id, C]) => [...(C.visuals ? [id] : []), ...(C.placeholder ? ['placeholder:' + id] : [])]);
     const card = id => {
+      const opened = S.open === id, base = { id: id.replace('placeholder:', '') + (id.includes(':') ? ', loading' : ''), opened, shut: !opened, cls: opened ? 'cp-open' : 'cp-card shut', open: opened ? () => {} : () => this.show(id), isChanged: touched.includes(id),
+        hasIx: false, hasDc: false, hasPv: false, states: [], dcs: [], frames: [], ...(opened ? this.opened(id) : {}) };
       if (id.startsWith('placeholder:')) { const cid = id.slice(12), PV = ((sp.components[cid] || {}).placeholder || {}).visuals || {}, tv = x => { const d = x && x.default; return d && d.token ? T[d.token] : d; };
         const vis = Object.fromEntries(Object.entries(PV).map(([k, x]) => [k, tv(x)])), flag = { listRow: 'isPhList', gridCard: 'isPhGrid', contentBlock: 'isPhBlock', carousel: 'isPhCarousel' }[cid];
-        return { id, roles: [], note: cid + '.placeholder.visuals — drawn while content loads (pulse: motion.placeholder)', propsText: '', values: Object.entries(vis).map(([k, v]) => ({ name: cid + '.placeholder.' + k, alias: '', value: String(v), mark: '', markColor: '#999', color: '#333', title: cid + '.placeholder.' + k + ' = ' + v })), hasIx: false, hasDc: true, hasPv: false, dcs: [{ pad: '12px', bg: T['color.surface'], fg: 'inherit', caption: cid + ' while placeholder', [flag]: true, ph: { component: cid, placeholder: true, visuals: this.P.resolveVisuals(sp, cid, 'enabled', {}), placeholderVisuals: vis, placeholderIndex: 0 }, carVis: this.P.resolveVisuals(sp, 'carousel', 'enabled', {}), h: cid === 'listRow' ? 77 : 200 }], states: [], frames: [] }; }
+        return { ...base, note: 'What ' + cid + ' looks like while its content loads.', hasDc: true, dcs: [{ pad: '12px', bg: T['color.surface'], fg: 'inherit', caption: '', [flag]: true, ph: { component: cid, placeholder: true, visuals: this.P.resolveVisuals(sp, cid, 'enabled', {}), placeholderVisuals: vis, placeholderIndex: 0 }, carVis: this.P.resolveVisuals(sp, 'carousel', 'enabled', {}), h: cid === 'listRow' ? 77 : 200 }] }; }
       const C = sp.components[id]; if (!C) return null;
-      const own = raw.components[id] || {}, kids = Object.keys(sp.components).filter(k => sp.components[k].extends === id);
-      const ownKeys = [...Object.keys(own.props || {}).map(k => 'prop ' + k), ...Object.keys(own.visuals || {}), ...Object.keys(own.motion || {}).map(m => 'motion ' + m)];
-      const dcs = this.dcPreview(id), hasIx = !dcs && !!DC[id] && (C.states || []).length > 0, frames = dcs || (hasIx && id !== 'carousel') ? null : this.preview(id, C);
-      // its tokens (component level, as on the Tokens page): set here in ink, inherited in grey
-      const O = (this.state.owners || {})[id], values = O ? O.groups.flatMap(g => g.tokens).map(r => ({ name: r.name, alias: r.alias ? '→ ' + r.alias : r.condition ? 'if …' : '', value: r.value == null ? '' : String(r.value),
-        mark: r.mark === 'inherited' ? '' : r.mark || '', markColor: r.mark === 'set' ? '#c2410c' : '#4d7c0f', color: r.mark === 'inherited' ? '#999' : '#333', title: r.name + (r.alias ? ' → ' + r.alias : '') + ' = ' + r.value })) : [];
-      // chips: contracts it is hired for (black); contracts those extend (black, italic); components it extends (grey)
-      const CTS = this.state.contracts || {}, direct = [...(this.state.hired[id] || [])], viaContract = [];
-      direct.forEach(c => { for (let b = (CTS[c] || {}).extends; b; b = (CTS[b] || {}).extends) if (!direct.includes(b) && !viaContract.includes(b)) viaContract.push(b); });
-      const ancestors = []; for (let a = C.extends; a; a = (sp.components[a] || {}).extends) ancestors.push(a);
-      const roles = [...direct.map(c => ({ label: c, bg: '#1c1c1c', fg: '#fff', style: 'normal', title: 'hired for the ' + c + ' contract' })),
-        ...viaContract.map(c => ({ label: c, bg: '#1c1c1c', fg: '#fff', style: 'italic', title: 'a ' + c + ' contract too: a contract it is hired for extends it' })),
-        ...ancestors.map(a => ({ label: a, bg: '#e3e2de', fg: '#555', style: 'normal', title: 'extends ' + a + ' (component inheritance)' }))];
-      return {
-        id, roles, note: this.state.notes[id] || '',
-        propsText: Object.keys(C.props || {}).length ? Object.entries(C.props).map(([k, t]) => k + ': ' + t + (own.props && k in own.props ? '' : C.extends ? ' ↑' : '')).join(' · ') : 'no props',
-        hasLineage: !!C.extends || kids.length > 0,
-        lineage: C.extends ? (C.variant ? 'Variant of ' : 'Extends ') + C.extends : '',
-        lineageNote: C.extends ? (C.variant ? 'Drawn by ' + C.extends + '\'s implementation; no code of its own.' : 'Own implementation; inherits props, states and visuals.') + ' Own: ' + (ownKeys.length ? ownKeys.join(', ') : 'nothing') + '.' : '',
-        kidsText: kids.length ? 'Extended by ' + kids.map(k => k + (sp.components[k].variant ? ' (variant)' : '')).join(', ') : '',
-        hasIx, states: hasIx ? this.ixStates(id, C) : [], ixBg: ON_BACK[id] ? T['color.backLayer'] : '#fafaf8', ixFg: ON_BACK[id] ? T['color.onSurface'] : '#1c1c1c',
-        hasPv: !!frames, frames: frames || [], hasDc: !!dcs, dcs: dcs || [],
-        hasValues: values.length > 0, values
-      };
+      const dcs = this.dcPreview(id), hasIx = !dcs && !!DC[id] && (C.states || []).length > 0, frames = dcs || hasIx ? null : this.preview(id), drawn = dcs || hasIx || frames;
+      const note = (S.notes[id] || '').replace(/`/g, '').replace(/^#+\s*/gm, '');
+      return { ...base, note: (drawn ? '' : 'Has no picture of its own here; its changes show in the mockup. ') + (opened ? note : (/^[\s\S]*?(?<!e\.g|i\.e)\.(?=\s|$)/.exec(note) || [note])[0]),
+        hasIx, states: hasIx ? this.ixStates(id, C, opened) : [], ixBg: ON_BACK[id] ? T['color.backLayer'] : T['color.surface'], ixFg: T['color.onSurface'],
+        hasPv: !!frames, frames: frames || [], hasDc: !!dcs, dcs: dcs || [] };
     };
-    const listed = new Set(GROUPS.flatMap(g => g[1]));
-    const rest = Object.keys(sp.components).filter(id => !listed.has(id));
-    const groups = [...GROUPS, ...(rest.length ? [['Other', rest]] : [])].map(([title, ids]) => ({ title, items: ids.map(card).filter(Boolean) }));
-    const colors = Object.entries(T).filter(([k, v]) => k.startsWith('color.') && typeof v === 'string').map(([name, value]) => ({ name, value }));
-    return { summary: Object.keys(sp.components).length + ' components · ' + Object.keys(T).length + ' tokens · contract ' + sp.contractVersion, colors, groups };
+    const listed = new Set(GROUPS.flatMap(g => g[1])), all = [...GROUPS, ['Not drawn on their own', Object.keys(sp.components).filter(id => !listed.has(id))]];
+    const groups = S.open ? [{ title: S.open.replace('placeholder:', '') + (S.open.includes(':') ? ', loading' : ''), cls: '', items: [card(S.open)] }] : all.map(([title, ids]) => ({ title, cls: 'cp-grid', items: ids.map(card).filter(Boolean) }));
+    const colors = Object.entries(T).filter(([k, v]) => k.startsWith('color.') && typeof v === 'string').map(([name, value]) => ({ name, value, label: words(name.slice(6)), cls: value === this.file.tokens[name] ? '' : 'cp-changed', hex: S.draft && S.draft.key === name ? S.draft.text : toHex(value),
+      onChange: e => { const text = e.target.value; this.setState({ draft: { key: name, text } }); this.setToken(name, withAlpha(text, value)); } }));
+    const parts = [...Object.keys(patch.tokens || {}).length ? ['colours'] : [], ...touched, ...Object.keys(patch.hires || {}), ...(patch.choreography ? ['motion'] : [])], hasChanges = parts.length > 0;
+    return { overview: !S.open, isOpen: !!S.open, close: () => this.show(null), hasChanges, groups, colors, settle, font: T['font.text.family'],
+      changed: touched.map(id => ({ label: id.replace('placeholder:', 'loading ') + ' changed', open: () => this.show(id) })),
+      undoLabel: S.sure ? 'Really undo everything?' : 'Undo all changes', undoAll: () => S.sure ? this.save({}) : this.setState({ sure: true }),
+      status: hasChanges ? S.saved || 'Saved in this browser.' : S.saved && !/^Saved/.test(S.saved) ? S.saved : 'No changes yet.' };
+  }
+  // what an opened card adds: its rows, and how it is built
+  opened(cardId) {
+    const S = this.state, { kinds, more } = this.rowsOf(cardId), C = S.specs.components[cardId], out = { kinds, hasInherited: more > 0 && Object.keys(this.place(cardId).of(S.raw.components[this.place(cardId).id])).length > 0, toggleInherited: () => this.setState({ inherited: !S.inherited }), inheritedLabel: S.inherited ? 'Hide what it inherits' : 'Show ' + more + ' more it inherits', contractsText: '', lineage: '', kidsText: '', propsText: '' };
+    if (!C) return out;
+    const kids = Object.keys(S.specs.components).filter(k => S.specs.components[k].extends === cardId), contracts = [...(S.hired[cardId] || [])];
+    for (let i = 0; i < contracts.length; i++) { const up = ((S.contracts || {})[contracts[i]] || {}).extends; if (up && !contracts.includes(up)) contracts.push(up); }   // a contract it is hired for may extend another
+    return { ...out, contractsText: contracts.length ? 'Hired for the contracts: ' + contracts.join(', ') + '.' : '', lineage: C.extends ? (C.variant ? 'A variant of ' + C.extends + ', drawn by it.' : 'Extends ' + C.extends + '.') : '',
+      kidsText: kids.length ? 'Extended by ' + kids.join(', ') + ': a change here reaches them too, unless they set their own.' : '',
+      propsText: Object.keys(C.props || {}).length ? 'Props: ' + Object.entries(C.props).map(([k, x]) => k + ' (' + x + ')').join(', ') + '.' : 'No props.' };
   }
 }
 

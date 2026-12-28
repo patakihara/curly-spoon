@@ -1,7 +1,9 @@
-// Specs Editor overrides: stored as a PATCH (only what the user changed), applied on top of the design system (design/, assembled by load.js).
+// Edits made on the Components, Tokens and Specs editor pages: stored as a PATCH (only what the user changed), applied on top of the
+// design system (design/, assembled by load.js). The browser keeps it (readPatch, savePatch); in the artifact the page also saves it
+// in the artifact's own database, where Claude reads it to write it into the files (platforms/web/build-artifact.mjs syncEdits).
 // Anything not in the patch always comes from the file, so file updates are never masked by old saves.
 // Patches apply to the raw design (before extends is resolved), so a change to a parent reaches its children.
-// patch = { tokens?: {name: value}, components?: {id: {visuals?: {visual: {state: value | '$unset'}}}},
+// patch = { tokens?: {name: value}, components?: {id: {visuals?: {visual: {state: value | '$unset'}}, placeholder?: (the same, for its look while loading)}},
 //           hires?: {name: {visuals?: {visual: {state: value | '$unset'}}}} (a hire's visuals: app/hires; applyHires),
 //           choreography?: { rules?: {JSON(on): steps}, reduced?: steps, sequences?: {id: steps} } }
 
@@ -9,6 +11,55 @@ export const PATCH_KEY = 'backdrop-nav-specs-patch';
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const clone = v => JSON.parse(JSON.stringify(v));
 const ruleKey = r => JSON.stringify(r.on);
+
+export function readPatch() { try { return JSON.parse(localStorage.getItem(PATCH_KEY) || 'null') || {}; } catch (e) { return {}; } }
+export function savePatch(p) {
+  if (Object.keys(p).length) localStorage.setItem(PATCH_KEY, JSON.stringify(p)); else localStorage.removeItem(PATCH_KEY);
+  window.dispatchEvent(new Event('design-edit'));
+}
+
+// what changed between two sets of visuals, and a set of changes over visuals ('$unset' takes a value away)
+function diffVisuals(a, b) {
+  const vis = {};
+  for (const v of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const av = a[v] || {}, bv = b[v] || {};
+    for (const st of new Set([...Object.keys(av), ...Object.keys(bv)])) {
+      if (!(st in av)) (vis[v] = vis[v] || {})[st] = '$unset';
+      else if (!eq(av[st], bv[st])) (vis[v] = vis[v] || {})[st] = av[st];
+    }
+  }
+  return vis;
+}
+function applyVisuals(visuals, changes) {
+  const out = { ...visuals };
+  for (const v in changes) {
+    const row = out[v] = { ...(out[v] || {}) };
+    for (const st in changes[v]) { if (changes[v][st] === '$unset') delete row[st]; else row[st] = changes[v][st]; }
+    if (!Object.keys(row).length) delete out[v];
+  }
+  return out;
+}
+
+// The single values inside a visual's value: one for a plain value; one per option of a setting and per branch of a condition.
+// → [{ path: ['cases', 'filled'], value, when: ['filled'] }]; `when` says in words where it applies.
+export function leavesOf(v, picks = {}, path = [], when = []) {
+  if (v && typeof v === 'object' && 'cases' in v) {
+    const pick = picks[v.variant], next = (o, w) => leavesOf(v.cases[o], picks, [...path, 'cases', o], w);
+    return pick !== undefined ? next(pick, when) : Object.keys(v.cases).flatMap(o => next(o, [...when, o]));   // a setting the component fixes has one option
+  }
+  if (v && typeof v === 'object' && 'if' in v) {
+    const c = v.if, [yes, no] = c.env === 'layout' && c.equals === 'wide' ? ['wide screens', 'phones'] : [(c.env || c.path || 'condition') + ' is ' + c.equals, 'otherwise'];
+    return [...leavesOf(v.then, picks, [...path, 'then'], [...when, yes]), ...leavesOf(v.else, picks, [...path, 'else'], [...when, no])];
+  }
+  return [{ path, value: v, when }];
+}
+export function withLeaf(v, path, x) {
+  if (!path.length) return x;
+  const out = clone(v); let o = out;
+  path.slice(0, -1).forEach(k => { o = o[k]; });
+  o[path[path.length - 1]] = x;
+  return out;
+}
 
 export function diffSpecs(file, s) {
   const p = {};
@@ -19,15 +70,9 @@ export function diffSpecs(file, s) {
   const components = {};
   for (const id in s.components) {
     const C = s.components[id], F = file.components[id] || {}, out = {};
-    const a = C.visuals || {}, b = F.visuals || {}, vis = {};
-    for (const v of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      const av = a[v] || {}, bv = b[v] || {};
-      for (const st of new Set([...Object.keys(av), ...Object.keys(bv)])) {
-        if (!(st in av)) (vis[v] = vis[v] || {})[st] = '$unset';
-        else if (!eq(av[st], bv[st])) (vis[v] = vis[v] || {})[st] = av[st];
-      }
-    }
+    const vis = diffVisuals(C.visuals || {}, F.visuals || {}), ph = diffVisuals((C.placeholder || {}).visuals || {}, (F.placeholder || {}).visuals || {});
     if (Object.keys(vis).length) out.visuals = vis;
+    if (Object.keys(ph).length) out.placeholder = ph;
     if (Object.keys(out).length) components[id] = out;
   }
   if (Object.keys(components).length) p.components = components;
@@ -51,12 +96,8 @@ export function applySpecs(file, p) {
   for (const id in p.components || {}) {
     const C = s.components[id], P = p.components[id];
     if (!C) continue;
-    for (const v in P.visuals || {}) {
-      C.visuals = C.visuals || {};
-      const row = C.visuals[v] = { ...(C.visuals[v] || {}) };
-      for (const st in P.visuals[v]) { if (P.visuals[v][st] === '$unset') delete row[st]; else row[st] = P.visuals[v][st]; }
-      if (!Object.keys(row).length) delete C.visuals[v];
-    }
+    if (P.visuals) C.visuals = applyVisuals(C.visuals || {}, P.visuals);
+    if (P.placeholder && C.placeholder) C.placeholder.visuals = applyVisuals(C.placeholder.visuals || {}, P.placeholder);
   }
   const ch = p.choreography || {};
   s.choreography.rules.forEach(r => { const t = (ch.rules || {})[ruleKey(r)]; if (Array.isArray(t)) r.steps = clone(t); });
@@ -69,13 +110,6 @@ export function applySpecs(file, p) {
 export function applyHires(hires, p) {
   const P = (p && p.hires) || {};
   return hires.map(h => {
-    if (!P[h.name]) return h;
-    const visuals = clone(h.visuals || {});
-    for (const v in P[h.name].visuals || {}) {
-      const row = visuals[v] = { ...(visuals[v] || {}) };
-      for (const st in P[h.name].visuals[v]) { if (P[h.name].visuals[v][st] === '$unset') delete row[st]; else row[st] = P[h.name].visuals[v][st]; }
-      if (!Object.keys(row).length) delete visuals[v];
-    }
-    return { ...h, visuals };
+    return P[h.name] ? { ...h, visuals: applyVisuals(h.visuals || {}, P[h.name].visuals || {}) } : h;
   });
 }

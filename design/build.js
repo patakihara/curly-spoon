@@ -72,6 +72,19 @@ export function buildDts(id, raw, C, note = '') {
   return L.join('\n') + '\n';
 }
 
+// what a visual is about, by its name, the token it aliases and its value
+export const kindOf = (name, alias, value) => {
+  const root = (alias || '').split('.')[0], w = new Set(name.replace(/\[.*$/, '').split(/(?=[A-Z])/).map(x => x.toLowerCase()));   // the visual's words: detailShrink → detail, shrink
+  const has = (...xs) => xs.some(x => w.has(x));
+  if (root === 'color' || /^(#|rgb|hsl)/.test(String(value)) || has('fill', 'ink', 'color', 'colour', 'divider', 'scrim', 'border')) return 'colour';
+  if (root === 'radius' || has('radius', 'corner')) return 'radius';
+  if (root === 'font' || has('font', 'weight', 'line', 'letter', 'family')) return 'type';
+  if (root === 'motion' || has('ms', 'duration', 'easing', 'ease')) return 'motion';
+  if (root === 'icon' || has('icon', 'glyph', 'handle')) return 'icon';
+  if (root === 'size' || root === 'grid' || typeof value === 'number') return 'size';
+  return 'other';
+};
+
 // ── Tokens at every level (NOTES decision 54) → generated/tokens.json. Every visual of every component (free or child) and
 // every hire is a named token: '<owner>.<visual>', ':<state>' for a state's value, '[<option>]' per option of a setting it
 // depends on. Each aliases what it inherits (its parent's, its component's) unless set there; marks set · new · inherited.
@@ -81,17 +94,6 @@ export function buildDts(id, raw, C, note = '') {
 //   specs: resolved design (specs.tokens flat); hires: [{ name, ...HireDef }].
 export function buildTokenTree(rawTokens, raw, specs, hires) {
   const T = specs.tokens, comps = raw.components, R = specs.components;
-  const kindOf = (name, alias, value) => {
-    const root = (alias || '').split('.')[0], w = new Set(name.replace(/\[.*$/, '').split(/(?=[A-Z])/).map(x => x.toLowerCase()));   // the visual's words: detailShrink → detail, shrink
-    const has = (...xs) => xs.some(x => w.has(x));
-    if (root === 'color' || /^(#|rgb|hsl)/.test(String(value)) || has('fill', 'ink', 'color', 'colour', 'divider', 'scrim', 'border')) return 'colour';
-    if (root === 'radius' || has('radius', 'corner')) return 'radius';
-    if (root === 'font' || has('font', 'weight', 'line', 'letter', 'family')) return 'type';
-    if (root === 'motion' || has('ms', 'duration', 'easing', 'ease')) return 'motion';
-    if (root === 'icon' || has('icon', 'glyph', 'handle')) return 'icon';
-    if (root === 'size' || root === 'grid' || typeof value === 'number') return 'size';
-    return 'other';
-  };
   const final = (v, k = 0) => k > 12 || v == null || typeof v !== 'object' ? v : 'token' in v ? final(T[v.token], k + 1) : null;
   const tokenMap = {};   // name → final value, so aliases between owners resolve
   // one visual value → token rows ([option] rows for a setting's cases)

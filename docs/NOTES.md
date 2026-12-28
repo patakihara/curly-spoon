@@ -1240,3 +1240,9 @@ the motion player).
     (`ParamControlConfig.action`: the speed also sets the player's), a param may take its value from a pref until set
     (`defaultPref`: Library's view), and `seekBy` takes `times` (the skip interval). Keep playing, Wi-Fi only, new
     episodes and quality are only stored.
+122. Editing on the Components page (Sofia, 2026-12-28: "edit the components in the artifact, so that you can see the changes I
+    make and then adapt accordingly"). The page is an overview; a component opens to its visuals as controls, beside its real
+    previews. A visual that differs by a setting or a screen is one row per value (`leavesOf`, `withLeaf` in design/overrides.js).
+    Edits are the one patch every page and the mockup read. In the artifact the patch is also the document `edits/current`
+    of its own database (build-artifact.mjs `syncEdits`): Claude reads it with db_get, writes the changes into the design
+    files, updates the artifact, then deletes the document, which clears the edits on every device.

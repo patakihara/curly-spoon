@@ -104,8 +104,7 @@ class Component extends DCLogic {
     const [O, DL] = await Promise.all([imp('./design/overrides.js'), imp('./design/load.js')]);
     this.O = O; this.DL = DL;
     const file = await DL.loadDesignRaw(p => get('./design/' + p).then(r => r.text()));
-    let patch = null; try { patch = JSON.parse(localStorage.getItem(this.O.PATCH_KEY) || 'null'); } catch (e) {}
-    const n = patch ? this.count(patch) : 0;
+    const patch = this.O.readPatch(), n = this.count(patch);
     this.setState({ fileSpecs: file, specs: this.O.applySpecs(file, patch), status: n ? n + ' local change' + (n > 1 ? 's' : '') + ' active' : 'matches file', statusColor: n ? '#b26a00' : '#2e7d32' });
   }
   count(p) {
@@ -114,8 +113,8 @@ class Component extends DCLogic {
   }
   edit(fn) {
     const specs = clone(this.state.specs); fn(specs);
-    const patch = this.O.diffSpecs(this.state.fileSpecs, specs), n = this.count(patch);
-    if (n) localStorage.setItem(this.O.PATCH_KEY, JSON.stringify(patch)); else localStorage.removeItem(this.O.PATCH_KEY);
+    const { hires } = this.O.readPatch(), patch = { ...this.O.diffSpecs(this.state.fileSpecs, specs), ...(hires ? { hires } : {}) }, n = this.count(patch);   // hires are edited on the Tokens page
+    this.O.savePatch(patch);
     this.setState({ specs, status: n ? n + ' local change' + (n > 1 ? 's' : '') + ' · live in mockup' : 'matches file', statusColor: n ? '#b26a00' : '#2e7d32' });
   }
   renderVals() {
@@ -172,7 +171,7 @@ class Component extends DCLogic {
       version: sp.contractVersion || '', status: this.state.status, statusColor: this.state.statusColor,
       tokens, rules, components,
       exportJson: async () => { try { await navigator.clipboard.writeText(JSON.stringify(this.O.diffSpecs(this.state.fileSpecs, sp), null, 2)); this.setState({ status: 'changes copied — paste them to me to apply to design/', statusColor: '#2e7d32' }); } catch (e) { this.setState({ status: 'copy failed', statusColor: '#b3261e' }); } },
-      reset: () => { localStorage.removeItem(this.O.PATCH_KEY); this.setState({ specs: clone(this.state.fileSpecs), status: 'reset to file', statusColor: '#2e7d32' }); }
+      reset: () => { this.O.savePatch({}); this.setState({ specs: clone(this.state.fileSpecs), status: 'reset to file', statusColor: '#2e7d32' }); }
     };
   }
 }

@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { PATCH_KEY } from '../../design/overrides.js';
 
 const [srcArg, outArg] = process.argv.slice(2);
 if (!srcArg || !outArg) throw new Error('usage: node build-artifact.mjs <source folder> <output folder>');
@@ -65,7 +66,6 @@ const PAGE_RULES = {
   Components: [
     { from: IMPORT_GET, to: '__bn.load(p)', n: 1 },
     { from: FETCH_FILE, to: toRead, n: 1 },
-    { from: /href="Specs Editor\.dc\.html"/g, to: 'href="#specs"', n: 1 },
     { from: /100vh/g, to: '100cqh', n: 1 }
   ],
   Tokens: [
@@ -338,6 +338,43 @@ function navigate(pageCss, title) {
   }).observe(main, { childList: true, subtree: true });
 }
 
+// The edits (design/overrides.js) in the artifact's own database, document edits/current: { patch: the patch as JSON text, changedAt }.
+// Every device shows the same edits, and Claude reads them there; deleting the document (once they are in the files) clears them.
+// SYNCED holds what the database last had, so an edit made here before it answered is told from one that was already saved.
+async function syncEdits(KEY) {
+  const SYNCED = KEY + '-synced', get = k => localStorage.getItem(k) || '', put = (k, v) => v ? localStorage.setItem(k, v) : localStorage.removeItem(k);
+  const say = text => { window.__bnSaved = text; window.dispatchEvent(new Event('design-saved')); };
+  const show = text => { put(KEY, text); window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: text || null })); };
+  const HERE = 'Saved in this browser only: Claude cannot read it yet.', DONE = 'Saved. Claude can read your changes.';
+  const isMap = v => v && typeof v === 'object' && !Array.isArray(v), merge = (a, b) => isMap(a) && isMap(b) ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, k in b ? k in a ? merge(a[k], b[k]) : b[k] : a[k]])) : b;
+  let doc = null, answered = false, writing = false, timer = 0;
+  const save = async () => {
+    const text = get(KEY);
+    if (!answered || writing || text === get(SYNCED)) return;
+    writing = true; say('Saving…');
+    try { if (text) await doc.set({ patch: text, changedAt: new Date().toISOString() }); else await doc.delete(); put(SYNCED, text); say(DONE); }
+    catch (e) { writing = false; say(HERE); return; }   // the next edit tries again
+    writing = false;
+    if (get(KEY) !== text) save();
+  };
+  window.addEventListener('design-edit', () => { if (!answered) { say(HERE); return; } say('Saving…'); clearTimeout(timer); timer = setTimeout(save, 500); });
+  const db = window.claude && window.claude.use ? await window.claude.use('db').catch(() => null) : null;
+  if (!db) { say(HERE); return; }
+  doc = db.doc('edits/current');
+  doc.onSnapshot(snap => {
+    if (snap.metadata.fromCache || snap.metadata.hasPendingWrites || writing) return;
+    const there = snap.exists ? String(snap.data().patch || '') : '', here = get(KEY), base = get(SYNCED);
+    answered = true;
+    if (here !== base && here !== there) { // edits made here that the database has not had
+      if (there && there !== base) show(JSON.stringify(merge(JSON.parse(there), JSON.parse(here || '{}'))));
+      put(SYNCED, there); save(); return;
+    }
+    put(SYNCED, there);
+    if (here !== there) show(there);
+    say(DONE);
+  }, () => { answered = false; say(HERE); });
+}
+
 // "<" written so that no inlined text can end its <script> early or open a comment in it
 const safeJson = v => JSON.stringify(v).replace(/</g, '\\u003c');
 const safeJs = js => js.replace(/<(?=\/script|!--)/gi, '\\x3C');
@@ -385,7 +422,7 @@ const html = `<!DOCTYPE html>
   <nav class="bn-nav" aria-label="Pages">
     <div class="title">${TITLE}</div>
 ${PAGES.map(p => `    <a href="#${p.id}" data-page="${p.id}">${p.label}</a>`).join('\n')}
-    <div class="hint" style="margin-top:auto">Edits in Tokens and the Specs editor apply to the mockup.</div>
+    <div class="hint" style="margin-top:auto">Edits in Components, Tokens and the Specs editor show in the mockup, and Claude can read them.</div>
   </nav>
   <main class="bn-main">
 ${rootDc}
@@ -396,6 +433,7 @@ ${rootLogic}
 </div>
 <script>(${safeJs(prelude.toString())})(${safeJson({ files, dcs, assets, pageProps })});</script>
 <script>${safeJs(bundle)}</script>
+<script>(${safeJs(syncEdits.toString())})(${safeJson(PATCH_KEY)});</script>
 <script>(${safeJs(navigate.toString())})(${safeJson(pageCss)}, ${safeJson(TITLE)});</script>
 <script>${safeJs(interactive)}</script>
 ${react.map(js => `<script>${safeJs(js)}</script>`).join('\n')}

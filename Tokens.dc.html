@@ -96,7 +96,7 @@ input,button{font:inherit;color:inherit}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 // The Tokens page (NOTES decision 54): every token of every level, built live by design/build.js buildTokenTree from the design
-// files, the hires (app/hires) and this browser's unsaved edits (design/overrides.js patch, shared with the Specs Editor and the
+// files, the hires (app/hires) and the edits (design/overrides.js patch, shared with the Components page, the Specs Editor and the
 // mockup). generated/tokens.json is the same tree, written by design/write-generated.mjs from the files alone.
 // Editing a row repoints it at a system token or a value: a component's or child's visual (patch components), a hire's
 // (patch hires), a system token's value (patch tokens). "Inherit again" removes what the row's owner set. Prop tokens (a
@@ -121,8 +121,8 @@ class Component extends DCLogic {
       this.rebuild();
     } catch (e) { this.setState({ status: 'could not load: ' + e.message, statusColor: 'var(--accent)' }); }
   }
-  patch() { try { return JSON.parse(localStorage.getItem(this.O.PATCH_KEY) || 'null') || {}; } catch (e) { return {}; } }
-  writePatch(p) { try { if (Object.keys(p).length) localStorage.setItem(this.O.PATCH_KEY, JSON.stringify(p)); else localStorage.removeItem(this.O.PATCH_KEY); } catch (e) {} this.rebuild(); }
+  patch() { return this.O.readPatch(); }
+  writePatch(p) { this.O.savePatch(p); this.rebuild(); }
   rebuild() {
     const p = this.patch(), raw = this.O.applySpecs(this.fileDesign, p), specs = this.DL.resolveExtends(raw);
     this.specs = specs; this.raw = raw; this.hires = this.O.applyHires(this.fileComp.hires, p);
@@ -214,7 +214,7 @@ class Component extends DCLogic {
       unset: () => { const t = S.editing; if (!t) return; this.apply(t, '$unset'); this.setState({ editing: null, status: t.name + ' inherits again', statusColor: 'var(--done)' }); },
       cancel: () => this.setState({ editing: null }),
       copy: async () => { try { await navigator.clipboard.writeText(JSON.stringify(this.patch(), null, 2)); this.setState({ status: 'changes copied: paste them to Claude to write them into the files', statusColor: 'var(--done)' }); } catch (e) { this.setState({ status: 'copy failed: ' + e.message, statusColor: 'var(--accent)' }); } },
-      reset: () => { try { localStorage.removeItem(this.O.PATCH_KEY); } catch (e) {} this.rebuild(); this.setState({ status: 'reset to the files', statusColor: 'var(--muted)' }); } };
+      reset: () => { this.writePatch({}); this.setState({ status: 'reset to the files', statusColor: 'var(--muted)' }); } };
   }
 }
 </script>
