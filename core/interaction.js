@@ -1,8 +1,6 @@
 // Backdrop Nav — INTERACTION (implements api.d.ts §20)
 // Pure: action + raw input + env → InteractionView. No DOM.
 
-import { getField } from './navigation.js';
-
 export const INTERACTION_STATES = ['disabled', 'pressed', 'keyboardFocus', 'focus', 'hover', 'enabled'];
 export const STATUS_STATES = ['selected', 'checked', 'indeterminate', 'busy', 'error', 'dragged'];
 
@@ -14,7 +12,7 @@ export function statusOf(actions, env, facts = {}) {
     const m = env.model, s = m.getState(), q = m.query, i = action.nav;
     if ((i.type === 'switchDeck' || i.type === 'reselectDeck') && i.deck === s.activeDeck) out.push('selected');
     if (i.type === 'setParams' || i.type === 'toggleParam') {
-      const p = q.paramTarget(s, i), cur = k => p && p.pending && k in p.pending ? p.pending[k] : p && p.config.statePolicy.params && p.config.statePolicy.params[k] ? q.contentParams(p)[k] ?? getField(p, 'params.' + k) : undefined;   // pending first ('onApply' params)
+      const p = q.paramTarget(s, i), cur = k => p && p.pending && k in p.pending ? p.pending[k] : p && p.config.statePolicy.params && p.config.statePolicy.params[k] ? q.value(s, m.config, { bind: 'params.' + k }, p) : undefined;   // pending first ('onApply' params)
       if (p && i.type === 'setParams' && Object.keys(i.values || {}).every(k => JSON.stringify(cur(k)) === JSON.stringify(i.values[k]))) out.push('selected');
       if (p && i.type === 'toggleParam' && Array.isArray(cur(i.name)) && cur(i.name).includes(i.option)) out.push('selected');
     }

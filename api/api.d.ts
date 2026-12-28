@@ -50,6 +50,8 @@ export type StatePath = string;
 //   '$opener.<field>' the item that opened the page · '$<as>.<field>' a repeat element / '$item' / '$group'
 //   ('$item' in a row's menu is the row's item; in a page's own header it is what opened the page)
 //   '$marks.<name>'   the ids in that set (AppState.marks)
+//   '$prefs.<name>'   a preference (AppState.prefs)
+//   '$value'          in ParamControlConfig.action: the chosen value
 //   '$player.<field>' the player (§D4): current.<field> · index · status · positionMs · shuffle · repeat · queue
 //   '$content.<field>' the page's content: items · total · tracks (every item's track / tracks)
 export type LayoutClass = 'compact' | 'wide';
@@ -133,6 +135,8 @@ export interface ParamSpec {
   history?: 'replace' | 'pushFirst';     // pushFirst: leaving the default adds a history entry; back returns to the default
   data?: boolean;                        // passed to the content dataSource; default true
   filter?: boolean;                      // narrows what is shown: counted by the derived 'filters' while off its default
+  description?: PropValue<string>;       // a line saying what it does, under a switch's label
+  defaultPref?: PrefName;                // while its value is null (its policy's default), that preference's value
 }
 export type Params = Record<ParamName, ParamSpec>;
 
@@ -146,12 +150,19 @@ export interface Prefs {
   theme: Theme;
   textScale: number;                     // multiplies every font size and line height; what holds text grows with it
   locale: LocaleId;
+  [name: string]: ParamValue;            // the app's own (AppConfig.prefs)
 }
 // the settings as params (AppConfig.prefs): their type, label, options, min / max / step and default. A param control binds
 // one (ParamControlConfig.pref) and its choice sends setPrefs; a value the spec does not allow is left out
 export interface PrefSpec extends ParamSpec { default: ParamValue }
-export type PrefName = keyof Prefs;
-export interface PrefSpecs { reducedMotion: PrefSpec; theme: PrefSpec; textScale: PrefSpec; locale: PrefSpec }
+export type PrefName = string;
+export interface PrefSpecs {
+  reducedMotion: PrefSpec;
+  theme: PrefSpec;
+  textScale: PrefSpec;
+  locale: PrefSpec;
+  [name: string]: PrefSpec;              // the app's own
+}
 // ── D2. Session (§10) — gates before the app
 export interface PermissionMissing { permissionMissing: string }
 export type SessionPredicate = 'signedOut' | 'onboardingPending' | PermissionMissing;
@@ -211,7 +222,11 @@ export interface RemoveFromQueue extends AsksToChange<'player.queue' | 'player.i
 export interface ClearUpNext extends AsksToChange<'player.queue'> { type: 'clearNext' }                        // takes out all that is to come
 export interface UndoRemove extends AsksToChange<'player.queue' | 'player.index'> { type: 'undoRemove' }         // puts back what the last remove / clearNext took out
 export interface Seek extends AsksToChange<'player.positionMs'> { type: 'seek'; positionMs: number }
-export interface SeekBy extends AsksToChange<'player.positionMs'> { type: 'seekBy'; ms: number }   // from where it is; negative: back
+export interface SeekBy extends AsksToChange<'player.positionMs'> {
+  type: 'seekBy';
+  ms: number;                            // from where it is; negative: back
+  times?: number;                        // ms is taken that many times
+}
 export interface SetSpeed extends AsksToChange<'player.speed'> { type: 'setSpeed'; speed: number }
 export interface SetSleep extends AsksToChange<'player.sleep'> { type: 'setSleep'; ms?: number; atTrackEnd?: boolean }   // neither: off
 export interface SetRepeat extends AsksToChange<'player.repeat'> { type: 'setRepeat'; repeat: RepeatMode }
@@ -465,6 +480,7 @@ export interface ParamControlShared {
   when?: Condition;                      // shown only while this holds
   more?: ParamControlMoreConfig;         // offers "More"; at most one control per page param has one
   openMore?: ButtonConfig;               // the button that offers it; left out = app.json buttons.openMore
+  action?: Action;                       // what else choosing a value does ('$value': the chosen one)
 }
 export interface ParamBindConfig extends ParamControlShared {
   bind: ParamName;                       // the page param it shows and changes
@@ -1197,6 +1213,7 @@ export interface ParamControlComputed {
   value: ParamValue;
   options: ParamControlOption[];
   pending: boolean;
+  summary: string;
 }
 export interface ParamControlEntity {
   config: Filled<ParamControlConfig, 'openMore'>;
@@ -1206,6 +1223,8 @@ export interface ParamControlProps {
   value: From<'computed.value'>;
   options: From<'computed.options'>;
   pending: From<'computed.pending'>;
+  summary: From<'computed.summary'>;
+  description: From<'needs.param.description'>;
   label: From<'needs.param.label'>;
   placeholder: From<'needs.param.placeholder'>;
   min: From<'needs.param.min'>;
@@ -1220,6 +1239,7 @@ export interface ParamControlIntents {
   toggleParam: ToggleParamIntent;
   applyParams: ApplyParamsIntent;
   discardParams: DiscardParamsIntent;
+  openOverlay: undefined;
 }
 export interface ParamControlContract {
   props: ParamControlProps;

@@ -1226,6 +1226,14 @@ the motion player).
     it; core knows no books or podcasts, config conditions read those. The player holds a `speed` for spoken tracks, a sleep
     timer (a time, or the end of the track) and `seekBy`. Items placed in a track (`data.at`) mark the one reached and fade
     those ahead; a sheet's list follows it until scrolled by hand (`PageSheetState.away`), with a button to follow again,
-    and a press on a line seeks there. A spoken track has speed, 15 s back, play, 15 s forward and the sleep timer in place
+    and a press on a line seeks there. A spoken track has speed, back, play, forward (by the skip interval) and the sleep timer in place
     of the music transport, and music has the sleep timer in Now playing's menu. Under the transport, a card about the
     maker is reached by scrolling.
+121. Settings (Auralis's, 2026-12-28). Playback, Downloads, Library and Appearance are app-bar pages of param-control rows
+    over prefs, above the made-up ones; each row of the first page says what is set, worded by config and handed to the
+    data source. The app has prefs of its own (`Prefs` and `PrefSpecs` take any name), read as `$prefs.<name>`. On these
+    pages a flag is a switch with its line (`ParamSpec.description`) and a choice is a row saying what is chosen, which
+    opens a menu of the choices (`openOverlay` from the control). A control may do more on a choice
+    (`ParamControlConfig.action`: the speed also sets the player's), a param may take its value from a pref until set
+    (`defaultPref`: Library's view), and `seekBy` takes `times` (the skip interval). Keep playing, Wi-Fi only, new
+    episodes and quality are only stored.

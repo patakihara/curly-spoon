@@ -167,6 +167,16 @@
   "option": {
    "value": "text",
    "label": "text"
+  },
+  "usage": {
+   "id": "text",
+   "title": "text",
+   "count": "number",
+   "size": "number",
+   "opens": {
+    "kind": "link",
+    "optional": true
+   }
   }
  },
  "dataHandshakes": {
@@ -376,6 +386,10 @@
     "notes": "string"
    },
    "gives": "track"
+  },
+  "layer:Dedede:downloads": {
+   "path": "/v1/downloads/usage",
+   "gives": "usage"
   }
  },
  "locales": {
@@ -409,7 +423,10 @@
    "label": {
     "text": "pref.reducedMotion"
    },
-   "default": false
+   "default": false,
+   "description": {
+    "text": "pref.reducedMotion.about"
+   }
   },
   "theme": {
    "type": "choice",
@@ -494,6 +511,199 @@
     }
    ],
    "default": "en"
+  },
+  "speed": {
+   "type": "number",
+   "label": {
+    "text": "pref.speed"
+   },
+   "min": 0.8,
+   "max": 2,
+   "step": 0.05,
+   "options": [
+    {
+     "value": "0.8",
+     "label": {
+      "text": "player.speedValue",
+      "args": {
+       "speed": 0.8
+      }
+     }
+    },
+    {
+     "value": "1",
+     "label": {
+      "text": "player.speedValue",
+      "args": {
+       "speed": 1
+      }
+     }
+    },
+    {
+     "value": "1.2",
+     "label": {
+      "text": "player.speedValue",
+      "args": {
+       "speed": 1.2
+      }
+     }
+    },
+    {
+     "value": "1.5",
+     "label": {
+      "text": "player.speedValue",
+      "args": {
+       "speed": 1.5
+      }
+     }
+    },
+    {
+     "value": "1.75",
+     "label": {
+      "text": "player.speedValue",
+      "args": {
+       "speed": 1.75
+      }
+     }
+    },
+    {
+     "value": "2",
+     "label": {
+      "text": "player.speedValue",
+      "args": {
+       "speed": 2
+      }
+     }
+    }
+   ],
+   "default": 1
+  },
+  "skipSeconds": {
+   "type": "number",
+   "label": {
+    "text": "pref.skipSeconds"
+   },
+   "min": 10,
+   "max": 30,
+   "step": 5,
+   "options": [
+    {
+     "value": "10",
+     "label": {
+      "text": "settings.seconds",
+      "args": {
+       "seconds": 10
+      }
+     }
+    },
+    {
+     "value": "15",
+     "label": {
+      "text": "settings.seconds",
+      "args": {
+       "seconds": 15
+      }
+     }
+    },
+    {
+     "value": "30",
+     "label": {
+      "text": "settings.seconds",
+      "args": {
+       "seconds": 30
+      }
+     }
+    }
+   ],
+   "default": 15
+  },
+  "keepPlaying": {
+   "type": "flag",
+   "label": {
+    "text": "pref.keepPlaying"
+   },
+   "description": {
+    "text": "pref.keepPlaying.about"
+   },
+   "default": true
+  },
+  "wifiOnly": {
+   "type": "flag",
+   "label": {
+    "text": "pref.wifiOnly"
+   },
+   "description": {
+    "text": "pref.wifiOnly.about"
+   },
+   "default": true
+  },
+  "autoDownload": {
+   "type": "flag",
+   "label": {
+    "text": "pref.autoDownload"
+   },
+   "description": {
+    "text": "pref.autoDownload.about"
+   },
+   "default": false
+  },
+  "showEveryone": {
+   "type": "flag",
+   "label": {
+    "text": "pref.showEveryone"
+   },
+   "description": {
+    "text": "pref.showEveryone.about"
+   },
+   "default": true
+  },
+  "quality": {
+   "type": "choice",
+   "label": {
+    "text": "pref.quality"
+   },
+   "options": [
+    {
+     "value": "standard",
+     "label": {
+      "text": "quality.standard"
+     }
+    },
+    {
+     "value": "high",
+     "label": {
+      "text": "quality.high"
+     }
+    },
+    {
+     "value": "original",
+     "label": {
+      "text": "quality.original"
+     }
+    }
+   ],
+   "default": "high"
+  },
+  "libraryView": {
+   "type": "choice",
+   "label": {
+    "text": "pref.libraryView"
+   },
+   "options": [
+    {
+     "value": "grid",
+     "label": {
+      "text": "view.gridShort"
+     }
+    },
+    {
+     "value": "list",
+     "label": {
+      "text": "view.listShort"
+     }
+    }
+   ],
+   "default": "grid"
   }
  },
  "decks": [
@@ -979,7 +1189,8 @@
       "motion": "swap",
       "label": {
        "text": "library.layout"
-      }
+      },
+      "defaultPref": "libraryView"
      },
      "years": {
       "type": "number",
@@ -1490,7 +1701,15 @@
         "path": "params.tab",
         "equals": "requests"
        }
-      }
+      },
+      "params": [
+       {
+        "name": "everyone",
+        "value": {
+         "bind": "$prefs.showEveryone"
+        }
+       }
+      ]
      }
     },
     "statePolicy": {
@@ -1534,7 +1753,7 @@
        "scope": "params.tab"
       },
       "view": {
-       "default": "grid",
+       "default": null,
        "reactions": [],
        "scope": "params.tab"
       },
@@ -2497,16 +2716,23 @@
        "label": {
         "text": "player.seekForward",
         "args": {
-         "seconds": 15
+         "seconds": {
+          "bind": "$prefs.skipSeconds"
+         }
         }
        },
        "action": {
         "player": {
          "type": "seekBy",
-         "ms": 15000
+         "ms": 1000,
+         "times": {
+          "bind": "$prefs.skipSeconds"
+         }
         }
        },
-       "text": "15",
+       "text": {
+        "bind": "$prefs.skipSeconds"
+       },
        "when": {
         "path": "$player.current.spoken",
         "equals": true
@@ -2894,12 +3120,22 @@
                "speed": 0.8
               }
              },
-             "action": {
-              "player": {
-               "type": "setSpeed",
-               "speed": 0.8
+             "action": [
+              {
+               "player": {
+                "type": "setSpeed",
+                "speed": 0.8
+               }
+              },
+              {
+               "nav": {
+                "type": "setPrefs",
+                "prefs": {
+                 "speed": 0.8
+                }
+               }
               }
-             },
+             ],
              "id": "0.8",
              "checked": {
               "if": {
@@ -2919,12 +3155,22 @@
                "speed": 1
               }
              },
-             "action": {
-              "player": {
-               "type": "setSpeed",
-               "speed": 1
+             "action": [
+              {
+               "player": {
+                "type": "setSpeed",
+                "speed": 1
+               }
+              },
+              {
+               "nav": {
+                "type": "setPrefs",
+                "prefs": {
+                 "speed": 1
+                }
+               }
               }
-             },
+             ],
              "id": "1",
              "checked": {
               "if": {
@@ -2944,12 +3190,22 @@
                "speed": 1.2
               }
              },
-             "action": {
-              "player": {
-               "type": "setSpeed",
-               "speed": 1.2
+             "action": [
+              {
+               "player": {
+                "type": "setSpeed",
+                "speed": 1.2
+               }
+              },
+              {
+               "nav": {
+                "type": "setPrefs",
+                "prefs": {
+                 "speed": 1.2
+                }
+               }
               }
-             },
+             ],
              "id": "1.2",
              "checked": {
               "if": {
@@ -2969,12 +3225,22 @@
                "speed": 1.5
               }
              },
-             "action": {
-              "player": {
-               "type": "setSpeed",
-               "speed": 1.5
+             "action": [
+              {
+               "player": {
+                "type": "setSpeed",
+                "speed": 1.5
+               }
+              },
+              {
+               "nav": {
+                "type": "setPrefs",
+                "prefs": {
+                 "speed": 1.5
+                }
+               }
               }
-             },
+             ],
              "id": "1.5",
              "checked": {
               "if": {
@@ -2994,12 +3260,22 @@
                "speed": 1.75
               }
              },
-             "action": {
-              "player": {
-               "type": "setSpeed",
-               "speed": 1.75
+             "action": [
+              {
+               "player": {
+                "type": "setSpeed",
+                "speed": 1.75
+               }
+              },
+              {
+               "nav": {
+                "type": "setPrefs",
+                "prefs": {
+                 "speed": 1.75
+                }
+               }
               }
-             },
+             ],
              "id": "1.75",
              "checked": {
               "if": {
@@ -3019,12 +3295,22 @@
                "speed": 2
               }
              },
-             "action": {
-              "player": {
-               "type": "setSpeed",
-               "speed": 2
+             "action": [
+              {
+               "player": {
+                "type": "setSpeed",
+                "speed": 2
+               }
+              },
+              {
+               "nav": {
+                "type": "setPrefs",
+                "prefs": {
+                 "speed": 2
+                }
+               }
               }
-             },
+             ],
              "id": "2",
              "checked": {
               "if": {
@@ -3084,16 +3370,23 @@
         "label": {
          "text": "player.seekBack",
          "args": {
-          "seconds": 15
+          "seconds": {
+           "bind": "$prefs.skipSeconds"
+          }
          }
         },
         "action": {
          "player": {
           "type": "seekBy",
-          "ms": -15000
+          "ms": -1000,
+          "times": {
+           "bind": "$prefs.skipSeconds"
+          }
          }
         },
-        "text": "15",
+        "text": {
+         "bind": "$prefs.skipSeconds"
+        },
         "when": {
          "path": "$player.current.spoken",
          "equals": true
@@ -3168,16 +3461,23 @@
         "label": {
          "text": "player.seekForward",
          "args": {
-          "seconds": 15
+          "seconds": {
+           "bind": "$prefs.skipSeconds"
+          }
          }
         },
         "action": {
          "player": {
           "type": "seekBy",
-          "ms": 15000
+          "ms": 1000,
+          "times": {
+           "bind": "$prefs.skipSeconds"
+          }
          }
         },
-        "text": "15",
+        "text": {
+         "bind": "$prefs.skipSeconds"
+        },
         "when": {
          "path": "$player.current.spoken",
          "equals": true
@@ -3965,6 +4265,94 @@
           }
          }
         }
+       ],
+       "params": [
+        {
+         "name": "playbackTitle",
+         "value": {
+          "text": "settings.playback"
+         }
+        },
+        {
+         "name": "playback",
+         "value": {
+          "text": "settings.playbackSummary",
+          "args": {
+           "speed": {
+            "bind": "$prefs.speed"
+           },
+           "seconds": {
+            "bind": "$prefs.skipSeconds"
+           }
+          }
+         }
+        },
+        {
+         "name": "downloadsTitle",
+         "value": {
+          "text": "settings.downloads"
+         }
+        },
+        {
+         "name": "downloads",
+         "value": {
+          "if": {
+           "path": "$prefs.wifiOnly",
+           "equals": true
+          },
+          "then": {
+           "text": "settings.wifiOnly"
+          },
+          "else": {
+           "text": "settings.anyNetwork"
+          }
+         }
+        },
+        {
+         "name": "libraryTitle",
+         "value": {
+          "text": "settings.library"
+         }
+        },
+        {
+         "name": "library",
+         "value": {
+          "text": "settings.librarySummary",
+          "args": {
+           "everyone": {
+            "if": {
+             "path": "$prefs.showEveryone",
+             "equals": true
+            },
+            "then": "yes",
+            "else": "no"
+           },
+           "view": {
+            "bind": "$prefs.libraryView"
+           }
+          }
+         }
+        },
+        {
+         "name": "appearanceTitle",
+         "value": {
+          "text": "settings.appearance"
+         }
+        },
+        {
+         "name": "appearance",
+         "value": {
+          "text": "settings.appearanceSummary",
+          "args": {
+           "theme": {
+            "bind": "$prefs.theme"
+           },
+           "locale": {
+            "bind": "$prefs.locale"
+           }
+          }
+         }
+        }
        ]
       },
       "params": {
@@ -4010,6 +4398,350 @@
          ],
          "scope": null
         }
+       }
+      }
+     },
+     {
+      "id": "playback",
+      "kind": "appBar",
+      "title": {
+       "text": "settings.playback"
+      },
+      "header": {
+       "items": [
+        {
+         "kind": "button",
+         "name": "up",
+         "label": {
+          "text": "action.back"
+         },
+         "action": {
+          "nav": {
+           "type": "up"
+          }
+         }
+        }
+       ]
+      },
+      "controls": [
+       {
+        "controls": [
+         {
+          "pref": "speed",
+          "action": {
+           "player": {
+            "type": "setSpeed",
+            "speed": {
+             "bind": "$value"
+            }
+           }
+          }
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "skipSeconds"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "keepPlaying"
+         }
+        ]
+       }
+      ],
+      "statePolicy": {
+       "scroll": {
+        "default": 0,
+        "reactions": [],
+        "scope": null
+       }
+      }
+     },
+     {
+      "id": "downloads",
+      "kind": "appBar",
+      "title": {
+       "text": "settings.downloads"
+      },
+      "header": {
+       "items": [
+        {
+         "kind": "button",
+         "name": "up",
+         "label": {
+          "text": "action.back"
+         },
+         "action": {
+          "nav": {
+           "type": "up"
+          }
+         }
+        }
+       ]
+      },
+      "controls": [
+       {
+        "controls": [
+         {
+          "pref": "wifiOnly"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "autoDownload"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "quality"
+         }
+        ]
+       }
+      ],
+      "content": {
+       "dataSource": "layer:Dedede:downloads",
+       "presentations": [
+        {
+         "key": "default"
+        }
+       ]
+      },
+      "body": [
+       {
+        "kind": "text",
+        "name": "used",
+        "text": {
+         "text": "downloads.used",
+         "args": {
+          "count": {
+           "bind": "$content.items.0.count"
+          },
+          "size": {
+           "bind": "$content.items.0.size"
+          }
+         }
+        }
+       },
+       {
+        "kind": "button",
+        "name": "removeDownloads",
+        "label": {
+         "text": "downloads.removeAll"
+        },
+        "action": {
+         "nav": {
+          "type": "openOverlay",
+          "overlay": {
+           "id": "removeDownloads",
+           "kind": "dialog",
+           "blocking": true,
+           "texts": {
+            "title": {
+             "text": "downloads.confirmTitle"
+            },
+            "body": {
+             "text": "downloads.confirmBody"
+            }
+           },
+           "cancel": {
+            "kind": "button",
+            "name": "cancel",
+            "label": {
+             "text": "common.cancel"
+            },
+            "action": {
+             "nav": {
+              "type": "closeOverlay",
+              "id": "removeDownloads"
+             }
+            }
+           },
+           "confirm": {
+            "kind": "button",
+            "name": "confirm",
+            "label": {
+             "text": "downloads.remove"
+            },
+            "action": [
+             {
+              "nav": {
+               "type": "closeOverlay",
+               "id": "removeDownloads"
+              }
+             },
+             {
+              "data": "removeDownloads",
+              "done": [
+               {
+                "nav": {
+                 "type": "closeOverlay",
+                 "id": "toast"
+                }
+               },
+               {
+                "nav": {
+                 "type": "openOverlay",
+                 "overlay": {
+                  "id": "toast",
+                  "kind": "snackbar",
+                  "texts": {
+                   "text": {
+                    "text": "downloads.removed"
+                   }
+                  },
+                  "blocking": false,
+                  "timeoutMs": 3000,
+                  "action": {
+                   "kind": "button",
+                   "name": "dismiss",
+                   "label": {
+                    "text": "common.dismiss"
+                   },
+                   "action": {
+                    "nav": {
+                     "type": "closeOverlay",
+                     "id": "toast"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         }
+        },
+        "when": {
+         "not": {
+          "path": "$content.items.0.count",
+          "equals": 0
+         }
+        }
+       }
+      ],
+      "statePolicy": {
+       "scroll": {
+        "default": 0,
+        "reactions": [],
+        "scope": null
+       }
+      }
+     },
+     {
+      "id": "library",
+      "kind": "appBar",
+      "title": {
+       "text": "settings.library"
+      },
+      "header": {
+       "items": [
+        {
+         "kind": "button",
+         "name": "up",
+         "label": {
+          "text": "action.back"
+         },
+         "action": {
+          "nav": {
+           "type": "up"
+          }
+         }
+        }
+       ]
+      },
+      "controls": [
+       {
+        "controls": [
+         {
+          "pref": "showEveryone"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "libraryView"
+         }
+        ]
+       }
+      ],
+      "statePolicy": {
+       "scroll": {
+        "default": 0,
+        "reactions": [],
+        "scope": null
+       }
+      }
+     },
+     {
+      "id": "appearance",
+      "kind": "appBar",
+      "title": {
+       "text": "settings.appearance"
+      },
+      "header": {
+       "items": [
+        {
+         "kind": "button",
+         "name": "up",
+         "label": {
+          "text": "action.back"
+         },
+         "action": {
+          "nav": {
+           "type": "up"
+          }
+         }
+        }
+       ]
+      },
+      "controls": [
+       {
+        "controls": [
+         {
+          "pref": "theme"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "locale"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "textScale"
+         }
+        ]
+       },
+       {
+        "controls": [
+         {
+          "pref": "reducedMotion"
+         }
+        ]
+       }
+      ],
+      "statePolicy": {
+       "scroll": {
+        "default": 0,
+        "reactions": [],
+        "scope": null
        }
       }
      },
@@ -4526,66 +5258,6 @@
          ],
          "scope": null
         }
-       }
-      }
-     },
-     {
-      "id": "display",
-      "kind": "appBar",
-      "title": {
-       "text": "settings.display"
-      },
-      "header": {
-       "items": [
-        {
-         "kind": "button",
-         "name": "up",
-         "label": {
-          "text": "action.back"
-         },
-         "action": {
-          "nav": {
-           "type": "up"
-          }
-         }
-        }
-       ]
-      },
-      "controls": [
-       {
-        "controls": [
-         {
-          "pref": "theme"
-         }
-        ]
-       },
-       {
-        "controls": [
-         {
-          "pref": "textScale"
-         }
-        ]
-       },
-       {
-        "controls": [
-         {
-          "pref": "reducedMotion"
-         }
-        ]
-       },
-       {
-        "controls": [
-         {
-          "pref": "locale"
-         }
-        ]
-       }
-      ],
-      "statePolicy": {
-       "scroll": {
-        "default": 0,
-        "reactions": [],
-        "scope": null
        }
       }
      }

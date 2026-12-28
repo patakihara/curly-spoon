@@ -1022,6 +1022,10 @@
   --checkRow-iconColor: var(--color-accentInk);
   --toggleSwitch-height: 44;
   --toggleSwitch-gap: 12;
+  --toggleSwitch-padY: 6;
+  --toggleSwitch-lineGap: 2;
+  --toggleSwitch-textSize: var(--font-subtitle-size);
+  --toggleSwitch-textInk: var(--color-onSurfaceVariant);
   --toggleSwitch-fontSize: 15;
   --toggleSwitch-padX: 8;
   --toggleSwitch-radius: var(--radius-sm);

@@ -44,6 +44,10 @@
   </div></sc-for>
   <sc-if value="{{ hasRows }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:{{ v.controlsGap }}px;padding:{{ v.controlsPadding }};box-sizing:border-box;background:{{ sheetFill }}">
     <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4"><dc-import name="PanelRow" dc-props="{{ r.props }}" hint-size="100%,64px"></dc-import></sc-for>
+    <sc-for list="{{ after }}" as="b" hint-placeholder-count="0">
+      <sc-if value="{{ b.is.PanelRow }}" hint-placeholder-val="{{ false }}"><div style="flex:none"><dc-import name="PanelRow" dc-props="{{ b.props }}" hint-size="100%,20px"></dc-import></div></sc-if>
+      <sc-if value="{{ b.is.Button }}" hint-placeholder-val="{{ false }}"><div style="flex:none;display:flex"><dc-import name="Button" dc-props="{{ b.props }}" hint-size="120px,36px"></dc-import></div></sc-if>
+    </sc-for>
   </div></sc-if>
   <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div data-piece="body" style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }};background:{{ sheetFill }};opacity:{{ bodyOp }}">
       <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
@@ -78,7 +82,7 @@
 // A body without an inner sheet (no sheet slot) is a column of its items, centred (bodyPadding, bodyGap): DetailHeader,
 // PanelRow (a text), Button.
 // As a layer's page (its header is the app bar's layer form) it is a column: the header (the title hidden and its divider
-// colour set where the page's visuals say: headerTitle, headerDivider), then its content's layout, scrolling, or its control rows (PanelRow; controlsPadding, controlsGap), or its plain body, or its
+// colour set where the page's visuals say: headerTitle, headerDivider), then its content's layout, scrolling, or its control rows (PanelRow; controlsPadding, controlsGap; a body with them follows: texts and buttons), or its plain body, or its
 // body over its sheet (design playerPage): the body's items in a column (DetailHeader, SeekBar; its buttons together in a Row, its look
 // part controls, justified by controlsJustify); a detail that goes below (a card: its visual below) follows them, the body
 // scrolling to it (belowPeek of it in view); room left for the closed sheet (its peekHeight), and the sheet (BottomSheet).
@@ -115,7 +119,7 @@ class Component extends DCLogic {
       row.children.push({ isFab: d.dc === 'Fab', isText: d.dc === 'Button', ix: d.props, icon: d.props.icon || '', vis: d.props.visuals });
     });
     const d = (body.find(x => x.contract === 'detail') || { props: {} }).props, peekH = S ? +S.props.visuals.peekHeight || 0 : 0;
-    return { inLayer: true, onDeck: false, rows: sl.controls || [], hasRows: !!(sl.controls || []).length, piece: hasBody ? 'playerPage' : '', header: [{ props: header, op: ex ? 0 : 1, inert: ex ? '' : undefined }], lists: hasBody || body.length ? [] : sl.content || [], plain: !S && !!body.length, v, sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, below, belowPeek: below.length ? +v.belowPeek || 0 : 0, mv, peekH,
+    return { inLayer: true, onDeck: false, rows: sl.controls || [], hasRows: !!(sl.controls || []).length, after: (sl.controls || []).length ? blocks : [], piece: hasBody ? 'playerPage' : '', header: [{ props: header, op: ex ? 0 : 1, inert: ex ? '' : undefined }], lists: hasBody || body.length ? [] : sl.content || [], plain: !S && !(sl.controls || []).length && !!body.length, v, sheetFill: hv.sheetFill || 'transparent', hasBody, blocks, below, belowPeek: below.length ? +v.belowPeek || 0 : 0, mv, peekH,
       controlsVis: { ...parts.controls, justify: v.controlsJustify, direction: v.controlsDirection }, bodyOp: ex ? 0 : 1, bodyInert: ex ? '' : undefined, miniInert: ex ? undefined : '', miniOp: ex ? 1 : 0, miniEv: ex ? 'auto' : 'none',
       miniMo: mini.motions, animate: p.animate, miniRow: { image: d.image ? p.imageCss(d.image) : '', title: d.title || '', subtitle: d.subtitle || '', controls: mini.controls || [] },
       sheet: S ? [{ props: { ...S.props, top: ex ? (+mv.height || 0) + 'px' : 'calc(100% - ' + peekH + 'px)' } }] : [] };

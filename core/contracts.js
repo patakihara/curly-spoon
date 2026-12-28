@@ -127,6 +127,15 @@ export function contractTree(model, specs, composition, opts = {}) {
 
   // following is the sheet's of the page the action sits on
   const followsOn = (pid, a) => Array.isArray(a) ? a.map(x => followsOn(pid, x)) : a.nav && a.nav.type === 'setFollow' ? { nav: { ...a.nav, page: pid } } : a;
+  // what choosing a value on a control does: its preference or param takes it, and the control's own action runs
+  function chosen(config, page, value, apply) {
+    const pref = config.pref, v = pref && c.prefs[pref].type === 'number' ? +value : value;
+    if (!pref && !config.bind) return null;
+    const set = pref ? { type: 'setPrefs', prefs: { [pref]: v } } : { type: 'setParams', values: { [config.bind]: v }, page: page.config.id, ...(apply ? { apply: true } : {}) };
+    return config.action ? { action: [{ nav: set }].concat(q.resolved(config.action, page, { value: v })) } : set;
+  }
+  const actionsOf = r => 'action' in r ? r.action : { nav: r };
+
   // ── intents: what a node's event sends ('action': the config's own action, or an item's open / itemAction)
   function intentFor(n, send, payload, ctx, extra, cl) {
     const page = ctx.page, pid = page ? page.config.id : undefined, { config, data: item, computed } = n.entity, given = n.given.props;
@@ -144,9 +153,14 @@ export function contractTree(model, specs, composition, opts = {}) {
       case 'setParams': {
         if (n.contract === 'switch') return computed.next == null ? null : { type: 'setParams', values: { [config.param]: computed.next }, page: pid };
         if (n.contract === 'find') return { type: 'setParams', values: { [config.param]: payload }, page: pid };
-        if (n.contract === 'paramControl' && config.pref) return { type: 'setPrefs', prefs: { [config.pref]: c.prefs[config.pref].type === 'number' ? +payload : payload } };
-        const b = n.contract === 'paramControl' ? config.bind : null; if (!b) return null;
-        return { type: 'setParams', values: { [b]: payload }, page: pid, ...(cl.apply ? { apply: true } : {}) };
+        if (n.contract !== 'paramControl') return null;
+        return chosen(config, page, payload, cl.apply);
+      }
+      // a control's choices as a menu, the chosen one ticked; choosing one does what the control's change does
+      case 'openOverlay': {
+        if (n.contract !== 'paramControl') return null;
+        const items = computed.options.map(o => ({ kind: 'button', name: 'choice', id: o.value, label: o.label, checked: o.selected, action: actionsOf(chosen(config, page, o.value, true)) }));
+        return { type: 'openOverlay', overlay: { id: 'choice', kind: 'menu', blocking: true, items } };
       }
       case 'toggleParam': return n.contract === 'paramControl' ? { type: 'toggleParam', name: config.bind, option: String(payload), page: pid } : null;
       case 'applyParams': return n.contract === 'paramControl' ? { type: 'applyParams', names: [config.bind], page: pid } : null;
@@ -258,7 +272,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const fetched = cfg.options ? sourceItems(cfg.options, page) : null;
     const raw = fetched ? fetched.map(o => ({ value: String(o.value), label: textOf(o.label, String(o.value)) })) : cfg.pref ? (spec.options || []).map(o => ({ value: o.value, label: textOf(o.label, String(o.value)) })) : q.paramOptions(s, c, page, name) || [];
     const options = raw.map(o => ({ value: o.value, label: o.label, selected: many ? Array.isArray(value) && value.includes(o.value) : String(value) === String(o.value) }));
-    const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending) };
+    const computed = { value, options, pending: !!(!cfg.pref && page.pending && name in page.pending), summary: options.filter(o => o.selected).map(o => o.label).join(', ') };
     const entity = { config: cfg, computed };
     return node('paramControl', key, ctx, gifts, entity, (give, press) => ({ openMore: press('openMore', key, inside(ctx, 'paramControl'), { param: name }) }), { at: { param: { name, type: spec.type, axis: !!spec.axis, options: !!cfg.options } } });
   }

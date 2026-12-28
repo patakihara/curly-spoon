@@ -2,7 +2,17 @@
   "hires": "toggleSwitch",
   "contract": "paramControl",
   "clauses": [
-    { "prop": "label", "from": "label" },
-    { "event": "change", "send": "setParams" }
+    {
+      "prop": "label",
+      "from": "label"
+    },
+    {
+      "prop": "text",
+      "from": "description"
+    },
+    {
+      "event": "change",
+      "send": "setParams"
+    }
   ]
 }

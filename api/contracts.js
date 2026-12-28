@@ -154,15 +154,15 @@ export const SCHEMAS = {
     needs: { param: 'ParamSpec' },
     entity: {
       config: 'ParamControlConfig',
-      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean' },
+      computed: { value: 'ParamValue', options: 'ParamControlOption[]', pending: 'boolean', summary: 'string' },
     },
     contract: {
       props: {
-        ...computed('value', 'options', 'pending'),
-        label: 'needs.param.label', placeholder: 'needs.param.placeholder', min: 'needs.param.min', max: 'needs.param.max', step: 'needs.param.step',
+        ...computed('value', 'options', 'pending', 'summary'),
+        description: 'needs.param.description', label: 'needs.param.label', placeholder: 'needs.param.placeholder', min: 'needs.param.min', max: 'needs.param.max', step: 'needs.param.step',
       },
       slots: { openMore: maybe(slot('button', 'config.openMore'), 'config.more') },
-      intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams'],
+      intents: ['setParams', 'toggleParam', 'applyParams', 'discardParams', 'openOverlay'],
     },
   },
   paramControlRow: {

@@ -1174,6 +1174,10 @@ object CheckRowTokens {
 object ToggleSwitchTokens {
     val Height = 44f
     val Gap = 12f
+    val PadY = 6f
+    val LineGap = 2f
+    val TextSize = DesignTokens.FontSubtitleSize
+    val TextInk = DesignTokens.ColorOnSurfaceVariant
     val FontSize = 15f
     val PadX = 8f
     val Radius = DesignTokens.RadiusSm

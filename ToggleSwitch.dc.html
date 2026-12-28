@@ -9,23 +9,25 @@
 <x-dc>
 <div ref="{{ rootRef }}" style="position:relative;min-height:{{ h }}px;display:flex;align-items:center;gap:{{ gap }}px;font-size:{{ fs }}px;border-radius:{{ rad }}px;padding:0 {{ px }}px;margin:0 -{{ px }}px">
   <dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>
-  <span dir="auto" aria-hidden="true" style="flex:1;min-width:0">{{ text }}</span>
-  <div data-piece="track" style="flex:none;position:relative;width:{{ tw }}px;height:{{ th }}px;border-radius:{{ tr }}px;background-color:{{ track }};pointer-events:none"><div data-piece="thumb" style="position:absolute;top:{{ inset }}px;inset-inline-start:{{ at }}px;width:{{ ts }}px;height:{{ ts }}px;border-radius:50%;background:{{ thumb }}"></div></div>
+  <div aria-hidden="true" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:{{ lineGap }}px;padding:{{ py }}px 0;pointer-events:none"><span dir="auto">{{ text }}</span><sc-if value="{{ hasLine }}" hint-placeholder-val="{{ false }}"><span dir="auto" style="font-size:{{ lineSize }}px;color:{{ lineInk }}">{{ line }}</span></sc-if></div>
+  <sc-if value="{{ hasSwitch }}" hint-placeholder-val="{{ true }}"><div data-piece="track" style="flex:none;position:relative;width:{{ tw }}px;height:{{ th }}px;border-radius:{{ tr }}px;background-color:{{ track }};pointer-events:none"><div data-piece="thumb" style="position:absolute;top:{{ inset }}px;inset-inline-start:{{ at }}px;width:{{ ts }}px;height:{{ ts }}px;border-radius:50%;background:{{ thumb }}"></div></div></sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:320,&quot;height&quot;:48},&quot;value&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Reduced motion&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
-// Web implementation of design component toggleSwitch, drawn from its node (platforms/web/draw.js): its label and, at the end,
-// the track with its thumb; the row is one ListItem (a switch to screen readers) that sends the node's change with the other
-// value. Props: value, label, visuals, motions (thumb), animate, ixFor. No values of its own.
+// Web implementation of design component toggleSwitch, drawn from its node (platforms/web/draw.js): a setting's row. Its label,
+// the line under it (text) and, at the end, the track with its thumb; the row is one ListItem (a switch to screen readers) that
+// sends the node's change with the other value. A value that is no flag has no switch: the line says what is chosen, and a
+// press sends press. Props: value, label, text, visuals, motions (thumb), animate, ixFor. No values of its own.
 class Component extends DCLogic {
   rootRef = React.createRef();
   componentDidMount() { this.moved(); }
   componentDidUpdate() { this.moved(); }
   moved() { if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions); }
   renderVals() {
-    const p = this.props, v = p.visuals || {}, on = !!p.value;
-    const ix = p.ixFor ? { ...p.ixFor({ key: 'row', event: 'change', payload: !on, component: 'listItem', label: p.label || '' }), switchOn: on } : {};
-    return { rootRef: this.rootRef, ix, text: p.label || '', h: +v.height, gap: +v.gap || 0, fs: +v.fontSize, rad: +v.radius || 0, px: +v.padX || 0,
+    const p = this.props, v = p.visuals || {}, on = !!p.value, hasSwitch = typeof p.value === 'boolean', line = p.text || '';
+    const piece = { key: 'row', component: 'listItem', label: [p.label, line].filter(Boolean).join(', ') };
+    const ix = !p.ixFor ? {} : hasSwitch ? { ...p.ixFor({ ...piece, event: 'change', payload: !on }), switchOn: on } : p.ixFor({ ...piece, event: 'press' });
+    return { rootRef: this.rootRef, ix, text: p.label || '', hasSwitch, line, hasLine: !!line, lineSize: +v.textSize, lineInk: v.textInk, lineGap: +v.lineGap || 0, py: +v.padY || 0, h: +v.height, gap: +v.gap || 0, fs: +v.fontSize, rad: +v.radius || 0, px: +v.padX || 0,
       tw: +v.trackWidth, th: +v.trackHeight, tr: +v.trackRadius || 0, ts: +v.thumbSize, inset: +v.thumbInset || 0,
       at: on ? +v.trackWidth - +v.thumbSize - (+v.thumbInset || 0) : +v.thumbInset || 0, track: on ? v.trackOn : v.trackOff, thumb: on ? v.thumbOnFill : v.thumbFill };
   }

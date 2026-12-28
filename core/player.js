@@ -132,7 +132,7 @@ export function createPlayer(seed = 7, now = () => Date.now()) {
         return step(-1);
       case 'seek': s = { ...s, positionMs: Math.max(0, i.positionMs) }; return [{ type: 'seek', positionMs: s.positionMs }];
       case 'seekBy': {
-        const end = (s.queue[s.index] || {}).durationMs, to = Math.max(0, s.positionMs + i.ms);
+        const end = (s.queue[s.index] || {}).durationMs, to = Math.max(0, s.positionMs + i.ms * (i.times ?? 1));
         return dispatch({ type: 'seek', positionMs: end ? Math.min(end, to) : to });
       }
       case 'setSpeed': {

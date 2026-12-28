@@ -155,12 +155,15 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   // ── params ───────────────────────────────────────────────
   function paramValue(page, name) {
     if (!(page && page.config.statePolicy.params && page.config.statePolicy.params[name])) return undefined;
-    const v = getField(page, 'params.' + name), S = (page.config.params || {})[name];
+    const S = (page.config.params || {})[name], set = getField(page, 'params.' + name), v = set == null && S && S.defaultPref ? state.prefs[S.defaultPref] : set;
     // a chosen option that is not offered now counts as the default
     const gone = S && Array.isArray(S.options) && S.options.some(o => o.value === v && o.when && !query.condition(state, config, o.when, page));
     return gone ? paramDefault(page, name) : v;
   }
-  const paramDefault = (page, name) => page.config.statePolicy.params[name].default;
+  const paramDefault = (page, name) => {
+    const d = page.config.statePolicy.params[name].default, S = (page.config.params || {})[name];
+    return d == null && S && S.defaultPref ? state.prefs[S.defaultPref] : d;
+  };
   // what a control shows: the pending value ('onApply' params), else the applied one
   function shownValue(page, name) { return page && page.pending && name in page.pending ? page.pending[name] : paramValue(page, name); }
   const waits = (page, name) => ((page.config.params || {})[name] || {}).apply === 'onApply';
@@ -329,9 +332,10 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   // what opened a page, as it is now where the data source can say (DataSource.item), else as it was opened
   const openerNow = page => page.opener && ((data && data.item && data.item(page.opener.id)) || page.opener);
   function pageValue(page, path, scope) {
-    if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? openerNow(page) : h === 'player' ? playerView() : h === 'marks' ? state.marks : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
+    if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? openerNow(page) : h === 'player' ? playerView() : h === 'marks' ? state.marks : h === 'prefs' ? state.prefs : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
     if (!page) return undefined;
     if (path.startsWith('pending.')) return shownValue(page, path.slice(8));   // a param's pending value, else its applied one
+    if (path.startsWith('params.') && (page.config.statePolicy.params || {})[path.slice(7)]) return paramValue(page, path.slice(7));
     const p = readPath(page.config.statePolicy, path);
     return p && typeof p === 'object' && 'reactions' in p ? getField(page, path) : readPath(page, path);
   }

@@ -1,0 +1,18 @@
+{
+  "hires": "toggleSwitch",
+  "contract": "paramControl",
+  "clauses": [
+    {
+      "prop": "label",
+      "from": "label"
+    },
+    {
+      "prop": "text",
+      "from": "summary"
+    },
+    {
+      "event": "press",
+      "send": "openOverlay"
+    }
+  ]
+}

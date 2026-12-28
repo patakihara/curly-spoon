@@ -121,6 +121,7 @@ const CHANGES = {
     const songs = (C.playlists.find(p => p.id === list) || {}).songs; if (!songs || !songs.includes(id) || !songs.includes(over)) return;
     const to = songs.indexOf(over); songs.splice(songs.indexOf(id), 1); songs.splice(to, 0, id);
   },
+  removeDownloads: () => { removedDownloads = true; },
   restoreRequest: id => { const x = DROPPED.get(id); if (!x || requestOf(id)) return; DROPPED.delete(id); REQUESTS = [...REQUESTS.slice(0, x.at), x.request, ...REQUESTS.slice(x.at)]; }
 };
 const NEW_EPISODES = new Set(['Curious Minds', 'Two Mics', 'The Daily Brief']);
@@ -256,8 +257,16 @@ const DOMAIN = {
   audiobooks: { people: 'Authors', collections: 'Books', tracks: 'Chapters', series: 'Series', genres: ['Fiction', 'Mystery', 'Science', 'History', 'Biography'], when: ['any', 'new', 'classic', 'range'], whenLabel: { any: 'Any time', new: 'New releases', classic: 'Classics', range: 'From – to' } },
   podcasts: { people: 'Hosts', collections: 'Shows', tracks: 'Episodes', genres: ['News', 'Comedy', 'Science', 'True crime', 'Culture'], when: ['any', 'week', 'month', 'range'], whenLabel: { any: 'Any time', week: 'This week', month: 'This month', range: 'From – to' } }
 };
-// every third thing counts as downloaded (by its id, so it stays the same)
-const downloaded = x => [...x.id].reduce((n, ch) => n * 31 + ch.charCodeAt(0) >>> 0, 0) % 3 === 0;
+// every third thing counts as downloaded (by its id, so it stays the same), until the downloads are removed
+let removedDownloads = false;
+const downloaded = x => !removedDownloads && hash(x.id) % 3 === 0;
+// what the downloads hold and the room they take
+const usage = () => {
+  const xs = C.collections.filter(x => downloaded(x) && !MISSING.has(x.id)), ms = xs.reduce((n, x) => n + totalMs(tracksOf(x)), 0);
+  return [{ id: 'usage', title: '', opens: null, count: xs.length, size: Math.round(ms / 3600000 * 6) / 100 }];
+};
+// every fourth thing was requested or added by someone else
+const byOthers = id => hash(id) % 4 === 1;
 // a podcast item's episodes: itself, a show's, a host's. A from - to filter keeps what has one published inside it ('': open)
 const publishedIn = (x, [from, to]) => (x.published ? [x] : C.tracks.filter(t => t.of === x.id || t.by === x.id)).some(e => (!from || e.published >= from) && (!to || e.published <= to));
 const whenOf = (x, d) => d === 'music' ? decade(x.year) : d === 'audiobooks' ? age(x.year) : (x.fresh || 'month');
@@ -375,7 +384,7 @@ const requestItem = r => {
   const creator = x.domain === 'podcasts' ? C.hosts[x.id] : byId(x.by).title;
   return { ...it, subtitle: [...(r.why ? [note(WHY[r.why])] : []), note(kindName(x)), creator], group: note(GROUPS[group]) };
 };
-const requests = from => Object.values(GROUPS).flatMap(g => REQUESTS.filter(r => !from || from === 'all' || byId(r.id).domain === from).map(requestItem).filter(i => i.group.text === g));
+const requests = (from, everyone) => Object.values(GROUPS).flatMap(g => REQUESTS.filter(r => (everyone || !byOthers(r.id)) && (!from || from === 'all' || byId(r.id).domain === from)).map(requestItem).filter(i => i.group.text === g));
 
 // ── search ────────────────────────────────────────────────
 // the kinds search tells apart, in the order equal matches come: [kind, its items]
@@ -417,6 +426,9 @@ function searchResults(q, only) {
 // ── data sources ──────────────────────────────────────────
 const featured = () => { const c = C.collections.filter(x => !x.outside).filter((x, k) => k % 3 === 0), p = C.people.filter((x, k) => k % 3 === 0), out = []; for (let k = 0; out.length < 24 && (k < c.length || k < p.length); k++) { if (p[k]) out.push(p[k]); if (c[k]) out.push(c[k]); } return out; };
 const SOURCES = {
+  // Settings' first page: the real pages, each with what is set there (worded by the app), then the made-up ones
+  'layer:Dedede:home': p => [...SETTINGS.map(n => ({ ...toPage(n, n), title: p[n + 'Title'], subtitle: p[n] })), ...DEDEDE.map(n => toPage(n, n))],
+  'layer:Dedede:downloads': usage,
   'content:browse': p => [...topShelves(p.f), ...SHELVES.filter(s => !p.f || p.f === 'all' || s.domain === p.f).map(s => shelfItem(s, p.sort))],
   shelf: p => { const s = SHELVES.find(x => x.id === p.id); if (!s) return []; let xs = sorted(s.pick().filter(listed), p.sort); if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre)); return xs.map(toItem); },
   'options:shelf.genre': p => { const s = SHELVES.find(x => x.id === p.id); return s ? [...new Set(s.pick().map(x => x.genre))].map(g => ({ value: g, label: g })) : []; },
@@ -426,9 +438,9 @@ const SOURCES = {
   person: p => { const x = byId(p.id); if (!x) return []; if (p.section === 'related') return C.people.filter(y => y.domain === x.domain && y.id !== x.id).slice(0, 6).map(toItem); let xs = (p.section === 'tracks' ? C.tracks : C.collections).filter(y => y.by === x.id && listed(y)); if (p.when && p.when !== 'any') xs = xs.filter(y => decade(y.year) === p.when); xs = p.sort === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : [...xs].sort((a, b) => (b.year || 0) - (a.year || 0)); return xs.map(toItem); },
   'options:person.section': p => { const x = byId(p.id), D = DOMAIN[(x && x.domain) || 'music']; return [{ value: 'collections', label: D.collections }, { value: 'tracks', label: D.tracks }, { value: 'related', label: 'Similar' }]; },
   'content:library': (p, id) => {
-    if (p.tab === 'requests') return requests(p.from);
+    if (p.tab === 'requests') return requests(p.from, p.everyone);
     const d = p.tab || 'music', kind = p.kind || 'collections';
-    let xs = (C[kind] || []).filter(x => x.domain === d && !absent(x.id));
+    let xs = (C[kind] || []).filter(x => x.domain === d && !absent(x.id) && (p.everyone || !byOthers(x.id)));
     const dated = kind !== 'playlists' && kind !== 'series';   // those two have no genre or year of their own to pick by
     if (!dated) p = { ...p, genre: [], year: 'any' };
     if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre));
@@ -492,9 +504,9 @@ function lyricsOf(t) {
 const LAYER = {
   'layer:nowPlaying:recent': id => [C.collections[3], C.collections[12], C.people[8]].map(toItem),
   'layer:nowPlaying:saved': id => [C.collections[0], C.collections[16], C.people[0]].map(toItem),
-  'layer:Dedede:home': () => [toPage('Display', 'display'), ...DEDEDE.map(n => toPage(n, n))],
   ...Object.fromEntries(['Fliboo', 'Granto', 'Pesquil', 'Wumbel', 'Zorrit', 'Quimbo'].map(n => ['layer:Dedede:' + n, () => ['Brimble', 'Snorf', 'Twaddle', 'Quonk'].map(x => ({ id: x, title: x, image: 'mock:' + x, opens: null }))]))
 };
+const SETTINGS = ['playback', 'downloads', 'library', 'appearance'];
 const DEDEDE = ['Fliboo', 'Granto', 'Pesquil', 'Wumbel', 'Zorrit', 'Quimbo'];
 const toPage = (label, page) => ({ id: label, title: label, image: 'mock:' + label, opens: { kind: 'layerPage', page } });
 // the handshake: the backend's answer as ours, every field of an item there (null: no subtitle, image or link)
