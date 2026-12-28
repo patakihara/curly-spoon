@@ -311,10 +311,11 @@ export function createSteps({ slow, components }) {
   const rootOf = (base, component) => rootsOf(base, component)[0] || null;
   // of several instances, those the event is about
   const ofEvent = (els, id) => { const own = id ? els.filter(el => el.dataset.id === id) : []; return own.length ? own : els; };
-  // the item the control sits in; without one, the detail header of the page the control is on (the nearest ancestor that has
+  // the item the control sits in (or beside, in its row); without one, the detail header of the page the control is on (the nearest ancestor that has
   // a visible one; the last drawn of those: pages over pages)
   function sourceOf(base, origin) {
-    const item = origin && origin.closest && origin.closest('[data-item-id]');
+    const at = origin && origin.closest && origin.closest('[data-item-id], [data-row]');
+    const item = at && (at.dataset.itemId ? at : at.querySelector('[data-item-id]'));
     if (item && item.querySelector('[data-piece="image"]')) return item;
     for (let p = origin || base; p; p = p === base ? null : p.parentElement || base) {
       const header = detailIn(p);

@@ -71,6 +71,7 @@ class Component extends DCLogic {
   detailRef = React.createRef();
   fieldRef = React.createRef();
   sheetRef = React.createRef();
+  seen = new Set();   // the keys of the items shown here so far
   componentDidMount() { this.moved(); this.sync(); }
   componentDidUpdate() { this.moved(); this.sync(); }
   moved() { if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions); }
@@ -104,7 +105,9 @@ class Component extends DCLogic {
         x.spans = open && wide; if (x.spans && slot !== 'bottom') spans = true;
         x.maxW = (open ? w : bs) + 2 * (+fv.padX || 0) + (+fv.slotPad || 0);
       }
-      return d.shown ? { ...x, op: 1, ev: 'auto' } : { ...x, maxW: 0, op: 0, ev: 'none' };
+      if (d.shown) { this.seen.add(d.key); return { ...x, op: 1, ev: 'auto' }; }
+      // one never shown here has nothing to fade out: another item may be fading out of its place
+      return { ...x, is: this.seen.has(d.key) ? x.is : {}, maxW: 0, op: 0, ev: 'none' };
     });
     let start = arrange('start'), end = arrange('end');
     const hideRest = a => a.map(x => x.spans ? x : { ...x, maxW: 0, op: 0, ev: 'none' });

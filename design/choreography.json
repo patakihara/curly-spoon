@@ -1540,7 +1540,7 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.long"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
               "token": "motion.easing.emphasized"
@@ -1556,10 +1556,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.emphasized"
             }
           }
         },
@@ -1573,10 +1573,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.emphasized"
             }
           }
         }
@@ -3700,6 +3700,22 @@
             "ms": {
               "token": "motion.duration.short"
             },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.header.title@before",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 0,
             "easing": {
               "token": "motion.easing.standard"
             }
