@@ -875,6 +875,9 @@ object ChipTokens {
     val MinWidth = 0f
     val StretchAlign = "flex-start"
     val WrappedFill = DesignTokens.ColorFieldFill
+    val CheckIconSelected = "check"
+    val CheckSize = 16f
+    val CheckGap = 6f
 }
 
 object TabTokens {

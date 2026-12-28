@@ -771,6 +771,9 @@
   --chip-minWidth: 0;
   --chip-stretchAlign: flex-start;
   --chip-wrappedFill: var(--color-fieldFill);
+  --chip-checkIcon-selected: check;
+  --chip-checkSize: 16;
+  --chip-checkGap: 6;
   --tab-stateLayer-hover: var(--state-hover-opacity-default);
   --tab-stateLayer-pressed: var(--state-pressed-opacity-default);
   --tab-stateLayer-keyboardFocus: var(--state-focus-opacity);
