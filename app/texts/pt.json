@@ -141,8 +141,6 @@
   "action.goToAuthor": "Ir para o autor",
   "action.goToBook": "Ir para o livro",
   "action.goToShow": "Ir para o programa",
-  "menu.playingNext": "Reproduz-se a seguir",
-  "menu.queued": "Adicionado à fila",
   "menu.playNext": "Reproduzir a seguir",
   "series.number": "Livro {number}",
   "count.books": "{count, plural, one {# livro} other {# livros}}",

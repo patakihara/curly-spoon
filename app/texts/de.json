@@ -141,8 +141,6 @@
   "action.goToAuthor": "Zum Autor",
   "action.goToBook": "Zum Buch",
   "action.goToShow": "Zur Sendung",
-  "menu.playingNext": "Wird als Nächstes gespielt",
-  "menu.queued": "Zur Warteschlange hinzugefügt",
   "menu.playNext": "Als Nächstes spielen",
   "series.number": "Band {number}",
   "count.books": "{count, plural, one {# Buch} other {# Bücher}}",

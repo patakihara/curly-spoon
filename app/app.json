@@ -7582,52 +7582,15 @@
         "label": {
          "text": "menu.playNext"
         },
-        "action": [
-         {
-          "player": {
-           "type": "enqueue",
-           "next": true,
-           "tracks": {
-            "bind": "$item.tracks"
-           }
-          }
-         },
-         {
-          "nav": {
-           "type": "closeOverlay",
-           "id": "toast"
-          }
-         },
-         {
-          "nav": {
-           "type": "openOverlay",
-           "overlay": {
-            "id": "toast",
-            "kind": "snackbar",
-            "texts": {
-             "text": {
-              "text": "menu.playingNext"
-             }
-            },
-            "blocking": false,
-            "timeoutMs": 3000,
-            "action": {
-             "kind": "button",
-             "name": "dismiss",
-             "label": {
-              "text": "common.dismiss"
-             },
-             "action": {
-              "nav": {
-               "type": "closeOverlay",
-               "id": "toast"
-              }
-             }
-            }
-           }
+        "action": {
+         "player": {
+          "type": "enqueue",
+          "next": true,
+          "tracks": {
+           "bind": "$item.tracks"
           }
          }
-        ],
+        },
         "when": {
          "all": [
           {
@@ -7661,51 +7624,14 @@
         "label": {
          "text": "menu.playNext"
         },
-        "action": [
-         {
-          "player": {
-           "type": "moveNext",
-           "index": {
-            "bind": "$item.index"
-           }
-          }
-         },
-         {
-          "nav": {
-           "type": "closeOverlay",
-           "id": "toast"
-          }
-         },
-         {
-          "nav": {
-           "type": "openOverlay",
-           "overlay": {
-            "id": "toast",
-            "kind": "snackbar",
-            "texts": {
-             "text": {
-              "text": "menu.playingNext"
-             }
-            },
-            "blocking": false,
-            "timeoutMs": 3000,
-            "action": {
-             "kind": "button",
-             "name": "dismiss",
-             "label": {
-              "text": "common.dismiss"
-             },
-             "action": {
-              "nav": {
-               "type": "closeOverlay",
-               "id": "toast"
-              }
-             }
-            }
-           }
+        "action": {
+         "player": {
+          "type": "moveNext",
+          "index": {
+           "bind": "$item.index"
           }
          }
-        ],
+        },
         "when": {
          "all": [
           {
@@ -7794,51 +7720,14 @@
         "label": {
          "text": "menu.queue"
         },
-        "action": [
-         {
-          "player": {
-           "type": "enqueue",
-           "tracks": {
-            "bind": "$item.tracks"
-           }
-          }
-         },
-         {
-          "nav": {
-           "type": "closeOverlay",
-           "id": "toast"
-          }
-         },
-         {
-          "nav": {
-           "type": "openOverlay",
-           "overlay": {
-            "id": "toast",
-            "kind": "snackbar",
-            "texts": {
-             "text": {
-              "text": "menu.queued"
-             }
-            },
-            "blocking": false,
-            "timeoutMs": 3000,
-            "action": {
-             "kind": "button",
-             "name": "dismiss",
-             "label": {
-              "text": "common.dismiss"
-             },
-             "action": {
-              "nav": {
-               "type": "closeOverlay",
-               "id": "toast"
-              }
-             }
-            }
-           }
+        "action": {
+         "player": {
+          "type": "enqueue",
+          "tracks": {
+           "bind": "$item.tracks"
           }
          }
-        ],
+        },
         "when": {
          "all": [
           {

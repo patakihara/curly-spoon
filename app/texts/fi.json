@@ -141,8 +141,6 @@
   "action.goToAuthor": "Siirry kirjailijaan",
   "action.goToBook": "Siirry kirjaan",
   "action.goToShow": "Siirry ohjelmaan",
-  "menu.playingNext": "Soitetaan seuraavaksi",
-  "menu.queued": "Lisätty jonoon",
   "menu.playNext": "Toista seuraavaksi",
   "series.number": "Osa {number}",
   "count.books": "{count, plural, one {# kirja} other {# kirjaa}}",

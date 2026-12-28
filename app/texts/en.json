@@ -141,8 +141,6 @@
   "action.goToAuthor": "Go to author",
   "action.goToBook": "Go to book",
   "action.goToShow": "Go to show",
-  "menu.playingNext": "Playing next",
-  "menu.queued": "Added to queue",
   "menu.playNext": "Play next",
   "series.number": "Book {number}",
   "count.books": "{count, plural, one {# book} other {# books}}",

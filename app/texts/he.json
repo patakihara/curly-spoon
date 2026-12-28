@@ -141,8 +141,6 @@
   "action.goToAuthor": "מעבר למחבר",
   "action.goToBook": "מעבר לספר",
   "action.goToShow": "מעבר לתוכנית",
-  "menu.playingNext": "יתנגן הבא",
-  "menu.queued": "נוסף לתור",
   "menu.playNext": "ניגון הבא בתור",
   "series.number": "ספר {number}",
   "count.books": "{count, plural, one {ספר אחד} two {שני ספרים} other {# ספרים}}",
