@@ -67,6 +67,7 @@
   "find",
   "findRow",
   "findButton",
+  "filterButton",
   "findField",
   "moreChip",
   "singleSelectChips",
@@ -469,6 +470,14 @@
    },
    "within": "frontHeader",
    "hire": "disclosure"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "filter"
+   },
+   "within": "frontHeader",
+   "hire": "filterButton"
   },
   {
    "contract": "button",

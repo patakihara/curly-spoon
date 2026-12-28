@@ -1197,9 +1197,6 @@
        }
       }
      },
-     "find": {
-      "type": "text"
-     },
      "sort": {
       "type": "choice",
       "options": [
@@ -1693,18 +1690,19 @@
         }
        },
        {
-        "kind": "shared",
-        "name": "find",
-        "placeholder": {
-         "text": "find.library",
-         "args": {
-          "tab": {
-           "bind": "params.tab"
-          },
-          "kind": {
-           "bind": "params.kind"
-          }
+        "kind": "button",
+        "name": "filter",
+        "label": {
+         "text": "filters.open"
+        },
+        "action": {
+         "nav": {
+          "type": "toggleExpanded"
          }
+        },
+        "when": {
+         "path": "back.expanded",
+         "equals": false
         }
        }
       ]
@@ -1857,19 +1855,6 @@
        "reactions": [],
        "scope": "params.tab"
       },
-      "find": {
-       "default": "",
-       "reactions": [
-        {
-         "on": {
-          "type": "paramChange",
-          "name": "tab"
-         },
-         "set": "default"
-        }
-       ],
-       "scope": null
-      },
       "sort": {
        "default": "name",
        "reactions": [],
@@ -2009,46 +1994,6 @@
         }
        ],
        "scope": null
-      },
-      "find": {
-       "opened": {
-        "default": false,
-        "reactions": [
-         {
-          "on": {
-           "type": "scrollTop"
-          },
-          "set": "default"
-         },
-         {
-          "on": {
-           "type": "paramChange",
-           "name": "tab"
-          },
-          "set": "default"
-         }
-        ],
-        "scope": null
-       },
-       "closed": {
-        "default": false,
-        "reactions": [
-         {
-          "on": {
-           "type": "scrollTop"
-          },
-          "set": "default"
-         },
-         {
-          "on": {
-           "type": "paramChange",
-           "name": "tab"
-          },
-          "set": "default"
-         }
-        ],
-        "scope": null
-       }
       }
      }
     }

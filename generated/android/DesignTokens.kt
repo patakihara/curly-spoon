@@ -153,6 +153,7 @@ object DesignTokens {
     val IconCollapse = "expand_more"
     val IconExpand = "expand_more"
     val IconFind = "search"
+    val IconFilter = "filter_list"
     val IconSort = "swap_vert"
     val IconSubscribe = "add"
     val IconSubscribed = "check"

@@ -189,7 +189,7 @@ export const INVARIANTS = [
     const e2 = set(o[0]); assert(e2 && e2.details.direction === -1, 'backward');
     assert(!set(o[0]), 'same value reported a change');
     const T = paramDeck(f, P => P.type === 'text');
-    if (T) { const t = f.mk(dev.any(f)); t.dispatch({ type: 'switchDeck', deck: T.D.id }); const e = change(t.dispatch({ type: 'setParams', values: { [T.k]: 'zz' } }), 'page.params'); assert(e && e.details.direction === 0 && e.details.motion === (T.P.motion || 'default'), 'non-axis param carries a direction'); }
+    if (T) { const t = f.mk(dev.any(f)); t.dispatch({ type: 'switchDeck', deck: T.D.id }); const e = change(t.dispatch({ type: 'setParams', values: { [T.k]: 'zz' }, apply: true }), 'page.params'); assert(e && e.details.direction === 0 && e.details.motion === (T.P.motion || 'default'), 'non-axis param carries a direction'); }
   }],
 
   ['param motions are design names: every param\'s motion has a page.params rule; a direction-taking motion follows the direction', f => {

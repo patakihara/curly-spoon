@@ -892,14 +892,13 @@ In app.json: Library's front header:
       }
     },
     {
-      kind: 'shared',
-      name: 'find',
-      placeholder: {
-        text: 'find.library',
-        args: {
-          tab: { bind: 'params.tab' },
-          kind: { bind: 'params.kind' }
-        }
+      kind: 'button',
+      name: 'filter',
+      label: { text: 'filters.open' },
+      action: { nav: { type: 'toggleExpanded' } },
+      when: {
+        path: 'back.expanded',
+        equals: false
       }
     }
   ]
@@ -1706,7 +1705,6 @@ In app.json: Library's params, which its controls point at:
       else: { text: 'library.when' }
     }
   },
-  find: { type: 'text' },
   sort: {
     type: 'choice',
     options: [
