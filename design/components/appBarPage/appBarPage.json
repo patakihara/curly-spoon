@@ -20,6 +20,7 @@
     },
     "controlsPadding": { "default": "16px 24px" },
     "controlsGap": { "default": 24 },
+    "bodyAlign": { "default": "center" },
     "bodyGap": {
       "default": 12
     },

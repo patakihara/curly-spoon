@@ -1,0 +1,19 @@
+{
+  "hires": "panelRow",
+  "contract": "text",
+  "visuals": {
+    "fontSize": {
+      "default": 16
+    },
+    "fontWeight": {
+      "default": 700
+    },
+    "opacity": {
+      "default": 1
+    },
+    "letterSpacing": {
+      "default": "normal"
+    }
+  },
+  "clauses": []
+}

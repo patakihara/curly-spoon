@@ -115,7 +115,14 @@
   "playNowMenuItem",
   "playLastMenuItem",
   "linkMenuItem",
-  "menuItem"
+  "menuItem",
+  "linkButton",
+  "sortButton",
+  "subscribeButton",
+  "detailFacts",
+  "detailPage",
+  "notesText",
+  "sectionTitle"
  ],
  "placements": [
   {
@@ -205,19 +212,31 @@
   {
    "contract": "paramControl",
    "within": "paramControlRow",
-   "param": { "type": "flag" },
+   "param": {
+    "type": "flag"
+   },
    "hire": "switchRow"
   },
   {
    "contract": "paramControl",
-   "within": ["paramControlRow", "appBarPage"],
-   "param": { "name": "textScale" },
+   "within": [
+    "paramControlRow",
+    "appBarPage"
+   ],
+   "param": {
+    "name": "textScale"
+   },
    "hire": "checklistOne"
   },
   {
    "contract": "paramControl",
-   "within": ["paramControlRow", "appBarPage"],
-   "param": { "type": "choice" },
+   "within": [
+    "paramControlRow",
+    "appBarPage"
+   ],
+   "param": {
+    "type": "choice"
+   },
    "hire": "checklistOne"
   },
   {
@@ -820,7 +839,8 @@
     "sheetLayer"
    ],
    "hire": "layerRow"
-  },  {
+  },
+  {
    "contract": "item",
    "presentation": "default",
    "within": [
@@ -945,24 +965,24 @@
   }
  ],
  "pages": [
- {
-  "page": "gate/signIn",
-  "placements": [
-   {
-    "contract": "appBarPage",
-    "hire": "signInPage"
-   }
-  ]
- },
- {
-  "page": "gate/onboarding",
-  "placements": [
-   {
-    "contract": "appBarPage",
-    "hire": "signInPage"
-   }
-  ]
- },
+  {
+   "page": "gate/signIn",
+   "placements": [
+    {
+     "contract": "appBarPage",
+     "hire": "signInPage"
+    }
+   ]
+  },
+  {
+   "page": "gate/onboarding",
+   "placements": [
+    {
+     "contract": "appBarPage",
+     "hire": "signInPage"
+    }
+   ]
+  },
   {
    "page": "person",
    "placements": [
@@ -980,6 +1000,89 @@
   {
    "page": "collection",
    "placements": [
+    {
+     "contract": "appBarPage",
+     "hire": "detailPage"
+    },
+    {
+     "contract": "detail",
+     "match": {
+      "name": "facts"
+     },
+     "hire": "detailFacts"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "link"
+     },
+     "within": "detail",
+     "hire": "linkButton"
+    },
+    {
+     "contract": "text",
+     "match": {
+      "name": "notes"
+     },
+     "hire": "notesText"
+    },
+    {
+     "contract": "text",
+     "match": {
+      "name": "notesFull"
+     },
+     "hire": "notesText"
+    },
+    {
+     "contract": "text",
+     "match": {
+      "name": "notesTitle"
+     },
+     "hire": "sectionTitle"
+    },
+    {
+     "contract": "text",
+     "match": {
+      "name": "moreTitle"
+     },
+     "hire": "sectionTitle"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "seeMore"
+     },
+     "hire": "linkButton"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "seeLess"
+     },
+     "hire": "linkButton"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "orderNewest"
+     },
+     "hire": "sortButton"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "orderOldest"
+     },
+     "hire": "sortButton"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "subscribe"
+     },
+     "within": "header",
+     "hire": "subscribeButton"
+    },
     {
      "contract": "detail",
      "hire": "collectionDetail"
@@ -1027,6 +1130,89 @@
    "page": "episode",
    "placements": [
     {
+     "contract": "appBarPage",
+     "hire": "detailPage"
+    },
+    {
+     "contract": "detail",
+     "match": {
+      "name": "facts"
+     },
+     "hire": "detailFacts"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "link"
+     },
+     "within": "detail",
+     "hire": "linkButton"
+    },
+    {
+     "contract": "text",
+     "match": {
+      "name": "notes"
+     },
+     "hire": "notesText"
+    },
+    {
+     "contract": "text",
+     "match": {
+      "name": "notesFull"
+     },
+     "hire": "notesText"
+    },
+    {
+     "contract": "text",
+     "match": {
+      "name": "notesTitle"
+     },
+     "hire": "sectionTitle"
+    },
+    {
+     "contract": "text",
+     "match": {
+      "name": "moreTitle"
+     },
+     "hire": "sectionTitle"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "seeMore"
+     },
+     "hire": "linkButton"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "seeLess"
+     },
+     "hire": "linkButton"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "orderNewest"
+     },
+     "hire": "sortButton"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "orderOldest"
+     },
+     "hire": "sortButton"
+    },
+    {
+     "contract": "button",
+     "match": {
+      "name": "subscribe"
+     },
+     "within": "header",
+     "hire": "subscribeButton"
+    },
+    {
      "contract": "detail",
      "hire": "collectionDetail"
     },
@@ -1058,6 +1244,10 @@
      },
      "hire": "playLastButton",
      "within": "header"
+    },
+    {
+     "contract": "item",
+     "hire": "trackRow"
     }
    ]
   },

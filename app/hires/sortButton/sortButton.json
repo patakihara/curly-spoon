@@ -1,0 +1,29 @@
+{
+  "hires": "button",
+  "contract": "button",
+  "picks": {
+    "emphasis": "text"
+  },
+  "visuals": {
+    "padStartWithIcon": {
+      "default": 0
+    },
+    "padX": {
+      "default": 0
+    }
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "prop": "icon",
+      "token": "icon.sort"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

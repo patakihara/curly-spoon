@@ -1,0 +1,21 @@
+{
+  "hires": "appBarPage",
+  "contract": "appBarPage",
+  "visuals": {
+    "bodyPadding": {
+      "default": "0 16px 8px"
+    },
+    "bodyGap": {
+      "default": 8
+    },
+    "bodyAlign": {
+      "default": "stretch"
+    }
+  },
+  "clauses": [
+    {
+      "event": "scroll",
+      "send": "scroll"
+    }
+  ]
+}

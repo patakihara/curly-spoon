@@ -48,6 +48,7 @@ export type ShellActionId = string;      // shell-owned commands with no core st
 export type StatePath = string;
 //   a dotted path into a page state: 'params.tab', 'back.expanded', 'front.scroll'
 //   '$opener.<field>' the item that opened the page · '$<as>.<field>' a repeat element / '$item' / '$group'
+//   '$marks.<name>'   the ids in that set (AppState.marks)
 //   '$player.<field>' the player (§D4): current.<field> · index · status · positionMs · shuffle · repeat · queue
 //   '$content.<field>' the page's content: items · total · tracks (every item's track / tracks)
 export type LayoutClass = 'compact' | 'wide';
@@ -165,7 +166,8 @@ export interface PersistPolicy {
 }
 export interface PageSnapshot { id: PageId; fields: Record<string, unknown> }
 export interface DeckSnapshot { pages: PageSnapshot[] }
-export interface Snapshot { version: number; contractVersion?: SemVer; activeDeck: DeckId; decks: Record<DeckId, DeckSnapshot>; layers?: Record<LayerId, PageId[]>; prefs?: Prefs }
+export type Marks = Record<string, ItemId[]>;   // named sets of items the person keeps; read as '$marks.<name>'
+export interface Snapshot { version: number; contractVersion?: SemVer; activeDeck: DeckId; decks: Record<DeckId, DeckSnapshot>; layers?: Record<LayerId, PageId[]>; prefs?: Prefs; marks?: Marks }
 // Invariant: restore(snapshot(state)) equals state on every persisted field.
 // ── D4. Player (§13) — OPTIONAL domain. Core owns WHAT plays; shells make sound and report facts.
 // Without a player, player actions are unavailable, '$player' paths are undefined and PlayerIs conditions are false.
@@ -181,7 +183,7 @@ export interface PlayerState {
   shuffle: boolean;
   order: number[];
 }
-export interface PlayQueue extends AsksToChange<'player.queue' | 'player.index'> { type: 'playQueue'; tracks: Track[]; start?: number }
+export interface PlayQueue extends AsksToChange<'player.queue' | 'player.index'> { type: 'playQueue'; tracks: Track[]; start?: number; positionMs?: number }   // start: which track, positionMs: where in it
 export interface Enqueue extends AsksToChange<'player.queue'> { type: 'enqueue'; tracks: Track[]; next?: boolean }
 export interface Transport extends AsksToChange<'player.status' | 'player.index'> { type: 'play' | 'pause' | 'toggle' | 'next' | 'previous' }
 export interface PlayerToggle extends AsksToChange<'player.shuffle' | 'player.repeat'> { type: 'toggleShuffle' | 'cycleRepeat' }   // cycleRepeat: off → all → one → off
@@ -267,10 +269,12 @@ export interface ItemData {
   subtitle: ItemText[] | ItemText | null;
   image: string | null;
   shape: ItemShape;
-  current: boolean;                      // marked as the one in use
+  current: boolean;                      // marked as the one in use; an item whose track is the player's current one is marked too
   opens: ItemLink | null;                // null: not navigable
   entries?: ItemData[];                  // a shelf's
   layout?: ItemLayout;                   // a shelf's
+  number?: number;                       // its place in a numbered list, shown where its art would be
+  done?: boolean;                        // finished
   progress?: number;                     // how far it is begun, 0 to 1
   badge?: ItemBadge;                     // a pill that names its state
   dot?: TextRef;                         // something new in it, with the words for that
@@ -291,7 +295,7 @@ export type StateField =
   | FieldsOf<'app', AppState> | FieldsOf<'deck', DeckState> | FieldsOf<'layer', LayerState>
   | FieldsOf<'page', PageState<unknown>> | FieldsOf<'backLayer', BackLayerState> | FieldsOf<'frontLayer', FrontLayerState>
   | FieldsOf<'appBarPage', Pick<AppBarPageState, 'scroll' | 'find'>> | FieldsOf<'pageSheet', PageSheetState>
-  | FieldsOf<'player', PlayerState>;
+  | FieldsOf<'player', PlayerState> | 'app.marks';
 /** What every intent has. Changes: the state fields it asks core to change (never: none). It is part of the definition, not of
  *  the message that is sent. What else follows from it is in the state policies. */
 export interface AsksToChange<Changes extends StateField> {
@@ -299,6 +303,7 @@ export interface AsksToChange<Changes extends StateField> {
 }
 
 export interface OpenIntent extends AsksToChange<'deck.stack'> { type: 'open'; item: ItemData; origin: Origin }   // origin: which stack the page goes on (not who sent it: sentBy)
+export interface ToggleMarkIntent extends AsksToChange<'app.marks'> { type: 'toggleMark'; mark: string; id: ItemId }   // puts an item in a named set the person keeps (subscribed, saved), or takes it out
 export interface OpenLayerPageIntent extends AsksToChange<'layer.stack'> { type: 'openLayerPage'; layer: LayerId; page: PageId }
 export interface BackIntent extends AsksToChange<StateField> { type: 'back'; dismiss?: boolean }   // dismiss (Escape): what is open closes first; a touch device with nothing open does nothing
 export interface UpIntent extends AsksToChange<'deck.stack' | 'layer.stack' | 'backLayer.openMore'> { type: 'up'; target?: Origin }
@@ -336,7 +341,7 @@ export type Intent =
   | SetParamsIntent | ToggleParamIntent | ResetParamsIntent | ApplyParamsIntent | DiscardParamsIntent | SetExpandedIntent | ToggleExpandedIntent | ScrollIntent
   | OpenLayerIntent | CloseLayerIntent | FocusIntent | SetDeviceIntent | SetPrefsIntent
   | OpenOverlayIntent | RetryIntent | CloseOverlayIntent | SessionIntent | NavigateUrlIntent | RestoreIntent | LaunchedIntent
-  | OpenFindIntent | CloseFindIntent | OpenMoreIntent | CloseMoreIntent;
+  | OpenFindIntent | CloseFindIntent | OpenMoreIntent | CloseMoreIntent | ToggleMarkIntent;
 export type IntentType = Intent['type'];
 export declare const INTENT_TYPES: readonly IntentType[];
 
@@ -379,7 +384,15 @@ export interface FindConfig { kind: 'find'; name: ItemName; param: ParamName; pl
   openFind?: ButtonConfig;                        // left out = app.json buttons.openFind
   closeFind?: ButtonConfig;                       // left out = app.json buttons.closeFind
 }
-export interface DetailConfig { title: PropValue<string>; subtitle?: PropValue<string>; image?: PropValue<string>; meta?: PropValue<string> }   // one item shown large: the opened item, the current track, the account
+export interface DetailConfig {          // one item shown large: the opened item, the current track, the account, its facts
+  title: PropValue<string>;              // empty: no title line
+  subtitle?: PropValue<string>;
+  image?: PropValue<string>;
+  meta?: PropValue<string>;              // a line of facts
+  progress?: PropValue<number>;          // how far it is begun, 0 to 1
+  badge?: PropValue<string>;             // a bind to an ItemBadge: the pill that names its state
+  link?: ButtonConfig;                   // a link under its title (its author, its show)
+}
 export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
 export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue<string>; when?: Condition }   // the player's position
 export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig;
@@ -517,8 +530,8 @@ export interface PageSheetConfig { paramControl?: ParamControlConfig; content: C
 export interface AppBarPageConfig extends PageConfig {
   kind: 'appBar';
   header: HeaderConfig;
-  content?: ContentConfig;               // scrolling content — or a fixed body; at most one (neither: the page is its header)
-  body?: BodyItemConfig[];
+  content?: ContentConfig;               // scrolling content (neither this nor a body: the page is its header)
+  body?: BodyItemConfig[];               // items: alone a fixed body, on a deck page with content they scroll above it
   controls?: ParamControlRowConfig[];    // param-control rows under the header, scrolling (a settings page)
   statePolicy: AppBarPageStatePolicy;
 }
@@ -678,6 +691,7 @@ export interface AppState {
   decks: Record<DeckId, DeckState>;
   layers: Record<LayerId, LayerState>;
   history: NavRecord[];                  // pointer only; touch derives it
+  marks: Marks;
 }
 // Single window on every platform (§19). No WindowId in the contract.
 
@@ -1024,9 +1038,15 @@ export interface DetailProps {
   subtitle: From<'config.subtitle'>;
   image: From<'config.image'>;
   meta: From<'config.meta'>;
+  progress: From<'config.progress'>;
+  badge: From<'config.badge'>;
+}
+export interface DetailSlots {
+  link: Slot<ButtonGiven | null, 'config.link'>;
 }
 export interface DetailContract {
   props: DetailProps;
+  slots: DetailSlots;
 }
 export interface DetailSchema {
   entity: DetailEntity;
@@ -1224,12 +1244,14 @@ export interface ParamControlMoreGiven extends GivenOf<ParamControlMoreSchema> {
 // action: open it (its data's opens), else the presentation's itemAction
 // entries: a shelf's, layout: how it lays them out
 // title, subtitle, badge, dot: the item's own words, TextRefs worded
+// current: marked by its data, or its track is the player's current one
 // label: all it says to a screen reader, null where the title does
 export interface ItemNeeds {
   itemAction?: Actions;
 }
 export interface ItemComputed {
   placeholder: boolean;
+  current: boolean;
   title: string;
   subtitle: string | null;
   badge: BadgeView | null;
@@ -1243,12 +1265,14 @@ export interface ItemEntity {
 export interface ItemProps {
   image: From<'data.image'>;
   shape: From<'data.shape'>;
-  current: From<'data.current'>;
+  number: From<'data.number'>;
+  done: From<'data.done'>;
   opens: From<'data.opens.kind'>;
   progress: From<'data.progress'>;
   dimmed: From<'data.dimmed'>;
   layout: From<'data.layout'>;
   placeholder: From<'computed.placeholder'>;
+  current: From<'computed.current'>;
   title: From<'computed.title'>;
   subtitle: From<'computed.subtitle'>;
   badge: From<'computed.badge'>;

@@ -131,6 +131,9 @@ object DesignTokens {
     val IconCollapse = "expand_more"
     val IconExpand = "expand_more"
     val IconFind = "search"
+    val IconSort = "swap_vert"
+    val IconSubscribe = "add"
+    val IconSubscribed = "check"
     val IconPlayNow = "play_arrow"
     val IconPause = "pause"
     val IconPlayNext = "playlist_play"
@@ -456,6 +459,12 @@ object ListRowTokens {
     val DividerColor = DesignTokens.ColorDivider
     val ArtFill = DesignTokens.ColorPlaceholder
     val DividerOpacity = 0.4f
+    val CurrentFill = Color(244, 72, 98, 46)
+    val CurrentIcon = "graphic_eq"
+    val CurrentInk = DesignTokens.ColorPlay
+    val DoneIcon = "check_circle"
+    val NumberSize = 14f
+    val Figures = "tabular-nums"
 }
 
 object DialogTokens {
@@ -985,6 +994,7 @@ object PanelRowTokens {
     val Gap = 12f
     val Direction = {"variant":"place","cases":{"panel":"column","controls":"row"}}
     val WrapOptions = {"variant":"place","cases":{"panel":true,"controls":false}}
+    val FontWeight = 400f
 }
 
 object SplashTokens {
@@ -1466,31 +1476,37 @@ object SeekBarTokens {
 }
 
 object DetailHeaderTokens {
-    val ArtSize = {"variant":"layout","cases":{"column":96,"row":120,"peek":40,"player":"100%"}}
-    val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":24,"circle":999}},"row":{"variant":"shape","cases":{"square":24,"circle":999}},"peek":4,"player":{"if":{"env":"layout","equals":"wide"},"then":24,"else":32}}}
-    val Gap = {"variant":"layout","cases":{"column":12,"row":24,"peek":12,"player":20}}
-    val TextGap = 4f
-    val PadX = {"variant":"layout","cases":{"column":24,"row":16,"peek":0,"player":0}}
-    val PadTop = {"variant":"layout","cases":{"column":0,"row":8,"peek":0,"player":0}}
-    val PadBottom = {"variant":"layout","cases":{"column":24,"row":24,"peek":0,"player":0}}
-    val TitleSize = {"variant":"layout","cases":{"column":22,"row":20,"peek":15,"player":28}}
-    val TitleWeight = {"variant":"layout","cases":{"column":900,"row":900,"peek":600,"player":900}}
-    val TitleFamily = {"variant":"layout","cases":{"column":{"token":"font.title.family"},"row":{"token":"font.title.family"},"peek":{"token":"font.text.family"},"player":{"token":"font.title.family"}}}
-    val TitleStretch = {"variant":"layout","cases":{"column":{"token":"font.title.stretch"},"row":{"token":"font.title.stretch"},"peek":"normal","player":{"token":"font.title.stretch"}}}
-    val TitleLineHeight = {"variant":"layout","cases":{"column":1.2,"row":1.2,"peek":1.2,"player":1.15}}
-    val SubSize = {"variant":"layout","cases":{"column":12,"row":12,"peek":11,"player":16}}
-    val SubOpacity = {"variant":"layout","cases":{"column":0.8,"row":1,"peek":1,"player":1}}
-    val SubColor = {"variant":"layout","cases":{"column":{"role":"contentVariant"},"row":{"role":"contentVariant"},"peek":{"role":"contentVariant"},"player":{"token":"color.onSurfaceVariant"}}}
+    val ArtSize = {"variant":"layout","cases":{"column":96,"row":120,"peek":40,"player":"100%","facts":0}}
+    val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":24,"circle":999}},"row":{"variant":"shape","cases":{"square":24,"circle":999}},"peek":4,"player":{"if":{"env":"layout","equals":"wide"},"then":24,"else":32},"facts":{"variant":"shape","cases":{"square":24,"circle":999}}}}
+    val Gap = {"variant":"layout","cases":{"column":12,"row":24,"peek":12,"player":20,"facts":0}}
+    val TextGap = {"variant":"layout","cases":{"column":4,"row":4,"peek":4,"player":4,"facts":8}}
+    val PadX = {"variant":"layout","cases":{"column":24,"row":16,"peek":0,"player":0,"facts":0}}
+    val PadTop = {"variant":"layout","cases":{"column":0,"row":8,"peek":0,"player":0,"facts":12}}
+    val PadBottom = {"variant":"layout","cases":{"column":24,"row":24,"peek":0,"player":0,"facts":4}}
+    val TitleSize = {"variant":"layout","cases":{"column":22,"row":20,"peek":15,"player":28,"facts":22}}
+    val TitleWeight = {"variant":"layout","cases":{"column":900,"row":900,"peek":600,"player":900,"facts":900}}
+    val TitleFamily = {"variant":"layout","cases":{"column":{"token":"font.title.family"},"row":{"token":"font.title.family"},"peek":{"token":"font.text.family"},"player":{"token":"font.title.family"},"facts":{"token":"font.title.family"}}}
+    val TitleStretch = {"variant":"layout","cases":{"column":{"token":"font.title.stretch"},"row":{"token":"font.title.stretch"},"peek":"normal","player":{"token":"font.title.stretch"},"facts":{"token":"font.title.stretch"}}}
+    val TitleLineHeight = {"variant":"layout","cases":{"column":1.2,"row":1.2,"peek":1.2,"player":1.15,"facts":1.2}}
+    val SubSize = {"variant":"layout","cases":{"column":12,"row":12,"peek":11,"player":16,"facts":14}}
+    val SubOpacity = {"variant":"layout","cases":{"column":0.8,"row":1,"peek":1,"player":1,"facts":1}}
+    val SubColor = {"variant":"layout","cases":{"column":{"role":"contentVariant"},"row":{"role":"contentVariant"},"peek":{"role":"contentVariant"},"player":{"token":"color.onSurfaceVariant"},"facts":{"role":"contentVariant"}}}
     val MetaSize = DesignTokens.FontSubtitleSize
     val MetaOpacity = 0.7f
-    val Align = {"variant":"layout","cases":{"column":"center","row":"start","peek":"start","player":"center"}}
-    val ArtShadow = {"variant":"layout","cases":{"column":"none","row":"none","peek":"none","player":"0 8px 24px rgba(0,0,0,.18)"}}
-    val ArtMin = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":120}}
-    val ArtMax = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":300}}
-    val TitleLines = {"variant":"layout","cases":{"column":2,"row":2,"peek":null,"player":1}}
-    val KeepSub = {"variant":"layout","cases":{"column":false,"row":false,"peek":false,"player":true}}
-    val ArtEmpty = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":{"token":"color.placeholder"}}}
-    val TextAlign = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":"start"}}
+    val Align = {"variant":"layout","cases":{"column":"center","row":"start","peek":"start","player":"center","facts":"start"}}
+    val ArtShadow = {"variant":"layout","cases":{"column":"none","row":"none","peek":"none","player":"0 8px 24px rgba(0,0,0,.18)","facts":"none"}}
+    val ArtMin = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":120,"facts":null}}
+    val ArtMax = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":300,"facts":null}}
+    val TitleLines = {"variant":"layout","cases":{"column":2,"row":2,"peek":null,"player":1,"facts":null}}
+    val KeepSub = {"variant":"layout","cases":{"column":false,"row":false,"peek":false,"player":true,"facts":false}}
+    val ArtEmpty = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":{"token":"color.placeholder"},"facts":null}}
+    val TextAlign = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":"start","facts":null}}
+    val BarHeight = 4f
+    val BarWidth = 240f
+    val BarFill = DesignTokens.ColorPlay
+    val BarTrack = DesignTokens.ColorDivider
+    val BarRadius = DesignTokens.RadiusFull
+    val Figures = "tabular-nums"
 }
 
 object GroupHeaderTokens {
@@ -1586,9 +1602,14 @@ object QueueRowTokens {
     val DividerColor = DesignTokens.ColorDivider
     val ArtFill = DesignTokens.ColorPlaceholder
     val DividerOpacity = 0.4f
+    val CurrentFill = Color(244, 72, 98, 46)
+    val CurrentIcon = "graphic_eq"
+    val CurrentInk = DesignTokens.ColorPlay
+    val DoneIcon = "check_circle"
+    val NumberSize = 14f
+    val Figures = "tabular-nums"
     val Fill = "transparent"
     val Handle = "drag_handle"
-    val CurrentFill = Color(244, 72, 98, 46)
 }
 
 object DrawerItemTokens {
@@ -1669,6 +1690,7 @@ object AppBarPageTokens {
     val BodyPadding = "32px 24px"
     val ControlsPadding = "16px 24px"
     val ControlsGap = 24f
+    val BodyAlign = "center"
     val BodyGap = 12f
     val ScrollThumb = DesignTokens.ColorScrollThumb
     val ScrollThumbWidth = 4f
@@ -1682,6 +1704,7 @@ object PlayerPageTokens {
     val BodyPadding = "32px 24px"
     val ControlsPadding = "16px 24px"
     val ControlsGap = 24f
+    val BodyAlign = "center"
     val BodyGap = 12f
     val ScrollThumb = DesignTokens.ColorScrollThumb
     val ScrollThumbWidth = 4f

@@ -1170,3 +1170,11 @@ the motion player).
     the label a screen reader hears. Rows, cards and carousel entries draw the marks with `coverMarks` and `badge`. A shelf
     says its `layout`: a row, a row with subtitles (`detailed`), or small tiles in columns (`tiles`: Jump back in). The
     marks are not part of the flying image; they fade out where a cover leaves and in where it lands.
+112. Detail pages (Auralis's, 2026-12-28). An item's words are `ItemText` (written out or a `TextRef`; a subtitle may be
+    several), so `titleText`, `notes` and `line` are gone. A book, album or show is the `collection` page and an episode the
+    `episode` page: the app bar's info has a link under the title (`DetailConfig.link`), and under the bar a deck page's
+    `body` (facts as a `detail` with no art, show notes, headings) scrolls above its rows. The player's track is marked
+    in every list by core (`computed.current`), not by each data source. A numbered item shows its number instead of art
+    (`ItemData.number`), a finished one a check (`done`). Subscribing keeps an id in a named set (`toggleMark`,
+    `$marks.<name>`). Why something cannot play is the list's empty text (an ICU select on the item's `reason`). Not there
+    yet: a series page, so a series is text.

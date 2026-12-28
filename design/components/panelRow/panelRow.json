@@ -52,6 +52,9 @@
           "controls": false
         }
       }
+    },
+    "fontWeight": {
+      "default": 400
     }
   }
 }

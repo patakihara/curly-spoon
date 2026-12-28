@@ -7,8 +7,9 @@
 </head>
 <body>
 <x-dc>
+<helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <div style="display:flex;flex-direction:column;gap:{{ gap }}px;color:inherit">
-  <sc-if value="{{ hasText }}" hint-placeholder-val="{{ true }}"><div style="font-size:{{ fs }}px;letter-spacing:{{ ls }};text-transform:{{ tt }};opacity:{{ op }};color:inherit">{{ text }}</div></sc-if>
+  <sc-if value="{{ hasText }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="font-size:{{ fs }}px;font-weight:{{ weight }};letter-spacing:{{ ls }};text-transform:{{ tt }};opacity:{{ op }};color:inherit">{{ text }}</div></sc-if>
   <div style="display:flex;flex-direction:{{ dir }};gap:{{ gap }}px">
   <sc-if value="{{ hasContent }}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-width:0;display:flex;gap:{{ gap }}px"><sc-for list="{{ content }}" as="c" hint-placeholder-count="1"><div style="flex:1;min-width:0;display:flex;flex-direction:column">
     <sc-if value="{{ c.is.FilterChips }}" hint-placeholder-val="{{ false }}"><dc-import name="FilterChips" dc-props="{{ c.props }}" wrap="{{ wrap }}" hint-size="100%,32px"></dc-import></sc-if>
@@ -34,7 +35,7 @@ class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, content = (p.slots && p.slots.content) || [], actions = (p.slots && p.slots.actions) || [];
     return { text: p.text || '', hasText: !!p.text, content, hasContent: content.length > 0, actions, hasActions: actions.length > 0, dir: v.direction, gap: +v.gap || 0, wrap: !!v.wrapOptions,
-      fs: +v.fontSize, ls: v.letterSpacing || 'normal', tt: v.textTransform || 'none', op: v.opacity };
+      fs: +v.fontSize, weight: v.fontWeight, ls: v.letterSpacing || 'normal', tt: v.textTransform || 'none', op: v.opacity };
   }
 }
 </script>

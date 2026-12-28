@@ -210,7 +210,8 @@
   "collection": {
    "path": "/v1/collections/{id}/tracks",
    "asks": {
-    "find": "string"
+    "find": "string",
+    "order": "string"
    },
    "gives": "track"
   },
@@ -354,6 +355,13 @@
     "find": "string"
    },
    "gives": "page"
+  },
+  "episode": {
+   "path": "/v1/episodes/{id}/more",
+   "asks": {
+    "notes": "string"
+   },
+   "gives": "track"
   }
  },
  "locales": {
@@ -4233,20 +4241,53 @@
       "kind": "button",
       "name": "playNow",
       "label": {
-       "text": "action.playNow"
+       "if": {
+        "path": "$opener.begun",
+        "equals": true
+       },
+       "then": {
+        "text": "action.resume"
+       },
+       "else": {
+        "text": "action.playNow"
+       }
       },
       "action": {
        "player": {
         "type": "playQueue",
         "tracks": {
          "bind": "$opener.tracks"
+        },
+        "start": {
+         "bind": "$opener.resumeAt"
+        },
+        "positionMs": {
+         "bind": "$opener.resumeMs"
         }
        }
       },
       "when": {
-       "player": "queue",
-       "of": "$opener.tracks",
-       "equals": "empty"
+       "all": [
+        {
+         "not": {
+          "path": "$opener.domain",
+          "equals": "podcasts"
+         }
+        },
+        {
+         "not": {
+          "path": "$opener.dimmed",
+          "equals": true
+         }
+        },
+        {
+         "not": {
+          "player": "queue",
+          "of": "$opener.tracks",
+          "equals": "contains"
+         }
+        }
+       ]
       }
      },
      {
@@ -4265,9 +4306,25 @@
        }
       },
       "when": {
-       "player": "queue",
-       "of": "$opener.tracks",
-       "equals": "absent"
+       "all": [
+        {
+         "not": {
+          "path": "$opener.domain",
+          "equals": "podcasts"
+         }
+        },
+        {
+         "not": {
+          "path": "$opener.dimmed",
+          "equals": true
+         }
+        },
+        {
+         "player": "queue",
+         "of": "$opener.tracks",
+         "equals": "absent"
+        }
+       ]
       }
      },
      {
@@ -4285,9 +4342,76 @@
        }
       },
       "when": {
-       "player": "queue",
-       "of": "$opener.tracks",
-       "equals": "contains"
+       "all": [
+        {
+         "not": {
+          "path": "$opener.domain",
+          "equals": "podcasts"
+         }
+        },
+        {
+         "not": {
+          "path": "$opener.dimmed",
+          "equals": true
+         }
+        },
+        {
+         "player": "queue",
+         "of": "$opener.tracks",
+         "equals": "contains"
+        }
+       ]
+      }
+     },
+     {
+      "kind": "button",
+      "name": "subscribe",
+      "label": {
+       "if": {
+        "path": "$marks.subscribed",
+        "includes": {
+         "bind": "$opener.id"
+        }
+       },
+       "then": {
+        "text": "show.subscribed"
+       },
+       "else": {
+        "text": "show.subscribe"
+       }
+      },
+      "action": {
+       "nav": {
+        "type": "toggleMark",
+        "mark": "subscribed",
+        "id": {
+         "bind": "$opener.id"
+        }
+       }
+      },
+      "checked": {
+       "if": {
+        "path": "$marks.subscribed",
+        "includes": {
+         "bind": "$opener.id"
+        }
+       },
+       "then": true,
+       "else": false
+      },
+      "state": {
+       "if": {
+        "path": "$marks.subscribed",
+        "includes": {
+         "bind": "$opener.id"
+        }
+       },
+       "then": "on",
+       "else": "off"
+      },
+      "when": {
+       "path": "$opener.domain",
+       "equals": "podcasts"
       }
      }
     ],
@@ -4296,10 +4420,31 @@
       "bind": "$opener.title"
      },
      "subtitle": {
-      "bind": "$opener.subtitle"
+      "bind": "$opener.host"
      },
      "image": {
       "bind": "$opener.image"
+     },
+     "link": {
+      "kind": "button",
+      "name": "link",
+      "label": {
+       "bind": "$opener.author.title"
+      },
+      "action": {
+       "nav": {
+        "type": "open",
+        "item": {
+         "bind": "$opener.author"
+        }
+       }
+      },
+      "when": {
+       "not": {
+        "path": "$opener.author",
+        "equals": null
+       }
+      }
      }
     }
    },
@@ -4327,17 +4472,47 @@
        "bind": "$opener.id"
       }
      }
-    ]
+    ],
+    "empty": {
+     "text": "detail.empty",
+     "args": {
+      "reason": {
+       "bind": "$opener.reason"
+      }
+     }
+    }
    },
    "params": {
     "find": {
      "type": "text"
+    },
+    "order": {
+     "type": "choice",
+     "options": [
+      {
+       "value": "new",
+       "label": {
+        "text": "show.newest"
+       }
+      },
+      {
+       "value": "old",
+       "label": {
+        "text": "show.oldest"
+       }
+      }
+     ]
     }
    },
    "statePolicy": {
     "params": {
      "find": {
       "default": "",
+      "reactions": [],
+      "scope": null
+     },
+     "order": {
+      "default": "new",
       "reactions": [],
       "scope": null
      }
@@ -4373,7 +4548,96 @@
       "scope": null
      }
     }
-   }
+   },
+   "body": [
+    {
+     "kind": "detail",
+     "name": "facts",
+     "detail": {
+      "title": "",
+      "subtitle": {
+       "bind": "$opener.series"
+      },
+      "meta": {
+       "bind": "$opener.facts"
+      },
+      "badge": {
+       "bind": "$opener.badge"
+      },
+      "progress": {
+       "bind": "$opener.progress"
+      }
+     }
+    },
+    {
+     "kind": "button",
+     "name": "orderNewest",
+     "label": {
+      "text": "show.newest"
+     },
+     "action": {
+      "nav": {
+       "type": "setParams",
+       "values": {
+        "order": "old"
+       }
+      }
+     },
+     "when": {
+      "all": [
+       {
+        "path": "$opener.domain",
+        "equals": "podcasts"
+       },
+       {
+        "not": {
+         "path": "$opener.dimmed",
+         "equals": true
+        }
+       },
+       {
+        "not": {
+         "path": "params.order",
+         "equals": "old"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "kind": "button",
+     "name": "orderOldest",
+     "label": {
+      "text": "show.oldest"
+     },
+     "action": {
+      "nav": {
+       "type": "setParams",
+       "values": {
+        "order": "new"
+       }
+      }
+     },
+     "when": {
+      "all": [
+       {
+        "path": "$opener.domain",
+        "equals": "podcasts"
+       },
+       {
+        "not": {
+         "path": "$opener.dimmed",
+         "equals": true
+        }
+       },
+       {
+        "path": "params.order",
+        "equals": "old"
+       }
+      ]
+     }
+    }
+   ]
   },
   "episode": {
    "id": "episode",
@@ -4503,20 +4767,47 @@
       "kind": "button",
       "name": "playNow",
       "label": {
-       "text": "action.playNow"
+       "if": {
+        "path": "$opener.begun",
+        "equals": true
+       },
+       "then": {
+        "text": "action.resume"
+       },
+       "else": {
+        "text": "action.playNow"
+       }
       },
       "action": {
        "player": {
         "type": "playQueue",
         "tracks": {
          "bind": "$opener.tracks"
+        },
+        "start": {
+         "bind": "$opener.resumeAt"
+        },
+        "positionMs": {
+         "bind": "$opener.resumeMs"
         }
        }
       },
       "when": {
-       "player": "queue",
-       "of": "$opener.tracks",
-       "equals": "empty"
+       "all": [
+        {
+         "not": {
+          "path": "$opener.dimmed",
+          "equals": true
+         }
+        },
+        {
+         "not": {
+          "player": "queue",
+          "of": "$opener.tracks",
+          "equals": "contains"
+         }
+        }
+       ]
       }
      },
      {
@@ -4535,9 +4826,19 @@
        }
       },
       "when": {
-       "player": "queue",
-       "of": "$opener.tracks",
-       "equals": "absent"
+       "all": [
+        {
+         "not": {
+          "path": "$opener.dimmed",
+          "equals": true
+         }
+        },
+        {
+         "player": "queue",
+         "of": "$opener.tracks",
+         "equals": "absent"
+        }
+       ]
       }
      },
      {
@@ -4555,9 +4856,19 @@
        }
       },
       "when": {
-       "player": "queue",
-       "of": "$opener.tracks",
-       "equals": "contains"
+       "all": [
+        {
+         "not": {
+          "path": "$opener.dimmed",
+          "equals": true
+         }
+        },
+        {
+         "player": "queue",
+         "of": "$opener.tracks",
+         "equals": "contains"
+        }
+       ]
       }
      }
     ],
@@ -4565,11 +4876,29 @@
      "title": {
       "bind": "$opener.title"
      },
-     "subtitle": {
-      "bind": "$opener.subtitle"
-     },
      "image": {
       "bind": "$opener.image"
+     },
+     "link": {
+      "kind": "button",
+      "name": "link",
+      "label": {
+       "bind": "$opener.show.title"
+      },
+      "action": {
+       "nav": {
+        "type": "open",
+        "item": {
+         "bind": "$opener.show"
+        }
+       }
+      },
+      "when": {
+       "not": {
+        "path": "$opener.show",
+        "equals": null
+       }
+      }
      }
     }
    },
@@ -4578,7 +4907,148 @@
      "default": 0,
      "reactions": [],
      "scope": null
+    },
+    "params": {
+     "notes": {
+      "default": "short",
+      "reactions": [],
+      "scope": null
+     }
     }
+   },
+   "body": [
+    {
+     "kind": "detail",
+     "name": "facts",
+     "detail": {
+      "title": "",
+      "subtitle": {
+       "bind": "$opener.series"
+      },
+      "meta": {
+       "bind": "$opener.facts"
+      },
+      "badge": {
+       "bind": "$opener.badge"
+      },
+      "progress": {
+       "bind": "$opener.progress"
+      }
+     }
+    },
+    {
+     "kind": "text",
+     "name": "notesTitle",
+     "text": {
+      "text": "episode.notes"
+     }
+    },
+    {
+     "kind": "text",
+     "name": "notes",
+     "text": {
+      "bind": "$opener.notesShort"
+     },
+     "when": {
+      "not": {
+       "path": "params.notes",
+       "equals": "full"
+      }
+     }
+    },
+    {
+     "kind": "text",
+     "name": "notesFull",
+     "text": {
+      "bind": "$opener.notes"
+     },
+     "when": {
+      "path": "params.notes",
+      "equals": "full"
+     }
+    },
+    {
+     "kind": "button",
+     "name": "seeMore",
+     "label": {
+      "text": "episode.more"
+     },
+     "action": {
+      "nav": {
+       "type": "setParams",
+       "values": {
+        "notes": "full"
+       }
+      }
+     },
+     "when": {
+      "not": {
+       "path": "params.notes",
+       "equals": "full"
+      }
+     }
+    },
+    {
+     "kind": "button",
+     "name": "seeLess",
+     "label": {
+      "text": "episode.less"
+     },
+     "action": {
+      "nav": {
+       "type": "setParams",
+       "values": {
+        "notes": "short"
+       }
+      }
+     },
+     "when": {
+      "path": "params.notes",
+      "equals": "full"
+     }
+    },
+    {
+     "kind": "text",
+     "name": "moreTitle",
+     "text": {
+      "text": "episode.moreFromShow"
+     }
+    }
+   ],
+   "params": {
+    "notes": {
+     "type": "choice",
+     "options": [
+      {
+       "value": "short",
+       "label": {
+        "text": "episode.less"
+       }
+      },
+      {
+       "value": "full",
+       "label": {
+        "text": "episode.more"
+       }
+      }
+     ]
+    }
+   },
+   "content": {
+    "dataSource": "episode",
+    "presentations": [
+     {
+      "key": "default"
+     }
+    ],
+    "params": [
+     {
+      "name": "id",
+      "value": {
+       "bind": "$opener.id"
+      }
+     }
+    ]
    }
   }
  },

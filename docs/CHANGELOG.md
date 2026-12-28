@@ -14,6 +14,10 @@ _Unreleased (no contract change):_ shared image: plain morph from the source as 
 _Unreleased (no contract change):_ web: the shell draws no UI itself — FrontLayer, AppBarPage, NowPlayingSheet, UpNextSheet, PeekCard, DededeLayer, AccountLayer DCs; content runs under the peek / nav bar; one fade through for detail / app-bar push and pop; app-bar push: only the sheet moves (revealBand); dropIntoPeek semicircle path. Design: motion params fadeMs (expandFromItem), revealBand (expandSurface), msPerPx / riseHeight / cutOverlap (dropIntoPeek). API comment header version fixed (15.0.0). Design checks (design/checks.js): motion params all valued; component parts (design) + manifest parts (platform). Player keyframe positions / order → dropIntoPeek / fade params.
 
 ## 18.0.0 — component contracts, from scratch (major — branch component-contracts-switch, not released)
+- Detail pages (NOTES decision 112): `ItemText`; `ItemData.title` / `subtitle` take it, `titleText` / `notes` / `line`
+  removed. New: `ItemData.number` / `done`, item `computed.current`, `DetailConfig.progress` / `badge` / `link` (slot
+  `link`), `PlayQueue.positionMs`, intent `toggleMark` with `AppState.marks`, `Snapshot.marks` and the `$marks.<name>` path.
+  A deck app-bar page may have both a body and content (the rule against it is gone).
 - Sonora's components (NOTES decision 110): colour token `color.chipOutline` and the button variant `tone` removed, hires
   `playNowFilled` / `playNextFilled` / `playLastFilled` removed.
 - Sonora's colours (NOTES decision 107): the design's base tokens are dark, `$themes.light` replaces `$themes.dark`, and

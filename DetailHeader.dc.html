@@ -7,18 +7,23 @@
 </head>
 <body>
 <x-dc>
-<helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
+<helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <div data-piece="detailHeader" style="width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:{{ dir }};align-items:center;justify-content:center;gap:{{ gap }}px;padding:{{ padTop }}px {{ padX }}px {{ padBottom }}px">
-  <div data-piece="image" style="width:{{ art }};height:{{ artH }};aspect-ratio:1;border-radius:{{ rad }};background:{{ image }};box-shadow:{{ shadow }};flex:none"></div>
+  <sc-if value="{{ pictured }}" hint-placeholder-val="{{ true }}"><div data-piece="image" style="width:{{ art }};height:{{ artH }};aspect-ratio:1;border-radius:{{ rad }};background:{{ image }};box-shadow:{{ shadow }};flex:none"></div></sc-if>
   <div style="flex:{{ textFlex }};min-width:0;display:flex;flex-direction:column;align-items:{{ itemsAlign }};gap:{{ textGap }}px;text-align:{{ textAlign }};width:{{ textWidth }};max-width:100%">
-    <div dir="auto" style="max-width:100%;font-family:{{ titleFamily }};font-stretch:{{ titleStretch }};font-size:{{ titleSize }}px;font-weight:{{ titleWeight }};line-height:{{ titleLh }};text-wrap:pretty;white-space:{{ titleWs }};overflow:{{ titleOv }};text-overflow:ellipsis;display:{{ titleBox }};-webkit-box-orient:vertical;-webkit-line-clamp:{{ titleClamp }}">{{ title }}</div>
+    <sc-if value="{{ title }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="max-width:100%;font-family:{{ titleFamily }};font-stretch:{{ titleStretch }};font-size:{{ titleSize }}px;font-weight:{{ titleWeight }};line-height:{{ titleLh }};text-wrap:pretty;white-space:{{ titleWs }};overflow:{{ titleOv }};text-overflow:ellipsis;display:{{ titleBox }};-webkit-box-orient:vertical;-webkit-line-clamp:{{ titleClamp }}">{{ title }}</div></sc-if>
+    <sc-for list="{{ links }}" as="l" hint-placeholder-count="0"><div style="display:flex;max-width:100%;min-width:0"><dc-import name="Button" dc-props="{{ l.props }}" hint-size="120px,22px"></dc-import></div></sc-for>
     <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="max-width:100%;font-size:{{ subSize }}px;opacity:{{ subOp }};color:{{ subColor }};white-space:{{ subWs }};overflow:hidden;text-overflow:ellipsis">{{ subtitle }}</div></sc-if>
-    <sc-if value="{{ hasMeta }}" hint-placeholder-val="{{ false }}"><div dir="auto" style="font-size:{{ metaSize }}px;opacity:{{ metaOp }}">{{ meta }}</div></sc-if>
+    <sc-if value="{{ hasMeta }}" hint-placeholder-val="{{ false }}"><div dir="auto" style="font-size:{{ metaSize }}px;opacity:{{ metaOp }};font-variant-numeric:{{ figures }}">{{ meta }}</div></sc-if>
+    <sc-for list="{{ badges }}" as="b" hint-placeholder-count="0"><div style="display:flex;max-width:100%"><dc-import name="Badge" label="{{ b.label }}" icon="{{ b.icon }}" tone="{{ b.tone }}" visuals="{{ b.visuals }}" hint-size="80px,18px"></dc-import></div></sc-for>
+    <sc-for list="{{ bars }}" as="r" hint-placeholder-count="0"><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ r.percent }}" style="width:{{ r.width }}px;max-width:100%;height:{{ r.height }}px;border-radius:{{ r.radius }}px;background:{{ r.track }};overflow:hidden"><div style="width:{{ r.percent }}%;height:100%;background:{{ r.fill }}"></div></div></sc-for>
   </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:220},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Maren Holt&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;subtitle&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Artist · Pop&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;meta&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;2 collections · 9 tracks&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;image&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;linear-gradient(135deg,#1aa,#155)&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
-// Web implementation of design component detailHeader (a detail page's info in a bar's expanded slot).
+// Web implementation of design component detailHeader (a detail page's info in a bar's expanded slot, or its facts in the page's
+// body). Under the title: the link (slot link, a Button), the subtitle, meta, the badge (Badge) and a progress bar, each where
+// there is one. An art size of 0 draws no art, an empty title no title line.
 // Props: title, subtitle, meta, image (a reference turned into a CSS background by imageCss, when drawn from its node; else
 // already a CSS background), visuals (detailHeader, resolved with the placement's variants: shape, layout). The artwork is
 // artSize px; where the layout gives artMin / artMax it fills the width between them (artEmpty while there is none). titleLines
@@ -28,7 +33,10 @@ class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, row = v.align === 'start';
     const fills = v.artMin != null, art = fills ? 'max(' + v.artMin + 'px, min(100%, ' + v.artMax + 'px))' : +v.artSize + 'px', one = +v.titleLines === 1, many = +v.titleLines > 1;
-    return { title: p.title || '', subtitle: p.subtitle || '', hasSub: !!p.subtitle || !!v.keepSub, meta: p.meta || '', hasMeta: !!p.meta, image: (p.image && (p.imageCss ? p.imageCss(p.image) : p.image)) || v.artEmpty || 'transparent',
+    const slots = p.slots || {}, done = p.progress == null || p.progress === '' ? null : +p.progress, parts = p.partVisuals || {};
+    return { pictured: v.artSize !== 0, figures: v.figures, links: slots.link || [], badges: p.badge ? [{ ...p.badge, visuals: parts.badge }] : [],
+      bars: done == null ? [] : [{ percent: Math.round(done * 100), width: +v.barWidth, height: +v.barHeight, radius: +v.barRadius, track: v.barTrack, fill: v.barFill }],
+      title: p.title || '', subtitle: p.subtitle || '', hasSub: !!p.subtitle || !!v.keepSub, meta: p.meta || '', hasMeta: !!p.meta, image: (p.image && (p.imageCss ? p.imageCss(p.image) : p.image)) || v.artEmpty || 'transparent',
       dir: row ? 'row' : 'column', textAlign: v.textAlign || v.align, textWidth: v.textAlign && fills ? art : 'auto', itemsAlign: row || v.textAlign === 'start' ? 'flex-start' : 'center', textFlex: row ? '1' : 'none',
       subWs: v.enlarged ? 'normal' : 'nowrap', art, artH: fills ? 'auto' : art, shadow: v.artShadow || 'none', titleWs: one ? 'nowrap' : 'normal', titleOv: one || many ? 'hidden' : 'visible', titleBox: many ? '-webkit-box' : 'block', titleClamp: many ? +v.titleLines : 'none', rad: v.artRadius + 'px', gap: +v.gap, textGap: +v.textGap, padX: +v.padX || 0, padTop: +v.padTop || 0, padBottom: +v.padBottom || 0,
       titleSize: +v.titleSize, titleWeight: v.titleWeight, titleFamily: v.titleFamily, titleStretch: v.titleStretch, titleLh: v.titleLineHeight,

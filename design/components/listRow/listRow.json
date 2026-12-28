@@ -12,10 +12,15 @@
     "badge": "value",
     "dot": "string",
     "dimmed": "boolean",
-    "label": "string"
+    "label": "string",
+    "current": "boolean",
+    "number": "number",
+    "done": "boolean"
   },
   "optional": [
-    "trailing"
+    "trailing",
+    "number",
+    "done"
   ],
   "visuals": {
     "artRadiusCircle": {
@@ -87,6 +92,26 @@
     },
     "dividerOpacity": {
       "default": 0.4
+    },
+    "currentFill": {
+      "default": "rgba(244,72,98,.18)"
+    },
+    "currentIcon": {
+      "default": "graphic_eq"
+    },
+    "currentInk": {
+      "default": {
+        "token": "color.play"
+      }
+    },
+    "doneIcon": {
+      "default": "check_circle"
+    },
+    "numberSize": {
+      "default": 14
+    },
+    "figures": {
+      "default": "tabular-nums"
     }
   },
   "placeholder": {

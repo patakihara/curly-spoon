@@ -125,6 +125,9 @@
   --icon-collapse: expand_more;
   --icon-expand: expand_more;
   --icon-find: search;
+  --icon-sort: swap_vert;
+  --icon-subscribe: add;
+  --icon-subscribed: check;
   --icon-playNow: play_arrow;
   --icon-pause: pause;
   --icon-playNext: playlist_play;
@@ -409,6 +412,12 @@
   --listRow-dividerColor: var(--color-divider);
   --listRow-artFill: var(--color-placeholder);
   --listRow-dividerOpacity: 0.4;
+  --listRow-currentFill: rgba(244,72,98,.18);
+  --listRow-currentIcon: graphic_eq;
+  --listRow-currentInk: var(--color-play);
+  --listRow-doneIcon: check_circle;
+  --listRow-numberSize: 14;
+  --listRow-figures: tabular-nums;
   --dialog-radius: 24px;
   --dialog-focusRing-keyboardFocus: [object Object];
   --dialog-contentOpacity: 1;
@@ -869,6 +878,7 @@
   --panelRow-gap: 12;
   --panelRow-direction: [object Object];
   --panelRow-wrapOptions: [object Object];
+  --panelRow-fontWeight: 400;
   --splash-logo: var(--color-accent);
   --splash-logoSize: 112;
   --splash-logoOpacity-entering: 0;
@@ -1278,7 +1288,7 @@
   --detailHeader-artSize: [object Object];
   --detailHeader-artRadius: [object Object];
   --detailHeader-gap: [object Object];
-  --detailHeader-textGap: 4;
+  --detailHeader-textGap: [object Object];
   --detailHeader-padX: [object Object];
   --detailHeader-padTop: [object Object];
   --detailHeader-padBottom: [object Object];
@@ -1300,6 +1310,12 @@
   --detailHeader-keepSub: [object Object];
   --detailHeader-artEmpty: [object Object];
   --detailHeader-textAlign: [object Object];
+  --detailHeader-barHeight: 4;
+  --detailHeader-barWidth: 240;
+  --detailHeader-barFill: var(--color-play);
+  --detailHeader-barTrack: var(--color-divider);
+  --detailHeader-barRadius: var(--radius-full);
+  --detailHeader-figures: tabular-nums;
   --groupHeader-height: 32;
   --groupHeader-fontSize: 13;
   --groupHeader-fontWeight: 700;
@@ -1377,9 +1393,14 @@
   --queueRow-dividerColor: var(--color-divider);
   --queueRow-artFill: var(--color-placeholder);
   --queueRow-dividerOpacity: 0.4;
+  --queueRow-currentFill: rgba(244,72,98,.18);
+  --queueRow-currentIcon: graphic_eq;
+  --queueRow-currentInk: var(--color-play);
+  --queueRow-doneIcon: check_circle;
+  --queueRow-numberSize: 14;
+  --queueRow-figures: tabular-nums;
   --queueRow-fill: transparent;
   --queueRow-handle: drag_handle;
-  --queueRow-currentFill: rgba(244,72,98,.18);
   --drawerItem-stateLayer-hover: var(--state-hover-opacity-default);
   --drawerItem-stateLayer-pressed: var(--state-pressed-opacity-default);
   --drawerItem-stateLayer-keyboardFocus: var(--state-focus-opacity);
@@ -1448,6 +1469,7 @@
   --appBarPage-bodyPadding: 32px 24px;
   --appBarPage-controlsPadding: 16px 24px;
   --appBarPage-controlsGap: 24;
+  --appBarPage-bodyAlign: center;
   --appBarPage-bodyGap: 12;
   --appBarPage-scrollThumb: var(--color-scrollThumb);
   --appBarPage-scrollThumbWidth: 4;
@@ -1458,6 +1480,7 @@
   --playerPage-bodyPadding: 32px 24px;
   --playerPage-controlsPadding: 16px 24px;
   --playerPage-controlsGap: 24;
+  --playerPage-bodyAlign: center;
   --playerPage-bodyGap: 12;
   --playerPage-scrollThumb: var(--color-scrollThumb);
   --playerPage-scrollThumbWidth: 4;

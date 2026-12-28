@@ -1,0 +1,36 @@
+{
+  "hires": "button",
+  "contract": "button",
+  "picks": {
+    "emphasis": "text"
+  },
+  "visuals": {
+    "padX": {
+      "default": 0
+    },
+    "padStartWithIcon": {
+      "default": 0
+    },
+    "ink": {
+      "default": {
+        "token": "color.accentInk"
+      }
+    },
+    "height": {
+      "default": 22
+    },
+    "fontSize": {
+      "default": 14
+    }
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

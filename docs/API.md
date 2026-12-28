@@ -58,6 +58,8 @@ LayerPages { base: PageId, set: AnyPageConfig[] }   // a page is found by its id
 
 ### Prefs ✅
 `Prefs { reducedMotion, theme: 'light'|'dark'|'system', textScale, locale }`. `AppConfig.prefs` gives each a spec (type, options, min / max / step, default); `setPrefs` drops a value its spec does not allow. A snapshot carries the prefs, and `restore` sets them. A param control binds one with `pref` in place of `bind`: its choice sends `setPrefs`.
+
+Marks: named sets of item ids the person keeps (`AppState.marks`, in a snapshot). `toggleMark { mark, id }` puts an id in or takes it out; config reads a set as `$marks.<name>`.
 - **Theme**: `design/tokens.json` `$themes` overrides colour (and shadow) tokens per theme; `system` follows the device. No component names a theme.
 - **Text size**: `textScale` multiplies the visuals listed in `design.json` `textSizes` (font sizes, and the heights and widths that hold text). Above 1 a resolved visual set carries `enlarged`, and lines that would be cut off wrap.
 - A platform reads specs through `forPrefs(design, prefs, deviceDark)` (design/load.js).
@@ -141,7 +143,8 @@ LifecycleEvent = { type: return · reselect · conceal · scrollDown · scrollUp
 ## DATA ⏳
 ```
 ContentData { status: 'loading'|'ready'|'error', items: ItemData[], total?, stale?, error? }
-ItemData    { id, title, subtitle, image, shape, current, opens: ItemLink | null, entries?, …the backend's fields }
+ItemData    { id, title: ItemText, subtitle: ItemText[] | ItemText | null, image, shape, current, opens: ItemLink | null, entries?, number?, done?, …the backend's fields }
+ItemText    = string | TextRef
 // keyed by dataSource + params; fixed Source values resolve as { status: 'ready', value }
 ```
 

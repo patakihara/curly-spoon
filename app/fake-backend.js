@@ -51,7 +51,7 @@ const SHOW_GENRES = ['News', 'Comedy', 'Science', 'True crime', 'Culture'];
 const episodes = (i, n) => Array.from({ length: n }, (_, k) => 'On ' + (W1[(i + k * 3) % W1.length] + ' ' + W2[(i * 2 + k * 7) % W2.length]).toLowerCase());
 SHOWS.forEach(([, , shows], i) => shows.forEach(sh => { sh[1] = [...sh[1], ...episodes(i, 16)]; }));
 for (let i = 0; i < 10; i++) SHOWS.push([uniq(FIRST[(i + 11) % FIRST.length] + ' ' + LAST[(i * 9 + 4) % LAST.length]), SHOW_GENRES[i % SHOW_GENRES.length], [[uniq(wordPair(i + 80, 0) + ' Hour'), episodes(i + 80, 12 + i % 8)]]]);
-// ── where things stand (F: facts of an item, by its title) ─
+// ── where things stand (facts of an item, by its title) ──
 // begun: how far a book or an episode has been listened to, 0 to 1
 const BEGUN_BOOKS = { 'The Glass Orchard': 0.38, 'Running Uphill': 0.7, 'Empires of Ice': 0.12 };
 const BEGUN_EPISODES = { 'Why we dream · Curious Minds': 0.4, 'Monday briefing · The Daily Brief': 0.65 };
@@ -65,15 +65,25 @@ const UNAVAILABLE = {
 };
 const ABSENT = new Set(['The Last Lighthouse']);
 const NEW_EPISODES = new Set(['Curious Minds', 'Two Mics', 'The Daily Brief']);
-const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, progress, badge, dot, dimmed)
+const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, progress, badge, dot, dimmed, done)
 const fact = (id, o) => { FACTS[id] = { ...FACTS[id], ...o }; };
 const note = (id, args) => ({ text: id, ...(args ? { args } : {}) });
 const timeLeft = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? note('item.minutesLeft', { minutes: m }) : note('item.hoursLeft', { hours: Math.floor(m / 60), minutes: m % 60 }); };
+const lengthOf = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? note('length.minutes', { minutes: m }) : note('length.hours', { hours: Math.floor(m / 60), minutes: m % 60 }); };
+const dateOf = iso => { const [y, m, d] = iso.split('-'); return note('date.day', { day: +d, month: 'm' + +m, year: y }); };
+// what a detail page says beside the catalog's own: a book's series, who reads it, show notes
+const SERIES = { 'The Glass Orchard': ['The Orchard Quartet', 2], 'A Quiet Murder': ['The Orchard Quartet', 3], 'Small Stars': ['Night Sky', 1], 'The Salt Road': ['The Salt Road', 1], 'Empires of Ice': ['Cold Ages', 1] };
+const NARRATORS = ['Ada Quill', 'Jonas Vale', 'Ruth Amari', 'Theo Marsh', 'Sanna Heikki'];
+const FINISHED = new Set(['The octopus question · Curious Minds', 'Light from dead stars · Curious Minds', 'Election week · The Daily Brief', 'Bad advice · Two Mics']);
+const OPENINGS = ['A short question turns into a long afternoon.', 'We start with a listener’s letter and end somewhere else.', 'Something small happened, and nobody could let it go.', 'This one took three weeks and two wrong turns.'];
+const MIDDLES = ['We talk to the people who were there, check what they remember against what was written down, and find that the two rarely agree.', 'A researcher walks us through the evidence, the part that surprised her, and the part she still cannot explain.', 'There is a detour through an archive, a phone call that goes unanswered and a recording we had not planned to play.'];
+const notesFor = id => { const n = hash(id); return OPENINGS[n % OPENINGS.length] + ' ' + MIDDLES[(n >>> 3) % MIDDLES.length] + ' Also: what we got wrong last time, and what to listen for next week.'; };
+const hash = id => [...id].reduce((n, ch) => n * 31 + ch.charCodeAt(0) >>> 0, 0);
 
 const decade = y => y >= 2020 ? '2020s' : y >= 2010 ? '2010s' : y >= 2000 ? '2000s' : 'older';
 const age = y => y >= 2022 ? 'new' : 'classic';
 const pad = n => String(n).padStart(2, '0');
-const C = { people: [], collections: [], tracks: [] };
+const C = { people: [], collections: [], tracks: [], hosts: {} };   // hosts: show → who makes it
 const add = (bucket, o) => { C[bucket].push(o); return o; };
 MUSIC.forEach(([name, genre, albums]) => {
   const a = add('people', { id: name, title: name, domain: 'music', genre, sub: 'Artist · ' + genre, year: Math.max(...albums.map(x => x[1])) });
@@ -93,12 +103,16 @@ BOOKS.forEach(([name, genre, books]) => {
 SHOWS.forEach(([name, genre, shows], k) => {
   const a = { id: name };   // hosts aren't in the catalog (no data source for them)
   shows.forEach(([t, eps]) => {
+    C.hosts[t] = name;
     const sh = add('collections', { id: t, title: t, domain: 'podcasts', genre, year: 2024, by: a.id, sub: name + ' · ' + eps.length + ' episodes' });
     if (!UNAVAILABLE[t]) eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', published: new Date(Date.UTC(2026, 11, 27) - (i * (i < 2 ? 3 : 11) + k) * 864e5).toISOString().slice(0, 10), of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
   });
 });
 Object.entries(UNAVAILABLE).forEach(([id, b]) => fact(id, { badge: b, dimmed: true }));
 NEW_EPISODES.forEach(id => fact(id, { dot: note('item.newEpisodes') }));
+// a new show's two latest episodes are new, unless heard
+NEW_EPISODES.forEach(id => C.tracks.filter(x => x.of === id).slice(0, 2).forEach(e => { if (!FINISHED.has(e.id)) fact(e.id, { dot: note('item.newEpisode') }); }));
+FINISHED.forEach(id => fact(id, { done: true }));
 // a begun book: its own progress and time left, the chapter it is in, and the next chapter
 const nextUp = [];
 Object.entries(BEGUN_BOOKS).forEach(([t, done]) => {
@@ -107,15 +121,17 @@ Object.entries(BEGUN_BOOKS).forEach(([t, done]) => {
   let start = 0, k = 0;
   while (k < chapters.length - 1 && start + chapters[k].ms <= at) start += chapters[k++].ms;
   const author = C.people.find(x => x.id === b.by).title;
-  fact(t, { progress: done, subtitle: [author, timeLeft(total - at)], leftMs: total - at });
+  // where it is taken up again: the chapter and the place in it
+  fact(t, { progress: done, subtitle: [author, timeLeft(total - at)], begun: true, leftMs: total - at, resumeAt: k, resumeMs: Math.round(at - start) });
   const inside = (at - start) / chapters[k].ms;
-  fact(chapters[k].id, { progress: Math.round(inside * 100) / 100, subtitle: [t, timeLeft(start + chapters[k].ms - at)] });
+  chapters.slice(0, k).forEach(x => fact(x.id, { done: true }));
+  fact(chapters[k].id, { progress: Math.round(inside * 100) / 100, subtitle: [t, timeLeft(start + chapters[k].ms - at)], leftMs: start + chapters[k].ms - at });
   if (chapters[k + 1]) nextUp.push(chapters[k + 1]);
 });
 // a begun episode, and the one after it in its show
 Object.entries(BEGUN_EPISODES).forEach(([id, done]) => {
   const e = C.tracks.find(x => x.id === id), eps = C.tracks.filter(x => x.of === e.of), next = eps[eps.indexOf(e) + 1];
-  fact(id, { progress: done, subtitle: [e.of, timeLeft(e.ms * (1 - done))], leftMs: e.ms * (1 - done) });
+  fact(id, { progress: done, subtitle: [e.of, timeLeft(e.ms * (1 - done))], begun: true, leftMs: e.ms * (1 - done), resumeAt: 0, resumeMs: Math.round(e.ms * done) });
   if (next) nextUp.push(next);
 });
 
@@ -127,6 +143,7 @@ export const imageCss = x => !x ? 'transparent' : String(x).startsWith('mock:') 
 export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: 'mock:' + (t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id) });
 const tracksOf = c => C.tracks.filter(t => t.of === c.id);
 const fmtMs = ms => Math.floor(ms / 60000) + ':' + pad(Math.round(ms / 1000) % 60);
+const clock = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
 
 // labels the engine shows for each domain (backend content: arrives localized)
 const DOMAIN = {
@@ -142,16 +159,45 @@ const whenOf = (x, d) => d === 'music' ? decade(x.year) : d === 'audiobooks' ? a
 const daysAgo = n => new Date(Date.UTC(2026, 11, 27) - n * 864e5).toISOString().slice(0, 10);   // from the mock's today
 const SINCE = { week: daysAgo(7), month: daysAgo(30) };   // "This week" / "This month" on what has no date of its own
 
-// an item of the catalog as the engine sees it (tag = its subtitle line)
+// an item of the catalog as the engine sees it
 function toItem(x) {
   const isP = C.people.includes(x), isC = C.collections.includes(x), isT = C.tracks.includes(x), isE = isT && x.domain === 'podcasts';
-  const o = { id: x.id, title: x.title, subtitle: x.sub + (isT ? ' · ' + fmtMs(x.ms) : ''), image: 'mock:' + x.id, domain: x.domain, year: x.year, shape: isP ? 'circle' : 'square', opens: isP ? { template: 'person' } : isC ? { template: 'collection' } : isE ? { template: 'episode' } : null };
+  const o = { id: x.id, title: x.title, subtitle: x.sub + (isT ? ' · ' + fmtMs(x.ms) : ''), image: 'mock:' + x.id, domain: x.domain, year: x.year, shape: isP ? 'circle' : 'square', opens: isP ? { template: 'person' } : isC ? { template: 'collection' } : isE ? { template: 'episode' } : null, resumeAt: 0, resumeMs: 0 };
   if (isT) o.track = track(x);
   if (isE) o.tracks = [track(x)];   // the episode page plays / queues its opener's tracks, like an album's
   if (isC) o.tracks = tracksOf(x).map(track);
   if (isP) { o.tracks = C.tracks.filter(t => t.by === x.id).map(track); o.collectionCount = C.collections.filter(c => c.by === x.id).length; o.trackCount = C.tracks.filter(t => t.by === x.id).length; }
-  return { ...o, ...FACTS[x.id] };
+  const it = { ...o, ...FACTS[x.id] };
+  return isC || isE ? { ...it, ...detailOf(x, it) } : it;
 }
+// what an item's own page shows: its links, the facts line under them, why it cannot be played
+function detailOf(x, it) {
+  if (C.tracks.includes(x)) return { show: toData(toItem(byId(x.of))), facts: [dateOf(x.published), lengthOf(x.ms), ...(it.done ? [note('item.finished')] : it.begun ? [timeLeft(it.leftMs)] : [])], notes: notesFor(x.id), notesShort: notesFor(x.id).slice(0, 110).replace(/\s+\S*$/, '') + '…' };
+  const tracks = tracksOf(x), total = tracks.reduce((n, t) => n + t.ms, 0), length = total ? [lengthOf(total)] : [];
+  const why = it.badge ? { reason: it.badge.icon === 'downloading' ? 'downloading' : it.badge.icon === 'search' ? 'searching' : it.badge.tone === 'error' ? 'failed' : 'absent' } : {};
+  if (x.domain === 'podcasts') {
+    const heard = tracks.filter(t => (FACTS[t.id] || {}).done).length;
+    return { ...why, author: null, host: C.hosts[x.id], facts: tracks.length ? [note('count.episodes', { count: tracks.length }), note('count.unplayed', { count: tracks.length - heard })] : [] };
+  }
+  const author = toData(toItem(byId(x.by)));
+  if (x.domain === 'music') return { ...why, author, facts: [String(x.year), ...(tracks.length ? [note('count.tracks', { count: tracks.length }), ...length] : [])] };
+  const n = hash(x.id), series = SERIES[x.id];
+  return { ...why, author, ...(series ? { series: note('series.book', { series: series[0], number: series[1] }) } : {}),
+    facts: [note('book.readBy', { name: NARRATORS[n % NARRATORS.length] }), ...length, ...(it.begun ? [timeLeft(it.leftMs)] : []), note('book.rating', { score: (39 + n % 11) / 10, count: 300 + n % 17000 })] };
+}
+// the rows of a collection's own page: numbered tracks and chapters, a show's episodes with their date
+const rowsOf = (c, order) => {
+  const tracks = tracksOf(c);
+  if (c.domain === 'podcasts') return (order === 'old' ? [...tracks].reverse() : tracks).map(episodeRow);
+  let start = 0;
+  return tracks.map((t, i) => {
+    const it = toItem(t), from = start;
+    start += t.ms;
+    const tail = it.done ? note('item.finished') : it.leftMs ? timeLeft(it.leftMs) : fmtMs(t.ms);
+    return { ...it, number: i + 1, subtitle: c.domain === 'music' ? fmtMs(t.ms) : [clock(from), tail] };
+  });
+};
+const episodeRow = t => { const it = toItem(t); return { ...it, subtitle: it.facts }; };
 // Browse's top. Jump back in: what was last listened to, a small tile each (book or episode begun, album left part way)
 const JUMP = ['The Glass Orchard', 'Why we dream · Curious Minds', 'Blue Hours', 'Running Uphill', 'Monday briefing · The Daily Brief', 'Empires of Ice'];
 const jumpTile = x => {
@@ -188,7 +234,8 @@ const SOURCES = {
   shelf: p => { const s = SHELVES.find(x => x.id === p.id); if (!s) return []; let xs = sorted(s.pick(), p.sort); if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre)); return xs.map(toItem); },
   'options:shelf.genre': p => { const s = SHELVES.find(x => x.id === p.id); return s ? [...new Set(s.pick().map(x => x.genre))].map(g => ({ value: g, label: g })) : []; },
   'options:person.when': p => { const x = byId(p.id); if (!x) return []; const ys = [...new Set(C.collections.filter(c => c.by === x.id).map(c => decade(c.year)))]; return [{ value: 'any', label: x.domain === 'music' ? 'Any year' : 'Any time' }, ...ys.map(y => ({ value: y, label: y === 'older' ? 'Older' : y }))]; },
-  collection: p => { const c = byId(p.id); return c ? tracksOf(c).map(toItem) : []; },
+  collection: p => { const c = byId(p.id); return c ? rowsOf(c, p.order) : []; },
+  episode: p => { const e = byId(p.id); return e ? C.tracks.filter(t => t.of === e.of && t.id !== e.id).slice(0, 5).map(episodeRow) : []; },
   person: p => { const x = byId(p.id); if (!x) return []; if (p.section === 'related') return C.people.filter(y => y.domain === x.domain && y.id !== x.id).slice(0, 6).map(toItem); let xs = (p.section === 'tracks' ? C.tracks : C.collections).filter(y => y.by === x.id); if (p.when && p.when !== 'any') xs = xs.filter(y => decade(y.year) === p.when); xs = p.sort === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : [...xs].sort((a, b) => (b.year || 0) - (a.year || 0)); return xs.map(toItem); },
   'options:person.section': p => { const x = byId(p.id), D = DOMAIN[(x && x.domain) || 'music']; return [{ value: 'collections', label: D.collections }, { value: 'tracks', label: D.tracks }, { value: 'related', label: 'Similar' }]; },
   'content:library': (p, id) => {

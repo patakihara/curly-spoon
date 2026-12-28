@@ -113,7 +113,11 @@ export const SCHEMAS = {
       config: 'DetailConfig',
     },
     contract: {
-      props: { title: 'config.title', subtitle: 'config.subtitle', image: 'config.image', meta: 'config.meta' },
+      props: { title: 'config.title', subtitle: 'config.subtitle', image: 'config.image', meta: 'config.meta', progress: 'config.progress', badge: 'config.badge' },
+      slots: {
+        link: maybe(slot('button', 'config.link')),
+      },
+      intents: [],
     },
   },
   seek: {
@@ -195,15 +199,15 @@ export const SCHEMAS = {
 
   // ── content
   item: {
-    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · title, subtitle, badge, dot: the item's own words, TextRefs worded · label: all it says to a screen reader, null where the title does",
+    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one · label: all it says to a screen reader, null where the title does",
     needs: { 'itemAction?': 'Actions' },
     entity: {
       data: 'ItemData',
       // placeholder: core makes the stand-ins of a loading list
-      computed: { placeholder: 'boolean', title: 'string', subtitle: 'string | null', badge: 'BadgeView | null', dot: 'string | null', label: 'string | null' },
+      computed: { placeholder: 'boolean', current: 'boolean', title: 'string', subtitle: 'string | null', badge: 'BadgeView | null', dot: 'string | null', label: 'string | null' },
     },
     contract: {
-      props: { image: 'data.image', shape: 'data.shape', current: 'data.current', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', ...computed('placeholder', 'title', 'subtitle', 'badge', 'dot', 'label') },
+      props: { image: 'data.image', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', ...computed('placeholder', 'current', 'title', 'subtitle', 'badge', 'dot', 'label') },
       slots: {
         entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction' })),
       },

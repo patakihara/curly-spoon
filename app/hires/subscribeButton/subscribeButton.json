@@ -1,0 +1,31 @@
+{
+  "hires": "button",
+  "contract": "button",
+  "picks": {
+    "emphasis": "outlined"
+  },
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "prop": "icon",
+      "from": "state",
+      "cases": [
+        {
+          "equals": "on",
+          "token": "icon.subscribed"
+        },
+        {
+          "equals": "off",
+          "token": "icon.subscribe"
+        }
+      ]
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

@@ -4,6 +4,5 @@ import type { ListRowProps } from '../listRow/listRow';
 /** An Up next entry: art, title, subtitle, drag handle. The current track has a tinted fill.
  *  Variant of listRow: drawn by its implementation. */
 export interface QueueRowProps extends ListRowProps {
-  current: boolean;
 }
 export type QueueRowState = 'enabled' | 'disabled' | 'hover' | 'pressed' | 'focus' | 'keyboardFocus';

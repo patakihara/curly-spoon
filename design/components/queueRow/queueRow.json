@@ -1,18 +1,12 @@
 {
   "extends": "listRow",
   "variant": true,
-  "props": {
-    "current": "boolean"
-  },
   "visuals": {
     "fill": {
       "default": "transparent"
     },
     "handle": {
       "default": "drag_handle"
-    },
-    "currentFill": {
-      "default": "rgba(244,72,98,.18)"
     },
     "thumb": {
       "default": 40

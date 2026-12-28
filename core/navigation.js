@@ -36,7 +36,7 @@ export const deckPageKey = (deck, page) => 'deck:' + deck + '.page:' + page;
 export const overlayKey = id => 'overlay:' + id;
 export const slotKey = (at, slot) => at + '.' + slot;
 export const buttonKey = (at, name) => at + ':' + name;
-export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore'];
+export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore', 'toggleMark'];
 const major = v => parseInt(String(v || '0').split('.')[0], 10);
 export function compatible(v) { return major(v) === major(CONTRACT_VERSION); }
 
@@ -146,7 +146,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     focus: config.startDeck,
     decks: Object.fromEntries(config.decks.map(d => [d.id, deckState(d)])),
     layers: Object.fromEntries(config.layers.map(L => [L.id, layerState(L)])),
-    history: []
+    history: [],
+    marks: {}
   };
 
   // ── params ───────────────────────────────────────────────
@@ -265,7 +266,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       });
       const layers = {};
       if (P.layers !== 'none') c.layers.forEach(L => { if (P.layers === 'all' || query.historyMode(s, c, L) === 'record') layers[L.id] = s.layers[L.id].open ? s.layers[L.id].stack.map(e => e.page.config.id) : []; });
-      return { version: 1, contractVersion: CONTRACT_VERSION, activeDeck: s.activeDeck, decks, layers, prefs: { ...s.prefs } };
+      return { version: 1, contractVersion: CONTRACT_VERSION, activeDeck: s.activeDeck, decks, layers, prefs: { ...s.prefs }, marks: { ...s.marks } };
     },
     intentForShortcut(s, c, keys) {
       const sc = (c.shortcuts || []).find(x => x.keys === keys && (x.when !== 'pointer' || !s.device.touch));
@@ -316,7 +317,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   // ── component references (config → design system) ─────
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function pageValue(page, path, scope) {
-    if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? page.opener : h === 'player' ? playerView() : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
+    if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? page.opener : h === 'player' ? playerView() : h === 'marks' ? state.marks : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
     if (!page) return undefined;
     if (path.startsWith('pending.')) return shownValue(page, path.slice(8));   // a param's pending value, else its applied one
     const p = readPath(page.config.statePolicy, path);
@@ -567,7 +568,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   // a page template opened by an item: id = parent id + '/' + item id; { from: 'item' } titles read the item's field
   const childConfig = (parentCfg, item) => {
     const T = (config.pages || {})[item.opens.template]; if (!T) return null;
-    const t = T.title && T.title.from === 'item' ? String(item[T.title.field || 'title'] ?? item.id) : T.title;
+    const own = T.title && T.title.from === 'item' ? item[T.title.field || 'title'] ?? item.id : null;
+    const t = own == null ? T.title : own.text ? own : String(own);
     return { ...T, id: parentCfg.id + '/' + item.id, title: t };
   };
   const pageFor = (cfg, item) => ({ ...newPageState(cfg), opener: item, template: item.opens.template });   // template: composition's page exceptions name it
@@ -977,6 +979,12 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         break;
       }
       case 'setPrefs': s = withPrefs(s, intent.prefs); break;
+      case 'toggleMark': {
+        const set = s.marks[intent.mark] || [], next = set.includes(intent.id) ? set.filter(x => x !== intent.id) : [...set, intent.id];
+        s = { ...s, marks: { ...s.marks, [intent.mark]: next } };
+        changed(ev, 'app.marks', intent.mark, set.length, next.length);
+        break;
+      }
       case 'openOverlay': {
         if (s.overlays.some(o => o.spec.id === intent.overlay.id)) break;
         const from = currentSurface(s);
@@ -1065,6 +1073,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         const top = config.layers.filter(L => s.layers[L.id].open).pop();   // layers are drawn in config order
         if (top) s = { ...s, focus: top.id };
         if (snap.prefs) s = withPrefs(s, snap.prefs);
+        if (snap.marks) s = { ...s, marks: { ...snap.marks } };
         break;
       }
     }

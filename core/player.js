@@ -42,7 +42,7 @@ export function createPlayer(seed = 7) {
         const n = i.tracks.length; if (!n) return [];
         const start = Math.max(0, Math.min(i.start || 0, n - 1));
         s = { ...s, queue: i.tracks.slice(), index: start, order: s.shuffle ? [start, ...permutation(n, seed).filter(k => k !== start)] : linear(n) };
-        return load(true);
+        return load(true, Math.max(0, i.positionMs || 0));
       }
       case 'enqueue': {
         const base = s.queue.length, add = i.tracks.map((_, k) => base + k);

@@ -14,7 +14,7 @@
     <div ref="{{ scroller }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;background:{{ sheetFill }};clip-path:inset({{ sheetH }}px 0px 0px 0px)">
       <div data-piece="rows" style="flex:none;display:flex;flex-direction:column">
         <div style="flex:none;height:{{ sheetH }}px"></div>
-        <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:center;gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }}">
+        <sc-if value="{{ plain }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:{{ v.bodyAlign }};gap:{{ v.bodyGap }}px;padding:{{ v.bodyPadding }}">
       <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
       <sc-if value="{{ b.is.DetailHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="DetailHeader" dc-props="{{ b.props }}" style="width:100%" hint-size="100%,180px"></dc-import></sc-if>
       <sc-if value="{{ b.is.PanelRow }}" hint-placeholder-val="{{ false }}"><dc-import name="PanelRow" dc-props="{{ b.props }}" hint-size="160px,16px"></dc-import></sc-if>

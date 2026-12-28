@@ -3,7 +3,10 @@
     "title": "string",
     "subtitle": "string",
     "image": "string",
-    "meta": "string"
+    "meta": "string",
+    "progress": "number",
+    "badge": "value",
+    "link": "slot"
   },
   "variants": {
     "shape": {
@@ -18,7 +21,8 @@
         "column",
         "row",
         "peek",
-        "player"
+        "player",
+        "facts"
       ],
       "default": "column"
     }
@@ -31,7 +35,8 @@
           "column": 96,
           "row": 120,
           "peek": 40,
-          "player": "100%"
+          "player": "100%",
+          "facts": 0
         }
       }
     },
@@ -61,6 +66,13 @@
             },
             "then": 24,
             "else": 32
+          },
+          "facts": {
+            "variant": "shape",
+            "cases": {
+              "square": 24,
+              "circle": 999
+            }
           }
         }
       }
@@ -72,12 +84,22 @@
           "column": 12,
           "row": 24,
           "peek": 12,
-          "player": 20
+          "player": 20,
+          "facts": 0
         }
       }
     },
     "textGap": {
-      "default": 4
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": 4,
+          "row": 4,
+          "peek": 4,
+          "player": 4,
+          "facts": 8
+        }
+      }
     },
     "padX": {
       "default": {
@@ -86,7 +108,8 @@
           "column": 24,
           "row": 16,
           "peek": 0,
-          "player": 0
+          "player": 0,
+          "facts": 0
         }
       }
     },
@@ -97,7 +120,8 @@
           "column": 0,
           "row": 8,
           "peek": 0,
-          "player": 0
+          "player": 0,
+          "facts": 12
         }
       }
     },
@@ -108,7 +132,8 @@
           "column": 24,
           "row": 24,
           "peek": 0,
-          "player": 0
+          "player": 0,
+          "facts": 4
         }
       }
     },
@@ -119,7 +144,8 @@
           "column": 22,
           "row": 20,
           "peek": 15,
-          "player": 28
+          "player": 28,
+          "facts": 22
         }
       }
     },
@@ -130,7 +156,8 @@
           "column": 900,
           "row": 900,
           "peek": 600,
-          "player": 900
+          "player": 900,
+          "facts": 900
         }
       }
     },
@@ -149,6 +176,9 @@
           },
           "player": {
             "token": "font.title.family"
+          },
+          "facts": {
+            "token": "font.title.family"
           }
         }
       }
@@ -166,6 +196,9 @@
           "peek": "normal",
           "player": {
             "token": "font.title.stretch"
+          },
+          "facts": {
+            "token": "font.title.stretch"
           }
         }
       }
@@ -177,7 +210,8 @@
           "column": 1.2,
           "row": 1.2,
           "peek": 1.2,
-          "player": 1.15
+          "player": 1.15,
+          "facts": 1.2
         }
       }
     },
@@ -188,7 +222,8 @@
           "column": 12,
           "row": 12,
           "peek": 11,
-          "player": 16
+          "player": 16,
+          "facts": 14
         }
       }
     },
@@ -199,7 +234,8 @@
           "column": 0.8,
           "row": 1,
           "peek": 1,
-          "player": 1
+          "player": 1,
+          "facts": 1
         }
       }
     },
@@ -218,6 +254,9 @@
           },
           "player": {
             "token": "color.onSurfaceVariant"
+          },
+          "facts": {
+            "role": "contentVariant"
           }
         }
       }
@@ -237,7 +276,8 @@
           "column": "center",
           "row": "start",
           "peek": "start",
-          "player": "center"
+          "player": "center",
+          "facts": "start"
         }
       }
     },
@@ -248,7 +288,8 @@
           "column": "none",
           "row": "none",
           "peek": "none",
-          "player": "0 8px 24px rgba(0,0,0,.18)"
+          "player": "0 8px 24px rgba(0,0,0,.18)",
+          "facts": "none"
         }
       }
     },
@@ -259,7 +300,8 @@
           "column": null,
           "row": null,
           "peek": null,
-          "player": 120
+          "player": 120,
+          "facts": null
         }
       }
     },
@@ -270,7 +312,8 @@
           "column": null,
           "row": null,
           "peek": null,
-          "player": 300
+          "player": 300,
+          "facts": null
         }
       }
     },
@@ -281,7 +324,8 @@
           "column": 2,
           "row": 2,
           "peek": null,
-          "player": 1
+          "player": 1,
+          "facts": null
         }
       }
     },
@@ -292,7 +336,8 @@
           "column": false,
           "row": false,
           "peek": false,
-          "player": true
+          "player": true,
+          "facts": false
         }
       }
     },
@@ -305,7 +350,8 @@
           "peek": null,
           "player": {
             "token": "color.placeholder"
-          }
+          },
+          "facts": null
         }
       }
     },
@@ -316,12 +362,43 @@
           "column": null,
           "row": null,
           "peek": null,
-          "player": "start"
+          "player": "start",
+          "facts": null
         }
       }
+    },
+    "barHeight": {
+      "default": 4
+    },
+    "barWidth": {
+      "default": 240
+    },
+    "barFill": {
+      "default": {
+        "token": "color.play"
+      }
+    },
+    "barTrack": {
+      "default": {
+        "token": "color.divider"
+      }
+    },
+    "barRadius": {
+      "default": {
+        "token": "radius.full"
+      }
+    },
+    "figures": {
+      "default": "tabular-nums"
     }
   },
   "parts": {
-    "image": null
-  }
+    "image": null,
+    "badge": "badge"
+  },
+  "optional": [
+    "link",
+    "progress",
+    "badge"
+  ]
 }
