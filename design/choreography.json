@@ -2782,10 +2782,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.short"
+              "token": "motion.duration.long"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.emphasized"
             },
             "at": {
               "step": "drop",
@@ -2793,7 +2793,7 @@
             }
           },
           "stagger": {
-            "each": 30,
+            "each": 60,
             "order": "endFirst"
           }
         },
@@ -2849,10 +2849,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.short"
+              "token": "motion.duration.long"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.emphasized"
             },
             "at": {
               "step": "aside",

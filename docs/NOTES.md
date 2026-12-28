@@ -1315,3 +1315,4 @@ Nothing remains. What was moved:
 146. `docs/api-page/api.md` is the API page as Markdown, written by the page's own build (markdown.mjs), for a Claude's context (Sofia, 2026-12-28). Build the page after a change in api/, app/app.json or words.mjs.
 147. What starts playing is what flies into the mini player: a row without a picture flies itself and becomes the cover on its way (Sofia, 2026-12-28).
 148. `last`: the skip button starts to slide aside before the play button. The other order was tried and taken back (Sofia, 2026-12-28).
+149. `last`: the controls move aside over 300 ms with a soft stop (was 150), 60 ms apart (was 30): it ended too abruptly (Sofia, 2026-12-28).
