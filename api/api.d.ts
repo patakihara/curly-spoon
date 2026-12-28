@@ -201,10 +201,10 @@ export interface PlayerState {
   queue: Track[];
   index: number;                         // -1 = nothing
   status: PlayerStatus;
-  positionMs: number;
+  positionMs: number;                    // where in the track
   repeat: RepeatMode;
   shuffle: boolean;
-  order: number[];
+  order: number[];                       // the queue's indices in the order they play
   speed: number;                         // what a spoken track plays at
   sleep: SleepMode;
   sleepMs: number;                       // the timer's chosen length; 0 without one
@@ -507,8 +507,21 @@ export interface ParamControlMoreConfig {
 export type PresentationKey = string;
 export interface ContentParam { name: string; value: PropValue }
 export type GroupKey = 'initial' | 'value' | 'decade';
-export interface GroupConfig { by: StatePath; key: GroupKey; when?: Condition; index?: boolean; action?: ButtonConfig }   // first matching wins · index: a fast-scroll index over the keys · action: a button in each group's header, where its when holds for '$item', the group's first item
-export interface PresentationConfig { key: PresentationKey; when?: Condition; groups?: GroupConfig[]; itemAction?: Actions; onMove?: Actions; follow?: ButtonConfig }   // when: it is used whatever the view param says, while this holds · itemAction: what activating an item that does not open does (a track plays) · onMove: its movable rows can be moved, and this is what a move does ('$item' the row, '$move' { id, from, to, over }: its places in the list, and the item whose place it takes) · follow: in a page's sheet the list keeps its current item in view; scrolled by hand, this button takes it back · the layout: composition
+export interface GroupConfig {           // first matching wins
+  by: StatePath;
+  key: GroupKey;
+  when?: Condition;
+  index?: boolean;                       // a fast-scroll index over the keys
+  action?: ButtonConfig;                 // a button in each group's header, where its when holds for '$item', the group's first item
+}
+export interface PresentationConfig {    // how a content's items are given · the layout: composition
+  key: PresentationKey;
+  when?: Condition;                      // it is used whatever the view param says, while this holds
+  groups?: GroupConfig[];
+  itemAction?: Actions;                  // what activating an item that does not open does (a track plays)
+  onMove?: Actions;                      // its movable rows can be moved, and this is what a move does: '$item' the row, '$move' { id, from, to, over } its places in the list and the item whose place it takes
+  follow?: ButtonConfig;                 // in a page's sheet: the list keeps its current item in view; scrolled by hand, this button takes it back
+}
 export interface ContentConfig {
   dataSource: SourceRef;
   params?: ContentParam[];               // extra dataSource params ({ name: 'id', value: { bind: '$opener.id' } })
