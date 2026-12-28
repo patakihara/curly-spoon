@@ -65,7 +65,7 @@ sealed interface Route {
     @Serializable data class Show(val ref: String, val sort: String? = null) : Route
     @Serializable data class Episode(val ref: String) : Route
     @Serializable data class List(val ref: String) : Route
-    @Serializable data class Search(val q: String? = null) : Route
+    @Serializable data class Search(val q: String? = null, val kind: String? = null) : Route
     @Serializable data object NowPlaying : Route
     @Serializable data object Queue : Route
     @Serializable data object Lyrics : Route

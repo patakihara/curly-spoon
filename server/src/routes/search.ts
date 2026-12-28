@@ -40,6 +40,7 @@ import {
   searchChannelArt,
   searchPlaylistArt,
   searchShowArt,
+  searchIndexShowArt,
   type SearchAlbum,
   type SearchArtist,
   type SearchFrom,
@@ -461,6 +462,21 @@ export function searchRoutes(
   serveStream(app, searchShowArt, async (request, { params, signal }) => {
     signedIn(request);
     const art = await shows?.art(params.itunesId, signal);
+    if (art === undefined || art === null) throw new Refusal(404, 'not_found');
+    return {
+      status: 200,
+      headers: {
+        'content-type': art.type,
+        'content-length': String(art.bytes.byteLength),
+        'cache-control': ART_CACHE,
+      },
+      body: new Blob([art.bytes]).stream(),
+    };
+  });
+
+  serveStream(app, searchIndexShowArt, async (request, { params, signal }) => {
+    signedIn(request);
+    const art = await shows?.indexArt(params.indexId, signal);
     if (art === undefined || art === null) throw new Refusal(404, 'not_found');
     return {
       status: 200,

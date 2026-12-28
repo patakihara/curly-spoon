@@ -291,6 +291,10 @@ export type ArtistAlbums = z.infer<typeof ArtistAlbums>;
 export const SearchShowParams = z.object({ itunesId: z.string().regex(/^\d{1,20}$/) });
 export type SearchShowParams = z.infer<typeof SearchShowParams>;
 
+/** The cover of a show PodcastIndex found, by its id there. */
+export const SearchIndexShowParams = z.object({ indexId: z.string().regex(/^\d{1,20}$/) });
+export type SearchIndexShowParams = z.infer<typeof SearchIndexShowParams>;
+
 /** A YouTube channel row's picture, by its channel id. */
 export const SearchChannelParams = z.object({
   channelId: z.string().regex(/^UC[\w-]{22}$/),

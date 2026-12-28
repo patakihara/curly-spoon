@@ -143,7 +143,7 @@ export const pages: readonly PageRoute[] = [
   { id: 'show', path: '/podcasts/:ref', query: ['sort'], title: 'Show', lights: 'podcasts', close: 'opener', presentation: 'screen' },
   { id: 'episode', path: '/podcasts/episodes/:ref', query: [], title: 'Episode', lights: 'podcasts', close: 'opener', presentation: 'screen' },
   { id: 'list', path: '/lists/:ref', query: [], title: 'List', lights: 'podcasts', close: 'opener', presentation: 'screen' },
-  { id: 'search', path: '/search', query: ['q'], title: 'Search', lights: 'search', close: 'none', presentation: 'screen' },
+  { id: 'search', path: '/search', query: ['q','kind'], title: 'Search', lights: 'search', close: 'none', presentation: 'screen' },
   { id: 'nowPlaying', path: '/playing', query: [], title: 'Now Playing', lights: null, close: 'sheet', presentation: 'sheet' },
   { id: 'queue', path: '/playing/queue', query: [], title: 'Queue', lights: null, close: 'sheet', presentation: 'sheet' },
   { id: 'lyrics', path: '/playing/lyrics', query: [], title: 'Lyrics', lights: null, close: 'sheet', presentation: 'sheet' },

@@ -10,7 +10,7 @@
  * naming its own), `next` for Play next, `source` for a list played on its own; or start signing
  * in, `onClick={<SignIn />}`; or hold the search query a field types and submits,
  * `onChange={<Query />}`; or do a menu's chosen verb to the item its ref binds,
- * `onSelect={<Choose ref={data.ref} />}`; or do a request's verb to the request its ref binds,
+ * `onSelect={<Choose ref={data.ref} />}`, a `ButtonGroup`'s on its `onChange`; or do a request's verb to the request its ref binds,
  * `onClick={<Act ref={request.id} verb={request.verb} />}`; or set a setting from a switch,
  * `onChange={<Toggle setting="showEveryonesLibrary" />}`; or import the Spotify playlist a link names,
  * `onClick={<Import from={playlist.from} />}`; or follow or unfollow the show its ref binds, from a
@@ -81,8 +81,9 @@ export const ACT_PROPS = ['onAction', 'onClick'] as const;
 export const ACT_VERBS = ['retry', 'cancel', 'choose', 'pickAnother'] as const;
 export type ActVerb = (typeof ACT_VERBS)[number];
 
-/** The handler props a `<Choose />` goes on: a menu's choice. */
-export const CHOOSE_PROPS = ['onSelect'] as const;
+/** The handler prop a `<Choose />` goes on: a menu's choice, or the one made in a `ButtonGroup`. */
+export const chooseProp = (component: string) =>
+  component === 'ButtonGroup' ? 'onChange' : 'onSelect';
 
 /** The handler props a `<Query />` goes on: a text field's typing and its submitting. */
 export const QUERY_PROPS = ['onChange', 'onSubmit'] as const;
@@ -693,8 +694,8 @@ export function checkPage(
     const handlers = opens?.handlers.get(component);
     if (handlers !== undefined && !handlers.has(prop)) {
       errors.push(`${at} takes no handler, so it cannot ${verb} an item`);
-    } else if (value.kind === 'choose' && !(CHOOSE_PROPS as readonly string[]).includes(prop)) {
-      errors.push(`${at} cannot take a menu's choice: Choose goes on ${listed([...CHOOSE_PROPS])}`);
+    } else if (value.kind === 'choose' && prop !== chooseProp(component)) {
+      errors.push(`${at} cannot take a menu's choice: Choose goes on ${chooseProp(component)}`);
     }
     const given = Object.keys(value.params);
     if (given.join() !== 'ref') {

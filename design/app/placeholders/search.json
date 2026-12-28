@@ -6,44 +6,48 @@
   ],
   "query": "salt",
   "placeholder": "What do you want to listen to?",
-  "kinds": [
-    {
-      "key": "all",
-      "label": "All"
-    },
-    {
-      "key": "songs",
-      "label": "Songs"
-    },
-    {
-      "key": "albums",
-      "label": "Albums"
-    },
-    {
-      "key": "artists",
-      "label": "Artists"
-    },
-    {
-      "key": "books",
-      "label": "Books"
-    },
-    {
-      "key": "authors",
-      "label": "Authors"
-    },
-    {
-      "key": "series",
-      "label": "Series"
-    },
-    {
-      "key": "podcasts",
-      "label": "Podcasts"
-    },
-    {
-      "key": "episodes",
-      "label": "Episodes"
-    }
-  ],
+  "kinds": {
+    "ref": "salt",
+    "value": "all",
+    "options": [
+      {
+        "key": "all",
+        "label": "All"
+      },
+      {
+        "key": "songs",
+        "label": "Songs"
+      },
+      {
+        "key": "albums",
+        "label": "Albums"
+      },
+      {
+        "key": "artists",
+        "label": "Artists"
+      },
+      {
+        "key": "books",
+        "label": "Books"
+      },
+      {
+        "key": "authors",
+        "label": "Authors"
+      },
+      {
+        "key": "series",
+        "label": "Series"
+      },
+      {
+        "key": "podcasts",
+        "label": "Podcasts"
+      },
+      {
+        "key": "episodes",
+        "label": "Episodes"
+      }
+    ]
+  },
   "activeFilters": "All kinds",
   "yourRequests": [
     {

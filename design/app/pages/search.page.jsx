@@ -12,7 +12,11 @@ export default function Search({ data }) {
                 onChange={<Query />}
                 onSubmit={<Query />}
               />
-              <ButtonGroup items={data.kinds} value="all" />
+              <ButtonGroup
+                items={data.kinds.options}
+                value={data.kinds.value}
+                onChange={<Choose ref={data.kinds.ref} />}
+              />
             </LayoutGrid>
           }
         />

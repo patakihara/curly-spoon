@@ -20,44 +20,48 @@ const placeholder = {
   ],
   "query": "salt",
   "placeholder": "What do you want to listen to?",
-  "kinds": [
-    {
-      "key": "all",
-      "label": "All"
-    },
-    {
-      "key": "songs",
-      "label": "Songs"
-    },
-    {
-      "key": "albums",
-      "label": "Albums"
-    },
-    {
-      "key": "artists",
-      "label": "Artists"
-    },
-    {
-      "key": "books",
-      "label": "Books"
-    },
-    {
-      "key": "authors",
-      "label": "Authors"
-    },
-    {
-      "key": "series",
-      "label": "Series"
-    },
-    {
-      "key": "podcasts",
-      "label": "Podcasts"
-    },
-    {
-      "key": "episodes",
-      "label": "Episodes"
-    }
-  ],
+  "kinds": {
+    "ref": "salt",
+    "value": "all",
+    "options": [
+      {
+        "key": "all",
+        "label": "All"
+      },
+      {
+        "key": "songs",
+        "label": "Songs"
+      },
+      {
+        "key": "albums",
+        "label": "Albums"
+      },
+      {
+        "key": "artists",
+        "label": "Artists"
+      },
+      {
+        "key": "books",
+        "label": "Books"
+      },
+      {
+        "key": "authors",
+        "label": "Authors"
+      },
+      {
+        "key": "series",
+        "label": "Series"
+      },
+      {
+        "key": "podcasts",
+        "label": "Podcasts"
+      },
+      {
+        "key": "episodes",
+        "label": "Episodes"
+      }
+    ]
+  },
   "activeFilters": "All kinds",
   "yourRequests": [
     {
@@ -539,6 +543,7 @@ export type SearchData = typeof placeholder;
 /** The page's back layer, a component of its own since it calls hooks: the shell calls the frame's parts as plain functions, where no hook may run. */
 function SearchBack({ data, context: { platform, leading } }: { data: SearchData; context: FrameContext }) {
   const query = useQuery();
+  const choose = useChoose();
   return (
     <BackLayer
       title="Search"
@@ -546,7 +551,7 @@ function SearchBack({ data, context: { platform, leading } }: { data: SearchData
       controls={
         <LayoutGrid columns={1} gap="12px" maxWidth="var(--grid-max-width-list)" platform={platform}>
           <SearchField value={data.query} placeholder={data.placeholder} autoFocus={true} onChange={query.type} onSubmit={query.submit} platform={platform} />
-          <ButtonGroup items={data.kinds} value="all" platform={platform} />
+          <ButtonGroup items={data.kinds.options} value={data.kinds.value} onChange={choose(data.kinds.ref)} platform={platform} />
         </LayoutGrid>
       }
       platform={platform}

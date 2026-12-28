@@ -729,12 +729,7 @@ export function generateWebPage(
     ...(sheet ? [] : ['type Playing']),
   ];
   const usesQuery = inPage(queries);
-  for (const part of [back, subheader]) {
-    if (part !== undefined && some(part, chooses)) {
-      throw new Error(`${id}: Choose goes in the page's content, not its back layer or subheader`);
-    }
-  }
-  const usesChoose = some(root, chooses);
+  const usesChoose = inPage(chooses);
   for (const part of [back, subheader]) {
     if (part !== undefined && some(part, acts)) {
       throw new Error(`${id}: Act goes in the page's content, not its back layer or subheader`);
@@ -815,7 +810,7 @@ export function generateWebPage(
   const router = [...(bound ? ['generatePath'] : []), ...(opens ? ['useNavigate'] : [])];
   if (router.length > 0) react.push(`import { ${router.join(', ')} } from 'react-router';`);
   // The back layer and subheader, each a function of the data, or a component of its own where it
-  // calls a hook: the router's, to open a page, or the search draft's.
+  // calls a hook: the router's, to open a page, the search draft's, or the page's verbs'.
   const frameParts = (sheet ? [] : [['back', back!] as const, ['subheader', subheader] as const])
     .filter((entry): entry is readonly ['back' | 'subheader', PageTree] => entry[1] !== undefined)
     .map(([part, tree]) => {
@@ -823,6 +818,7 @@ export function generateWebPage(
       const hooks = [
         ...(some(tree, opening) ? ['const navigate = useNavigate();'] : []),
         ...(some(tree, queries) ? ['const query = useQuery();'] : []),
+        ...(some(tree, chooses) ? ['const choose = useChoose();'] : []),
       ];
       if (hooks.length === 0) return { declaration: [], entry: framePart(part, lines) };
       const component = `${name}${part === 'back' ? 'Back' : 'Subheader'}`;
@@ -919,7 +915,7 @@ export function generateWebPage(
     ...(sheet && goes ? ['  const go = useShellNav();'] : []),
     ...(usesPlay ? ['  const play = usePlay();'] : []),
     ...(some(root, queries) ? ['  const query = useQuery();'] : []),
-    ...(usesChoose ? ['  const choose = useChoose();'] : []),
+    ...(some(root, chooses) ? ['  const choose = useChoose();'] : []),
     ...(usesAct ? ['  const act = useAct();'] : []),
     ...(usesRequest ? ['  const askFor = useRequest();'] : []),
     ...(usesToggle ? ['  const toggle = useToggle();'] : []),

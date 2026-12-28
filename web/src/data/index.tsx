@@ -475,7 +475,7 @@ const screens: Screen<never>[] = [
     empty: fixed(searchEmpty),
     live: (params, draft) => {
       const q = params.q ?? '';
-      return searchLive(q, draft?.over === q ? draft : null, searchEmpty);
+      return searchLive(q, params.kind ?? 'all', draft?.over === q ? draft : null, searchEmpty);
     },
     load: (api, asks) => loadSearchPage(api, asks, searchEmpty),
     polls: ({ moving }) => moving,
@@ -993,10 +993,16 @@ function FramePart<T>(props: {
   part: 'back' | 'subheader';
   context: FrameContext;
 }): ReactNode {
-  const data = useScreenData(props.screen)?.data ?? props.frame.placeholder;
-  return props.part === 'back'
-    ? props.frame.back(data, props.context)
-    : props.frame.subheader?.(data, props.context);
+  const drawn = useScreenData(props.screen);
+  const choose = useVerbs(props.screen, drawn);
+  const data = drawn?.data ?? props.frame.placeholder;
+  return (
+    <ChooseContext.Provider value={choose}>
+      {props.part === 'back'
+        ? props.frame.back(data, props.context)
+        : props.frame.subheader?.(data, props.context)}
+    </ChooseContext.Provider>
+  );
 }
 
 const frames = new Map<PageFrame<unknown>, PageFrame<unknown>>();

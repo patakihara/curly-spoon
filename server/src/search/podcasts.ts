@@ -4,8 +4,9 @@
  * and anything going wrong is no rows, never a failed search.
  *
  * With a PodcastIndex key, the shows it finds that iTunes did not list follow those. It gets
- * a shorter limit, since Apple's rows wait for it. Its shows have no cover: that would come from any
- * host. What it found is kept an hour, an answer past the limit too.
+ * a shorter limit, since Apple's rows wait for it. What it found is kept an hour, an answer past the
+ * limit too. Their covers sit on any host, so they are fetched by address only as PodcastIndex gave it,
+ * public addresses alone.
  *
  * A pasted feed address is read through the feed guard (`feedFetch`): every hop must resolve to
  * public addresses only, so a private one answers no row, having connected nowhere. Its failure is
@@ -19,7 +20,8 @@
  *
  * A row names the household's show when the index holds one with its feed, iTunes id or channel; it then
  * says whether the person follows it, as their own library counts it. A cover comes from the
- * address iTunes gave in a search, fetched only from Apple's image hosts, never from a client.
+ * address iTunes or PodcastIndex gave in a search, iTunes' only from Apple's image hosts, never from a
+ * client.
  */
 import {
   type MediaRef,
@@ -40,7 +42,7 @@ import type { JobLog } from '../jobs/schedule.js';
 import { follows } from '../library/follows.js';
 import { feedKey, heldShow } from '../requests/podcasts/held.js';
 import { requestStanding } from '../requests/standing.js';
-import { channelArtUrl, itunesArtUrl } from '../routes/art.js';
+import { channelArtUrl, indexArtUrl, itunesArtUrl } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
 import type { AbsAccess } from '../upstream/reach.js';
 import type { Channels } from '../youtube/channels.js';
@@ -53,11 +55,13 @@ const MOST_PASTED_READS = 4;
 const MOST_KEPT = 500;
 const ART_LIMIT_MS = 5_000;
 const MAX_ART_BYTES = 2 * 1024 * 1024;
+/** PodcastIndex's covers are as large as their makers left them. */
+const MAX_INDEX_ART_BYTES = 5 * 1024 * 1024;
 /** What a cover may be: anything else could carry script, which would run on the app's own address. */
 const ART_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 /**
- * A show found for a search: from iTunes, from PodcastIndex, which gives no art, from YouTube, whose channel has no feed until it is asked
+ * A show found for a search: from iTunes, from PodcastIndex, from YouTube, whose channel has no feed until it is asked
  * for, or from a pasted feed, which has no iTunes id or art.
  */
 export interface FoundShow {
@@ -68,6 +72,8 @@ export interface FoundShow {
   episodes: number | null;
   art: string | null;
   youtubeChannelId?: string;
+  /** PodcastIndex's id for it, by which its cover is served. */
+  indexId?: string;
   /** About how many subscribe to a channel, where YouTube says it. */
   subscribers?: number;
 }
@@ -96,6 +102,8 @@ export interface ShowCatalogue {
   page(ids: RequestIds, gone: AbortSignal): Promise<ShowPage | null>;
   /** A found show's cover, by its iTunes id; null when there is none to give. */
   art(itunesId: string, gone: AbortSignal): Promise<ShowArt | null>;
+  /** The cover of a show PodcastIndex found, by its id there; null when there is none to give. */
+  indexArt(indexId: string, gone: AbortSignal): Promise<ShowArt | null>;
   /** A YouTube channel's picture; null when there is none to give. */
   channelArt(channelId: string, gone: AbortSignal): Promise<ShowArt | null>;
   /** Whether YouTube turned the server away lately, so that it is asked for no channels. */
@@ -113,7 +121,7 @@ export interface ShowCatalogueDeps {
   podcastIndex?: Pick<PodcastIndexClient, 'searchShows'> | null;
   /** Reads a feed address a client named: `feedFetch` where it runs. */
   feed: FeedFetch;
-  /** Asks an address iTunes wrote: `publicFetch` where it runs. */
+  /** Asks an address iTunes or PodcastIndex wrote: `publicFetch` where it runs. */
   fetchArt: FetchLike;
   /** Where the cover of a show Browse holds is, by its iTunes id: no search has to have found it. */
   keptArt?: (itunesId: string) => string | null;
@@ -247,6 +255,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
     }
   };
 
+  const indexCovers = new Map<string, string>();
   const indexFound = new Map<string, { at: number; found: FoundShow[] }>();
   /** The shows PodcastIndex finds; none without its key, or when it does not answer. */
   const indexRows = async (q: string, gone: AbortSignal): Promise<FoundShow[]> => {
@@ -255,7 +264,10 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
     if (kept !== undefined && now() - kept.at < FOUND_KEPT_MS) return kept.found;
     try {
       const asked = deps.podcastIndex.searchShows(q).then((shows) => {
-        const found = shows.map((show): FoundShow => ({ ...show, art: null }));
+        const found = shows.map((show): FoundShow => {
+          if (show.art !== null) keep(indexCovers, show.indexId, show.art);
+          return { ...show };
+        });
         keep(indexFound, plain(q), { at: now(), found });
         return found;
       });
@@ -271,6 +283,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
     address: string | null,
     isHost: (host: string) => boolean,
     gone: AbortSignal,
+    maxBytes = MAX_ART_BYTES,
   ): Promise<ShowArt | null> => {
     if (address === null || !isHost(new URL(address).hostname)) return null;
     try {
@@ -278,12 +291,17 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
         redirect: 'manual',
         signal: AbortSignal.any([gone, AbortSignal.timeout(ART_LIMIT_MS)]),
       });
-      const type = (response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+      const named = (response.headers.get('content-type') ?? '')
+        .split(';')[0]!
+        .trim()
+        .toLowerCase();
+      // Some of the largest podcast hosts name JPEG so.
+      const type = named === 'image/jpg' ? 'image/jpeg' : named;
       if (!response.ok || !ART_TYPES.has(type)) {
         await response.body?.cancel();
         return null;
       }
-      const bytes = await readCapped(response, MAX_ART_BYTES);
+      const bytes = await readCapped(response, maxBytes);
       return bytes === null ? null : { type, bytes };
     } catch (err) {
       log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no show cover');
@@ -410,6 +428,10 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
       return picture(address, isItunesArtHost, gone);
     },
 
+    async indexArt(indexId, gone) {
+      return picture(indexCovers.get(indexId) ?? null, () => true, gone, MAX_INDEX_ART_BYTES);
+    },
+
     youtubeResting: () => (deps.channels?.resting() ?? null) !== null,
 
     async channelArt(channelId, gone) {
@@ -432,6 +454,7 @@ const idsOf = (show: FoundShow): RequestIds =>
 function artUrlOf(show: FoundShow) {
   if (show.art === null) return null;
   if (show.youtubeChannelId !== undefined) return channelArtUrl(show.youtubeChannelId);
+  if (show.indexId !== undefined) return indexArtUrl(show.indexId);
   return show.itunesId === null ? null : itunesArtUrl(show.itunesId);
 }
 

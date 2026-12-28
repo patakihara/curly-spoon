@@ -20,6 +20,8 @@ const MAX_BYTES = 2 * 1024 * 1024;
 
 /** A show a person can subscribe to, as PodcastIndex lists it. */
 export interface PodcastIndexShow {
+  /** PodcastIndex's own id, digits. */
+  indexId: string;
   title: string;
   /** Who makes it; null when the feed names no one. */
   host: string | null;
@@ -27,6 +29,8 @@ export interface PodcastIndexShow {
   /** Digits; null when PodcastIndex knows none. */
   itunesId: string | null;
   episodes: number;
+  /** Its cover's address, on any host, always https; null when it names none. */
+  art: string | null;
 }
 
 export interface PodcastIndexClientOptions {
@@ -37,15 +41,23 @@ export interface PodcastIndexClientOptions {
   now?: () => number;
 }
 
+/** A cover's address, over https whatever the feed wrote, as most hosts only send http on to it. */
+function coverOf(address: string | null | undefined): string | null {
+  const named = address ? publicFeedUrl(address) : null;
+  return named === null ? null : named.replace(/^http:/, 'https:');
+}
+
 function showOf(row: PodcastIndexRow): PodcastIndexShow | null {
   const feedUrl = publicFeedUrl(row.url);
   if (feedUrl === null || row.dead === 1 || !row.episodeCount) return null;
   return {
+    indexId: String(row.id),
     title: row.title,
     host: row.author?.trim() || null,
     feedUrl,
     itunesId: row.itunesId ? String(row.itunesId) : null,
     episodes: row.episodeCount,
+    art: coverOf(row.artwork),
   };
 }
 

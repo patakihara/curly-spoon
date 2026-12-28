@@ -9,7 +9,7 @@
  * written, and checked to be what it was asked for.
  *
  * `podcastindex` does the same with PodcastIndex's search, with its key and secret, and leaves out the
- * shows whose feed's host is not among the public ones the scan knows.
+ * shows whose feed's host is not among the public ones the scan knows, and such covers.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
@@ -145,7 +145,19 @@ export async function recordItunes(input: ItunesRecordInput): Promise<{ written:
   return { written };
 }
 
-const INDEX_FIELDS = ['title', 'url', 'author', 'itunesId', 'episodeCount', 'dead'];
+const INDEX_FIELDS = [
+  'id',
+  'title',
+  'url',
+  'author',
+  'itunesId',
+  'episodeCount',
+  'dead',
+  'artwork',
+];
+
+const isPublic = (address: unknown) =>
+  URL.canParse(String(address)) && PUBLIC_HOSTS.includes(new URL(String(address)).hostname);
 
 function indexRowsCut(raw: RawExchange): RawExchange {
   const body = raw.response.body;
@@ -153,10 +165,11 @@ function indexRowsCut(raw: RawExchange): RawExchange {
   const { feeds } = body.json as { feeds?: Record<string, unknown>[] };
   if (!Array.isArray(feeds)) return raw;
   const cut = feeds
-    .filter((row) => PUBLIC_HOSTS.includes(new URL(String(row.url)).hostname))
+    .filter((row) => isPublic(row.url))
     .map((row) =>
       Object.fromEntries(Object.entries(row).filter(([key]) => INDEX_FIELDS.includes(key))),
-    );
+    )
+    .map((row) => ({ ...row, ...(isPublic(row.artwork) ? {} : { artwork: '' }) }));
   return { ...raw, response: { ...raw.response, body: { json: { feeds: cut } } } };
 }
 

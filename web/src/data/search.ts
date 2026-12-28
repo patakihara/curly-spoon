@@ -46,6 +46,8 @@ import { type Answer, SignedOut } from './store';
  * link answers that playlist's row alone, its Import taking the link (`../import`). A podcast the
  * household lacks is subscribed to by a request, as a book is asked for; one it holds opens its page
  * and is followed or unfollowed from its own button (`../follow`).
+ * Its kinds hide the results of every other kind, in the order they have, and ask nothing: the address
+ * holds the one chosen, and another search shows all again. They are chosen from while results show.
  * The kinds' names and the meta lines are written here, as the library homes write theirs, until
  * M5.strings and M5.formats.
  */
@@ -353,13 +355,15 @@ export function songRowOf(song: SearchSong): SongRow {
 
 /** Whether the song row `ref` names offers anything in its menu: none once it is being kept. */
 export function searchOffers(data: SearchData, ref: string): boolean {
+  if (ref !== '' && ref === data.kinds.ref) return true;
   return data.outside.music.some(({ plays, follows }) =>
     [...plays, ...follows].some((row) => row.ref === ref && row.menu.length > 0),
   );
 }
 
 /**
- * Search's menu verb, `key` done to the song `ref` names: `keep` asks the server to keep it, and
+ * Search's choices. A kind, `ref` the search shown, replaces its address, which draws that kind alone.
+ * A song's menu verb, `key` done to the song `ref` names: `keep` asks the server to keep it, and
  * the page loads again to show the keep under way. A refusal for want of a sign-in throws
  * `SignedOut`; any other, an unknown verb or a ref naming no song throws too.
  */
@@ -367,7 +371,11 @@ export async function searchVerb(
   api: ApiClient,
   ref: string,
   key: string,
-): Promise<{ reload: boolean }> {
+): Promise<{ open?: string; replace?: boolean; reload?: boolean }> {
+  if (isKind(key)) {
+    const query = { q: ref, ...(key === 'all' ? {} : { kind: key }) };
+    return { open: `/search?${new URLSearchParams(query)}`, replace: true };
+  }
   const song = parseMediaRefKey(ref);
   if (key !== KEEP.key || song === null) throw new Error(`no verb ${key} on ${ref}`);
   const { response } = await api.POST('/api/keep', { body: { ref: song } });
@@ -449,7 +457,7 @@ export function searchData(answer: SearchResults, page: SearchData): SearchData 
 /** Search with nothing found yet: its own words as the canvas has them, every row empty. */
 export function emptySearch(page: SearchData): SearchData {
   const { placeholder, kinds, activeFilters } = page;
-  return { ...emptied(page), placeholder, kinds, activeFilters };
+  return { ...emptied(page), placeholder, kinds: { ...kinds, ref: '' }, activeFilters };
 }
 
 /** What Search asks the server for: suggestions for some text, or the results of a search. */
@@ -480,12 +488,13 @@ export function searchView(q: string, draft: Draft | null): SearchView {
 }
 
 /**
- * What Search loaded: the page's data, whether a search found anything, and whether a book or an
+ * What Search loaded: the page's data, the results behind it, and whether a book or an
  * album or a show it lists is on its way, or a song it lists is being kept, so the page should look again.
  */
 export interface SearchLoaded {
   data: SearchData;
-  found: boolean;
+  /** The results its data draws, for one kind of them; null for suggestions. */
+  answer: SearchResults | null;
   moving: boolean;
 }
 
@@ -500,19 +509,12 @@ export async function loadSearchPage(
 ): Promise<SearchLoaded> {
   if (asks.suggest !== undefined) {
     const list = await loadSuggest(api, asks.suggest);
-    return { data: suggestData(list, page), found: true, moving: false };
+    return { data: suggestData(list, page), answer: null, moving: false };
   }
   const answer = await loadSearch(api, asks.q ?? '');
   return {
     data: searchData(answer, page),
-    found:
-      answer.results.length +
-        answer.books.length +
-        answer.albums.length +
-        answer.songs.length +
-        answer.podcasts.length +
-        answer.playlists.length >
-      0,
+    answer,
     moving:
       answer.books.some(moves) ||
       answer.albums.some(moves) ||
@@ -527,8 +529,61 @@ export interface SearchDrawn {
   data: SearchData;
 }
 
+/** Each kind Search shows alone, by its key: the library's kind, and its list from outside. */
+const KIND_ROWS: Record<
+  string,
+  { kind: SearchKind; list?: 'songs' | 'albums' | 'books' | 'podcasts' }
+> = {
+  songs: { kind: 'track', list: 'songs' },
+  albums: { kind: 'album', list: 'albums' },
+  artists: { kind: 'artist' },
+  books: { kind: 'book', list: 'books' },
+  authors: { kind: 'author' },
+  series: { kind: 'series' },
+  podcasts: { kind: 'show', list: 'podcasts' },
+  episodes: { kind: 'episode' },
+};
+
+const isKind = (key: string): boolean => key === 'all' || Object.hasOwn(KIND_ROWS, key);
+
+/** The results of the kind `key` alone, in their order; all of them for any other key. */
+export function ofKind(answer: SearchResults, key: string): SearchResults {
+  if (key === 'all' || !isKind(key)) return answer;
+  const { kind, list } = KIND_ROWS[key]!;
+  return {
+    ...answer,
+    results: answer.results.filter((result) => result.kind === kind),
+    songs: list === 'songs' ? answer.songs : [],
+    albums: list === 'albums' ? answer.albums : [],
+    books: list === 'books' ? answer.books : [],
+    podcasts: list === 'podcasts' ? answer.podcasts : [],
+    playlists: [],
+  };
+}
+
+const foundAny = (answer: SearchResults): boolean =>
+  answer.results.length +
+    answer.books.length +
+    answer.albums.length +
+    answer.songs.length +
+    answer.podcasts.length +
+    answer.playlists.length >
+  0;
+
+/** The page with `key` as its chosen kind, chosen from over the search `ref`, '' for no choosing. */
+function kindNamed(page: SearchData, key: string, ref: string): SearchData {
+  const value = isKind(key) ? key : 'all';
+  const label = page.kinds.options.find((option) => option.key === value)?.label;
+  return {
+    ...page,
+    kinds: { ...page.kinds, value, ref },
+    activeFilters: value === 'all' || label === undefined ? page.activeFilters : label,
+  };
+}
+
 /**
- * Search for the search it shows, `q`, and the draft typed over it (null if typed over another):
+ * Search for the search it shows, `q`, its results of the kind `kind` alone, and the draft typed over
+ * it (null if typed over another):
  * what it asks for, and what it draws given the answer (undefined while it loads) and what it drew
  * last. Suggestions are drawn only for the text they answer: the last ones stay while the next
  * load, and none are drawn when they fail. Results are drawn once found; a search that found
@@ -536,8 +591,9 @@ export interface SearchDrawn {
  * what was drawn stays, the earlier search's results or the suggestions, never empty rows. A failed
  * answer cannot say whether the person has requests, so the way to them stays as it last was.
  */
-export function searchLive(q: string, draft: Draft | null, page: SearchData) {
+export function searchLive(q: string, kind: string, draft: Draft | null, empty: SearchData) {
   const view = searchView(q, draft);
+  const page = view.state === 'full' ? kindNamed(empty, kind, q) : empty;
   const choose = (answer: Answer<SearchLoaded>, last: SearchDrawn | null): SearchDrawn => {
     const offered = { ...page, yourRequests: last?.data.yourRequests ?? page.yourRequests };
     const nothing: SearchDrawn = { state: 'suggest', data: offered };
@@ -547,8 +603,9 @@ export function searchLive(q: string, draft: Draft | null, page: SearchData) {
       return last?.state === 'suggest' ? last : nothing;
     }
     if (answer === 'failed') return { state: 'failed', data: offered };
-    if (answer !== undefined) {
-      return { state: answer.data.found ? 'full' : 'empty', data: answer.data.data };
+    if (answer !== undefined && answer.data.answer !== null) {
+      const shown = ofKind(answer.data.answer, kind);
+      return { state: foundAny(shown) ? 'full' : 'empty', data: searchData(shown, page) };
     }
     return last ?? nothing;
   };
@@ -556,7 +613,11 @@ export function searchLive(q: string, draft: Draft | null, page: SearchData) {
     asks: view.asks,
     draw(answer: Answer<SearchLoaded>, last: SearchDrawn | null): SearchDrawn {
       const drawn = choose(answer, last);
-      return { state: drawn.state, data: { ...drawn.data, query: view.query } };
+      const { kinds, activeFilters } = page;
+      return {
+        state: drawn.state,
+        data: { ...drawn.data, kinds, activeFilters, query: view.query },
+      };
     },
   };
 }

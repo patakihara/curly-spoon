@@ -708,7 +708,7 @@
     },
     {
       "id": "search",
-      "route": "/search?q",
+      "route": "/search?q&kind",
       "lights": "search",
       "close": "none",
       "presentation": "screen",

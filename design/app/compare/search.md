@@ -163,3 +163,12 @@ chooses the state. The canvas draws each on its own phone artboard, `search.phon
   150 songs", and an Import button (`Button secondary sm`, `<Import from>`), as the outside book
   and album rows ask with theirs. The canvas draws it disabled, as every unbound control; the web
   imports it and opens the playlist.
+
+## M5.searchui
+
+- Changed on purpose: the kind row takes a choice, `onChange={<Choose ref={data.kinds.ref} />}`. The
+  web shows the results of the kind chosen alone, in their order, names it in the front layer's
+  subheader ("Podcasts" for "All kinds"), and holds it in the address (`/search?q&kind`); another search
+  shows all again. The canvas draws the row disabled, as every unbound control, so both stills are
+  unchanged. Tried at 412 px on made-up results: the row stays where it was scrolled to, and a kind
+  with nothing says Nothing found.

@@ -26,41 +26,51 @@
       "json": {
         "feeds": [
           {
+            "id": 1319606,
             "title": "Maintenance Phase",
             "url": "https://rss.buzzsprout.com/1411126.rss",
             "author": "Aubrey Gordon & Michael Hobbes",
+            "artwork": "",
             "itunesId": 1535408667,
             "dead": 0,
             "episodeCount": 101
           },
           {
+            "id": 5026518,
             "title": "Maintenance Phase",
             "url": "https://anchor.fm/s/6127ece4/podcast/rss",
             "author": "Independent",
+            "artwork": "",
             "itunesId": null,
             "dead": 0,
             "episodeCount": 11
           },
           {
+            "id": 5362072,
             "title": "Maintenance Phase room",
             "url": "https://anchor.fm/s/652a6060/podcast/rss",
             "author": "yelsi",
+            "artwork": "",
             "itunesId": null,
             "dead": 0,
             "episodeCount": 10
           },
           {
+            "id": 5362114,
             "title": "the Maintenance Phase podcast",
             "url": "https://anchor.fm/s/652aac28/podcast/rss",
             "author": "frt",
+            "artwork": "",
             "itunesId": null,
             "dead": 0,
             "episodeCount": 10
           },
           {
+            "id": 5362631,
             "title": "Maintenance Phase podcast",
             "url": "https://anchor.fm/s/652d2f84/podcast/rss",
             "author": "dedy",
+            "artwork": "",
             "itunesId": null,
             "dead": 0,
             "episodeCount": 10

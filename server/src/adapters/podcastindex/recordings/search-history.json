@@ -26,105 +26,131 @@
       "json": {
         "feeds": [
           {
+            "id": 64122,
             "title": "Half-Arsed History",
             "url": "https://feeds.acast.com/public/shows/65a47774968ba8001771f445",
             "author": "Riley Knight",
+            "artwork": "https://assets.pippa.io/shows/65a47774968ba8001771f445/show-cover.png",
             "itunesId": 1352327304,
             "dead": 0,
             "episodeCount": 758
           },
           {
+            "id": 7411,
             "title": "Music History Today Network",
             "url": "https://anchor.fm/s/486ec6c8/podcast/rss",
             "author": "Music History Today Podcast Network",
+            "artwork": "",
             "itunesId": 1207673653,
             "dead": 0,
             "episodeCount": 1000
           },
           {
+            "id": 44213,
             "title": "History of the Papacy Podcast",
             "url": "https://www.omnycontent.com/d/playlist/5e27a451-e6e6-4c51-aa03-a7370003783c/43fdcdd5-3930-4c2e-ac55-b1920146063e/f85e358d-796f-479d-8d12-b192014625c2/podcast.rss",
             "author": "History of the Papacy",
+            "artwork": "https://www.omnycontent.com/d/playlist/5e27a451-e6e6-4c51-aa03-a7370003783c/43fdcdd5-3930-4c2e-ac55-b1920146063e/f85e358d-796f-479d-8d12-b192014625c2/image.jpg?t=1731940857&size=Large",
             "itunesId": 590968693,
             "dead": 0,
             "episodeCount": 652
           },
           {
+            "id": 119517,
             "title": "[Abridged] Presidential Histories",
             "url": "https://rss.buzzsprout.com/968959.rss",
             "author": "Kenny Ryan Austin",
+            "artwork": "",
             "itunesId": 1505267377,
             "dead": 0,
             "episodeCount": 135
           },
           {
+            "id": 63808,
             "title": "Ancient History Fangirl",
             "url": "https://feeds.megaphone.fm/ancienthistoryfangirl",
             "author": "Jenny Williamson and Genn McMenemy",
+            "artwork": "",
             "itunesId": 1348151802,
             "dead": 0,
             "episodeCount": 383
           },
           {
+            "id": 59900,
             "title": "Hit Parade | Music History and Music Trivia",
             "url": "https://feeds.acast.com/public/shows/695d4ed8d1ba84fb8f043f94",
             "author": "Slate Podcasts",
+            "artwork": "https://assets.pippa.io/shows/695d4ed8d1ba84fb8f043f94/show-cover.jpg",
             "itunesId": 1291058235,
             "dead": 0,
             "episodeCount": 229
           },
           {
+            "id": 49806,
             "title": "Curious Canadian History",
             "url": "https://feeds.acast.com/public/shows/61b7bdf6661025001bf5cc97",
             "author": "David Borys",
+            "artwork": "https://assets.pippa.io/shows/61b7bdf6661025001bf5cc97/1741438029836-1c76c5e3-d123-4add-b127-81294cc07a5a.jpeg",
             "itunesId": 1084867254,
             "dead": 0,
             "episodeCount": 235
           },
           {
+            "id": 121541,
             "title": "History of the Second World War",
             "url": "https://feeds.megaphone.fm/ADV9720598643",
             "author": "Wesley Livesay",
+            "artwork": "",
             "itunesId": 1506640611,
             "dead": 0,
             "episodeCount": 384
           },
           {
+            "id": 13051,
             "title": "Canadian History Ehx",
             "url": "https://feeds.megaphone.fm/CORU1035320574",
             "author": "Craig Baird",
+            "artwork": "",
             "itunesId": 1437838013,
             "dead": 0,
             "episodeCount": 732
           },
           {
+            "id": 51341,
             "title": "Revisionist History",
             "url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/0e563f45-9d14-4ce8-8ef0-ae32006cd7e7/0d4cc74d-fff7-4b89-8818-ae32006cd7f0/podcast.rss",
             "author": "Pushkin Industries",
+            "artwork": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/0e563f45-9d14-4ce8-8ef0-ae32006cd7e7/0d4cc74d-fff7-4b89-8818-ae32006cd7f0/image.jpg?t=1790020110&size=Large",
             "itunesId": 1119389968,
             "dead": 0,
             "episodeCount": 223
           },
           {
+            "id": 63941,
             "title": "Great Moments in Weed History",
             "url": "https://feeds.megaphone.fm/SPM3190486670",
             "author": "David Bienenstock",
+            "artwork": "",
             "itunesId": 1350064353,
             "dead": 0,
             "episodeCount": 194
           },
           {
+            "id": 15537,
             "title": "History of the Netherlands",
             "url": "https://feeds.megaphone.fm/historyofthenetherlands",
             "author": "Republic of Amsterdam Radio",
+            "artwork": "",
             "itunesId": 1455131158,
             "dead": 0,
             "episodeCount": 106
           },
           {
+            "id": 4421,
             "title": "Our Fake History",
             "url": "https://rss.art19.com/our-fake-history",
             "author": "PodcastOne",
+            "artwork": "",
             "itunesId": 1021703062,
             "dead": 0,
             "episodeCount": 325

@@ -4,7 +4,7 @@
  * serves their pages, an episode's under its show, and a streamed song's where its row names any. A
  * kept song's art is its Jellyfin track's: its album's. A Spotify playlist Search names has its
  * cover served by Spotify image id, from `i.scdn.co` only, and a show iTunes found its cover by
- * iTunes collection id, from Apple's image hosts only.
+ * iTunes collection id, from Apple's image hosts only; one PodcastIndex found, by its id there, from the address it gave.
  */
 import { type ArtUrl, type LibraryEntryKind, type MediaRef, mediaRefKey } from '@auralis/schema';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
@@ -47,6 +47,9 @@ export function spotifyArtUrl(cover: string | null): ArtUrl | null {
 
 /** Where Search serves the cover of a show iTunes found, by its collection id. */
 export const itunesArtUrl = (itunesId: string): ArtUrl => `/api/search/shows/${itunesId}/art`;
+
+/** Where Search serves the cover of a show PodcastIndex found, by its id there. */
+export const indexArtUrl = (indexId: string): ArtUrl => `/api/search/index-shows/${indexId}/art`;
 
 /** Where Search serves the picture of a YouTube channel, by its id. */
 export const channelArtUrl = (channelId: string): ArtUrl => `/api/search/channels/${channelId}/art`;

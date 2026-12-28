@@ -87,6 +87,7 @@ import {
   SearchPlaylistParams,
   SearchChannelParams,
   SearchShowParams,
+  SearchIndexShowParams,
   SearchShowPage,
   SearchShowPageQuery,
   SearchBookParams,
@@ -858,6 +859,19 @@ export const searchShowArt = {
   stream: 'image',
 } as const satisfies Route;
 
+export const searchIndexShowArt = {
+  method: 'GET',
+  path: '/api/search/index-shows/{indexId}/art',
+  operationId: 'getSearchIndexShowArt',
+  summary: 'The cover of a podcast PodcastIndex found, from the address it gave',
+  responseDescription: 'The image, as its host holds it.',
+  response: ImageBytes,
+  access: 'member',
+  params: SearchIndexShowParams,
+  query: ArtQuery,
+  stream: 'image',
+} as const satisfies Route;
+
 export const searchChannelArt = {
   method: 'GET',
   path: '/api/search/channels/{channelId}/art',
@@ -1107,6 +1121,7 @@ export const routes: readonly Route[] = [
   searchArtistArt,
   searchPlaylistArt,
   searchShowArt,
+  searchIndexShowArt,
   searchChannelArt,
   getLyrics,
   getSkips,
