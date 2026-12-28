@@ -1207,7 +1207,7 @@
   --tab-ink: var(--color-onSurfaceVariant);
   --tab-ink-selected: [object Object];
   --tab-fill: [object Object];
-  --tab-height: var(--size-button-height);
+  --tab-height: 40;
   --tab-padX: var(--size-button-padX);
   --tab-fontSize: var(--size-button-font);
   --tab-iconSize: 18;

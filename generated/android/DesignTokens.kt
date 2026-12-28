@@ -1350,7 +1350,7 @@ object TabTokens {
     val Ink = DesignTokens.ColorOnSurfaceVariant
     val InkSelected = {"role":"content"}
     val Fill = {"variant":"emphasis","cases":{"text":"transparent","tonal":{"token":"color.fieldFill"},"filled":{"token":"color.accent"},"play":{"token":"color.play"}}}
-    val Height = DesignTokens.SizeButtonHeight
+    val Height = 40f
     val PadX = DesignTokens.SizeButtonPadX
     val FontSize = DesignTokens.SizeButtonFont
     val IconSize = 18f
