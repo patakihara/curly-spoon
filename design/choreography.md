@@ -97,9 +97,8 @@ reduced motion it changes at once.
 ## Opening and closing layers (`layer.open`)
 
 The drawer slides in from the start side while its scrim fades; the account page slides up from the bottom; the bar along
-the bottom slides away when something covers it. What gives way moves with them: the rail widens, the page beside it and
-beside a side sheet narrows (long, emphasized), and an app-bar page's frame follows. With reduced motion only the scrim
-fades.
+the bottom slides away when something covers it. What gives way moves with them: the rail widens, the page beside it
+narrows (long, emphasized), and an app-bar page's frame follows. With reduced motion only the scrim fades.
 
 Settings is revealed by a circle that grows from what opened it (with no such control, from the start of its header) until it
 covers the page, long, standard; closing is the same circle shrinking back to where it
@@ -107,7 +106,8 @@ started. The bar along the bottom slides away with it. With reduced motion it ch
 
 Now playing grows from its peek into the player, emphasized and very slow: a bottom sheet rises and its corners straighten, a
 side sheet slides in and its scrim fades. The peek row fades out and the page fades in, much faster, and the other way round
-on closing. With reduced motion only those fades play, quickly.
+on closing. What is beside a side sheet narrows and widens with it, on its clock. With reduced motion only those fades play,
+quickly.
 
 The floating peek card moves to its new place with the same slow, emphasized move, whatever moved it: a layer, or a change to
 the back layer.

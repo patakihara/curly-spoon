@@ -1540,7 +1540,7 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.long"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
               "token": "motion.easing.emphasized"
@@ -1556,10 +1556,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.emphasized"
             }
           }
         },
@@ -1573,10 +1573,10 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.standard"
+              "token": "motion.easing.emphasized"
             }
           }
         }
