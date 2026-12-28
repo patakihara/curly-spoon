@@ -783,7 +783,8 @@ export function createSteps({ slow, components, condition }) {
   }
 
   const solid = el => { const c = getComputedStyle(el).backgroundColor; return c !== 'transparent' && !/^rgba\(|\/ /.test(c); };
-  const hasPicture = el => el.style.backgroundImage !== '' && getComputedStyle(el).backgroundImage !== 'none';
+  // (its own background: a shorthand with a style variable in it reads back only whole)
+  const hasPicture = el => (el.style.backgroundImage || el.style.background) !== '' && getComputedStyle(el).backgroundImage !== 'none';
   // the picture of what a row without one is about: that of the page it is on; else the one shown where it lands
   function pictureOf(el, step, ctx) {
     for (let p = el; p; p = p === ctx.base ? null : p.parentElement) {

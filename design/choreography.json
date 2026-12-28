@@ -2953,7 +2953,7 @@
           },
           "stagger": {
             "each": 60,
-            "order": "endFirst"
+            "order": "startFirst"
           }
         },
         {
