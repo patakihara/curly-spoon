@@ -53,14 +53,107 @@ export function forward(el, target) {
 }
 
 // a scroll thumb t along the surface el, placed and timed by visuals V (design frontLayer's scrollThumb*): clipTop is the
-// part of el hidden under a bar (app-bar page sheet). → whether there is anything to scroll (the thumb is then shown).
-export function showThumb(el, t, V, clipTop) {
-  const { scrollTop, scrollHeight } = el, clientHeight = el.clientHeight - clipTop, offsetTop = el.offsetTop + clipTop;
-  if (scrollHeight <= clientHeight + 1) return false;
-  const inset = +V.scrollThumbInset || 0, th = Math.max(+V.scrollThumbMin || 0, clientHeight * clientHeight / scrollHeight);
-  t.style.top = (offsetTop + inset + (clientHeight - th - 2 * inset) * scrollTop / (scrollHeight - clientHeight)) + 'px';
-  t.style.height = th + 'px';
-  return true;
+// part of el hidden under a bar (app-bar page sheet), with a spacer of the same height in the content. → the thumb's track
+// { visible (px of el seen), travel (px the thumb can move) }, or null: nothing to scroll. back: a collapsed bar is also
+// something to scroll (the way back up), the content fitting or not.
+function placeThumb(el, t, V, clipTop, back) {
+  const visible = el.clientHeight - clipTop, content = Math.max(visible, el.scrollHeight - clipTop);
+  if (content <= visible + 1 && !(back && offsetNow(el) > 0)) return null;
+  const inset = +V.scrollThumbInset || 0;
+  const size = Math.min(visible - 2 * inset, Math.max(+V.scrollThumbMin || 0, visible * visible / content)), travel = visible - size - 2 * inset;
+  t.style.top = (el.offsetTop + clipTop + inset + (content > visible ? travel * el.scrollTop / (content - visible) : 0)) + 'px';
+  t.style.height = size + 'px';
+  return { visible, travel };
+}
+// → whether the thumb is now to show and fade (not while the mouse holds it: scrollbar)
+export function showThumb(el, t, V, clipTop) { return !!placeThumb(el, t, V, clipTop) && !t._held; }
+
+// the page's offset on a surface: the collapsed part of its bar plus its native offset
+function offsetNow(el) { const s = el._cf && el._cf.state(); return (s && s.distance ? Math.min(+s.top || 0, s.distance) : 0) + el.scrollTop; }
+// how far that offset can go: the bar's distance, then what the surface still scrolls once it has collapsed
+function offsetRange(el) {
+  const s = el._cf && el._cf.state(), d = (s && s.distance) || 0, c = d ? Math.min(+s.top || 0, d) : 0;
+  return d + Math.max(0, el.scrollHeight - el.clientHeight - (d - c));
+}
+// moves that offset by dy: down collapses the bar first, up expands it last
+function move(el, dy) {
+  const s = el._cf, { distance: d, top } = s ? s.state() : {}, c = d ? Math.min(+top || 0, d) : 0;
+  if (dy > 0) {
+    const u = d ? Math.min(dy, d - c) : 0;
+    if (u > 0) s.send(c + u);
+    el.scrollTop += dy - u;
+  } else {
+    const u = Math.min(-dy, el.scrollTop);
+    el.scrollTop -= u;
+    if (dy + u < 0 && c > 0) s.send(Math.max(0, c + dy + u));
+  }
+}
+
+// the mouse on a surface's scroll thumb (touch and pen are left alone). A strip at the end edge (V.scrollThumbHit wide),
+// while there is something to scroll or a collapsed bar to bring back: the thumb shows and takes its hover look; dragging it scrolls; a press above or below
+// it moves one page. No element lies there: the events are taken on the thumb's parent, before what is under the strip
+// gets them; what lies over the surface (index, header, scrim) keeps its own. o: { visuals, clipTop, motions, animate (the
+// component's own motion, steps.js createOwn) }. Binds once per thumb; a later call replaces o.
+export function scrollbar(el, t, o) {
+  if (!el || !t) return;
+  const bound = t._bar;
+  t._bar = { el, ...o };
+  if (bound) { if (t._held) t._place(); return; }   // drawn again while held: the track may have changed
+  const root = t.parentElement;
+  let drag = null;
+  const place = t._place = () => { const { el, visuals, clipTop = 0 } = t._bar; return placeThumb(el, t, visuals, clipTop, true); };
+  const hit = (e, target) => {
+    const { el, visuals: V, clipTop = 0 } = t._bar;
+    if (!el.contains(target)) return false;
+    const r = el.getBoundingClientRect(), k = el.offsetWidth / (r.width || 1), y = (e.clientY - r.top) * k;
+    const fromEnd = (getComputedStyle(el).direction === 'rtl' ? e.clientX - r.left : r.right - e.clientX) * k;
+    return fromEnd >= 0 && fromEnd <= (+V.scrollThumbHit || 0) && y >= clipTop && y <= el.offsetHeight && !!place();
+  };
+  const hold = on => {
+    if (!!t._held === on) return;
+    t._held = on;
+    const { visuals: V, motions, animate } = t._bar, H = on ? 'Hover' : '';
+    if (animate) animate.change(root, motions);   // notes how it is drawn now, to move from
+    const fades = t.getAnimations().filter(a => a.effect.getKeyframes().some(f => 'opacity' in f));
+    if (on && animate) animate.run(root, motions, 'scrollThumbShow');   // from as it looks: run before the fade is let go
+    if (on) fades.forEach(a => a.cancel());
+    t.style.opacity = on ? 1 : 0;
+    t.style.width = V['scrollThumb' + H + 'Width'] + 'px';
+    t.style.borderRadius = V['scrollThumb' + H + 'Radius'] + 'px';
+    t.style.background = V['scrollThumb' + H];
+    if (animate) animate.change(root, motions);
+    if (!on && animate) animate.run(root, motions, 'scrollThumb');   // stays for the usual pause, then fades
+  };
+  root.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !hit(e, e.target)) return;
+    e.preventDefault(); e.stopPropagation();   // no text selection; nothing under the strip is pressed
+    root.setPointerCapture(e.pointerId);
+    hold(true);
+    const { el } = t._bar, track = place(), r = t.getBoundingClientRect();
+    if (e.clientY < r.top || e.clientY > r.bottom) { move(el, e.clientY < r.top ? -track.visible : track.visible); place(); drag = {}; return; }
+    const box = el.getBoundingClientRect();
+    // the pointer's way is measured from where it was pressed, at the scale the track had then (1:1 where the thumb has
+    // nowhere to go): no jump, and the way back ends where it began
+    drag = { y: e.clientY, k: el.offsetHeight / (box.height || 1), offset: offsetNow(el), ratio: track.travel >= 1 ? offsetRange(el) / track.travel : 1 };
+  }, true);
+  root.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    if (!drag) { if (!e.buttons) hold(hit(e, e.target)); return; }
+    if (!drag.ratio) return;   // a page press, still held
+    const { el } = t._bar, box = el.getBoundingClientRect();
+    // off the surface: all the way to that end, whatever the track has become meanwhile
+    const to = e.clientY >= box.bottom ? Infinity : e.clientY <= box.top ? 0 : drag.offset + (e.clientY - drag.y) * drag.k * drag.ratio;
+    move(el, Math.max(-offsetNow(el), Math.min(el.scrollHeight, to - offsetNow(el))));
+    place();
+  });
+  const release = e => {
+    if (!drag) return;
+    drag = null;
+    hold(hit(e, document.elementFromPoint(e.clientX, e.clientY)));
+  };
+  root.addEventListener('pointerup', release);
+  root.addEventListener('lostpointercapture', release);
+  root.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag) hold(false); });
 }
 
 // scroll-driven moves: a user's scroll moves bars directly (no transition); a scroll the shell sets (restoring a page's

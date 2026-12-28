@@ -89,7 +89,7 @@
 // While the sheet is expanded the header (unseen, in its place) and body give way to the peek row (part row: NowPlaying, the body detail's art and
 // text with the layer's peek controls) and the sheet starts below it.
 // Props from the node: slots { header, content, body, sheet, controls }, visuals. From the platform (the shell): refs { scroller } (the
-// content's scroll surface), width (px of the screen's content), bottom (px of the screen the navigation covers), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop). From
+// content's scroll surface), width (px of the screen's content), bottom (px of the screen the navigation covers), scrolled(el) → whether to show the thumb, thumb(el, thumbEl, visuals, clipTop), scrollbar(el, thumbEl, options) (the mouse on the thumb). From
 // the sheet layer holding it: titleIx (a tap on the title), mini
 // { controls, visuals } (the peek's). No values of its own.
 class Component extends DCLogic {
@@ -124,12 +124,18 @@ class Component extends DCLogic {
       miniMo: mini.motions, animate: p.animate, miniRow: { image: d.image ? p.imageCss(d.image) : '', title: d.title || '', subtitle: d.subtitle || '', controls: mini.controls || [] },
       sheet: S ? [{ props: { ...S.props, top: ex ? (+mv.height || 0) + 'px' : 'calc(100% - ' + peekH + 'px)' } }] : [] };
   }
+  componentDidMount() { this.componentDidUpdate(); }
+  componentDidUpdate() {
+    const p = this.props, sc = (p.refs || {}).scroller;
+    if (p.scrollbar && sc && this.thumbRef.current) p.scrollbar(sc.current, this.thumbRef.current, { visuals: p.visuals || {}, clipTop: this.clipTop, motions: p.motions, animate: p.animate });
+  }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, node = (sl.header || [])[0];
     if (node && (node.variants || {}).form === 'layer') return this.layerVals(node);
     const H = node ? this.headerView(node) : null;
     const HV = H ? H.v : {}, sheetH = H ? Math.max(0, H.height - H.top) : 0;
     const plain = !(sl.sheet || []).length && !!(sl.body || []).length;
+    this.clipTop = sheetH;
     return {
       onDeck: true, inLayer: false, plain, blocks: plain ? sl.body.filter(d => d.shown).map(d => ({ is: d.is, props: d.props })) : [],
       width: p.width ? p.width + 'px' : '100%', bottom: p.bottom || 0, v, header: H ? [H] : [], content: sl.content || [],

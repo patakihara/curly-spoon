@@ -65,6 +65,18 @@
     "scrollThumbRadius": {
       "default": 2
     },
+    "scrollThumbHover": {
+      "default": { "token": "color.scrollThumbHover" }
+    },
+    "scrollThumbHoverWidth": {
+      "default": 8
+    },
+    "scrollThumbHoverRadius": {
+      "default": 4
+    },
+    "scrollThumbHit": {
+      "default": 12
+    },
     "collapseSlack": {
       "default": 40
     }
@@ -135,6 +147,23 @@
           "delay": 700
         },
         "reduced": true
+      }
+    ],
+    "scrollThumbShow": [
+      {
+        "do": "tween",
+        "piece": "frontLayer.thumb",
+        "props": { "opacity": { "from": "current", "to": 1 } },
+        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } },
+        "reduced": true
+      }
+    ],
+    "scrollThumbHover": [
+      {
+        "do": "tween",
+        "piece": "frontLayer.thumb",
+        "props": { "width": {}, "radius": {}, "background": {} },
+        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } }
       }
     ]
   }

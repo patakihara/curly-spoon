@@ -26,6 +26,7 @@ object DesignTokens {
     val ColorScrim = Color(0, 0, 0, 153)
     val ColorScrimWash = Color(33, 33, 33, 153)
     val ColorScrollThumb = Color(255, 255, 255, 89)
+    val ColorScrollThumbHover = Color(255, 255, 255, 128)
     val ColorInverseSurface = Color(0xFFE1E1E1)
     val ColorOnInverseSurface = Color(0xFF191919)
     val ColorSnackbarAction = Color(0xFF6D28D9)
@@ -264,6 +265,10 @@ object FrontLayerTokens {
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
     val ScrollThumbRadius = 2f
+    val ScrollThumbHover = DesignTokens.ColorScrollThumbHover
+    val ScrollThumbHoverWidth = 8f
+    val ScrollThumbHoverRadius = 4f
+    val ScrollThumbHit = 12f
     val CollapseSlack = 40f
 }
 
@@ -1771,6 +1776,10 @@ object AppBarPageTokens {
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
     val ScrollThumbRadius = 2f
+    val ScrollThumbHover = DesignTokens.ColorScrollThumbHover
+    val ScrollThumbHoverWidth = 8f
+    val ScrollThumbHoverRadius = 4f
+    val ScrollThumbHit = 12f
 }
 
 object PlayerPageTokens {
@@ -1785,6 +1794,10 @@ object PlayerPageTokens {
     val ScrollThumbMin = 24f
     val ScrollThumbInset = 2f
     val ScrollThumbRadius = 2f
+    val ScrollThumbHover = DesignTokens.ColorScrollThumbHover
+    val ScrollThumbHoverWidth = 8f
+    val ScrollThumbHoverRadius = 4f
+    val ScrollThumbHit = 12f
     val ControlsDirection = "ltr"
     val HeaderTitle = false
     val HeaderDivider = "transparent"

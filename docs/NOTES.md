@@ -1247,3 +1247,8 @@ the motion player).
     Edits are the one patch every page and the mockup read. In the artifact the patch is also the document `edits/current`
     of its own database (build-artifact.mjs `syncEdits`): Claude reads it with db_get, writes the changes into the design
     files, updates the artifact, then deletes the document, which clears the edits on every device.
+123. The scrollbar answers the mouse (Sofia, 2026-12-28: "The scrollbar must be responsive to mouse hover and click! it
+    should remain visible, increase slightly in opacity, and double in width when hovered"). On the strip at the end edge
+    the thumb stays, twice as wide and a little stronger; dragging it scrolls, the bar collapsing first and expanding last;
+    a press above or below it moves a page. Touch and pen are as before. The alphabetical index, where it shows, lies over
+    the strip and keeps the pointer.

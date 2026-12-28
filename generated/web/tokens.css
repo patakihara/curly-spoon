@@ -20,6 +20,7 @@
   --color-scrim: rgba(0,0,0,.6);
   --color-scrimWash: rgba(33,33,33,.6);
   --color-scrollThumb: rgba(255,255,255,.35);
+  --color-scrollThumbHover: rgba(255,255,255,.5);
   --color-inverseSurface: #e1e1e1;
   --color-onInverseSurface: #191919;
   --color-snackbarAction: #6d28d9;
@@ -241,6 +242,10 @@
   --frontLayer-scrollThumbMin: 24;
   --frontLayer-scrollThumbInset: 2;
   --frontLayer-scrollThumbRadius: 2;
+  --frontLayer-scrollThumbHover: var(--color-scrollThumbHover);
+  --frontLayer-scrollThumbHoverWidth: 8;
+  --frontLayer-scrollThumbHoverRadius: 4;
+  --frontLayer-scrollThumbHit: 12;
   --frontLayer-collapseSlack: 40;
   --backLayer-radius: var(--radius-full);
   --backLayer-focusRing-keyboardFocus: [object Object];
@@ -1550,6 +1555,10 @@
   --appBarPage-scrollThumbMin: 24;
   --appBarPage-scrollThumbInset: 2;
   --appBarPage-scrollThumbRadius: 2;
+  --appBarPage-scrollThumbHover: var(--color-scrollThumbHover);
+  --appBarPage-scrollThumbHoverWidth: 8;
+  --appBarPage-scrollThumbHoverRadius: 4;
+  --appBarPage-scrollThumbHit: 12;
   --playerPage-surface: frontLayer;
   --playerPage-bodyPadding: 32px 24px;
   --playerPage-controlsPadding: 16px 24px;
@@ -1561,6 +1570,10 @@
   --playerPage-scrollThumbMin: 24;
   --playerPage-scrollThumbInset: 2;
   --playerPage-scrollThumbRadius: 2;
+  --playerPage-scrollThumbHover: var(--color-scrollThumbHover);
+  --playerPage-scrollThumbHoverWidth: 8;
+  --playerPage-scrollThumbHoverRadius: 4;
+  --playerPage-scrollThumbHit: 12;
   --playerPage-controlsDirection: ltr;
   --playerPage-headerTitle: false;
   --playerPage-headerDivider: transparent;
