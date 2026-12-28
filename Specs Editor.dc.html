@@ -58,7 +58,7 @@
 
   <section style="display:flex;flex-direction:column;gap:10px">
     <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777">Components · registry</div>
-    <div style="font-size:12px;color:#777">Visual values: <code>@token.name</code> = token, <code>none</code> = off, anything else = literal. Columns are component states.</div>
+    <div style="font-size:12px;color:#777">Visual values: <code>@token.name</code> = token, <code>none</code> = off, <code>0 @space.xl</code> = sides (top, right, bottom, left, as in CSS), anything else = literal. Columns are component states.</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">
       <sc-for list="{{ components }}" as="c" hint-placeholder-count="6">
         <div style="display:flex;flex-direction:column;gap:10px;padding:14px;background:#fff;border:1px solid #e3e2de;border-radius:8px">
@@ -74,7 +74,7 @@
                 <div style="display:flex;gap:6px;align-items:center">
                   <div style="width:72px;flex:none;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#444;overflow:hidden;text-overflow:ellipsis">{{ row.name }}</div>
                   <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="3">
-                    <input value="{{ cell.value }}" onChange="{{ cell.onChange }}" placeholder="{{ cell.fallback }}" style="flex:1;min-width:0;height:26px;box-sizing:border-box;padding:0 6px;border:1px solid #d6d5d0;border-radius:5px;font:11px ui-monospace,Menlo,monospace;background:#fafaf8;outline:none"></input>
+                    <input value="{{ cell.value }}" onChange="{{ cell.onChange }}" onBlur="{{ cell.onBlur }}" placeholder="{{ cell.fallback }}" style="flex:1;min-width:0;height:26px;box-sizing:border-box;padding:0 6px;border:1px solid #d6d5d0;border-radius:5px;font:11px ui-monospace,Menlo,monospace;background:#fafaf8;outline:none"></input>
                   </sc-for>
                 </div>
               </sc-for>
@@ -88,8 +88,9 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 const clone = v => JSON.parse(JSON.stringify(v));
-const show = v => v == null ? 'none' : typeof v === 'object' && 'token' in v ? '@' + v.token : String(v);
+const show = v => v == null ? 'none' : typeof v !== 'object' ? String(v) : 'token' in v ? '@' + v.token : JSON.stringify(v);
 const parse = s => { s = s.trim(); if (s === '' ) return undefined; if (s === 'none') return null; if (s[0] === '@') return { token: s.slice(1) }; return isNaN(+s) ? s : +s; };
+const UNREAD = Symbol('not a value yet');
 const toHex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#000000';
 // a step's timing: its clock's fields (a swap has its own); a value that is not a token, a number or a string is shown, not edited
 const TIMING = { clock: ['ms', 'delay', 'easing', 'from', 'to'], swap: ['ms', 'split', 'easingOut', 'easingIn'] };
@@ -97,7 +98,7 @@ const simple = v => typeof v !== 'object' || (v !== null && 'token' in v);
 const piecesOf = s => s.do === 'use' ? s.sequence + (s.with ? ' ' + JSON.stringify(s.with) : '') : s.do === 'swap' ? s.out.join(' ') : s.piece + (s.to ? ' → ' + (typeof s.to === 'string' ? s.to : JSON.stringify(s.to)) : '');
 
 class Component extends DCLogic {
-  state = { specs: null, fileSpecs: null, status: 'loading…', statusColor: '#777' };
+  state = { draft: null, specs: null, fileSpecs: null, status: 'loading…', statusColor: '#777' };
   async componentDidMount() {
     const get = p => fetch(new URL(p, location.href).href, { cache: 'no-store' });
     const imp = async p => import(URL.createObjectURL(new Blob([await get(p).then(r => r.text())], { type: 'text/javascript' })));
@@ -110,6 +111,16 @@ class Component extends DCLogic {
   count(p) {
     const leaves = o => o && typeof o === 'object' && !('token' in o) && !Array.isArray(o) ? Object.values(o).reduce((a, v) => a + leaves(v), 0) : 1;
     return leaves(p);
+  }
+  // a visual's text → its value: sides ('0 @space.xl'), a list or an object as JSON, else a plain one. Where sides or an object
+  // stood when the field was entered (now), anything else but 'none', a token or nothing is not a value yet
+  read(text, now) {
+    const t = text.trim(), sides = /\s/.test(t) ? this.O.sidesOf(t, this.state.specs.tokens) : null;
+    if (sides) return sides;
+    if (/^[\[{]/.test(t)) { try { return JSON.parse(t); } catch (e) { return UNREAD; } }
+    if (/\s@|^@.*\s/.test(t)) return UNREAD;
+    const x = parse(t);
+    return now && typeof now === 'object' && !('token' in now) && x != null && typeof x !== 'object' && x !== 0 ? UNREAD : x;
   }
   edit(fn) {
     const specs = clone(this.state.specs); fn(specs);
@@ -146,8 +157,9 @@ class Component extends DCLogic {
     const components = Object.keys(sp.components).map(id => {
       const c = sp.components[id], r = R.components[id], parent = c.extends ? R.components[c.extends] : null;
       const states = r.states || [], cols = ['default', ...states];
+      const shown = v => this.O.sidesText(v) ?? show(v);
       const fallback = (vn, st) => {
-        if (parent) { const pv = (parent.visuals || {})[vn] || {}; const v = st in pv ? pv[st] : st !== 'default' ? pv.default : undefined; return '↑ ' + show(v); }
+        if (parent) { const pv = (parent.visuals || {})[vn] || {}; const v = st in pv ? pv[st] : st !== 'default' ? pv.default : undefined; return '↑ ' + shown(v); }
         return st === 'default' ? '' : '= default';
       };
       return {
@@ -155,10 +167,13 @@ class Component extends DCLogic {
         lineage: c.extends ? (c.variant ? 'variant of ' : 'extends ') + c.extends : '',
         hasVisuals: !!r.visuals, cols,
         rows: r.visuals ? Object.keys(r.visuals).map(vn => ({ name: vn, cells: cols.map(st => {
-          const own = ((c.visuals || {})[vn] || {})[st];
+          const own = ((c.visuals || {})[vn] || {})[st], key = [id, vn, st].join('/'), draft = this.state.draft;
+          const now = own !== undefined ? own : ((r.visuals[vn] || {})[st]) ?? r.visuals[vn].default;
           return {
-            value: own === undefined ? '' : show(own), fallback: fallback(vn, st),
-            onChange: e => { const x = parse(e.target.value); this.edit(s => {
+            value: draft && draft.key === key ? draft.text : own === undefined ? '' : shown(own), fallback: fallback(vn, st),
+            // what is typed stays as typed until the field is left; it is kept only once it reads as a value
+            onBlur: () => { if (this.state.draft) this.setState({ draft: null }); },
+            onChange: e => { const text = e.target.value, from = draft && draft.key === key ? draft.from : now, x = this.read(text, from); this.setState({ draft: { key, text, from } }); if (x === UNREAD) return; this.edit(s => {
               const C = s.components[id];
               if (x === undefined && (C.extends || st !== 'default')) { if (C.visuals && C.visuals[vn]) { delete C.visuals[vn][st]; if (!Object.keys(C.visuals[vn]).length) delete C.visuals[vn]; if (!Object.keys(C.visuals).length) delete C.visuals; } }
               else { C.visuals = C.visuals || {}; C.visuals[vn] = C.visuals[vn] || {}; C.visuals[vn][st] = x === undefined ? null : x; }
