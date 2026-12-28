@@ -577,6 +577,40 @@
           }
         },
         {
+          "do": "tween",
+          "piece": "appBarPage.fill",
+          "props": {
+            "opacity": {
+              "from": 0,
+              "to": 1
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 90,
+            "easing": {
+              "token": "motion.fadeThrough.easingOut"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.header.sheet",
+          "props": {
+            "opacity": {
+              "from": 0,
+              "to": 1
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 90,
+            "easing": {
+              "token": "motion.fadeThrough.easingOut"
+            }
+          }
+        },
+        {
           "do": "swap",
           "out": [
             "backLayer.header.title",
@@ -1695,6 +1729,22 @@
           "props": {
             "left": {},
             "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer",
+          "props": {
+            "radius": {}
           },
           "clock": {
             "clock": "time",

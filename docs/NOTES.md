@@ -1349,3 +1349,4 @@ Nothing remains. What was moved:
 167. Add to queue: the play button moves aside first, then skip (Sofia, 2026-12-29; it was the other way around).
 168. Library's tabs: picking another tab leaves the front layer where it is; only pressing the tab already picked collapses it (Sofia, 2026-12-29).
 169. Library has no search of its own any more: its front header ends in a filter icon (filter_list), which collapses the front layer to show the filters (Sofia, 2026-12-29). The search bar on top still searches everything. Collections and person pages keep theirs.
+170. Changes that came too early (Sofia asked for all of them to be looked for): opening an album covered the old page's content at once, so it never faded; the album's own fill now fades in over it. On a wide screen the front layer's corner beside Now playing now rounds and squares with the slide. Checked by comparing each press's first moment with the picture before it.
