@@ -1,0 +1,34 @@
+# Building and trying the mockup
+
+The mockup itself needs nothing but a browser. Building it into one page, and trying it in a headless browser, needs Node 22, Python 3 and
+Chromium. `sh tools/setup.sh` puts what is missing into `tools/` (esbuild, Playwright and its Chromium, the React files `support.js`
+names, fonttools and brotli for the icon font, pillow), all ignored by git.
+
+| Do this | With |
+|---|---|
+| Build the site into `.out/site/index.html` (20 s) | `sh tools/build.sh` (`[repo [out]]` for another checkout) |
+| Write the generated files after a change in `design/` or `app/hires/` | `node design/write-generated.mjs` |
+| Write the contracts' types after a change in `api/contracts.js` | `node api/gen-contracts.js` |
+| Run the rules: invariants, composition, design | `node tools/rules.mjs .` (3 skips are known) |
+| Check that every DC's script parses (silent when fine) | `node tools/dcsyntax.mjs .` |
+| Build the API page | `node docs/api-page/build.mjs .out/api.html` |
+| Click through the whole mockup (2 min) | `cd tools/try && node tour.mjs <label> <index.html> phone-en` (also `phone-he`, `wide-en`) |
+| Lay pictures side by side | `tools/.venv/bin/python tools/strip.py <out.png> <height> <max width> <pngs…>` |
+
+The tour must end with `missing [] errors 0` on the phone. On `wide-en` seven steps miss (60 Back, 70 More options and Recently played,
+71 Back, More options and Saved, 73 Close player): the script is out of date there, not the app.
+
+`tools/try/` has small scripts, each `node <name>.mjs <absolute path of index.html> <prefix of the pictures>` unless its first lines say
+otherwise: `album`, `slow`, `marks` film an animation slowed down; `look2` clicks through a list of labels; `back`, `touch`, `glide`,
+`bar`, `cost` are about scrolling and what a drawing costs; `tabs`, `slide` the player's tabs; `rail`, `drop`, `chip`, `centre` those
+components; `comp`, `cards`, `edit`, `kin`, `pressc`, `same`, `tok` the Components and Tokens pages (`#components`, `#tokens`).
+
+Pages in the built file: the mockup (no hash), `#components`, `#tokens`, `#specs`, `#rules`.
+
+## Updating the artifacts
+
+Both are one file, `index.html`, over the live version (read that version first). Before the mockup's: read the document
+`edits/current` of its database. It holds what was changed on the Components, Tokens and Specs pages, as `{ patch (JSON text), changedAt }`
+(`design/overrides.js`: `tokens`, `components.<id>.visuals`, `hires`). Write those values into `design/` or `app/hires/`, build, update the
+artifact, read the document again, and delete it if its version is still the same. That clears the edits in every browser.
+Before an update: rules, the tour once, and open the Components page.

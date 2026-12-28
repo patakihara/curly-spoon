@@ -1,0 +1,15 @@
+// node tabs.mjs <html> <outprefix> : plays, opens the player beside the page, switches its tabs; reports every scroller's place
+import pw from 'playwright';
+const [html,out,scrolled='0',dev='Desktop 1100']=process.argv.slice(2);const b=await pw.chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+html);await p.waitForTimeout(2500);await p.evaluate(d=>[...document.querySelectorAll('[data-harness="panel"] button')].find(b=>b.innerText.trim().startsWith(d)).click(),dev);await p.waitForTimeout(1000);
+const F='[data-harness="frame"] > [data-harness="frame"]';const bx=await p.locator(F).boundingBox();
+const where=async n=>{console.log(n,await p.evaluate(F=>[...document.querySelectorAll(F+' *'),document.querySelector(F),document.scrollingElement].filter(e=>e.scrollTop>0||e.dataset.scroller).map(e=>[(e.closest('[data-piece]')||e).dataset.piece||e.tagName,Math.round(e.scrollTop),e.scrollHeight-e.clientHeight].join(':')).join('  '),F))};
+const tap=async n=>{const r=await p.evaluate(([F,n])=>{for(const e of [...document.querySelector(F).querySelectorAll('[aria-label],button,[role=button],[role=tab]')].reverse()){const r=e.getBoundingClientRect(),x=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(((e.getAttribute('aria-label')||e.innerText.trim()))===n&&x&&e.contains(x))return[r.x+r.width/2,r.y+r.height/2]}},[F,n]);if(!r)return console.log('MISS',n);await p.mouse.click(...r);await p.waitForTimeout(900)};
+await p.evaluate(F=>{window.log=[];const d=Object.getOwnPropertyDescriptor(Element.prototype,'scrollTop');Object.defineProperty(Element.prototype,'scrollTop',{...d,set(v){if(v>0)log.push([v,(this.closest('[data-piece]')||this).dataset?.piece,new Error().stack.split('\n').slice(2,5).join('|').slice(0,260)]);d.set.call(this,v)}})},F);
+await p.evaluate(F=>{const i=[...document.querySelectorAll(F+' [data-item-id]')].find(i=>i.innerText.includes('Blue Hours')&&i.checkVisibility());const r=i.getBoundingClientRect();window.at=[r.x+r.width/2,r.y+20]},F);await p.mouse.click(...await p.evaluate(()=>at));await p.waitForTimeout(1200);
+await p.locator(F).getByText('Play',{exact:true}).last().click({force:true});await p.waitForTimeout(1500);if(process.env.HOME1){await p.mouse.click(bx.x+107,bx.y+30);await p.waitForTimeout(1200)}
+await where('start');if(+scrolled){await p.mouse.move(bx.x+bx.width*.45,bx.y+bx.height*.5);await p.mouse.wheel(0,+scrolled);await p.waitForTimeout(600);await where('scrolled')}
+await p.mouse.click(bx.x+bx.width*.46,bx.y+bx.height*.945);await p.waitForTimeout(1500);await where('player');await p.screenshot({path:out+'-0.png'});
+if(process.env.AFTER){await p.mouse.move(bx.x+bx.width*.45,bx.y+bx.height*.5);await p.mouse.wheel(0,+process.env.AFTER);await p.waitForTimeout(700);await where('wheeled');await p.screenshot({path:out+'-w.png'})}
+let i=1;for(const t of ['Lyrics','Related','Up next','Lyrics']){await tap(t);await where(t);await p.screenshot({path:`${out}-${i++}.png`})}
+console.log((await p.evaluate(()=>log)).slice(-8).map(x=>x.join(' ')).join('\n'));await b.close();

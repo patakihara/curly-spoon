@@ -1,0 +1,11 @@
+// every component with states: a real press of its first picture against its "pressed" picture, pixel by pixel in the middle strip
+import pw from 'playwright';
+const [html,out]=process.argv.slice(2);const b=await pw.chromium.launch();const p=await b.newPage({viewport:{width:1300,height:1000},colorScheme:'dark'});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+html+'#components');await p.waitForTimeout(3500);
+const col=async(x,y)=>{const buf=(await p.screenshot({clip:{x,y,width:1,height:1}})).toString('base64');return p.evaluate(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.drawImage(i,0,0);return [...g.getImageData(0,0,1,1).data].slice(0,3).join()},buf)};
+for(const id of ['interactive','chip','tab','navItem','listItem']){
+ const card=p.locator('.cp-card',{has:p.locator('.cp-name',{hasText:new RegExp('^'+id+'$')})}).first();if(!await card.count()){console.log(id,'no card');continue}await card.locator('.cp-name').click();await p.waitForTimeout(900);
+ const boxes=await p.evaluate(()=>{const g=l=>{const e=[...document.querySelectorAll('.cp-look *')].filter(e=>!e.children.length&&(e.textContent.trim()===l||e.textContent.trim().startsWith(l+' ·')))[0];if(!e)return null;let q=e.parentElement,t=null;while(q&&!t){t=q.querySelector('button,[role],[data-status]');if(!t)q=q.parentElement}const r=t.getBoundingClientRect();return[r.x,r.y,r.width,r.height]};return[g('enabled'),g('pressed'),g('hover')]});
+ if(!boxes[0]||!boxes[1]){console.log(id,'no states');}else{const pt=r=>[Math.round(r[0]+r[2]/2),Math.round(r[1]+Math.min(6,r[3]/4))];const pr=await col(...pt(boxes[1]));await p.mouse.move(boxes[0][0]+boxes[0][2]/2,boxes[0][1]+boxes[0][3]/2);await p.waitForTimeout(350);const hv=await col(...pt(boxes[0]));await p.mouse.down();await p.waitForTimeout(700);const real=await col(...pt(boxes[0]));if(id==='interactive')await p.screenshot({path:out+'.png',clip:{x:180,y:0,width:760,height:420}});await p.mouse.up();await p.mouse.move(5,900);console.log(id,'real press',real,'picture',pr,'| real hover',hv,'picture',boxes[2]?await col(...pt(boxes[2])):'-')}
+ await p.getByText(/All components/).first().click();await p.waitForTimeout(300)}
+await b.close();

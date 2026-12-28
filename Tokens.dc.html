@@ -52,9 +52,9 @@ input,button{font:inherit;color:inherit}
 .kind{padding:14px 32px 6px;color:var(--muted);border-top:1px solid var(--line)}
 .sw{flex:none;width:20px;height:20px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line);background-image:linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%),linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%);background-size:8px 8px;background-position:0 0,4px 4px;position:relative;overflow:hidden}
 .sw>i{position:absolute;inset:0}
-.ed{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 32px 14px;border-top:1px solid var(--line)}
-.ed input{flex:1;min-width:220px;height:30px;padding:0 10px;border:1px solid var(--accent);border-radius:8px;background:var(--card);font-family:var(--mono);outline:0}
-@media (max-width:760px){.tk-aside{display:none}.tk-main{padding:16px}.tr .i{display:none}.tr .n{flex-basis:50%}.c-top{padding:24px 16px 8px}.c-sub,.kind,.ed{padding-inline:16px}.tr .n{padding-inline-start:16px}}
+.tok input{display:block;box-sizing:border-box;width:100%;height:32px;margin:-6px 0 -6px -10px;padding:0 9px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:var(--ink,inherit);font-family:var(--mono);outline:0}
+.tok .again{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;white-space:nowrap}
+@media (max-width:760px){.tk-aside{display:none}.tk-main{padding:16px}.tr .i{display:none}.tr .n{flex-basis:50%}.c-top{padding:24px 16px 8px}.c-sub,.kind{padding-inline:16px}.tr .n{padding-inline-start:16px}}
 </style></helmet>
 <div class="tk">
   <div class="tk-aside">
@@ -77,21 +77,16 @@ input,button{font:inherit;color:inherit}
       <sc-if value="{{ r.isSub }}" hint-placeholder-val="{{ false }}"><div class="c c-sub" id="{{ r.id }}" style="padding-inline-start:{{ r.pad }}px"><span class="who">{{ r.label }}</span><span class="note">{{ r.note }}</span></div></sc-if>
       <sc-if value="{{ r.isHead }}" hint-placeholder-val="{{ false }}"><div class="c tr th"><div class="n">Name</div><div class="i">Inherits from</div><div class="v">Value</div><div class="m"></div></div></sc-if>
       <sc-if value="{{ r.isKind }}" hint-placeholder-val="{{ false }}"><div class="c kind">{{ r.label }}</div></sc-if>
-      <sc-if value="{{ r.isToken }}" hint-placeholder-val="{{ true }}"><div class="c tr tok {{ r.cls }}" onClick="{{ r.onEdit }}">
-        <div class="n" title="{{ r.name }}">{{ r.name }}</div>
-        <div class="i" title="{{ r.alias }}">{{ r.alias }}</div>
-        <div class="v" title="{{ r.value }}"><sc-if value="{{ r.isColor }}" hint-placeholder-val="{{ false }}"><span class="sw"><i style="background:{{ r.swatch }}"></i></span></sc-if><span style="overflow:hidden;text-overflow:ellipsis">{{ r.value }}</span></div>
+      <sc-if value="{{ r.isToken }}" hint-placeholder-val="{{ true }}"><div class="c tr tok {{ r.cls }}">
+        <div class="n" title="{{ r.name }}" onClick="{{ r.onValue }}">{{ r.name }}</div>
+        <div class="i" title="{{ r.alias }}" onClick="{{ r.onAlias }}"><sc-if value="{{ r.inAlias }}" hint-placeholder-val="{{ false }}"><input ref="{{ fieldRef }}" aria-label="Inherits from" list="tk-tokens" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" onBlur="{{ save }}" placeholder="a token, such as color.surface"></input></sc-if><sc-if value="{{ r.showAlias }}" hint-placeholder-val="{{ true }}"><span>{{ r.alias }}</span></sc-if></div>
+        <div class="v" title="{{ r.value }}" onClick="{{ r.onValue }}"><sc-if value="{{ r.isColor }}" hint-placeholder-val="{{ false }}"><span class="sw"><i style="background:{{ r.swatch }}"></i></span></sc-if><sc-if value="{{ r.inValue }}" hint-placeholder-val="{{ false }}"><input ref="{{ fieldRef }}" aria-label="Value" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" onBlur="{{ save }}"></input></sc-if><sc-if value="{{ r.showValue }}" hint-placeholder-val="{{ true }}"><span style="overflow:hidden;text-overflow:ellipsis">{{ r.value }}</span></sc-if><sc-if value="{{ r.canUnset }}" hint-placeholder-val="{{ false }}"><button class="again" onMouseDown="{{ unset }}">Inherit again</button></sc-if></div>
         <div class="m" style="color:{{ r.markColor }}">{{ r.mark }}</div>
-      </div></sc-if>
-      <sc-if value="{{ r.isEditor }}" hint-placeholder-val="{{ false }}"><div class="c ed">
-        <input value="{{ draft }}" onChange="{{ onDraft }}" placeholder="a system token (color.surface) or a value (12, #fff)"></input>
-        <button class="tk-btn primary" onClick="{{ save }}">Set</button>
-        <sc-if value="{{ r.canUnset }}" hint-placeholder-val="{{ false }}"><button class="tk-btn" onClick="{{ unset }}">Inherit again</button></sc-if>
-        <button class="tk-btn" onClick="{{ cancel }}">Cancel</button>
       </div></sc-if>
       <sc-if value="{{ r.isBot }}" hint-placeholder-val="{{ false }}"><div class="c c-bot"></div></sc-if>
     </sc-for>
   </div></div>
+  <datalist id="tk-tokens"><sc-for list="{{ names }}" as="n" hint-placeholder-count="0"><option value="{{ n }}"></option></sc-for></datalist>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
@@ -142,6 +137,15 @@ class Component extends DCLogic {
     const row = ((this.specs.components[comp] || {}).visuals || {})[t.visual] || {};
     return row[t.state] !== undefined ? row[t.state] : row.default;
   }
+  fieldRef = React.createRef();
+  edit(editing, draft) { this.setState({ editing, draft, was: draft }, () => { const f = this.fieldRef.current; if (f) { f.focus(); f.select(); } }); }
+  save() {
+    const t = this.state.editing, text = this.state.draft; if (!t) return;
+    const known = t.cell !== 'alias' || text.trim() in this.specs.tokens;
+    if (text === this.state.was || text.trim() === '') return this.setState({ editing: null });
+    if (!known) return this.setState({ editing: null, status: 'There is no token ' + text.trim(), statusColor: 'var(--accent)' });
+    this.apply(t, this.parse(text)); this.setState({ editing: null, status: t.name + ' set', statusColor: 'var(--done)' });
+  }
   parse(text) {
     const x = text.trim();
     if (x in this.specs.tokens) return { token: x };
@@ -172,8 +176,11 @@ class Component extends DCLogic {
       rows.push({ isToken: true, name: r.name, alias: r.alias || (r.condition ? 'if …' : ''), value: r.value === null || r.value === undefined ? '' : String(r.value),
         mark: r.mark === 'inherited' ? '' : r.mark || '', markColor: r.mark === 'set' ? 'var(--accent)' : r.mark === 'new' ? 'var(--done)' : 'var(--muted)',
         isColor: isColor(r.value), swatch: isColor(r.value) ? r.value : 'transparent', cls: (edit ? 'edit' : '') + (on ? ' on' : ''),
-        onEdit: edit ? () => this.setState({ editing: edit, draft: r.alias && !r.alias.startsWith('role:') && r.mark !== 'inherited' ? r.alias : r.mark === 'inherited' ? '' : String(r.value ?? '') }) : () => {} });
-      if (on) rows.push({ isEditor: true, canUnset: edit.kind !== 'tokens' && r.mark !== 'inherited' });
+        inAlias: on && S.editing.cell === 'alias', showAlias: !(on && S.editing.cell === 'alias'), inValue: on && S.editing.cell === 'value', showValue: !(on && S.editing.cell === 'value'),
+        canUnset: on && edit.kind !== 'tokens' && r.mark !== 'inherited',
+        // a cell is edited in its place; a system token inherits nothing, so only its value is
+        onValue: edit && !on ? () => this.edit({ ...edit, cell: 'value' }, String(r.value ?? '')) : () => {},
+        onAlias: edit && edit.kind !== 'tokens' && !on ? () => this.edit({ ...edit, cell: 'alias' }, r.alias && !r.alias.startsWith('role:') ? r.alias : '') : () => {} });
     };
     const groups = (gs, onRow) => { let any = false; for (const g of gs) { const list = g.tokens.filter(onRow.filter); if (!list.length) continue; any = true; rows.push({ isKind: true, label: g.group }); list.forEach(onRow.each); } return any; };
     let count = 0;
@@ -210,9 +217,10 @@ class Component extends DCLogic {
     return { rows, nav, query: S.query, onlySet: S.onlySet, draft: S.draft, status: S.status, statusColor: S.statusColor,
       summary: T ? count + ' tokens shown' + (edits ? ' · unsaved edits in ' + edits + ' place' + (edits === 1 ? '' : 's') : '') : 'loading…',
       onQuery: e => this.setState({ query: e.target.value }), onOnlySet: e => this.setState({ onlySet: e.target.checked }), onDraft: e => this.setState({ draft: e.target.value }),
-      save: () => { const t = S.editing; if (!t) return; this.apply(t, this.parse(S.draft)); this.setState({ editing: null, status: t.name + ' set', statusColor: 'var(--done)' }); },
-      unset: () => { const t = S.editing; if (!t) return; this.apply(t, '$unset'); this.setState({ editing: null, status: t.name + ' inherits again', statusColor: 'var(--done)' }); },
-      cancel: () => this.setState({ editing: null }),
+      save: () => this.save(), names: T ? Object.keys(this.specs.tokens) : [], fieldRef: this.fieldRef,
+      // Enter keeps what is written, as leaving the field does; Escape leaves it as it was
+      onKey: e => { if (e.key === 'Enter') this.save(); else if (e.key === 'Escape') this.setState({ editing: null }); },
+      unset: e => { e.preventDefault(); const t = S.editing; if (!t) return; this.apply(t, '$unset'); this.setState({ editing: null, status: t.name + ' inherits again', statusColor: 'var(--done)' }); },
       copy: async () => { try { await navigator.clipboard.writeText(JSON.stringify(this.patch(), null, 2)); this.setState({ status: 'changes copied: paste them to Claude to write them into the files', statusColor: 'var(--done)' }); } catch (e) { this.setState({ status: 'copy failed: ' + e.message, statusColor: 'var(--accent)' }); } },
       reset: () => { this.writePatch({}); this.setState({ status: 'reset to the files', statusColor: 'var(--muted)' }); } };
   }

@@ -1,0 +1,7 @@
+import pw from 'playwright';
+const [html]=process.argv.slice(2);const b=await pw.chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+html);await p.waitForTimeout(3000);await p.evaluate(()=>[...document.querySelectorAll('[data-harness="panel"] button')].find(b=>b.innerText.trim().startsWith('Desktop 1100')).click());await p.waitForTimeout(1000);
+const F='[data-harness="frame"] > [data-harness="frame"]',bx=await p.locator(F).boundingBox();await p.mouse.click(bx.x+bx.width*.46,bx.y+bx.height*.945);await p.waitForTimeout(1500);
+const c=await p.context().newCDPSession(p);await c.send('Animation.enable');
+for(const t of ['Lyrics','Related','Up next']){await c.send('Animation.setPlaybackRate',{playbackRate:0.1});await p.locator(F).getByText(t,{exact:true}).last().click();for(const w of [400,1500]){await p.waitForTimeout(w);console.log(t,w,JSON.stringify(await p.evaluate(()=>document.getAnimations().filter(a=>a.effect.getKeyframes().some(k=>k.opacity!==undefined||/translateX/.test(k.transform||''))).map(a=>{const e=a.effect.target;return [(e.closest('[data-piece="playerPage"]')?'player ':'MAIN ')+(e.dataset.piece||e.tagName),a.effect.getKeyframes().map(k=>k.transform||k.opacity).join('>').slice(0,60)]}))))}await c.send('Animation.setPlaybackRate',{playbackRate:1});await p.waitForTimeout(900)}
+await b.close();
