@@ -38,8 +38,8 @@
           "env": "layout",
           "equals": "wide"
         },
-        "then": "8px",
-        "else": "32px 32px 0 0"
+        "then": [{ "token": "radius.sm" }],
+        "else": [{ "token": "radius.2xl" }, { "token": "radius.2xl" }, 0, 0]
       }
     },
     "padding": {
@@ -48,8 +48,8 @@
           "env": "layout",
           "equals": "wide"
         },
-        "then": "8px 0",
-        "else": "8px 0 16px"
+        "then": [{ "token": "space.md" }, 0],
+        "else": [{ "token": "space.md" }, 0, { "token": "space.xl" }]
       }
     },
     "shadow": {
@@ -58,8 +58,12 @@
           "env": "layout",
           "equals": "wide"
         },
-        "then": "0 0 0 1px rgba(255,255,255,.1), 0 4px 16px rgba(0,0,0,.4)",
-        "else": "0 -8px 24px rgba(0,0,0,.16)"
+        "then": {
+          "token": "shadow.popup"
+        },
+        "else": {
+          "token": "shadow.bottomSheet"
+        }
       }
     },
     "scrim": {
@@ -99,16 +103,20 @@
       }
     },
     "handleRadius": {
-      "default": 2
+      "default": {
+        "token": "radius.full"
+      }
     },
     "popupGap": {
       "default": 0
     },
     "popupMinEdge": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "handleMargin": {
-      "default": "4px 0 8px"
+      "default": [{ "token": "space.xs" }, 0, { "token": "space.md" }]
     }
   },
   "events": [

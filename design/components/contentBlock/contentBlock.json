@@ -13,44 +13,60 @@
       }
     },
     "itemPadding": {
-      "default": 10
+      "default": {
+        "token": "space.md"
+      }
     },
     "artRadius": {
-      "default": 8
+      "default": {
+        "token": "radius.sm"
+      }
     },
     "gap": {
-      "default": 10
+      "default": {
+        "token": "space.md"
+      }
     },
     "artHeight": {
       "default": 160
     },
     "artPad": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "artFill": {
       "default": { "token": "color.placeholder" }
     },
     "artInk": {
-      "default": "rgba(255,255,255,.85)"
+      "default": {
+        "token": "color.onArt"
+      }
     },
     "iconSize": {
       "default": 18
     },
     "bodyGap": {
-      "default": 2
+      "default": {
+        "token": "space.2xs"
+      }
     },
     "bodyPad": {
-      "default": "0 2px 4px"
+      "default": [0, { "token": "space.2xs" }, { "token": "space.xs" }]
     },
     "titleSize": {
-      "default": 16
+      "default": {
+        "token": "font.size.lg"
+      }
     },
     "titleWeight": {
-      "default": 600
+      "default": {
+        "token": "font.weight.semibold"
+      }
     },
     "subSize": {
       "default": {
-        "token": "font.subtitle.size"
+        "token": "font.size.2xs"
       }
     },
     "subColor": {
@@ -81,7 +97,9 @@
         "default": 90
       },
       "barRadius": {
-        "default": 4
+        "default": {
+          "token": "radius.xs"
+        }
       },
       "artHeight": {
         "default": 160
@@ -92,7 +110,9 @@
         }
       },
       "gap": {
-        "default": 10
+        "default": {
+          "token": "space.md"
+        }
       },
       "line2Bar": {
         "default": "bar"

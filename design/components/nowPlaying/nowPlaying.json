@@ -38,25 +38,39 @@
       "default": 28
     },
     "artRadius": {
-      "default": 4
+      "default": {
+        "token": "radius.xs"
+      }
     },
     "gap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "padStart": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "padEnd": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "textGap": {
-      "default": 2
+      "default": {
+        "token": "space.2xs"
+      }
     },
     "titleSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "titleWeight": {
-      "default": 500
+      "default": {
+        "token": "font.weight.medium"
+      }
     },
     "subFamily": {
       "default": {
@@ -65,7 +79,7 @@
     },
     "subSize": {
       "default": {
-        "token": "font.subtitle.size"
+        "token": "font.size.2xs"
       }
     },
     "subColor": {
@@ -74,13 +88,19 @@
       }
     },
     "controlGap": {
-      "default": 2
+      "default": {
+        "token": "space.2xs"
+      }
     },
     "bodyPadX": {
-      "default": 28
+      "default": {
+        "token": "space.3xl"
+      }
     },
     "bodyGap": {
-      "default": 18
+      "default": {
+        "token": "space.xl"
+      }
     }
   },
   "motion": {

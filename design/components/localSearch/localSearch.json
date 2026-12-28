@@ -3,7 +3,9 @@
   "variant": true,
   "visuals": {
     "radius": {
-      "default": 6
+      "default": {
+        "token": "radius.sm"
+      }
     },
     "height": {
       "default": 32
@@ -12,7 +14,7 @@
       "default": { "token": "color.fieldFill" }
     },
     "fillClosed": {
-      "default": "rgba(0,0,0,0)"
+      "default": "transparent"
     },
     "iconBoxOpen": {
       "default": 30
@@ -30,10 +32,14 @@
       "default": 0.7
     },
     "fontSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     },
     "padX": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "minWidth": {
       "default": 120
@@ -42,10 +48,14 @@
       "default": 168
     },
     "slotPad": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "endGap": {
-      "default": 2
+      "default": {
+        "token": "space.2xs"
+      }
     },
     "iconSmallBelow": {
       "default": 40

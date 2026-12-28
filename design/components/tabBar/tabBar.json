@@ -83,7 +83,9 @@
   },
   "visuals": {
     "padX": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "divider": {
       "default": {

@@ -38,16 +38,24 @@
       }
     },
     "gap": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "padding": {
-      "default": 32
+      "default": {
+        "token": "space.4xl"
+      }
     },
     "titleSize": {
-      "default": 22
+      "default": {
+        "token": "font.size.2xl"
+      }
     },
     "titleWeight": {
-      "default": 700
+      "default": {
+        "token": "font.weight.bold"
+      }
     },
     "titleFamily": {
       "default": {
@@ -60,7 +68,9 @@
       }
     },
     "textSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     },
     "textInk": {
       "default": {

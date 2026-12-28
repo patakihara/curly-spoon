@@ -8,10 +8,14 @@
       "default": 32
     },
     "fontSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     },
     "fontWeight": {
-      "default": 700
+      "default": {
+        "token": "font.weight.bold"
+      }
     },
     "color": {
       "default": {

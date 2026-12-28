@@ -27,7 +27,9 @@
       }
     },
     "padX": {
-      "default": 13
+      "default": {
+        "token": "space.lg"
+      }
     },
     "fontSize": {
       "default": {
@@ -35,7 +37,9 @@
       }
     },
     "fontWeight": {
-      "default": 700
+      "default": {
+        "token": "font.weight.bold"
+      }
     },
     "wrappedFill": {
       "default": {
@@ -50,7 +54,9 @@
       "default": 16
     },
     "checkGap": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     }
   },
   "statuses": [

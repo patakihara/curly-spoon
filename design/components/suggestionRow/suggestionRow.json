@@ -13,13 +13,19 @@
       "default": 40
     },
     "gap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "fontSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "padX": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "radius": {
       "default": {

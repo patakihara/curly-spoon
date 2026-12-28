@@ -24,22 +24,32 @@
       "default": true
     },
     "fontSize": {
-      "default": 15
+      "default": {
+        "token": "font.size.md"
+      }
     },
     "fontWeight": {
-      "default": 400
+      "default": {
+        "token": "font.weight.regular"
+      }
     },
     "iconSize": {
       "default": 20
     },
     "iconGap": {
-      "default": 10
+      "default": {
+        "token": "space.md"
+      }
     },
     "padX": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "padStartWithIcon": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "focusRing": {
       "keyboardFocus": {

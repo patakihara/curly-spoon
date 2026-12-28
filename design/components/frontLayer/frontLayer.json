@@ -25,7 +25,7 @@
     },
     "cornerTL": {
       "default": {
-        "token": "radius.frontLayer"
+        "token": "radius.2xl"
       }
     },
     "cornerTR": {
@@ -36,7 +36,7 @@
         },
         "then": 0,
         "else": {
-          "token": "radius.frontLayer"
+          "token": "radius.2xl"
         }
       }
     },
@@ -60,10 +60,14 @@
       "default": 24
     },
     "scrollThumbInset": {
-      "default": 2
+      "default": {
+        "token": "space.2xs"
+      }
     },
     "scrollThumbRadius": {
-      "default": 2
+      "default": {
+        "token": "radius.full"
+      }
     },
     "scrollThumbHover": {
       "default": { "token": "color.scrollThumbHover" }
@@ -72,7 +76,9 @@
       "default": 8
     },
     "scrollThumbHoverRadius": {
-      "default": 4
+      "default": {
+        "token": "radius.xs"
+      }
     },
     "scrollThumbHit": {
       "default": 12
@@ -126,7 +132,9 @@
         },
         "clock": {
           "clock": "time",
-          "ms": 120,
+          "ms": {
+            "token": "motion.duration.short"
+          },
           "easing": "ease"
         },
         "reduced": true
@@ -142,9 +150,13 @@
         },
         "clock": {
           "clock": "time",
-          "ms": 400,
+          "ms": {
+            "token": "motion.duration.long"
+          },
           "easing": "ease",
-          "delay": 700
+          "delay": {
+            "token": "motion.duration.scrollThumbPause"
+          }
         },
         "reduced": true
       }

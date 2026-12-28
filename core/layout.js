@@ -105,10 +105,15 @@ function holds(k, ctx) {
   return false;
 }
 
+// a padding, margin or corner of several sides (api.d.ts §15 BoxSides); other lists (a placeholder's line widths) are values
+export const isSides = v => Array.isArray(v) && v.length >= 1 && v.length <= 4 && v.every(x => x === 0 || (!!x && typeof x.token === 'string'));
+
 // a design value → a plain value: tokens, surface roles, placement variants and conditions resolved (§15 VisualValue)
 export function resolveValue(specs, comp, v, ctx = {}, depth = 0) {
+  if (typeof v === 'string' && v.includes('{')) return v.replace(/\{([\w.]+)\}/g, (all, name) => specs.tokens[name] ?? all);   // a token inside a gradient
   if (depth > 8 || v === null || typeof v !== 'object') return v;
   const again = x => resolveValue(specs, comp, x, ctx, depth + 1);
+  if (isSides(v)) return v.map(x => x === 0 ? '0' : specs.tokens[x.token] + 'px').join(' ');   // sides → the CSS string
   if ('token' in v) return specs.tokens[v.token];
   if ('role' in v) { const S = ctx.surface && specs.components[ctx.surface]; return S && S.provides && v.role in S.provides ? resolveValue(specs, ctx.surface, S.provides[v.role], {}, depth + 1) : undefined; }
   if ('variant' in v) { const C = specs.components[comp] || {}, ax = (C.variants || {})[v.variant]; const pick = (C.picks && C.picks[v.variant]) || (ctx.variant && ctx.variant[v.variant]) || (ax && ax.default); return again(v.cases[pick]); }   // a child's pick, else the hire's, else the default

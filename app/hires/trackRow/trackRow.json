@@ -6,7 +6,9 @@
       "default": 40
     },
     "padY": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     },
     "divider": {
       "default": "none"

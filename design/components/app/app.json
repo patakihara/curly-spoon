@@ -15,7 +15,9 @@
       "default": { "token": "color.onSurface" }
     },
     "fontSize": {
-      "default": 16
+      "default": {
+        "token": "font.size.lg"
+      }
     },
     "fontFamily": {
       "default": {
@@ -23,7 +25,9 @@
       }
     },
     "fontWeight": {
-      "default": 500
+      "default": {
+        "token": "font.weight.medium"
+      }
     },
     "frameHeight": {
       "default": 720

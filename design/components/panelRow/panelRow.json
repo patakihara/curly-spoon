@@ -20,7 +20,7 @@
   "visuals": {
     "fontSize": {
       "default": {
-        "token": "font.subtitle.size"
+        "token": "font.size.2xs"
       }
     },
     "letterSpacing": {
@@ -33,7 +33,9 @@
       "default": 0.8
     },
     "gap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "direction": {
       "default": {
@@ -54,7 +56,9 @@
       }
     },
     "fontWeight": {
-      "default": 400
+      "default": {
+        "token": "font.weight.regular"
+      }
     }
   }
 }

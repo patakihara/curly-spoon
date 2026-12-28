@@ -18,7 +18,9 @@
       "default": 160
     },
     "fontSize": {
-      "default": 15
+      "default": {
+        "token": "font.size.md"
+      }
     },
     "iconSize": {
       "default": 22

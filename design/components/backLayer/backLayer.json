@@ -38,22 +38,24 @@
       }
     },
     "basicPadding": {
-      "default": "0 16px 12px"
+      "default": [0, { "token": "space.xl" }, { "token": "space.lg" }]
     },
     "panelPadding": {
-      "default": "12px 16px 16px"
+      "default": [{ "token": "space.lg" }, { "token": "space.xl" }, { "token": "space.xl" }]
     },
     "panelDivider": {
       "default": {"token": "color.divider"}
     },
     "morePadding": {
-      "default": "8px 16px 16px"
+      "default": [{ "token": "space.md" }, { "token": "space.xl" }, { "token": "space.xl" }]
     },
     "moreDivider": {
       "default": "transparent"
     },
     "panelGap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "basicHeight": {
       "default": 60

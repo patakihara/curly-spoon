@@ -20,7 +20,7 @@
   "visuals": {
     "cornerTop": {
       "default": {
-        "token": "radius.frontLayer"
+        "token": "radius.2xl"
       }
     },
     "fill": {
@@ -37,10 +37,14 @@
       "default": true
     },
     "handleTop": {
-      "default": 10
+      "default": {
+        "token": "space.md"
+      }
     },
     "handleGap": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     },
     "handleWidth": {
       "default": 32
@@ -54,10 +58,14 @@
       }
     },
     "tabInset": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "contentPadY": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "listFill": {
       "default": {
@@ -65,10 +73,12 @@
       }
     },
     "closedRadius": {
-      "default": "12px 12px 0 0"
+      "default": [{ "token": "radius.md" }, { "token": "radius.md" }, 0, 0]
     },
     "handleRadius": {
-      "default": 2
+      "default": {
+        "token": "radius.full"
+      }
     },
     "peekHeight": {
       "default": {
@@ -79,7 +89,9 @@
       "default": 0.33
     },
     "followGap": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     }
   },
   "props": {

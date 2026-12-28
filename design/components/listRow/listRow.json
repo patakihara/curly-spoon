@@ -37,10 +37,14 @@
   ],
   "visuals": {
     "artRadiusCircle": {
-      "default": 999
+      "default": {
+        "token": "radius.full"
+      }
     },
     "thumbRadius": {
-      "default": 8
+      "default": {
+        "token": "radius.sm"
+      }
     },
     "thumb": {
       "default": 52
@@ -49,32 +53,46 @@
       "default": ""
     },
     "padY": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "divider": {
       "default": "line"
     },
     "gap": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "padX": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "textGap": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     },
     "titleSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "titleWeight": {
-      "default": 600
+      "default": {
+        "token": "font.weight.semibold"
+      }
     },
     "subGap": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     },
     "subSize": {
       "default": {
-        "token": "font.subtitle.size"
+        "token": "font.size.2xs"
       }
     },
     "subColor": {
@@ -107,7 +125,9 @@
       "default": 0.4
     },
     "currentFill": {
-      "default": "rgba(244,72,98,.18)"
+      "default": {
+        "token": "color.currentFill"
+      }
     },
     "currentIcon": {
       "default": "graphic_eq"
@@ -121,28 +141,38 @@
       "default": "check_circle"
     },
     "numberSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "figures": {
       "default": "tabular-nums"
     },
     "moreEnd": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "featuredThumb": {
       "default": 88
     },
     "featuredTitleSize": {
-      "default": 18
+      "default": {
+        "token": "font.size.xl"
+      }
     },
     "actionGap": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "pastOpacity": {
       "default": 0.6
     },
     "notePadY": {
-      "default": 14
+      "default": {
+        "token": "space.lg"
+      }
     },
     "dragFill": {
       "default": {
@@ -150,7 +180,9 @@
       }
     },
     "dragShadow": {
-      "default": "0 0 0 1px rgba(128,128,128,.2), 0 6px 18px rgba(0,0,0,.35)"
+      "default": {
+        "token": "shadow.popup"
+      }
     },
     "dragEdge": {
       "default": 64
@@ -202,19 +234,29 @@
         "default": 40
       },
       "barRadius": {
-        "default": 4
+        "default": {
+          "token": "radius.xs"
+        }
       },
       "thumbRadius": {
-        "default": 8
+        "default": {
+          "token": "radius.sm"
+        }
       },
       "gap": {
-        "default": 16
+        "default": {
+          "token": "space.xl"
+        }
       },
       "padY": {
-        "default": 12
+        "default": {
+          "token": "space.lg"
+        }
       },
       "padX": {
-        "default": 16
+        "default": {
+          "token": "space.xl"
+        }
       },
       "divider": {
         "default": {
@@ -225,7 +267,9 @@
         "default": "bar"
       },
       "lineGap": {
-        "default": 8
+        "default": {
+          "token": "space.md"
+        }
       },
       "dividerOpacity": {
         "default": 0.4

@@ -50,38 +50,60 @@
           "column": {
             "variant": "shape",
             "cases": {
-              "square": 24,
-              "circle": 999
+              "square": {
+                "token": "radius.xl"
+              },
+              "circle": {
+                "token": "radius.full"
+              }
             }
           },
           "cover": {
             "variant": "shape",
             "cases": {
-              "square": 24,
-              "circle": 999
+              "square": {
+                "token": "radius.xl"
+              },
+              "circle": {
+                "token": "radius.full"
+              }
             }
           },
-          "peek": 4,
+          "peek": {
+            "token": "radius.xs"
+          },
           "player": {
             "if": {
               "env": "layout",
               "equals": "wide"
             },
-            "then": 24,
-            "else": 32
+            "then": {
+              "token": "radius.xl"
+            },
+            "else": {
+              "token": "radius.2xl"
+            }
           },
           "facts": {
             "variant": "shape",
             "cases": {
-              "square": 24,
-              "circle": 999
+              "square": {
+                "token": "radius.xl"
+              },
+              "circle": {
+                "token": "radius.full"
+              }
             }
           },
           "card": {
             "variant": "shape",
             "cases": {
-              "square": 12,
-              "circle": 999
+              "square": {
+                "token": "radius.md"
+              },
+              "circle": {
+                "token": "radius.full"
+              }
             }
           }
         }
@@ -91,19 +113,31 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": 12,
+          "column": {
+            "token": "space.lg"
+          },
           "cover": {
             "if": {
               "env": "layout",
               "equals": "wide"
             },
-            "then": 28,
-            "else": 16
+            "then": {
+              "token": "space.3xl"
+            },
+            "else": {
+              "token": "space.xl"
+            }
           },
-          "peek": 12,
-          "player": 20,
+          "peek": {
+            "token": "space.lg"
+          },
+          "player": {
+            "token": "space.2xl"
+          },
           "facts": 0,
-          "card": 16
+          "card": {
+            "token": "space.xl"
+          }
         }
       }
     },
@@ -111,12 +145,24 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": 4,
-          "cover": 6,
-          "peek": 4,
-          "player": 4,
-          "facts": 8,
-          "card": 4
+          "column": {
+            "token": "space.xs"
+          },
+          "cover": {
+            "token": "space.sm"
+          },
+          "peek": {
+            "token": "space.xs"
+          },
+          "player": {
+            "token": "space.xs"
+          },
+          "facts": {
+            "token": "space.md"
+          },
+          "card": {
+            "token": "space.xs"
+          }
         }
       }
     },
@@ -124,19 +170,27 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": 24,
+          "column": {
+            "token": "space.3xl"
+          },
           "cover": {
             "if": {
               "env": "layout",
               "equals": "wide"
             },
-            "then": 16,
-            "else": 24
+            "then": {
+              "token": "space.xl"
+            },
+            "else": {
+              "token": "space.3xl"
+            }
           },
           "peek": 0,
           "player": 0,
           "facts": 0,
-          "card": 16
+          "card": {
+            "token": "space.xl"
+          }
         }
       }
     },
@@ -145,11 +199,17 @@
         "variant": "layout",
         "cases": {
           "column": 0,
-          "cover": 16,
+          "cover": {
+            "token": "space.xl"
+          },
           "peek": 0,
           "player": 0,
-          "facts": 12,
-          "card": 16
+          "facts": {
+            "token": "space.lg"
+          },
+          "card": {
+            "token": "space.xl"
+          }
         }
       }
     },
@@ -157,12 +217,18 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": 24,
+          "column": {
+            "token": "space.3xl"
+          },
           "cover": 0,
           "peek": 0,
           "player": 0,
-          "facts": 4,
-          "card": 16
+          "facts": {
+            "token": "space.xs"
+          },
+          "card": {
+            "token": "space.xl"
+          }
         }
       }
     },
@@ -170,19 +236,33 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": 22,
+          "column": {
+            "token": "font.size.2xl"
+          },
           "cover": {
             "if": {
               "env": "layout",
               "equals": "wide"
             },
-            "then": 40,
-            "else": 24
+            "then": {
+              "token": "font.size.4xl"
+            },
+            "else": {
+              "token": "font.size.2xl"
+            }
           },
-          "peek": 15,
-          "player": 28,
-          "facts": 22,
-          "card": 18
+          "peek": {
+            "token": "font.size.md"
+          },
+          "player": {
+            "token": "font.size.3xl"
+          },
+          "facts": {
+            "token": "font.size.2xl"
+          },
+          "card": {
+            "token": "font.size.xl"
+          }
         }
       }
     },
@@ -190,12 +270,24 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": 900,
-          "cover": 900,
-          "peek": 600,
-          "player": 900,
-          "facts": 900,
-          "card": 900
+          "column": {
+            "token": "font.weight.black"
+          },
+          "cover": {
+            "token": "font.weight.black"
+          },
+          "peek": {
+            "token": "font.weight.semibold"
+          },
+          "player": {
+            "token": "font.weight.black"
+          },
+          "facts": {
+            "token": "font.weight.black"
+          },
+          "card": {
+            "token": "font.weight.black"
+          }
         }
       }
     },
@@ -264,12 +356,24 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": 12,
-          "cover": 14,
-          "peek": 11,
-          "player": 16,
-          "facts": 14,
-          "card": 13
+          "column": {
+            "token": "font.size.xs"
+          },
+          "cover": {
+            "token": "font.size.sm"
+          },
+          "peek": {
+            "token": "font.size.2xs"
+          },
+          "player": {
+            "token": "font.size.lg"
+          },
+          "facts": {
+            "token": "font.size.sm"
+          },
+          "card": {
+            "token": "font.size.xs"
+          }
         }
       }
     },
@@ -313,7 +417,7 @@
     },
     "metaSize": {
       "default": {
-        "token": "font.subtitle.size"
+        "token": "font.size.2xs"
       }
     },
     "metaOpacity": {
@@ -344,9 +448,13 @@
         "variant": "layout",
         "cases": {
           "column": "none",
-          "cover": "0 12px 32px rgba(0,0,0,.35)",
+          "cover": {
+            "token": "shadow.artwork"
+          },
           "peek": "none",
-          "player": "0 8px 24px rgba(0,0,0,.18)",
+          "player": {
+            "token": "shadow.artwork"
+          },
           "facts": "none",
           "card": "none"
         }
@@ -493,7 +601,9 @@
           "peek": 0,
           "player": 0,
           "facts": 0,
-          "card": 16
+          "card": {
+            "token": "radius.lg"
+          }
         }
       }
     },
@@ -501,12 +611,12 @@
       "default": {
         "variant": "layout",
         "cases": {
-          "column": "0",
-          "cover": "0",
-          "peek": "0",
-          "player": "0",
-          "facts": "0",
-          "card": "0 0 8px"
+          "column": 0,
+          "cover": 0,
+          "peek": 0,
+          "player": 0,
+          "facts": 0,
+          "card": [0, 0, { "token": "space.md" }]
         }
       }
     },
@@ -537,7 +647,9 @@
       }
     },
     "headingSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     },
     "headingColor": {
       "default": {
