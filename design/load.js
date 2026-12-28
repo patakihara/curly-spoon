@@ -35,6 +35,7 @@ export function resolveExtends(raw) {
     const props = { ...(P.props || {}), ...(C.props || {}) };
     if (Object.keys(props).length) m.props = props;
     if (!C.states && P.states) m.states = J(P.states);
+    if (!C.stateFrom && P.stateFrom) m.stateFrom = P.stateFrom;
     const opt = [...new Set([...(P.optional || []), ...(C.optional || [])])];
     if (opt.length) m.optional = opt;
     const sts = [...new Set([...(P.statuses || []), ...(C.statuses || [])])];

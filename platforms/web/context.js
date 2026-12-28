@@ -92,8 +92,7 @@ const Drawing = {
   // ── the app: the tree's root as App takes it, each node with what only the platform has (geometry() first) ──
   // a backdrop page's front layer and an app-bar page
   frontVals(F, ps, bottom, covered) {
-    return this.put(F, { visuals: this.frontLayerView(ps).visual,   // its visuals in the state of its position (Layout)
-      covered, bottom, reduced: this.reduced, ...this.frontPlatform(ps) });
+    return this.put(F, { covered, bottom, reduced: this.reduced, ...this.frontPlatform(ps) });
   },
   appPageVals(n, page, bottom) { return this.put(n, { width: this.G.CW, bottom, ...this.appPagePlatform(page) }); },
   // fill: the backdrop's fill where it is not the back layer's own → { props, backFill }

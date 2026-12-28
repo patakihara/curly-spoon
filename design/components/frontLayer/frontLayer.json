@@ -11,6 +11,7 @@
     "partial",
     "full"
   ],
+  "stateFrom": "position",
   "visuals": {
     "divider": {
       "default": {

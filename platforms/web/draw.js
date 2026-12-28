@@ -95,13 +95,15 @@ const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((sp
 //   motions(node) → its design motions by name, emit(node, event, payload, domEvent), transition() → the latest change's timing,
 //   measure(node, name, px), image(ref) → CSS background, rectOf(key), scroller(node) → { bind(el), forward(el, to?), offset() },
 //   reorder(handle, visuals) → { down(event), key(event) }, reduced }
+// the state a node is drawn in, where design names the prop that says it (stateFrom: the front layer's position)
+const stateOf = (specs, n) => { const f = (specs.components[n.component] || {}).stateFrom; return f && n.props[f] ? { state: n.props[f] } : undefined; };
 const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
   const kept = ctx.keep && ctx.keep.get(n);
   if (kept) return kept;
   const dc = dcOf(ctx.specs, n.component, ctx.implemented), own = surface || ctx.visuals(n).surface, on = own || n.component, inner = (ctx.specs.components[n.component] || {}).provides ? n.component : own;
-  const props = { ...n.props, nodeKey: n.key, component: n.component, visuals: ctx.visuals(n, on) };
+  const props = { ...n.props, nodeKey: n.key, component: n.component, visuals: ctx.visuals(n, on, stateOf(ctx.specs, n)) };
   const states = (ctx.specs.components[n.component] || {}).states;
   if (states) props.stateVisuals = Object.fromEntries(states.map(st => [st, ctx.visuals(n, on, { state: st })]));
   if (n.contract === 'item') props.itemId = n.entity.data.id;

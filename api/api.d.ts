@@ -2118,6 +2118,7 @@ export interface ComponentDef {
   variant?: true;
   picks?: VariantPicks;                  // 18.0: fixes options of settings it inherits (a child); those are no longer offered to hires or children
   states?: string[];
+  stateFrom?: PropName;                  // 18.0: the prop whose value is the state it is drawn in (the front layer's position); inherited
   props?: Record<string, PropType>;
   variants?: Record<string, VariantAxis>;
   statuses?: StatusState[];

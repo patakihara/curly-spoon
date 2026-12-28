@@ -954,8 +954,7 @@ Goal: the shell (Backdrop Nav Skeleton.dc.html) draws nothing and decides nothin
 component (App); every node is drawn by the DC of the component composition hired for it (platforms/web/draw.js), from its
 node's props, slots and events; all values come from config, design and composition.
 
-What remains. All of it is motion, or a decision a motion hangs on, and goes with the motion step (choreography run by
-the motion player).
+Nothing remains. What was moved:
 
 - [x] Backdrop pages opening and closing are choreography steps: the shell only hands the step player the event, the
       control and the commit.
@@ -979,8 +978,8 @@ the motion player).
 - [x] The app's frame: the tree's root is the `app` contract, drawn by App, which places the backdrop page, the
       navigation, the layers, the overlays and the covers; BackdropPage draws the backdrop page's box. The shell places App
       and adds what only the platform knows to its nodes.
-- [ ] The front layer's visuals in the state of its position: the shell puts them on the node (Layout.frontLayer), in
-      place of the enabled state's that draw.js resolves.
+- [x] The front layer's visuals in the state of its position: design names the prop that says it (`stateFrom`), and draw.js
+  resolves them so.
 
 ### Stays (platform mechanics or harness, not app UI)
 - Module loading, design overrides from the Specs Editor, keyboard shortcut input, launch and snackbar timers,
