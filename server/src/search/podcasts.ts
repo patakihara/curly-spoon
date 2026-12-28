@@ -3,8 +3,9 @@
  * address names, and for each the row a person sees. A search waits for iTunes only up to the limit,
  * and anything going wrong is no rows, never a failed search.
  *
- * With a PodcastIndex key, the shows it finds that iTunes did not list follow those, within the same
- * limit. They have no cover: that would come from any host. What it found is kept an hour.
+ * With a PodcastIndex key, the shows it finds that iTunes did not list follow those. It gets
+ * a shorter limit, since Apple's rows wait for it. Its shows have no cover: that would come from any
+ * host. What it found is kept an hour, an answer past the limit too.
  *
  * A pasted feed address is read through the feed guard (`feedFetch`): every hop must resolve to
  * public addresses only, so a private one answers no row, having connected nowhere. Its failure is
@@ -45,6 +46,8 @@ import type { AbsAccess } from '../upstream/reach.js';
 import type { Channels } from '../youtube/channels.js';
 
 const SEARCH_LIMIT_MS = 3_000;
+/** PodcastIndex's own limit: well within the 2 s the one ranking gives all podcasts together. */
+const INDEX_LIMIT_MS = 1_000;
 /** Pasted feeds read at once; another meanwhile answers no row. */
 const MOST_PASTED_READS = 4;
 const MOST_KEPT = 500;
@@ -256,7 +259,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
         keep(indexFound, plain(q), { at: now(), found });
         return found;
       });
-      return await within(asked, limitMs, gone);
+      return await within(asked, INDEX_LIMIT_MS, gone);
     } catch (err) {
       log.error({ err: err instanceof Error ? err.message : 'unknown' }, 'no PodcastIndex rows');
       return [];
@@ -437,7 +440,10 @@ export function holdsAny(db: Db, shows: readonly FoundShow[]): boolean {
   return shows.some((show) => heldShow(db, idsOf(show)) !== null);
 }
 
-/** The rows a person sees for the shows found, in their order; one a request cannot take is left out. */
+/**
+ * The rows a person sees for the shows found, in their order; one a request cannot take is left
+ * out, and so is a second one of a show the household holds, listed under two feeds.
+ */
 export function showRows(
   db: Db,
   userId: string,
@@ -445,6 +451,7 @@ export function showRows(
   own: Pick<AbsAccess, 'begun'> | null,
 ): SearchShow[] {
   if (shows.length === 0) return [];
+  const listed = new Set<string>();
   return shows.flatMap((show) => {
     const ids = idsOf(show);
     const ref = RequestRefSchema.safeParse({
@@ -453,6 +460,11 @@ export function showRows(
     });
     if (!ref.success) return [];
     const held = heldShow(db, ids);
+    if (held !== null) {
+      const key = `${held.source}/${held.id}`;
+      if (listed.has(key)) return [];
+      listed.add(key);
+    }
     let status: RequestStatus | null = 'inLibrary';
     let item: MediaRef | null = held;
     if (held === null) {
