@@ -120,6 +120,7 @@
           "cutBy": [
             "header.row",
             "header.find",
+            "groupHeader",
             "nowPlaying",
             "navBar"
           ],
@@ -234,6 +235,7 @@
           "cutBy": [
             "header.row",
             "header.find",
+            "groupHeader",
             "nowPlaying",
             "navBar"
           ],
@@ -368,6 +370,7 @@
           "cutBy": [
             "header.row",
             "header.find",
+            "groupHeader",
             "nowPlaying",
             "navBar"
           ],
@@ -480,6 +483,7 @@
           "cutBy": [
             "header.row",
             "header.find",
+            "groupHeader",
             "nowPlaying",
             "navBar"
           ],
@@ -621,6 +625,7 @@
           "cutBy": [
             "header.row",
             "header.find",
+            "groupHeader",
             "nowPlaying",
             "navBar"
           ],
@@ -3599,6 +3604,7 @@
           "cutBy": [
             "header.row",
             "header.find",
+            "groupHeader",
             "nowPlaying",
             "navBar"
           ],

@@ -70,8 +70,9 @@ going back. With reduced motion it is part of the plain cross.
 Opening (the stack grew) and going back (it shrank) are two rules, the same but for the entrance.
 
 - The image of what was tapped lifts and flies, straight, onto the new page's large image; going back, from the large
-  image onto the item the page was opened from. Only what shows of it flies: what the header, its find field, the bar or
-  the Now playing peek cover, or a scrolling edge cuts off, stays cut, at the start and at the landing.
+  image onto the item the page was opened from. Where the header, its find field, a group's heading, the bar, the Now
+  playing peek or a scrolling edge hides a part of it, it slides out from behind that, and in behind it at the landing. Where
+  its way crosses that edge (the header, on the way up), it is whole soon after it leaves and until shortly before it lands.
 - The back layer's details, buttons, controls and panel, and the front layer's content, fade through; the front layer's
   surface stays, visible the whole way, and moves to its new height.
 - The back header's items and title fade through only where they differ: one found on both pages stays, sliding if its

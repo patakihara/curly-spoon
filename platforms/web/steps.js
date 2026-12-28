@@ -80,9 +80,20 @@ function easing(css) {
 export function rectIn(el, base) { const b = base.getBoundingClientRect(), r = el.getBoundingClientRect(), k = base.offsetWidth / (b.width || 1); return { top: (r.top - b.top) * k, left: (r.left - b.left) * k, w: r.width * k, h: r.height * k }; }
 
 // the travelling image of a straight travel: a copy resting at T's box, flown from S by transform (translate + scale); its top is
-// cut where something met it (cS at the start, cT at the end, px), the cut part of the image itself (it moves and scales with it,
-// never slides under anything). The cut: an overflow-hidden window moved down by the cut, the image in it moved back up by the
+// cut where something hides it (cS at the start, cT at the end, px; between them see cutAlong). The cut: an overflow-hidden window moved down by the cut, the image in it moved back up by the
 // same, transforms only, no clip-path. Corners on the innermost element. bS / bT: the same at the bottom.
+// How much of a flying picture is hidden at one end, in px, at each share e of its way (h: its height there). near(e): where that
+// end of it is, counted into the screen from what hides it; at S and T it is cut by cS and cT. What hides it stays where it is
+// and the picture slides out from behind it, or in behind it. Where its way crosses that edge the cut opens early on, and
+// closes late, so that the picture is whole for most of the way.
+const QUICK = 0.4;
+function cutAlong(near, S, T, cS, cT) {
+  if (!cS && !cT) return () => 0;
+  const edgeS = near(0) + cS, edgeT = near(1) + cT, soft = x => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+  const edge = cS && cT ? e => edgeS + (edgeT - edgeS) * e : cS && near(1) >= edgeS - 0.5 ? () => edgeS : cT && near(0) >= edgeT - 0.5 ? () => edgeT : null;
+  if (edge) return (e, h) => Math.min(h, Math.max(0, edge(e) - near(e)));
+  return (e, h) => h * (cS / S.h * (1 - soft(e / QUICK)) + cT / T.h * soft((e - 1 + QUICK) / QUICK));
+}
 export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
   const root = document.createElement('div'), fl = document.createElement('div'), win = document.createElement('div'), winB = document.createElement('div'), art = document.createElement('div');
   const sx = S.w / T.w, sy = S.h / T.h, start = 'translate(' + (S.left - T.left) + 'px,' + (S.top - T.top) + 'px) scale(' + sx + ',' + sy + ')';
@@ -93,14 +104,16 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0) {
   winB.style.cssText = 'position:absolute;inset:0;overflow:hidden;transform:translateY(' + (-c0 - b0) + 'px)';
   art.style.cssText = 'position:absolute;inset:0;background:' + bg + ';border-radius:' + rad(S.rad, sx, sy) + ';transform:translateY(' + b0 + 'px)';
   winB.appendChild(art); win.appendChild(winB); fl.appendChild(win); root.appendChild(fl); base.appendChild(root);
+  const above = cutAlong(e => S.top + (T.top - S.top) * e, S, T, cS, cT);
+  const below = cutAlong(e => -(S.top + S.h + (T.top + T.h - S.top - S.h) * e), S, T, bS, bT);
   const anims = [];
   // ms / easing of the run; es: the easing as a progress function (the corners and the cuts are sampled along it)
   const run = (ms, ez, es, delay = 0) => {
     const o = { duration: ms, delay, easing: ez, fill: 'both' };
     const fly = fl.animate([{ transform: start }, { transform: 'none' }], o);
-    const N = 12, kf = [], kB = [];
-    for (let k = 0; k <= N; k++) { const e = es(k / N), w = S.w + (T.w - S.w) * e, h = S.h + (T.h - S.h) * e, c = c0 + (cT - c0) * e, b = b0 + (bT - b0) * e; kf.push({ offset: k / N, transform: 'translateY(' + b + 'px)', borderRadius: rad(S.rad + (T.rad - S.rad) * e, w / T.w, h / T.h) }); kB.push({ offset: k / N, transform: 'translateY(' + (-c - b) + 'px)' }); }
-    anims.push(fly, win.animate([{ transform: 'translateY(' + c0 + 'px)' }, { transform: 'translateY(' + cT + 'px)' }], o),
+    const N = 30, kf = [], kC = [], kB = [];
+    for (let k = 0; k <= N; k++) { const e = es(k / N), w = S.w + (T.w - S.w) * e, h = S.h + (T.h - S.h) * e, c = above(e, h) * T.h / h, b = below(e, h) * T.h / h; kC.push({ offset: k / N, transform: 'translateY(' + c + 'px)' }); kf.push({ offset: k / N, transform: 'translateY(' + b + 'px)', borderRadius: rad(S.rad + (T.rad - S.rad) * e, w / T.w, h / T.h) }); kB.push({ offset: k / N, transform: 'translateY(' + (-c - b) + 'px)' }); }
+    anims.push(fly, win.animate(kC, { ...o, easing: 'linear' }),
       art.animate(kf, { ...o, easing: 'linear' }), winB.animate(kB, { ...o, easing: 'linear' }));
     return fly;
   };
@@ -476,7 +489,8 @@ export function createSteps({ slow, components }) {
       if (q.top > e.top + 0.5) top = Math.max(top, q.top);
     }
     coversOf(cutBy, ctx).forEach(o => {
-      if (o.contains(el)) return;
+      const page = o.closest('[data-piece="appBarPage"], [data-piece="backdropPage"]');
+      if (o.contains(el) || (page && !page.contains(el))) return;   // what another page draws (the one being left) hides nothing here
       const q = rectIn(o, ctx.base);
       if (q.left >= e.left + e.w || q.left + q.w <= e.left || q.top >= e.top + e.h || q.top + q.h <= e.top) return;
       if (q.top + q.h / 2 >= mid) { bottom = Math.min(bottom, q.top); return; }
