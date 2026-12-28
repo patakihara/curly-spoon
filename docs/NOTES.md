@@ -1250,5 +1250,6 @@ the motion player).
 123. The scrollbar answers the mouse (Sofia, 2026-12-28: "The scrollbar must be responsive to mouse hover and click! it
     should remain visible, increase slightly in opacity, and double in width when hovered"). On the strip at the end edge
     the thumb stays, twice as wide and a little stronger; dragging it scrolls, the bar collapsing first and expanding last;
-    a press above or below it moves a page. Touch and pen are as before. The alphabetical index, where it shows, lies over
-    the strip and keeps the pointer.
+    a press above or below it moves a page. The thumb shows the whole offset, collapse included, on the
+    expanded surface's track, so scrolling down always moves it down. Touch and pen scroll as before. Where the
+    alphabetical index shows, the thumb and strip stand inside of it.
