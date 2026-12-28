@@ -39,7 +39,8 @@ export function geometry(state, config, q, look) {
   const width = state.device.width, height = state.device.height || look.size(APP, 'frameHeight');
   const contentWidth = width - rail - (wide && side === 'beside' && sheetOpen ? look.size(SHEET_LAYER, 'sideWidth') : 0);
   const contentHeight = height - navHeight - peekHeight;
-  const coveredBottom = q.covered(state, config).page ? 0 : navHeight + peekHeight;
+  const floating = wide && S && !sheetOpen ? look.size(PEEK, 'margin') + look.size(PEEK, 'height') : 0;   // the floating peek
+  const coveredBottom = q.covered(state, config).page ? 0 : navHeight + peekHeight + floating;
   return { width, height, railWidth: rail, navHeight, peekHeight, contentWidth, contentHeight, coveredBottom, side, wide, navigation };
 }
 
