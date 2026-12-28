@@ -25,6 +25,7 @@ import {
   signedInSchema,
   type WatchPlayer,
   watchPlayerSchema,
+  type YtHistoryPlace,
   type YtPlace,
 } from './schemas.js';
 
@@ -115,8 +116,8 @@ export class YoutubeAccountClient {
     return context?.datasyncId ?? null;
   }
 
-  async history(wanted: ReadonlySet<string>, pages: number): Promise<Map<string, YtPlace>> {
-    const found = new Map<string, YtPlace>();
+  async history(wanted: ReadonlySet<string>, pages: number): Promise<Map<string, YtHistoryPlace>> {
+    const found = new Map<string, YtHistoryPlace>();
     let body: Record<string, unknown> = { browseId: 'FEhistory' };
     for (let page = 1; page <= pages; page += 1) {
       const answer = await this.browse(body);

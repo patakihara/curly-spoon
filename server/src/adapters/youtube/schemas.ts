@@ -49,6 +49,12 @@ export interface YtPlace {
   finished: boolean;
 }
 
+/** A place as the watch history names it. */
+export interface YtHistoryPlace extends YtPlace {
+  /** The percent watched, where the row names no second and `position` is only worked out from it. */
+  share?: number;
+}
+
 /** Every value under `key`, anywhere in `value`, in page order. */
 export function collect(value: unknown, key: string, found: unknown[] = []): unknown[] {
   if (Array.isArray(value)) {
@@ -224,7 +230,8 @@ export const signedInSchema = z
 
 /**
  * A row of a person's watch history. It names the second they are at, and the share watched, whole
- * percents, which is all there is of a finished one. One with neither says no place and is left out.
+ * percents, which is all there is of a finished one and of some begun a little. YouTube shows no share
+ * below 10, so a 10 with no second says no more than that. One with neither says no place and is left out.
  */
 export const historyRowSchema = z
   .object({
@@ -233,7 +240,7 @@ export const historyRowSchema = z
     contentImage: z.unknown(),
   })
   .passthrough()
-  .transform((row, ctx): { id: string; place: YtPlace } => {
+  .transform((row, ctx): { id: string; place: YtHistoryPlace } => {
     const id = row.contentId;
     const [start] = read(
       collect(row, 'watchEndpoint'),
@@ -253,7 +260,7 @@ export const historyRowSchema = z
       ctx.addIssue({ code: 'custom', message: 'no place' });
       return z.NEVER;
     }
-    return { id, place: { position: (length * percent) / 100, finished: false } };
+    return { id, place: { position: (length * percent) / 100, finished: false, share: percent } };
   });
 
 /** What a signed-in watch page's player needs to say a place. */

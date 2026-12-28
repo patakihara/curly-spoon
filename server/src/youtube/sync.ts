@@ -20,7 +20,7 @@ import { AdapterError, type FetchLike } from '../adapters/http/fetch.js';
 import { YoutubeAccountClient, YoutubeSignedOut } from '../adapters/youtube/account.js';
 import { YoutubeBlocked } from '../adapters/youtube/client.js';
 import { readCookies } from '../adapters/youtube/cookies.js';
-import type { YtPlace } from '../adapters/youtube/schemas.js';
+import type { YtHistoryPlace, YtPlace } from '../adapters/youtube/schemas.js';
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Positions } from '../queues/positions.js';
 import type { Caller, Sessions } from '../queues/sessions.js';
@@ -128,6 +128,23 @@ const isSame = (a: YtPlace | null, b: YtPlace | null): boolean =>
     ? a === b
     : a.finished === b.finished &&
       (a.finished || Math.abs(a.position - b.position) <= SAME_WITHIN_S);
+
+/** The least share the history shows, whatever less was watched. */
+const LEAST_SHARE = 10;
+
+/**
+ * Where the history says a person is, when last seen at `last`. A row with only a share is no move while
+ * that place fits it, and the least share, which fits any place near the start, never is one.
+ */
+function readPlace(read: YtHistoryPlace, last: YtPlace | null): YtPlace | null {
+  const { position, share } = read;
+  if (share === undefined) return read;
+  if (share <= LEAST_SHARE) return last;
+  const onePercent = position / share;
+  const isWhereItWas =
+    last !== null && !last.finished && Math.abs(last.position - position) <= onePercent;
+  return isWhereItWas ? last : { position, finished: false };
+}
 
 /** What went wrong, saying nothing of what was asked. */
 const reasonOf = (error: unknown): string =>
@@ -343,12 +360,13 @@ export class YoutubeSync {
           const read = this.isJustSent(userId, video)
             ? undefined
             : (await client.history(new Set([video]), 1)).get(video);
-          const youtube = read ?? seen?.youtube ?? null;
+          const last = seen?.youtube ?? null;
+          const youtube = read === undefined ? last : readPlace(read, last);
           if (!isCurrent()) return;
           if (isSame(youtube, place)) {
             return keepSeen(db, account, video, { youtube, own: place });
           }
-          if (youtube?.finished === true && !isSame(youtube, seen?.youtube ?? null)) return;
+          if (youtube?.finished === true && !isSame(youtube, last)) return;
           await this.place(asked, video, place);
         });
       }
@@ -435,10 +453,11 @@ export class YoutubeSync {
       const last = seen.get(video) ?? { youtube: null, own: null };
       const read = history.get(video);
       // One the history does not name, or may name late, is where it was.
-      const youtube =
+      const there =
         read === undefined || this.isJustSent(user.id, video)
           ? last.youtube
-          : placeOf(read.position, duration, read.finished);
+          : readPlace(read, last.youtube);
+      const youtube = there && placeOf(there.position, duration, there.finished);
       const here = ownOf(refOf(video), duration);
       if (here === null) continue;
       const { place: own, at } = here;
