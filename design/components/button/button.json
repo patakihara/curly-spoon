@@ -99,13 +99,19 @@
       "default": 18
     },
     "iconGap": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     },
     "padStartWithIcon": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "fontWeight": {
-      "default": 600
+      "default": {
+        "token": "font.weight.semibold"
+      }
     },
     "stretch": {
       "default": false

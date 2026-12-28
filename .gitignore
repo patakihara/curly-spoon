@@ -1,5 +1,5 @@
-node_modules/
-.venv/
-.react/
-.out/
-.artifact/
+node_modules
+.venv
+.react
+.out
+.artifact

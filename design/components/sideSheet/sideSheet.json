@@ -26,7 +26,7 @@
       "default": 72
     },
     "handleRadius": {
-      "default": "10px 0 0 10px"
+      "default": [{ "token": "radius.md" }, 0, 0, { "token": "radius.md" }]
     },
     "handleFill": {
       "default": {
@@ -37,7 +37,9 @@
       "default": {"token": "color.onSurfaceVariant"}
     },
     "handleShadow": {
-      "default": "-2px 0 8px rgba(0,0,0,.12)"
+      "default": {
+        "token": "shadow.sideEnd"
+      }
     },
     "handleIcon": {
       "default": "chevron_left"
@@ -59,10 +61,14 @@
       "default": { "token": "shadow.sideBeside" }
     },
     "shadowOver": {
-      "default": "-8px 0 24px rgba(0,0,0,.12)"
+      "default": {
+        "token": "shadow.sideEnd"
+      }
     },
     "closedGap": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "handleCursor": {
       "default": "pointer"

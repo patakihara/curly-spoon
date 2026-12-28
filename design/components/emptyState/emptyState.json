@@ -27,22 +27,32 @@
       "default": 32
     },
     "fontSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "padY": {
       "default": {
         "variant": "size",
         "cases": {
-          "md": 48,
-          "sm": 40
+          "md": {
+            "token": "space.6xl"
+          },
+          "sm": {
+            "token": "space.5xl"
+          }
         }
       }
     },
     "padX": {
-      "default": 24
+      "default": {
+        "token": "space.3xl"
+      }
     },
     "gap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "icon": {
       "default": {

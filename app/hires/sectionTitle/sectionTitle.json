@@ -3,10 +3,14 @@
   "contract": "text",
   "visuals": {
     "fontSize": {
-      "default": 16
+      "default": {
+        "token": "font.size.lg"
+      }
     },
     "fontWeight": {
-      "default": 700
+      "default": {
+        "token": "font.weight.bold"
+      }
     },
     "opacity": {
       "default": 1

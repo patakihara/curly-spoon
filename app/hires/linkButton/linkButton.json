@@ -20,7 +20,9 @@
       "default": 22
     },
     "fontSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     }
   },
   "clauses": [

@@ -9,10 +9,14 @@
       "default": 18
     },
     "padX": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     },
     "gap": {
-      "default": 3
+      "default": {
+        "token": "space.xs"
+      }
     },
     "radius": {
       "default": {
@@ -20,10 +24,14 @@
       }
     },
     "fontSize": {
-      "default": 11
+      "default": {
+        "token": "font.size.2xs"
+      }
     },
     "fontWeight": {
-      "default": 700
+      "default": {
+        "token": "font.weight.bold"
+      }
     },
     "iconSize": {
       "default": 13

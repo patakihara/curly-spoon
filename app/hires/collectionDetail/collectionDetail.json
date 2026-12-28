@@ -7,7 +7,9 @@
   },
   "visuals": {
     "metaSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     }
   },
   "clauses": []

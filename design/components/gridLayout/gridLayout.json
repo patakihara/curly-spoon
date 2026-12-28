@@ -54,10 +54,14 @@
       "default": "none"
     },
     "scrollbarGutter": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "padTop": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     }
   },
   "props": {

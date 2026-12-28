@@ -38,22 +38,30 @@
       "default": 48
     },
     "gap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "padding": {
-      "default": "8px 8px 8px 16px"
+      "default": [{ "token": "space.md" }, { "token": "space.md" }, { "token": "space.md" }, { "token": "space.xl" }]
     },
     "fontSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "shadow": {
-      "default": "0 4px 12px rgba(0,0,0,.2)"
+      "default": {
+        "token": "shadow.raised"
+      }
     },
     "maxWidth": {
       "default": 400
     },
     "margin": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "bottom": {
       "default": {
@@ -61,8 +69,12 @@
           "env": "layout",
           "equals": "wide"
         },
-        "then": 16,
-        "else": 8
+        "then": {
+          "token": "space.xl"
+        },
+        "else": {
+          "token": "space.md"
+        }
       }
     }
   }

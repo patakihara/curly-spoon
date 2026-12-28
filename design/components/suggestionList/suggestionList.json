@@ -13,7 +13,9 @@
   ],
   "visuals": {
     "gap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "emptyInk": {
       "default": {
@@ -21,10 +23,14 @@
       }
     },
     "emptyFontSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "emptyPadY": {
-      "default": 40
+      "default": {
+        "token": "space.5xl"
+      }
     }
   },
   "option": "suggestionRow"

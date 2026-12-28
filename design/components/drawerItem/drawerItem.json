@@ -44,13 +44,19 @@
       "default": {
         "variant": "size",
         "cases": {
-          "drawer": 16,
-          "rail": 12
+          "drawer": {
+            "token": "space.xl"
+          },
+          "rail": {
+            "token": "space.lg"
+          }
         }
       }
     },
     "gap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "iconSize": {
       "default": {
@@ -65,13 +71,19 @@
       "default": {
         "variant": "size",
         "cases": {
-          "drawer": 15,
-          "rail": 14
+          "drawer": {
+            "token": "font.size.md"
+          },
+          "rail": {
+            "token": "font.size.sm"
+          }
         }
       }
     },
     "fontWeight": {
-      "default": 500
+      "default": {
+        "token": "font.weight.medium"
+      }
     },
     "ink": {
       "default": {

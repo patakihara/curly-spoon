@@ -14,10 +14,14 @@
   },
   "visuals": {
     "artRadius": {
-      "default": 16
+      "default": {
+        "token": "radius.lg"
+      }
     },
     "artRadiusCircle": {
-      "default": 999
+      "default": {
+        "token": "radius.full"
+      }
     },
     "width": {
       "default": {
@@ -31,7 +35,7 @@
       }
     },
     "artInsetCircle": {
-      "default": "12px 12px 0"
+      "default": [{ "token": "space.lg" }, { "token": "space.lg" }, 0]
     },
     "artFill": {
       "default": {
@@ -42,20 +46,26 @@
       "default": "center"
     },
     "bodyPad": {
-      "default": "8px 0 8px"
+      "default": [{ "token": "space.md" }, 0, { "token": "space.md" }]
     },
     "bodyGap": {
-      "default": 2
+      "default": {
+        "token": "space.2xs"
+      }
     },
     "titleSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "titleWeight": {
-      "default": 600
+      "default": {
+        "token": "font.weight.semibold"
+      }
     },
     "subSize": {
       "default": {
-        "token": "font.subtitle.size"
+        "token": "font.size.2xs"
       }
     },
     "subColor": {
@@ -98,13 +108,19 @@
         "default": 40
       },
       "barRadius": {
-        "default": 4
+        "default": {
+          "token": "radius.xs"
+        }
       },
       "padding": {
-        "default": 12
+        "default": {
+          "token": "space.lg"
+        }
       },
       "gap": {
-        "default": 8
+        "default": {
+          "token": "space.md"
+        }
       },
       "line2Bar": {
         "default": "barStrong"

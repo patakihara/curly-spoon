@@ -9,7 +9,9 @@
       "default": 16
     },
     "checkGap": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     }
   },
   "motion": {

@@ -2104,7 +2104,8 @@ export interface TokenRef { token: string }
 export type MotionParamType = 'duration' | 'easing' | 'number' | 'string' | 'boolean';
 export interface SurfaceRole { role: string }
 // recursive: refers to VariantCases, IfVisual (defined below)
-export type VisualValue = TokenRef | string | number | null | SurfaceRole | VariantCases | IfVisual;
+export type BoxSides = (TokenRef | 0)[];   // 1 to 4 sides of a padding, margin or corner, joined as CSS; a string may name a token as {name}
+export type VisualValue = TokenRef | string | number | null | SurfaceRole | VariantCases | IfVisual | BoxSides;
 export interface IfVisual { if: Condition; then: VisualValue; else: VisualValue }
 export interface VariantCases { variant: string; cases: Record<string, VisualValue> }
 export type Visuals = Record<string, Record<string, VisualValue>>;

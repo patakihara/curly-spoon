@@ -63,8 +63,8 @@
       "default": {
         "variant": "form",
         "cases": {
-          "page": "0 16px",
-          "layer": "0 4px"
+          "page": [0, { "token": "space.xl" }],
+          "layer": [0, { "token": "space.xs" }]
         }
       }
     },
@@ -118,10 +118,14 @@
       "default": "none"
     },
     "shadowMs": {
-      "default": 150
+      "default": {
+        "token": "motion.duration.short"
+      }
     },
     "spanInset": {
-      "default": 24
+      "default": {
+        "token": "space.3xl"
+      }
     },
     "topHeight": {
       "default": {
@@ -139,23 +143,31 @@
     },
     "sheetRadius": {
       "default": {
-        "token": "radius.frontLayer"
+        "token": "radius.2xl"
       }
     },
     "sheetShadow": {
-      "default": "0 2px 6px rgba(0,0,0,.14)"
+      "default": {
+        "token": "shadow.card"
+      }
     },
     "bottomRowHeight": {
       "default": 64
     },
     "bottomRowGap": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "bottomRowPadX": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "sheetPadTop": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "startSurface": {
       "default": {
@@ -205,7 +217,9 @@
       "default": {
         "variant": "form",
         "cases": {
-          "page": 8,
+          "page": {
+            "token": "space.md"
+          },
           "layer": 0
         }
       }
@@ -222,7 +236,9 @@
       }
     },
     "pairGap": {
-      "default": 3
+      "default": {
+        "token": "space.xs"
+      }
     },
     "pairRadius": {
       "default": {
@@ -265,7 +281,7 @@
       "default": 0.5
     },
     "washMask": {
-      "default": "linear-gradient(#000,transparent)"
+      "default": "linear-gradient({color.mask},transparent)"
     }
   },
   "variants": {

@@ -28,19 +28,29 @@
       "default": 240
     },
     "padY": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "gap": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "groupGap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "itemInset": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "expandedShadow": {
-      "default": "4px 0 24px rgba(0,0,0,.18)"
+      "default": {
+        "token": "shadow.sideStart"
+      }
     },
     "edgeItem": {
       "default": 48

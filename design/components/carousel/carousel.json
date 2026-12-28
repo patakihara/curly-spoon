@@ -19,7 +19,9 @@
       "default": "start"
     },
     "itemPadding": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "itemRadius": {
       "default": {
@@ -27,22 +29,32 @@
       }
     },
     "inset": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "gap": {
-      "default": 10
+      "default": {
+        "token": "space.md"
+      }
     },
     "headingHeight": {
       "default": 44
     },
     "headingGap": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "titleSize": {
-      "default": 18
+      "default": {
+        "token": "font.size.xl"
+      }
     },
     "titleWeight": {
-      "default": 700
+      "default": {
+        "token": "font.weight.bold"
+      }
     },
     "titleFamily": {
       "default": {
@@ -51,7 +63,7 @@
     },
     "subSize": {
       "default": {
-        "token": "font.subtitle.size"
+        "token": "font.size.2xs"
       }
     },
     "subColor": {
@@ -71,19 +83,29 @@
       }
     },
     "entryGap": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "entryFontSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     },
     "entryTitleWeight": {
-      "default": 600
+      "default": {
+        "token": "font.weight.semibold"
+      }
     },
     "entryArtRadius": {
-      "default": 16
+      "default": {
+        "token": "radius.lg"
+      }
     },
     "entryArtRadiusCircle": {
-      "default": 999
+      "default": {
+        "token": "radius.full"
+      }
     },
     "entryAlignCircle": {
       "default": "center"
@@ -98,7 +120,9 @@
       "default": 48
     },
     "tileGap": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "tileFill": {
       "default": {
@@ -111,7 +135,9 @@
       }
     },
     "tileTitleSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     }
   },
   "placeholder": {
@@ -151,10 +177,14 @@
         "default": 3
       },
       "barRadius": {
-        "default": 4
+        "default": {
+          "token": "radius.xs"
+        }
       },
       "gap": {
-        "default": 8
+        "default": {
+          "token": "space.md"
+        }
       }
     }
   },

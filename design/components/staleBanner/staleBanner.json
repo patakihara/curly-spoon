@@ -15,16 +15,24 @@
       }
     },
     "fontSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     },
     "padY": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "padX": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "gap": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "icon": {
       "default": "cloud_off"

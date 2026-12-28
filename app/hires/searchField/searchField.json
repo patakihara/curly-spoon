@@ -13,13 +13,19 @@
       }
     },
     "padX": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "gap": {
-      "default": 10
+      "default": {
+        "token": "space.md"
+      }
     },
     "fontSize": {
-      "default": 15
+      "default": {
+        "token": "font.size.md"
+      }
     },
     "iconSize": {
       "default": 20

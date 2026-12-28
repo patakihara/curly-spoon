@@ -7,10 +7,14 @@
       "default": 20
     },
     "fontSize": {
-      "default": 10
+      "default": {
+        "token": "font.size.2xs"
+      }
     },
     "fontWeight": {
-      "default": 600
+      "default": {
+        "token": "font.weight.semibold"
+      }
     },
     "color": {
       "default": {
@@ -18,19 +22,25 @@
       }
     },
     "keyPad": {
-      "default": "1px 4px"
+      "default": [0, { "token": "space.xs" }]
     },
     "gap": {
-      "default": 1
+      "default": {
+        "token": "space.2xs"
+      }
     },
     "slotWidth": {
       "default": 20
     },
     "insetBottom": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "offsetTop": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "cursor": {
       "default": "pointer"

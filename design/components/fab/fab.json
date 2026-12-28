@@ -73,14 +73,18 @@
       "default": {
         "variant": "tone",
         "cases": {
-          "accent": "0 3px 8px rgba(0,0,0,.25)",
+          "accent": {
+            "token": "shadow.raised"
+          },
           "ink": "none"
         }
       },
       "pressed": {
         "variant": "tone",
         "cases": {
-          "accent": "0 1px 3px rgba(0,0,0,.25)",
+          "accent": {
+            "token": "shadow.card"
+          },
           "ink": "none"
         }
       }

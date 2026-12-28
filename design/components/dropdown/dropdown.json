@@ -26,19 +26,29 @@
       }
     },
     "fontSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "padX": {
-      "default": 14
+      "default": {
+        "token": "space.lg"
+      }
     },
     "fontWeight": {
-      "default": 600
+      "default": {
+        "token": "font.weight.semibold"
+      }
     },
     "padEnd": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "gap": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "icon": {
       "default": "expand_more"

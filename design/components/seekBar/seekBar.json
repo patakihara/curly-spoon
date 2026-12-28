@@ -25,7 +25,9 @@
       "default": 12
     },
     "timeSize": {
-      "default": 13
+      "default": {
+        "token": "font.size.xs"
+      }
     },
     "timeColor": {
       "default": {
@@ -33,7 +35,9 @@
       }
     },
     "gap": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "trackHeight": {
       "default": 4

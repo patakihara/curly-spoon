@@ -3,7 +3,9 @@
   "contract": "text",
   "visuals": {
     "fontSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "opacity": {
       "default": 0.9

@@ -8,10 +8,12 @@
       }
     },
     "padding": {
-      "default": "0 16px"
+      "default": [0, { "token": "space.xl" }]
     },
     "gap": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "buttonFill": {
       "default": {

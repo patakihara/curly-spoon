@@ -25,13 +25,13 @@
   },
   "visuals": {
     "height": { "default": 44 },
-    "gap": { "default": 12 },
-    "padY": { "default": 6 },
-    "lineGap": { "default": 2 },
-    "textSize": { "default": { "token": "font.subtitle.size" } },
+    "gap": { "default": { "token": "space.lg" } },
+    "padY": { "default": { "token": "space.sm" } },
+    "lineGap": { "default": { "token": "space.2xs" } },
+    "textSize": { "default": { "token": "font.size.2xs" } },
     "textInk": { "default": { "token": "color.onSurfaceVariant" } },
-    "fontSize": { "default": 15 },
-    "padX": { "default": 8 },
+    "fontSize": { "default": { "token": "font.size.md" } },
+    "padX": { "default": { "token": "space.md" } },
     "radius": { "default": { "token": "radius.sm" } },
     "trackWidth": { "default": 40 },
     "trackHeight": { "default": 24 },
@@ -40,8 +40,8 @@
     "trackOn": { "default": {
       "token": "color.accent"
     } },
-    "thumbSize": { "default": 18 },
-    "thumbInset": { "default": 3 },
+    "thumbSize": { "default": 16 },
+    "thumbInset": { "default": { "token": "space.xs" } },
     "thumbFill": { "default": {
       "token": "color.onAccent"
     } },

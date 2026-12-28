@@ -39,10 +39,14 @@
       }
     },
     "fontSize": {
-      "default": 12
+      "default": {
+        "token": "font.size.xs"
+      }
     },
     "fontWeight": {
-      "default": 700
+      "default": {
+        "token": "font.weight.bold"
+      }
     },
     "iconSize": {
       "default": {
@@ -50,7 +54,9 @@
       }
     },
     "iconGap": {
-      "default": 2
+      "default": {
+        "token": "space.2xs"
+      }
     },
     "indicatorWidth": {
       "default": 56

@@ -29,16 +29,22 @@
       }
     },
     "padX": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "gap": {
-      "default": 10
+      "default": {
+        "token": "space.md"
+      }
     },
     "placeholderInk": {
       "default": {"token": "color.onSurfaceVariant"}
     },
     "fontSize": {
-      "default": 15
+      "default": {
+        "token": "font.size.md"
+      }
     },
     "icon": {
       "default": "search"

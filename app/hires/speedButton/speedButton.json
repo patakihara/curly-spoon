@@ -17,16 +17,22 @@
       "default": 48
     },
     "padX": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     },
     "padStartWithIcon": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "iconSize": {
       "default": 22
     },
     "iconGap": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "minWidth": {
       "default": 48

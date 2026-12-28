@@ -24,22 +24,28 @@
       }
     },
     "radius": {
-      "default": "0 16px 16px 0"
+      "default": [0, { "token": "radius.lg" }, { "token": "radius.lg" }, 0]
     },
     "shadow": {
-      "default": "4px 0 24px rgba(0,0,0,.12)"
+      "default": {
+        "token": "shadow.sideStart"
+      }
     },
     "padding": {
-      "default": "8px 12px"
+      "default": [{ "token": "space.md" }, { "token": "space.lg" }]
     },
     "gap": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "titleHeight": {
       "default": 56
     },
     "titlePadX": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "scrim": {
       "default": {

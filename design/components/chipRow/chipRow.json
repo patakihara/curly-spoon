@@ -67,10 +67,14 @@
       "default": 48
     },
     "gap": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     },
     "inset": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     }
   }
 }

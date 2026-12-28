@@ -16,8 +16,12 @@
       "default": {
         "variant": "size",
         "cases": {
-          "sm": 14,
-          "lg": 20
+          "sm": {
+            "token": "font.size.sm"
+          },
+          "lg": {
+            "token": "font.size.2xl"
+          }
         }
       }
     },
@@ -49,8 +53,12 @@
       "default": {
         "variant": "size",
         "cases": {
-          "sm": 600,
-          "lg": 700
+          "sm": {
+            "token": "font.weight.semibold"
+          },
+          "lg": {
+            "token": "font.weight.bold"
+          }
         }
       }
     },
@@ -62,7 +70,9 @@
         "variant": "size",
         "cases": {
           "sm": 0,
-          "lg": 4
+          "lg": {
+            "token": "space.xs"
+          }
         }
       }
     },

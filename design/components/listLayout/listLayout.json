@@ -6,10 +6,14 @@
       }
     },
     "groupPad": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "indexPad": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     }
   },
   "props": {

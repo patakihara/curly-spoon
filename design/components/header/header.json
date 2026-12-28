@@ -12,7 +12,7 @@
       "default": 64
     },
     "padding": {
-      "default": "0 4px"
+      "default": [0, { "token": "space.xs" }]
     },
     "fill": {
       "default": "transparent"
@@ -29,13 +29,19 @@
       "default": "center"
     },
     "titlePadAfterStart": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "titlePadAlone": {
-      "default": 12
+      "default": {
+        "token": "space.lg"
+      }
     },
     "spanInset": {
-      "default": 24
+      "default": {
+        "token": "space.3xl"
+      }
     },
     "detailFade": {
       "default": 1.6
@@ -62,7 +68,9 @@
       "default": "transparent"
     },
     "pairGap": {
-      "default": 3
+      "default": {
+        "token": "space.xs"
+      }
     },
     "pairRadius": {
       "default": {
@@ -84,7 +92,7 @@
       "default": 0.5
     },
     "washMask": {
-      "default": "radial-gradient(75% 100% at 50% 0,#000 15%,transparent)"
+      "default": "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
     }
   },
   "parts": {

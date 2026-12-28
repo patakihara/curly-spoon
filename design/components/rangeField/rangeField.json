@@ -32,13 +32,19 @@
       "default": 88
     },
     "gap": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "fontSize": {
-      "default": 14
+      "default": {
+        "token": "font.size.sm"
+      }
     },
     "padX": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "separatorOpacity": {
       "default": 0.8

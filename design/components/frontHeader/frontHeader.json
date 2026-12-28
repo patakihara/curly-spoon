@@ -18,7 +18,7 @@
       }
     },
     "padding": {
-      "default": "0 6px 0 4px"
+      "default": [0, { "token": "space.sm" }, 0, { "token": "space.xs" }]
     },
     "fill": {
       "default": "transparent"
@@ -30,7 +30,9 @@
       "default": "flex-start"
     },
     "spanInset": {
-      "default": 38
+      "default": {
+        "token": "space.5xl"
+      }
     },
     "spanKeepsStart": {
       "default": true

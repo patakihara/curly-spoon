@@ -14,7 +14,9 @@
       "default": 3
     },
     "lineInset": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "lineRadius": {
       "default": {
@@ -35,7 +37,9 @@
       "default": 9
     },
     "dotInset": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "dotFill": {
       "default": {
@@ -43,7 +47,9 @@
       }
     },
     "badgeInset": {
-      "default": 6
+      "default": {
+        "token": "space.sm"
+      }
     }
   }
 }

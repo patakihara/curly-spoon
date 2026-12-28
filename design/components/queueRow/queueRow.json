@@ -9,13 +9,17 @@
       "default": 40
     },
     "padY": {
-      "default": 4
+      "default": {
+        "token": "space.xs"
+      }
     },
     "divider": {
       "default": "none"
     },
     "thumbRadius": {
-      "default": 6
+      "default": {
+        "token": "radius.sm"
+      }
     }
   }
 }

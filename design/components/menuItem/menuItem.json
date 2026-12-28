@@ -31,15 +31,23 @@
           "env": "layout",
           "equals": "wide"
         },
-        "then": 14,
-        "else": 15
+        "then": {
+          "token": "font.size.sm"
+        },
+        "else": {
+          "token": "font.size.md"
+        }
       }
     },
     "padX": {
-      "default": 20
+      "default": {
+        "token": "space.2xl"
+      }
     },
     "gap": {
-      "default": 16
+      "default": {
+        "token": "space.xl"
+      }
     },
     "iconSize": {
       "default": 22

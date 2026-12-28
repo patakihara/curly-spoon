@@ -12,10 +12,14 @@
       "disabled": 1
     },
     "titleSize": {
-      "default": 17
+      "default": {
+        "token": "font.size.lg"
+      }
     },
     "currentTitleSize": {
-      "default": 22
+      "default": {
+        "token": "font.size.2xl"
+      }
     },
     "currentFill": {
       "default": "transparent"

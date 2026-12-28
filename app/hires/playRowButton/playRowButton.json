@@ -14,7 +14,9 @@
       "default": 40
     },
     "padX": {
-      "default": 10
+      "default": {
+        "token": "space.md"
+      }
     },
     "iconSize": {
       "default": 20

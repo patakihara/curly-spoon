@@ -3,10 +3,12 @@
   "contract": "appBarPage",
   "visuals": {
     "bodyPadding": {
-      "default": "0 16px 8px"
+      "default": [0, { "token": "space.xl" }, { "token": "space.md" }]
     },
     "bodyGap": {
-      "default": 8
+      "default": {
+        "token": "space.md"
+      }
     },
     "bodyAlign": {
       "default": "stretch"

@@ -7,6 +7,9 @@ const kebab = s => s.replace(/\./g, '-');
 const pascal = s => s.split(/[.\-_]/).map(p => p[0].toUpperCase() + p.slice(1)).join('');
 const unit = (name, v) => typeof v !== 'number' ? v : /^radius\.|\.radius$/.test(name) ? v + 'px' : /duration/.test(name) ? v + 'ms' : String(v);
 
+// a list of sides → its CSS string (core/layout.js resolveValue; no imports: pages load this file on its own)
+const sides = (T, v) => Array.isArray(v) && v.length <= 4 && v.every(x => x === 0 || (!!x && typeof x.token === 'string')) ? v.map(x => x === 0 ? '0' : T[x.token] + 'px').join(' ') : null;
+
 function componentTokens(specs) {
   // flatten component visuals: <component>.<visual>.<state> → value (token refs kept as refs)
   const out = [];
@@ -14,6 +17,8 @@ function componentTokens(specs) {
     for (const [vis, states] of Object.entries(C.visuals || {})) {
       for (const [st, v] of Object.entries(states)) {
         if (v === null || v === 'content') continue;
+        const box = sides(specs.tokens, v);
+        if (box !== null) { out.push({ id, vis, st, ref: null, value: box }); continue; }
         out.push({ id, vis, st, ref: v && typeof v === 'object' && 'token' in v ? v.token : null, value: v && typeof v === 'object' && 'token' in v ? specs.tokens[v.token] : v });
       }
     }
@@ -94,7 +99,7 @@ export const kindOf = (name, alias, value) => {
 //   specs: resolved design (specs.tokens flat); hires: [{ name, ...HireDef }].
 export function buildTokenTree(rawTokens, raw, specs, hires) {
   const T = specs.tokens, comps = raw.components, R = specs.components;
-  const final = (v, k = 0) => k > 12 || v == null || typeof v !== 'object' ? v : 'token' in v ? final(T[v.token], k + 1) : null;
+  const final = (v, k = 0) => k > 12 || v == null || typeof v !== 'object' ? v : sides(T, v) !== null ? sides(T, v) : 'token' in v ? final(T[v.token], k + 1) : null;
   const tokenMap = {};   // name → final value, so aliases between owners resolve
   // one visual value → token rows ([option] rows for a setting's cases)
   const rows = (owner, visual, state, v, mark, picks) => {
@@ -104,7 +109,7 @@ export function buildTokenTree(rawTokens, raw, specs, hires) {
       return Object.entries(v.cases).flatMap(([opt, cv]) => rows(owner, visual + '[' + opt + ']', state, cv, mark, picks));
     }
     const alias = v && typeof v === 'object' && 'token' in v ? v.token : v && typeof v === 'object' && 'role' in v ? 'role:' + v.role : null;
-    const value = alias && !alias.startsWith('role:') ? final(v) : v && typeof v === 'object' ? null : v;
+    const value = alias && !alias.startsWith('role:') ? final(v) : v && typeof v === 'object' ? sides(T, v) : v;
     return [{ name: base, visual, state, ...(alias ? { alias } : {}), value: value === undefined ? null : value, ...(v && typeof v === 'object' && 'if' in v ? { condition: v } : {}), mark }];
   };
   const group = list => {
