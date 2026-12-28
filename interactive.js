@@ -3,7 +3,7 @@
 // state-transition motions, which are design's steps played by the motion player (props.animate). Component DCs (IconButton, Button, Chip, Tab, NavItem, ListItem, ListRow, GridCard,
 // ContentBlock) delegate to it and add only their own content. Loaded as a classic script: window.DCInteractive.
 // Props from the shell: id (slot path), label, resolve(input) → InteractionView (core §20), look(state, status) →
-// visuals (design), activate(event), dim, motions (design's, by name), animate (the player of a component's own motion).
+// visuals (design), activate(event), dim, held (a picture of a press), motions (design's, by name), animate (the player of a component's own motion).
 (function () {
   const set = (c, p) => c.setState(s => ({ input: { ...(s.input || {}), ...p } }));
   const view = c => { const r = c.props.resolve; return r ? r((c.state && c.state.input) || {}) : { state: 'disabled', enabled: false, activatable: false, flags: {}, status: [] }; };
@@ -20,7 +20,7 @@
   }, { capture: true, passive: true });
   function enter(c, e) { if (scrolled && at && e.clientX === at[0] && e.clientY === at[1]) passed.add(c); else set(c, { hovered: true }); }
   function leave(c) { passed.delete(c); if (c.state && c.state.input && c.state.input.hovered) set(c, { hovered: false }); }
-  function drop(c) { passed.delete(c); if (c._offUp) c._offUp(); (c._rips || []).forEach(b => b.remove()); c._rips = []; c._endRipple = null; }
+  function drop(c) { passed.delete(c); if (c._offUp) c._offUp(); (c._rips || []).forEach(b => b.remove()); c._rips = []; c._endRipple = null; c._heldAs = null; }
   // a press's disc, drawn whole where it was pressed (part ripple), moved by the press and release steps
   function ripple(c, e, strength) {
     const el = c.rootRef.current; if (!el || !strength || !c.props.animate) return;
@@ -47,18 +47,27 @@
     window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     c._offUp = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); c._offUp = null; };
   }
+  // a picture of the pressed state (props.held) shows a whole press, its disc too, pressed in the middle
+  function hold(c) {
+    const el = c.rootRef.current; if (!el) return;
+    const strength = look(c, 'pressed', view(c).status).ripple, b = el.getBoundingClientRect(), as = [b.width, b.height, strength].join();
+    if (c._heldAs === as) return;
+    drop(c); c._heldAs = as;
+    ripple(c, { clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }, strength);
+  }
   // what the instance's own motion follows: called once it is drawn
   function drawn(c) {
     if (c.rootRef.current && c.props.id) c.rootRef.current.dataset.key = c.props.id;   // the focus command finds it by its key
     const a = c.props.animate; if (!a) return;
     a.change(c.rootRef.current, c.props.motions);
     a.change(c.rootRef.current, c.props.symbolMotions);   // its glyph fills as it is selected
+    if (c.props.held) hold(c);
     if (c.phRef && c.phRef.current) a.loop(c.phRef.current, c.props.motions, 'placeholder', true);   // the placeholder form's
   }
   const place = id => String(id).slice(0, String(id).lastIndexOf(':'));   // a slot path without the control's own name
   function update(c, prev) {
     drawn(c);
-    if (prev.id !== c.props.id) { drop(c); if (Object.keys((c.state && c.state.input) || {}).length) c.setState({ input: {} }); }
+    if (prev.id !== c.props.id) { drop(c); if (c.props.held) hold(c); if (Object.keys((c.state && c.state.input) || {}).length) c.setState({ input: {} }); }
     // another glyph turns in. A component with a motion of its own for that plays it when the same control's glyph changes;
     // any other plays the symbol's, also when the control in its place gives way to another (Play → Last)
     const p = c.props, own = !!(p.motions || {}).icon;

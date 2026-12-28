@@ -98,7 +98,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
                   <sc-if value="{{ s.isChip }}" hint-placeholder-val="{{ false }}"><dc-import symbol-visuals="{{ d.symVis }}" name="Chip" dc-props="{{ s.ix }}" text="{{ s.text }}" hint-size="72px,32px"></dc-import></sc-if>
                   <sc-if value="{{ s.isTab }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:44px;display:flex"><dc-import symbol-visuals="{{ d.symVis }}" name="Tab" dc-props="{{ s.ix }}" text="{{ s.text }}" style="flex:1" hint-size="100%,44px"></dc-import></div></sc-if>
                   <sc-if value="{{ s.isNav }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:56px;display:flex"><dc-import symbol-visuals="{{ d.symVis }}" name="NavItem" dc-props="{{ s.ix }}" form="{{ s.form }}" text="{{ s.text }}" icon="{{ s.icon }}" hint-size="100%,56px"></dc-import></div></sc-if>
-                  <sc-if value="{{ s.isListItem }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;height:44px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px"><dc-import symbol-visuals="{{ d.symVis }}" name="ListItem" dc-props="{{ s.ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import>{{ s.text }}</div></sc-if>
+                  <sc-if value="{{ s.isListItem }}" hint-placeholder-val="{{ false }}"><div style="position:relative;width:100%;height:44px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:13px"><dc-import symbol-visuals="{{ d.symVis }}" name="ListItem" dc-props="{{ s.ix }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><span style="opacity:{{ s.dim }}">{{ s.text }}</span></div></sc-if>
                   <sc-if value="{{ s.isListRow }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="ListRow" dc-props="{{ s.ix }}" item-id="{{ s.text }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" trailing="{{ s.trailing }}" thumb="36" hint-size="100%,56px"></dc-import></div></sc-if>
                   <sc-if value="{{ s.isGridCard }}" hint-placeholder-val="{{ false }}"><div style="width:96px"><dc-import symbol-visuals="{{ d.symVis }}" name="GridCard" dc-props="{{ s.ix }}" item-id="{{ s.text }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" shape="{{ s.shape }}" style="width:100%" hint-size="96px,150px"></dc-import></div></sc-if>
                   <sc-if value="{{ s.isBlock }}" hint-placeholder-val="{{ false }}"><div style="width:100%"><dc-import symbol-visuals="{{ d.symVis }}" name="ContentBlock" dc-props="{{ s.ix }}" item-id="{{ s.text }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" hint-size="100%,80px"></dc-import></div></sc-if>
@@ -326,7 +326,7 @@ class Component extends DCLogic {
       resolve: i => { const now = st !== 'enabled' || !i ? st : i.pressed ? 'pressed' : i.hovered ? 'hover' : st;
         return { state: now, enabled: st !== 'disabled', flags: { ...flags, [now]: true }, status, activatable: st !== 'disabled' }; },
       look: now => P.resolveVisuals(sp, id, st === 'enabled' && now || st, { surface, variant, status }),
-      activate: () => {}, motions: this.motionsOf(id), animate: this.own };
+      held: st === 'pressed', activate: () => {}, motions: this.motionsOf(id), animate: this.own };
   }
   // each state; an opened card also shows each option of the component's settings
   ixStates(id, C, opened) {
@@ -334,16 +334,18 @@ class Component extends DCLogic {
     const TEXT = { chip: 'Jazz', tab: 'Albums', navItem: 'Library', drawerItem: 'Settings', button: 'Retry', suggestionRow: 'Blue Hours', checkRow: 'Jazz', listRow: 'Orbit', queueRow: 'Orbit', gridCard: 'Northbound', contentBlock: 'Curious Minds', carousel: 'New music', interactive: 'Any surface', listItem: 'Any surface' };
     const SUB = { listRow: 'Maren Holt · 3:16', queueRow: 'Maren Holt · 3:16', gridCard: 'Maren Holt', contentBlock: 'Mira Castell', carousel: '13 · music' };
     const options = opened ? Object.entries(C.variants || {}).filter(([k]) => !(C.picks || {})[k]).flatMap(([k, V]) => V.options.map(x => ({ st: 'enabled', only: { [k]: x }, name: words(k).toLowerCase() + ' ' + x }))) : [];
-    return [...(C.states || []).map(st => ({ st })), ...options].map(({ st, only, name }) => {
+    // what can be selected shows that too, beside the same states of what is not
+    const selected = { chip: 'selected', tab: 'selected', navItem: 'selected', drawerItem: 'checked' }[id];
+    return [...(C.states || []).map(st => ({ st })), ...(selected ? [{ st: 'enabled', status: selected, name: selected }] : []), ...options].map(({ st, only, status, name }) => {
       const o = {};
-      if (['chip', 'tab', 'navItem'].includes(id) && st === 'enabled') o.status = ['selected'];
-      if (id === 'drawerItem' && st === 'enabled') o.status = ['checked'];
+      if (status) o.status = [status];
       if (id === 'caret' || id === 'viewSwitch') o.variant = { size: 'xs' };
       if (id === 'fab') o.variant = { size: 'md' };
-      if (only) { o.variant = { ...o.variant, ...only }; delete o.status; }
-      const s = { name: name || st + (o.status ? ' · ' + o.status.join(' ') : ''), ix: this.forced(id, st, o), isIconButton: false, isButton: false, isChip: false, isTab: false, isNav: false, isListItem: false, isListRow: false, isGridCard: false, isBlock: false,
+      if (only) o.variant = { ...o.variant, ...only };
+      const s = { name: name || st, ix: this.forced(id, st, o), isIconButton: false, isButton: false, isChip: false, isTab: false, isNav: false, isListItem: false, isListRow: false, isGridCard: false, isBlock: false,
         icon: { caret: 'expand_more', viewSwitch: 'grid_view', fab: 'play_arrow' }[id] || 'favorite', component: id, text: TEXT[id] || id, sub: SUB[id] || '', art: art(id), trailing: id === 'queueRow' ? 'drag_handle' : '', shape: 'square', form: 'bar',
         wrapBg: id === 'fab' ? (T['color.accent'] || '#e8590c') : 'transparent', wrapFg: id === 'fab' ? (T['color.onAccent'] || '#fff') : 'inherit' };
+      s.dim = s.ix.look(st).contentOpacity ?? 1;
       s[kind] = true;
       return s;
     });
