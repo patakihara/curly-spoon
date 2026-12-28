@@ -23,7 +23,7 @@
       }
     },
     "iconSize": {
-      "default": 36
+      "default": 32
     },
     "fontSize": {
       "default": 14
@@ -50,6 +50,14 @@
           "md": "inbox",
           "sm": ""
         }
+      }
+    },
+    "iconBox": {
+      "default": 64
+    },
+    "iconFill": {
+      "default": {
+        "token": "color.surfaceRaised"
       }
     }
   },

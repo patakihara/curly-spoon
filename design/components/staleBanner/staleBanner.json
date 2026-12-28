@@ -6,16 +6,16 @@
   "visuals": {
     "fill": {
       "default": {
-        "token": "color.surfaceRaised"
+        "token": "color.accent"
       }
     },
     "ink": {
       "default": {
-        "token": "color.onSurfaceVariant"
+        "token": "color.onAccent"
       }
     },
     "fontSize": {
-      "default": 12
+      "default": 13
     },
     "padY": {
       "default": 8
@@ -24,13 +24,24 @@
       "default": 16
     },
     "gap": {
-      "default": 10
+      "default": 12
     },
     "icon": {
       "default": "cloud_off"
     },
     "iconSize": {
-      "default": 18
+      "default": 24
+    }
+  },
+  "provides": {
+    "content": {
+      "token": "color.onAccent"
+    },
+    "contentVariant": {
+      "token": "color.onAccent"
+    },
+    "focusRing": {
+      "token": "color.onAccent"
     }
   }
 }

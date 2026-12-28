@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <div style="padding:{{ py }}px {{ px }}px;display:flex;flex-direction:column;align-items:center;gap:{{ gap }}px;text-align:center;color:{{ ink }}">
-  <sc-if value="{{ hasIcon }}" hint-placeholder-val="{{ true }}"><dc-import name="Symbol" icon="{{ icon }}" visuals="{{ iconVis }}" hint-size="36px,36px"></dc-import></sc-if>
+  <sc-if value="{{ hasIcon }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;justify-content:center;width:{{ box }}px;height:{{ box }}px;border-radius:50%;background:{{ iconFill }};flex:none"><dc-import name="Symbol" icon="{{ icon }}" visuals="{{ iconVis }}" hint-size="32px,32px"></dc-import></div></sc-if>
   <div style="font-size:{{ fs }}px">{{ text }}</div>
   <sc-if value="{{ hasRetry }}" hint-placeholder-val="{{ false }}"><dc-import name="Button" dc-props="{{ retry }}" hint-size="80px,36px"></dc-import></sc-if>
 </div>
@@ -20,7 +20,7 @@ class Component extends DCLogic {
   renderVals() {
     const v = this.props.visuals || {};
     const icon = this.props.icon ?? v.icon ?? '';
-    return { text: this.props.text || '', icon, hasIcon: !!icon, hasRetry: !!this.props.retry, retry: this.props.retry || {},
+    return { text: this.props.text || '', icon, hasIcon: !!icon, box: +v.iconBox, iconFill: v.iconFill, hasRetry: !!this.props.retry, retry: this.props.retry || {},
       ink: v.ink || 'inherit', iconVis: { ...(this.props.symbolVisuals || {}), size: +v.iconSize, color: v.iconColor, padEnd: 0 }, fs: +v.fontSize, py: +v.padY || 0, px: +v.padX || 0, gap: +v.gap || 0 };
   }
 }

@@ -32,7 +32,7 @@
       }
     },
     "radius": {
-      "default": 16
+      "default": 24
     },
     "padding": {
       "default": 24
