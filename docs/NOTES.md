@@ -1342,3 +1342,4 @@ Nothing remains. What was moved:
     The controls row has a when; a text item `tab` in the header carries the name. A controls row that is hidden stays drawn, with shown false, so the region can fade, but takes no room: the panel moves up.
     The name flies between the two (travel, props size: the same words in another size of letters grow as one drawing). Tapping another tab reveals too, so that change says `reveals` and has its own rule; there the new tab's name flies (`@after`).
 162. A chip's and a tab's colours fade when it is picked (Sofia, 2026-12-29).
+163. The top bar of a layer (Now playing, Settings, Account) is as tall as a page's, 64, with the same round filled buttons 16 from the edges (Sofia, 2026-12-29).

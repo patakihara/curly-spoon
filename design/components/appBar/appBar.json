@@ -28,7 +28,7 @@
         "variant": "form",
         "cases": {
           "page": 136,
-          "layer": 56
+          "layer": 64
         }
       }
     },
@@ -51,22 +51,15 @@
       }
     },
     "row": {
-      "default": {
-        "variant": "form",
-        "cases": {
-          "page": 64,
-          "layer": 56
-        }
-      }
+      "default": 64
     },
     "padding": {
-      "default": {
-        "variant": "form",
-        "cases": {
-          "page": [0, { "token": "space.xl" }],
-          "layer": [0, { "token": "space.xs" }]
+      "default": [
+        0,
+        {
+          "token": "space.xl"
         }
-      }
+      ]
     },
     "fill": {
       "default": {
@@ -95,13 +88,7 @@
       }
     },
     "align": {
-      "default": {
-        "variant": "form",
-        "cases": {
-          "page": "center",
-          "layer": "center"
-        }
-      }
+      "default": "center"
     },
     "divider": {
       "default": {
@@ -128,13 +115,7 @@
       }
     },
     "topHeight": {
-      "default": {
-        "variant": "form",
-        "cases": {
-          "page": 64,
-          "layer": 56
-        }
-      }
+      "default": 64
     },
     "sheetFill": {
       "default": {
@@ -215,24 +196,12 @@
     },
     "gap": {
       "default": {
-        "variant": "form",
-        "cases": {
-          "page": {
-            "token": "space.md"
-          },
-          "layer": 0
-        }
+        "token": "space.md"
       }
     },
     "buttonFill": {
       "default": {
-        "variant": "form",
-        "cases": {
-          "page": {
-            "token": "color.fieldFill"
-          },
-          "layer": "transparent"
-        }
+        "token": "color.fieldFill"
       }
     },
     "pairGap": {
