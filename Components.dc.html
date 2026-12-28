@@ -120,8 +120,8 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
                     <sc-if value="{{ x.is.CheckRow }}" hint-placeholder-val="{{ false }}"><dc-import name="CheckRow" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.Checklist }}" hint-placeholder-val="{{ false }}"><dc-import name="Checklist" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.Chip }}" hint-placeholder-val="{{ false }}"><dc-import name="Chip" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
-                    <sc-if value="{{ x.is.ChoiceChip }}" hint-placeholder-val="{{ false }}"><dc-import name="ChoiceChip" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
-                    <sc-if value="{{ x.is.ChoiceChips }}" hint-placeholder-val="{{ false }}"><dc-import name="ChoiceChips" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.MultiSelectChip }}" hint-placeholder-val="{{ false }}"><dc-import name="MultiSelectChip" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.SingleSelectChips }}" hint-placeholder-val="{{ false }}"><dc-import name="SingleSelectChips" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.CoverMarks }}" hint-placeholder-val="{{ false }}"><dc-import name="CoverMarks" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.DateField }}" hint-placeholder-val="{{ false }}"><dc-import name="DateField" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.DetailHeader }}" hint-placeholder-val="{{ false }}"><dc-import name="DetailHeader" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
@@ -131,7 +131,7 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
                     <sc-if value="{{ x.is.Dropdown }}" hint-placeholder-val="{{ false }}"><dc-import name="Dropdown" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.EmptyState }}" hint-placeholder-val="{{ false }}"><dc-import name="EmptyState" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.Fab }}" hint-placeholder-val="{{ false }}"><dc-import name="Fab" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
-                    <sc-if value="{{ x.is.FilterChips }}" hint-placeholder-val="{{ false }}"><dc-import name="FilterChips" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
+                    <sc-if value="{{ x.is.MultiSelectChips }}" hint-placeholder-val="{{ false }}"><dc-import name="MultiSelectChips" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.FrontLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="FrontLayer" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.FullscreenLayer }}" hint-placeholder-val="{{ false }}"><dc-import name="FullscreenLayer" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
                     <sc-if value="{{ x.is.GridCard }}" hint-placeholder-val="{{ false }}"><dc-import name="GridCard" dc-props="{{ x.props }}" style="{{ x.style }}" hint-size="100%,100%"></dc-import></sc-if>
@@ -230,8 +230,8 @@ body{margin:0;background:var(--ground);color:var(--ink);font:14px/20px ui-sans-s
 // done by the app it was drawn from, and it plays its own animations. An opened one also shows its states, on its most used
 // example. Edits go into the patch of design/overrides.js.
 const GROUPS = [
-  ['Interactive', ['interactive', 'iconButton', 'toggleButton', 'caret', 'viewSwitch', 'logo', 'fab', 'button', 'textButton', 'link', 'valueButton', 'searchBar', 'chip', 'filterChip', 'choiceChip', 'tab', 'navItem', 'drawerItem', 'listItem', 'suggestionRow', 'checkRow', 'listRow', 'queueRow', 'trackRow', 'layerRow', 'lyricLine', 'gridCard', 'carousel']],
-  ['Inputs', ['tabBar', 'chipRow', 'filterChips', 'choiceChips', 'searchField', 'localSearch', 'morph', 'dropdown', 'rangeField', 'dateField', 'checklist', 'seekBar']],
+  ['Interactive', ['interactive', 'iconButton', 'toggleButton', 'caret', 'viewSwitch', 'logo', 'fab', 'button', 'textButton', 'link', 'valueButton', 'searchBar', 'chip', 'singleSelectChip', 'multiSelectChip', 'tab', 'navItem', 'drawerItem', 'listItem', 'suggestionRow', 'checkRow', 'listRow', 'queueRow', 'trackRow', 'layerRow', 'lyricLine', 'gridCard', 'carousel']],
+  ['Inputs', ['tabBar', 'chipRow', 'multiSelectChips', 'singleSelectChips', 'searchField', 'localSearch', 'morph', 'dropdown', 'rangeField', 'dateField', 'checklist', 'seekBar']],
   ['Bars & headers', ['header', 'backHeader', 'personHeader', 'peekHeader', 'searchHeader', 'frontHeader', 'appBar', 'detailHeader', 'title', 'label', 'panelRow', 'sectionTitle', 'notesText', 'morePanel', 'groupHeader', 'alphaIndex']],
   ['Content & layout', ['listLayout', 'gridLayout', 'scrollerLayout', 'row', 'symbol']],
   ['Surfaces', ['backLayer', 'frontLayer', 'navBar', 'navRail', 'bottomSheet', 'sideSheet', 'peekCard', 'nowPlaying', 'drawer', 'signInPage', 'splash']],
@@ -239,7 +239,7 @@ const GROUPS = [
   ['Overlays & states', ['menu', 'dialog', 'snackbar', 'emptyState', 'errorState', 'staleBanner']]
 ];
 // the surface whose roles a card's colour controls show
-const SURF = { chip: 'backLayer', filterChip: 'backLayer', choiceChip: 'backLayer', tab: 'backLayer', navItem: 'navBar', logo: 'backLayer', suggestionRow: 'backLayer', checkRow: 'backLayer' };
+const SURF = { chip: 'backLayer', singleSelectChip: 'backLayer', multiSelectChip: 'backLayer', tab: 'backLayer', navItem: 'navBar', logo: 'backLayer', suggestionRow: 'backLayer', checkRow: 'backLayer' };
 const words = s => { const x = String(s).replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase().replace(/^on /, 'on '); return x[0].toUpperCase() + x.slice(1); };
 const rgba = v => { const m = /^rgba?\(([^)]+)\)/.exec(v || ''); if (m) return m[1].split(/[\s,/]+/).map(Number); const h = /^#([0-9a-f]{3,8})$/i.exec(v || ''); if (!h) return null; const x = h[1].length < 6 ? h[1].replace(/./g, '$&$&') : h[1]; return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };
 const toHex = v => { const c = rgba(v); return c ? '#' + c.slice(0, 3).map(n => Math.round(n).toString(16).padStart(2, '0')).join('') : '#888888'; };
@@ -248,7 +248,7 @@ const ROLES = [{ value: 'role:content', label: 'Text colour' }, { value: 'role:c
 const KINDS = [['colour', 'Colours'], ['size', 'Sizes and spaces'], ['radius', 'Corners'], ['type', 'Text'], ['icon', 'Icons and handles'], ['motion', 'Motion'], ['other', 'Other']];
 const camel = k => k.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 const styled = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [camel(k), v]));
-const SELECTED = { chip: 'selected', filterChip: 'selected', choiceChip: 'selected', tab: 'selected', navItem: 'selected', drawerItem: 'checked', checkRow: 'selected' };
+const SELECTED = { chip: 'selected', singleSelectChip: 'selected', multiSelectChip: 'selected', tab: 'selected', navItem: 'selected', drawerItem: 'checked', checkRow: 'selected' };
 const SHOWN = 3;   // examples on a shut card
 
 class Component extends DCLogic {

@@ -1186,7 +1186,7 @@ object ChipRowTokens {
     val Inset = DesignTokens.SpaceXl
 }
 
-object FilterChipsTokens {
+object MultiSelectChipsTokens {
     val Height = 48f
     val Gap = DesignTokens.SpaceSm
     val Inset = DesignTokens.SpaceXl
@@ -1289,7 +1289,7 @@ object ChipTokens {
     val WrappedFill = DesignTokens.ColorFieldFill
 }
 
-object FilterChipTokens {
+object SingleSelectChipTokens {
     val StateLayerHover = DesignTokens.StateHoverOpacityDefault
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
     val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
@@ -1320,7 +1320,7 @@ object FilterChipTokens {
     val WrappedFill = DesignTokens.ColorFieldFill
 }
 
-object ChoiceChipTokens {
+object MultiSelectChipTokens {
     val StateLayerHover = DesignTokens.StateHoverOpacityDefault
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
     val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
@@ -1550,7 +1550,7 @@ object ViewSwitchTokens {
     val FigureSize = 8f
 }
 
-object ChoiceChipsTokens {
+object SingleSelectChipsTokens {
     val Height = 48f
     val Gap = DesignTokens.SpaceSm
     val Inset = DesignTokens.SpaceXl

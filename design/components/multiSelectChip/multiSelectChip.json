@@ -18,7 +18,7 @@
     "check": [
       {
         "do": "tween",
-        "piece": "choiceChip.check",
+        "piece": "multiSelectChip.check",
         "props": {
           "width": {},
           "opacity": {}

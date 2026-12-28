@@ -1,5 +1,5 @@
 {
-  "hires": "filterChip",
+  "hires": "singleSelectChip",
   "contract": "button",
   "clauses": [
     {

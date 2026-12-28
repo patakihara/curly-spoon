@@ -1,5 +1,5 @@
 {
-  "hires": "choiceChips",
+  "hires": "singleSelectChips",
   "contract": "paramControl",
   "clauses": [
     {

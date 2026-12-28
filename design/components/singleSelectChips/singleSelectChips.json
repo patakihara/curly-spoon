@@ -7,5 +7,5 @@
       "from": "option"
     }
   ],
-  "option": "choiceChip"
+  "option": "singleSelectChip"
 }

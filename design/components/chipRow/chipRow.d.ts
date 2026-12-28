@@ -1,7 +1,7 @@
 // Generated from chipRow.json by design/build.js — edit the .json, not this file.
 export type ParamValue = string | string[] | boolean | number | [number, number] | [string, string] | null;   // api.d.ts §1
 
-/** What filterChips and choiceChips share: a row of chips, one per option, and its spacing. */
+/** What multiSelectChips and singleSelectChips share: a row of chips, one per option, and its spacing. */
 export interface ChipRowProps {
   value: ParamValue;
   options: { value: string; label: string }[];

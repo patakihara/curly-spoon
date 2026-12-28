@@ -7,14 +7,15 @@
 </head>
 <body>
 <x-dc>
-<sc-if value="{{ row }}" hint-placeholder-val="{{ true }}"><div ref="{{ rowRef }}" style="height:{{ h }}px;display:flex;align-items:center;overflow-x:auto;margin:0 -{{ inset }}px;padding:0 {{ inset }}px"><div style="display:flex;gap:{{ gap }}px;flex:none"><sc-for list="{{ chips }}" as="f" hint-placeholder-count="3"><dc-import name="ChoiceChip" dc-props="{{ f.ix }}" text="{{ f.label }}" hint-size="72px,32px"></dc-import></sc-for></div></div></sc-if>
-<sc-if value="{{ wrap }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:{{ gap }}px"><sc-for list="{{ chips }}" as="f" hint-placeholder-count="3"><dc-import name="ChoiceChip" dc-props="{{ f.ix }}" wrapped="{{ wrap }}" text="{{ f.label }}" hint-size="72px,32px"></dc-import></sc-for></div></sc-if>
+<sc-if value="{{ row }}" hint-placeholder-val="{{ true }}"><div ref="{{ rowRef }}" style="height:{{ h }}px;display:flex;align-items:center;overflow-x:auto;margin:0 -{{ inset }}px;padding:0 {{ inset }}px"><div style="display:flex;gap:{{ gap }}px;flex:none"><sc-for list="{{ chips }}" as="f" hint-placeholder-count="3"><dc-import name="MultiSelectChip" dc-props="{{ f.ix }}" text="{{ f.label }}" hint-size="72px,32px"></dc-import></sc-for></div></div></sc-if>
+<sc-if value="{{ wrap }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:{{ gap }}px"><sc-for list="{{ chips }}" as="f" hint-placeholder-count="3"><dc-import name="MultiSelectChip" dc-props="{{ f.ix }}" wrapped="{{ wrap }}" text="{{ f.label }}" hint-size="72px,32px"></dc-import></sc-for></div></sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:60},&quot;chips&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ ix: object; label: string }[]&quot;},&quot;wrap&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
-// Web implementation of design component choiceChips (one choice at a time), drawn from its node (platforms/web/draw.js).
-// Props: options [{ value, label, selected }] (the node's), optionProps (each option drawn as its option component, choiceChip:
-// interaction + visuals), wrap (true in panels: chips wrap; else one scrolling row bleeding by `inset`), visuals (resolved: height,
-// gap, inset). A newly chosen chip is scrolled into the row's view. No values of its own.
+// Web implementation of design component multiSelectChips (several can be on), drawn from its node (platforms/web/draw.js).
+// Props: options [{ value, label, selected }] (the node's), optionProps (each option drawn as its option component, multiSelectChip: interaction
+// + visuals), slots { more } (its More button, as Chip takes it), wrap (true in panels: chips wrap; else one scrolling row bleeding by
+// `inset`), visuals (resolved: height, gap, inset, moreAfter). With a More, it shows the first moreAfter options (config order),
+// then the More chip, when they don't all fit. A newly chosen chip is scrolled into the row's view. No values of its own.
 class Component extends DCLogic {
   rowRef = React.createRef();
   componentDidMount() { this.keepShown(); }
@@ -33,7 +34,9 @@ class Component extends DCLogic {
   }
   renderVals() {
     const p = this.props, v = p.visuals || {}, wrap = !!p.wrap, opts = p.options || [], ox = p.optionProps || [];
-    const chips = opts.map((o, i) => ({ label: o.label, ix: ox[i] || {} }));
+    const after = Math.max(0, +v.moreAfter || 0), button = ((p.slots || {}).more || [])[0], more = !!(button && opts.length > after);
+    const chips = (more ? opts.slice(0, after) : opts).map((o, i) => ({ label: o.label, ix: ox[i] || {} }));
+    if (more) chips.push({ label: button.props.text || '', ix: button.props });
     return { chips, rowRef: this.rowRef, wrap, row: !wrap, h: +v.height, gap: +v.gap, inset: +v.inset || 0 };
   }
 }

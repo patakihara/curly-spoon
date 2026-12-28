@@ -1297,3 +1297,5 @@ Nothing remains. What was moved:
 136. No button has an outline (Sofia, 2026-12-28: "I don't want that disgusting outline on buttons"): the visual `border` of button and
     chip is gone, and the emphasis `outlined` is `tonal`, a quiet fill.
 137. Icon buttons are 40 (Sofia's edit on the Components page, 2026-12-28); buttons with text stay 36.
+139. The check is on chips where several can be picked (Library's genres), not where one is (Browse) (Sofia, 2026-12-28: "it's the other
+    way around", "the names you used are unclear"). choiceChips / filterChips are singleSelectChips / multiSelectChips, as are their hires.

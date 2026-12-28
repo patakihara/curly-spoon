@@ -1,3 +1,3 @@
 # moreChip
 
-Draws the `button` contract with `filterChip`. Placed: name openMore.
+Draws the `button` contract with `singleSelectChip`. Placed: name openMore.

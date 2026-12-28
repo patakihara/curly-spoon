@@ -69,8 +69,8 @@
   "findButton",
   "findField",
   "moreChip",
-  "chips",
-  "filterChips",
+  "singleSelectChips",
+  "multiSelectChips",
   "tabs",
   "sheetTabs",
   "dropdown",
@@ -1067,14 +1067,14 @@
    "param": {
     "type": "choice"
    },
-   "hire": "chips"
+   "hire": "singleSelectChips"
   },
   {
    "contract": "paramControl",
    "param": {
     "type": "choices"
    },
-   "hire": "filterChips"
+   "hire": "multiSelectChips"
   },
   {
    "contract": "paramControl",
