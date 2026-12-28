@@ -55,7 +55,17 @@ for (let i = 0; i < 10; i++) SHOWS.push([uniq(FIRST[(i + 11) % FIRST.length] + '
 // begun: how far a book or an episode has been listened to, 0 to 1
 const BEGUN_BOOKS = { 'The Glass Orchard': 0.38, 'Running Uphill': 0.7, 'Empires of Ice': 0.12 };
 const BEGUN_EPISODES = { 'Why we dream · Curious Minds': 0.4, 'Monday briefing · The Daily Brief': 0.65 };
-const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, notes, progress)
+// asked for and not there to play yet (no tracks of theirs exist) · absent: not in the library, so not listed there
+const badge = (tone, icon, id, args, short) => ({ tone, icon, label: { text: id, ...(args ? { args } : {}) }, ...(short ? { short: { text: short, args } } : {}) });
+const UNAVAILABLE = {
+  'A Quiet Murder': badge('busy', 'downloading', 'badge.downloading', { percent: 64 }, 'badge.percent'),
+  'Arcadia': badge('error', 'error', 'badge.failed'),
+  'Cold Files': badge('busy', 'search', 'badge.searching'),
+  'The Last Lighthouse': badge('absent', 'cloud_off', 'badge.absent')
+};
+const ABSENT = new Set(['The Last Lighthouse']);
+const NEW_EPISODES = new Set(['Curious Minds', 'Two Mics', 'The Daily Brief']);
+const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, notes, progress, badge, dot, dimmed)
 const fact = (id, o) => { FACTS[id] = { ...FACTS[id], ...o }; };
 const note = (id, args) => ({ text: id, ...(args ? { args } : {}) });
 const timeLeft = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? note('item.minutesLeft', { minutes: m }) : note('item.hoursLeft', { hours: Math.floor(m / 60), minutes: m % 60 }); };
@@ -69,6 +79,7 @@ MUSIC.forEach(([name, genre, albums]) => {
   const a = add('people', { id: name, title: name, domain: 'music', genre, sub: 'Artist · ' + genre, year: Math.max(...albums.map(x => x[1])) });
   albums.forEach(([t, y, songs]) => {
     const al = add('collections', { id: t, title: t, domain: 'music', genre, year: y, by: a.id, sub: name + ' · ' + y });
+    if (UNAVAILABLE[t]) return;
     songs.forEach((s, i) => add('tracks', { id: s + ' · ' + t, title: s, domain: 'music', genre, year: y, of: al.id, by: a.id, sub: name + ' · ' + t, ms: (150 + ((i * 37 + t.length * 11) % 130)) * 1000 }));
   });
 });
@@ -76,16 +87,18 @@ BOOKS.forEach(([name, genre, books]) => {
   const a = add('people', { id: name, title: name, domain: 'audiobooks', genre, sub: 'Author · ' + genre, year: Math.max(...books.map(x => x[1])) });
   books.forEach(([t, y, n]) => {
     const b = add('collections', { id: t, title: t, domain: 'audiobooks', genre, year: y, by: a.id, sub: name + ' · ' + n + ' chapters' });
-    for (let i = 1; i <= n; i++) add('tracks', { id: 'Chapter ' + i + ' · ' + t, title: 'Chapter ' + i, domain: 'audiobooks', genre, year: y, of: b.id, by: a.id, sub: t, ms: (1500 + i * 97) * 1000 });
+    if (!UNAVAILABLE[t]) for (let i = 1; i <= n; i++) add('tracks', { id: 'Chapter ' + i + ' · ' + t, title: 'Chapter ' + i, domain: 'audiobooks', genre, year: y, of: b.id, by: a.id, sub: t, ms: (1500 + i * 97) * 1000 });
   });
 });
 SHOWS.forEach(([name, genre, shows], k) => {
   const a = { id: name };   // hosts aren't in the catalog (no data source for them)
   shows.forEach(([t, eps]) => {
     const sh = add('collections', { id: t, title: t, domain: 'podcasts', genre, year: 2024, by: a.id, sub: name + ' · ' + eps.length + ' episodes' });
-    eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', published: new Date(Date.UTC(2026, 11, 27) - (i * (i < 2 ? 3 : 11) + k) * 864e5).toISOString().slice(0, 10), of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
+    if (!UNAVAILABLE[t]) eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', published: new Date(Date.UTC(2026, 11, 27) - (i * (i < 2 ? 3 : 11) + k) * 864e5).toISOString().slice(0, 10), of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
   });
 });
+Object.entries(UNAVAILABLE).forEach(([id, b]) => fact(id, { badge: b, dimmed: true }));
+NEW_EPISODES.forEach(id => fact(id, { dot: note('item.newEpisodes') }));
 // a begun book: its own progress and time left, the chapter it is in, and the next chapter
 const nextUp = [], begunBooks = {};
 Object.entries(BEGUN_BOOKS).forEach(([t, done]) => {
@@ -181,7 +194,7 @@ const SOURCES = {
   'options:person.section': p => { const x = byId(p.id), D = DOMAIN[(x && x.domain) || 'music']; return [{ value: 'collections', label: D.collections }, { value: 'tracks', label: D.tracks }, { value: 'related', label: 'Similar' }]; },
   'content:library': (p, id) => {
     const d = p.tab || 'music', kind = p.kind || 'collections';
-    let xs = (C[kind] || []).filter(x => x.domain === d);
+    let xs = (C[kind] || []).filter(x => x.domain === d && !ABSENT.has(x.id));
     if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre));
     if (p.downloaded) xs = xs.filter(downloaded);
     if (p.year === 'range' && d === 'podcasts') { if (Array.isArray(p.published) && (p.published[0] || p.published[1])) xs = xs.filter(x => publishedIn(x, p.published)); }
