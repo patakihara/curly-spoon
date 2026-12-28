@@ -4,6 +4,8 @@ The mockup itself needs nothing but a browser. Building it into one page, and tr
 Chromium. `sh tools/setup.sh` puts what is missing into `tools/` (esbuild, Playwright and its Chromium, the React files `support.js`
 names, fonttools and brotli for the icon font, pillow), all ignored by git.
 
+On a cloud machine that already has Playwright, `sh tools/setup-cloud.sh` does the same without downloading a browser.
+
 | Do this | With |
 |---|---|
 | Build the site into `.out/site/index.html` (20 s) | `sh tools/build.sh` (`[repo [out]]` for another checkout) |
