@@ -2149,8 +2149,8 @@ export interface ChoreoPattern {
   position?: QueuePosition;
 }
 
-// ── 17.0 MOTION AS STEPS: choreography says which piece does what, when. Platforms implement the four blocks (tween, travel, swap,
-// reveal) once and play any rule. Measures resolve on the platform, after the commit, at rest. Directions are logical (RTL mirrors).
+// ── 17.0 MOTION AS STEPS: choreography says which piece does what, when. Platforms implement the five blocks (tween, travel, swap,
+// reveal, keep) once and play any rule. Measures resolve on the platform, after the commit, at rest. Directions are logical (RTL mirrors).
 export type PieceRef = string;
 //   '<contract>.<slot>' (api/contracts.js) · '<component>.<slot|part>' (ComponentDef props of type slot / parts) · '<component>' (its visible instance) ·
 //   'app' (the app under its covers: splash, sign-in page) ·
@@ -2179,7 +2179,7 @@ export type FromValue = MotionValue | 'current' | 'previous';                   
 export interface PropTrack { from?: FromValue; to?: MotionValue; keys?: Keyframe[]; easing?: MotionValue }
 export type PropTracks = Record<string, PropTrack>;                             // a MotionProp, or a visual of the piece's component (fill, indicator …)
 export interface Anchor { step: StepId; point: 'start' | 'end' | 'falls' | 'landed' | number; of?: 'first' | 'last' }   // falls: where a FallPath starts to fall · number = share of that step · of: the run of a staggered step's first / last piece
-export interface TimeClock { clock: 'time'; ms: MotionValue; easing: MotionValue; delay?: MotionValue; at?: Anchor }   // ms 'path': as long as a FallPath takes
+export interface TimeClock { clock: 'time'; ms: MotionValue; easing: MotionValue; delay?: MotionValue; at?: Anchor }   // ms 'path': as long as a FallPath takes; a length of its own runs the same path faster or slower
 export type ProgressSource = 'bar' | 'scroll' | 'contentOffset';
 export interface ProgressClock { clock: 'progress'; of: ProgressSource; from: number; to: number; easing?: MotionValue }   // input-driven: applied directly
 export type Clock = TimeClock | ProgressClock;
@@ -2217,7 +2217,7 @@ export interface EdgeShade { color: MotionValue; width: MotionValue }          /
 export interface EdgeShape { followEdge: EdgeOf; keep: 'before' | 'after'; overshoot?: MotionValue; shade?: EdgeShade }   // shown on one side of a moving edge · overshoot: how far past the edge the cut has run when the edge stops
 export type RevealShape = CircleShape | RectShape | EdgeShape;
 export interface RevealStep { do: 'reveal'; id?: StepId; piece: PieceRef; shape: RevealShape; reverse?: boolean; clock: Clock; when?: MotionCondition; trigger?: StepTrigger }
-export interface KeepStep { do: 'keep'; piece: ComponentId; until: Anchor }   // the component keeps the look it had before the change until then; it already works, and is read, as what it is now
+export interface KeepStep { do: 'keep'; piece: PieceRef; until: Anchor }   // the component, or a part of it, keeps the look it had before the change until then; it already works, and is read, as what it is now
 export interface UseStep { do: 'use'; sequence: SequenceId; with?: Record<string, MotionValue> }   // '$<param>' in the sequence's values
 export type Step = TweenStep | TravelStep | SwapStep | RevealStep | KeepStep | UseStep;
 export interface Sequence { params?: Record<string, MotionParamType>; steps: Step[] }

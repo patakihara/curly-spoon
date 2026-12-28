@@ -301,7 +301,7 @@ export function createSteps({ slow, components }) {
         if (!s.easingOut || !s.easingIn) throw new Error('[steps] a swap without an easing');
         return;
       }
-      if (s.do === 'keep') { if (!s.until || !s.until.step) throw new Error('[steps] a keep without an until'); if (!components()[s.piece]) todo('keeping a part: ' + s.piece); return; }
+      if (s.do === 'keep') { if (!s.until || !s.until.step) throw new Error('[steps] a keep without an until'); if (!components()[s.piece.split('.')[0]] || /[[@]/.test(s.piece)) todo('keeping ' + s.piece); return; }
       if (!s.clock || s.clock.clock !== 'time') todo('a ' + (s.clock || {}).clock + ' clock');
       if (!s.clock.easing) throw new Error('[steps] a clock without an easing');
     });
@@ -632,15 +632,18 @@ export function createSteps({ slow, components }) {
   function fly(play, flight, ctx) {
     if (flight.sized) return flySized(play, flight, ctx);
     if (flight.whole) return carry(play, flight.step, ctx);
-    const { step, src, S, cs, bg } = flight, to = typeof step.to === 'string' ? one(step.to, ctx) : todo('a straight travel to ' + JSON.stringify(step.to));
+    const { step, src, S, cs, bg } = flight, by = typeof step.to === 'object' && !Array.isArray(step.to) ? step.to : null;   // by: to a place beside or on a piece, which stays as it is
+    const to = by ? one(by.rect || by.centreOn || todo('a straight travel to ' + JSON.stringify(by)), ctx) : firstOf(step.to, ctx);
     const time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
     const land = () => { flight.copy.root.remove(); flight.show(); if (flight.shown) flight.shown(); };
     if (!to || to === src || !to.getBoundingClientRect().width || !time) return land();
-    const T = boxWithCorners(to, ctx), ct = hiddenOf(to, step.cutBy || [], ctx);
-    flight.shown = hide(play, to);
+    const T = boxWithCorners(to, ctx), ct = by ? { top: 0, bottom: 0 } : hiddenOf(to, step.cutBy || [], ctx);
+    if (by && by.rect) { T.left += ctx.s * (value(by.dx || 0, ctx) || 0); T.top += value(by.dy || 0, ctx) || 0; }
+    if (by && by.centreOn) Object.assign(T, { left: T.left + (T.w - S.w) / 2, top: T.top + (T.h - S.h) / 2, w: S.w, h: S.h, rad: S.rad, shadow: S.shadow });
+    if (!by) flight.shown = hide(play, to);
     if (ctx.twins.has(src)) hide(play, ctx.twins.get(src));
     flight.copy.root.remove();
-    flight.copy = cutCopy(ctx.base, bg, S, T, cs.top, ct.top, cs.bottom, ct.bottom, [...lyingOn(src, S, 'out', ctx), ...lyingOn(to, T, 'in', ctx)]);
+    flight.copy = cutCopy(ctx.base, bg, S, T, cs.top, ct.top, cs.bottom, ct.bottom, [...lyingOn(src, S, 'out', ctx), ...(by ? [] : lyingOn(to, T, 'in', ctx))]);
     play.nodes.push(flight.copy.root);
     flight.copy.run(time.ms, step.clock.easing, easing(step.clock.easing), time.start);
     play.anims.push(...flight.copy.anims);
@@ -654,7 +657,7 @@ export function createSteps({ slow, components }) {
     if (!fall.minFall) todo('a ' + fall + ' travel path');
     if (!src || !src.getBoundingClientRect().width) return;
     const A = ctx.box(src), cs = getComputedStyle(src), props = step.props || {};
-    Object.keys(props).forEach(k => { if (k !== 'scale' && k !== 'shadow') todo('travel prop ' + k); });
+    Object.keys(props).forEach(k => { if (!['scale', 'shadow', 'opacity'].includes(k)) todo('travel prop ' + k); });
     // the size and corners it takes: those of scale.to's piece, else of the destination piece
     const like = props.scale && props.scale.to ? props.scale.to.rect : typeof step.to === 'string' ? step.to : step.to.rect;
     const likeEl = like && one(like, ctx);
@@ -681,14 +684,14 @@ export function createSteps({ slow, components }) {
     const top = { x: CT.x, y: Math.min(A.top, land.top - fall.minFall) + land.h / 2 }, high = CT.y - top.y, upTo = fall.speed * fall.speedUpMs / 2;
     const fallMs = high <= upTo ? Math.sqrt(2 * high * fall.speedUpMs / fall.speed) : fall.speedUpMs + (high - upTo) / fall.speed;
     const fallen = t => t <= fall.speedUpMs ? fall.speed * t * t / (2 * fall.speedUpMs) : upTo + fall.speed * (t - fall.speedUpMs);
-    if (step.clock.ms !== 'path') todo('a fall with a length of its own');
-    const total = fall.over + fallMs, time = timeOf(step.clock, ctx, total * ctx.slow);
+    // (a length of its own: the same way, faster or slower throughout)
+    const total = fall.over + fallMs, time = timeOf(step.clock, ctx, (step.clock.ms === 'path' ? total : step.clock.ms) * ctx.slow);
     if (!time) return;
     const eased = easing(step.clock.easing), mix = (a, b, e) => a + (b - a) * e;
     const uA = fall.over / total;   // the share of its time at which it starts to fall
     const on = u => { if (u >= uA) return { x: CT.x, y: top.y + Math.min(high, fallen((u - uA) * total)) }; const e = eased(u / uA); return { x: mix(C0.x, top.x, e), y: mix(C0.y, top.y, e) }; };
     // it takes its new size by shrinkBy (the fall), eased on its own, and is cut by cutBy's pieces until it falls
-    const by = step.shrinkBy ? (step.shrinkBy.step === step.id && step.shrinkBy.point === 'falls' ? uA : todo('shrinkBy another anchor')) : 1;
+    const pt = step.shrinkBy && step.shrinkBy.point, by = !step.shrinkBy || pt === 'end' || pt === 'landed' ? 1 : step.shrinkBy.step !== step.id ? todo('shrinkBy another step') : pt === 'falls' ? uA : pt === 'start' ? 0 : pt;
     const shrink = easing(props.scale && props.scale.easing || 'linear');
     const left = (x, w) => ctx.rtl ? ctx.width - x - w : x;
     const frames = [];
@@ -698,7 +701,6 @@ export function createSteps({ slow, components }) {
       frames.push({ offset: u, left: left(x, w) + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: mix(r0, r1, e) + 'px', clipPath: 'inset(0px 0px ' + cut.toFixed(1) + 'px 0px)' });
     }
     const el = document.createElement('div'), shadow = props.shadow;
-    if (shadow && shadow.from !== undefined && shadow.from !== shadow.to) todo('a changing shadow on a travel');
     el.style.cssText = 'position:absolute;z-index:' + ABOVE + ';pointer-events:none;left:' + left(A.left, A.w) + 'px;top:' + A.top + 'px;width:' + A.w + 'px;height:' + A.h + 'px;border-radius:' + r0 + 'px;background:' + (src.style.background || cs.background) + ';box-shadow:' + (shadow ? CSS.shadow.of(shadow.to, ctx) : 'none') + ';will-change:transform';
     // what lies on it goes with it, sized as it is, and is gone by the time it falls
     lyingOn(src, A, 'out', ctx).forEach(x => {
@@ -713,18 +715,24 @@ export function createSteps({ slow, components }) {
     play.nodes.push(el);
     ctx.copies.set(step.id, { el, land });
     const flight = run(play, el, frames, { duration: time.ms, delay: time.start, easing: 'linear', fill: 'forwards' });
+    // its shadow and opacity change over the whole way, each eased on its own
+    const over = (track, name, of) => track && track.from !== undefined && track.from !== track.to && run(play, el, [{ [name]: of(track.from) }, { [name]: of(track.to) }], { duration: time.ms, delay: time.start, easing: track.easing || 'linear', fill: 'both' });
+    over(shadow, 'boxShadow', v => CSS.shadow.of(v, ctx));
+    if (props.opacity) { over(props.opacity, 'opacity', v => v); el.style.opacity = props.opacity.to; }
     ctx.steps.set(step.id, { start: time.start, ms: time.ms, falls: uA });
     ctx.end = Math.max(ctx.end, time.start + time.ms);
     // landing: it becomes part of the piece it joins (rides its motion), painted under `under`
+    const release = () => (ctx.landed.get(step.id) || []).forEach(fn => fn());   // what was kept until now goes in the same moment
+    if (step.end === 'vanish') return after(play, ctx, time.start + time.ms, () => { el.remove(); release(); });
     if (!step.end.join) todo('travel end ' + JSON.stringify(step.end));
     const host = one(step.end.join, ctx), below = step.end.under && one(step.end.under, ctx), H = host && ctx.box(host);
-    if (!host) return;
+    if (!host) return after(play, ctx, time.start + time.ms, release);
     after(play, ctx, time.start + time.ms, () => {
       el.style.willChange = '';   // (from here it rounds to pixels with what it joins)
       flight.cancel();
       Object.assign(el.style, { left: '', insetInlineStart: land.left - H.left + 'px', top: land.top - H.top + 'px', width: land.w + 'px', height: land.h + 'px', borderRadius: radius, zIndex: below ? '0' : String(ABOVE) });
       if (below) below.parentElement.insertBefore(el, below); else host.appendChild(el);
-      (ctx.landed.get(step.id) || []).forEach(fn => fn());   // what was kept until now goes in the same moment
+      release();
     });
   }
 
@@ -851,7 +859,7 @@ export function createSteps({ slow, components }) {
   // at once. Only the look is kept: under the still copy the component itself is there, unseen, so a press and a screen reader get
   // the new one. A step it waits for that did not run keeps nothing.
   function keep(play, step, ctx) {
-    const g = ctx.stills.get(step.piece), el = ofEvent(rootsOf(ctx.base, step.piece), ctx.id)[0];
+    const g = ctx.stills.get(step.piece), el = one(step.piece, ctx);
     if (!g) return;
     const time = timeOf({ at: step.until }, ctx, 0);
     if (!time || !el) return g.remove();
@@ -864,7 +872,7 @@ export function createSteps({ slow, components }) {
   // the still copy left for a keep and for '<component>@before': where the piece is, over it, scrolled as it is; kept: piece names, so its
   // parts are found in it (and by nothing else: data-still)
   function keepStill(play, component, ctx) {
-    const el = ofEvent(rootsOf(ctx.base, component), ctx.id)[0];
+    const el = one(component, ctx);
     if (!el) return;
     // it goes into the box that places the piece, beside what holds the piece there, so that it outlasts the piece
     const box = el.offsetParent, g = el.cloneNode(true), r = rectIn(el, box);
@@ -872,6 +880,7 @@ export function createSteps({ slow, components }) {
     Object.assign(g.style, { position: 'absolute', inset: 'auto', left: r.left + 'px', top: r.top + 'px', width: r.w + 'px', height: r.h + 'px', margin: '0', pointerEvents: 'none', transition: 'none' });
     g.dataset.still = '';
     g.inert = true;
+    if (component.includes('.')) [g, ...g.querySelectorAll('[data-piece]')].forEach(x => x.removeAttribute('data-piece'));   // a part's is inside its component: it is not that part
     box.insertBefore(g, held.nextSibling);
     const was = [el, ...el.querySelectorAll('*')], copies = [g, ...g.querySelectorAll('*')];
     was.forEach((x, i) => { ctx.twins.set(x, copies[i]); if (x.scrollTop) copies[i].scrollTop = x.scrollTop; if (x.scrollLeft) copies[i].scrollLeft = x.scrollLeft; });
@@ -947,9 +956,10 @@ export function createSteps({ slow, components }) {
   // a swap whose change is already made: what goes out (as it looked before) fades, then what comes in fades in
   function crossing(play, step, outs, ctx) {
     const ms = step.ms * ctx.slow, OUT = Math.round(ms * step.split), sc = step.scaleIn ?? 1;
-    if (step.match || step.axis || step.enter) todo('match / axis / enter on a swap without commit');
-    outs.forEach(({ el, from }) => run(play, el, [{ opacity: from.opacity }, { opacity: 0 }], { duration: OUT, easing: step.easingOut, fill: 'forwards' }));
-    step.in.flatMap(r => find(r, ctx)).forEach(el => run(play, el, [{ offset: 0, opacity: 0, ...(sc !== 1 ? { transform: 'scale(' + sc + ')' } : {}) }], { duration: ms - OUT, delay: OUT, easing: step.easingIn, fill: 'backwards' }));
+    if (step.match || step.enter) todo('match / enter on a swap without commit');
+    const dx = aside(step, ctx), way = (x, k) => [x && 'translateX(' + x + 'px)', k !== 1 && 'scale(' + k + ')'].filter(Boolean).join(' ');
+    outs.forEach(({ el, from }) => run(play, el, [{ opacity: from.opacity }, { opacity: 0, ...(dx ? { transform: way(-dx, 1) } : {}) }], { duration: OUT, easing: step.easingOut, fill: 'forwards' }));
+    step.in.flatMap(r => find(r, ctx)).forEach(el => run(play, el, [{ offset: 0, opacity: 0, ...(dx || sc !== 1 ? { transform: way(dx, sc) } : {}) }], { duration: ms - OUT, delay: OUT, easing: step.easingIn, fill: 'backwards' }));
     ctx.end = Math.max(ctx.end, ms);
   }
 
@@ -1035,7 +1045,6 @@ export function createSteps({ slow, components }) {
     // a change made at once, under the motion; else a swap makes it midway
     const midway = swaps.some(s => s.commit), under = !midway && (swaps.length > 0 || keeps.length > 0);
     if (midway && swaps.some(s => !s.commit)) todo('swaps with and without commit');
-    if (midway && keeps.length) todo('a keep beside a swap that commits');
     if (!steps.length) { if (change) change(); return; }
     const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), landed: new Map(), stills: new Map(), twins: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
     // the reading direction of what the steps move: distances along x count from its start side
@@ -1100,7 +1109,7 @@ export function createSteps({ slow, components }) {
         if (under) { move(); swaps.forEach((s, i) => crossing(p, s, outs[i], ctx)); after(p, ctx, ctx.end, over); held(p, [...p.anims]); }
         else if (midway) {
           const commitNow = p.commit;
-          p.commit = () => { keepBefore(); if (commitNow) commitNow(); };
+          p.commit = () => { keepBefore(); keeps.forEach(s => keepStill(p, s.piece, ctx)); if (commitNow) commitNow(); };
           swap(p, swaps, ctx, move, over);
         } else { move(); held(p, [...p.anims]); }
       } catch (e) { commit(p); stop(p); throw e; }
