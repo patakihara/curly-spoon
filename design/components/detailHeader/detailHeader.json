@@ -371,7 +371,16 @@
       "default": 4
     },
     "barWidth": {
-      "default": 240
+      "default": {
+        "variant": "layout",
+        "cases": {
+          "column": 240,
+          "row": 240,
+          "peek": 240,
+          "player": 240,
+          "facts": "100%"
+        }
+      }
     },
     "barFill": {
       "default": {
@@ -390,6 +399,9 @@
     },
     "figures": {
       "default": "tabular-nums"
+    },
+    "barMaxWidth": {
+      "default": 560
     }
   },
   "parts": {

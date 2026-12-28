@@ -16,7 +16,7 @@
     <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="max-width:100%;font-size:{{ subSize }}px;opacity:{{ subOp }};color:{{ subColor }};white-space:{{ subWs }};overflow:hidden;text-overflow:ellipsis">{{ subtitle }}</div></sc-if>
     <sc-if value="{{ hasMeta }}" hint-placeholder-val="{{ false }}"><div dir="auto" style="font-size:{{ metaSize }}px;opacity:{{ metaOp }};font-variant-numeric:{{ figures }}">{{ meta }}</div></sc-if>
     <sc-for list="{{ badges }}" as="b" hint-placeholder-count="0"><div style="display:flex;max-width:100%"><dc-import name="Badge" label="{{ b.label }}" icon="{{ b.icon }}" tone="{{ b.tone }}" visuals="{{ b.visuals }}" hint-size="80px,18px"></dc-import></div></sc-for>
-    <sc-for list="{{ bars }}" as="r" hint-placeholder-count="0"><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ r.percent }}" style="width:{{ r.width }}px;max-width:100%;height:{{ r.height }}px;border-radius:{{ r.radius }}px;background:{{ r.track }};overflow:hidden"><div style="width:{{ r.percent }}%;height:100%;background:{{ r.fill }}"></div></div></sc-for>
+    <sc-for list="{{ bars }}" as="r" hint-placeholder-count="0"><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ r.percent }}" style="width:{{ r.width }};max-width:min(100%, {{ r.max }}px);height:{{ r.height }}px;border-radius:{{ r.radius }}px;background:{{ r.track }};overflow:hidden"><div style="width:{{ r.percent }}%;height:100%;background:{{ r.fill }}"></div></div></sc-for>
   </div>
 </div>
 </x-dc>
@@ -35,7 +35,7 @@ class Component extends DCLogic {
     const fills = v.artMin != null, art = fills ? 'max(' + v.artMin + 'px, min(100%, ' + v.artMax + 'px))' : +v.artSize + 'px', one = +v.titleLines === 1, many = +v.titleLines > 1;
     const slots = p.slots || {}, done = p.progress == null || p.progress === '' ? null : +p.progress, parts = p.partVisuals || {};
     return { pictured: v.artSize !== 0, figures: v.figures, links: slots.link || [], badges: p.badge ? [{ ...p.badge, visuals: parts.badge }] : [],
-      bars: done == null ? [] : [{ percent: Math.round(done * 100), width: +v.barWidth, height: +v.barHeight, radius: +v.barRadius, track: v.barTrack, fill: v.barFill }],
+      bars: done == null ? [] : [{ percent: Math.round(done * 100), width: typeof v.barWidth === 'number' ? v.barWidth + 'px' : v.barWidth, max: +v.barMaxWidth, height: +v.barHeight, radius: +v.barRadius, track: v.barTrack, fill: v.barFill }],
       title: p.title || '', subtitle: p.subtitle || '', hasSub: !!p.subtitle || !!v.keepSub, meta: p.meta || '', hasMeta: !!p.meta, image: (p.image && (p.imageCss ? p.imageCss(p.image) : p.image)) || v.artEmpty || 'transparent',
       dir: row ? 'row' : 'column', textAlign: v.textAlign || v.align, textWidth: v.textAlign && fills ? art : 'auto', itemsAlign: row || v.textAlign === 'start' ? 'flex-start' : 'center', textFlex: row ? '1' : 'none',
       subWs: v.enlarged ? 'normal' : 'nowrap', art, artH: fills ? 'auto' : art, shadow: v.artShadow || 'none', titleWs: one ? 'nowrap' : 'normal', titleOv: one || many ? 'hidden' : 'visible', titleBox: many ? '-webkit-box' : 'block', titleClamp: many ? +v.titleLines : 'none', rad: v.artRadius + 'px', gap: +v.gap, textGap: +v.textGap, padX: +v.padX || 0, padTop: +v.padTop || 0, padBottom: +v.padBottom || 0,
