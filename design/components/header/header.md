@@ -2,7 +2,7 @@
 
 A bar: start items, a title, end items (role `bar`, also `peek`). With an `expanded` slot the bar is taller at the top of the content and collapses as it scrolls (supplied `progress` 0 → 1); the expanded content fades and scales down and the title fades in.
 
-A `middle` slot takes the room between the start and end items, up to middleMaxWidth and then centred in the bar: the search button, a full pill. The title is in the row, unless the middle is filled. With a `buttonFill` the icon buttons are filled circles, gap apart from the middle, and two at the end form a split pair (pairGap apart, inner corners pairRadius).
+A `middle` slot takes the room between the start and end items, up to middleMaxWidth, always in the middle of the bar: the search button, a full pill. The title is in the row, unless the middle is filled. With a `buttonFill` the icon buttons are filled circles, gap apart from the middle, and two at the end form a split pair (pairGap apart, inner corners pairRadius).
 
 Dragging or wheeling on its expanded part (the detail) sends `scroll` with the new offset: the detail is a scroll surface, like the content below it.
 
