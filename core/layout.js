@@ -171,6 +171,11 @@ export function stepsFor(event, specs, prefs) {
   if (prefs && prefs.reducedMotion) { const r = ruleFor(event, specs); return resolveSteps(specs, (r && r.reduced) || specs.choreography.reduced, event); }
   const r = ruleFor(event, specs); return r ? resolveSteps(specs, r.steps, event) : [];
 }
+// a sequence's steps on their own, for platform mechanics that time themselves by them (a dragged row)
+export function sequenceSteps(specs, id, prefs) {
+  const steps = ((specs.choreography.sequences || {})[id] || {}).steps || [];
+  return resolveSteps(specs, prefs && prefs.reducedMotion ? steps.filter(s => s.reduced) : steps, null);
+}
 // under reduced motion only the steps marked reduced play
 export function componentSteps(specs, componentId, key, prefs) {
   const C = specs.components[componentId], steps = C && C.motion && C.motion[key];

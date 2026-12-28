@@ -161,6 +161,7 @@ object DesignTokens {
     val IconShow = "podcasts"
     val IconRetry = "refresh"
     val IconRemove = "delete"
+    val IconMove = "drag_handle"
     val ShadowBottomSheet = "0 -1px 0 rgba(255,255,255,.1), 0 -6px 16px rgba(0,0,0,.5)"
     val ShadowSideBeside = "-1px 0 0 rgba(255,255,255,.1)"
     val Scheme = "dark"
@@ -473,6 +474,15 @@ object ListRowTokens {
     val NumberSize = 14f
     val Figures = "tabular-nums"
     val MoreEnd = 4f
+    val FeaturedThumb = 88f
+    val FeaturedTitleSize = 18f
+    val ActionGap = 4f
+    val PastOpacity = 0.6f
+    val NotePadY = 14f
+    val DragFill = DesignTokens.ColorSurfaceRaised
+    val DragShadow = "0 0 0 1px rgba(128,128,128,.2), 0 6px 18px rgba(0,0,0,.35)"
+    val DragEdge = 64f
+    val DragSpeed = 14f
 }
 
 object DialogTokens {
@@ -1620,8 +1630,16 @@ object QueueRowTokens {
     val NumberSize = 14f
     val Figures = "tabular-nums"
     val MoreEnd = 4f
+    val FeaturedThumb = 88f
+    val FeaturedTitleSize = 18f
+    val ActionGap = 4f
+    val PastOpacity = 0.6f
+    val NotePadY = 14f
+    val DragFill = DesignTokens.ColorSurfaceRaised
+    val DragShadow = "0 0 0 1px rgba(128,128,128,.2), 0 6px 18px rgba(0,0,0,.35)"
+    val DragEdge = 64f
+    val DragSpeed = 14f
     val Fill = "transparent"
-    val Handle = "drag_handle"
 }
 
 object DrawerItemTokens {

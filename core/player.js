@@ -3,8 +3,8 @@
 // createPlayer() → { getState, dispatch(intent) → PlayerCommand[], current }
 
 const RESTART_THRESHOLD_MS = 3000;
-export const PLAYER_INTENT_TYPES = ['playQueue', 'enqueue', 'play', 'pause', 'toggle', 'next', 'previous', 'seek', 'setRepeat', 'setShuffle', 'toggleShuffle', 'cycleRepeat', 'playIndex', 'move', 'reported'];
-const TRANSPORT = ['play', 'pause', 'toggle', 'next', 'previous', 'seek', 'playIndex', 'move'];
+export const PLAYER_INTENT_TYPES = ['playQueue', 'enqueue', 'play', 'pause', 'toggle', 'next', 'previous', 'seek', 'setRepeat', 'setShuffle', 'toggleShuffle', 'cycleRepeat', 'playIndex', 'move', 'moveNext', 'remove', 'clearNext', 'unremove', 'reported'];
+const TRANSPORT = ['play', 'pause', 'toggle', 'next', 'previous', 'seek', 'playIndex', 'move', 'moveNext', 'remove'];
 const REPEAT_CYCLE = { off: 'all', all: 'one', one: 'off' };
 
 function permutation(n, seed) {
@@ -17,7 +17,8 @@ function permutation(n, seed) {
 export function createPlayer(seed = 7) {
   let s = { queue: [], index: -1, status: 'idle', positionMs: 0, repeat: 'off', shuffle: false, order: [] };
   const linear = n => Array.from({ length: n }, (_, i) => i);
-  const pos = () => s.order.indexOf(s.index);                 // position of current track in play order
+  let removed = null;   // the queue before the last removal, for unremove; kept: the old index of each entry that stayed
+  const pos = (x = s) => x.order.indexOf(x.index);            // position of current track in play order
   const load = (autoplay, positionMs = 0) => {
     const t = s.queue[s.index];
     s = { ...s, status: 'loading', positionMs };
@@ -36,7 +37,46 @@ export function createPlayer(seed = 7) {
     return load(true);
   }
 
+  // the entry at queue index from takes the play place of the one at to: the queue's own order, or the shuffled play order
+  function move(from, to) {
+    const n = s.queue.length; if (!(from >= 0 && from < n && to >= 0 && to < n) || from === to) return [];
+    removed = null;
+    if (s.shuffle) { const order = s.order.slice(), at = order.indexOf(to); order.splice(order.indexOf(from), 1); order.splice(at, 0, from); s = { ...s, order }; return []; }
+    const queue = s.queue.slice(), [t] = queue.splice(from, 1); queue.splice(to, 0, t);
+    const index = k => k === from ? to : from < to ? (k > from && k <= to ? k - 1 : k) : (k >= to && k < from ? k + 1 : k);
+    s = { ...s, queue, index: s.index < 0 ? -1 : index(s.index), order: linear(n) };
+    return [];
+  }
+  // take entries out; where the one in use goes, the next in play order takes over (at the end, the one before it, stopped)
+  function remove(indices) {
+    if (!indices.length) return [];
+    const gone = new Set(indices), before = s, kept = linear(s.queue.length).filter(k => !gone.has(k));
+    const now = k => kept.indexOf(k), order = s.order.filter(k => !gone.has(k)).map(now), playing = s.status === 'playing' || s.status === 'loading';
+    let index = now(s.index), commands = [], took = null;
+    s = { ...s, queue: kept.map(k => s.queue[k]), order, index };
+    if (gone.has(before.index)) {
+      const at = before.order.slice(0, pos(before)).filter(k => !gone.has(k)).length;   // how many stay ahead of it
+      if (!order.length) { s = { ...s, status: 'idle', positionMs: 0 }; commands = [{ type: 'stop' }]; }
+      else if (at < order.length || s.repeat === 'all') { s = { ...s, index: order[at % order.length] }; took = s.index; commands = load(playing); }
+      else { s = { ...s, index: order[order.length - 1], status: 'ended', positionMs: 0 }; took = s.index; commands = [{ type: 'stop' }]; }
+    }
+    removed = { before, kept, took, playing };
+    return commands;
+  }
+  // what was removed is back in its place; what plays goes on, unless it only took over from a removed one that still can
+  function unremove() {
+    if (!removed) return [];
+    const { before, kept, took, playing } = removed; removed = null;
+    if (before.index >= 0 && !kept.includes(before.index) && s.index === (took ?? -1)) {
+      s = { ...s, queue: before.queue, order: before.order, index: before.index };
+      return load(playing, before.positionMs);
+    }
+    s = { ...s, queue: before.queue, order: before.order, index: kept[s.index] };
+    return [];
+  }
+
   function dispatch(i) {
+    if (['playQueue', 'enqueue', 'setShuffle'].includes(i.type)) removed = null;
     switch (i.type) {
       case 'playQueue': {
         const n = i.tracks.length; if (!n) return [];
@@ -65,13 +105,15 @@ export function createPlayer(seed = 7) {
       case 'cycleRepeat': s = { ...s, repeat: REPEAT_CYCLE[s.repeat] || 'off' }; return [];
       case 'toggleShuffle': return dispatch({ type: 'setShuffle', shuffle: !s.shuffle });
       case 'playIndex': { if (!(i.index >= 0 && i.index < s.queue.length)) return []; s = { ...s, index: i.index }; return load(true); }
-      case 'move': {
-        const n = s.queue.length; if (!(i.from >= 0 && i.from < n && i.to >= 0 && i.to < n) || i.from === i.to) return [];
-        const queue = s.queue.slice(), [t] = queue.splice(i.from, 1); queue.splice(i.to, 0, t);
-        const map = k => k === i.from ? i.to : i.from < i.to ? (k > i.from && k <= i.to ? k - 1 : k) : (k >= i.to && k < i.from ? k + 1 : k);
-        s = { ...s, queue, index: s.index < 0 ? -1 : map(s.index), order: s.shuffle ? s.order.map(map) : linear(n) };
-        return [];
+      case 'move': return move(i.from, i.to);
+      case 'moveNext': {   // right after the one in use
+        if (!(i.index >= 0 && i.index < s.queue.length) || i.index === s.index || s.index < 0) return [];
+        const ahead = s.shuffle ? s.order.indexOf(i.index) < pos() : i.index < s.index, at = s.shuffle ? s.order[ahead ? pos() : pos() + 1] : ahead ? s.index : s.index + 1;
+        return move(i.index, at);
       }
+      case 'remove': return i.index >= 0 && i.index < s.queue.length ? remove([i.index]) : [];
+      case 'clearNext': return s.index < 0 ? [] : remove(s.order.slice(pos() + 1));
+      case 'unremove': return unremove();
       case 'setShuffle': {
         if (i.shuffle === s.shuffle) return [];
         const n = s.queue.length;
@@ -96,6 +138,8 @@ export function createPlayer(seed = 7) {
     if (!i || !PLAYER_INTENT_TYPES.includes(i.type)) return false;
     if (i.type === 'playQueue' || i.type === 'enqueue') return !!(i.tracks && i.tracks.length);
     if (TRANSPORT.includes(i.type)) return s.index >= 0;
+    if (i.type === 'clearNext') return s.index >= 0 && pos() < s.order.length - 1;
+    if (i.type === 'unremove') return !!removed;
     return true;
   }
 

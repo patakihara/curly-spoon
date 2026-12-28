@@ -14,7 +14,7 @@
 <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div aria-busy="true" style="display:flex;flex-direction:column"><sc-for list="{{ placeholders }}" as="it" hint-placeholder-count="5"><dc-import name="ListRow" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" hint-size="100%,77px"></dc-import></sc-for></div></sc-if>
 <div style="display:flex;flex-direction:column">
   <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1"><div data-group="{{ g.key }}" style="display:flex;flex-direction:column">
-    <sc-if value="{{ g.hasKey }}" hint-placeholder-val="{{ false }}"><div style="position:sticky;top:0;z-index:2"><dc-import name="GroupHeader" text="{{ g.key }}" pad-x="{{ padX }}" visuals="{{ groupVis }}" hint-size="100%,32px"></dc-import></div></sc-if>
+    <sc-if value="{{ g.hasKey }}" hint-placeholder-val="{{ false }}"><div style="position:sticky;top:0;z-index:2"><dc-import name="GroupHeader" text="{{ g.key }}" action="{{ g.action }}" pad-x="{{ padX }}" visuals="{{ groupVis }}" hint-size="100%,32px"></dc-import></div></sc-if>
     <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="5"><dc-import name="ListRow" dc-props="{{ it.props }}" end-inset="{{ inset }}" text="{{ it.text }}" sub="{{ it.sub }}" art="{{ it.art }}" hint-size="100%,77px"></dc-import></sc-for>
   </div></sc-for>
 </div>
@@ -23,9 +23,9 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:400},&quot;groups&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object[]&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component listLayout, drawn from its content node (platforms/web/draw.js): the offline banner,
 // the content state (empty · error · offline) or the items in one column (ListRow), under sticky group headers (GroupHeader,
-// its visuals the node's partVisuals; inset groupPad) when the node has groups. While loading, the items are placeholders.
+// its visuals the node's partVisuals; inset groupPad; a group's button, slot groupActions, at its end) when the node has groups. While loading, the items are placeholders.
 // Beside the alphabetical index, a row's end control keeps indexPad further in.
-// Props: index, groups, slots { items, state, banner }, visuals, partVisuals. No values of its own.
+// Props: index, groups, slots { items, groupActions, state, banner }, visuals, partVisuals. No values of its own.
 class Component extends DCLogic {
   // a contentState node (empty · error · offline, or the offline banner) as its DC takes it, its buttons among its slots
   stateView(n) {
@@ -35,8 +35,9 @@ class Component extends DCLogic {
   // an item node as its DC takes it
   itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i }; }
   grouped(items) {
-    let at = 0;
-    return (this.props.groups || []).map(g => ({ key: g.key, hasKey: !!g.key, items: items.slice(at, at += g.count) }));
+    let at = 0, actions = 0;
+    const buttons = (this.props.slots || {}).groupActions || [];
+    return (this.props.groups || []).map(g => ({ key: g.key, hasKey: !!g.key, action: g.action ? buttons[actions++].props : null, items: items.slice(at, at += g.count) }));
   }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, nodes = sl.items || [];

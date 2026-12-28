@@ -17,7 +17,8 @@
     "index": "boolean",
     "items": "slot",
     "state": "slot",
-    "banner": "slot"
+    "banner": "slot",
+    "groupActions": "slot"
   },
   "parts": {
     "groupHeader": "groupHeader"

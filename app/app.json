@@ -135,6 +135,16 @@
    "opens": {
     "kind": "link",
     "optional": true
+   },
+   "group": "text",
+   "section": "text",
+   "movable": {
+    "kind": "flag",
+    "optional": true
+   },
+   "past": {
+    "kind": "flag",
+    "optional": true
    }
   },
   "line": {
@@ -2741,6 +2751,93 @@
              "bind": "$item.index"
             }
            }
+          },
+          "groups": [
+           {
+            "by": "$item.group",
+            "key": "value",
+            "action": {
+             "kind": "button",
+             "name": "clearUpNext",
+             "label": {
+              "text": "queue.clear"
+             },
+             "action": [
+              {
+               "player": {
+                "type": "clearNext"
+               }
+              },
+              {
+               "nav": {
+                "type": "closeOverlay",
+                "id": "toast"
+               }
+              },
+              {
+               "nav": {
+                "type": "openOverlay",
+                "overlay": {
+                 "id": "toast",
+                 "kind": "snackbar",
+                 "texts": {
+                  "text": {
+                   "text": "menu.queueCleared"
+                  }
+                 },
+                 "blocking": false,
+                 "timeoutMs": 6000,
+                 "action": {
+                  "kind": "button",
+                  "name": "undo",
+                  "label": {
+                   "text": "common.undo"
+                  },
+                  "action": [
+                   {
+                    "player": {
+                     "type": "unremove"
+                    }
+                   },
+                   {
+                    "nav": {
+                     "type": "closeOverlay",
+                     "id": "toast"
+                    }
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             ],
+             "when": {
+              "all": [
+               {
+                "path": "$item.section",
+                "equals": "next"
+               },
+               {
+                "not": {
+                 "path": "$item.note",
+                 "equals": true
+                }
+               }
+              ]
+             }
+            }
+           }
+          ],
+          "onMove": {
+           "player": {
+            "type": "move",
+            "from": {
+             "bind": "$item.index"
+            },
+            "to": {
+             "bind": "$move.over.index"
+            }
+           }
           }
          },
          {
@@ -2772,6 +2869,12 @@
           "name": "index",
           "value": {
            "bind": "$player.index"
+          }
+         },
+         {
+          "name": "order",
+          "value": {
+           "bind": "$player.order"
           }
          }
         ]
@@ -5034,6 +5137,57 @@
          }
         ]
        }
+      },
+      "onMove": {
+       "data": "move",
+       "params": {
+        "list": {
+         "bind": "$opener.id"
+        },
+        "id": {
+         "bind": "$item.id"
+        },
+        "over": {
+         "bind": "$move.over.id"
+        }
+       },
+       "failed": [
+        {
+         "nav": {
+          "type": "closeOverlay",
+          "id": "toast"
+         }
+        },
+        {
+         "nav": {
+          "type": "openOverlay",
+          "overlay": {
+           "id": "toast",
+           "kind": "snackbar",
+           "texts": {
+            "text": {
+             "text": "common.actionFailed"
+            }
+           },
+           "blocking": false,
+           "timeoutMs": 3000,
+           "action": {
+            "kind": "button",
+            "name": "dismiss",
+            "label": {
+             "text": "common.dismiss"
+            },
+            "action": {
+             "nav": {
+              "type": "closeOverlay",
+              "id": "toast"
+             }
+            }
+           }
+          }
+         }
+        }
+       ]
       }
      }
     ],
@@ -5945,8 +6099,145 @@
             "path": "$item.tracks",
             "equals": null
            }
+          },
+          {
+           "path": "$item.index",
+           "equals": null
           }
          ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "queueNext",
+        "label": {
+         "text": "menu.playNext"
+        },
+        "action": [
+         {
+          "player": {
+           "type": "moveNext",
+           "index": {
+            "bind": "$item.index"
+           }
+          }
+         },
+         {
+          "nav": {
+           "type": "closeOverlay",
+           "id": "toast"
+          }
+         },
+         {
+          "nav": {
+           "type": "openOverlay",
+           "overlay": {
+            "id": "toast",
+            "kind": "snackbar",
+            "texts": {
+             "text": {
+              "text": "menu.playingNext"
+             }
+            },
+            "blocking": false,
+            "timeoutMs": 3000,
+            "action": {
+             "kind": "button",
+             "name": "dismiss",
+             "label": {
+              "text": "common.dismiss"
+             },
+             "action": {
+              "nav": {
+               "type": "closeOverlay",
+               "id": "toast"
+              }
+             }
+            }
+           }
+          }
+         }
+        ],
+        "when": {
+         "all": [
+          {
+           "not": {
+            "path": "$item.index",
+            "equals": null
+           }
+          },
+          {
+           "not": {
+            "path": "$item.current",
+            "equals": true
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "removeQueued",
+        "label": {
+         "text": "menu.removeQueued"
+        },
+        "action": [
+         {
+          "player": {
+           "type": "remove",
+           "index": {
+            "bind": "$item.index"
+           }
+          }
+         },
+         {
+          "nav": {
+           "type": "closeOverlay",
+           "id": "toast"
+          }
+         },
+         {
+          "nav": {
+           "type": "openOverlay",
+           "overlay": {
+            "id": "toast",
+            "kind": "snackbar",
+            "texts": {
+             "text": {
+              "text": "menu.removedQueued"
+             }
+            },
+            "blocking": false,
+            "timeoutMs": 6000,
+            "action": {
+             "kind": "button",
+             "name": "undo",
+             "label": {
+              "text": "common.undo"
+             },
+             "action": [
+              {
+               "player": {
+                "type": "unremove"
+               }
+              },
+              {
+               "nav": {
+                "type": "closeOverlay",
+                "id": "toast"
+               }
+              }
+             ]
+            }
+           }
+          }
+         }
+        ],
+        "when": {
+         "not": {
+          "path": "$item.index",
+          "equals": null
+         }
         }
        },
        {
@@ -6019,6 +6310,10 @@
             "path": "$item.tracks",
             "equals": null
            }
+          },
+          {
+           "path": "$item.index",
+           "equals": null
           }
          ]
         }
@@ -6662,6 +6957,33 @@
        "equals": ""
       }
      ]
+    }
+   }
+  },
+  "move": {
+   "kind": "button",
+   "name": "move",
+   "label": {
+    "text": "action.move",
+    "args": {
+     "title": {
+      "bind": "$item.title"
+     }
+    }
+   },
+   "action": null,
+   "announce": {
+    "text": "action.movedTo",
+    "args": {
+     "title": {
+      "bind": "$item.title"
+     },
+     "position": {
+      "bind": "$place.position"
+     },
+     "count": {
+      "bind": "$place.count"
+     }
     }
    }
   }

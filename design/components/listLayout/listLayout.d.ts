@@ -8,4 +8,5 @@ export interface ListLayoutProps {
   items: Slot;
   state: Slot;
   banner: Slot;
+  groupActions: Slot;
 }

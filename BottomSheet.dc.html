@@ -11,7 +11,7 @@
   <div style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:{{ v.handleGap }}px;padding-top:{{ v.handleTop }}px"><dc-import name="ListItem" dc-props="{{ handleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="width:{{ v.handleWidth }}px;height:{{ v.handleHeight }}px;border-radius:{{ v.handleRadius }}px;background:{{ v.handle }}"></div>
     <div style="position:relative;z-index:1;align-self:stretch;padding:0 {{ v.tabInset }}px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="1"><dc-import name="TabBar" dc-props="{{ t.props }}" hint-size="100%,48px"></dc-import></sc-for></div>
   </div>
-  <div inert="{{ inert }}" style="flex:1;min-height:0;overflow:auto;padding:{{ v.contentPadY }}px 0">
+  <div ref="{{ scroller }}" inert="{{ inert }}" style="flex:1;min-height:0;overflow:auto;padding:{{ v.contentPadY }}px 0">
     <sc-for list="{{ content }}" as="c" hint-placeholder-count="1">
     <sc-if value="{{ c.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
     <sc-if value="{{ c.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
@@ -23,13 +23,26 @@
 // Web implementation of design component bottomSheet as a page's sheet, drawn from its pageSheet node (platforms/web/draw.js):
 // surface, corners, shadow, the drag handle (a tap sends the node's press), its paramControl slot (the tabs) and its content
 // slot's layout, scrolling.
+// Opened, or its content changed, on a list with a row in use (aria-current), it scrolls to that row, one row before it in view.
 // Props from the node: expanded, slots { paramControl, content }, visuals, on. From the page holding it: top (CSS: where its
 // top edge is). No values of its own.
 class Component extends DCLogic {
+  scroller = React.createRef();
+  componentDidMount() { this.reveal(); }
+  componentDidUpdate() { this.reveal(); }
+  reveal() {
+    const box = this.scroller.current; if (!box) return;
+    const row = this.props.expanded ? box.querySelector('[aria-current="true"]') : null, shown = !!row;
+    if (shown && !this.shown) requestAnimationFrame(() => {
+      const group = row.closest('[data-group]'), head = group && group.firstElementChild !== row.parentElement ? group.firstElementChild.offsetHeight : 0;
+      box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - head - row.offsetHeight;
+    });
+    this.shown = shown;
+  }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sl = p.slots || {}, tabs = sl.paramControl || [];
     const label = tabs.length ? ((tabs[0].props.options || [])[0] || {}).label || '' : '';
-    return { v, overflow: v.clip ? 'hidden' : 'visible', top: p.top || '0px', tabs, content: sl.content || [], inert: p.expanded ? undefined : '',
+    return { v, scroller: this.scroller, overflow: v.clip ? 'hidden' : 'visible', top: p.top || '0px', tabs, content: sl.content || [], inert: p.expanded ? undefined : '',
       handleIx: p.ixFor ? p.ixFor({ key: 'handle', event: 'press', component: 'listItem', label }) : {} };
   }
 }

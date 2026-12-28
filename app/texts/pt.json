@@ -188,5 +188,14 @@
   "kind.author": "Autor",
   "kind.series": "Série",
   "kind.playlist": "Playlist",
-  "badge.absentShort": "Falta"
+  "badge.absentShort": "Falta",
+  "action.move": "Mover {title}",
+  "action.movedTo": "{title}, {position} de {count}",
+  "menu.removeQueued": "Remover da fila",
+  "menu.removedQueued": "Removido da fila",
+  "menu.queueCleared": "Fila limpa",
+  "queue.played": "Tocadas",
+  "queue.clear": "Limpar",
+  "queue.nothingNext": "Não há nada a seguir",
+  "queue.upNext": "A seguir · {count, plural, one {# item} other {# itens}} · {minutes} min"
 }

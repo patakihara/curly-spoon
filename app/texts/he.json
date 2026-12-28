@@ -188,5 +188,14 @@
   "kind.author": "מחבר",
   "kind.series": "סדרה",
   "kind.playlist": "פלייליסט",
-  "badge.absentShort": "חסר"
+  "badge.absentShort": "חסר",
+  "action.move": "הזזת {title}",
+  "action.movedTo": "{title}, {position} מתוך {count}",
+  "menu.removeQueued": "הסרה מהתור",
+  "menu.removedQueued": "הוסר מהתור",
+  "menu.queueCleared": "התור נוקה",
+  "queue.played": "נוגנו",
+  "queue.clear": "ניקוי",
+  "queue.nothingNext": "אין פריטים בהמשך",
+  "queue.upNext": "הבאים בתור · {count, plural, one {פריט אחד} two {שני פריטים} other {# פריטים}} · {minutes} דק׳"
 }

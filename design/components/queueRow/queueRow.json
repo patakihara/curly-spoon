@@ -5,9 +5,6 @@
     "fill": {
       "default": "transparent"
     },
-    "handle": {
-      "default": "drag_handle"
-    },
     "thumb": {
       "default": 40
     },

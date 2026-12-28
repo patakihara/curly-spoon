@@ -34,6 +34,12 @@ quickly; the scrolling itself stays direct.
 The sheet slides up over the player, or back down, emphasized and slow; the header and body it covers fade out quickly while
 the peek row fades in, and the other way round. With reduced motion all of it changes at once.
 
+## Moving a row (`rowDrag`)
+
+A row taken by its handle lifts at once (its fill and shadow come in quickly) and follows the pointer; the rows it passes
+slide out of its way, and let go it slides into the place made for it. Moved by the arrow keys, or with reduced motion, it
+is simply in its new place.
+
 ## Signing out (`app.session`)
 
 The sign-in page fades in over the app, which stays as it was until it is covered, so the screen never goes dark between two

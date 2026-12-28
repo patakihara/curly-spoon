@@ -18,14 +18,20 @@
     "done": "boolean",
     "more": "slot",
     "featured": "boolean",
-    "actions": "slot"
+    "actions": "slot",
+    "past": "boolean",
+    "note": "boolean",
+    "move": "slot"
   },
   "optional": [
     "trailing",
     "number",
     "done",
     "more",
-    "actions"
+    "actions",
+    "past",
+    "note",
+    "move"
   ],
   "visuals": {
     "artRadiusCircle": {
@@ -129,6 +135,26 @@
     },
     "actionGap": {
       "default": 4
+    },
+    "pastOpacity": {
+      "default": 0.6
+    },
+    "notePadY": {
+      "default": 14
+    },
+    "dragFill": {
+      "default": {
+        "token": "color.surfaceRaised"
+      }
+    },
+    "dragShadow": {
+      "default": "0 0 0 1px rgba(128,128,128,.2), 0 6px 18px rgba(0,0,0,.35)"
+    },
+    "dragEdge": {
+      "default": 64
+    },
+    "dragSpeed": {
+      "default": 14
     }
   },
   "placeholder": {

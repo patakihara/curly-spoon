@@ -3727,6 +3727,42 @@
           }
         }
       ]
+    },
+    "rowDrag": {
+      "steps": [
+        {
+          "do": "tween",
+          "piece": "row",
+          "props": {
+            "shadow": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "row",
+          "props": {
+            "translateY": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        }
+      ]
     }
   }
 }

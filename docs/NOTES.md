@@ -88,7 +88,6 @@
   - Now playing reviewed: no divider under its app bar; tab labels one line; tapping the current tab toggles the sheet (config: sheet.expanded on paramReselect tab → toggle; core emits expandedChanged for sheet reactions); expanded sheet leaves a mini player (art, title, play / next) above it; empty Up next says "Nothing playing". Album title vs subtitle overlap seen in screenshots: measured in the browser — no overlap (title 159–183, subtitle 187–201); a screenshot-tool wrap artifact. Shared image on app-bar opens measures the laid-out target and flies with transforms (was choppy).
   - Now playing sheet: white, same shadow as the other sheets, peek 69 (handle + tabs, config), anchored to the bottom; tabs inset 16 with one divider (selected underline overlaps it); queue rows without dividers; with the sheet open the app bar collapses and the mini player sits at the top.
   - Fixed: transitions stayed off after a scroll (fade-through and front-layer move looked gone); detail info wasn't part of the back-layer fade.
-  - Up next drag-to-reorder: `move` intent exists; no drag UI / emitting path (needs a role event — propose).
   - symbolMorph runs in IconButton on icon change; NavItem / drawer icons don't morph yet.
   - Components page: previews for the new components (symbol, morph, fab, dropdown, rangeField, seekBar, artwork, trackInfo, row, queueRow, drawerItem, frontHeader) and the older ones still missing.
   - api.rs: still 11.0.1 — regenerate for 15.0.0.
@@ -336,7 +335,7 @@
   2. core/layout.js peekPlacement literals 32 / 16 → design.
   3. Settled (decision 106): the front layer's position has one set of words, FrontPosition.
   4. PageConfig.id means a hand-written name in config and a computed path at runtime (templates are overwritten with parent id + '/' + item id; layer pages are found by id). Drop it from page configs; runtime pages get `path` (user: path). Major.
-  5. Role events with no intent mapping in core roleIntent: interactive / fab activate, overlay close, emptyState / errorState / staleBanner retry; plus surface events the API doesn't declare (back-layer tap, peek tap, scrim tap, sheet drag; queue move).
+  5. Role events with no intent mapping in core roleIntent: interactive / fab activate, overlay close, emptyState / errorState / staleBanner retry; plus surface events the API doesn't declare (back-layer tap, peek tap, scrim tap, sheet drag).
   6. API types missing fields design / platform use: ComponentDef.parts, MotionParam.parts, PlatformManifest.parts / motionRuntime (added in an "Unreleased (no contract change)" block).
   7. queued missing from ChoreoPattern (14.3); core matches() ignores position, so all three queued rules resolve to the first; the invariant's event list lacks queued.
   8. Two ways config names a component: refs vs bare ComponentId (splash, contentStates, OverlaySpec.component) — 13.0 made refs the rule and left these three.
@@ -916,6 +915,14 @@ fields, not nodes · 6 verify ✓ (screens above).
     With every motion a step, the hand-built kinds are gone: their types, `design/motions/` and `motions.js` (what was
     left of it is in steps.js and scroll.js). The Specs Editor lists each rule's and sequence's steps and edits their
     timing; its patch holds `sequences` too.
+118. The queue, and moving rows (Auralis's, 2026-12-28). Up next shows Played (fainter, `ItemData.past`), Now playing and
+    Up next in play order, the last header saying how many and how long; opened, it scrolls to the playing row. The player
+    takes `moveNext`, `remove`, `clearNext` and `unremove`, and `move` under shuffle moves the play order. A list takes
+    moves where its presentation has `onMove` and its items are `movable`: the row's handle is a button (`buttons.move`,
+    whose action is `onMove`, with `$item` and `$move`), dragged or moved by the arrow keys (`platforms/web/reorder.js`,
+    motion: the sequence `rowDrag`), and what it says afterwards is its `announce`. A playlist's songs move too, by a
+    `DataAction`; the order lasts while the app runs. A group may have a button in its header (`GroupConfig.action`: Clear),
+    and a `note` item is one line of words in a list (nothing is up next).
 
 ## Hires, picks and tokens: work list (decisions 52–54; tick as done)
 API 18.0.0 amended (breaking: renames and removals). Then back to the shell conversion list, step 3.
@@ -1191,9 +1198,8 @@ the motion player).
     or more as four cells. A playlist's rows have their album's cover; a series' rows are its books, "Book 1" on, and its
     Resume plays the book you are in. A book's series line is a link and its menu has Go to series. A shared header item may
     say its own words, so the find switch is written once (`buttons.find`). A `ShellAction` says what runs when it is done
-    or has failed (Copy link: the snackbar says which). Dragging a playlist's rows is not there: nothing drags a row yet (the
-    queue's handle is only drawn, and nothing sends `move`), and a new order would need an intent and a write on the data
-    source.
+    or has failed (Copy link: the snackbar says which). A playlist's rows are moved by their handles (decision
+    118).
 115. Leaving an app-bar page, the still copies of its fill and its sheet fade away as the front layer's content fades in
     (2026-12-28). Both lie over the front layer, so held to the end they hid the list under the flying image, and the card it
     lands on.

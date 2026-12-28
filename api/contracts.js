@@ -42,7 +42,7 @@ export const SHARED_BUTTONS = {
   paramControl: { openMore: 'openMore' },
   paramControlRow: { apply: 'applyParams', cancel: 'discardParams' },
   paramControlMore: { close: 'closeMore' },
-  content: { retry: 'retry', more: 'more' },
+  content: { retry: 'retry', more: 'more', move: 'move' },
 };
 
 export const UNIONS = {
@@ -59,7 +59,7 @@ export const SCHEMAS = {
       config: 'ButtonConfig',
     },
     contract: {
-      props: { label: 'config.label', checked: 'config.checked', state: 'config.state' },
+      props: { label: 'config.label', checked: 'config.checked', state: 'config.state', announce: 'config.announce' },
       intents: ['action'],
     },
   },
@@ -200,18 +200,19 @@ export const SCHEMAS = {
   // ── content
   item: {
     note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · more: its own menu's button, in a list · actions: the buttons the list gives its rows · featured: shown large · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one · label: all it says to a screen reader, null where the title does",
-    needs: { 'itemAction?': 'Actions', 'itemMore?': 'ButtonConfig', 'itemActions?': 'ButtonConfig[]' },
+    needs: { 'itemAction?': 'Actions', 'itemMore?': 'ButtonConfig', 'itemActions?': 'ButtonConfig[]', 'itemMove?': 'ButtonConfig' },
     entity: {
       data: 'ItemData',
       // placeholder: core makes the stand-ins of a loading list
       computed: { placeholder: 'boolean', current: 'boolean', title: 'string', subtitle: 'string | null', badge: 'BadgeView | null', dot: 'string | null', label: 'string | null' },
     },
     contract: {
-      props: { image: 'data.image', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', featured: 'data.featured', ...computed('placeholder', 'current', 'title', 'subtitle', 'badge', 'dot', 'label') },
+      props: { image: 'data.image', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', featured: 'data.featured', past: 'data.past', note: 'data.note', ...computed('placeholder', 'current', 'title', 'subtitle', 'badge', 'dot', 'label') },
       slots: {
         entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction' })),
         actions: maybe(slots('button', 'needs.itemActions')),
         more: maybe(slot('button', 'needs.itemMore')),
+        move: maybe(slot('button', 'needs.itemMove'), 'data.movable'),
       },
       intents: ['action'],
     },
@@ -226,17 +227,18 @@ export const SCHEMAS = {
     },
   },
   content: {
-    note: 'items: the ones to draw, the loading stand-ins among them · groups: how many of them each group holds, in order · state: an empty, failed or offline list (empty offers no retry) · banner: the stale one',
+    note: 'items: the ones to draw, the loading stand-ins among them · groups: how many of them each group holds, in order, and whether its header has a button · groupActions: those buttons, in order · move: the button a movable row is moved by · state: an empty, failed or offline list (empty offers no retry) · banner: the stale one',
     needs: { params: 'PageParams' },
     entity: {
       config: 'ContentConfig',
       data: 'ContentData',
-      computed: { groups: 'GroupCount[]', index: 'boolean', items: 'ItemData[]', 'itemAction?': 'Actions', state: 'ContentNotice | null', banner: 'ContentNotice | null' },
+      computed: { groups: 'GroupCount[]', index: 'boolean', items: 'ItemData[]', 'itemAction?': 'Actions', 'itemMove?': 'ButtonConfig', 'groupActions?': 'ButtonConfig[]', state: 'ContentNotice | null', banner: 'ContentNotice | null' },
     },
     contract: {
       props: computed('groups', 'index'),
       slots: {
-        items: slots('item', 'computed.items', { itemAction: 'computed.itemAction', itemMore: 'config.more', itemActions: 'config.rowActions' }),
+        items: slots('item', 'computed.items', { itemAction: 'computed.itemAction', itemMore: 'config.more', itemActions: 'config.rowActions', itemMove: 'computed.itemMove' }),
+        groupActions: maybe(slots('button', 'computed.groupActions')),
         state: maybe(slot('contentState', 'computed.state', { retry: 'config.retry', offersRetry: 'computed.state.retry', text: 'config.empty', action: 'computed.state.action' })),
         banner: maybe(slot('contentState', 'computed.banner', { retry: 'config.retry', offersRetry: 'computed.banner.retry', text: 'config.empty' })),
       },

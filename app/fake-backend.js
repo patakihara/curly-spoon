@@ -116,6 +116,11 @@ const CHANGES = {
   request: id => { if (MISSING.has(id) && !requestOf(id)) REQUESTS = [{ id, status: 'searching' }, ...REQUESTS]; },
   retryRequest: id => { REQUESTS = REQUESTS.map(r => r.id === id ? { id, status: 'searching' } : r); },
   removeRequest: id => { const at = REQUESTS.findIndex(r => r.id === id); if (at < 0) return; DROPPED.set(id, { at, request: REQUESTS[at] }); REQUESTS = REQUESTS.filter(r => r.id !== id); },
+  // a playlist's song takes another's place; the order lasts while the app runs
+  move: (id, { list, over }) => {
+    const songs = (C.playlists.find(p => p.id === list) || {}).songs; if (!songs || !songs.includes(id) || !songs.includes(over)) return;
+    const to = songs.indexOf(over); songs.splice(songs.indexOf(id), 1); songs.splice(to, 0, id);
+  },
   restoreRequest: id => { const x = DROPPED.get(id); if (!x || requestOf(id)) return; DROPPED.delete(id); REQUESTS = [...REQUESTS.slice(0, x.at), x.request, ...REQUESTS.slice(x.at)]; }
 };
 const NEW_EPISODES = new Set(['Curious Minds', 'Two Mics', 'The Daily Brief']);
@@ -290,7 +295,7 @@ function detailOf(x, it) {
 }
 // the rows of a collection's own page: numbered tracks and chapters, a show's episodes with their date
 const rowsOf = (c, order) => {
-  if (C.playlists.includes(c)) return c.songs.map(byId).map(t => ({ ...toItem(t), image: 'mock:' + t.of, subtitle: toData(toItem(byId(t.by))).title + ' · ' + fmtMs(t.ms) }));
+  if (C.playlists.includes(c)) return c.songs.map(byId).map(t => ({ ...toItem(t), movable: true, image: 'mock:' + t.of, subtitle: toData(toItem(byId(t.by))).title + ' · ' + fmtMs(t.ms) }));
   if (C.series.includes(c)) return c.books.map(collection).map((b, i) => {
     const it = toItem(b), tail = it.done ? note('item.finished') : it.begun ? timeLeft(it.leftMs) : lengthOf(bookMs(BOOKS.flatMap(a => a[2]).find(x => x[0] === b.id)[2]));
     return { ...it, subtitle: [note('series.number', { number: i + 1 }), tail] };
@@ -422,10 +427,19 @@ const SOURCES = {
     const q = Array.isArray(p.queue) ? p.queue : [], cur = q[p.index];
     if (p.tab === 'lyrics') return cur ? LYRICS.map((l, i) => ({ id: 'line ' + i, title: l, opens: null })) : [];
     if (p.tab === 'related') { const t = cur && C.tracks.find(x => x.id === cur.id); return t ? C.collections.filter(c => c.domain === t.domain && c.id !== t.of).slice(0, 6).map(toItem) : []; }
-    return q.map((t, i) => {
-      const x = C.tracks.find(y => y.id === t.id);
-      return { ...(x ? { domain: x.domain, ...linksOf(x) } : {}), id: t.id + '#' + i, title: t.title, subtitle: t.subtitle, image: t.image, tracks: [t], index: i, current: i === p.index, opens: null };
-    });
+    if (!cur) return [];
+    // in play order, in three parts; a track's id is it and which of its turns in the queue this is, so it stays put
+    const order = p.order || q.map((_, i) => i), at = order.indexOf(p.index), next = order.slice(at + 1);
+    const turn = i => q[i].id + '#' + q.slice(0, i).filter(t => t.id === q[i].id).length;
+    const upNext = next.length ? note('queue.upNext', { count: next.length, minutes: Math.round(next.reduce((n, i) => n + (q[i].durationMs || 0), 0) / 60000) }) : note('player.upNext');
+    const entry = (i, section) => {
+      const t = q[i], x = C.tracks.find(y => y.id === t.id);
+      return { ...(x ? { domain: x.domain, ...linksOf(x) } : {}), id: turn(i), title: t.title, subtitle: t.subtitle, image: t.image, tracks: [t], index: i, current: section === 'current', opens: null, section,
+        group: section === 'next' ? upNext : note(section === 'played' ? 'queue.played' : 'layer.nowPlaying'),
+        ...(section === 'played' ? { past: true } : {}), ...(section === 'next' ? { movable: true } : {}) };
+    };
+    return [...order.slice(0, at).map(i => entry(i, 'played')), entry(p.index, 'current'),
+      ...(next.length ? next.map(i => entry(i, 'next')) : [{ id: 'queue:end', title: note('queue.nothingNext'), note: true, section: 'next', group: upNext, opens: null }])];
   },
   'options:library.kind': p => (({ music: ['people', 'collections', 'tracks', 'playlists'], audiobooks: ['people', 'collections', 'tracks', 'series'], podcasts: ['collections', 'tracks'] })[p.tab || 'music'] || []).map(v => ({ value: v, label: DOMAIN[p.tab || 'music'][v] })),
   'options:library.genre': p => ((DOMAIN[p.tab || 'music'] || {}).genres || []).map(g => ({ value: g, label: g })),
@@ -456,7 +470,7 @@ export const data = {
   item(id) { const x = byId(id); return x && toData(toItem(x)); },
   send(name, params = {}) {
     if (!CHANGES[name]) return Promise.reject(new Error('unknown action ' + name));
-    CHANGES[name](params.id);
+    CHANGES[name](params.id, params);
     LINKED.clear();   // an item linked to says how it stands too
     return Promise.resolve();
   }

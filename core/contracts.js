@@ -130,9 +130,11 @@ export function contractTree(model, specs, composition, opts = {}) {
     const page = ctx.page, pid = page ? page.config.id : undefined, { config, data: item, computed } = n.entity, given = n.given.props;
     switch (send) {
       case 'action': {
-        if (n.contract === 'item') return item.opens ? { type: 'open', item, origin: ctx.origin } : n.needs.itemAction && !computed.placeholder ? { action: q.resolved(n.needs.itemAction, page, { item }) } : null;
+        if (n.contract === 'item') return item.opens ? { type: 'open', item, origin: ctx.origin } : n.needs.itemAction && !computed.placeholder && !item.note ? { action: q.resolved(n.needs.itemAction, page, { item }) } : null;
         if (!config.action) return null;
-        const a = q.resolved(config.action, page, extra.scope);
+        // a movable row's handle: payload is the place it is moved to, among those it can move among
+        const P = ctx.place, move = P ? { id: ctx.item.id, from: P.position - 1, to: payload, over: P.items[payload] } : undefined;
+        const a = q.resolved(config.action, page, { ...extra.scope, move });
         // a button that opens an item (a link) opens it from where it sits
         return { action: a.nav && a.nav.type === 'open' && !a.nav.origin ? { nav: { ...a.nav, origin: ctx.origin } } : a };
       }
@@ -179,7 +181,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   // ── a button in a slot (none where it is not written or its when does not hold); here: what its binds read as $here
   function buttonNode(cfg, key, ctx, here = {}) {
     if (!cfg) return null;
-    const scope = { item: itemOf(ctx), here: { page: ctx.page ? ctx.page.config.id : undefined, ...here } };
+    const scope = { item: itemOf(ctx), place: ctx.place, here: { page: ctx.page ? ctx.page.config.id : undefined, ...here } };
     if (!holds(cfg, ctx.page, scope) || !offers(cfg, ctx.page, scope)) return null;
     return node('button', buttonKey(key, cfg.name), ctx, {}, { config: cfg, computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
   }
@@ -300,12 +302,13 @@ export function contractTree(model, specs, composition, opts = {}) {
     const shown = view.showItems ? q.visibleItems(page, d) : [];
     // while loading: stand-ins for the items to come, with nothing to show and nothing to open
     const standIns = Array.from({ length: view.placeholders }, (_, j) => ({ id: 'placeholder:' + j, title: '', subtitle: null, image: null, shape: 'square', current: false, opens: null }));
-    const itemNodeOf = (it, k, wctx, given, placeholder = false) => {
+    const itemNodeOf = (it, k, wctx, given, placeholder = false, place = null) => {
       return node('item', k, wctx, given, { data: it, computed: { placeholder, current: isCurrent(it), ...itemWords(it) } },
         (give, press) => ({
           entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null,
           actions: (given.itemActions || []).map(cfg => buttonNode(cfg, slotKey(k, 'actions'), { ...inside(wctx, 'item'), item: it })).filter(Boolean),
-          more: press('more', k, { ...inside(wctx, 'item'), item: it }),
+          more: it.note ? null : press('more', k, { ...inside(wctx, 'item'), item: it }),
+          move: press('move', k, { ...inside(wctx, 'item'), item: it, place }),
         }),
         { at: { presentation: P.key } });
     };
@@ -314,17 +317,22 @@ export function contractTree(model, specs, composition, opts = {}) {
     const stateNode = (slot, notice, give) => node('contentState', key + '.' + slot, w, give(slot), { computed: {} },
       (give, press) => ({ retry: press('retry', key + '.' + slot, inside(w, 'contentState'), { dataSource: C.dataSource }), action: press('action', key + '.' + slot, inside(w, 'contentState')) }), { at: { state: notice.state } });
     const groups = q.groups(s, c, page, shown, C), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
+    // a movable item's place among those of its group it can be moved among
+    const places = new Map(groups.flatMap(x => x.items.filter(i => i.movable).map((i, j, all) => [i, { position: j + 1, count: all.length, items: all }])));
+    // a group's header button, where its when holds for '$item', the group's first item
+    const actions = G && G.action ? groups.map((x, j) => buttonNode(G.action, key + '.groupActions:' + j, { ...w, item: x.items[0] })) : [];
     const computed = {
-      groups: groups.map(x => ({ key: x.key, count: x.items.length })), index: !!(G && G.index) && groups.length > 1,
-      items: [...shown, ...standIns], itemAction: P.itemAction,
+      groups: groups.map((x, j) => ({ key: x.key, count: x.items.length, ...(actions[j] ? { action: true } : {}) })), index: !!(G && G.index) && groups.length > 1,
+      items: [...shown, ...standIns], itemAction: P.itemAction, itemMove: P.onMove ? { ...C.move, action: P.onMove } : undefined,
       state: st ? { state: st, retry: st !== 'empty' && !!view.retry, action: st === 'empty' ? C.emptyAction : undefined } : null,
       banner: view.banner ? { state: 'offlineStale', retry: !!view.retry } : null,
     };
     return node('content', key, ctx, gifts, { config: C, data: d, computed }, give => ({
       items: [
-        ...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx, give('items'))),
+        ...shown.map((it, j) => itemNodeOf(it, key + '.items:' + (it.id ?? j), itemCtx, give('items'), false, places.get(it))),
         ...standIns.map((it, j) => itemNodeOf(it, key + '.items:placeholder:' + j, itemCtx, give('items'), true)),
       ],
+      groupActions: actions.filter(Boolean),
       state: st ? stateNode('state', computed.state, give) : null,
       banner: computed.banner ? stateNode('banner', computed.banner, give) : null,
     }), { at: { presentation: P.key } });

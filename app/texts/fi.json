@@ -188,5 +188,14 @@
   "kind.author": "Kirjailija",
   "kind.series": "Sarja",
   "kind.playlist": "Soittolista",
-  "badge.absentShort": "Puuttuu"
+  "badge.absentShort": "Puuttuu",
+  "action.move": "Siirrä: {title}",
+  "action.movedTo": "{title}, {position}/{count}",
+  "menu.removeQueued": "Poista jonosta",
+  "menu.removedQueued": "Poistettu jonosta",
+  "menu.queueCleared": "Jono tyhjennetty",
+  "queue.played": "Soitetut",
+  "queue.clear": "Tyhjennä",
+  "queue.nothingNext": "Jonossa ei ole seuraavaa",
+  "queue.upNext": "Seuraavaksi · {count, plural, one {# kappale} other {# kappaletta}} · {minutes} min"
 }

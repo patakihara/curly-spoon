@@ -189,7 +189,11 @@ export interface Enqueue extends AsksToChange<'player.queue'> { type: 'enqueue';
 export interface Transport extends AsksToChange<'player.status' | 'player.index'> { type: 'play' | 'pause' | 'toggle' | 'next' | 'previous' }
 export interface PlayerToggle extends AsksToChange<'player.shuffle' | 'player.repeat'> { type: 'toggleShuffle' | 'cycleRepeat' }   // cycleRepeat: off → all → one → off
 export interface PlayIndex extends AsksToChange<'player.index'> { type: 'playIndex'; index: number }          // jump to a queue entry
-export interface MoveInQueue extends AsksToChange<'player.queue'> { type: 'move'; from: number; to: number }  // reorder (queue indices; the current track keeps playing)
+export interface MoveInQueue extends AsksToChange<'player.queue'> { type: 'move'; from: number; to: number }  // the entry at from takes the play place of the one at to (queue indices; the current track keeps playing)
+export interface PlayNextInQueue extends AsksToChange<'player.queue'> { type: 'moveNext'; index: number }      // that entry plays right after the current one
+export interface RemoveFromQueue extends AsksToChange<'player.queue' | 'player.index'> { type: 'remove'; index: number }   // the current one: the next takes over
+export interface ClearUpNext extends AsksToChange<'player.queue'> { type: 'clearNext' }                        // takes out all that is to come
+export interface UndoRemove extends AsksToChange<'player.queue' | 'player.index'> { type: 'unremove' }         // puts back what the last remove / clearNext took out
 export interface Seek extends AsksToChange<'player.positionMs'> { type: 'seek'; positionMs: number }
 export interface SetRepeat extends AsksToChange<'player.repeat'> { type: 'setRepeat'; repeat: RepeatMode }
 export interface SetShuffle extends AsksToChange<'player.shuffle'> { type: 'setShuffle'; shuffle: boolean }
@@ -198,7 +202,7 @@ export interface ErrorFact { kind: 'error'; message: string }
 export interface SimpleFact { kind: 'ended' | 'buffering' | 'ready' }
 export type PlayerFact = PositionFact | ErrorFact | SimpleFact;
 export interface Reported extends AsksToChange<'player.status' | 'player.positionMs' | 'player.index'> { type: 'reported'; fact: PlayerFact }
-export type PlayerIntent = PlayQueue | Enqueue | Transport | PlayerToggle | PlayIndex | MoveInQueue | Seek | SetRepeat | SetShuffle | Reported;
+export type PlayerIntent = PlayQueue | Enqueue | Transport | PlayerToggle | PlayIndex | MoveInQueue | PlayNextInQueue | RemoveFromQueue | ClearUpNext | UndoRemove | Seek | SetRepeat | SetShuffle | Reported;
 export interface LoadCommand { type: 'load'; track: Track; autoplay: boolean; positionMs: number }
 export interface SeekCommand { type: 'seek'; positionMs: number }
 export interface SimpleCommand { type: 'play' | 'pause' | 'stop' }
@@ -207,7 +211,7 @@ export interface PlayerModel {
   getState(): PlayerState;
   dispatch(i: PlayerIntent): PlayerCommand[];
   current(): Track | null;
-  supports(i: PlayerIntent): boolean;    // transport / seek / playIndex / move need a queue; playQueue / enqueue need tracks
+  supports(i: PlayerIntent): boolean;    // transport / seek / playIndex / move / moveNext / remove need a queue; playQueue / enqueue need tracks; clearNext something to come; unremove a removal
 }
 export declare const PLAYER_INTENT_TYPES: readonly PlayerIntent['type'][];
 // ── D5. Overlay (§9) — transient UI above everything; back closes the topmost blocking one first
@@ -281,6 +285,9 @@ export interface ItemData {
   progress?: number;                     // how far it is begun, 0 to 1
   badge?: ItemBadge;                     // a pill that names its state
   dot?: TextRef;                         // something new in it, with the words for that
+  past?: boolean;                        // already gone by: shown fainter
+  movable?: boolean;                     // can be moved among the movable items of its group, where the list takes moves
+  note?: boolean;                        // a line of words in the list, not a thing: nothing to open, press or pick
   dimmed?: boolean;                      // it cannot be used yet
   featured?: boolean;                    // shown large: the one to look at first
   [field: string]: unknown;              // OPEN: the other fields are the backend's ('$item.<field>', '$opener.<field>')
@@ -377,6 +384,7 @@ export interface ButtonConfig {
   kind: 'button'; name: ItemName; label: PropValue<string>; action: Actions; when?: Condition;
   checked?: PropValue<boolean>;                   // a toggle's on / off (shuffle, repeat)
   state?: PropValue<string>;                     // a name for what the button shows now ('pause' | 'playNow', 'repeat' | 'repeatOne'); composition picks tokens by it
+  announce?: PropValue<string>;                  // what a screen reader is told once it has done its work; buttons.move: where the row is now ('$place' { position, count })
 }
 // The shared buttons, each written once. A config object that has one may say its own in the field of that slot's name;
 // left out, core puts the one from here there when it takes the config (createModel), so the slot always has a button.
@@ -384,6 +392,7 @@ export interface ButtonConfig {
 export interface AppButtons {
   retry: ButtonConfig;                   // a content's empty, failed or offline state, where loading again is offered
   more: ButtonConfig;                    // the menu of one thing: a list's row ('$item' its item), a page's header ('$item' what opened it)
+  move: ButtonConfig;                    // the handle of a list's movable row ('$item' its item); its action is the list's onMove
   disclosure: ButtonConfig;              // every front header's
   find: FindConfig;                      // a header's local search over the page's content
   openFind: ButtonConfig;                // a local search, closed
@@ -456,8 +465,8 @@ export interface ParamControlMoreConfig {
 export type PresentationKey = string;
 export interface ContentParam { name: string; value: PropValue }
 export type GroupKey = 'initial' | 'value' | 'decade';
-export interface GroupConfig { by: StatePath; key: GroupKey; when?: Condition; index?: boolean }   // first matching wins · index: a fast-scroll index over the keys
-export interface PresentationConfig { key: PresentationKey; when?: Condition; groups?: GroupConfig[]; itemAction?: Actions }   // when: it is used whatever the view param says, while this holds · itemAction: what activating an item that does not open does (a track plays) · the layout: composition
+export interface GroupConfig { by: StatePath; key: GroupKey; when?: Condition; index?: boolean; action?: ButtonConfig }   // first matching wins · index: a fast-scroll index over the keys · action: a button in each group's header, where its when holds for '$item', the group's first item
+export interface PresentationConfig { key: PresentationKey; when?: Condition; groups?: GroupConfig[]; itemAction?: Actions; onMove?: Actions }   // when: it is used whatever the view param says, while this holds · itemAction: what activating an item that does not open does (a track plays) · onMove: its movable rows can be moved, and this is what a move does ('$item' the row, '$move' { id, from, to, over }: its places in the list, and the item whose place it takes) · the layout: composition
 export interface ContentConfig {
   dataSource: SourceRef;
   params?: ContentParam[];               // extra dataSource params ({ name: 'id', value: { bind: '$opener.id' } })
@@ -467,6 +476,7 @@ export interface ContentConfig {
   emptyAction?: ButtonConfig;            // what it offers to do then
   retry?: ButtonConfig;                  // where loading again is offered; left out = app.json buttons.retry
   more?: ButtonConfig;                   // each row's menu; left out = app.json buttons.more
+  move?: ButtonConfig;                   // a movable row's handle; its action is the presentation's onMove; left out = app.json buttons.move
   rowActions?: ButtonConfig[];           // buttons a row may carry beside its menu, each where its when holds for '$item'
 }
 
@@ -772,8 +782,8 @@ export type BackAction = 'closeOverlay' | 'closeDrawer' | 'closeMore' | 'closeFi
 export type SideMode = 'beside' | 'modal' | 'auto';
 export type FrontPosition = 'expanded' | 'partial' | 'full';
 export interface ItemGroup { key: string; items: ItemData[] }
-export interface GroupCount { key: string; count: number }                        // a group as its content node gives it: its items are the node's
-export interface ContentNotice { state: ContentViewState; retry: boolean }        // a content's state or banner · retry: loading again is offered
+export interface GroupCount { key: string; count: number; action?: boolean }                        // a group as its content node gives it: its items are the node's
+export interface ContentNotice { state: ContentViewState; retry: boolean; action?: ButtonConfig }   // a content's state or banner · retry: loading again is offered · action: what an empty list offers
 export type Scope = Record<string, unknown>;   // OPEN: '$item', '$group' … for values resolved in a list
 export interface Queries {
   layoutClass(state: AppState, config: AppConfig): LayoutClass;
@@ -924,6 +934,7 @@ export interface ButtonProps {
   label: From<'config.label'>;
   checked: From<'config.checked'>;
   state: From<'config.state'>;
+  announce: From<'config.announce'>;
 }
 export interface ButtonIntents {
   action: Actions;
@@ -1276,6 +1287,7 @@ export interface ItemNeeds {
   itemAction?: Actions;
   itemMore?: ButtonConfig;
   itemActions?: ButtonConfig[];
+  itemMove?: ButtonConfig;
 }
 export interface ItemComputed {
   placeholder: boolean;
@@ -1300,6 +1312,8 @@ export interface ItemProps {
   dimmed: From<'data.dimmed'>;
   layout: From<'data.layout'>;
   featured: From<'data.featured'>;
+  past: From<'data.past'>;
+  note: From<'data.note'>;
   placeholder: From<'computed.placeholder'>;
   current: From<'computed.current'>;
   title: From<'computed.title'>;
@@ -1312,6 +1326,7 @@ export interface ItemSlots {
   entries: Slot<ItemGiven[] | null, 'data.entries', { itemAction: 'needs.itemAction' }>;
   actions: Slot<ButtonGiven[] | null, 'needs.itemActions'>;
   more: Slot<ButtonGiven | null, 'needs.itemMore'>;
+  move: Slot<ButtonGiven | null, 'needs.itemMove', {}, 'data.movable'>;
 }
 export interface ItemIntents {
   action: Actions;
@@ -1360,7 +1375,9 @@ export interface ContentStateGiven extends GivenOf<ContentStateSchema> {}
 
 // ── content
 // items: the ones to draw, the loading stand-ins among them
-// groups: how many of them each group holds, in order
+// groups: how many of them each group holds, in order, and whether its header has a button
+// groupActions: those buttons, in order
+// move: the button a movable row is moved by
 // state: an empty, failed or offline list (empty offers no retry)
 // banner: the stale one
 export interface ContentNeeds {
@@ -1371,11 +1388,13 @@ export interface ContentComputed {
   index: boolean;
   items: ItemData[];
   itemAction?: Actions;
+  itemMove?: ButtonConfig;
+  groupActions?: ButtonConfig[];
   state: ContentNotice | null;
   banner: ContentNotice | null;
 }
 export interface ContentEntity {
-  config: Filled<ContentConfig, 'retry' | 'more'>;
+  config: Filled<ContentConfig, 'retry' | 'more' | 'move'>;
   data: ContentData;
   computed: ContentComputed;
 }
@@ -1388,7 +1407,9 @@ export interface ContentSlots {
     itemAction: 'computed.itemAction';
     itemMore: 'config.more';
     itemActions: 'config.rowActions';
+    itemMove: 'computed.itemMove';
   }>;
+  groupActions: Slot<ButtonGiven[] | null, 'computed.groupActions'>;
   state: Slot<ContentStateGiven | null, 'computed.state', {
     retry: 'config.retry';
     offersRetry: 'computed.state.retry';
@@ -2154,6 +2175,7 @@ export interface Layout {
   frontLayer(page: BackdropPageState, g: LayoutGeometry, look: Look, ctx?: FrontLayerContext, peek?: number): FrontLayerView;
   stepsFor(event: ModelEvent, specs: Specs, prefs: Prefs): Step[];                         // 17.0: the rule's steps, tokens / ByEvent / sequences resolved
   componentSteps(specs: Specs, component: ComponentName, key: string, prefs: Prefs): Step[];   // 17.0
+  sequenceSteps(specs: Specs, sequence: string, prefs: Prefs): Step[];     // a choreography sequence on its own (rowDrag: a dragged row)
   peekPlacement(state: AppState, config: AppConfig, g: LayoutGeometry, frontTop: number, page: BackdropPageState | null, look: Look): Rect | null;
 }
 

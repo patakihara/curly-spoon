@@ -31,6 +31,7 @@
   "peekDetail",
   "playerDetail",
   "menuButton",
+  "moveButton",
   "accountButton",
   "upButton",
   "closeButton",
@@ -122,7 +123,7 @@
   "playLastMenuItem",
   "cancelRequestMenuItem",
   "retryRequestMenuItem",
-  "removeRequestMenuItem",
+  "removeMenuItem",
   "linkMenuItem",
   "menuItem",
   "linkButton",
@@ -347,6 +348,20 @@
    },
    "within": "frontHeader",
    "hire": "disclosure"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "move"
+   },
+   "hire": "moveButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "clearUpNext"
+   },
+   "hire": "linkButton"
   },
   {
    "contract": "button",
@@ -602,6 +617,22 @@
   {
    "contract": "button",
    "match": {
+    "name": "queueNext"
+   },
+   "within": "overlay",
+   "hire": "playNextMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "removeQueued"
+   },
+   "within": "overlay",
+   "hire": "removeMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
     "name": "goAlbum"
    },
    "within": "overlay",
@@ -677,7 +708,7 @@
     "name": "removeRequest"
    },
    "within": "overlay",
-   "hire": "removeRequestMenuItem"
+   "hire": "removeMenuItem"
   },
   {
    "contract": "button",

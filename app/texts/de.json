@@ -188,5 +188,14 @@
   "kind.author": "Autor",
   "kind.series": "Reihe",
   "kind.playlist": "Playlist",
-  "badge.absentShort": "Fehlt"
+  "badge.absentShort": "Fehlt",
+  "action.move": "{title} verschieben",
+  "action.movedTo": "{title}, {position} von {count}",
+  "menu.removeQueued": "Aus der Warteschlange entfernen",
+  "menu.removedQueued": "Aus der Warteschlange entfernt",
+  "menu.queueCleared": "Warteschlange geleert",
+  "queue.played": "Gespielt",
+  "queue.clear": "Leeren",
+  "queue.nothingNext": "Als Nächstes kommt nichts",
+  "queue.upNext": "Als Nächstes · {count, plural, one {# Titel} other {# Titel}} · {minutes} Min."
 }
