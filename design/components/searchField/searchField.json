@@ -7,7 +7,9 @@
     "clearLabel": "string"
   },
   "optional": [
-    "options"
+    "options",
+    "value",
+    "clearLabel"
   ],
   "visuals": {
     "height": {
@@ -71,6 +73,9 @@
     }
   },
   "events": [
+    {
+      "name": "press"
+    },
     {
       "name": "change",
       "payload": "value"

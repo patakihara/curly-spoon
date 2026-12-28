@@ -60,13 +60,11 @@ The old fades out, the change happens, and only then the new comes in, growing a
 With reduced motion each is a short, plain cross through the same pieces, and leaving the launch screen or the sign-in
 page is one too.
 
-## The search bar (`searchBarMoves`)
+## The top row between the decks
 
-The top bar's search button and the Search deck's field are one thing to the eye. Going to the Search deck or leaving it,
-its drawing grows from its place between the buttons over the whole row and back, as the buttons fade, emphasized and long, with its magnifier and words; where the
-two read differently (a query in the field) the new words fade in on the way. Between other decks the
-bar row does not fade or move. A page opened from a deck has no search bar: it fades out as the page opens, and in on
-going back. With reduced motion it is part of the plain cross.
+The main decks share one top row: the same buttons and the same search field, so nothing in it plays when the deck changes. The field
+widens and its neighbours go while the text cursor is in it, and back, by the header's own motion (`header`: itemWidth, itemOpacity),
+on whichever deck that is. A page opened from a deck has no search bar: it fades out as the page opens, and in on going back.
 
 ## Opening a page and going back (`deck.stack`, `layer.stack`: a backdrop page)
 

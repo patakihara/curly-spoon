@@ -911,35 +911,6 @@ object ButtonTokens {
     val StretchAlign = "flex-start"
 }
 
-object SearchBarTokens {
-    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
-    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
-    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
-    val Ripple = DesignTokens.StateRippleOpacityDefault
-    val Radius = DesignTokens.RadiusFull
-    val FocusRingKeyboardFocus = DesignTokens.ColorOnSurface
-    val ContentOpacity = 1f
-    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
-    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val BusyDelayMs = DesignTokens.StateBusyDelay
-    val Cursor = "pointer"
-    val CursorDisabled = "default"
-    val FocusRingWidth = 2f
-    val FocusRingOffset = -2f
-    val Ink = DesignTokens.ColorOnSurfaceVariant
-    val Fill = DesignTokens.ColorFieldFill
-    val Height = DesignTokens.SizeSearchBarHeight
-    val PadX = DesignTokens.SpaceXl
-    val FontSize = DesignTokens.FontSizeMd
-    val IconSize = 20f
-    val IconGap = DesignTokens.SpaceMd
-    val PadStartWithIcon = DesignTokens.SpaceXl
-    val FontWeight = DesignTokens.FontWeightRegular
-    val Stretch = true
-    val MinWidth = 0f
-    val StretchAlign = "flex-start"
-}
-
 object TextButtonTokens {
     val StateLayerHover = DesignTokens.StateHoverOpacityDefault
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault

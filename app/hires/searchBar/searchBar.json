@@ -1,14 +1,10 @@
 {
-  "hires": "searchBar",
+  "hires": "searchField",
   "contract": "button",
   "clauses": [
     {
-      "prop": "text",
+      "prop": "placeholder",
       "from": "label"
-    },
-    {
-      "prop": "icon",
-      "token": "icon.find"
     },
     {
       "event": "press",

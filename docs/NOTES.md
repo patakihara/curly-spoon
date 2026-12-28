@@ -1324,5 +1324,6 @@ Nothing remains. What was moved:
     `params.typing`, set by the new intent `editParam`. On wide screens the bar has its full width anyway, so nothing beside it goes.
 152. A menu is a popup beside what opened it at every size; only what a ⋮ button opens is a bottom sheet on a phone (Sofia, 2026-12-28): `menu` and its
     child `menuSheet`, placed by the overlay's id (`menu`, and `menuSleep` for the sleep timer's opened from one).
-153. Going to Search by its bar widens the bar with the page change, not after it: what a `focus` in `switchDeck` leads to (`editParam`) is part of the
-    same change. The bar itself is left out of the deck switch's fade, which made it blink; only `searchBarMoves` moves it (Sofia, 2026-12-28).
+153. The main decks share one top row (Sofia, 2026-12-28: "just make the header the same on all of the decks"). The search button on Browse and Library is
+    drawn by Search's own field (hire `searchBar`), so it is the same field that takes the cursor and widens; the deck switch plays nothing on the row, and
+    `searchBarMoves` and the component `searchBar` are gone. What a `focus` in `switchDeck` leads to (`editParam`) is part of the same change.

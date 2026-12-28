@@ -730,40 +730,6 @@
         {
           "do": "swap",
           "out": [
-            "backLayer.header.start",
-            "backLayer.header.end"
-          ],
-          "in": [
-            "backLayer.header.start",
-            "backLayer.header.end"
-          ],
-          "commit": true,
-          "ms": {
-            "token": "motion.fadeThrough.ms"
-          },
-          "split": {
-            "token": "motion.fadeThrough.split"
-          },
-          "easingOut": {
-            "token": "motion.fadeThrough.easingOut"
-          },
-          "easingIn": {
-            "token": "motion.fadeThrough.easingIn"
-          },
-          "match": "slot+content",
-          "slide": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.medium"
-            },
-            "easing": {
-              "token": "motion.easing.standard"
-            }
-          }
-        },
-        {
-          "do": "swap",
-          "out": [
             "backLayer.header.title",
             "backLayer.header.expanded",
             "backLayer.header.wash",
@@ -828,10 +794,6 @@
               "token": "motion.duration.medium"
             }
           }
-        },
-        {
-          "do": "use",
-          "sequence": "searchBarMoves"
         }
       ],
       "reduced": [
@@ -3847,48 +3809,6 @@
             },
             "easing": {
               "token": "motion.easing.inOutSoftEnd"
-            }
-          }
-        }
-      ]
-    },
-    "searchBarMoves": {
-      "steps": [
-        {
-          "do": "travel",
-          "piece": "backLayer.header.middle",
-          "to": "searchField",
-          "path": "straight",
-          "end": "vanish",
-          "props": {
-            "size": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.long"
-            },
-            "easing": {
-              "token": "motion.easing.emphasized"
-            }
-          }
-        },
-        {
-          "do": "travel",
-          "piece": "searchField",
-          "to": "backLayer.header.middle",
-          "path": "straight",
-          "end": "vanish",
-          "props": {
-            "size": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.long"
-            },
-            "easing": {
-              "token": "motion.easing.emphasized"
             }
           }
         }
