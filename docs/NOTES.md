@@ -1205,3 +1205,10 @@ the motion player).
     everywhere and is listed in its library tab as before; once cancelled or removed it is not in the library. Pick another
     release is not there. Tabs are as wide as their labels at least, share the row while they fit and scroll when not; the
     indicator sits where the selected one is measured to be.
+117. Search (Auralis's, 2026-12-28). Under the field, a chip row picks the kind once something is typed. Results are
+    grouped: Top result (with every kind shown), In your library, Not in your library, the best match first; suggestions
+    are ordered the same way. A list may give its rows buttons of its own beside their menu (`rowActions`, each where its
+    `when` holds): Request, a show's Subscribe, the top result's Play. An item may be `featured` (a row drawn large). A
+    thing that is not here has Request on its row and its page; asked for, it says so and the snackbar's View opens
+    Library's Requests. A button is heard by its label, its hire's words only where it has none. A badge takes its `short`
+    words where its line does not fit. Library offers no genre or year for playlists and series, which have none to pick by.

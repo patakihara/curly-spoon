@@ -304,6 +304,7 @@ export function contractTree(model, specs, composition, opts = {}) {
       return node('item', k, wctx, given, { data: it, computed: { placeholder, current: isCurrent(it), ...itemWords(it) } },
         (give, press) => ({
           entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null,
+          actions: (given.itemActions || []).map(cfg => buttonNode(cfg, slotKey(k, 'actions'), { ...inside(wctx, 'item'), item: it })).filter(Boolean),
           more: press('more', k, { ...inside(wctx, 'item'), item: it }),
         }),
         { at: { presentation: P.key } });

@@ -19,10 +19,12 @@ class Component extends DCLogic {
   componentDidMount() { this.sizes = window.ResizeObserver ? new ResizeObserver(() => this.fit()) : null; if (this.sizes) this.sizes.observe(this.rootRef.current.closest('[data-badge-room]') || this.rootRef.current.parentElement); this.fit(); }
   componentDidUpdate(prev) { if (prev.label !== this.props.label) { this.full = 0; if (this.state.tight) return this.setState({ tight: false }); } this.fit(); }
   componentWillUnmount() { if (this.sizes) this.sizes.disconnect(); }
-  // whether label fits its box: its full width is noted while it is the one drawn
+  // whether label fits: its full width is noted while it is the one drawn. Its room is its box's, or, on a line marked
+  // data-badge-room, what the line's other words leave of it
   fit() { const el = this.rootRef.current, w = this.wordsRef.current; if (!el || !w || !this.props.short || !el.offsetWidth) return;
     if (!this.state.tight) this.full = el.offsetWidth + w.scrollWidth - w.clientWidth;
-    const room = (el.closest('[data-badge-room]') || el.parentElement).clientWidth, tight = room > 0 && this.full > room;
+    const box = el.closest('[data-badge-room]') || el.parentElement, others = [...box.children].filter(x => !x.contains(el));
+    const room = box.clientWidth, taken = others.reduce((n, x) => n + x.scrollWidth + (parseFloat(getComputedStyle(box).columnGap) || 0), 0), tight = room > 0 && this.full + taken > room;
     if (tight !== this.state.tight) this.setState({ tight }); }
   renderVals() { const p = this.props, v = p.visuals || {}; return { rootRef: this.rootRef, wordsRef: this.wordsRef, words: (this.state.tight ? p.short : p.label) || '', icon: p.icon || '', fill: v[p.tone + 'Fill'], ink: v[p.tone + 'Ink'], gap: +v.gap, height: +v.height, padX: +v.padX, radius: +v.radius, size: +v.fontSize, weight: v.fontWeight, iconSize: +v.iconSize }; }
 }

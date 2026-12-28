@@ -70,6 +70,13 @@ const PLAYLISTS = [
   ['Singalong', 'Pop', [['Paper Satellites', 1], ['Soft Focus', 2], ['Northbound', 1], ['Soft Focus', 0], ['Paper Satellites', 4], ['Northbound', 3]]],
   ['Two records', 'Pop', [['Northbound', 0], ['Soft Focus', 1], ['Northbound', 3], ['Soft Focus', 2]]]
 ];
+// what only a search finds, as it is not in the library: [kind, title, whose (a creator or, a show's, its host), year]
+const OUTSIDE = [
+  ['album', 'Salt and Static', 'Velvet Arcade', 2025], ['album', 'Salt Flats', 'North Atlas', 2024], ['album', 'Paper Moons', 'Maren Holt', 2025], ['album', 'Northern Lights', 'Juno Park', 2023],
+  ['song', 'Salt Water', 'The Lumen Tide', 2025], ['song', 'Paper Boats', 'Ines Duarte', 2024], ['song', 'Harbour Lights', 'Saltwater Choir', 2022], ['song', 'Blue Static', 'Kofi Asante', 2025],
+  ['book', 'Salt Year', 'Priya Nair', 2025], ['book', 'The Glass Harbour', 'Edda Lindqvist', 2024], ['book', 'Night Ferry', 'Tomas Reyes', 2022],
+  ['show', 'Salt and Smoke', 'Mira Castell', 2024], ['show', 'Glass Half Full', 'Dev & Sam', 2025], ['show', 'Night Desk', 'Noor Haddad', 2025]
+];
 // not here to play (no tracks of theirs exist): asked for, or not in the library at all
 const MISSING = new Set(['A Quiet Murder', 'Arcadia', 'Cold Files', 'Golden Comet', 'The Quiet Orchard', 'The Last Lighthouse', SERIES[0].books[3]]);
 // what was asked for, the newest first: how it stands (searching · downloading · importing · failed · done) and, failed, why
@@ -85,21 +92,24 @@ let REQUESTS = [
 ];
 const DROPPED = new Map();   // requests taken off the list, with their place, to be put back
 const requestOf = id => REQUESTS.find(r => r.id === id);
-const badge = (tone, icon, id, args, short) => ({ tone, icon, label: { text: id, ...(args ? { args } : {}) }, ...(short ? { short: { text: short, args } } : {}) });
+const badge = (tone, icon, id, args, short) => ({ tone, icon, label: { text: id, ...(args ? { args } : {}) }, ...(short ? { short: { text: short, ...(args ? { args } : {}) } } : {}) });
 const BADGES = {
   searching: () => badge('busy', 'search', 'badge.searching'),
   downloading: r => badge('busy', 'downloading', 'badge.downloading', { percent: r.percent }, 'badge.percent'),
   importing: () => badge('busy', 'downloading', 'badge.importing'),
   failed: () => badge('error', 'error', 'badge.failed'),
-  absent: () => badge('absent', 'cloud_off', 'badge.absent')
+  absent: () => badge('absent', 'cloud_off', 'badge.absent', undefined, 'badge.absentShort')
 };
 // neither here nor asked for: not in the library, so not listed there
 const absent = id => MISSING.has(id) && !requestOf(id);
-// what an item says while it is not here: its badge, why it cannot be played, what can be done about its request
+// what browsing lists: everything but what only a search finds, until it is asked for
+const listed = x => !(x.outside && absent(x.id));
+// what an item says while it is not here: its badge, why it cannot be played, and what can be done: a show is
+// subscribed to (followable), anything else asked for (requestable), and a request has its own actions
 function standing(id) {
   if (!MISSING.has(id)) return {};
-  const r = requestOf(id), state = r ? r.status : 'absent';
-  return { badge: BADGES[state](r), dimmed: true, reason: r && r.why === 'notFound' ? 'notFound' : state, ...(r ? { request: state === 'failed' ? 'failed' : 'progress' } : {}) };
+  const r = requestOf(id), state = r ? r.status : 'absent', x = byId(id), show = x.domain === 'podcasts';
+  return { badge: BADGES[state](r), dimmed: true, reason: r && r.why === 'notFound' ? 'notFound' : state, ...(r ? { request: state === 'failed' ? 'failed' : 'progress' } : { requestable: !show, followable: show }) };
 }
 // the changes a request can see (DataSource.send)
 const CHANGES = {
@@ -152,6 +162,12 @@ SHOWS.forEach(([name, genre, shows], k) => {
   });
 });
 const collection = id => C.collections.find(x => x.id === id);
+OUTSIDE.forEach(([kind, t, who, year]) => {
+  MISSING.add(t);
+  const by = C.people.find(x => x.id === who), base = { id: t, title: t, year, by: who, outside: true };
+  if (kind === 'show') { C.hosts[t] = who; add('collections', { ...base, domain: 'podcasts', genre: SHOWS.find(x => x[0] === who)[1], sub: who }); }
+  else add(kind === 'song' ? 'tracks' : 'collections', { ...base, domain: by.domain, genre: by.genre, sub: who + ' · ' + year, ...(kind === 'song' ? { ms: (170 + t.length * 3) * 1000 } : {}) });
+});
 // a book's length, whether or not it is here to play
 const bookMs = n => Array.from({ length: n }, (_, i) => (1500 + (i + 1) * 97) * 1000).reduce((a, b) => a + b, 0);
 SERIES.forEach(x => {
@@ -223,14 +239,15 @@ function toItem(x) {
   if (C.series.includes(x)) return seriesItem(x);
   if (C.playlists.includes(x)) return playlistItem(x);
   const isP = C.people.includes(x), isC = C.collections.includes(x), isT = C.tracks.includes(x), isE = isT && x.domain === 'podcasts';
-  const o = { id: x.id, title: x.title, subtitle: x.sub + (isT ? ' · ' + fmtMs(x.ms) : ''), image: 'mock:' + x.id, domain: x.domain, year: x.year, shape: isP ? 'circle' : 'square', opens: isP ? { template: 'person' } : isC ? { template: 'collection' } : isE ? { template: 'episode' } : null, resumeAt: 0, resumeMs: 0 };
-  if (isT) o.track = track(x);
-  if (isT) o.tracks = [track(x)];   // what its menu, or its own page, plays and queues
-  if (isT) Object.assign(o, linksOf(x));
+  const here = isT && !MISSING.has(x.id);   // a song only a search finds has nothing to play, and opens a page of its own
+  const o = { id: x.id, title: x.title, subtitle: x.sub + (isT ? ' · ' + fmtMs(x.ms) : ''), image: 'mock:' + x.id, domain: x.domain, year: x.year, shape: isP ? 'circle' : 'square', opens: isP ? { template: 'person' } : isC || isT && !here ? { template: 'collection' } : isE ? { template: 'episode' } : null, resumeAt: 0, resumeMs: 0 };
+  if (here) o.track = track(x);
+  if (here) o.tracks = [track(x)];   // what its menu, or its own page, plays and queues
+  if (here) Object.assign(o, linksOf(x));
   if (isC) o.tracks = tracksOf(x).map(track);
-  if (isP) { o.tracks = C.tracks.filter(t => t.by === x.id).map(track); o.collectionCount = C.collections.filter(c => c.by === x.id).length; o.trackCount = C.tracks.filter(t => t.by === x.id).length; }
+  if (isP) { const songs = C.tracks.filter(t => t.by === x.id && !MISSING.has(t.id)); o.tracks = songs.map(track); o.collectionCount = C.collections.filter(c => c.by === x.id && listed(c)).length; o.trackCount = songs.length; }
   const it = { ...o, ...FACTS[x.id], ...standing(x.id) };
-  return isC || isE ? { ...it, ...detailOf(x, it) } : it;
+  return isC || isE || isT && !here ? { ...it, ...detailOf(x, it) } : it;
 }
 const cover = ids => ids.length < 4 ? 'mock:' + ids[0] : ids.slice(0, 4).map(id => 'mock:' + id);
 const totalMs = tracks => tracks.reduce((n, t) => n + t.ms, 0);
@@ -258,6 +275,7 @@ const linksOf = t => t.domain === 'music' ? { album: linked(t.of), artist: linke
   : t.domain === 'audiobooks' ? { book: linked(t.of), author: linked(t.by) } : { show: linked(t.of) };
 // what an item's own page shows: its links and the facts line under them
 function detailOf(x, it) {
+  if (C.tracks.includes(x) && x.outside) { const author = linked(x.by); return { author, artist: author, facts: [String(x.year), lengthOf(x.ms)] }; }
   if (C.tracks.includes(x)) return { facts: [dateOf(x.published), lengthOf(x.ms), ...(it.done ? [note('item.finished')] : it.begun ? [timeLeft(it.leftMs)] : [])], notes: notesFor(x.id), notesShort: notesFor(x.id).slice(0, 110).replace(/\s+\S*$/, '') + '…' };
   const tracks = tracksOf(x), total = tracks.reduce((n, t) => n + t.ms, 0), length = total ? [lengthOf(total)] : [];
   if (x.domain === 'podcasts') {
@@ -315,34 +333,74 @@ const SHELVES = [
 const sorted = (xs, sort) => sort === 'new' ? [...xs].sort((a, b) => (b.year || 0) - (a.year || 0)) : xs;
 // subtitle: what the shelf holds, as the backend would send it (localized content), e.g. '8 artists'
 const bucketOf = x => C.people.includes(x) ? 'people' : C.collections.includes(x) ? 'collections' : 'tracks';
-const shelfItem = (s, sort) => { const xs = sorted(s.pick(), sort); return { id: s.id, title: s.id, subtitle: xs.length + ' ' + (xs.length ? DOMAIN[s.domain][bucketOf(xs[0])] : '').toLowerCase(), domain: s.domain, entries: xs.slice(0, 10).map(toItem), opens: { template: 'shelfPage' } }; };
+const shelfItem = (s, sort) => { const xs = sorted(s.pick().filter(listed), sort); return { id: s.id, title: s.id, subtitle: xs.length + ' ' + (xs.length ? DOMAIN[s.domain][bucketOf(xs[0])] : '').toLowerCase(), domain: s.domain, entries: xs.slice(0, 10).map(toItem), opens: { template: 'shelfPage' } }; };
 
 // ── the Requests list ─────────────────────────────────────
 const GROUPS = { progress: 'requests.inProgress', failed: 'requests.failed', done: 'requests.done' };
 const KINDS = { music: 'kind.album', audiobooks: 'kind.book', podcasts: 'kind.show' };
+const kindName = x => C.tracks.includes(x) ? 'kind.song' : KINDS[x.domain];
 const WHY = { download: 'request.downloadFailed', notFound: 'request.notFound' };
 const requestItem = r => {
-  const x = collection(r.id), { progress, dot, ...it } = toItem(x), group = r.status === 'done' ? 'done' : r.status === 'failed' ? 'failed' : 'progress';
+  const x = byId(r.id), { progress, dot, ...it } = toItem(x), group = r.status === 'done' ? 'done' : r.status === 'failed' ? 'failed' : 'progress';
   const creator = x.domain === 'podcasts' ? C.hosts[x.id] : byId(x.by).title;
-  return { ...it, subtitle: [...(r.why ? [note(WHY[r.why])] : []), note(KINDS[x.domain]), creator], group: note(GROUPS[group]) };
+  return { ...it, subtitle: [...(r.why ? [note(WHY[r.why])] : []), note(kindName(x)), creator], group: note(GROUPS[group]) };
 };
-const requests = from => Object.values(GROUPS).flatMap(g => REQUESTS.filter(r => !from || from === 'all' || collection(r.id).domain === from).map(requestItem).filter(i => i.group.text === g));
+const requests = from => Object.values(GROUPS).flatMap(g => REQUESTS.filter(r => !from || from === 'all' || byId(r.id).domain === from).map(requestItem).filter(i => i.group.text === g));
+
+// ── search ────────────────────────────────────────────────
+// the kinds search tells apart, in the order equal matches come: [kind, its items]
+const POOL = () => [
+  ['albums', C.collections.filter(x => x.domain === 'music')],
+  ['artists', C.people.filter(x => x.domain === 'music')],
+  ['audiobooks', [...C.collections, ...C.series, ...C.people].filter(x => x.domain === 'audiobooks')],
+  ['podcasts', [...C.collections, ...C.tracks].filter(x => x.domain === 'podcasts')],
+  ['playlists', C.playlists],
+  ['songs', C.tracks.filter(x => x.domain === 'music')]
+];
+// how well a title and the line under it match: the title itself, its start, inside it, the line; -1: not at all
+const rankOf = (title, line, q) => { const t = title.toLowerCase(); return t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : line.toLowerCase().includes(q) ? 3 : -1; };
+// what a result says it is, and whose
+function resultLine(x, it) {
+  if (C.playlists.includes(x)) return [note('kind.playlist'), note('count.songs', { count: x.songs.length })];
+  if (C.series.includes(x)) return [note('kind.series'), x.by];
+  if (C.people.includes(x)) return [note(x.domain === 'music' ? 'kind.artist' : 'kind.author'), x.genre];
+  if (x.domain === 'podcasts') return C.tracks.includes(x) ? [note('kind.episode'), x.of] : [note('kind.show'), C.hosts[x.id]];
+  return [note(C.tracks.includes(x) ? 'kind.song' : x.domain === 'music' ? 'kind.album' : 'kind.book'), byId(x.by).title];
+}
+// how many each section lists with every kind shown, and how many of one kind among them
+const FEW = { here: 5, outside: 6, each: 2 };
+function searchResults(q, only) {
+  if (!q) return featured().map(toItem);   // nothing typed: what's popular
+  const all = only === 'all';
+  const found = POOL().filter(([kind]) => all || kind === only).flatMap(([kind, xs], at) => xs.map(x => ({ x, kind, at, rank: rankOf(x.title, x.sub, q) })))
+    .filter(m => m.rank >= 0).sort((a, b) => a.rank - b.rank || MISSING.has(a.x.id) - MISSING.has(b.x.id) || a.at - b.at);
+  const top = all ? found[0] : null;
+  // a result under its heading; the heading and the row's Request say that it is not here, so a badge is left to a request
+  const result = (m, heading) => { const it = toItem(m.x); return { ...it, subtitle: resultLine(m.x, it), group: note(heading), badge: it.badge && it.badge.tone === 'absent' ? undefined : it.badge }; };
+  const section = (outside, heading, limit) => {
+    const counts = {};
+    return found.filter(m => m !== top && MISSING.has(m.x.id) === outside && (!all || (counts[m.kind] = (counts[m.kind] || 0) + 1) <= FEW.each)).slice(0, limit).map(m => result(m, heading));
+  };
+  return [...(top ? [{ ...result(top, 'search.top'), featured: true }] : []), ...section(false, 'search.inLibrary', all ? FEW.here : 30), ...section(true, 'search.notInLibrary', all ? FEW.outside : 30)];
+}
 
 // ── data sources ──────────────────────────────────────────
-const featured = () => { const c = C.collections.filter((x, k) => k % 3 === 0), p = C.people.filter((x, k) => k % 3 === 0), out = []; for (let k = 0; out.length < 24 && (k < c.length || k < p.length); k++) { if (p[k]) out.push(p[k]); if (c[k]) out.push(c[k]); } return out; };
+const featured = () => { const c = C.collections.filter(x => !x.outside).filter((x, k) => k % 3 === 0), p = C.people.filter((x, k) => k % 3 === 0), out = []; for (let k = 0; out.length < 24 && (k < c.length || k < p.length); k++) { if (p[k]) out.push(p[k]); if (c[k]) out.push(c[k]); } return out; };
 const SOURCES = {
   'content:browse': p => [...topShelves(p.f), ...SHELVES.filter(s => !p.f || p.f === 'all' || s.domain === p.f).map(s => shelfItem(s, p.sort))],
-  shelf: p => { const s = SHELVES.find(x => x.id === p.id); if (!s) return []; let xs = sorted(s.pick(), p.sort); if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre)); return xs.map(toItem); },
+  shelf: p => { const s = SHELVES.find(x => x.id === p.id); if (!s) return []; let xs = sorted(s.pick().filter(listed), p.sort); if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre)); return xs.map(toItem); },
   'options:shelf.genre': p => { const s = SHELVES.find(x => x.id === p.id); return s ? [...new Set(s.pick().map(x => x.genre))].map(g => ({ value: g, label: g })) : []; },
-  'options:person.when': p => { const x = byId(p.id); if (!x) return []; const ys = [...new Set(C.collections.filter(c => c.by === x.id).map(c => decade(c.year)))]; return [{ value: 'any', label: x.domain === 'music' ? 'Any year' : 'Any time' }, ...ys.map(y => ({ value: y, label: y === 'older' ? 'Older' : y }))]; },
+  'options:person.when': p => { const x = byId(p.id); if (!x) return []; const ys = [...new Set(C.collections.filter(c => c.by === x.id && listed(c)).map(c => decade(c.year)))]; return [{ value: 'any', label: x.domain === 'music' ? 'Any year' : 'Any time' }, ...ys.map(y => ({ value: y, label: y === 'older' ? 'Older' : y }))]; },
   collection: p => { const c = byId(p.id); return c ? rowsOf(c, p.order) : []; },
   episode: p => { const e = byId(p.id); return e ? C.tracks.filter(t => t.of === e.of && t.id !== e.id).slice(0, 5).map(episodeRow) : []; },
-  person: p => { const x = byId(p.id); if (!x) return []; if (p.section === 'related') return C.people.filter(y => y.domain === x.domain && y.id !== x.id).slice(0, 6).map(toItem); let xs = (p.section === 'tracks' ? C.tracks : C.collections).filter(y => y.by === x.id); if (p.when && p.when !== 'any') xs = xs.filter(y => decade(y.year) === p.when); xs = p.sort === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : [...xs].sort((a, b) => (b.year || 0) - (a.year || 0)); return xs.map(toItem); },
+  person: p => { const x = byId(p.id); if (!x) return []; if (p.section === 'related') return C.people.filter(y => y.domain === x.domain && y.id !== x.id).slice(0, 6).map(toItem); let xs = (p.section === 'tracks' ? C.tracks : C.collections).filter(y => y.by === x.id && listed(y)); if (p.when && p.when !== 'any') xs = xs.filter(y => decade(y.year) === p.when); xs = p.sort === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : [...xs].sort((a, b) => (b.year || 0) - (a.year || 0)); return xs.map(toItem); },
   'options:person.section': p => { const x = byId(p.id), D = DOMAIN[(x && x.domain) || 'music']; return [{ value: 'collections', label: D.collections }, { value: 'tracks', label: D.tracks }, { value: 'related', label: 'Similar' }]; },
   'content:library': (p, id) => {
     if (p.tab === 'requests') return requests(p.from);
     const d = p.tab || 'music', kind = p.kind || 'collections';
     let xs = (C[kind] || []).filter(x => x.domain === d && !absent(x.id));
+    const dated = kind !== 'playlists' && kind !== 'series';   // those two have no genre or year of their own to pick by
+    if (!dated) p = { ...p, genre: [], year: 'any' };
     if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre));
     if (p.downloaded) xs = xs.filter(downloaded);
     if (p.year === 'range' && d === 'podcasts') { if (Array.isArray(p.published) && (p.published[0] || p.published[1])) xs = xs.filter(x => publishedIn(x, p.published)); }
@@ -353,14 +411,11 @@ const SOURCES = {
     if (p.sort === 'added') xs = [...xs].reverse();
     return xs.map(toItem);
   },
-  'content:search': (p, id) => {
-    const q = String(p.q || '').trim().toLowerCase(); if (!q) return featured().map(toItem);   // nothing typed: what's popular
-    return [...C.people, ...C.series, ...C.playlists, ...C.collections, ...C.tracks].filter(x => x.title.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)).slice(0, 30).map(toItem);
-  },
+  'content:search': p => searchResults(String(p.q || '').trim().toLowerCase(), p.kind || 'all'),
   suggest: p => {
     const q = String(p.prefix || '').trim().toLowerCase();
-    const pool = [...C.people, ...C.collections, ...C.series, ...C.playlists].map(x => x.title);
-    return (q ? pool.filter(t => t.toLowerCase().includes(q)) : ['Velvet Arcade', 'Blue Hours', 'The Glass Orchard', 'Curious Minds', 'Maren Holt']).slice(0, 5).map(t => ({ value: t, label: t }));   // options for the query param
+    const pool = [...C.people, ...C.collections, ...C.series, ...C.playlists, ...C.tracks.filter(t => t.outside)].map(x => x.title);
+    return (q ? pool.map(t => [t, rankOf(t, '', q)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]) : ['Velvet Arcade', 'Blue Hours', 'The Glass Orchard', 'Curious Minds', 'Maren Holt']).slice(0, 5).map(t => ({ value: t, label: t }));   // options for the query param
   },
   // Now playing sheet: the queue (from the player, passed as params), lyrics and related of the current track
   nowPlaying: p => {

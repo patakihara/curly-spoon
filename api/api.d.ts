@@ -282,6 +282,7 @@ export interface ItemData {
   badge?: ItemBadge;                     // a pill that names its state
   dot?: TextRef;                         // something new in it, with the words for that
   dimmed?: boolean;                      // it cannot be used yet
+  featured?: boolean;                    // shown large: the one to look at first
   [field: string]: unknown;              // OPEN: the other fields are the backend's ('$item.<field>', '$opener.<field>')
 }
 export interface DeckTarget { deck: DeckId }
@@ -466,6 +467,7 @@ export interface ContentConfig {
   emptyAction?: ButtonConfig;            // what it offers to do then
   retry?: ButtonConfig;                  // where loading again is offered; left out = app.json buttons.retry
   more?: ButtonConfig;                   // each row's menu; left out = app.json buttons.more
+  rowActions?: ButtonConfig[];           // buttons a row may carry beside its menu, each where its when holds for '$item'
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -1265,12 +1267,15 @@ export interface ParamControlMoreGiven extends GivenOf<ParamControlMoreSchema> {
 // action: open it (its data's opens), else the presentation's itemAction
 // entries: a shelf's, layout: how it lays them out
 // more: its own menu's button, in a list
+// actions: the buttons the list gives its rows
+// featured: shown large
 // title, subtitle, badge, dot: the item's own words, TextRefs worded
 // current: marked by its data, or its track is the player's current one
 // label: all it says to a screen reader, null where the title does
 export interface ItemNeeds {
   itemAction?: Actions;
   itemMore?: ButtonConfig;
+  itemActions?: ButtonConfig[];
 }
 export interface ItemComputed {
   placeholder: boolean;
@@ -1294,6 +1299,7 @@ export interface ItemProps {
   progress: From<'data.progress'>;
   dimmed: From<'data.dimmed'>;
   layout: From<'data.layout'>;
+  featured: From<'data.featured'>;
   placeholder: From<'computed.placeholder'>;
   current: From<'computed.current'>;
   title: From<'computed.title'>;
@@ -1304,6 +1310,7 @@ export interface ItemProps {
 }
 export interface ItemSlots {
   entries: Slot<ItemGiven[] | null, 'data.entries', { itemAction: 'needs.itemAction' }>;
+  actions: Slot<ButtonGiven[] | null, 'needs.itemActions'>;
   more: Slot<ButtonGiven | null, 'needs.itemMore'>;
 }
 export interface ItemIntents {
@@ -1380,6 +1387,7 @@ export interface ContentSlots {
   items: Slot<ItemGiven[], 'computed.items', {
     itemAction: 'computed.itemAction';
     itemMore: 'config.more';
+    itemActions: 'config.rowActions';
   }>;
   state: Slot<ContentStateGiven | null, 'computed.state', {
     retry: 'config.retry';

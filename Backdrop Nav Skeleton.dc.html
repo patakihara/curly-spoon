@@ -330,7 +330,7 @@ class Component extends DCLogic {
   nix(n, o = {}) {
     if (!n || !n.component) return INERT;
     const a = o.action !== undefined ? o.action : this.actOf(n, o.event || 'press', o.payload);
-    return this.ix(o.key || n.key, a, o.run || (e => this.runAction(a, e)), { component: o.component || n.component, variant: o.variant || n.variants, over: o.component && o.component !== n.component ? null : n.hireVisuals, facts: { checked: n.given.props.checked }, label: o.label ?? (n.props.label || n.props.text || n.props.title || n.given.props.label || n.given.props.title || ''), surface: o.surface, page: n.page });
+    return this.ix(o.key || n.key, a, o.run || (e => this.runAction(a, e)), { component: o.component || n.component, variant: o.variant || n.variants, over: o.component && o.component !== n.component ? null : n.hireVisuals, facts: { checked: n.given.props.checked }, label: o.label ?? (n.props.label || n.given.props.label || n.props.text || n.props.title || n.given.props.title || ''), surface: o.surface, page: n.page });
   }
   // a node drawn by its DC (platforms/web/draw.js): props, visuals, interaction, events and slots, on the given surface
   drawn(n) { return this.DR.drawNode(n, { specs: this.specs, implemented: this.web.implements, visuals: (x, sf, extra) => this.vis(x, { surface: sf, ...(extra || {}) }), ix: (x, sf, piece) => this.nix(x, { surface: sf, ...(piece || {}) }),

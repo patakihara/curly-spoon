@@ -16,13 +16,16 @@
     "current": "boolean",
     "number": "number",
     "done": "boolean",
-    "more": "slot"
+    "more": "slot",
+    "featured": "boolean",
+    "actions": "slot"
   },
   "optional": [
     "trailing",
     "number",
     "done",
-    "more"
+    "more",
+    "actions"
   ],
   "visuals": {
     "artRadiusCircle": {
@@ -116,6 +119,15 @@
       "default": "tabular-nums"
     },
     "moreEnd": {
+      "default": 4
+    },
+    "featuredThumb": {
+      "default": 88
+    },
+    "featuredTitleSize": {
+      "default": 18
+    },
+    "actionGap": {
       "default": 4
     }
   },

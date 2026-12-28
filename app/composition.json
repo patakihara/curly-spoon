@@ -131,7 +131,11 @@
   "detailFacts",
   "detailPage",
   "notesText",
-  "sectionTitle"
+  "sectionTitle",
+  "requestPageButton",
+  "requestRowButton",
+  "playRowButton",
+  "subscribeRowButton"
  ],
  "placements": [
   {
@@ -359,6 +363,62 @@
    },
    "within": "contentState",
    "hire": "outlinedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "clearKind"
+   },
+   "within": "contentState",
+   "hire": "outlinedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "retryRequest"
+   },
+   "within": "contentState",
+   "hire": "outlinedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "request"
+   },
+   "within": "header",
+   "hire": "requestPageButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "request"
+   },
+   "within": "item",
+   "hire": "requestRowButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "subscribe"
+   },
+   "within": "item",
+   "hire": "subscribeRowButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "playTop"
+   },
+   "within": "item",
+   "hire": "playRowButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "viewRequests"
+   },
+   "within": "overlay",
+   "hire": "snackbarButton"
   },
   {
    "contract": "button",

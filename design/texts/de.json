@@ -14,5 +14,6 @@
   "splash.loading": "Wird geladen…",
   "range.from": "Von",
   "range.to": "Bis",
-  "find.close": "Suche schließen"
+  "find.close": "Suche schließen",
+  "request.label": "Anfragen"
 }

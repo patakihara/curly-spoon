@@ -105,7 +105,10 @@
     "kind": "link",
     "optional": true
    },
-   "track": "track",
+   "track": {
+    "kind": "track",
+    "optional": true
+   },
    "tracks": {
     "kind": "tracks",
     "optional": true
@@ -187,7 +190,8 @@
   "content:search": {
    "path": "/v1/pages/search/items",
    "asks": {
-    "q": "string"
+    "q": "string",
+    "kind": "string"
    },
    "gives": [
     "person",
@@ -1111,10 +1115,26 @@
         }
        ],
        "when": {
-        "not": {
-         "path": "params.tab",
-         "equals": "requests"
-        }
+        "all": [
+         {
+          "not": {
+           "path": "params.tab",
+           "equals": "requests"
+          }
+         },
+         {
+          "not": {
+           "path": "params.kind",
+           "equals": "playlists"
+          }
+         },
+         {
+          "not": {
+           "path": "params.kind",
+           "equals": "series"
+          }
+         }
+        ]
        }
       },
       {
@@ -1124,10 +1144,26 @@
         }
        ],
        "when": {
-        "not": {
-         "path": "params.tab",
-         "equals": "requests"
-        }
+        "all": [
+         {
+          "not": {
+           "path": "params.tab",
+           "equals": "requests"
+          }
+         },
+         {
+          "not": {
+           "path": "params.kind",
+           "equals": "playlists"
+          }
+         },
+         {
+          "not": {
+           "path": "params.kind",
+           "equals": "series"
+          }
+         }
+        ]
        }
       },
       {
@@ -1153,6 +1189,18 @@
            "path": "params.tab",
            "equals": "requests"
           }
+         },
+         {
+          "not": {
+           "path": "params.kind",
+           "equals": "playlists"
+          }
+         },
+         {
+          "not": {
+           "path": "params.kind",
+           "equals": "series"
+          }
          }
         ]
        }
@@ -1177,6 +1225,18 @@
           "not": {
            "path": "params.tab",
            "equals": "requests"
+          }
+         },
+         {
+          "not": {
+           "path": "params.kind",
+           "equals": "playlists"
+          }
+         },
+         {
+          "not": {
+           "path": "params.kind",
+           "equals": "series"
           }
          }
         ]
@@ -1278,6 +1338,18 @@
            "not": {
             "derived": "filters",
             "equals": 0
+           }
+          },
+          {
+           "not": {
+            "path": "params.kind",
+            "equals": "playlists"
+           }
+          },
+          {
+           "not": {
+            "path": "params.kind",
+            "equals": "series"
            }
           }
          ]
@@ -1699,6 +1771,54 @@
         }
        }
       ]
+     },
+     "kind": {
+      "type": "choice",
+      "url": true,
+      "options": [
+       {
+        "value": "all",
+        "label": {
+         "text": "search.all"
+        }
+       },
+       {
+        "value": "songs",
+        "label": {
+         "text": "search.kind.songs"
+        }
+       },
+       {
+        "value": "albums",
+        "label": {
+         "text": "search.kind.albums"
+        }
+       },
+       {
+        "value": "artists",
+        "label": {
+         "text": "search.kind.artists"
+        }
+       },
+       {
+        "value": "playlists",
+        "label": {
+         "text": "search.kind.playlists"
+        }
+       },
+       {
+        "value": "audiobooks",
+        "label": {
+         "text": "search.kind.audiobooks"
+        }
+       },
+       {
+        "value": "podcasts",
+        "label": {
+         "text": "search.kind.podcasts"
+        }
+       }
+      ]
      }
     },
     "back": {
@@ -1743,6 +1863,19 @@
          "bind": "q"
         }
        ]
+      },
+      {
+       "controls": [
+        {
+         "bind": "kind"
+        }
+       ],
+       "when": {
+        "not": {
+         "path": "params.q",
+         "equals": ""
+        }
+       }
       }
      ],
      "panel": [
@@ -1832,13 +1965,271 @@
            }
           ]
          }
+        },
+        "groups": [
+         {
+          "by": "$item.group",
+          "key": "value",
+          "when": {
+           "not": {
+            "path": "params.q",
+            "equals": ""
+           }
+          }
+         }
+        ]
+       },
+       {
+        "key": "grid",
+        "groups": [
+         {
+          "by": "$item.group",
+          "key": "value",
+          "when": {
+           "not": {
+            "path": "params.q",
+            "equals": ""
+           }
+          }
+         }
+        ],
+        "itemAction": {
+         "player": {
+          "type": "playQueue",
+          "tracks": [
+           {
+            "bind": "$item.track"
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "view": "view",
+      "empty": {
+       "text": "search.nothing",
+       "args": {
+        "query": {
+         "bind": "params.q"
+        }
+       }
+      },
+      "emptyAction": {
+       "kind": "button",
+       "name": "clearKind",
+       "label": {
+        "text": "search.clearKind"
+       },
+       "action": {
+        "nav": {
+         "type": "setParams",
+         "values": {
+          "kind": "all"
+         }
+        }
+       },
+       "when": {
+        "not": {
+         "path": "params.kind",
+         "equals": "all"
+        }
+       }
+      },
+      "rowActions": [
+       {
+        "kind": "button",
+        "name": "playTop",
+        "label": {
+         "text": "search.playItem",
+         "args": {
+          "title": {
+           "bind": "$item.title"
+          }
+         }
+        },
+        "action": {
+         "player": {
+          "type": "playQueue",
+          "tracks": {
+           "bind": "$item.tracks"
+          },
+          "start": {
+           "bind": "$item.resumeAt"
+          },
+          "positionMs": {
+           "bind": "$item.resumeMs"
+          }
+         }
+        },
+        "when": {
+         "all": [
+          {
+           "path": "$item.featured",
+           "equals": true
+          },
+          {
+           "not": {
+            "path": "$item.dimmed",
+            "equals": true
+           }
+          },
+          {
+           "not": {
+            "path": "$item.tracks",
+            "equals": null
+           }
+          }
+         ]
         }
        },
        {
-        "key": "grid"
+        "kind": "button",
+        "name": "request",
+        "label": {
+         "text": "search.requestItem",
+         "args": {
+          "title": {
+           "bind": "$item.title"
+          }
+         }
+        },
+        "action": {
+         "data": "request",
+         "params": {
+          "id": {
+           "bind": "$item.id"
+          }
+         },
+         "done": [
+          {
+           "nav": {
+            "type": "closeOverlay",
+            "id": "toast"
+           }
+          },
+          {
+           "nav": {
+            "type": "openOverlay",
+            "overlay": {
+             "id": "toast",
+             "kind": "snackbar",
+             "texts": {
+              "text": {
+               "text": "search.requested"
+              }
+             },
+             "blocking": false,
+             "timeoutMs": 6000,
+             "action": {
+              "kind": "button",
+              "name": "viewRequests",
+              "label": {
+               "text": "search.view"
+              },
+              "action": [
+               {
+                "nav": {
+                 "type": "closeOverlay",
+                 "id": "toast"
+                }
+               },
+               {
+                "nav": {
+                 "type": "navigateUrl",
+                 "url": "/library?tab=requests"
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         ],
+         "failed": [
+          {
+           "nav": {
+            "type": "closeOverlay",
+            "id": "toast"
+           }
+          },
+          {
+           "nav": {
+            "type": "openOverlay",
+            "overlay": {
+             "id": "toast",
+             "kind": "snackbar",
+             "texts": {
+              "text": {
+               "text": "common.actionFailed"
+              }
+             },
+             "blocking": false,
+             "timeoutMs": 3000,
+             "action": {
+              "kind": "button",
+              "name": "dismiss",
+              "label": {
+               "text": "common.dismiss"
+              },
+              "action": {
+               "nav": {
+                "type": "closeOverlay",
+                "id": "toast"
+               }
+              }
+             }
+            }
+           }
+          }
+         ]
+        },
+        "when": {
+         "path": "$item.requestable",
+         "equals": true
+        }
+       },
+       {
+        "kind": "button",
+        "name": "subscribe",
+        "label": {
+         "if": {
+          "path": "$marks.subscribed",
+          "includes": {
+           "bind": "$item.id"
+          }
+         },
+         "then": {
+          "text": "show.subscribed"
+         },
+         "else": {
+          "text": "show.subscribe"
+         }
+        },
+        "action": {
+         "nav": {
+          "type": "toggleMark",
+          "mark": "subscribed",
+          "id": {
+           "bind": "$item.id"
+          }
+         }
+        },
+        "checked": {
+         "if": {
+          "path": "$marks.subscribed",
+          "includes": {
+           "bind": "$item.id"
+          }
+         },
+         "then": true,
+         "else": false
+        },
+        "when": {
+         "path": "$item.followable",
+         "equals": true
+        }
        }
-      ],
-      "view": "view"
+      ]
      }
     },
     "statePolicy": {
@@ -1851,6 +2242,18 @@
       "view": {
        "default": "list",
        "reactions": [],
+       "scope": null
+      },
+      "kind": {
+       "default": "all",
+       "reactions": [
+        {
+         "on": {
+          "type": "reselect"
+         },
+         "set": "default"
+        }
+       ],
        "scope": null
       }
      },
@@ -4428,6 +4831,112 @@
      },
      {
       "kind": "button",
+      "name": "request",
+      "label": {
+       "text": "search.requestItem",
+       "args": {
+        "title": {
+         "bind": "$opener.title"
+        }
+       }
+      },
+      "action": {
+       "data": "request",
+       "params": {
+        "id": {
+         "bind": "$item.id"
+        }
+       },
+       "done": [
+        {
+         "nav": {
+          "type": "closeOverlay",
+          "id": "toast"
+         }
+        },
+        {
+         "nav": {
+          "type": "openOverlay",
+          "overlay": {
+           "id": "toast",
+           "kind": "snackbar",
+           "texts": {
+            "text": {
+             "text": "search.requested"
+            }
+           },
+           "blocking": false,
+           "timeoutMs": 6000,
+           "action": {
+            "kind": "button",
+            "name": "viewRequests",
+            "label": {
+             "text": "search.view"
+            },
+            "action": [
+             {
+              "nav": {
+               "type": "closeOverlay",
+               "id": "toast"
+              }
+             },
+             {
+              "nav": {
+               "type": "navigateUrl",
+               "url": "/library?tab=requests"
+              }
+             }
+            ]
+           }
+          }
+         }
+        }
+       ],
+       "failed": [
+        {
+         "nav": {
+          "type": "closeOverlay",
+          "id": "toast"
+         }
+        },
+        {
+         "nav": {
+          "type": "openOverlay",
+          "overlay": {
+           "id": "toast",
+           "kind": "snackbar",
+           "texts": {
+            "text": {
+             "text": "common.actionFailed"
+            }
+           },
+           "blocking": false,
+           "timeoutMs": 3000,
+           "action": {
+            "kind": "button",
+            "name": "dismiss",
+            "label": {
+             "text": "common.dismiss"
+            },
+            "action": {
+             "nav": {
+              "type": "closeOverlay",
+              "id": "toast"
+             }
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      "when": {
+       "path": "$opener.requestable",
+       "equals": true
+      }
+     },
+     {
+      "kind": "button",
       "name": "subscribe",
       "label": {
        "if": {
@@ -4541,7 +5050,66 @@
      "args": {
       "reason": {
        "bind": "$opener.reason"
+      },
+      "domain": {
+       "bind": "$opener.domain"
       }
+     }
+    },
+    "emptyAction": {
+     "kind": "button",
+     "name": "retryRequest",
+     "label": {
+      "text": "menu.retry"
+     },
+     "action": {
+      "data": "retryRequest",
+      "params": {
+       "id": {
+        "bind": "$opener.id"
+       }
+      },
+      "failed": [
+       {
+        "nav": {
+         "type": "closeOverlay",
+         "id": "toast"
+        }
+       },
+       {
+        "nav": {
+         "type": "openOverlay",
+         "overlay": {
+          "id": "toast",
+          "kind": "snackbar",
+          "texts": {
+           "text": {
+            "text": "common.actionFailed"
+           }
+          },
+          "blocking": false,
+          "timeoutMs": 3000,
+          "action": {
+           "kind": "button",
+           "name": "dismiss",
+           "label": {
+            "text": "common.dismiss"
+           },
+           "action": {
+            "nav": {
+             "type": "closeOverlay",
+             "id": "toast"
+            }
+           }
+          }
+         }
+        }
+       }
+      ]
+     },
+     "when": {
+      "path": "$opener.request",
+      "equals": "failed"
      }
     }
    },

@@ -134,7 +134,8 @@
     "icon": "string"
   },
   "optional": [
-    "icon"
+    "icon",
+    "text"
   ],
   "statuses": [
     "busy",

@@ -1,0 +1,33 @@
+{
+  "hires": "button",
+  "contract": "button",
+  "picks": {
+    "emphasis": "filled"
+  },
+  "visuals": {
+    "fill": {
+      "default": {
+        "token": "color.play"
+      }
+    },
+    "height": {
+      "default": 40
+    },
+    "padX": {
+      "default": 10
+    },
+    "iconSize": {
+      "default": 20
+    }
+  },
+  "clauses": [
+    {
+      "prop": "icon",
+      "token": "icon.playNow"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

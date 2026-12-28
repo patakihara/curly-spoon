@@ -14,5 +14,6 @@
   "splash.loading": "Carregando…",
   "range.from": "De",
   "range.to": "Até",
-  "find.close": "Fechar pesquisa"
+  "find.close": "Fechar pesquisa",
+  "request.label": "Pedir"
 }

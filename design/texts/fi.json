@@ -14,5 +14,6 @@
   "splash.loading": "Ladataan…",
   "range.from": "Alkaen",
   "range.to": "Asti",
-  "find.close": "Sulje haku"
+  "find.close": "Sulje haku",
+  "request.label": "Pyydä"
 }
