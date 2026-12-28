@@ -34,6 +34,7 @@ const sentFrom = (a, key) => Array.isArray(a) ? a.map(x => sentFrom(x, key)) : a
 
 export function contractTree(model, specs, composition, opts = {}) {
   const s = model.getState(), c = model.config, q = model.query, look = opts.look, data = opts.data || model.data;
+  const kept = opts.kept || (() => null);   // key → a node known not to have changed since it was last built (the platform's), taken as it is
   const env = Layout.env(s, c, q), g = Layout.geometry(s, c, q, look);
   const text = id => q.text(s, c, id);
   const val = (v, page, scope) => q.value(s, c, v, page, scope);
@@ -315,6 +316,7 @@ export function contractTree(model, specs, composition, opts = {}) {
 
   // ── content: the page's data under its params, by presentation
   function contentNode(C, key, ctx, gifts, origin) {
+    const was = kept(key); if (was) return was;
     const page = ctx.page, w = inside(ctx, 'content');
     const d = data.get(C.dataSource, q.contentParams(page, C)), view = q.contentView(page, d, c, !!data.offline), P = q.presentation(page, C);
     const shown = view.showItems ? q.visibleItems(page, d) : [];
@@ -415,6 +417,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   function layerNode(L) {
     const kind = { sheet: 'sheetLayer', drawer: 'drawerLayer', fullscreen: 'fullscreenLayer' }[L.kind], LS = s.layers[L.id], wide = g.wide;
     const ctx = { within: [kind], page: null }, key = 'layer:' + L.id, origin = { layer: L.id };
+    const was = kept(key); if (was) return was;
     const entity = { config: L, state: LS, statePolicy: L.statePolicy, computed: { label: text(L.name) } };
     let peek = null;
     if (kind === 'sheetLayer') {
@@ -429,6 +432,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     }), { at: { name: L.id } });
   }
   function navigationNode(gifts) {
+    const was = kept('nav'); if (was) return was;
     const ctx = { within: ['navigation'], page: null }, rail = c.layers.find(L => L.kind === 'drawer' && L.wide === 'rail');
     const expanded = !!(rail && s.layers[rail.id].open && g.wide);
     const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });

@@ -1256,3 +1256,8 @@ the motion player).
     the back layer"). A wheel or a vertical swipe on the back layer (its buttons, tabs and top row too) or on the front
     layer's header does what one on the header's detail does: the panel while revealed, else the content. Of nested
     surfaces the innermost answers; a sideways swipe stays with what is under it.
+125. While a page's bar collapses under a scroll, only what moves is drawn (Sofia, 2026-12-28: scrolling "is super patchy
+    still"): the bar, the layers it moves, and in the wide form the sheet layer, whose peek floats on their edge
+    (`MOVED_BY_BAR` in the shell). `createKeep` (platforms/web/draw.js) keeps every other node as it was last built and drawn,
+    and its components skip the drawing; `contractTree` takes such nodes from `opts.kept`. Any other change draws everything,
+    and so does the end of the scroll. A wheel's notch glides and a flick runs on (scroll.js), as in what the browser scrolls.

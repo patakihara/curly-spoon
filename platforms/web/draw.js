@@ -98,6 +98,8 @@ const placeholderVisuals = (specs, id) => Object.fromEntries(Object.entries(((sp
 const OPTION_EVENTS = ['toggle', 'change', 'pick'];
 export function drawNode(n, ctx, surface) {
   if (!n || !n.component) return null;
+  const kept = ctx.keep && ctx.keep.get(n);
+  if (kept) return kept;
   const dc = dcOf(ctx.specs, n.component, ctx.implemented), own = surface || ctx.visuals(n).surface, on = own || n.component, inner = (ctx.specs.components[n.component] || {}).provides ? n.component : own;
   const props = { ...n.props, nodeKey: n.key, component: n.component, visuals: ctx.visuals(n, on) };
   const states = (ctx.specs.components[n.component] || {}).states;
@@ -127,5 +129,35 @@ export function drawNode(n, ctx, surface) {
     props.optionProps = n.props.options.map(o => ({ ...ctx.ix(n, inner, { key: n.key + '/' + o.value, event: ev, payload: o.value, component: opt, variant: {}, label: o.label }),
       visuals: ctx.visuals({ component: opt, variants: {} }, inner, { status: o.selected ? ['selected'] : [] }) }));
   }
-  return { key: n.key, contract: n.contract, variants: n.variants || {}, dc, is: { [dc]: true }, shown: n.shown !== false, surface: on, props };
+  const drawn = { key: n.key, contract: n.contract, variants: n.variants || {}, dc, is: { [dc]: true }, shown: n.shown !== false, surface: on, props };
+  if (ctx.keep) ctx.keep.set(n, drawn);
+  return drawn;
+}
+
+// While a page's bar collapses under a scroll, only the bar, the layers it moves and what floats on their edge change. The
+// rest is kept as it was last drawn, and its components are not drawn again. next(moving) starts a drawing (moving: such a
+// one; moves: the contracts that change in it); get and set are drawNode's; settle(Host) makes a component whose props are all the same skip
+// a drawing (Host: the class every DC is drawn by).
+export function createKeep() {
+  let all = new Map(), moves = null;
+  const still = n => !moves.includes(n.contract);
+  const same = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => a[x] === b[x] || (x === '__hostStyle' && JSON.stringify(a[x]) === JSON.stringify(b[x]))); };
+  return {
+    next(moving) { moves = moving; if (!moving) all = new Map(); },
+    get: n => (moves && still(n) && (all.get(n.key) || {}).drawn) || null,
+    set(n, drawn) { all.set(n.key, { n, drawn }); },
+    node: key => { const was = moves && all.get(key); return was && still(was.n) ? was.n : null; },   // for contractTree, which then need not build it
+    settle(Host, React) {
+      const P = Host.prototype, render = P.render;
+      P.shouldComponentUpdate = function (props, state) { return !(moves && state === this.state && same(props, this.props)); };
+      // each DC tells those in it which DCs they are in (a context, support.js), as a new list in every drawing, which would draw them
+      // all again: the same list is told as the same one
+      P.render = function () {
+        const host = render.call(this), [error, told] = [].concat(host.props.children), list = told && told.props && told.props.value;
+        if (!Array.isArray(list)) return host;
+        if (!this.__told || this.__told.join() !== list.join()) this.__told = list;
+        return this.__told === list ? host : React.cloneElement(host, null, error, React.cloneElement(told, { value: this.__told }));
+      };
+    },
+  };
 }
