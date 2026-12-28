@@ -1283,5 +1283,7 @@ Nothing remains. What was moved:
 131. The Components page draws nothing by hand (Sofia, 2026-12-28: "the components shown must also not be made by hand, but
     instead be as what's shown in the mockup"). platforms/web/examples.js runs the app through scenes and takes each component
     as drawn there; the first picture of a card is live: its scene's app does what it asks and the page takes what it then
-    draws. The shell and that page share platforms/web/context.js.
+    draws. The shell and that page share platforms/web/context.js. Only what can be seen in a
+    scene is mounted (closed layers and covered pages are left out), and a page starts from the sizes it last reported, so most
+    scenes are drawn once: all of them in about 4 s where it was 8.
 132. `contentBlock` is gone: nothing used it.
