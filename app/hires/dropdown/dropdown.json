@@ -3,8 +3,16 @@
   "contract": "paramControl",
   "clauses": [
     {
-      "event": "change",
-      "send": "setParams"
+      "prop": "label",
+      "from": "label"
+    },
+    {
+      "prop": "text",
+      "from": "summary"
+    },
+    {
+      "event": "press",
+      "send": "openOverlay"
     }
   ]
 }

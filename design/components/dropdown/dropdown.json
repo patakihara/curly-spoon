@@ -1,9 +1,8 @@
 {
   "extends": "interactive",
   "props": {
-    "value": "value",
-    "options": "options",
-    "label": "string"
+    "label": "string",
+    "text": "string"
   },
   "visuals": {
     "radius": {
@@ -12,7 +11,9 @@
       }
     },
     "height": {
-      "default": 40
+      "default": {
+        "token": "size.button.height.md"
+      }
     },
     "fill": {
       "default": {
@@ -24,21 +25,26 @@
         "role": "content"
       }
     },
-    "optionInk": {
-      "default": {
-        "token": "color.onSurface"
-      }
-    },
     "fontSize": {
       "default": 14
     },
     "padX": {
       "default": 14
     },
-    "optionFill": {
-      "default": {
-        "token": "color.surfaceRaised"
-      }
+    "fontWeight": {
+      "default": 600
+    },
+    "padEnd": {
+      "default": 8
+    },
+    "gap": {
+      "default": 4
+    },
+    "icon": {
+      "default": "expand_more"
+    },
+    "iconSize": {
+      "default": 20
     }
   },
   "placeholder": {
@@ -49,11 +55,5 @@
         }
       }
     }
-  },
-  "events": [
-    {
-      "name": "change",
-      "payload": "value"
-    }
-  ]
+  }
 }

@@ -1375,13 +1375,16 @@ object DropdownTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Height = 40f
+    val Height = DesignTokens.SizeButtonHeightMd
     val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
-    val OptionInk = DesignTokens.ColorOnSurface
     val FontSize = 14f
     val PadX = 14f
-    val OptionFill = DesignTokens.ColorSurfaceRaised
+    val FontWeight = 600f
+    val PadEnd = 8f
+    val Gap = 4f
+    val Icon = "expand_more"
+    val IconSize = 20f
 }
 
 object RangeFieldTokens {

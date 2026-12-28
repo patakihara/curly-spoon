@@ -1261,3 +1261,6 @@ the motion player).
     (`MOVED_BY_BAR` in the shell). `createKeep` (platforms/web/draw.js) keeps every other node as it was last built and drawn,
     and its components skip the drawing; `contractTree` takes such nodes from `opts.kept`. Any other change draws everything,
     and so does the end of the scroll. A wheel's notch glides and a flick runs on (scroll.js), as in what the browser scrolls.
+126. A dropdown is a button of ours that opens the app's menu with the choices, the chosen one ticked (Sofia, 2026-12-28), as
+    the choice rows of Settings do: its hire sends `openOverlay`. The browser's own select is gone. A popup menu of a control
+    in the frame's start half hangs from the control's start edge.

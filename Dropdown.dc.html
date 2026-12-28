@@ -7,16 +7,25 @@
 </head>
 <body>
 <x-dc>
-<select onChange="{{ onPick }}" aria-label="{{ label }}" style="height:{{ h }}px;border-radius:{{ rad }}px;border:0;background:{{ fill }};color:{{ ink }};font:inherit;font-size:{{ fs }}px;padding:0 {{ px }}px;align-self:flex-start"><sc-for list="{{ options }}" as="op" hint-placeholder-count="3"><option value="{{ op.value }}" selected="{{ op.on }}" style="color:{{ optInk }};background:{{ optFill }}">{{ op.label }}</option></sc-for></select>
+<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style></helmet>
+<button ref="{{ rootRef }}" onClick="{{ onClick }}" onKeyDown="{{ onKeyDown }}" onPointerEnter="{{ onPointerEnter }}" onPointerLeave="{{ onPointerLeave }}" onPointerDown="{{ onPointerDown }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" tabIndex="{{ tab }}" aria-label="{{ says }}" aria-haspopup="menu" aria-busy="{{ busy }}" data-status="{{ status }}" disabled="{{ disabled }}" style="position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:{{ gap }}px;max-width:100%;height:{{ h }}px;padding-block:0;padding-inline:{{ padX }}px {{ padEnd }}px;border:0;background-color:{{ fill }};color:{{ ink }};font:inherit;font-size:{{ fontSize }}px;font-weight:{{ fontWeight }};white-space:nowrap;border-radius:{{ radius }};box-shadow:{{ layerShadow }};outline:{{ outline }};outline-offset:{{ ringOffset }};cursor:{{ cur }};opacity:{{ op }}"><span style="overflow:hidden;text-overflow:ellipsis">{{ text }}</span><span class="ms" aria-hidden="true" style="flex:none;font-size:{{ iconSize }}px">{{ icon }}</span></button>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:200,&quot;height&quot;:60},&quot;options&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ value: string; label: string; on: boolean }[]&quot;},&quot;label&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Sort&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onPick&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: Event) =&gt; void&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
-// Web implementation of design component dropdown, drawn from its node (platforms/web/draw.js). Props: options [{ value, label,
-// selected }], label, on.change (picking an option sends its value), visuals (resolved). No values of its own.
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:200,&quot;height&quot;:60}}">
+// Web implementation of design component dropdown, drawn from its node (platforms/web/draw.js): a button with the current choice
+// (text) and a chevron; pressing it sends the node's press, which opens the choices as a menu. State, state layer, ripples and
+// focus ring come from the shared helper interactive.js. Props: label (what it chooses), text, visuals. No values of its own.
 class Component extends DCLogic {
+  state = { input: {} };
+  rootRef = React.createRef();
+  componentDidMount() { if (!window.DCInteractive) { this._ready = () => this.forceUpdate(); window.addEventListener('dc-interactive-ready', this._ready); } else window.DCInteractive.drawn(this); }
+  componentDidUpdate(prev) { if (window.DCInteractive) window.DCInteractive.update(this, prev); }
+  componentWillUnmount() { if (this._ready) window.removeEventListener('dc-interactive-ready', this._ready); if (window.DCInteractive) window.DCInteractive.drop(this); }
+  // shared helper (interactive.js); inert until it has loaded
+  base() { const I = window.DCInteractive; if (I) return I.base(this); const no = () => {}; return { vis: {}, rootRef: this.rootRef, status: '', busy: false, disabled: true, tab: -1, label: this.props.label || '', layerShadow: 'none', outline: 'none', ringOffset: '0px', radius: '0px', op: 1, cur: 'default', onClick: no, onKeyDown: no, onPointerEnter: no, onPointerLeave: no, onPointerDown: no, onFocus: no, onBlur: no }; }
   renderVals() {
-    const p = this.props, v = p.visuals || {}, on = p.on || {};
-    return { options: (p.options || []).map(o => ({ value: o.value, label: o.label, on: !!o.selected })), label: p.label || '', onPick: e => on.change && on.change(e.target.value, e),
-      h: +v.height, rad: +v.radius || 0, fill: v.fill, optFill: v.optionFill, ink: v.ink || 'inherit', optInk: v.optionInk || 'inherit', fs: +v.fontSize, px: +v.padX || 0 };
+    const b = this.base(), v = b.vis, text = this.props.text || '';
+    return { ...b, text, says: [b.label, text].filter(Boolean).join(': '), icon: v.icon || '', iconSize: +v.iconSize || 0, gap: +v.gap || 0, h: +v.height, padX: +v.padX || 0, padEnd: +v.padEnd || 0,
+      fill: v.fill || 'transparent', ink: v.ink || 'inherit', fontSize: +v.fontSize, fontWeight: +v.fontWeight };
   }
 }
 </script>

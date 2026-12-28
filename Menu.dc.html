@@ -21,21 +21,24 @@
 // anchored popup by its `form` visual (design: layout), its rows (slot items, drawn as menuItem by MenuItem) and its scrim, which
 // sends the node's close. Props: the node's visuals, on (close), slots (items), sentBy (the key of the node that opened it) and
 // rectOf (platform: that node's control as a rectangle in the app frame): the popup hangs below it, its end edge on the control's
-// end edge, popupGap under it (over it where there is no room under) and at least popupMinEdge from the frame's end; the frame's width is this component's own width.
+// end edge (its start edge on the start edge, of a control in the frame's start half), popupGap under it (over it where there is no room under) and at least popupMinEdge from the frame's end; the frame's width is this component's own width.
 // It takes focus under its nodeKey (core's focus command). No values of its own.
 class Component extends DCLogic {
-  state = { w: 0, h: 0, mh: 0, rtl: false };
+  state = { w: 0, h: 0, mw: 0, mh: 0, rtl: false };
   rootRef = React.createRef(); menuRef = React.createRef();
   // the popup's height is known once its rows are drawn
   componentDidMount() { this.sync(); this.grows = new ResizeObserver(() => this.sync()); if (this.menuRef.current) this.grows.observe(this.menuRef.current); }
   componentDidUpdate() { this.sync(); }
   componentWillUnmount() { if (this.grows) this.grows.disconnect(); }
-  sync() { const r = this.rootRef.current, m = this.menuRef.current, w = r ? r.offsetWidth : 0, h = r ? r.offsetHeight : 0, mh = m ? m.offsetHeight : 0, rtl = !!r && r.matches(':dir(rtl)'); if (w !== this.state.w || h !== this.state.h || mh !== this.state.mh || rtl !== this.state.rtl) this.setState({ w, h, mh, rtl }); }
+  sync() { const r = this.rootRef.current, m = this.menuRef.current, w = r ? r.offsetWidth : 0, h = r ? r.offsetHeight : 0, mh = m ? m.offsetHeight : 0, mw = m ? m.offsetWidth : 0, rtl = !!r && r.matches(':dir(rtl)'); if (w !== this.state.w || h !== this.state.h || mh !== this.state.mh || mw !== this.state.mw || rtl !== this.state.rtl) this.setState({ w, h, mw, mh, rtl }); }
   renderVals() {
     const p = this.props, v = p.visuals || {}, sheet = v.form !== 'popup', at = p.sentBy && p.rectOf ? p.rectOf(p.sentBy) : null, close = (p.on || {}).close || (() => {});
     const gap = +v.popupGap || 0, below = at ? at.top + at.h + gap : 0, above = !!at && below + this.state.mh > this.state.h && at.top - gap - this.state.mh >= 0;
-    const top = above ? at.top - gap - this.state.mh : below, end = at ? Math.max(+v.popupMinEdge || 0, this.state.rtl ? at.left : this.state.w - (at.left + at.w)) : 0;
-    return { rootRef: this.rootRef, menuRef: this.menuRef, v, nodeKey: p.nodeKey, sheet, corner: this.state.rtl ? 'left' : 'right', edge: above ? 'bottom' : 'top', items: ((p.slots || {}).items || []).filter(n => n.shown), onClose: e => close(undefined, e), stop: e => e.stopPropagation(),
+    const top = above ? at.top - gap - this.state.mh : below, edgeMin = +v.popupMinEdge || 0;
+    // its end edge on the control's; of a control in the start half of the frame, its start edge on the control's instead
+    const toEnd = at ? (this.state.rtl ? at.left : this.state.w - (at.left + at.w)) : 0, toStart = at ? this.state.w - toEnd - at.w : 0, starts = toStart < toEnd;
+    const end = at ? Math.max(edgeMin, starts ? this.state.w - toStart - this.state.mw : toEnd) : 0;
+    return { rootRef: this.rootRef, menuRef: this.menuRef, v, nodeKey: p.nodeKey, sheet, corner: this.state.rtl !== starts ? 'left' : 'right', edge: above ? 'bottom' : 'top', items: ((p.slots || {}).items || []).filter(n => n.shown), onClose: e => close(undefined, e), stop: e => e.stopPropagation(),
       pos: sheet ? 'relative' : 'absolute', top: sheet ? 0 : top, end: sheet ? 0 : end, w: sheet ? '100%' : 'auto' };
   }
 }
