@@ -238,7 +238,7 @@ const timeline = (() => {
     return `<text class="bt l" x="10" y="${y + 8}">${name}</text><text class="bs e" x="350" y="${y + 8}">${block}, ${ms} ms</text>` + (t2 ? bar(0, mid, y + 16, X(mid) - X(0) < 90 ? 'out' : t, 'in') + bar(mid, ms, y + 16, t2, 'clay') : bar(0, ms, y + 16, t, 'clay')); };
   return `<svg class="big" viewBox="0 0 360 214" role="img" aria-label="Opening an album: the content swaps, the front layer tweens and the cover travels, all starting together">${rows.map(row).join('')}<text class="bs l" x="10" y="208">the tap</text><text class="bs e" x="350" y="208">${end} ms later</text></svg>`;
 })();
-const frontStep = specs.choreography.sequences.backFrame.steps.find(x => x.piece === 'frontLayer');
+const frontStep = specs.choreography.sequences.frame.steps.find(x => x.piece === 'frontLayer');
 // what a button can do, and what the player can be asked: names from the types, what they do from words.mjs
 const playerIntents = (() => {
   const types = unionOf('PlayerIntent').filter(t => t !== 'Reported').flatMap(t => [...(members(t).find(m => m.name === 'type') || { type: '' }).type.matchAll(/'(\w+)'/g)].map(x => x[1]));
