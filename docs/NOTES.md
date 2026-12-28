@@ -1194,3 +1194,6 @@ the motion player).
     or has failed (Copy link: the snackbar says which). Dragging a playlist's rows is not there: nothing drags a row yet (the
     queue's handle is only drawn, and nothing sends `move`), and a new order would need an intent and a write on the data
     source.
+115. Leaving an app-bar page, the still copies of its fill and its sheet fade away as the front layer's content fades in
+    (2026-12-28). Both lie over the front layer, so held to the end they hid the list under the flying image, and the card it
+    lands on.

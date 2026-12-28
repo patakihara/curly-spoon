@@ -3507,6 +3507,46 @@
           }
         },
         {
+          "do": "tween",
+          "piece": "appBarPage.fill@before",
+          "props": {
+            "opacity": {
+              "from": 1,
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.fadeThrough.easingIn"
+            },
+            "delay": 90
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.header.sheet@before",
+          "props": {
+            "opacity": {
+              "from": 1,
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.short"
+            },
+            "easing": {
+              "token": "motion.fadeThrough.easingIn"
+            },
+            "delay": 90
+          }
+        },
+        {
           "do": "swap",
           "out": [
             "appBarPage.rows@before",
