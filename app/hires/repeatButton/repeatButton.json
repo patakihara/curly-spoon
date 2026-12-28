@@ -23,5 +23,15 @@
       "event": "press",
       "send": "action"
     }
-  ]
+  ],
+  "visuals": {
+    "color": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      },
+      "checked": {
+        "token": "color.accentInk"
+      }
+    }
+  }
 }
