@@ -1274,3 +1274,15 @@ the motion player).
     `filterChip`, no check) and `choiceChips` (one on; its option `choiceChip`, a check while selected). They share only
     their spacing (`chipRow`) and a chip's shape and colours (`chip`), and each has its own DC. Before, both drew the same
     `chip`, so a check meant for choice chips showed on filter chips too.
+129. One button size (Sofia, 2026-12-28: "I have no idea why you're keeping this size 48, i don't want it"): every button and
+    icon button is 36 (`size.button`, `size.iconButton`); `button` and `iconButton` have no `size` setting. The play button of
+    the player (`fab`) and the search field are not buttons of this kind and keep their sizes.
+130. A hire has no look of its own (Sofia, 2026-12-28: "WHY THE FUCK ARE THERE RANDOM OVERRIDES?", "it should all come from
+    code below"). `HireDef.visuals` is gone, a rule checks it. What a hire used to override is a setting of its component
+    (button emphasis `play`, detailHeader layout `person`) or a child component (backHeader, peekHeader, trackRow, link …).
+    The hires that then were the same are one (`filledButton`, `textButton`, `outlinedButton`).
+131. The Components page draws nothing by hand (Sofia, 2026-12-28: "the components shown must also not be made by hand, but
+    instead be as what's shown in the mockup"). platforms/web/examples.js runs the app through scenes and takes each component
+    as drawn there; the first picture of a card is live: its scene's app does what it asks and the page takes what it then
+    draws. The shell and that page share platforms/web/context.js.
+132. `contentBlock` is gone: nothing used it.

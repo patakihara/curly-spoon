@@ -1059,6 +1059,30 @@ object IconButtonTokens {
     val FigureSize = 8f
 }
 
+object ToggleButtonTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusFull
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Color = DesignTokens.ColorOnSurfaceVariant
+    val ColorChecked = DesignTokens.ColorAccentInk
+    val Size = DesignTokens.SizeIconButton
+    val IconSize = DesignTokens.SizeIconSm
+    val MarkSize = DesignTokens.SizeMarkLg
+    val SlotMaxWidth = 48f
+    val Fill = "transparent"
+    val FigureSize = 8f
+}
+
 object NavItemTokens {
     val StateLayerHover = DesignTokens.StateHoverOpacityDefault
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault

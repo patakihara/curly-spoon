@@ -1,0 +1,14 @@
+{
+  "extends": "iconButton",
+  "variant": true,
+  "visuals": {
+    "color": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      },
+      "checked": {
+        "token": "color.accentInk"
+      }
+    }
+  }
+}
