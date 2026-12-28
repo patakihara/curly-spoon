@@ -366,7 +366,7 @@ export interface SetExpandedIntent extends AsksToChange<'backLayer.expanded' | '
 export interface ToggleExpandedIntent extends AsksToChange<'backLayer.expanded' | 'pageSheet.expanded'> { type: 'toggleExpanded' }
 export interface SetFollowIntent extends AsksToChange<'pageSheet.away'> { type: 'setFollow'; follow: boolean; page: PageId }   // a sheet's list follows its current item again, or no more
 export type ScrollSurface =
-  | 'content'                            // the front layer's content, or an app-bar page
+  | 'content'                            // the deck's top page: the front layer's content, or an app-bar page
   | 'panel';                             // the back layer's panel (BackLayerState.scroll)
 export interface ScrollIntent extends AsksToChange<'frontLayer.scroll' | 'appBarPage.scroll' | 'backLayer.scroll'> { type: 'scroll'; top: number; surface?: ScrollSurface }   // top: the collapse-first offset; surface default 'content'
 export interface OpenLayerIntent extends AsksToChange<'layer.open'> { type: 'openLayer'; layer: LayerId }   // closing it returns focus to sentBy
@@ -798,7 +798,7 @@ export interface ChangeDetails {
   name?: ParamName;                      // page.params, backLayer.openMore: which param
   motion?: ParamMotion;                  // page.params: the param's motion
   direction?: -1 | 0 | 1;                // page.params: along an axis param's options
-  page?: AnyPageConfig['kind'];             // a stack: the kind of page that came or went · page.params: the kind of page it is on · app.activeDeck: 'appBar' when such a page is left
+  page?: AnyPageConfig['kind'];             // a stack: the kind of page that came or went · app.activeDeck: 'appBar' when such a page is left
   openedFrom?: ItemId | null;            // with page: the item it was opened from
   position?: QueuePosition;              // player.queue: where the tracks went
 }

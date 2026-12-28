@@ -1002,7 +1002,7 @@
     {
       "on": {
         "changed": "page.params",
-        "page": "appBar",
+        "id": "player",
         "motion": "slide",
         "direction": 0
       },
@@ -1012,7 +1012,7 @@
     {
       "on": {
         "changed": "page.params",
-        "page": "appBar",
+        "id": "player",
         "motion": "slide"
       },
       "steps": [
@@ -1078,7 +1078,7 @@
     {
       "on": {
         "changed": "page.params",
-        "page": "appBar"
+        "id": "player"
       },
       "steps": [],
       "reduced": []

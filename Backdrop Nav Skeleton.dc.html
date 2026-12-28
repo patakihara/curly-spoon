@@ -210,7 +210,7 @@ class Component extends DCLogic {
   componentDidUpdate() { this.didUpdate(); if (this.steps) this.steps.drawn(); }
   didUpdate() {
     if (!this.model) return;
-    { const ov = this.ovScrollRef.current, ap = this.model.query.currentPage(this.ms);
+    { const ov = this.ovScrollRef.current, ap = this.cur().top.page;
       if (ov && ap && ap.config.kind === 'appBar') { this.SC.bind(ov, { state: () => this.surfaceState('scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) }); this.SC.restoreScroll(ov, Math.min(this.P.contentOffset(ap, this.look()), Math.max(0, ov.scrollHeight - ov.clientHeight))); } }
     const el = this.scrollRef.current;
     if (!el) return;
@@ -288,7 +288,7 @@ class Component extends DCLogic {
   // a scroll surface's state for collapse-first scrolling (platforms/web/scroll.js): its page's bar distance and offset.
   // field: 'front.scroll' (the deck's content) · 'back.scroll' (its back layer's panel) · 'scroll' (an app-bar page)
   surfaceState(field) {
-    const pg = field === 'scroll' ? this.model.query.currentPage(this.ms) : this.cur().ps;
+    const pg = field === 'scroll' ? this.cur().top.page : this.cur().ps;
     if (!pg || (field === 'scroll') !== (pg.config.kind === 'appBar')) return { distance: 0, top: 0 };
     return { distance: this.P.barView(pg, this.look()).distance, top: +(field === 'back.scroll' ? pg.back.scroll : this.M.getField(pg, field)) || 0 };   // the panel's offset has no state policy
   }
@@ -384,7 +384,7 @@ class Component extends DCLogic {
     if (!this.SC.userScrolled(el)) return true;
     const before = this.P.barView(page, this.look()).progress, s = this.surfaceState('scroll');
     this.model.dispatch({ type: 'scroll', top: (s.distance ? Math.min(s.top, s.distance) : 0) + el.scrollTop });
-    const now = this.model.query.currentPage(this.ms);
+    const now = this.cur().top.page;
     if (now.config.kind === 'appBar' && this.P.barView(now, this.look()).progress !== before) { cancelAnimationFrame(this.ovRaf); this.ovRaf = requestAnimationFrame(() => this.forceUpdate()); }
     return true;
   }

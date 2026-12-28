@@ -84,7 +84,7 @@ export function rectIn(el, base) { const b = base.getBoundingClientRect(), r = e
 // same, transforms only, no clip-path. Corners on the innermost element. bS / bT: the same at the bottom.
 // on: what lies on the picture, [{ el, w, h, fades }]: drawn w x h, laid inside the picture and stretched to it, so that it is
 // moved, sized, cut and rounded with it as one drawing; its marks fade out (fades: 'out') in the first half of the way, or in
-// ('in') in the second.
+// ('in') in the second. The shadows of the two (S.shadow, T.shadow) fade the same way, under the picture.
 const MARKS_FADE = { out: [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], in: [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }] };
 // each mark fades by itself: a veil that greys what is under it stops doing so in a see-through parent
 const marksOf = el => { const m = [...el.querySelectorAll('[data-mark]')]; return m.length ? m : [el]; };
@@ -100,6 +100,7 @@ function cutAlong(near, S, T, cS, cT) {
   if (edge) return (e, h) => Math.min(h, Math.max(0, edge(e) - near(e)));
   return (e, h) => h * (cS / S.h * (1 - soft(e / QUICK)) + cT / T.h * soft((e - 1 + QUICK) / QUICK));
 }
+const casts = r => !!r.shadow && r.shadow !== 'none';
 export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0, on = []) {
   const root = document.createElement('div'), fl = document.createElement('div'), win = document.createElement('div'), winB = document.createElement('div'), art = document.createElement('div');
   const sx = S.w / T.w, sy = S.h / T.h, start = 'translate(' + (S.left - T.left) + 'px,' + (S.top - T.top) + 'px) scale(' + sx + ',' + sy + ')';
@@ -113,6 +114,13 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0, on = [])
     Object.assign(el.style, { left: '0', top: '0', width: w + 'px', height: h + 'px', transformOrigin: '0 0', transform: 'scale(' + T.w / w + ',' + T.h / h + ')', zIndex: 'auto' });
     art.appendChild(el);
   });
+  const shadows = [[S, 'out', sx, sy], [T, 'in', 1, 1]].filter(([r]) => casts(r)).map(([r, fades, kx, ky]) => {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;width:' + r.w + 'px;height:' + r.h + 'px;border-radius:' + r.rad + 'px;box-shadow:' + r.shadow + ';transform:scale(' + 1 / kx + ',' + 1 / ky + ')';
+    fl.appendChild(el);
+    return { el, fades };
+  });
+  if (S === T) shadows.slice(1).forEach(x => x.el.remove());
   winB.appendChild(art); win.appendChild(winB); fl.appendChild(win); root.appendChild(fl); base.appendChild(root);
   const above = cutAlong(e => S.top + (T.top - S.top) * e, S, T, cS, cT);
   const below = cutAlong(e => -(S.top + S.h + (T.top + T.h - S.top - S.h) * e), S, T, bS, bT);
@@ -126,6 +134,7 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0, on = [])
     anims.push(fly, win.animate(kC, { ...o, easing: 'linear' }),
       art.animate(kf, { ...o, easing: 'linear' }), winB.animate(kB, { ...o, easing: 'linear' }));
     on.filter(x => x.fades).forEach(x => marksOf(x.el).forEach(m => anims.push(m.animate(MARKS_FADE[x.fades], o))));
+    shadows.forEach(x => anims.push(x.el.animate(MARKS_FADE[x.fades], o)));
     return fly;
   };
   return { root, run, anims };
@@ -488,7 +497,7 @@ export function createSteps({ slow, components }) {
   // cutBy's pieces (all visible instances).
   const boxWithCorners = (el, ctx) => {
     const r = rectIn(el, ctx.base), v = getComputedStyle(el).borderTopLeftRadius, n = parseFloat(v) || 0;
-    return { ...r, rad: Math.min(v.endsWith('%') ? n / 100 * Math.min(r.w, r.h) : n, Math.min(r.w, r.h) / 2) };
+    return { ...r, shadow: getComputedStyle(el).boxShadow, rad: Math.min(v.endsWith('%') ? n / 100 * Math.min(r.w, r.h) : n, Math.min(r.w, r.h) / 2) };
   };
   const coversOf = (refs, ctx) => refs.flatMap(ref => {
     const [head, ...parts] = ref.split('.');

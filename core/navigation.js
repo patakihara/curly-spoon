@@ -685,7 +685,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       if (!fromBack && S.history === 'pushFirst' && JSON.stringify(was) === JSON.stringify(def)) { pushNext = true; if (P.config.kind === 'backdrop') s = record(s, { kind: 'param', deck: s.activeDeck, param: k, page: P.config.id }); }
       let direction = 0;
       if (S.type === 'choice' && S.axis) { const o = optionValues(P, k) || []; direction = Math.sign(o.indexOf(vals[k]) - o.indexOf(was)); }
-      changed(ev, 'page.params', P.config.id, was, vals[k], { name: k, motion: S.motion || 'default', direction, page: P.config.kind });
+      changed(ev, 'page.params', P.config.id, was, vals[k], { name: k, motion: S.motion || 'default', direction });
     });
     pageChanged(ev, P, np);
     if (P.back && np.back && !!P.back.headerHidden !== !!np.back.headerHidden) headerHid(ev, np, !!np.back.headerHidden);
@@ -970,8 +970,9 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
           }
           return prev > 0 && top <= 0 ? applyEvent(p, { type: 'scrollTop' }) : p;
         };
-        const cur = query.currentPage(s);
-        if (cur.config.kind === 'appBar') { const prev = getField(cur, 'scroll') || 0; s = patchTop(s, p => moved(setField(p, 'scroll', intent.top), prev)); break; }
+        // the deck's top page, whatever has the focus: a layer beside it can have it while the page is scrolled
+        const stack = s.decks[s.activeDeck].stack, cur = topOf(stack).page;
+        if (cur.config.kind === 'appBar') { const prev = getField(cur, 'scroll') || 0; s = patchDeck(s, s.activeDeck, d => ({ ...d, stack: [...stack.slice(0, -1), { ...topOf(stack), page: moved(setField(cur, 'scroll', intent.top), prev) }] })); break; }
         const u0 = query.underPage(s), prevTop = getField(u0, 'front.scroll') || 0;
         s = patchUnder(s, p => moved(setField(p, 'front.scroll', intent.top), prevTop));
         const u1 = query.underPage(s);
