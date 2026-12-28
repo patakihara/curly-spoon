@@ -3706,6 +3706,22 @@
           }
         },
         {
+          "do": "tween",
+          "piece": "appBarPage.header.title@before",
+          "props": {
+            "opacity": {
+              "to": 0
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": 0,
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
           "do": "travel",
           "piece": "source.image",
           "to": "target.image",

@@ -92,7 +92,8 @@ in after it. The image of what was tapped flies, straight, onto the page's large
 
 Leaving it, by going back or by switching deck, is the same read backwards: a still copy of the page shrinks into the front
 layer, fading as it goes, and the content fades back in; the large image flies back to the item it was opened from. With
-reduced motion it changes at once.
+reduced motion it changes at once. A title showing in its top row goes at once, so that it never lies over what that row
+gives way to.
 
 ## Opening and closing layers (`layer.open`)
 
