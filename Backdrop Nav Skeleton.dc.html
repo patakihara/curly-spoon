@@ -348,7 +348,9 @@ class Component extends DCLogic {
     if (a.nav && e && e.currentTarget) this.places.sent(a.nav.sentBy, e.currentTarget);   // where the sender is (rectOf)
     if (a.player) {   // core runs it (14.3): commands for the player, the queue's state change for the choreography
       const r = this.IX.playerAction(this.player, a.player);
-      r.events.forEach(ev => this.playChange(ev, null, e && e.currentTarget));
+      const menu = this.ms.overlays.find(o => o.spec.kind === 'menu');   // a menu's item is about what its menu was opened from
+      const origin = menu && this.places.elementOf(menu.sentBy) || e && e.currentTarget;
+      r.events.forEach(ev => this.playChange(ev, null, origin));
       return this.audio.run(r.commands);
     }
     if (a.data) {   // the data source carries it out; what is shown is then read again
