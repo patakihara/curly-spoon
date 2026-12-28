@@ -1492,8 +1492,8 @@ What it can ask for:
 - `toggleParam`: asks core to change `page.params` or `page.pending`
 - `applyParams`: asks core to change `page.params` or `page.pending`
 - `discardParams`: asks core to change `page.pending`
-- `editParam`: asks core to change `page.params`
-- `openOverlay`: changes no state: core asks the backend again
+- `editParam`: says that the text cursor came in or left: changes nothing itself, the page's reactions do
+- `openOverlay`: asks core to open a menu of its options
 
 The schema:
 

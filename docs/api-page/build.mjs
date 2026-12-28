@@ -154,6 +154,8 @@ const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' 
 function intentsOf(id) {
   const rows = S[id].contract.intents.map(t => {
     if (t === 'action') return ['its own action', 'does whatever its config says'];
+    if (t === 'openOverlay') return ['<code>openOverlay</code>', 'asks core to open a menu of its options'];
+    if (t === 'editParam') return ['<code>editParam</code>', 'says that the text cursor came in or left: changes nothing itself, the page\'s reactions do'];
     const all = changesOf(t), mine = all.filter(f => own[id] && f.startsWith(own[id] + '.')), c = (mine.length ? mine : all).map(f => `<code>${f}</code>`);
     return [`<code>${t}</code>`, c.length ? 'asks core to change ' + (c.length > 1 ? c.slice(0, -1).join(', ') + ' or ' + c[c.length - 1] : c[0]) : 'changes no state: core asks the backend again'];
   });
