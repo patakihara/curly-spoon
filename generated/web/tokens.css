@@ -82,6 +82,7 @@
   --state-ripple-opacity-default: 0.12;
   --state-ripple-opacity-subtle: 0.08;
   --state-unselected-opacity: 0.65;
+  --state-busy-delay: 500;
   --state-busy-opacity: 0.6;
   --size-navItem-font: 12;
   --size-navBar-height: 56;
@@ -207,6 +208,7 @@
   --interactive-contentOpacity: 1;
   --interactive-contentOpacity-disabled: var(--state-disabled-opacity);
   --interactive-contentOpacity-busy: var(--state-busy-opacity);
+  --interactive-busyDelayMs: var(--state-busy-delay);
   --interactive-cursor: pointer;
   --interactive-cursor-disabled: default;
   --interactive-focusRingWidth: 2;
@@ -216,6 +218,7 @@
   --surface-contentOpacity: 1;
   --surface-contentOpacity-disabled: 1;
   --surface-contentOpacity-busy: var(--state-busy-opacity);
+  --surface-busyDelayMs: var(--state-busy-delay);
   --surface-cursor: default;
   --surface-cursor-disabled: default;
   --surface-focusRingWidth: 2;
@@ -225,6 +228,7 @@
   --scrim-contentOpacity: 1;
   --scrim-contentOpacity-disabled: 1;
   --scrim-contentOpacity-busy: var(--state-busy-opacity);
+  --scrim-busyDelayMs: var(--state-busy-delay);
   --scrim-cursor: pointer;
   --scrim-cursor-disabled: default;
   --scrim-focusRingWidth: 2;
@@ -235,6 +239,7 @@
   --washScrim-contentOpacity: 1;
   --washScrim-contentOpacity-disabled: 1;
   --washScrim-contentOpacity-busy: var(--state-busy-opacity);
+  --washScrim-busyDelayMs: var(--state-busy-delay);
   --washScrim-cursor: pointer;
   --washScrim-cursor-disabled: default;
   --washScrim-focusRingWidth: 2;
@@ -245,6 +250,7 @@
   --frontLayer-contentOpacity: 1;
   --frontLayer-contentOpacity-disabled: 1;
   --frontLayer-contentOpacity-busy: var(--state-busy-opacity);
+  --frontLayer-busyDelayMs: var(--state-busy-delay);
   --frontLayer-cursor: default;
   --frontLayer-cursor-disabled: default;
   --frontLayer-focusRingWidth: 2;
@@ -270,6 +276,7 @@
   --backLayer-contentOpacity: 1;
   --backLayer-contentOpacity-disabled: 1;
   --backLayer-contentOpacity-busy: var(--state-busy-opacity);
+  --backLayer-busyDelayMs: var(--state-busy-delay);
   --backLayer-cursor: default;
   --backLayer-cursor-disabled: default;
   --backLayer-focusRingWidth: 2;
@@ -409,6 +416,7 @@
   --navBar-contentOpacity: 1;
   --navBar-contentOpacity-disabled: 1;
   --navBar-contentOpacity-busy: var(--state-busy-opacity);
+  --navBar-busyDelayMs: var(--state-busy-delay);
   --navBar-cursor: default;
   --navBar-cursor-disabled: default;
   --navBar-focusRingWidth: 2;
@@ -420,6 +428,7 @@
   --navRail-contentOpacity: 1;
   --navRail-contentOpacity-disabled: 1;
   --navRail-contentOpacity-busy: var(--state-busy-opacity);
+  --navRail-busyDelayMs: var(--state-busy-delay);
   --navRail-cursor: default;
   --navRail-cursor-disabled: default;
   --navRail-focusRingWidth: 2;
@@ -439,6 +448,7 @@
   --bottomSheet-contentOpacity: 1;
   --bottomSheet-contentOpacity-disabled: 1;
   --bottomSheet-contentOpacity-busy: var(--state-busy-opacity);
+  --bottomSheet-busyDelayMs: var(--state-busy-delay);
   --bottomSheet-cursor: default;
   --bottomSheet-cursor-disabled: default;
   --bottomSheet-focusRingWidth: 2;
@@ -465,6 +475,7 @@
   --sideSheet-contentOpacity: 1;
   --sideSheet-contentOpacity-disabled: 1;
   --sideSheet-contentOpacity-busy: var(--state-busy-opacity);
+  --sideSheet-busyDelayMs: var(--state-busy-delay);
   --sideSheet-cursor: default;
   --sideSheet-cursor-disabled: default;
   --sideSheet-focusRingWidth: 2;
@@ -492,6 +503,7 @@
   --peekCard-contentOpacity: 1;
   --peekCard-contentOpacity-disabled: 1;
   --peekCard-contentOpacity-busy: var(--state-busy-opacity);
+  --peekCard-busyDelayMs: var(--state-busy-delay);
   --peekCard-cursor: pointer;
   --peekCard-cursor-disabled: default;
   --peekCard-focusRingWidth: 2;
@@ -507,6 +519,7 @@
   --listRow-contentOpacity: 1;
   --listRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --listRow-contentOpacity-busy: var(--state-busy-opacity);
+  --listRow-busyDelayMs: var(--state-busy-delay);
   --listRow-cursor: pointer;
   --listRow-cursor-disabled: default;
   --listRow-focusRingWidth: 2;
@@ -560,6 +573,7 @@
   --trackRow-contentOpacity: 1;
   --trackRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --trackRow-contentOpacity-busy: var(--state-busy-opacity);
+  --trackRow-busyDelayMs: var(--state-busy-delay);
   --trackRow-cursor: pointer;
   --trackRow-cursor-disabled: default;
   --trackRow-focusRingWidth: 2;
@@ -613,6 +627,7 @@
   --lyricLine-contentOpacity: 1;
   --lyricLine-contentOpacity-disabled: 1;
   --lyricLine-contentOpacity-busy: var(--state-busy-opacity);
+  --lyricLine-busyDelayMs: var(--state-busy-delay);
   --lyricLine-cursor: pointer;
   --lyricLine-cursor-disabled: default;
   --lyricLine-focusRingWidth: 2;
@@ -667,6 +682,7 @@
   --layerRow-contentOpacity: 1;
   --layerRow-contentOpacity-disabled: 1;
   --layerRow-contentOpacity-busy: var(--state-busy-opacity);
+  --layerRow-busyDelayMs: var(--state-busy-delay);
   --layerRow-cursor: pointer;
   --layerRow-cursor-disabled: default;
   --layerRow-focusRingWidth: 2;
@@ -716,6 +732,7 @@
   --dialog-contentOpacity: 1;
   --dialog-contentOpacity-disabled: 1;
   --dialog-contentOpacity-busy: var(--state-busy-opacity);
+  --dialog-busyDelayMs: var(--state-busy-delay);
   --dialog-cursor: default;
   --dialog-cursor-disabled: default;
   --dialog-focusRingWidth: 2;
@@ -738,6 +755,7 @@
   --snackbar-contentOpacity: 1;
   --snackbar-contentOpacity-disabled: 1;
   --snackbar-contentOpacity-busy: var(--state-busy-opacity);
+  --snackbar-busyDelayMs: var(--state-busy-delay);
   --snackbar-cursor: default;
   --snackbar-cursor-disabled: default;
   --snackbar-focusRingWidth: 2;
@@ -757,6 +775,7 @@
   --signInPage-contentOpacity: 1;
   --signInPage-contentOpacity-disabled: 1;
   --signInPage-contentOpacity-busy: var(--state-busy-opacity);
+  --signInPage-busyDelayMs: var(--state-busy-delay);
   --signInPage-cursor: default;
   --signInPage-cursor-disabled: default;
   --signInPage-focusRingWidth: 2;
@@ -811,6 +830,7 @@
   --button-contentOpacity: 1;
   --button-contentOpacity-disabled: var(--state-disabled-opacity);
   --button-contentOpacity-busy: var(--state-busy-opacity);
+  --button-busyDelayMs: var(--state-busy-delay);
   --button-cursor: pointer;
   --button-cursor-disabled: default;
   --button-focusRingWidth: 2;
@@ -836,6 +856,7 @@
   --searchBar-contentOpacity: 1;
   --searchBar-contentOpacity-disabled: var(--state-disabled-opacity);
   --searchBar-contentOpacity-busy: var(--state-busy-opacity);
+  --searchBar-busyDelayMs: var(--state-busy-delay);
   --searchBar-cursor: pointer;
   --searchBar-cursor-disabled: default;
   --searchBar-focusRingWidth: 2;
@@ -861,6 +882,7 @@
   --textButton-contentOpacity: 1;
   --textButton-contentOpacity-disabled: var(--state-disabled-opacity);
   --textButton-contentOpacity-busy: var(--state-busy-opacity);
+  --textButton-busyDelayMs: var(--state-busy-delay);
   --textButton-cursor: pointer;
   --textButton-cursor-disabled: default;
   --textButton-focusRingWidth: 2;
@@ -886,6 +908,7 @@
   --link-contentOpacity: 1;
   --link-contentOpacity-disabled: var(--state-disabled-opacity);
   --link-contentOpacity-busy: var(--state-busy-opacity);
+  --link-busyDelayMs: var(--state-busy-delay);
   --link-cursor: pointer;
   --link-cursor-disabled: default;
   --link-focusRingWidth: 2;
@@ -911,6 +934,7 @@
   --valueButton-contentOpacity: 1;
   --valueButton-contentOpacity-disabled: var(--state-disabled-opacity);
   --valueButton-contentOpacity-busy: var(--state-busy-opacity);
+  --valueButton-busyDelayMs: var(--state-busy-delay);
   --valueButton-cursor: pointer;
   --valueButton-cursor-disabled: default;
   --valueButton-focusRingWidth: 2;
@@ -937,6 +961,7 @@
   --iconButton-contentOpacity: 1;
   --iconButton-contentOpacity-disabled: var(--state-disabled-opacity);
   --iconButton-contentOpacity-busy: var(--state-busy-opacity);
+  --iconButton-busyDelayMs: var(--state-busy-delay);
   --iconButton-cursor: pointer;
   --iconButton-cursor-disabled: default;
   --iconButton-focusRingWidth: 2;
@@ -958,6 +983,7 @@
   --toggleButton-contentOpacity: 1;
   --toggleButton-contentOpacity-disabled: var(--state-disabled-opacity);
   --toggleButton-contentOpacity-busy: var(--state-busy-opacity);
+  --toggleButton-busyDelayMs: var(--state-busy-delay);
   --toggleButton-cursor: pointer;
   --toggleButton-cursor-disabled: default;
   --toggleButton-focusRingWidth: 2;
@@ -979,6 +1005,7 @@
   --navItem-contentOpacity: 1;
   --navItem-contentOpacity-disabled: var(--state-disabled-opacity);
   --navItem-contentOpacity-busy: var(--state-busy-opacity);
+  --navItem-busyDelayMs: var(--state-busy-delay);
   --navItem-cursor: pointer;
   --navItem-cursor-disabled: default;
   --navItem-focusRingWidth: 2;
@@ -1011,6 +1038,7 @@
   --listItem-contentOpacity: 1;
   --listItem-contentOpacity-disabled: var(--state-disabled-opacity);
   --listItem-contentOpacity-busy: var(--state-busy-opacity);
+  --listItem-busyDelayMs: var(--state-busy-delay);
   --listItem-cursor: pointer;
   --listItem-cursor-disabled: default;
   --listItem-focusRingWidth: 2;
@@ -1025,6 +1053,7 @@
   --logo-contentOpacity: 1;
   --logo-contentOpacity-disabled: 1;
   --logo-contentOpacity-busy: var(--state-busy-opacity);
+  --logo-busyDelayMs: var(--state-busy-delay);
   --logo-cursor: pointer;
   --logo-cursor-disabled: default;
   --logo-focusRingWidth: 2;
@@ -1076,6 +1105,7 @@
   --searchField-contentOpacity: 1;
   --searchField-contentOpacity-disabled: var(--state-disabled-opacity);
   --searchField-contentOpacity-busy: var(--state-busy-opacity);
+  --searchField-busyDelayMs: var(--state-busy-delay);
   --searchField-cursor: pointer;
   --searchField-cursor-disabled: default;
   --searchField-focusRingWidth: 2;
@@ -1101,6 +1131,7 @@
   --gridCard-contentOpacity: 1;
   --gridCard-contentOpacity-disabled: var(--state-disabled-opacity);
   --gridCard-contentOpacity-busy: var(--state-busy-opacity);
+  --gridCard-busyDelayMs: var(--state-busy-delay);
   --gridCard-cursor: pointer;
   --gridCard-cursor-disabled: default;
   --gridCard-focusRingWidth: 2;
@@ -1128,6 +1159,7 @@
   --chip-contentOpacity: 1;
   --chip-contentOpacity-disabled: var(--state-disabled-opacity);
   --chip-contentOpacity-busy: var(--state-busy-opacity);
+  --chip-busyDelayMs: var(--state-busy-delay);
   --chip-cursor: pointer;
   --chip-cursor-disabled: default;
   --chip-focusRingWidth: 2;
@@ -1156,6 +1188,7 @@
   --singleSelectChip-contentOpacity: 1;
   --singleSelectChip-contentOpacity-disabled: var(--state-disabled-opacity);
   --singleSelectChip-contentOpacity-busy: var(--state-busy-opacity);
+  --singleSelectChip-busyDelayMs: var(--state-busy-delay);
   --singleSelectChip-cursor: pointer;
   --singleSelectChip-cursor-disabled: default;
   --singleSelectChip-focusRingWidth: 2;
@@ -1184,6 +1217,7 @@
   --multiSelectChip-contentOpacity: 1;
   --multiSelectChip-contentOpacity-disabled: var(--state-disabled-opacity);
   --multiSelectChip-contentOpacity-busy: var(--state-busy-opacity);
+  --multiSelectChip-busyDelayMs: var(--state-busy-delay);
   --multiSelectChip-cursor: pointer;
   --multiSelectChip-cursor-disabled: default;
   --multiSelectChip-focusRingWidth: 2;
@@ -1215,6 +1249,7 @@
   --tab-contentOpacity: 1;
   --tab-contentOpacity-disabled: var(--state-disabled-opacity);
   --tab-contentOpacity-busy: var(--state-busy-opacity);
+  --tab-busyDelayMs: var(--state-busy-delay);
   --tab-cursor: pointer;
   --tab-cursor-disabled: default;
   --tab-focusRingWidth: 2;
@@ -1237,6 +1272,7 @@
   --appBar-contentOpacity: 1;
   --appBar-contentOpacity-disabled: 1;
   --appBar-contentOpacity-busy: var(--state-busy-opacity);
+  --appBar-busyDelayMs: var(--state-busy-delay);
   --appBar-cursor: default;
   --appBar-cursor-disabled: default;
   --appBar-focusRingWidth: 2;
@@ -1287,6 +1323,7 @@
   --caret-contentOpacity: 1;
   --caret-contentOpacity-disabled: var(--state-disabled-opacity);
   --caret-contentOpacity-busy: var(--state-busy-opacity);
+  --caret-busyDelayMs: var(--state-busy-delay);
   --caret-cursor: pointer;
   --caret-cursor-disabled: default;
   --caret-focusRingWidth: 2;
@@ -1357,6 +1394,7 @@
   --viewSwitch-contentOpacity: 1;
   --viewSwitch-contentOpacity-disabled: var(--state-disabled-opacity);
   --viewSwitch-contentOpacity-busy: var(--state-busy-opacity);
+  --viewSwitch-busyDelayMs: var(--state-busy-delay);
   --viewSwitch-cursor: pointer;
   --viewSwitch-cursor-disabled: default;
   --viewSwitch-focusRingWidth: 2;
@@ -1381,6 +1419,7 @@
   --suggestionRow-contentOpacity: 1;
   --suggestionRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --suggestionRow-contentOpacity-busy: var(--state-busy-opacity);
+  --suggestionRow-busyDelayMs: var(--state-busy-delay);
   --suggestionRow-cursor: pointer;
   --suggestionRow-cursor-disabled: default;
   --suggestionRow-focusRingWidth: 2;
@@ -1416,6 +1455,7 @@
   --checkRow-contentOpacity: 1;
   --checkRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --checkRow-contentOpacity-busy: var(--state-busy-opacity);
+  --checkRow-busyDelayMs: var(--state-busy-delay);
   --checkRow-cursor: pointer;
   --checkRow-cursor-disabled: default;
   --checkRow-focusRingWidth: 2;
@@ -1453,6 +1493,7 @@
   --menu-contentOpacity: 1;
   --menu-contentOpacity-disabled: 1;
   --menu-contentOpacity-busy: var(--state-busy-opacity);
+  --menu-busyDelayMs: var(--state-busy-delay);
   --menu-cursor: default;
   --menu-cursor-disabled: default;
   --menu-focusRingWidth: 2;
@@ -1480,6 +1521,7 @@
   --menuItem-contentOpacity: 1;
   --menuItem-contentOpacity-disabled: var(--state-disabled-opacity);
   --menuItem-contentOpacity-busy: var(--state-busy-opacity);
+  --menuItem-busyDelayMs: var(--state-busy-delay);
   --menuItem-cursor: pointer;
   --menuItem-cursor-disabled: default;
   --menuItem-focusRingWidth: 2;
@@ -1497,6 +1539,7 @@
   --nowPlaying-contentOpacity: 1;
   --nowPlaying-contentOpacity-disabled: 1;
   --nowPlaying-contentOpacity-busy: var(--state-busy-opacity);
+  --nowPlaying-busyDelayMs: var(--state-busy-delay);
   --nowPlaying-cursor: default;
   --nowPlaying-cursor-disabled: default;
   --nowPlaying-focusRingWidth: 2;
@@ -1527,6 +1570,7 @@
   --localSearch-contentOpacity: 1;
   --localSearch-contentOpacity-disabled: var(--state-disabled-opacity);
   --localSearch-contentOpacity-busy: var(--state-busy-opacity);
+  --localSearch-busyDelayMs: var(--state-busy-delay);
   --localSearch-cursor: pointer;
   --localSearch-cursor-disabled: default;
   --localSearch-focusRingWidth: 2;
@@ -1563,6 +1607,7 @@
   --carousel-contentOpacity: 1;
   --carousel-contentOpacity-disabled: var(--state-disabled-opacity);
   --carousel-contentOpacity-busy: var(--state-busy-opacity);
+  --carousel-busyDelayMs: var(--state-busy-delay);
   --carousel-cursor: pointer;
   --carousel-cursor-disabled: default;
   --carousel-focusRingWidth: 2;
@@ -1618,6 +1663,7 @@
   --fab-contentOpacity: 1;
   --fab-contentOpacity-disabled: var(--state-disabled-opacity);
   --fab-contentOpacity-busy: var(--state-busy-opacity);
+  --fab-busyDelayMs: var(--state-busy-delay);
   --fab-cursor: pointer;
   --fab-cursor-disabled: default;
   --fab-focusRingWidth: 2;
@@ -1638,6 +1684,7 @@
   --dropdown-contentOpacity: 1;
   --dropdown-contentOpacity-disabled: var(--state-disabled-opacity);
   --dropdown-contentOpacity-busy: var(--state-busy-opacity);
+  --dropdown-busyDelayMs: var(--state-busy-delay);
   --dropdown-cursor: pointer;
   --dropdown-cursor-disabled: default;
   --dropdown-focusRingWidth: 2;
@@ -1661,6 +1708,7 @@
   --rangeField-contentOpacity: 1;
   --rangeField-contentOpacity-disabled: var(--state-disabled-opacity);
   --rangeField-contentOpacity-busy: var(--state-busy-opacity);
+  --rangeField-busyDelayMs: var(--state-busy-delay);
   --rangeField-cursor: pointer;
   --rangeField-cursor-disabled: default;
   --rangeField-focusRingWidth: 2;
@@ -1682,6 +1730,7 @@
   --dateField-contentOpacity: 1;
   --dateField-contentOpacity-disabled: var(--state-disabled-opacity);
   --dateField-contentOpacity-busy: var(--state-busy-opacity);
+  --dateField-busyDelayMs: var(--state-busy-delay);
   --dateField-cursor: pointer;
   --dateField-cursor-disabled: default;
   --dateField-focusRingWidth: 2;
@@ -1704,6 +1753,7 @@
   --seekBar-contentOpacity: 1;
   --seekBar-contentOpacity-disabled: var(--state-disabled-opacity);
   --seekBar-contentOpacity-busy: var(--state-busy-opacity);
+  --seekBar-busyDelayMs: var(--state-busy-delay);
   --seekBar-cursor: pointer;
   --seekBar-cursor-disabled: default;
   --seekBar-focusRingWidth: 2;
@@ -1805,6 +1855,7 @@
   --queueRow-contentOpacity: 1;
   --queueRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --queueRow-contentOpacity-busy: var(--state-busy-opacity);
+  --queueRow-busyDelayMs: var(--state-busy-delay);
   --queueRow-cursor: pointer;
   --queueRow-cursor-disabled: default;
   --queueRow-focusRingWidth: 2;
@@ -1859,6 +1910,7 @@
   --drawerItem-contentOpacity: 1;
   --drawerItem-contentOpacity-disabled: var(--state-disabled-opacity);
   --drawerItem-contentOpacity-busy: var(--state-busy-opacity);
+  --drawerItem-busyDelayMs: var(--state-busy-delay);
   --drawerItem-cursor: pointer;
   --drawerItem-cursor-disabled: default;
   --drawerItem-focusRingWidth: 2;
@@ -1897,6 +1949,7 @@
   --drawer-contentOpacity: 1;
   --drawer-contentOpacity-disabled: 1;
   --drawer-contentOpacity-busy: var(--state-busy-opacity);
+  --drawer-busyDelayMs: var(--state-busy-delay);
   --drawer-cursor: default;
   --drawer-cursor-disabled: default;
   --drawer-focusRingWidth: 2;

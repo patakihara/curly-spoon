@@ -359,7 +359,7 @@ The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, whic
 - `SlotContext.layer` for layer roles.
 
 ## 17.0 — motion as steps
-- A choreography rule is a list of steps: `tween` (a piece's properties), `travel` (a copy flies to another piece), `swap` (fade through around the state change, matching old / new pieces), `reveal` (shown through a moving shape); `use` runs a named sequence. Steps name pieces (contract slots / parts, component parts, source / target), measure geometry after the commit, pick values by event fields, and run on time (anchored to other steps) or on progress (bar collapse, scroll). Platforms implement the four blocks once.
+- A choreography rule is a list of steps: `tween` (a piece's properties), `travel` (a copy flies to another piece), `swap` (fade through around the state change, matching old / new pieces), `keep` (a component keeps its old look until a point of another step), `reveal` (shown through a moving shape); `use` runs a named sequence. Steps name pieces (contract slots / parts, component parts, source / target), measure geometry after the commit, pick values by event fields, and run on time (anchored to other steps) or on progress (bar collapse, scroll). Platforms implement the four blocks once.
 
 ## 18.0 — component contracts, from scratch
 - Config says what exists, as plain data (items, fixed back-layer regions, one header config, named presentations and overlay texts); no components, slots, sides, heights or widths.

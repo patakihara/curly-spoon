@@ -53,6 +53,11 @@
         "token": "state.busy.opacity"
       }
     },
+    "busyDelayMs": {
+      "default": {
+        "token": "state.busy.delay"
+      }
+    },
     "cursor": {
       "default": "pointer",
       "disabled": "default"

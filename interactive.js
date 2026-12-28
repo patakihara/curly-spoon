@@ -73,8 +73,19 @@
     const p = c.props, own = !!(p.motions || {}).icon;
     if (prev.icon && p.icon && prev.icon !== p.icon && p.animate && (own ? prev.id === p.id : place(prev.id) === place(p.id))) p.animate.run(c.rootRef.current, own ? p.motions : p.symbolMotions, 'icon');
   }
+  // a control is busy at once (it takes no press, and says so), but looks it only when that lasts longer than busyDelayMs: most
+  // loading is over sooner, and would only flash
+  function looks(c, v) {
+    const busy = (v.status || []).includes('busy'), calm = () => look(c, v.state, v.status.filter(s => s !== 'busy'));
+    if (!busy || c._busyId !== c.props.id) { clearTimeout(c._busyTimer); c._busyTimer = c._busyShown = null; c._busyId = busy ? c.props.id : null; }
+    if (!busy || c._busyShown) return look(c, v.state, v.status);
+    const vis = calm();
+    if (!vis.busyDelayMs) return look(c, v.state, v.status);
+    if (!c._busyTimer) c._busyTimer = setTimeout(() => { c._busyShown = true; if (c.rootRef.current) c.forceUpdate(); }, vis.busyDelayMs);
+    return vis;
+  }
   function base(c) {
-    const v = view(c), vis = look(c, v.state, v.status), a = vis.stateLayer || 0;
+    const v = view(c), vis = looks(c, v), a = vis.stateLayer || 0;
     const tint = vis.stateLayerColor && vis.stateLayerColor !== 'content' ? vis.stateLayerColor : 'currentColor';
     const mix = 'color-mix(in srgb, ' + tint + ' ' + Math.round(a * 1000) / 10 + '%, transparent)';
     const fire = e => { if (v.activatable && c.props.activate) c.props.activate(e); };

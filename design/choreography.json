@@ -2537,6 +2537,14 @@
           "sequence": "throwIntoPeek"
         },
         {
+          "do": "keep",
+          "piece": "nowPlaying",
+          "until": {
+            "step": "drop",
+            "point": "landed"
+          }
+        },
+        {
           "do": "tween",
           "piece": "drop",
           "props": {

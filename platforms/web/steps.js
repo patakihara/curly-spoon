@@ -292,7 +292,7 @@ export function createSteps({ slow, components }) {
 
   function checkSteps(steps) {
     steps.forEach(s => {
-      if (!['tween', 'travel', 'reveal', 'swap'].includes(s.do)) todo(s.do);
+      if (!['tween', 'travel', 'reveal', 'swap', 'keep'].includes(s.do)) todo(s.do);
       ['loop', 'hold', 'trigger'].forEach(k => { if (s[k] !== undefined) todo(k); });
       if (s.do === 'swap') {
         if (s.match && s.match !== 'slot+content') todo('match ' + s.match);
@@ -301,6 +301,7 @@ export function createSteps({ slow, components }) {
         if (!s.easingOut || !s.easingIn) throw new Error('[steps] a swap without an easing');
         return;
       }
+      if (s.do === 'keep') { if (!s.until || !s.until.step) throw new Error('[steps] a keep without an until'); if (!components()[s.piece]) todo('keeping a part: ' + s.piece); return; }
       if (!s.clock || s.clock.clock !== 'time') todo('a ' + (s.clock || {}).clock + ' clock');
       if (!s.clock.easing) throw new Error('[steps] a clock without an easing');
     });
@@ -843,7 +844,20 @@ export function createSteps({ slow, components }) {
     play.nodes.push(g);
     return g;
   }
-  // the still copy left for '<component>@before': where the piece is, over it, scrolled as it is; kept: piece names, so its
+  // ── keep: the component goes on looking as it did before the change until a point of another step, then shows what it is now, all
+  // at once. Only the look is kept: under the still copy the component itself is there, unseen, so a press and a screen reader get
+  // the new one. A step it waits for that did not run keeps nothing.
+  function keep(play, step, ctx) {
+    const g = ctx.stills.get(step.piece), el = ofEvent(rootsOf(ctx.base, step.piece), ctx.id)[0];
+    if (!g) return;
+    const time = timeOf({ at: step.until }, ctx, 0);
+    if (!time || !el) return g.remove();
+    (play.kept = play.kept || []).push(el);
+    run(play, el, [{ opacity: 0 }, { opacity: 0 }], { duration: time.start });
+    after(play, ctx, time.start, () => g.remove());
+    ctx.end = Math.max(ctx.end, time.start);
+  }
+  // the still copy left for a keep and for '<component>@before': where the piece is, over it, scrolled as it is; kept: piece names, so its
   // parts are found in it (and by nothing else: data-still)
   function keepStill(play, component, ctx) {
     const el = ofEvent(rootsOf(ctx.base, component), ctx.id)[0];
@@ -1013,10 +1027,11 @@ export function createSteps({ slow, components }) {
       if (steps.some(s => s.do !== 'tween' || Object.keys(s.props).join() !== 'opacity')) todo('other than a fade on the overlays');
       return overlays(steps, { base, event, commit: change, done });
     }
-    const swaps = steps.filter(s => s.do === 'swap'), moves = steps.filter(s => s.do !== 'swap'), field = event && event.changed;
+    const swaps = steps.filter(s => s.do === 'swap'), keeps = steps.filter(s => s.do === 'keep'), moves = steps.filter(s => s.do !== 'swap' && s.do !== 'keep'), field = event && event.changed;
     // a change made at once, under the motion; else a swap makes it midway
-    const under = swaps.some(s => !s.commit), midway = swaps.length > 0 && !under;
-    if (under && swaps.some(s => s.commit)) todo('swaps with and without commit');
+    const midway = swaps.some(s => s.commit), under = !midway && (swaps.length > 0 || keeps.length > 0);
+    if (midway && swaps.some(s => !s.commit)) todo('swaps with and without commit');
+    if (midway && keeps.length) todo('a keep beside a swap that commits');
     if (!steps.length) { if (change) change(); return; }
     const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), stills: new Map(), twins: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
     // the reading direction of what the steps move: distances along x count from its start side
@@ -1037,7 +1052,7 @@ export function createSteps({ slow, components }) {
     const begin = () => {
       // the components the steps move
       const roots = new Set(componentsOf(steps).map(n => ofEvent(rootsOf(base, n), ctx.id)[0]).filter(Boolean));
-      const earlier = [...plays].filter(p => [...p.roots].some(r => roots.has(r) || !r.isConnected));
+      const earlier = [...plays].filter(p => [...p.roots].some(r => roots.has(r) || !r.isConnected) || (p.kept || []).some(el => [...roots].some(r => r.contains(el))));   // (nor is a look kept in what now moves)
       readingOf();
       // how the pieces that swap look now, kept before an earlier play lets them go
       swaps.filter(s => !s.match).forEach(s => s.out.filter(r => !r.endsWith('@before')).flatMap(r => find(r, ctx)).forEach(el => ctx.looks.set(el, lookOf(el))));
@@ -1051,7 +1066,7 @@ export function createSteps({ slow, components }) {
     let flights = [], outs = [];
     // under: what leaves is copied, and what flies from it lifted, before the change is made
     const prepare = p => {
-      new Set(steps.flatMap(piecesOf).filter(r => r.endsWith('@before')).map(r => r.split(/[.[@]/)[0])).forEach(n => keepStill(p, n, ctx));
+      new Set(steps.flatMap(piecesOf).filter(r => r.endsWith('@before')).map(r => r.split(/[.[@]/)[0]).concat(keeps.map(s => s.piece))).forEach(n => keepStill(p, n, ctx));
       outs = swaps.map(s => s.out.flatMap(r => find(r, ctx)).map(el => ({ el, from: ctx.looks.get(el) || lookOf(el) })));
       flights = straight.map(s => lift(p, s, ctx)).filter(Boolean);
     };
@@ -1074,6 +1089,7 @@ export function createSteps({ slow, components }) {
           const runs = rest.filter(holding);
           flights.forEach(f => fly(p, f, ctx));
           runs.forEach(s => ({ tween, travel, reveal })[s.do](p, s, ctx));
+          keeps.forEach(s => keep(p, s, ctx));
           if (moves.length && !under) after(p, ctx, ctx.end, over);
         };
         // (what moves first: a travel finds where it lands before that fades in from nothing)
@@ -1098,7 +1114,7 @@ export function createSteps({ slow, components }) {
         if (comes.length && !comes.some(r => find(r, ctx).length) && waited++ < DRAW_WAIT) return requestAnimationFrame(go);
         start(p);
       };
-      whenDrawn(() => making(steps, change), go);
+      whenDrawn(() => { if (change) making(steps, change); }, go);
     } else whenDrawn(() => { if (change) making(steps, change); }, () => start());
   }
   // ends every play: the app starts over

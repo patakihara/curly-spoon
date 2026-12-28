@@ -1,7 +1,7 @@
 # Choreography
 
 choreography.json says which piece does what, when: each rule matches one kind of state change and lists its steps (the four
-blocks: `tween`, `travel`, `swap`, `reveal`; api.d.ts "17.0 MOTION AS STEPS"). `sequences` are steps several rules share.
+blocks: `tween`, `travel`, `swap`, `reveal`, `keep`; api.d.ts "17.0 MOTION AS STEPS"). `sequences` are steps several rules share.
 
 ## Moving from where it was
 
@@ -139,4 +139,5 @@ it, while the title and then the subtitle slide back.
 colour) under them, moving with the start-most one and hiding the text; its shadow shows only while it covers text. After a rest they slide back all together, and the copy is
 seen only past the end of the first control to move, which shades it.
 
-`now`: the copy fades out over the art once it has landed. With reduced motion none of this plays.
+`now`: the peek keeps the look it had (art, title, subtitle, controls; `keep`) until the copy lands, then all of it changes at once, and
+the copy fades out over the new art. With reduced motion none of this plays.

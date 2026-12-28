@@ -1303,3 +1303,8 @@ Nothing remains. What was moved:
     components they use inside them"): the ones the app draws right in it, read from the scenes (`insideOf`), and the parts it
     names; nothing is listed by hand. "it should be possible to search them": by name first, then by description.
 140. The search bar and the field it opens are 40, a range field is 36 (Sofia's edits on the Components page, 2026-12-28).
+141. The step `keep` (Sofia, 2026-12-28: "the currently playing image changes before the new one lands", "apply the same principle more
+    generally"): a component keeps the look it had until a point of another step. Played now, the mini player keeps its cover, text and
+    controls until the new cover lands. It already works, and is read, as the new one. Of the other rules none needs it: page changes,
+    launch hide the piece a copy flies to until it lands, next and last change nothing in the peek, and the rest move no copies.
+142. Busy controls dim only after `state.busy.delay` (500 ms): every play dimmed the play button for the moment a track took to load.

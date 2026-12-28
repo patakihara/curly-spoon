@@ -2217,8 +2217,9 @@ export interface EdgeShade { color: MotionValue; width: MotionValue }          /
 export interface EdgeShape { followEdge: EdgeOf; keep: 'before' | 'after'; overshoot?: MotionValue; shade?: EdgeShade }   // shown on one side of a moving edge · overshoot: how far past the edge the cut has run when the edge stops
 export type RevealShape = CircleShape | RectShape | EdgeShape;
 export interface RevealStep { do: 'reveal'; id?: StepId; piece: PieceRef; shape: RevealShape; reverse?: boolean; clock: Clock; when?: MotionCondition; trigger?: StepTrigger }
+export interface KeepStep { do: 'keep'; piece: ComponentId; until: Anchor }   // the component keeps the look it had before the change until then; it already works, and is read, as what it is now
 export interface UseStep { do: 'use'; sequence: SequenceId; with?: Record<string, MotionValue> }   // '$<param>' in the sequence's values
-export type Step = TweenStep | TravelStep | SwapStep | RevealStep | UseStep;
+export type Step = TweenStep | TravelStep | SwapStep | RevealStep | KeepStep | UseStep;
 export interface Sequence { params?: Record<string, MotionParamType>; steps: Step[] }
 export interface ChoreoRule { on: ChoreoPattern; steps: Step[]; reduced?: Step[] }
 export interface Choreography { rules: ChoreoRule[]; reduced: Step[]; sequences?: Record<SequenceId, Sequence> }   // reduced: the default replacement
