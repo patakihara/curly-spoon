@@ -44,10 +44,9 @@
 // point until it covers it; reverse: the same circle back. The point is kept, so a reverse closes onto where it opened, and
 // an interrupted one goes on from the radius it got to.
 // A component's own motion (its DC's instance alone) is createOwn's, below.
-// Built so far: tween (translateX · translateY · top · left (from the start side) · width · height · radius · opacity · shadow ·
-// visibility; keys, also at { passes }; stagger), travel (arc,
-// joining; straight, vanishing; cut by pieces), reveal (followEdge, keeping the side after the edge; circle; rects), swap (out, commit, in; with or without commit;
-// axis x; match; enter). Anything else is an error, never skipped in silence.
+// Every block takes every property, shape, clock point and end its type allows (api.d.ts MOTION AS STEPS), but a rule can't have a
+// progress clock: a rule plays when something changed, in time. What makes no sense is an error, never skipped in silence.
+// loop: count times or for as long as the rest plays; hold: a tween's end is kept until a point of another step.
 
 // travelling copies are drawn above everything around them
 const ABOVE = 2147483000;
@@ -56,7 +55,8 @@ const DRAW_WAIT = 30;     // frames a swap waits for what comes in to be drawn
 
 const clamp = (lo, hi, x) => Math.max(lo, Math.min(hi, x));
 const mirrorShadow = v => String(v).replace(/(^|,\s*)(-?)(\d*\.?\d+)(px)?(?=\s)/g, (m, sep, sign, n, px) => sep + (sign || !+n ? '' : '-') + n + (px || ''));
-const todo = what => { throw new Error('[steps] not implemented: ' + what); };
+// what a rule asks for that can't be played: an error, never skipped in silence
+const wrong = what => { throw new Error('[steps] cannot play ' + what); };
 // an element without a box of its own (display: contents) is shown when something in it is
 const shown = el => { const c = getComputedStyle(el); return c.display === 'contents' ? [...el.children].some(shown) : el.getBoundingClientRect().height > 0 && c.visibility !== 'hidden'; };
 
@@ -148,18 +148,19 @@ export function cutCopy(base, bg, S, T, cS = 0, cT = 0, bS = 0, bT = 0, on = [])
 //   press   an input's tweens, and the release's after them
 //   loop    tweens that go on while the DC says so
 // the style property each prop of a tween is, and how a step's own value is written there
-const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', rotate: 'transform', background: 'backgroundColor', fontSize: 'fontSize', maxWidth: 'maxWidth', borderColor: 'borderBottomColor', fill: 'fontVariationSettings' };
-const written = (prop, v) => prop === 'scale' ? 'scale(' + v + ')' : prop === 'rotate' ? 'rotate(' + v + 'deg)' : v;
+const OWN = { opacity: 'opacity', scale: 'transform', left: 'insetInlineStart', width: 'width', height: 'height', radius: 'borderRadius', shadow: 'boxShadow', outlineColor: 'outlineColor', rotate: 'transform', background: 'backgroundColor', fontSize: 'fontSize', maxWidth: 'maxWidth', borderColor: 'borderBottomColor', fill: 'fontVariationSettings', color: 'color', clip: 'clipPath', visibility: 'visibility', top: 'top', translateX: 'transform', translateY: 'transform' };
+const px = v => typeof v === 'number' ? v + 'px' : v;
+const written = (prop, v) => prop === 'scale' ? 'scale(' + v + ')' : prop === 'rotate' ? 'rotate(' + v + 'deg)' : /^translate/.test(prop) ? prop + '(' + px(v) + ')' : v;
 const LEVELS = [9301, 49297, 233280];   // a fixed pseudo-random sequence, the same for a piece every time
 
 export function createOwn({ slow }) {
   const drawnWith = new WeakMap();   // element → per style property: the value it was last drawn with, and what moves it
   const tweensOf = (motions, trigger) => Object.values(motions || {}).filter(Array.isArray).flat().filter(s => s.do === 'tween' && (s.trigger || 'change') === trigger);
   const piecesIn = (root, ref) => ref.split('.').slice(1).reduce((els, part) => els.flatMap(el => [...el.querySelectorAll('[data-piece="' + part + '"]')]), [root]);
-  const cssOf = prop => OWN[prop] || todo('a component tweening ' + prop);
+  const cssOf = prop => OWN[prop] || wrong('a component\'s tween of ' + prop);
   const timing = (clock, fill) => ({ duration: clock.ms * slow(), delay: (clock.delay || 0) * slow(), easing: clock.easing, fill });
   const giving = t => t.from !== undefined || t.keys;   // a track that says where it goes, not only that it goes
-  const holdsFor = (when, event) => !when || (when.event ? String(event[when.event]) === String(when.equals) : todo('the condition ' + JSON.stringify(when)));
+  const holdsFor = (when, event) => !when || (when.event ? String(event[when.event]) === String(when.equals) : when.not ? !holdsFor(when.not, event) : when.all ? when.all.every(c => holdsFor(c, event)) : wrong('the condition ' + JSON.stringify(when) + ' on a component\'s own motion'));
 
   // called once the instance is drawn: each change tween goes from what the piece was drawn with (while it moves: from where it
   // is) to what it is drawn with; of several steps for one property, the first whose condition holds for that change. The
@@ -267,7 +268,7 @@ export function createOwn({ slow }) {
       ends.set(s.id, timing(s.clock).duration);
     })));
     going.forEach(s => piecesIn(root, s.piece).forEach((el, k) => Object.entries(s.props).forEach(([prop, t]) => {
-      const css = cssOf(prop), o = { ...timing(s.clock), iterations: Infinity };
+      const css = cssOf(prop), o = { ...timing(s.clock), iterations: s.loop.count === 'forever' || s.loop.count === undefined ? Infinity : s.loop.count };
       o.delay += ((s.clock.at && ends.get(s.clock.at.step)) || 0) + (s.stagger ? index * s.stagger.each * slow() : 0);
       let frames;
       if (t.keys) frames = t.keys.map(x => ({ offset: x.at, [css]: written(prop, x.value) }));
@@ -276,6 +277,7 @@ export function createOwn({ slow }) {
         frames = seq.values.map(v => ({ [css]: v, easing: s.clock.easing }));
         o.duration = seq.period * slow(); o.easing = 'linear';
       }
+      o.delay -= (s.loop.phase || 0) * o.duration;
       anims.push([el, css, el.animate(frames, o)]);
     })));
     loops.set(root, { what, anims });
@@ -285,25 +287,30 @@ export function createOwn({ slow }) {
 
 const CSS_ = globalThis.CSS;   // `CSS` below is the player's own table of tweened properties
 
-export function createSteps({ slow, components }) {
+// a condition on the app (env, path, player …) is asked of condition(c)
+export function createSteps({ slow, components, condition }) {
   const own = createOwn({ slow });
   const plays = new Set();
   const centres = new WeakMap();   // where each piece's circle reveal is centred
+  // where the pointer last went down (client px): the event's press, while the control that sent it is under it
+  let pressed = null;
+  if (globalThis.document) document.addEventListener('pointerdown', e => { pressed = { x: e.clientX, y: e.clientY }; }, true);
+  if (globalThis.document) document.addEventListener('keydown', () => { pressed = null; }, true);
 
   function checkSteps(steps) {
     steps.forEach(s => {
-      if (!['tween', 'travel', 'reveal', 'swap', 'keep'].includes(s.do)) todo(s.do);
-      ['loop', 'hold', 'trigger'].forEach(k => { if (s[k] !== undefined) todo(k); });
+      if (!['tween', 'travel', 'reveal', 'swap', 'keep'].includes(s.do)) wrong('a step that is a ' + s.do);
+      if (s.trigger && s.trigger !== 'change') wrong('a trigger in a rule: ' + s.trigger + ' is for a component\'s own motion');
       if (s.do === 'swap') {
-        if (s.match && s.match !== 'slot+content') todo('match ' + s.match);
-        if (s.match && !s.slide) throw new Error('[steps] a matching swap without a slide clock');
-        if (s.axis && s.axis.axis !== 'x') todo('a swap along ' + s.axis.axis);
-        if (!s.easingOut || !s.easingIn) throw new Error('[steps] a swap without an easing');
+        if (s.match && s.match !== 'slot+content') wrong('a swap that matches by ' + s.match);
+        if (s.match && !s.slide) wrong('a matching swap without a slide clock');
+        if (!s.easingOut || !s.easingIn) wrong('a swap without an easing');
         return;
       }
-      if (s.do === 'keep') { if (!s.until || !s.until.step) throw new Error('[steps] a keep without an until'); if (!components()[s.piece.split('.')[0]] || /[[@]/.test(s.piece)) todo('keeping ' + s.piece); return; }
-      if (!s.clock || s.clock.clock !== 'time') todo('a ' + (s.clock || {}).clock + ' clock');
-      if (!s.clock.easing) throw new Error('[steps] a clock without an easing');
+      if (s.do === 'keep') { if (!s.until || !s.until.step) wrong('a keep without an until'); if (!components()[s.piece.split('.')[0]] || /[[@]/.test(s.piece)) wrong('a keep of ' + s.piece + ': it keeps a component, or a part of one'); return; }
+      if (!s.clock || s.clock.clock !== 'time') wrong('a ' + (s.clock || {}).clock + ' clock in a rule: a rule runs in time');
+      if (!s.clock.easing) wrong('a clock without an easing');
+      if (s.clock.ms === 'path' && !(s.path && s.path.minFall !== undefined)) wrong('ms path without a fall');
     });
   }
 
@@ -360,13 +367,13 @@ export function createSteps({ slow, components }) {
     return found.filter(el => { for (let p = el.parentElement; p; p = p.parentElement) if (all.has(p)) return false; return true; });
   }, roots);
   function find(ref, ctx, every) {
+    if (ref.endsWith('@after')) ref = ref.slice(0, -6);   // (as it is once the change is drawn: the piece itself)
     const before = ref.endsWith('@before');
-    if (!before && ref.includes('@')) todo('piece ' + ref);
     const m = /^(.*?)(\[(first|last)?\])?$/.exec(before ? ref.slice(0, -7) : ref), [head, ...parts] = m[1].split('.');
     let els;
     if (ctx.copies.has(head) && !parts.length) els = [ctx.copies.get(head).el];
     else {
-      if (head !== 'source' && head !== 'target' && head !== 'origin' && !components()[head]) todo('piece ' + ref);
+      if (head !== 'source' && head !== 'target' && head !== 'origin' && !components()[head]) wrong('the piece ' + ref);
       const own = () => ofEvent(rootsOf(ctx.base, head), ctx.id);
       const roots = before ? [ctx.stills.get(head)] : head === 'source' ? [ctx.source] : head === 'target' ? [ctx.target()] : head === 'origin' ? [ctx.origin] : every ? own() : own().slice(0, 1);
       els = partsOf(roots.filter(Boolean), parts);
@@ -383,13 +390,43 @@ export function createSteps({ slow, components }) {
     const el = one(ref, ctx);
     return el && ctx.box(el);
   }
-  function value(v, ctx) {
+  // the place of an edge of a piece, from the frame's start side or top
+  const edgeAt = (e, ctx) => { const b = boxOf(e.edge, ctx); return b && ({ top: b.top, bottom: b.top + b.h, start: b.left, end: b.left + b.w })[e.side]; };
+  const wander = (seed, [lo, hi]) => { const r = ((seed + 1) * LEVELS[0] + LEVELS[1]) % LEVELS[2] / LEVELS[2]; return lo + r * (hi - lo); };
+  // of (a tween's piece and prop): an edge is then what the prop is with that side of the piece on it, and { into } how far it is scrolled
+  function value(v, ctx, of) {
     if (!v || typeof v !== 'object') return v;
     if (v.distance) {   // from the first piece's start (top) to the second's
       const [a, b] = v.distance.map(r => boxOf(r, ctx)), k = v.axis === 'x' ? 'left' : 'top';
       return a && b ? b[k] - a[k] : null;
     }
-    return todo('the value ' + JSON.stringify(v));
+    if (v.edge) {
+      const at = edgeAt(v, ctx);
+      if (at === null || at === undefined || !of) return at ?? null;
+      const { el, prop } = of, b = ctx.box(el), from = el.offsetParent && ctx.base.contains(el.offsetParent) ? ctx.box(el.offsetParent) : { left: 0, top: 0 };
+      return prop === 'translateX' ? at - b.left + CSS.translateX.rest(el, ctx) : prop === 'translateY' ? at - b.top + CSS.translateY.rest(el, ctx)
+        : prop === 'left' ? at - from.left : prop === 'top' ? at - from.top : prop === 'width' ? Math.abs(at - b.left) : prop === 'height' ? Math.abs(at - b.top) : at;
+    }
+    if (v.into && of) {   // the least scroll that shows the piece whole
+      const b = boxOf(v.into, ctx), E = ctx.box(of.el), m = value(v.margin || 0, ctx) || 0, now = of.el.scrollTop;
+      return !b ? null : b.top - m < E.top ? Math.max(0, now + b.top - m - E.top) : b.top + b.h + m > E.top + E.h ? Math.min(of.el.scrollHeight - of.el.clientHeight, now + b.top + b.h + m - E.top - E.h) : now;
+    }
+    if (v.between) return wander(v.seed || 0, v.between);
+    return wrong('the value ' + JSON.stringify(v) + ' here: it is a place, not an amount');
+  }
+  // where a piece of this size goes: onto another piece ('<ref>', { rect, dx, dy }), centred on one, on the press, or against an edge
+  function placeOf(to, size, ctx) {
+    const centred = (x, y) => ({ left: x - size.w / 2, top: y - size.h / 2 });
+    if (typeof to === 'string') { const b = boxOf(to, ctx); return b && { left: b.left, top: b.top }; }
+    if (to.rect) { const b = boxOf(to.rect, ctx), dx = value(to.dx || 0, ctx), dy = value(to.dy || 0, ctx); return b && dx !== null && dy !== null ? { left: b.left + dx, top: b.top + dy } : null; }
+    if (to.centreOn) { const b = boxOf(to.centreOn, ctx); return b && centred(b.left + b.w / 2, b.top + b.h / 2); }
+    if (to.point) return ctx.press && centred(ctx.press.x, ctx.press.y);
+    if (to.edge) {   // its middle on the edge's, that side of it on the edge
+      const b = boxOf(to.edge, ctx); if (!b) return null;
+      const c = centred(b.left + b.w / 2, b.top + b.h / 2);
+      return to.side === 'start' ? { ...c, left: b.left } : to.side === 'end' ? { ...c, left: b.left + b.w - size.w } : to.side === 'top' ? { ...c, top: b.top } : { ...c, top: b.top + b.h - size.h };
+    }
+    return wrong('a travel to ' + JSON.stringify(to));
   }
   // the far end of the text in these pieces (glyphs, not their boxes)
   const textEnd = (refs, ctx) => Math.max(0, ...refs.flatMap(r => find(r, ctx)).map(el => {
@@ -404,8 +441,8 @@ export function createSteps({ slow, components }) {
     if (clock.at) {
       const s = ctx.steps.get(clock.at.step);
       if (!s) return null;   // anchored on a step that did not run
-      const p = clock.at.point, share = p === 'start' ? 0 : p === 'end' || p === 'landed' ? 1 : p === 'falls' ? s.falls ?? todo('falls: of a step without a fall') : p;
-      const run = clock.at.of ? (s.runs || todo('of: on a step without pieces'))[clock.at.of === 'first' ? 0 : s.runs.length - 1] : s;
+      const p = clock.at.point, share = p === 'start' ? 0 : p === 'end' || p === 'landed' ? 1 : p === 'falls' ? s.falls ?? wrong('from the fall of a step without one') : p;
+      const run = clock.at.of && s.runs && s.runs.length ? s.runs[clock.at.of === 'first' ? 0 : s.runs.length - 1] : s;
       start += run.start + share * run.ms;
     }
     return { start, ms };
@@ -429,8 +466,9 @@ export function createSteps({ slow, components }) {
   const move = (v, other, axis) => !other ? 'translate' + axis + '(' + v + 'px)' : 'translate(' + (axis === 'X' ? v + 'px,' + other : other + 'px,' + v) + 'px)';
   // rest: the value the piece is drawn with now
   const CSS = {
-    translateX: { name: 'transform', of: (v, ctx, el) => move(ctx.s * v, el && shiftOf(el, 'm42'), 'X'), rest: (el, ctx) => ctx.s * shiftOf(el, 'm41') },
-    translateY: { name: 'transform', of: (v, ctx, el) => move(v, el && shiftOf(el, 'm41'), 'Y'), rest: el => shiftOf(el, 'm42') },
+    // (alone: the other axis of this piece is not tweened as well. If it is, this one is the property `translate`, which adds to it)
+    translateX: { name: 'transform', of: (v, ctx, el) => move(ctx.s * v, el && shiftOf(el, 'm42'), 'X'), beside: (v, ctx, el) => (ctx.s * v - shiftOf(el, 'm41')) + 'px 0px', rest: (el, ctx) => ctx.s * shiftOf(el, 'm41') },
+    translateY: { name: 'transform', of: (v, ctx, el) => move(v, el && shiftOf(el, 'm41'), 'Y'), beside: (v, ctx, el) => '0px ' + (v - shiftOf(el, 'm42')) + 'px', rest: el => shiftOf(el, 'm42') },
     top: { name: 'top', of: v => v + 'px', rest: el => el.offsetTop },
     left: { name: 'insetInlineStart', of: v => v + 'px', rest: el => parseFloat(getComputedStyle(el).insetInlineStart) },
     width: { name: 'width', of: v => v + 'px', rest: el => el.offsetWidth },
@@ -440,19 +478,39 @@ export function createSteps({ slow, components }) {
     opacity: { name: 'opacity', of: v => v, rest: el => +getComputedStyle(el).opacity },
     shadow: { name: 'boxShadow', of: (v, ctx) => ctx.rtl && v !== 'none' ? mirrorShadow(v) : v, rest: () => 'none' },
     visibility: { name: 'visibility', of: v => v, rest: el => getComputedStyle(el).visibility },
+    // (properties of their own, on top of what transform the piece has)
+    scale: { name: 'scale', of: v => String(v), rest: el => { const v = getComputedStyle(el).scale; return v === 'none' ? 1 : +v.split(' ')[0]; } },
+    rotate: { name: 'rotate', of: v => v + 'deg', rest: el => parseFloat(getComputedStyle(el).rotate) || 0 },
+    ...Object.fromEntries([['color', 'color'], ['background', 'backgroundColor'], ['outlineColor', 'outlineColor'], ['borderColor', 'borderColor'], ['clip', 'clipPath'], ['fill', 'fontVariationSettings']].map(([prop, name]) => [prop, { name, of: v => v, rest: el => getComputedStyle(el)[name] }])),
+    fontSize: { name: 'fontSize', of: px, rest: el => parseFloat(getComputedStyle(el).fontSize) },
+    maxWidth: { name: 'maxWidth', of: px, rest: el => { const v = getComputedStyle(el).maxWidth; return /px$/.test(v) ? parseFloat(v) : 'auto'; } },
+    scroll: { rest: el => el.scrollTop },   // not a style: scrolled frame by frame (scrolling)
   };
+  const cssFor = prop => CSS[prop] || wrong('a tween of ' + prop + (prop === 'size' ? ': a tween has width and height, size is a travel\'s' : ''));
+  // a scroll follows its frames by the clock of an empty animation, so that it is paused, slowed and ended like the rest
+  function scrolling(play, el, frames, o) {
+    const a = run(play, el, [{}, {}], { ...o, easing: 'linear', fill: 'both' }), es = easing(o.easing);
+    const tick = () => {
+      if (a.playState === 'idle') return;
+      const t = a.effect.getComputedTiming().progress;
+      if (t !== null && a.currentTime >= o.delay) { const e = es(t), k = Math.max(1, frames.findIndex(f => f.offset >= e)), [f, g] = [frames[k - 1], frames[k]]; el.scrollTop = f.value + (g.value - f.value) * (e - f.offset) / (g.offset - f.offset || 1); }
+      if (a.playState !== 'finished') requestAnimationFrame(tick);
+    };
+    tick();
+    return a;
+  }
   // the keys of a track: at a share of the run, or { passes: refs, plus } — where the piece's start edge passes the far end of
   // those pieces' text on its translateX track. A track that never gets there stays at the passes key's value.
-  function keysOf(keys, el, moved, ctx) {
+  function keysOf(keys, el, moved, ctx, of) {
     let never;
     const share = at => {
       if (typeof at === 'number') return at;
-      const t = moved || todo('keys at { passes } without a translateX track'), edge = ctx.box(el).left, end = textEnd(at.passes, ctx);
+      const t = moved || wrong('keys at { passes } without a translateX track'), edge = ctx.box(el).left, end = textEnd(at.passes, ctx);
       if (Math.min(edge + t.from, edge + t.to) >= end) never = keys.find(k => k.at.passes && !k.at.plus).value;
       return clamp(0, 1, clamp(0, 1, (end - edge - t.from) / (t.to - t.from || 1)) + (at.plus || 0));
     };
     let last = 0;
-    const out = keys.map(k => ({ offset: (last = Math.max(last, share(k.at))), value: value(k.value, ctx) }));
+    const out = keys.map(k => ({ offset: (last = Math.max(last, share(k.at))), value: value(k.value, ctx, of) }));
     return never === undefined ? out : out.map(k => ({ ...k, value: never }));
   }
   function tween(play, step, ctx) {
@@ -468,16 +526,17 @@ export function createSteps({ slow, components }) {
       const delay = time.start + (step.stagger ? (step.stagger.order === 'startFirst' ? k : n - 1 - k) * each : 0);
       let moved = null;
       Object.entries(step.props).sort(([a]) => a === 'translateX' ? -1 : 1).forEach(([prop, track]) => {
-        const css = CSS[prop] || todo('tweening ' + prop), mine = ctx.tracks.get(el) || ctx.tracks.set(el, {}).get(el);
+        const css = cssFor(prop), of = { el, prop }, mine = ctx.tracks.get(el) || ctx.tracks.set(el, {}).get(el);
         let frames, from;
-        const first = !mine[prop];   // a second move of it, waiting for its time, leaves it to the one before
-        if (track.keys) frames = keysOf(track.keys, el, moved, ctx);
-        else {
+        const prior = mine[prop], first = !prior;   // a second move of it, waiting for its time, leaves it to the one before
+        if (track.keys) { frames = keysOf(track.keys, el, moved, ctx, of); mine[prop] = { from: frames[0].value, to: frames[frames.length - 1].value, start: delay, ms: time.ms, easing: step.clock.easing, keys: frames };
+        } else {
           const was = fromBefore(track) ? (ctx.before.get(step.piece + ' ' + prop) || [])[k] : undefined;
-          const to = track.to === undefined ? css.rest(el, ctx) : value(track.to, ctx);
+          const to = track.to === undefined ? css.rest(el, ctx) : value(track.to, ctx, of);
           if (track.from === 'previous') from = was ?? (prop === 'visibility' ? 'hidden' : css.rest(el, ctx));
           else if (track.from === undefined || track.from === 'current') from = mine[prop] ? mine[prop].to : track.from === undefined && was !== undefined ? was : css.rest(el, ctx);
-          else from = value(track.from, ctx);
+          else from = value(track.from, ctx, of);
+          if (to === null || from === null) return;   // (measured on a piece that is not there)
           // nothing to show: it starts where it ends
           if (fromBefore(track) && track.to === undefined && (same(from, to) || from === 'auto' || to === 'auto')) return;
           frames = [{ offset: 0, value: from }, { offset: 1, value: to }];
@@ -485,14 +544,23 @@ export function createSteps({ slow, components }) {
           if (prop === 'translateX') moved = mine[prop];
         }
         // (read before its first frame applies)
-        const animation = run(play, el, frames.map(f => ({ offset: f.offset, [css.name]: css.of(f.value, ctx, el) })),
-          { duration: time.ms, delay, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : step.clock.delay && first ? 'both' : 'forwards' });
+        const other = mine[prop === 'translateX' ? 'translateY' : 'translateX'], beside = css.beside && (prior ? prior.beside : !!other && !other.beside);
+        if (css.beside && mine[prop]) mine[prop].beside = beside;
+        const [name, at] = beside ? ['translate', css.beside] : [css.name, css.of];
+        // a loop goes round count times, each as long as its period (a list: per piece, in turn), begun phase of a round ahead
+        const L = step.loop, period = L && L.period ? [].concat(L.period)[k % [].concat(L.period).length] * ctx.slow : time.ms;
+        const o = { duration: period, delay: delay - (L && L.phase || 0) * period, easing: step.clock.easing, fill: track.to === undefined ? 'backwards' : step.clock.delay && first ? 'both' : 'forwards', ...(L ? { iterations: L.count === 'forever' ? Infinity : L.count } : {}) };
+        const animation = prop === 'scroll' ? scrolling(play, el, frames, o) : run(play, el, frames.map(f => ({ offset: f.offset, [name]: at(f.value, ctx, el) })), o);
+        // held: until that point of another step, then it is drawn as it rests
+        if (step.hold) ctx.later.push(() => { const t = timeOf({ at: step.hold }, ctx, 0); if (t) { ctx.end = Math.max(ctx.end, t.start); after(play, ctx, t.start, () => animation.cancel()); } });
         if (moved && prop === 'translateX') moved.animation = animation;
         // drawn on a layer of its own for the whole play: not taken off it and put back between two moves
         if (css.name === 'transform' && !el.style.willChange) { el.style.willChange = 'transform'; play.undo.push(() => { el.style.willChange = ''; }); }
       });
-      runs.push({ start: delay, ms: time.ms });
-      end = Math.max(end, delay + time.ms);
+      // (one that loops for ever goes on for as long as the rest plays)
+      const rounds = step.loop && step.loop.count !== 'forever' ? step.loop.count * (step.loop.period ? [].concat(step.loop.period)[k % [].concat(step.loop.period).length] * ctx.slow : time.ms) : time.ms;
+      runs.push({ start: delay, ms: rounds });
+      end = Math.max(end, delay + rounds);
     });
     ctx.end = Math.max(ctx.end, end);
     if (step.id) ctx.steps.set(step.id, { start: time.start, ms: end - time.start, runs });
@@ -580,19 +648,20 @@ export function createSteps({ slow, components }) {
   }
   function flySized(play, flight, ctx) {
     const { step, src, under, g, S } = flight, to = firstOf(step.to, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
-    const T = to && rectIn(to, ctx.base);
-    const land = () => { g.remove(); under.remove(); flight.show(); };
+    const T = to && rectIn(to, ctx.base), host = hostOf(step, ctx);
+    const land = () => { under.remove(); if (T && time && joins(step, g, T, ctx, host)) return release(step, ctx); g.remove(); flight.show(); release(step, ctx); };
     if (!T || !time || (to === src && ['left', 'top', 'w', 'h'].every(k => same(S[k], T[k])))) return land();
+    timed(step, time, ctx);
     const box = r => ({ left: r.left + 'px', top: r.top + 'px', width: r.w + 'px', height: r.h + 'px' });
     const o = { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'both' };
     const reads = wordsOf(to) !== flight.words && flying(play, to, ctx);
-    const show = to === src ? null : hide(play, to);
+    const show = to === src || to === host ? null : hide(play, to);
     if (ctx.twins.has(src)) hide(play, ctx.twins.get(src));
     run(play, under, [box(S), box(T)], o);
     run(play, g, [box(S), box(T)], o);
     if (reads) { run(play, g, [{ opacity: 1 }, { opacity: 0 }], o); run(play, reads, [{ ...box(S), opacity: 0 }, { ...box(T), opacity: 1 }], o); }
     ctx.end = Math.max(ctx.end, time.start + time.ms);
-    after(play, ctx, time.start + time.ms, () => { if (reads) reads.remove(); if (show) show(); land(); });
+    after(play, ctx, time.start + time.ms, () => { if (reads) reads.remove(); if (show && !joinOf(step)) show(); land(); });
   }
 
   // what lies on a travelling piece (its marks on a cover), as a copy without the piece's own drawing, for the flying picture
@@ -604,13 +673,37 @@ export function createSteps({ slow, components }) {
     g.dataset.still = '';
     return [{ el: g, w: box.w, h: box.h, fades }];
   }
+  // a travel's end: it goes, or joins a piece (what is at its place then stays unseen until the play is over, as it is what stands there)
+  const joinOf = step => step.end && step.end.join ? step.end : null;
+  const hostOf = (step, ctx) => joinOf(step) && one(step.end.join, ctx);   // (asked before it lands: a piece that is hidden is not found)
+  // el, at T in the frame, becomes a child of the piece it joins, under another's part: true if that is there
+  function joins(step, el, T, ctx, host = hostOf(step, ctx)) {
+    const below = host && step.end.under && one(step.end.under, ctx);
+    if (!host) return false;
+    const H = rectIn(host, ctx.base);
+    el.getAnimations().forEach(a => a.cancel());
+    Object.assign(el.style, { left: T.left - H.left + 'px', top: T.top - H.top + 'px', width: T.w + 'px', height: T.h + 'px', zIndex: below ? '0' : String(ABOVE) });
+    if (below) below.parentElement.insertBefore(el, below); else host.appendChild(el);
+    return true;
+  }
+  const timed = (step, time, ctx) => { if (step.id) ctx.steps.set(step.id, { start: time.start, ms: time.ms }); };
+  // what was kept until it landed goes in the same moment
+  const release = (step, ctx) => (ctx.landed.get(step.id) || []).forEach(fn => fn());
+  // what else changes on the way of a straight one: el fades, inner turns
+  function onTheWay(play, step, el, inner, time) {
+    Object.entries(step.props || {}).forEach(([prop, t]) => {
+      if (prop === 'size' || prop === 'color') return;
+      if (prop !== 'opacity' && prop !== 'rotate') wrong('a straight travel changing ' + prop);
+      const x = prop === 'opacity' ? el : inner, name = CSS[prop].name, frames = t.keys ? t.keys.map(k => ({ offset: k.at, [name]: CSS[prop].of(k.value) })) : [{ [name]: CSS[prop].of(t.from ?? (prop === 'opacity' ? 1 : 0)) }, { [name]: CSS[prop].of(t.to ?? (prop === 'opacity' ? 1 : 0)) }];
+      run(play, x, frames, { duration: time.ms, delay: time.start, easing: t.easing || step.clock.easing, fill: 'both' });
+    });
+  }
   function lift(play, step, ctx) {
-    if (step.end !== 'vanish') todo('a straight travel ending ' + JSON.stringify(step.end));
     if (step.props && step.props.size) return liftSized(play, step, ctx);
-    if (step.from !== 'visible') return { step, whole: true };
+    if (step.from !== 'visible' && !joinOf(step) && !(typeof step.to === 'object' && !Array.isArray(step.to))) return { step, whole: true };
     const src = one(step.piece, ctx);
     if (!src || !src.getBoundingClientRect().width) return null;
-    const S = boxWithCorners(src, ctx), cs = hiddenOf(src, step.cutBy || [], ctx), bg = src.style.background || getComputedStyle(src).background;
+    const S = boxWithCorners(src, ctx), cs = step.from === 'visible' ? hiddenOf(src, step.cutBy || [], ctx) : { top: 0, bottom: 0 }, bg = src.style.background || getComputedStyle(src).background;
     const flight = { step, src, S, cs, bg, copy: cutCopy(ctx.base, bg, S, S, cs.top, cs.top, cs.bottom, cs.bottom, lyingOn(src, S, null, ctx)), show: hide(play, src) };
     play.nodes.push(flight.copy.root);
     return flight;
@@ -626,27 +719,40 @@ export function createSteps({ slow, components }) {
     const frames = [{ transform: 'none' }, { transform: 'translate(' + (T.left - S.left) + 'px,' + (T.top - S.top) + 'px) scale(' + T.w / S.w + ',' + T.h / S.h + ')' }];
     if (color) frames.forEach((f, i) => { f.color = getComputedStyle(i ? to : src).color; });
     hide(play, to);
+    timed(step, time, ctx);
     run(play, src, frames, { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'both' });
+    onTheWay(play, step, src, src, time);
     ctx.end = Math.max(ctx.end, time.start + time.ms);
+    after(play, ctx, time.start + time.ms, () => release(step, ctx));
   }
   function fly(play, flight, ctx) {
     if (flight.sized) return flySized(play, flight, ctx);
     if (flight.whole) return carry(play, flight.step, ctx);
     const { step, src, S, cs, bg } = flight, by = typeof step.to === 'object' && !Array.isArray(step.to) ? step.to : null;   // by: to a place beside or on a piece, which stays as it is
-    const to = by ? one(by.rect || by.centreOn || todo('a straight travel to ' + JSON.stringify(by)), ctx) : firstOf(step.to, ctx);
+    const host = hostOf(step, ctx), place = by && placeOf(by, by.rect && boxOf(by.rect, ctx) || S, ctx), to = by ? null : firstOf(step.to, ctx);
     const time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
-    const land = () => { flight.copy.root.remove(); flight.show(); if (flight.shown) flight.shown(); };
-    if (!to || to === src || !to.getBoundingClientRect().width || !time) return land();
-    const T = boxWithCorners(to, ctx), ct = by ? { top: 0, bottom: 0 } : hiddenOf(to, step.cutBy || [], ctx);
-    if (by && by.rect) { T.left += ctx.s * (value(by.dx || 0, ctx) || 0); T.top += value(by.dy || 0, ctx) || 0; }
-    if (by && by.centreOn) Object.assign(T, { left: T.left + (T.w - S.w) / 2, top: T.top + (T.h - S.h) / 2, w: S.w, h: S.h, rad: S.rad, shadow: S.shadow });
-    if (!by) flight.shown = hide(play, to);
+    const land = () => {
+      const T = flight.T, art = flight.copy.root;
+      if (T && host) {   // (the copy's own box is the frame's corner)
+        const H = rectIn(host, ctx.base), below = step.end.under && one(step.end.under, ctx);
+        Object.assign(art.style, { left: -H.left + 'px', top: -H.top + 'px', zIndex: below ? '0' : String(ABOVE) });
+        if (below) below.parentElement.insertBefore(art, below); else host.appendChild(art);
+      } else { art.remove(); flight.show(); if (flight.shown) flight.shown(); }
+      release(step, ctx);
+    };
+    if (!time || (by ? !place : !to || to === src || !to.getBoundingClientRect().width)) return land();
+    timed(step, time, ctx);
+    const on = by && by.rect ? one(by.rect, ctx) : to, ct = by || step.from !== 'visible' ? { top: 0, bottom: 0 } : hiddenOf(to, step.cutBy || [], ctx);
+    const T = flight.T = on ? boxWithCorners(on, ctx) : { ...S };
+    if (by) Object.assign(T, { left: ctx.rtl ? ctx.width - place.left - T.w : place.left, top: place.top });
+    if (!by && to !== host) flight.shown = hide(play, to);
     if (ctx.twins.has(src)) hide(play, ctx.twins.get(src));
     flight.copy.root.remove();
-    flight.copy = cutCopy(ctx.base, bg, S, T, cs.top, ct.top, cs.bottom, ct.bottom, [...lyingOn(src, S, 'out', ctx), ...(by ? [] : lyingOn(to, T, 'in', ctx))]);
+    flight.copy = cutCopy(ctx.base, bg, S, T, cs.top, ct.top, cs.bottom, ct.bottom, [...lyingOn(src, S, 'out', ctx), ...(to ? lyingOn(to, T, 'in', ctx) : [])]);
     play.nodes.push(flight.copy.root);
     flight.copy.run(time.ms, step.clock.easing, easing(step.clock.easing), time.start);
     play.anims.push(...flight.copy.anims);
+    onTheWay(play, step, flight.copy.root, flight.copy.root.firstElementChild.querySelector(':scope > div:last-child'), time);
     ctx.end = Math.max(ctx.end, time.start + time.ms);
     after(play, ctx, time.start + time.ms, land);
   }
@@ -666,29 +772,21 @@ export function createSteps({ slow, components }) {
   // ── travel by a fall: a copy of the piece is taken to above another piece or measure, and falls onto it
   function travel(play, step, ctx) {
     const src = firstOf(step.piece, ctx), fall = step.path;
-    if (!fall.minFall) todo('a ' + fall + ' travel path');
+    if (!fall || fall.minFall === undefined) wrong('the travel path ' + JSON.stringify(fall));
     if (!src || !src.getBoundingClientRect().width) return;
     const A = ctx.box(src), cs = getComputedStyle(src), props = step.props || {};
-    Object.keys(props).forEach(k => { if (!['scale', 'shadow', 'opacity'].includes(k)) todo('travel prop ' + k); });
+    Object.keys(props).forEach(k => { if (!['scale', 'shadow', 'opacity', 'radius', 'rotate', 'background', 'color'].includes(k)) wrong('a fall changing ' + k); });
     // the size and corners it takes: those of scale.to's piece, else of the destination piece
     const like = props.scale && props.scale.to ? props.scale.to.rect : typeof step.to === 'string' ? step.to : step.to.rect;
     const likeEl = like && one(like, ctx);
     if (like && !likeEl) return;
     const size = likeEl ? ctx.box(likeEl) : A;
-    let land;
-    if (typeof step.to === 'string') { const B = boxOf(step.to, ctx); if (!B) return; land = { left: B.left, top: B.top }; }
-    else if (step.to.rect) {
-      const B = boxOf(step.to.rect, ctx), dx = value(step.to.dx || 0, ctx), dy = value(step.to.dy || 0, ctx);
-      if (!B || dx === null || dy === null) return;
-      land = { left: B.left + dx, top: B.top + dy };
-    } else if (step.to.centreOn) {
-      const B = boxOf(step.to.centreOn, ctx); if (!B) return;
-      land = { left: B.left + (B.w - size.w) / 2, top: B.top + (B.h - size.h) / 2 };
-    } else todo('travel to ' + JSON.stringify(step.to));
+    let land = placeOf(step.to, size, ctx);
+    if (!land) return;
     land = { ...land, w: size.w, h: size.h };
     const radiusOf = (s, box) => { const v = s.borderTopLeftRadius, n = parseFloat(v) || 0; return Math.min(v.endsWith('%') ? n / 100 * Math.min(box.w, box.h) : n, Math.min(box.w, box.h) / 2); };
     const r0 = radiusOf(cs, A), r1 = radiusOf(getComputedStyle(likeEl || src), size), radius = likeEl ? getComputedStyle(likeEl).borderRadius : cs.borderRadius;
-    const cuts = step.from === 'visible' ? (step.cutBy || []).map(r => boxOf(r, ctx)).filter(Boolean) : step.cutBy ? todo('cutBy without from: visible') : [];
+    const cuts = step.from === 'visible' ? (step.cutBy || []).map(r => boxOf(r, ctx)).filter(Boolean) : [];
     // two moves, the copy's centre on them: in a straight line to right above its place, as high as the original's top but at
     // least minFall above the place (this takes over ms, eased by the clock); then straight down. The fall picks up speed evenly
     // for speedUpMs, then keeps it (speed, px per ms): how fast it is at a moment of the fall does not depend on how far it falls.
@@ -703,7 +801,7 @@ export function createSteps({ slow, components }) {
     const uA = fall.over / total;   // the share of its time at which it starts to fall
     const on = u => { if (u >= uA) return { x: CT.x, y: top.y + Math.min(high, fallen((u - uA) * total)) }; const e = eased(u / uA); return { x: mix(C0.x, top.x, e), y: mix(C0.y, top.y, e) }; };
     // it takes its new size by shrinkBy (the fall), eased on its own, and is cut by cutBy's pieces until it falls
-    const pt = step.shrinkBy && step.shrinkBy.point, by = !step.shrinkBy || pt === 'end' || pt === 'landed' ? 1 : step.shrinkBy.step !== step.id ? todo('shrinkBy another step') : pt === 'falls' ? uA : pt === 'start' ? 0 : pt;
+    const pt = step.shrinkBy && step.shrinkBy.point, by = !step.shrinkBy || pt === 'end' || pt === 'landed' ? 1 : step.shrinkBy.step !== step.id ? (t => t ? clamp(0, 1, (t.start - time.start) / time.ms) : 1)(timeOf({ at: step.shrinkBy }, ctx, 0)) : pt === 'falls' ? uA : pt === 'start' ? 0 : pt;
     const shrink = easing(props.scale && props.scale.easing || 'linear');
     const left = (x, w) => ctx.rtl ? ctx.width - x - w : x;
     const frames = [];
@@ -744,20 +842,20 @@ export function createSteps({ slow, components }) {
     const over = (track, name, of) => track && track.from !== undefined && track.from !== track.to && run(play, el, [{ [name]: of(track.from) }, { [name]: of(track.to) }], { duration: time.ms, delay: time.start, easing: track.easing || 'linear', fill: 'both' });
     over(shadow, 'boxShadow', v => CSS.shadow.of(v, ctx));
     if (props.opacity) { over(props.opacity, 'opacity', v => v); el.style.opacity = props.opacity.to; }
+    ['radius', 'rotate', 'background', 'color'].filter(k => props[k]).forEach(k => over({ ...props[k], from: props[k].from ?? cssFor(k).rest(src, ctx) }, cssFor(k).name, v => typeof v === 'number' && k === 'radius' ? px(v) : cssFor(k).of(v, ctx)));
     ctx.steps.set(step.id, { start: time.start, ms: time.ms, falls: uA });
     ctx.end = Math.max(ctx.end, time.start + time.ms);
     // landing: it becomes part of the piece it joins (rides its motion), painted under `under`
-    const release = () => (ctx.landed.get(step.id) || []).forEach(fn => fn());   // what was kept until now goes in the same moment
-    if (step.end === 'vanish') return after(play, ctx, time.start + time.ms, () => { el.remove(); release(); });
-    if (!step.end.join) todo('travel end ' + JSON.stringify(step.end));
+    const freed = () => release(step, ctx);
+    if (!joinOf(step)) return after(play, ctx, time.start + time.ms, () => { el.remove(); freed(); });
     const host = one(step.end.join, ctx), below = step.end.under && one(step.end.under, ctx), H = host && ctx.box(host);
-    if (!host) return after(play, ctx, time.start + time.ms, release);
+    if (!host) return after(play, ctx, time.start + time.ms, freed);
     after(play, ctx, time.start + time.ms, () => {
       el.style.willChange = '';   // (from here it rounds to pixels with what it joins)
       flight.cancel();
       Object.assign(el.style, { left: '', insetInlineStart: land.left - H.left + 'px', top: land.top - H.top + 'px', width: land.w + 'px', height: land.h + 'px', borderRadius: radius, zIndex: below ? '0' : String(ABOVE) });
       if (below) below.parentElement.insertBefore(el, below); else host.appendChild(el);
-      release();
+      freed();
     });
   }
 
@@ -767,15 +865,12 @@ export function createSteps({ slow, components }) {
   function reveal(play, step, ctx) {
     if (step.shape.circle) return circle(play, step, ctx);
     if (step.shape.fromRect) return rects(play, step, ctx);
-    const sh = step.shape.followEdge ? step.shape : todo('reveal shape ' + Object.keys(step.shape).join());
-    if (sh.keep !== 'after' || step.reverse) todo('reveal keep: ' + sh.keep + ' / reverse');
-    const copy = ctx.copies.get(step.piece) || (find(step.piece, ctx).length ? todo('reveal of a piece that is not a copy') : null);
-    const edge = one(sh.followEdge.edge, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
+    const sh = step.shape.followEdge ? step.shape : wrong('a reveal by ' + Object.keys(step.shape).join());
+    const copy = ctx.copies.get(step.piece), edge = one(sh.followEdge.edge, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
+    const T0 = edge && (ctx.tracks.get(edge) || {}).translateX, across = /^(start|end)$/.test(sh.followEdge.side);
+    if (!copy || !T0 || T0.keys || !across || sh.keep !== 'after' || step.reverse || !time || Math.abs(T0.start - time.start) > 0.5 || T0.ms !== time.ms || T0.easing !== step.clock.easing) return byEdge(play, step, ctx, edge, time);
     if (!copy || !edge || !time) return;
-    const t = ((ctx.tracks.get(edge) || {}).translateX) || todo('reveal: its edge has no translateX tween');
-    if (Math.abs(t.start - time.start) > 0.5 || t.ms !== time.ms || t.easing !== step.clock.easing) todo('reveal on another clock than its edge');
-    const B = ctx.box(edge), size = copy.land.w, over = sh.overshoot || 0, side = sh.followEdge.side;
-    if (side !== 'start' && side !== 'end') todo('reveal by a ' + side + ' edge');
+    const t = T0, B = ctx.box(edge), size = copy.land.w, over = sh.overshoot || 0, side = sh.followEdge.side;
     // how much of the piece is cut at progress p: the edge's place past the piece's start, `over` further by the time it stops
     const c0 = B.left + (side === 'end' ? B.w : 0) + t.from - copy.land.left, slope = (t.to - t.from + over) || 1;
     const cut = p => clamp(0, size + over, c0 + slope * p);
@@ -806,6 +901,40 @@ export function createSteps({ slow, components }) {
     });
   }
 
+  // any other piece, side or clock: cut by clip-path, sampled along the edge's own move. keep: the side of the edge that is shown
+  // ('after': past it, toward the end or the bottom). reverse: played the other way round. Shade: a strip on what is shown
+  function byEdge(play, step, ctx, edge, time) {
+    const copy = ctx.copies.get(step.piece), el = copy ? copy.el : one(step.piece, ctx), sh = step.shape, side = sh.followEdge.side, across = side === 'start' || side === 'end';
+    if (!el || !edge || !time) return;
+    const B = ctx.box(edge), P = copy ? copy.land : ctx.box(el), k = across ? 'left' : 'top', z = across ? 'w' : 'h', prop = across ? 'translateX' : 'translateY';
+    const t = (ctx.tracks.get(edge) || {})[prop], es = easing(t && t.easing), own = easing(step.clock.easing), rest = t ? CSS[prop].rest(edge, ctx) : 0;
+    const moved = ms => {   // how far the edge's piece is from its rest at that moment of the play
+      if (!t) return 0;
+      const e = es(clamp(0, 1, (ms - t.start) / (t.ms || 1)));
+      if (!t.keys) return t.from + (t.to - t.from) * e - rest;
+      const n = Math.max(1, t.keys.findIndex(f => f.offset >= e)), [f, g] = [t.keys[n - 1], t.keys[n]];
+      return f.value + (g.value - f.value) * (e - f.offset) / (g.offset - f.offset || 1) - rest;
+    };
+    const way = t && Math.sign(moved(t.start + t.ms) - moved(t.start)) || 1, at0 = B[k] + (side === 'end' || side === 'bottom' ? B[z] : 0) - P[k];
+    const N = 40, shown = sh.keep === 'before' ? 'before' : 'after', w = sh.shade ? sh.shade.width : 0;
+    const spot = u => { const v = step.reverse ? 1 - u : u; return at0 + moved(time.start + v * time.ms) + way * (sh.overshoot || 0) * own(v); };
+    const cut = u => { const c = clamp(0, P[z], spot(u)), a = shown === 'after' ? c : 0, b = shown === 'after' ? 0 : P[z] - c; return across ? 'inset(0px ' + (ctx.rtl ? a : b) + 'px 0px ' + (ctx.rtl ? b : a) + 'px)' : 'inset(' + a + 'px 0px ' + b + 'px 0px)'; };
+    const over = Array.from({ length: N + 1 }, (_, i) => i / N), o = { duration: time.ms, delay: time.start, easing: 'linear', fill: 'both' };
+    run(play, el, over.map(u => ({ offset: u, clipPath: cut(u) })), o);
+    if (w) {
+      const box = document.createElement('div'), strip = document.createElement('div'), left = ctx.rtl ? ctx.width - P.left - P.w : P.left;
+      const to = across ? (shown === 'after') !== ctx.rtl ? 'right' : 'left' : shown === 'after' ? 'bottom' : 'top';
+      box.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden;z-index:' + ABOVE + ';left:' + left + 'px;top:' + P.top + 'px;width:' + P.w + 'px;height:' + P.h + 'px';
+      strip.style.cssText = 'position:absolute;' + (across ? 'top:0;bottom:0;inset-inline-start:0;width:' : 'left:0;right:0;top:0;height:') + w + 'px;background:linear-gradient(to ' + to + ', ' + sh.shade.color + ', transparent)';
+      box.dataset.still = ''; box.style.direction = ctx.rtl ? 'rtl' : 'ltr'; box.appendChild(strip); ctx.base.appendChild(box); play.nodes.push(box);
+      const x = u => spot(u) - (shown === 'after' ? 0 : w);
+      run(play, strip, over.map(u => ({ offset: u, transform: across ? 'translateX(' + ctx.s * x(u) + 'px)' : 'translateY(' + x(u) + 'px)' })), o);
+      after(play, ctx, time.start + time.ms, () => box.remove());
+    }
+    timed(step, time, ctx);
+    ctx.end = Math.max(ctx.end, time.start + time.ms);
+  }
+
   // the circle's radius now, while one is drawn
   const radiusNow = el => { const m = /^circle\(([\d.]+)px/.exec(getComputedStyle(el).clipPath); return m ? +m[1] : null; };
   function circle(play, step, ctx) {
@@ -816,13 +945,15 @@ export function createSteps({ slow, components }) {
     // a point of the shape, in the frame; null when its piece is not there
     const pointOf = p => {
       if (!p) return null;
-      if (!p.centreOn) todo('a circle at ' + JSON.stringify(p));
+      if (p.point) return ctx.press && { x: (ctx.rtl ? ctx.width - ctx.press.x : ctx.press.x) - left, y: ctx.press.y - top };
+      if (!p.centreOn) wrong('a circle at ' + JSON.stringify(p));
       const b = p.centreOn === 'origin' ? ctx.originBox : boxOfPiece(p.centreOn, ctx);
       return b && { x: b.left + b.w / 2 - left, y: b.top + b.h / 2 - top };
     };
     let c = centres.get(el);
     if (!c || (!step.reverse && now === undefined)) c = pointOf(step.shape.circle) || pointOf(step.shape.else) || { x: 0, y: 0 };
     centres.set(el, c);
+    timed(step, time, ctx);
     const far = Math.ceil(Math.hypot(Math.max(c.x, at.w - c.x), Math.max(c.y, at.h - c.y)));
     const shape = r => ({ clipPath: 'circle(' + r + 'px at ' + c.x + 'px ' + c.y + 'px)', transform: 'none' });
     run(play, el, [shape(now ?? (step.reverse ? far : 0)), shape(step.reverse ? 0 : far)], { duration: time.ms, delay: time.start, easing: step.clock.easing, fill: 'both' });
@@ -831,8 +962,9 @@ export function createSteps({ slow, components }) {
   function rects(play, step, ctx) {
     const el = one(step.piece, ctx), sh = step.shape, time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
     if (!el || !time) return;
-    if (sh.open && sh.open !== 'bottom') todo('a rect open to the ' + sh.open);
+    if (sh.open && sh.open !== 'bottom') wrong('a rect open to the ' + sh.open);
     const P = rectIn(el, ctx.base);
+    timed(step, time, ctx);
     // how far inside the piece the rect's sides are, and its corners
     const shape = ref => {
       const e = one(ref, ctx);
@@ -858,12 +990,15 @@ export function createSteps({ slow, components }) {
     if (c.shown) return find(c.shown, ctx).slice(0, 1).some(shown);
     if (c.not) return !holds(c.not, ctx);
     if (c.all) return c.all.every(x => holds(x, ctx));
-    return todo('the condition ' + JSON.stringify(c));
+    if (c.event) { const e = ctx.event || {}, d = e.details || {}; return String(c.event in d ? d[c.event] : e[c.event]) === String(c.equals); }
+    return condition ? condition(c) : wrong('the condition ' + JSON.stringify(c));
   };
 
   // ── swap: out → commit → in. Its two halves of one event run side by side and share one commit.
   const lookOf = el => { const c = getComputedStyle(el); return { opacity: c.opacity, transform: c.transform }; };
-  const aside = (step, ctx) => step.axis ? ctx.s * (step.axis.distance || 0) * (step.axis.direction || 0) : 0;
+  // how far to the side (y: down) what comes in starts; what goes out ends as far on the other side
+  const aside = (step, ctx) => step.axis ? (step.axis.axis === 'y' ? 1 : ctx.s) * (step.axis.distance || 0) * (step.axis.direction || 0) : 0;
+  const slid = (step, d) => (step.axis && step.axis.axis === 'y' ? 'translateY(' : 'translateX(') + d + 'px)';
   // a still copy of a piece where it is, in its inherited ink and type (stands in while the page changes under it)
   function stillOf(el, ctx) {
     const r = rectIn(el, ctx.base), g = el.cloneNode(true), cs = getComputedStyle(el);
@@ -915,10 +1050,39 @@ export function createSteps({ slow, components }) {
   const contentOf = el => el.textContent.trim() + '|' + [...el.querySelectorAll('[aria-label]')].map(x => x.getAttribute('aria-label')).join('|');
   const drawnOf = (ref, ctx) => find(ref, ctx).filter(el => el.getClientRects().length);
 
+  const finite = a => Number.isFinite(a.effect.getComputedTiming().endTime);   // (one that loops for ever ends with the play)
   // held at their start for a frame, so that drawing the change takes nothing from the way there
   function held(play, anims, then) {
     anims.forEach(a => a.pause());
     requestAnimationFrame(() => { if (plays.has(play)) { anims.forEach(a => a.play()); if (then) then(); } });
+  }
+
+  // a matching swap: what it compares, taken before the change, each piece left as a copy …
+  function compared(play, step, ctx) {
+    const olds = step.out.flatMap(ref => drawnOf(ref, ctx).map(el => ({ key: ref + '|' + contentOf(el), el, r: rectIn(el, ctx.base), copy: copyInPlace(play, el, ctx) })));
+    return { olds, shows: olds.map(o => hide(play, o.el)) };
+  }
+  // … and after it: one found on both sides slides to its new place, the other old ones fade, and the new ones come in after them
+  function pair(play, step, olds, ctx, OUT, comes) {
+    const left = [...olds], news = [], ran = [];
+    step.in.forEach(ref => drawnOf(ref, ctx).forEach(el => {
+      const k = left.findIndex(o => o.key === ref + '|' + contentOf(el));
+      if (k < 0) return news.push(el);
+      const [o] = left.splice(k, 1), r = rectIn(el, ctx.base), x = o.r.left - r.left, y = o.r.top - r.top;
+      o.copy.remove();
+      if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) ran.push(run(play, el, [{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], { duration: step.slide.ms * ctx.slow, easing: step.slide.easing }));
+    }));
+    left.forEach(o => ran.push(run(play, o.copy, [{ opacity: 0 }], { duration: OUT, easing: step.easingOut, fill: 'forwards' })));
+    news.forEach(el => comes(el, left.length ? OUT : 0));
+    return ran;
+  }
+  // a swap's enter: its pieces rise in one after another, up to how each is drawn (a header's title stays hidden while its details show)
+  function rise(play, { enter: e }, ctx) {
+    return e.pieces.flatMap(r => find(r, ctx)).map((el, k, all) => {
+      const delay = ((e.clock.delay || 0) + (e.stagger.order === 'startFirst' ? k : all.length - 1 - k) * e.stagger.each) * ctx.slow, ms = e.clock.ms * ctx.slow;
+      ctx.end = Math.max(ctx.end, delay + ms);
+      return run(play, el, [{ offset: 0, opacity: 0, transform: 'translateY(' + e.distance + 'px)' }], { duration: ms, delay, easing: e.clock.easing, fill: 'backwards' });
+    });
   }
 
   // moves: what runs beside the swaps once the change is drawn (returns nothing; its animations are held with what comes in)
@@ -930,14 +1094,11 @@ export function createSteps({ slow, components }) {
     });
     const outs = new Map();
     parts.forEach(({ step, OUT, els, from }) => els.forEach((el, k) => {
-      const dx = aside(step, ctx), to = { opacity: 0, ...(dx ? { transform: 'translateX(' + -dx + 'px)' } : {}) };
+      const dx = aside(step, ctx), to = { opacity: 0, ...(dx ? { transform: slid(step, -dx) } : {}) };
       outs.set(el, run(play, el, [dx ? from[k] : { opacity: from[k].opacity }, to], { duration: OUT, easing: step.easingOut, fill: 'forwards' }));
     }));
     // what a matching swap compares, taken as the change is made
-    const keep = () => parts.filter(p => p.step.match).forEach(p => {
-      p.olds = p.step.out.flatMap(ref => drawnOf(ref, ctx).map(el => ({ key: ref + '|' + contentOf(el), el, r: rectIn(el, ctx.base), copy: copyInPlace(play, el, ctx) })));
-      p.shows = p.olds.map(o => hide(play, o.el));
-    });
+    const keep = () => parts.filter(p => p.step.match).forEach(p => Object.assign(p, compared(play, p.step, ctx)));
     let waited = 0;
     const bringIn = () => {
       if (!plays.has(play)) return;
@@ -951,40 +1112,33 @@ export function createSteps({ slow, components }) {
       const comeIn = ({ step, IN }, el, delay) => {
         const dx = aside(step, ctx), sc = step.scaleIn ?? 1, held = outs.get(el);
         if (held) held.cancel();
-        ins.push(run(play, el, [{ offset: 0, opacity: 0, ...(dx || sc !== 1 ? { transform: 'translateX(' + dx + 'px) scale(' + sc + ')' } : {}) }], { duration: IN, delay, easing: step.easingIn, fill: 'backwards' }));
+        ins.push(run(play, el, [{ offset: 0, opacity: 0, ...(dx || sc !== 1 ? { transform: slid(step, dx) + ' scale(' + sc + ')' } : {}) }], { duration: IN, delay, easing: step.easingIn, fill: 'backwards' }));
       };
       parts.forEach((part, i) => {
         const { step, OUT } = part;
         if (step.match) {
-          const left = [...part.olds], news = [];
-          step.in.forEach(ref => drawnOf(ref, ctx).forEach(el => {
-            const k = left.findIndex(o => o.key === ref + '|' + contentOf(el));
-            if (k < 0) return news.push(el);
-            const [o] = left.splice(k, 1), r = rectIn(el, ctx.base), x = o.r.left - r.left, y = o.r.top - r.top;
-            o.copy.remove();
-            if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) ins.push(run(play, el, [{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], { duration: step.slide.ms * ctx.slow, easing: step.slide.easing }));
-          }));
-          left.forEach(o => ins.push(run(play, o.copy, [{ opacity: 0 }], { duration: OUT, easing: step.easingOut, fill: 'forwards' })));
-          news.forEach(el => comeIn(part, el, left.length ? OUT : 0));
+          ins.push(...pair(play, step, part.olds, ctx, OUT, (el, delay) => comeIn(part, el, delay)));
         } else found[i].forEach(el => comeIn(part, el, 0));
-        const e = step.enter;
-        // up to how it is drawn: a header's title stays hidden while its details show
-        if (e) e.pieces.flatMap(r => find(r, ctx)).forEach((el, k, all) => {
-          const delay = ((e.clock.delay || 0) + (e.stagger.order === 'startFirst' ? k : all.length - 1 - k) * e.stagger.each) * ctx.slow;
-          ins.push(run(play, el, [{ offset: 0, opacity: 0, transform: 'translateY(' + e.distance + 'px)' }], { duration: e.clock.ms * ctx.slow, delay, easing: e.clock.easing, fill: 'backwards' }));
-        });
+        if (step.enter) ins.push(...rise(play, step, ctx));
       });
-      held(play, ins, () => Promise.allSettled(ins.map(a => a.finished)).then(() => { if (plays.has(play)) finished(); }));
+      held(play, ins, () => Promise.allSettled(ins.filter(finite).map(a => a.finished)).then(() => { if (plays.has(play)) finished(); }));
     };
     after(play, ctx, Math.max(0, ...parts.map(p => p.OUT)), () => { keep(); whenDrawn(() => commit(play), bringIn); });
   }
   // a swap whose change is already made: what goes out (as it looked before) fades, then what comes in fades in
-  function crossing(play, step, outs, ctx) {
+  function crossing(play, step, { olds: outs, shows = [] }, ctx) {
     const ms = step.ms * ctx.slow, OUT = Math.round(ms * step.split), sc = step.scaleIn ?? 1;
-    if (step.match || step.enter) todo('match / enter on a swap without commit');
-    const dx = aside(step, ctx), way = (x, k) => [x && 'translateX(' + x + 'px)', k !== 1 && 'scale(' + k + ')'].filter(Boolean).join(' ');
+    const dx = aside(step, ctx), way = (x, k) => [x && slid(step, x), k !== 1 && 'scale(' + k + ')'].filter(Boolean).join(' ');
+    const comes = (el, delay) => run(play, el, [{ offset: 0, opacity: 0, ...(dx || sc !== 1 ? { transform: way(dx, sc) } : {}) }], { duration: ms - OUT, delay, easing: step.easingIn, fill: 'backwards' });
+    if (step.enter) rise(play, step, ctx);
+    if (step.match) {
+      shows.forEach(show => show());
+      pair(play, step, outs, ctx, OUT, comes);
+      ctx.end = Math.max(ctx.end, ms, step.slide.ms * ctx.slow);
+      return;
+    }
     outs.forEach(({ el, from }) => run(play, el, [{ opacity: from.opacity }, { opacity: 0, ...(dx ? { transform: way(-dx, 1) } : {}) }], { duration: OUT, easing: step.easingOut, fill: 'forwards' }));
-    step.in.flatMap(r => find(r, ctx)).forEach(el => run(play, el, [{ offset: 0, opacity: 0, ...(dx || sc !== 1 ? { transform: way(dx, sc) } : {}) }], { duration: ms - OUT, delay: OUT, easing: step.easingIn, fill: 'backwards' }));
+    step.in.flatMap(r => find(r, ctx)).forEach(el => comes(el, OUT));
     ctx.end = Math.max(ctx.end, ms);
   }
 
@@ -1026,7 +1180,9 @@ export function createSteps({ slow, components }) {
 
   // ── a change to the overlays: tweens on what it brings in or takes away. Called before the change is drawn.
   function overlays(steps, { base, event, commit, done }) {
-    const ctx = { base, slow: slow() }, comes = event.to > event.from;
+    const ctx = { base, slow: slow(), copies: new Map(), stills: new Map(), rtl: getComputedStyle(base).direction === 'rtl', width: base.offsetWidth }, comes = event.to > event.from;
+    ctx.s = ctx.rtl ? -1 : 1;
+    ctx.box = el => { const r = rectIn(el, base); return ctx.rtl ? { ...r, left: ctx.width - r.left - r.w } : r; };
     const all = step => [...base.querySelectorAll('[data-piece="' + step.piece + '"]')];
     const before = steps.map(step => all(step).map(el => ({ el, copy: comes ? null : stillOf(el, ctx), opacity: getComputedStyle(el).opacity })));
     const p = { roots: new Set(), anims: [], nodes: [], undo: [], field: event.changed, done, commit: null };
@@ -1041,9 +1197,11 @@ export function createSteps({ slow, components }) {
       found.forEach((els, i) => els.forEach(x => {
         const el = comes ? x : x.copy;
         if (!comes) { el.style.opacity = x.opacity; base.appendChild(el); p.nodes.push(el); }
-        const { props, clock } = steps[i], t = props.opacity;
-        const frames = [{ offset: 0, ...(t.from === undefined ? {} : { opacity: t.from }) }, { offset: 1, ...(t.to === undefined ? {} : { opacity: t.to }) }];
-        run(p, el, frames, { duration: clock.ms * ctx.slow, delay: (clock.delay || 0) * ctx.slow, easing: clock.easing, fill: 'both' });
+        const { props, clock } = steps[i];
+        Object.entries(props).forEach(([prop, t]) => {
+          const css = cssFor(prop), key = (offset, v) => ({ offset, ...(v === undefined ? {} : { [css.name]: css.of(value(v, ctx, { el, prop }), ctx, el) }) });
+          run(p, el, t.keys ? t.keys.map(x => key(x.at, x.value)) : [key(0, t.from), key(1, t.to)], { duration: clock.ms * ctx.slow, delay: (clock.delay || 0) * ctx.slow, easing: clock.easing, fill: 'both' });
+        });
       }));
       Promise.allSettled(p.anims.map(a => a.finished)).then(() => { if (plays.has(p)) stop(p); });
     };
@@ -1071,25 +1229,29 @@ export function createSteps({ slow, components }) {
     }
     checkSteps(steps);
     if (event && event.changed === 'app.overlays') {
-      if (steps.some(s => s.do !== 'tween' || Object.keys(s.props).join() !== 'opacity')) todo('other than a fade on the overlays');
+      if (steps.some(s => s.do !== 'tween' || s.props.scroll)) wrong('anything but tweens on the overlays');
       return overlays(steps, { base, event, commit: change, done });
     }
     const swaps = steps.filter(s => s.do === 'swap'), keeps = steps.filter(s => s.do === 'keep'), moves = steps.filter(s => s.do !== 'swap' && s.do !== 'keep'), field = event && event.changed;
     // a change made at once, under the motion; else a swap makes it midway
     const midway = swaps.some(s => s.commit), under = !midway && (swaps.length > 0 || keeps.length > 0);
-    if (midway && swaps.some(s => !s.commit)) todo('swaps with and without commit');
+    // (one that commits makes the change for them all: the others then wait for it too)
     if (!steps.length) { if (change) change(); return; }
-    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), landed: new Map(), stills: new Map(), twins: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
+    const W = base.offsetWidth, ends = endsOf(base, origin, event), ctx = { base, origin, originBox, id: event && event.id, width: W, copies: new Map(), landed: new Map(), later: [], event, stills: new Map(), twins: new Map(), steps: new Map(), tracks: new Map(), before: new Map(), looks: new Map(), source: ends.source, target: ends.target, slow: slow(), end: 0 };
     // the reading direction of what the steps move: distances along x count from its start side
     const readingOf = () => { ctx.rtl = getComputedStyle(componentsOf(steps).map(n => rootOf(base, n)).find(Boolean) || base).direction === 'rtl'; ctx.s = ctx.rtl ? -1 : 1; };
     ctx.box = el => { const r = rectIn(el, base); return ctx.rtl ? { ...r, left: W - r.left - r.w } : r; };
+    // the press that sent it, from the start side; sent by a key or by no control: the control's middle
+    const pt = pressed && originBox && (r => pressed.x >= r.left && pressed.x <= r.right && pressed.y >= r.top && pressed.y <= r.bottom)(origin.getBoundingClientRect()) ? (b => ({ x: (pressed.x - b.left) * W / (b.width || 1), y: (pressed.y - b.top) * W / (b.width || 1) }))(base.getBoundingClientRect())
+      : originBox && { x: originBox.left + originBox.w / 2, y: originBox.top + originBox.h / 2 };
+    ctx.press = pt && { x: getComputedStyle(base).direction === 'rtl' ? W - pt.x : pt.x, y: pt.y };
     // where the pieces that move from there are now
     const keepBefore = () => moves.forEach(st => {
       if (st.do === 'reveal' && st.shape.circle) { const el = one(st.piece, ctx), r = el && radiusNow(el); if (r !== null) ctx.before.set(st.piece + ' circle', r); return; }
       if (st.do === 'tween') Object.entries(st.props).forEach(([prop, t]) => {
         if (!fromBefore(t) || steps.some(o => o.id === st.piece)) return;   // a step's copy is not there before
         const els = find(st.piece, ctx, movesOnly(st));
-        ctx.before.set(st.piece + ' ' + prop, els.map(el => (CSS[prop] || todo('tweening ' + prop)).rest(el, ctx)));
+        ctx.before.set(st.piece + ' ' + prop, els.map(el => cssFor(prop).rest(el, ctx)));
       });
     });
     readingOf();
@@ -1113,7 +1275,7 @@ export function createSteps({ slow, components }) {
     // under: what leaves is copied, and what flies from it lifted, before the change is made
     const prepare = p => {
       new Set(steps.flatMap(piecesOf).filter(r => r.endsWith('@before')).map(r => r.split(/[.[@]/)[0]).concat(keeps.map(s => s.piece))).forEach(n => keepStill(p, n, ctx));
-      outs = swaps.map(s => s.out.flatMap(r => find(r, ctx)).map(el => ({ el, from: ctx.looks.get(el) || lookOf(el) })));
+      outs = swaps.map(s => s.match ? compared(p, s, ctx) : { olds: s.out.flatMap(r => find(r, ctx)).map(el => ({ el, from: ctx.looks.get(el) || lookOf(el) })) });
       flights = straight.map(s => lift(p, s, ctx)).filter(Boolean);
     };
     const start = begun => {
@@ -1134,8 +1296,14 @@ export function createSteps({ slow, components }) {
           // (all asked before anything moves or is hidden)
           const runs = rest.filter(holding);
           atRest(p, () => {
-            flights.forEach(f => fly(p, f, ctx));
-            runs.forEach(s => ({ tween, travel, reveal })[s.do](p, s, ctx));
+            // (in the order given, straight travels first; one timed by a step still to come waits for it)
+            const queue = [...flights.map(f => ({ s: f.step, go: () => fly(p, f, ctx) })), ...runs.map(s => ({ s, go: () => ({ tween, travel, reveal })[s.do](p, s, ctx) }))];
+            const needs = s => [s.clock.at, s.shrinkBy].filter(a => a && a.step !== s.id).map(a => a.step);
+            while (queue.length) {
+              const k = queue.findIndex(({ s }) => !needs(s).some(id => queue.some(x => x.s !== s && x.s.id === id)));
+              queue.splice(Math.max(0, k), 1)[0].go();
+            }
+            ctx.later.forEach(fn => fn());
             keeps.forEach(s => keep(p, s, ctx));
           });
           if (moves.length && !under) after(p, ctx, ctx.end, over);

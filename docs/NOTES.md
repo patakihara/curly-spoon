@@ -1331,3 +1331,6 @@ Nothing remains. What was moved:
 155. Jump back in is a component of its own, `tileGrid`, holding `tile`s (Sofia, 2026-12-28: "it's clearly a different component"); it was the carousel with a
     setting. A placement may now say `layout`, so composition picks the component by the shelf's layout. Both draw their heading with `shelfHeading`.
 156. Tabs are as wide as their labels at every screen size, from the start side (Sofia, 2026-12-28); they shared the bar's width before.
+157. The web's player plays every combination of the blocks its types allow (Sofia: written once, combined freely): every property in a tween, both axes at once,
+    loops and holds, travels onto a press or an edge, joins at the end of straight ones, reveals by any side of an edge, swaps along y, matching ones without a commit,
+    conditions on the event and the app. Only a progress clock in a rule stays an error, as no rule needs one: what follows a scroll is laid out by core. Checked against the player before it: the click-through plays the same animations.

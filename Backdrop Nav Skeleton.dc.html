@@ -152,7 +152,8 @@ class Component extends DCLogic {
     CX.drawingOn(this); this.CX = CX;
     this.CP = CP; this.K = K; this.DR = DR; this.SC = SC; this.web = web; this.O = O; this.comp = comp; 
     this.darkDevice = matchMedia('(prefers-color-scheme: dark)'); this.onScheme = () => this.forceUpdate(); this.darkDevice.addEventListener('change', this.onScheme);
-    this.steps = ST.createSteps({ slow: ST.slowFactor, components: () => this.specs.components });
+    this.steps = ST.createSteps({ slow: ST.slowFactor, components: () => this.specs.components,
+      condition: c => this.model.query.condition(this.ms, this.model.config, c, this.model.query.currentPage(this.ms)) });
     this.places = DR.senderPlaces(ST.rectIn);
     this.keep = DR.createKeep(); this.keep.settle(this.__host.constructor, React);
     this.reorder = RO.createReorder({ steps: () => this.P.sequenceSteps(this.specs, 'rowDrag', this.ms.prefs), slow: ST.slowFactor, redraw: () => this.forceUpdate() });
