@@ -211,10 +211,10 @@ class Component extends DCLogic {
   didUpdate() {
     if (!this.model) return;
     { const ov = this.ovScrollRef.current, ap = this.cur().top.page;
-      if (ov && ap && ap.config.kind === 'appBar') { this.SC.bind(ov, { state: () => this.surfaceState('scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) }); this.SC.restoreScroll(ov, Math.min(this.P.contentOffset(ap, this.look()), Math.max(0, ov.scrollHeight - ov.clientHeight))); } }
+      if (ov && ap && ap.config.kind === 'appBar') { this.SC.bind(ov, { reduced: () => this.reduced, state: () => this.surfaceState('scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) }); this.SC.restoreScroll(ov, Math.min(this.P.contentOffset(ap, this.look()), Math.max(0, ov.scrollHeight - ov.clientHeight))); } }
     const el = this.scrollRef.current;
     if (!el) return;
-    this.SC.bind(el, { state: () => this.surfaceState('front.scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) });
+    this.SC.bind(el, { reduced: () => this.reduced, state: () => this.surfaceState('front.scroll'), send: top => this.collapseScroll({ type: 'scroll', top }) });
     const want = Math.min(this.P.contentOffset(this.cur().ps, this.look()), Math.max(0, el.scrollHeight - el.clientHeight));   // 15.0: scroll is collapse-first; the content holds only what is past the collapse
     if (this.smoothScroll) { this.smoothScroll = false; if (Math.abs(el.scrollTop - want) > 1) el.scrollTo({ top: want, behavior: this.reduced ? 'auto' : 'smooth' }); }
     else if (this.SC.restoreScroll(el, want)) this.quietScroll = true;
@@ -298,7 +298,7 @@ class Component extends DCLogic {
     return {
       bind: el => {
         this.panelEl = el;
-        this.SC.bind(el, { state: () => this.surfaceState('back.scroll'), send, native: top => { if (this.SC.userScrolled(el)) send(top); } });
+        this.SC.bind(el, { reduced: () => this.reduced, state: () => this.surfaceState('back.scroll'), send, native: top => { if (this.SC.userScrolled(el)) send(top); } });
         this.SC.restoreScroll(el, Math.min(this.SC.offsetOf(this.surfaceState('back.scroll')), Math.max(0, el.scrollHeight - el.clientHeight)));
       },
       forward: (el, to) => this.SC.forward(el, () => { if (to) return to.current; const a = this.actOf(n, 'scroll', 0); return a && a.nav && a.nav.surface === 'panel' ? this.panelEl : this.scrollRef.current; })
@@ -321,9 +321,14 @@ class Component extends DCLogic {
       motions: this.motionsOf(comp), animate: this.steps.own
     };
   }
-  // a component's motions by name: their steps
+  // a component's motions by name: their steps, worked out once for the same specs and motion preference
   motionsOf(comp) {
-    const M = (this.specs.components[comp] || {}).motion || {}, prefs = this.model ? this.ms.prefs : {};
+    const specs = this.specs, prefs = this.model ? this.ms.prefs : {}, calm = !!prefs.reducedMotion;
+    if (!this.motions || this.motions.specs !== specs || this.motions.calm !== calm) this.motions = { specs, calm, of: {} };
+    return this.motions.of[comp] || (this.motions.of[comp] = this.motionSteps(comp, prefs));
+  }
+  motionSteps(comp, prefs) {
+    const M = (this.specs.components[comp] || {}).motion || {};
     return Object.fromEntries(Object.keys(M).map(k => [k, this.P.componentSteps(this.specs, comp, k, prefs)]));
   }
   // ── contract nodes (core/contracts.js): the action a node's event sends, its interactive props

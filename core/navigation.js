@@ -330,7 +330,14 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   // ── component references (config → design system) ─────
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // what opened a page, as it is now where the data source can say (DataSource.item), else as it was opened
-  const openerNow = page => page.opener && ((data && data.item && data.item(page.opener.id)) || page.opener);
+  // the item as the backend has it now. One drawing asks for it again and again: looked up once until the turn is over
+  let asked = null;
+  const itemNow = id => {
+    if (!asked) { asked = new Map(); queueMicrotask(() => { asked = null; }); }
+    if (!asked.has(id)) asked.set(id, data && data.item && data.item(id));
+    return asked.get(id);
+  };
+  const openerNow = page => page.opener && (itemNow(page.opener.id) || page.opener);
   function pageValue(page, path, scope) {
     if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? openerNow(page) : h === 'player' ? playerView() : h === 'marks' ? state.marks : h === 'prefs' ? state.prefs : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
     if (!page) return undefined;

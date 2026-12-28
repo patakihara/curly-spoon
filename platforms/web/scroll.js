@@ -5,7 +5,7 @@
 // distance and the current offset come from the engine (Layout.barView, the page state) through `state`.
 //
 // bind(el, s): makes el a collapse-first surface. s: { state() → { distance, top } (top: the page's offset on this
-//   surface), send(top) (an absolute offset, while the bar collapses), native?(top, e) (an absolute offset, from a native
+//   surface), send(top) (an absolute offset, while the bar collapses), reduced?() (no gliding), native?(top, e) (an absolute offset, from a native
 //   scroll of el) }. Binds once per element; a later call replaces s.
 // forward(el, target): wheel / touch on el (a surface that does not scroll itself, e.g. a header's detail) act on
 //   target() — a bound surface — as if they happened there.
@@ -14,39 +14,84 @@ export function offsetOf({ distance, top }) { return Math.max(0, top - (distance
 
 const deltaOf = (e, el) => e.deltaY * (e.deltaMode === 1 ? el.clientHeight / 20 : e.deltaMode === 2 ? el.clientHeight : 1);
 
-// dy on a bound surface: collapse / expand the bar first; false when the surface should scroll natively instead
-function take(el, dy, e) {
-  const s = el._cf; if (!s || !dy) return false;
-  const { distance: d, top } = s.state(); if (!d) return false;
-  const c = Math.min(+top || 0, d);
-  let next;
-  if (dy > 0 && c < d) next = Math.min(d, c + dy);
-  else if (dy < 0 && el.scrollTop <= 0 && c > 0) next = Math.max(0, c + dy);
-  else return false;
-  if (e && e.cancelable) e.preventDefault();
-  el._moved = true; s.send(next); return true;
+// moves the page's offset on a surface by dy: down collapses the bar first, up expands it last
+function move(el, dy) {
+  const s = el._cf, { distance: d, top } = s ? s.state() : {}, c = d ? Math.min(+top || 0, d) : 0;
+  const bar = to => { el._moved = true; s.send(to); };
+  if (dy > 0) {
+    const u = d ? Math.min(dy, d - c) : 0;
+    if (u > 0) bar(c + u);
+    el.scrollTop += dy - u;
+  } else {
+    const u = Math.min(-dy, el.scrollTop);
+    el.scrollTop -= u;
+    if (dy + u < 0 && c > 0) bar(Math.max(0, c + dy + u));
+  }
+}
+
+// the browser smooths what it scrolls itself; what is moved here glides the same: towards a goal, by a share of what is left
+// in each frame (tau: ms), a wheel's notch quickly, a flick running out slowly. A turn back starts from where the page is
+const NOTCH = 60, FLICK = 325;
+function glide(el, dy, tau) {
+  const now = offsetNow(el), g = el._glide, on = g && Math.sign(g.goal - now) === Math.sign(dy);
+  const goal = Math.max(0, (on ? g.goal : now) + dy);
+  if (g) { Object.assign(g, { goal, tau }); return; }
+  const run = el._glide = { goal, tau, at: performance.now(), still: 0 };
+  const step = at => {
+    if (el._glide !== run) return;
+    const was = offsetNow(el), rest = run.goal - was, part = rest * (1 - Math.exp(-Math.max(1, at - run.at) / run.tau));
+    run.at = at;
+    move(el, Math.abs(rest) < 1 ? rest : Math.sign(rest) * Math.max(1, Math.abs(part)));
+    run.still = offsetNow(el) === was ? run.still + 1 : 0;   // at the end of the page
+    if (Math.abs(rest) < 1 || run.still > 5) el._glide = null; else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const halt = el => { el._glide = null; };
+
+// whether a move by dy on a surface is made here: its bar has a part in it, or it is moving already. Else it scrolls natively
+function ours(el, dy) {
+  const { d, c } = barOf(el);
+  return !!el._glide || (dy > 0 ? c < d : c > 0 && el.scrollTop < -dy);
 }
 
 // one surface answers a wheel or a move: the innermost (_cf on the event). What is passed on keeps to the vertical: a sideways
 // wheel or swipe stays with what is under it (a row of chips)
 function listen(src, target) {
-  let y = null, x = null, manual = false, sideways = null;
+  let y = null, x = null, manual = false, sideways = null, path = [];
   const mine = e => { if (e._cf) return false; e._cf = true; return true; };
+  const calm = t => !!(t._cf && t._cf.reduced && t._cf.reduced());
   src.addEventListener('wheel', e => {
     const t = target(); if (!t || (src !== t && Math.abs(e.deltaX) > Math.abs(e.deltaY)) || !mine(e)) return;
-    const dy = deltaOf(e, t); if (take(t, dy, e)) return;
-    if (src !== t) { if (e.cancelable) e.preventDefault(); t.scrollTop += dy; }
+    const dy = deltaOf(e, t); if (!dy || (src === t && !ours(t, dy))) return;
+    if (e.cancelable) e.preventDefault();
+    // a touchpad sends many small steps, smooth as they are; a mouse wheel a few large ones
+    if (calm(t) || (e.deltaMode === 0 && Math.abs(dy) < 40)) { halt(t); move(t, dy); } else glide(t, dy, NOTCH);
   }, { passive: false });
-  src.addEventListener('touchstart', e => { ({ clientX: x, clientY: y } = e.touches[0]); manual = false; sideways = null; }, { passive: true });
+  src.addEventListener('touchstart', e => {
+    ({ clientX: x, clientY: y } = e.touches[0]); manual = false; sideways = null; path = [];
+    const t = target(); if (t) halt(t);
+  }, { passive: true });
   src.addEventListener('touchmove', e => {
     const t = target(); if (y == null || !t) return; const { clientX: nx, clientY: ny } = e.touches[0], dy = y - ny;
     if (sideways === null) sideways = src !== t && Math.abs(nx - x) > Math.abs(dy);
     if (sideways || !mine(e)) return;
     y = ny;
-    if (take(t, dy, e)) { manual = true; return; }
-    if ((manual || src !== t) && e.cancelable) { e.preventDefault(); t.scrollTop += dy; }   // a gesture that began collapsing the bar (or one forwarded) keeps scrolling by hand
+    if (!manual && src === t && !ours(t, dy)) return;
+    if (!e.cancelable) return;
+    e.preventDefault(); manual = true;   // a gesture that began here is carried on here
+    path = [...path.filter(p => e.timeStamp - p.at < 100), { at: e.timeStamp, dy }];
+    move(t, dy);
   }, { passive: false });
-  src.addEventListener('touchend', () => { y = null; manual = false; }, { passive: true });
+  src.addEventListener('touchend', e => {
+    const t = target(), first = path[0], ms = first ? e.timeStamp - first.at : 0, last = path[path.length - 1];
+    // let go while moving: it runs on
+    if (manual && t && !calm(t) && ms > 0 && e.timeStamp - last.at < 60) {
+      const speed = path.slice(1).reduce((sum, p) => sum + p.dy, 0) / ms;
+      if (Math.abs(speed) > 0.1) glide(t, speed * FLICK, FLICK);
+    }
+    y = null; manual = false; path = [];
+  }, { passive: true });
 }
 
 export function bind(el, s) {
@@ -90,20 +135,6 @@ function placeThumb(el, t, V, clipTop) {
 }
 // → whether the thumb is now to show and fade (not while the mouse holds it: scrollbar)
 export function showThumb(el, t, V, clipTop) { return !!placeThumb(el, t, V, clipTop) && !t._held; }
-
-// moves that offset by dy: down collapses the bar first, up expands it last
-function move(el, dy) {
-  const s = el._cf, { distance: d, top } = s ? s.state() : {}, c = d ? Math.min(+top || 0, d) : 0;
-  if (dy > 0) {
-    const u = d ? Math.min(dy, d - c) : 0;
-    if (u > 0) s.send(c + u);
-    el.scrollTop += dy - u;
-  } else {
-    const u = Math.min(-dy, el.scrollTop);
-    el.scrollTop -= u;
-    if (dy + u < 0 && c > 0) s.send(Math.max(0, c + dy + u));
-  }
-}
 
 // the mouse on a surface's scroll thumb (touch and pen are left alone). A strip at the end edge (V.scrollThumbHit wide;
 // inside of the index where one shows), while there is something to scroll: the thumb shows and takes its hover look; dragging it scrolls; a press above or below
@@ -149,6 +180,7 @@ export function scrollbar(el, t, o) {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !hit(e, e.target)) return;
     e.preventDefault(); e.stopPropagation();   // no text selection; nothing under the strip is pressed
     root.setPointerCapture(e.pointerId);
+    halt(t._bar.el);
     hold(true);
     const { el } = t._bar, track = place(), r = t.getBoundingClientRect();
     if (e.clientY < r.top || e.clientY > r.bottom) { move(el, e.clientY < r.top ? -track.visible : track.visible); place(); drag = {}; return; }
