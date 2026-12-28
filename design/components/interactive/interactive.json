@@ -53,10 +53,6 @@
         "token": "state.busy.opacity"
       }
     },
-    "scale": {
-      "default": 1,
-      "pressed": 0.97
-    },
     "cursor": {
       "default": "pointer",
       "disabled": "default"
@@ -170,24 +166,6 @@
           }
         },
         "reduced": true
-      }
-    ],
-    "scale": [
-      {
-        "do": "tween",
-        "piece": "interactive",
-        "props": {
-          "scale": {}
-        },
-        "clock": {
-          "clock": "time",
-          "ms": {
-            "token": "motion.duration.short"
-          },
-          "easing": {
-            "token": "motion.easing.standard"
-          }
-        }
       }
     ]
   },

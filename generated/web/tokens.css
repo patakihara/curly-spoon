@@ -179,8 +179,6 @@
   --interactive-contentOpacity: 1;
   --interactive-contentOpacity-disabled: var(--state-disabled-opacity);
   --interactive-contentOpacity-busy: var(--state-busy-opacity);
-  --interactive-scale: 1;
-  --interactive-scale-pressed: 0.97;
   --interactive-cursor: pointer;
   --interactive-cursor-disabled: default;
   --interactive-focusRingWidth: 2;
@@ -190,8 +188,6 @@
   --surface-contentOpacity: 1;
   --surface-contentOpacity-disabled: 1;
   --surface-contentOpacity-busy: var(--state-busy-opacity);
-  --surface-scale: 1;
-  --surface-scale-pressed: 1;
   --surface-cursor: default;
   --surface-cursor-disabled: default;
   --surface-focusRingWidth: 2;
@@ -201,8 +197,6 @@
   --scrim-contentOpacity: 1;
   --scrim-contentOpacity-disabled: 1;
   --scrim-contentOpacity-busy: var(--state-busy-opacity);
-  --scrim-scale: 1;
-  --scrim-scale-pressed: 1;
   --scrim-cursor: pointer;
   --scrim-cursor-disabled: default;
   --scrim-focusRingWidth: 2;
@@ -213,8 +207,6 @@
   --washScrim-contentOpacity: 1;
   --washScrim-contentOpacity-disabled: 1;
   --washScrim-contentOpacity-busy: var(--state-busy-opacity);
-  --washScrim-scale: 1;
-  --washScrim-scale-pressed: 1;
   --washScrim-cursor: pointer;
   --washScrim-cursor-disabled: default;
   --washScrim-focusRingWidth: 2;
@@ -225,8 +217,6 @@
   --frontLayer-contentOpacity: 1;
   --frontLayer-contentOpacity-disabled: 1;
   --frontLayer-contentOpacity-busy: var(--state-busy-opacity);
-  --frontLayer-scale: 1;
-  --frontLayer-scale-pressed: 1;
   --frontLayer-cursor: default;
   --frontLayer-cursor-disabled: default;
   --frontLayer-focusRingWidth: 2;
@@ -252,8 +242,6 @@
   --backLayer-contentOpacity: 1;
   --backLayer-contentOpacity-disabled: 1;
   --backLayer-contentOpacity-busy: var(--state-busy-opacity);
-  --backLayer-scale: 1;
-  --backLayer-scale-pressed: 1;
   --backLayer-cursor: default;
   --backLayer-cursor-disabled: default;
   --backLayer-focusRingWidth: 2;
@@ -297,8 +285,6 @@
   --navBar-contentOpacity: 1;
   --navBar-contentOpacity-disabled: 1;
   --navBar-contentOpacity-busy: var(--state-busy-opacity);
-  --navBar-scale: 1;
-  --navBar-scale-pressed: 1;
   --navBar-cursor: default;
   --navBar-cursor-disabled: default;
   --navBar-focusRingWidth: 2;
@@ -310,8 +296,6 @@
   --navRail-contentOpacity: 1;
   --navRail-contentOpacity-disabled: 1;
   --navRail-contentOpacity-busy: var(--state-busy-opacity);
-  --navRail-scale: 1;
-  --navRail-scale-pressed: 1;
   --navRail-cursor: default;
   --navRail-cursor-disabled: default;
   --navRail-focusRingWidth: 2;
@@ -331,8 +315,6 @@
   --bottomSheet-contentOpacity: 1;
   --bottomSheet-contentOpacity-disabled: 1;
   --bottomSheet-contentOpacity-busy: var(--state-busy-opacity);
-  --bottomSheet-scale: 1;
-  --bottomSheet-scale-pressed: 1;
   --bottomSheet-cursor: default;
   --bottomSheet-cursor-disabled: default;
   --bottomSheet-focusRingWidth: 2;
@@ -359,8 +341,6 @@
   --sideSheet-contentOpacity: 1;
   --sideSheet-contentOpacity-disabled: 1;
   --sideSheet-contentOpacity-busy: var(--state-busy-opacity);
-  --sideSheet-scale: 1;
-  --sideSheet-scale-pressed: 1;
   --sideSheet-cursor: default;
   --sideSheet-cursor-disabled: default;
   --sideSheet-focusRingWidth: 2;
@@ -388,8 +368,6 @@
   --peekCard-contentOpacity: 1;
   --peekCard-contentOpacity-disabled: 1;
   --peekCard-contentOpacity-busy: var(--state-busy-opacity);
-  --peekCard-scale: 1;
-  --peekCard-scale-pressed: 1;
   --peekCard-cursor: pointer;
   --peekCard-cursor-disabled: default;
   --peekCard-focusRingWidth: 2;
@@ -405,8 +383,6 @@
   --listRow-contentOpacity: 1;
   --listRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --listRow-contentOpacity-busy: var(--state-busy-opacity);
-  --listRow-scale: 1;
-  --listRow-scale-pressed: 1;
   --listRow-cursor: pointer;
   --listRow-cursor-disabled: default;
   --listRow-focusRingWidth: 2;
@@ -456,8 +432,6 @@
   --dialog-contentOpacity: 1;
   --dialog-contentOpacity-disabled: 1;
   --dialog-contentOpacity-busy: var(--state-busy-opacity);
-  --dialog-scale: 1;
-  --dialog-scale-pressed: 1;
   --dialog-cursor: default;
   --dialog-cursor-disabled: default;
   --dialog-focusRingWidth: 2;
@@ -480,8 +454,6 @@
   --snackbar-contentOpacity: 1;
   --snackbar-contentOpacity-disabled: 1;
   --snackbar-contentOpacity-busy: var(--state-busy-opacity);
-  --snackbar-scale: 1;
-  --snackbar-scale-pressed: 1;
   --snackbar-cursor: default;
   --snackbar-cursor-disabled: default;
   --snackbar-focusRingWidth: 2;
@@ -501,8 +473,6 @@
   --signInPage-contentOpacity: 1;
   --signInPage-contentOpacity-disabled: 1;
   --signInPage-contentOpacity-busy: var(--state-busy-opacity);
-  --signInPage-scale: 1;
-  --signInPage-scale-pressed: 1;
   --signInPage-cursor: default;
   --signInPage-cursor-disabled: default;
   --signInPage-focusRingWidth: 2;
@@ -557,8 +527,6 @@
   --button-contentOpacity: 1;
   --button-contentOpacity-disabled: var(--state-disabled-opacity);
   --button-contentOpacity-busy: var(--state-busy-opacity);
-  --button-scale: 1;
-  --button-scale-pressed: 0.97;
   --button-cursor: pointer;
   --button-cursor-disabled: default;
   --button-focusRingWidth: 2;
@@ -585,8 +553,6 @@
   --iconButton-contentOpacity: 1;
   --iconButton-contentOpacity-disabled: var(--state-disabled-opacity);
   --iconButton-contentOpacity-busy: var(--state-busy-opacity);
-  --iconButton-scale: 1;
-  --iconButton-scale-pressed: 0.97;
   --iconButton-cursor: pointer;
   --iconButton-cursor-disabled: default;
   --iconButton-focusRingWidth: 2;
@@ -608,8 +574,6 @@
   --navItem-contentOpacity: 1;
   --navItem-contentOpacity-disabled: var(--state-disabled-opacity);
   --navItem-contentOpacity-busy: var(--state-busy-opacity);
-  --navItem-scale: 1;
-  --navItem-scale-pressed: 0.97;
   --navItem-cursor: pointer;
   --navItem-cursor-disabled: default;
   --navItem-focusRingWidth: 2;
@@ -643,8 +607,6 @@
   --listItem-contentOpacity: 1;
   --listItem-contentOpacity-disabled: var(--state-disabled-opacity);
   --listItem-contentOpacity-busy: var(--state-busy-opacity);
-  --listItem-scale: 1;
-  --listItem-scale-pressed: 1;
   --listItem-cursor: pointer;
   --listItem-cursor-disabled: default;
   --listItem-focusRingWidth: 2;
@@ -659,8 +621,6 @@
   --logo-contentOpacity: 1;
   --logo-contentOpacity-disabled: 1;
   --logo-contentOpacity-busy: var(--state-busy-opacity);
-  --logo-scale: 1;
-  --logo-scale-pressed: 0.97;
   --logo-cursor: pointer;
   --logo-cursor-disabled: default;
   --logo-focusRingWidth: 2;
@@ -710,8 +670,6 @@
   --searchField-contentOpacity: 1;
   --searchField-contentOpacity-disabled: var(--state-disabled-opacity);
   --searchField-contentOpacity-busy: var(--state-busy-opacity);
-  --searchField-scale: 1;
-  --searchField-scale-pressed: 0.97;
   --searchField-cursor: pointer;
   --searchField-cursor-disabled: default;
   --searchField-focusRingWidth: 2;
@@ -738,8 +696,6 @@
   --gridCard-contentOpacity: 1;
   --gridCard-contentOpacity-disabled: var(--state-disabled-opacity);
   --gridCard-contentOpacity-busy: var(--state-busy-opacity);
-  --gridCard-scale: 1;
-  --gridCard-scale-pressed: 1;
   --gridCard-cursor: pointer;
   --gridCard-cursor-disabled: default;
   --gridCard-focusRingWidth: 2;
@@ -767,8 +723,6 @@
   --contentBlock-contentOpacity: 1;
   --contentBlock-contentOpacity-disabled: var(--state-disabled-opacity);
   --contentBlock-contentOpacity-busy: var(--state-busy-opacity);
-  --contentBlock-scale: 1;
-  --contentBlock-scale-pressed: 1;
   --contentBlock-cursor: pointer;
   --contentBlock-cursor-disabled: default;
   --contentBlock-focusRingWidth: 2;
@@ -797,8 +751,6 @@
   --chip-contentOpacity: 1;
   --chip-contentOpacity-disabled: var(--state-disabled-opacity);
   --chip-contentOpacity-busy: var(--state-busy-opacity);
-  --chip-scale: 1;
-  --chip-scale-pressed: 0.97;
   --chip-cursor: pointer;
   --chip-cursor-disabled: default;
   --chip-focusRingWidth: 2;
@@ -828,8 +780,6 @@
   --tab-contentOpacity: 1;
   --tab-contentOpacity-disabled: var(--state-disabled-opacity);
   --tab-contentOpacity-busy: var(--state-busy-opacity);
-  --tab-scale: 1;
-  --tab-scale-pressed: 0.97;
   --tab-cursor: pointer;
   --tab-cursor-disabled: default;
   --tab-focusRingWidth: 2;
@@ -853,8 +803,6 @@
   --appBar-contentOpacity: 1;
   --appBar-contentOpacity-disabled: 1;
   --appBar-contentOpacity-busy: var(--state-busy-opacity);
-  --appBar-scale: 1;
-  --appBar-scale-pressed: 1;
   --appBar-cursor: default;
   --appBar-cursor-disabled: default;
   --appBar-focusRingWidth: 2;
@@ -905,8 +853,6 @@
   --caret-contentOpacity: 1;
   --caret-contentOpacity-disabled: var(--state-disabled-opacity);
   --caret-contentOpacity-busy: var(--state-busy-opacity);
-  --caret-scale: 1;
-  --caret-scale-pressed: 0.97;
   --caret-cursor: pointer;
   --caret-cursor-disabled: default;
   --caret-focusRingWidth: 2;
@@ -961,8 +907,6 @@
   --viewSwitch-contentOpacity: 1;
   --viewSwitch-contentOpacity-disabled: var(--state-disabled-opacity);
   --viewSwitch-contentOpacity-busy: var(--state-busy-opacity);
-  --viewSwitch-scale: 1;
-  --viewSwitch-scale-pressed: 0.97;
   --viewSwitch-cursor: pointer;
   --viewSwitch-cursor-disabled: default;
   --viewSwitch-focusRingWidth: 2;
@@ -988,8 +932,6 @@
   --suggestionRow-contentOpacity: 1;
   --suggestionRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --suggestionRow-contentOpacity-busy: var(--state-busy-opacity);
-  --suggestionRow-scale: 1;
-  --suggestionRow-scale-pressed: 1;
   --suggestionRow-cursor: pointer;
   --suggestionRow-cursor-disabled: default;
   --suggestionRow-focusRingWidth: 2;
@@ -1022,8 +964,6 @@
   --checkRow-contentOpacity: 1;
   --checkRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --checkRow-contentOpacity-busy: var(--state-busy-opacity);
-  --checkRow-scale: 1;
-  --checkRow-scale-pressed: 1;
   --checkRow-cursor: pointer;
   --checkRow-cursor-disabled: default;
   --checkRow-focusRingWidth: 2;
@@ -1061,8 +1001,6 @@
   --menu-contentOpacity: 1;
   --menu-contentOpacity-disabled: 1;
   --menu-contentOpacity-busy: var(--state-busy-opacity);
-  --menu-scale: 1;
-  --menu-scale-pressed: 1;
   --menu-cursor: default;
   --menu-cursor-disabled: default;
   --menu-focusRingWidth: 2;
@@ -1090,8 +1028,6 @@
   --menuItem-contentOpacity: 1;
   --menuItem-contentOpacity-disabled: var(--state-disabled-opacity);
   --menuItem-contentOpacity-busy: var(--state-busy-opacity);
-  --menuItem-scale: 1;
-  --menuItem-scale-pressed: 1;
   --menuItem-cursor: pointer;
   --menuItem-cursor-disabled: default;
   --menuItem-focusRingWidth: 2;
@@ -1109,8 +1045,6 @@
   --nowPlaying-contentOpacity: 1;
   --nowPlaying-contentOpacity-disabled: 1;
   --nowPlaying-contentOpacity-busy: var(--state-busy-opacity);
-  --nowPlaying-scale: 1;
-  --nowPlaying-scale-pressed: 1;
   --nowPlaying-cursor: default;
   --nowPlaying-cursor-disabled: default;
   --nowPlaying-focusRingWidth: 2;
@@ -1141,8 +1075,6 @@
   --localSearch-contentOpacity: 1;
   --localSearch-contentOpacity-disabled: var(--state-disabled-opacity);
   --localSearch-contentOpacity-busy: var(--state-busy-opacity);
-  --localSearch-scale: 1;
-  --localSearch-scale-pressed: 0.97;
   --localSearch-cursor: pointer;
   --localSearch-cursor-disabled: default;
   --localSearch-focusRingWidth: 2;
@@ -1180,8 +1112,6 @@
   --carousel-contentOpacity: 1;
   --carousel-contentOpacity-disabled: var(--state-disabled-opacity);
   --carousel-contentOpacity-busy: var(--state-busy-opacity);
-  --carousel-scale: 1;
-  --carousel-scale-pressed: 1;
   --carousel-cursor: pointer;
   --carousel-cursor-disabled: default;
   --carousel-focusRingWidth: 2;
@@ -1237,8 +1167,6 @@
   --fab-contentOpacity: 1;
   --fab-contentOpacity-disabled: var(--state-disabled-opacity);
   --fab-contentOpacity-busy: var(--state-busy-opacity);
-  --fab-scale: 1;
-  --fab-scale-pressed: 0.97;
   --fab-cursor: pointer;
   --fab-cursor-disabled: default;
   --fab-focusRingWidth: 2;
@@ -1259,8 +1187,6 @@
   --dropdown-contentOpacity: 1;
   --dropdown-contentOpacity-disabled: var(--state-disabled-opacity);
   --dropdown-contentOpacity-busy: var(--state-busy-opacity);
-  --dropdown-scale: 1;
-  --dropdown-scale-pressed: 0.97;
   --dropdown-cursor: pointer;
   --dropdown-cursor-disabled: default;
   --dropdown-focusRingWidth: 2;
@@ -1281,8 +1207,6 @@
   --rangeField-contentOpacity: 1;
   --rangeField-contentOpacity-disabled: var(--state-disabled-opacity);
   --rangeField-contentOpacity-busy: var(--state-busy-opacity);
-  --rangeField-scale: 1;
-  --rangeField-scale-pressed: 0.97;
   --rangeField-cursor: pointer;
   --rangeField-cursor-disabled: default;
   --rangeField-focusRingWidth: 2;
@@ -1304,8 +1228,6 @@
   --dateField-contentOpacity: 1;
   --dateField-contentOpacity-disabled: var(--state-disabled-opacity);
   --dateField-contentOpacity-busy: var(--state-busy-opacity);
-  --dateField-scale: 1;
-  --dateField-scale-pressed: 0.97;
   --dateField-cursor: pointer;
   --dateField-cursor-disabled: default;
   --dateField-focusRingWidth: 2;
@@ -1328,8 +1250,6 @@
   --seekBar-contentOpacity: 1;
   --seekBar-contentOpacity-disabled: var(--state-disabled-opacity);
   --seekBar-contentOpacity-busy: var(--state-busy-opacity);
-  --seekBar-scale: 1;
-  --seekBar-scale-pressed: 0.97;
   --seekBar-cursor: pointer;
   --seekBar-cursor-disabled: default;
   --seekBar-focusRingWidth: 2;
@@ -1431,8 +1351,6 @@
   --queueRow-contentOpacity: 1;
   --queueRow-contentOpacity-disabled: var(--state-disabled-opacity);
   --queueRow-contentOpacity-busy: var(--state-busy-opacity);
-  --queueRow-scale: 1;
-  --queueRow-scale-pressed: 1;
   --queueRow-cursor: pointer;
   --queueRow-cursor-disabled: default;
   --queueRow-focusRingWidth: 2;
@@ -1487,8 +1405,6 @@
   --drawerItem-contentOpacity: 1;
   --drawerItem-contentOpacity-disabled: var(--state-disabled-opacity);
   --drawerItem-contentOpacity-busy: var(--state-busy-opacity);
-  --drawerItem-scale: 1;
-  --drawerItem-scale-pressed: 1;
   --drawerItem-cursor: pointer;
   --drawerItem-cursor-disabled: default;
   --drawerItem-focusRingWidth: 2;
@@ -1528,8 +1444,6 @@
   --drawer-contentOpacity: 1;
   --drawer-contentOpacity-disabled: 1;
   --drawer-contentOpacity-busy: var(--state-busy-opacity);
-  --drawer-scale: 1;
-  --drawer-scale-pressed: 1;
   --drawer-cursor: default;
   --drawer-cursor-disabled: default;
   --drawer-focusRingWidth: 2;

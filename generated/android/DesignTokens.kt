@@ -190,8 +190,6 @@ object InteractiveTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -204,8 +202,6 @@ object SurfaceTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -218,8 +214,6 @@ object ScrimTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -233,8 +227,6 @@ object WashScrimTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -248,8 +240,6 @@ object FrontLayerTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -278,8 +268,6 @@ object BackLayerTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -329,8 +317,6 @@ object NavBarTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -345,8 +331,6 @@ object NavRailTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -369,8 +353,6 @@ object BottomSheetTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -400,8 +382,6 @@ object SideSheetTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -432,8 +412,6 @@ object PeekCardTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -452,8 +430,6 @@ object ListRowTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -506,8 +482,6 @@ object DialogTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -533,8 +507,6 @@ object SnackbarTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -557,8 +529,6 @@ object SignInPageTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -625,8 +595,6 @@ object ButtonTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -656,8 +624,6 @@ object IconButtonTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -682,8 +648,6 @@ object NavItemTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -720,8 +684,6 @@ object ListItemTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -739,8 +701,6 @@ object LogoTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -805,8 +765,6 @@ object SearchFieldTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -836,8 +794,6 @@ object GridCardTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -868,8 +824,6 @@ object ContentBlockTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -901,8 +855,6 @@ object ChipTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -935,8 +887,6 @@ object TabTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -963,8 +913,6 @@ object AppBarTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1018,8 +966,6 @@ object CaretTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1092,8 +1038,6 @@ object ViewSwitchTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1125,8 +1069,6 @@ object SuggestionRowTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1171,8 +1113,6 @@ object CheckRowTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1216,8 +1156,6 @@ object MenuTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1248,8 +1186,6 @@ object MenuItemTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1270,8 +1206,6 @@ object NowPlayingTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1305,8 +1239,6 @@ object LocalSearchTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1347,8 +1279,6 @@ object CarouselTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1413,8 +1343,6 @@ object FabTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1438,8 +1366,6 @@ object DropdownTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1463,8 +1389,6 @@ object RangeFieldTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1489,8 +1413,6 @@ object DateFieldTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1516,8 +1438,6 @@ object SeekBarTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 0.97f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1640,8 +1560,6 @@ object QueueRowTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1699,8 +1617,6 @@ object DrawerItemTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "pointer"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
@@ -1746,8 +1662,6 @@ object DrawerTokens {
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
     val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Scale = 1f
-    val ScalePressed = 1f
     val Cursor = "default"
     val CursorDisabled = "default"
     val FocusRingWidth = 2f

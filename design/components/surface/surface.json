@@ -11,10 +11,6 @@
     "ripple": {
       "default": null
     },
-    "scale": {
-      "default": 1,
-      "pressed": 1
-    },
     "contentOpacity": {
       "default": 1,
       "disabled": 1

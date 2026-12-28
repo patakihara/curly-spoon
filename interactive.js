@@ -1,5 +1,5 @@
 // Web platform helper for every interactive component (design/components/interactive): one implementation of
-// the state input (hover / press / focus), the state layer, ripples, focus ring, press scale and the base
+// the state input (hover / press / focus), the state layer, ripples, focus ring and the base
 // state-transition motions, which are design's steps played by the motion player (props.animate). Component DCs (IconButton, Button, Chip, Tab, NavItem, ListItem, ListRow, GridCard,
 // ContentBlock) delegate to it and add only their own content. Loaded as a classic script: window.DCInteractive.
 // Props from the shell: id (slot path), label, resolve(input) → InteractionView (core §20), look(state, status) →
@@ -72,7 +72,6 @@
     return {
       vis, rootRef: c.rootRef, status: (v.status || []).join(' '), busy: (v.status || []).includes('busy'), disabled: !v.enabled, tab: v.enabled ? 0 : -1, label: c.props.label || '',
       layerShadow: 'inset 0 0 0 999px ' + (a ? mix : 'transparent'),
-      pressScale: vis.scale ?? 1,
       outline: vis.focusRing ? vis.focusRingWidth + 'px solid ' + vis.focusRing : vis.focusRingWidth + 'px solid transparent', ringOffset: vis.focusRingOffset + 'px',
       radius: (vis.radius ?? 0) + 'px', op: (vis.contentOpacity ?? 1) * (+(c.props.dim ?? 1)), cur: vis.cursor || 'default',
       onClick: e => { e.stopPropagation(); fire(e); },
@@ -84,7 +83,7 @@
     };
   }
   // before the script loads: inert values (a component re-renders on 'dc-interactive-ready')
-  const pending = c => ({ vis: {}, rootRef: c.rootRef, status: '', busy: false, disabled: true, tab: -1, label: c.props.label || '', layerShadow: 'none', pressScale: 1, outline: 'none', ringOffset: '0px', radius: '0px', op: 1, cur: 'default', onClick: () => {}, onKeyDown: () => {}, onPointerEnter: () => {}, onPointerLeave: () => {}, onPointerDown: () => {}, onFocus: () => {}, onBlur: () => {} });
+  const pending = c => ({ vis: {}, rootRef: c.rootRef, status: '', busy: false, disabled: true, tab: -1, label: c.props.label || '', layerShadow: 'none', outline: 'none', ringOffset: '0px', radius: '0px', op: 1, cur: 'default', onClick: () => {}, onKeyDown: () => {}, onPointerEnter: () => {}, onPointerLeave: () => {}, onPointerDown: () => {}, onFocus: () => {}, onBlur: () => {} });
   window.DCInteractive = { base, update, drawn, drop, pending };
   window.dispatchEvent(new Event('dc-interactive-ready'));
 })();

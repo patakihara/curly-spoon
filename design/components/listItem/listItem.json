@@ -15,10 +15,6 @@
       "default": {
         "role": "content"
       }
-    },
-    "scale": {
-      "default": 1,
-      "pressed": 1
     }
   },
   "motion": {
