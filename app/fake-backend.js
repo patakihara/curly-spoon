@@ -225,15 +225,22 @@ const UNITS = { music: 'song', audiobooks: 'chapter', podcasts: 'episode' };
 export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: 'mock:' + (t.domain === 'podcasts' ? t.id : t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id),
   spoken: t.domain !== 'music', unit: UNITS[t.domain], about: aboutOf(t) });
 // the card about a track's maker: a song's artist, a book's author, an episode's show
-const ABOUT_A = ['Writes slowly and records at night, with the window open.', 'Started out in a friend’s kitchen and never quite left.', 'Keeps a notebook of overheard sentences and works from it.', 'Spent some years doing something else entirely before this.', 'Prefers small rooms, long takes and very little advertising.'];
-const ABOUT_B = ['The newer work is quieter and takes its time.', 'Each new piece begins where the last one stopped.', 'There is usually a river in it somewhere.', 'Friends turn up in the credits again and again.', 'Much of it is about leaving places and coming back.'];
+// two lines of a few each, by what the maker is: [who they are, what their work is like]
+const ABOUT_LINES = {
+  artist: [['Writes slowly and records at night, with the window open.', 'Started out in a friend’s kitchen and never quite left.', 'Keeps a notebook of overheard sentences and works from it.', 'Spent some years doing something else entirely before this.', 'Prefers small rooms, long takes and very little advertising.'],
+    ['The newer work is quieter and takes its time.', 'Each new piece begins where the last one stopped.', 'There is usually a river in it somewhere.', 'Friends turn up in the credits again and again.', 'Much of it is about leaving places and coming back.']],
+  author: [['Writes in the mornings and walks in the afternoons.', 'Was an archivist before the first book, and still checks every date.', 'Keeps a notebook of overheard sentences and works from it.', 'Rewrites each opening chapter until it stops sounding clever.', 'Came to writing late, after years of teaching.'],
+    ['The later books are shorter and stranger.', 'Each story begins where someone decides not to leave.', 'There is usually a river in it somewhere.', 'Minor characters have a way of returning.', 'Much of it is about what families do not say.']],
+  show: [['Made at a kitchen table with two microphones and a lot of tea.', 'Began as a side project between colleagues and outgrew it.', 'Every episode starts from a question a listener sent in.', 'Recorded in one take whenever the guests allow it.', 'A small team that reads far too much before it says anything.'],
+    ['New episodes follow one idea further than they planned to.', 'The best ones end somewhere else than they began.', 'Old guests drop back in to say what changed.', 'It takes its time and does not shout.', 'Corrections come first, the next week, without fuss.']]
+};
 const ABOUT = {};
 function aboutOf(t) {
   const kind = t.domain === 'music' ? 'artist' : t.domain === 'audiobooks' ? 'author' : 'show', id = kind === 'show' ? t.of : t.by;
   if (!ABOUT[id]) {
     const x = byId(id), n = hash(id), image = 'mock:' + id;
     ABOUT[id] = { heading: { text: 'about.' + kind }, name: x.title, image, go: { text: 'action.goTo' + kind[0].toUpperCase() + kind.slice(1) },
-      text: ABOUT_A[n % ABOUT_A.length] + ' ' + ABOUT_B[(n >>> 3) % ABOUT_B.length],
+      text: ABOUT_LINES[kind][0][n % 5] + ' ' + ABOUT_LINES[kind][1][(n >>> 3) % 5],
       // enough of its item to open its page; the page asks for the rest
       item: { id, title: x.title, subtitle: x.sub, image, domain: x.domain, year: x.year, shape: kind === 'show' ? 'square' : 'circle', current: false, opens: { kind: 'page', template: kind === 'show' ? 'collection' : 'person' } } };
   }
