@@ -57,7 +57,7 @@ class Component extends DCLogic {
       headW: W[(+this.props.placeholderIndex || 0) % (W.length || 1)], phEntries: Array.from({ length: +ph.entries || 0 }, (_, i) => i), artR: +v.entryArtRadius || 0,
       id: this.props.id || '', title: this.props.title || '', sub: this.props.sub || '', ix: this.props.ix || {},
       gap: +v.gap || 0, hh: +v.headingHeight, hg: +v.headingGap || 0, inset, ts: +v.titleSize, tw: v.titleWeight, tf: v.titleFamily, ss: +v.subSize, sc: v.subColor || 'inherit',
-      chev: v.chevron || '', hasChev: this.props.opens !== null, isTiles: this.props.layout === 'tiles', isRow: this.props.layout !== 'tiles',
+      chev: v.chevron || '', hasChev: !!this.props.opens, isTiles: this.props.layout === 'tiles', isRow: this.props.layout !== 'tiles',
       tileMin: +v.tileMin, thumb: +v.tileThumb, tileGap: +v.tileGap, tileEnd: (+v.tileGap || 0) / 2, tileFill: v.tileFill, tileR: +v.tileRadius || 0, tts: +v.tileTitleSize, chevVis: { ...(this.props.symbolVisuals || {}), size: +v.chevronSize, color: v.chevronColor, padEnd: 0 },
       rowPad: Math.max(0, inset - pad), w: +v.entrySize, pad, ir: +v.itemRadius || 0, eg: +v.entryGap || 0, efs: +v.entryFontSize, etw: v.entryTitleWeight, lines: v.enlarged ? 'none' : v.entryTitleLines, snap: v.snap,
       entries: (this.props.entries || []).map(e => ({ ...e, hasSub: !!e.sub && (this.props.layout === 'detailed' || e.progress != null), marks: this.marks(e), rad: e.shape === 'circle' ? +v.entryArtRadiusCircle : +v.entryArtRadius || 0, align: e.shape === 'circle' ? v.entryAlignCircle : '' })) };
