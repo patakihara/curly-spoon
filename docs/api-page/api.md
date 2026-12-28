@@ -655,10 +655,6 @@ statePolicy: {
           set: 'default'
         },
         {
-          on: { type: 'paramChange', name: 'tab' },
-          set: true
-        },
-        {
           on: { type: 'paramReselect', name: 'tab' },
           set: 'toggle'
         },

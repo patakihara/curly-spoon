@@ -1347,3 +1347,4 @@ Nothing remains. What was moved:
 165. The tab's name goes to the title in an L: along the tabs to the start, then up, round a corner; and back the same way (Sofia, 2026-12-29). It is a travel path of its own, CornerPath.
 166. The mockup's data is Auralis's example data with its pictures (app/catalog.js, app/art), from this repo's main (Sofia, 2026-12-29). No generated titles. The songs and episodes Auralis doesn't name were made up.
 167. Add to queue: the play button moves aside first, then skip (Sofia, 2026-12-29; it was the other way around).
+168. Library's tabs: picking another tab leaves the front layer where it is; only pressing the tab already picked collapses it (Sofia, 2026-12-29).
