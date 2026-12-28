@@ -198,7 +198,9 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     visibleItems(page, content) { return (content && content.items) || []; },   // the data source applies the params
     presentation(page, cc = contentOf(page.config)) {
       if (!cc) return { key: 'default' };
-      const P = cc.presentations || [], key = cc.view ? paramValue(page, cc.view) : 'default';
+      const all = cc.presentations || [], held = all.find(p => p.when && query.condition(state, config, p.when, page));
+      if (held) return held;
+      const P = all.filter(p => !p.when), key = cc.view ? paramValue(page, cc.view) : 'default';
       return P.find(p => p.key === key) || P[0] || { key: 'default' };
     },
     contentParams(page, cc = contentOf(page.config)) {
@@ -316,8 +318,10 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   const playerView = () => { if (!player) return undefined; const p = player.getState(); return { ...p, current: player.current() }; };
   // ── component references (config → design system) ─────
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // what opened a page, as it is now where the data source can say (DataSource.item), else as it was opened
+  const openerNow = page => page.opener && ((data && data.item && data.item(page.opener.id)) || page.opener);
   function pageValue(page, path, scope) {
-    if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? page.opener : h === 'player' ? playerView() : h === 'marks' ? state.marks : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
+    if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? openerNow(page) : h === 'player' ? playerView() : h === 'marks' ? state.marks : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
     if (!page) return undefined;
     if (path.startsWith('pending.')) return shownValue(page, path.slice(8));   // a param's pending value, else its applied one
     const p = readPath(page.config.statePolicy, path);
@@ -406,7 +410,8 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       const P = query.presentation(page, cc), G = (P.groups || []).find(g => !g.when || query.condition(s, c, g.when, page));
       if (!G) return [{ key: '', items: items.slice() }];
       const out = [];
-      for (const it of items) { const k = groupKey(pageValue(page, G.by, { item: it }), G.key), last = out[out.length - 1]; if (last && last.key === k) last.items.push(it); else out.push({ key: k, items: [it] }); }
+      const worded = v => v && typeof v === 'object' && v.text ? query.text(s, c, v) : v;   // a group may be worded by the app (TextRef)
+      for (const it of items) { const k = groupKey(worded(pageValue(page, G.by, { item: it })), G.key), last = out[out.length - 1]; if (last && last.key === k) last.items.push(it); else out.push({ key: k, items: [it] }); }
       return out;
     },
     text(s, c, ref) {

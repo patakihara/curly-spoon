@@ -9,7 +9,8 @@
         "do": "tween",
         "piece": "tabBar.indicator",
         "props": {
-          "left": {}
+          "left": {},
+          "width": {}
         },
         "clock": {
           "clock": "time",
@@ -81,6 +82,9 @@
     }
   },
   "visuals": {
+    "padX": {
+      "default": 4
+    },
     "height": {
       "default": 48
     },

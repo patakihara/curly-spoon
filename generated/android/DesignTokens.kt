@@ -157,7 +157,10 @@ object DesignTokens {
     val IconAlbum = "album"
     val IconPerson = "person"
     val IconBook = "menu_book"
+    val IconSeries = "library_books"
     val IconShow = "podcasts"
+    val IconRetry = "refresh"
+    val IconRemove = "delete"
     val ShadowBottomSheet = "0 -1px 0 rgba(255,255,255,.1), 0 -6px 16px rgba(0,0,0,.5)"
     val ShadowSideBeside = "-1px 0 0 rgba(255,255,255,.1)"
     val Scheme = "dark"
@@ -754,6 +757,7 @@ object FilterChipsTokens {
 }
 
 object TabBarTokens {
+    val PadX = 4f
     val Height = 48f
     val Divider = {"variant":"tone","cases":{"back":{"token":"color.divider"},"surface":{"token":"color.divider"}}}
     val Indicator = DesignTokens.ColorAccentInk

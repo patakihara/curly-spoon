@@ -349,6 +349,10 @@ class Component extends DCLogic {
       r.events.forEach(ev => this.playChange(ev, null, e && e.currentTarget));
       return this.audio.run(r.commands);
     }
+    if (a.data) {   // the data source carries it out; what is shown is then read again
+      this.model.data.send(a.data, a.params).then(() => this.runAction(a.done), () => this.runAction(a.failed)).then(() => this.forceUpdate());
+      return;
+    }
     if (a.shell === 'copyLink') {
       const u = location.origin + this.model.query.url(this.ms, this.model.config);
       let copy; try { copy = navigator.clipboard.writeText(u); } catch (x) { copy = Promise.reject(x); }

@@ -216,12 +216,12 @@ export const SCHEMAS = {
     },
   },
   contentState: {
-    note: "what a list shows when it is empty, failed or offline, and the stale banner (offlineStale) · text: the list's own words; null: design's · retry: drawn only where loading again is offered (offersRetry)",
-    needs: { retry: 'ButtonConfig', offersRetry: 'boolean', text: 'string | null' },
+    note: "what a list shows when it is empty, failed or offline, and the stale banner (offlineStale) · text: the list's own words; null: design's · retry: drawn only where loading again is offered (offersRetry) · action: what an empty list offers to do",
+    needs: { retry: 'ButtonConfig', offersRetry: 'boolean', text: 'string | null', 'action?': 'ButtonConfig' },
     entity: {},
     contract: {
       props: { text: 'needs.text' },
-      slots: { retry: maybe(slot('button', 'needs.retry'), 'needs.offersRetry') },
+      slots: { retry: maybe(slot('button', 'needs.retry'), 'needs.offersRetry'), action: maybe(slot('button', 'needs.action'), 'needs.action') },
     },
   },
   content: {
@@ -236,7 +236,7 @@ export const SCHEMAS = {
       props: computed('groups', 'index'),
       slots: {
         items: slots('item', 'computed.items', { itemAction: 'computed.itemAction', itemMore: 'config.more' }),
-        state: maybe(slot('contentState', 'computed.state', { retry: 'config.retry', offersRetry: 'computed.state.retry', text: 'config.empty' })),
+        state: maybe(slot('contentState', 'computed.state', { retry: 'config.retry', offersRetry: 'computed.state.retry', text: 'config.empty', action: 'computed.state.action' })),
         banner: maybe(slot('contentState', 'computed.banner', { retry: 'config.retry', offersRetry: 'computed.banner.retry', text: 'config.empty' })),
       },
     },

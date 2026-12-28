@@ -70,16 +70,44 @@ const PLAYLISTS = [
   ['Singalong', 'Pop', [['Paper Satellites', 1], ['Soft Focus', 2], ['Northbound', 1], ['Soft Focus', 0], ['Paper Satellites', 4], ['Northbound', 3]]],
   ['Two records', 'Pop', [['Northbound', 0], ['Soft Focus', 1], ['Northbound', 3], ['Soft Focus', 2]]]
 ];
-// asked for and not there to play yet (no tracks of theirs exist) · absent: not in the library, so not listed there
+// not here to play (no tracks of theirs exist): asked for, or not in the library at all
+const MISSING = new Set(['A Quiet Murder', 'Arcadia', 'Cold Files', 'Golden Comet', 'The Quiet Orchard', 'The Last Lighthouse', SERIES[0].books[3]]);
+// what was asked for, the newest first: how it stands (searching · downloading · importing · failed · done) and, failed, why
+let REQUESTS = [
+  { id: 'Cold Files', status: 'searching' },
+  { id: 'A Quiet Murder', status: 'downloading', percent: 64 },
+  { id: 'Golden Comet', status: 'importing' },
+  { id: 'Arcadia', status: 'failed', why: 'download' },
+  { id: 'The Quiet Orchard', status: 'failed', why: 'notFound' },
+  { id: 'Blue Hours', status: 'done' },
+  { id: 'Small Stars', status: 'done' },
+  { id: 'Slow Culture', status: 'done' }
+];
+const DROPPED = new Map();   // requests taken off the list, with their place, to be put back
+const requestOf = id => REQUESTS.find(r => r.id === id);
 const badge = (tone, icon, id, args, short) => ({ tone, icon, label: { text: id, ...(args ? { args } : {}) }, ...(short ? { short: { text: short, args } } : {}) });
-const UNAVAILABLE = {
-  'A Quiet Murder': badge('busy', 'downloading', 'badge.downloading', { percent: 64 }, 'badge.percent'),
-  'Arcadia': badge('error', 'error', 'badge.failed'),
-  'Cold Files': badge('busy', 'search', 'badge.searching'),
-  'The Last Lighthouse': badge('absent', 'cloud_off', 'badge.absent')
+const BADGES = {
+  searching: () => badge('busy', 'search', 'badge.searching'),
+  downloading: r => badge('busy', 'downloading', 'badge.downloading', { percent: r.percent }, 'badge.percent'),
+  importing: () => badge('busy', 'downloading', 'badge.importing'),
+  failed: () => badge('error', 'error', 'badge.failed'),
+  absent: () => badge('absent', 'cloud_off', 'badge.absent')
 };
-UNAVAILABLE[SERIES[0].books[3]] = badge('absent', 'cloud_off', 'badge.absent');
-const ABSENT = new Set(['The Last Lighthouse', SERIES[0].books[3]]);
+// neither here nor asked for: not in the library, so not listed there
+const absent = id => MISSING.has(id) && !requestOf(id);
+// what an item says while it is not here: its badge, why it cannot be played, what can be done about its request
+function standing(id) {
+  if (!MISSING.has(id)) return {};
+  const r = requestOf(id), state = r ? r.status : 'absent';
+  return { badge: BADGES[state](r), dimmed: true, reason: r && r.why === 'notFound' ? 'notFound' : state, ...(r ? { request: state === 'failed' ? 'failed' : 'progress' } : {}) };
+}
+// the changes a request can see (DataSource.send)
+const CHANGES = {
+  request: id => { if (MISSING.has(id) && !requestOf(id)) REQUESTS = [{ id, status: 'searching' }, ...REQUESTS]; },
+  retryRequest: id => { REQUESTS = REQUESTS.map(r => r.id === id ? { id, status: 'searching' } : r); },
+  removeRequest: id => { const at = REQUESTS.findIndex(r => r.id === id); if (at < 0) return; DROPPED.set(id, { at, request: REQUESTS[at] }); REQUESTS = REQUESTS.filter(r => r.id !== id); },
+  restoreRequest: id => { const x = DROPPED.get(id); if (!x || requestOf(id)) return; DROPPED.delete(id); REQUESTS = [...REQUESTS.slice(0, x.at), x.request, ...REQUESTS.slice(x.at)]; }
+};
 const NEW_EPISODES = new Set(['Curious Minds', 'Two Mics', 'The Daily Brief']);
 const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, progress, badge, dot, dimmed, done)
 const fact = (id, o) => { FACTS[id] = { ...FACTS[id], ...o }; };
@@ -104,7 +132,7 @@ MUSIC.forEach(([name, genre, albums]) => {
   const a = add('people', { id: name, title: name, domain: 'music', genre, sub: 'Artist · ' + genre, year: Math.max(...albums.map(x => x[1])) });
   albums.forEach(([t, y, songs]) => {
     const al = add('collections', { id: t, title: t, domain: 'music', genre, year: y, by: a.id, sub: name + ' · ' + y });
-    if (UNAVAILABLE[t]) return;
+    if (MISSING.has(t)) return;
     songs.forEach((s, i) => add('tracks', { id: s + ' · ' + t, title: s, domain: 'music', genre, year: y, of: al.id, by: a.id, sub: name + ' · ' + t, ms: (150 + ((i * 37 + t.length * 11) % 130)) * 1000 }));
   });
 });
@@ -112,7 +140,7 @@ BOOKS.forEach(([name, genre, books]) => {
   const a = add('people', { id: name, title: name, domain: 'audiobooks', genre, sub: 'Author · ' + genre, year: Math.max(...books.map(x => x[1])) });
   books.forEach(([t, y, n]) => {
     const b = add('collections', { id: t, title: t, domain: 'audiobooks', genre, year: y, by: a.id, sub: name + ' · ' + n + ' chapters' });
-    if (!UNAVAILABLE[t]) for (let i = 1; i <= n; i++) add('tracks', { id: 'Chapter ' + i + ' · ' + t, title: 'Chapter ' + i, domain: 'audiobooks', genre, year: y, of: b.id, by: a.id, sub: t, ms: (1500 + i * 97) * 1000 });
+    if (!MISSING.has(t)) for (let i = 1; i <= n; i++) add('tracks', { id: 'Chapter ' + i + ' · ' + t, title: 'Chapter ' + i, domain: 'audiobooks', genre, year: y, of: b.id, by: a.id, sub: t, ms: (1500 + i * 97) * 1000 });
   });
 });
 SHOWS.forEach(([name, genre, shows], k) => {
@@ -120,7 +148,7 @@ SHOWS.forEach(([name, genre, shows], k) => {
   shows.forEach(([t, eps]) => {
     C.hosts[t] = name;
     const sh = add('collections', { id: t, title: t, domain: 'podcasts', genre, year: 2024, by: a.id, sub: name + ' · ' + eps.length + ' episodes' });
-    if (!UNAVAILABLE[t]) eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', published: new Date(Date.UTC(2026, 11, 27) - (i * (i < 2 ? 3 : 11) + k) * 864e5).toISOString().slice(0, 10), of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
+    if (!MISSING.has(t)) eps.forEach((e, i) => add('tracks', { id: e + ' · ' + t, title: e, domain: 'podcasts', genre, year: 2024, fresh: i < 2 ? 'week' : 'month', published: new Date(Date.UTC(2026, 11, 27) - (i * (i < 2 ? 3 : 11) + k) * 864e5).toISOString().slice(0, 10), of: sh.id, by: a.id, sub: t + ' · Ep. ' + (eps.length - i), ms: (1800 + i * 240 + k * 60) * 1000 }));
   });
 });
 const collection = id => C.collections.find(x => x.id === id);
@@ -136,7 +164,6 @@ PLAYLISTS.forEach(([name, genre, picks]) => {
 });
 // the first book of the first series is finished
 [SERIES[0].books[0]].forEach(b => { fact(b, { done: true }); C.tracks.filter(t => t.of === b).forEach(t => fact(t.id, { done: true })); });
-Object.entries(UNAVAILABLE).forEach(([id, b]) => fact(id, { badge: b, dimmed: true }));
 NEW_EPISODES.forEach(id => fact(id, { dot: note('item.newEpisodes') }));
 // a new show's two latest episodes are new, unless heard
 NEW_EPISODES.forEach(id => C.tracks.filter(x => x.of === id).slice(0, 2).forEach(e => { if (!FINISHED.has(e.id)) fact(e.id, { dot: note('item.newEpisode') }); }));
@@ -202,7 +229,7 @@ function toItem(x) {
   if (isT) Object.assign(o, linksOf(x));
   if (isC) o.tracks = tracksOf(x).map(track);
   if (isP) { o.tracks = C.tracks.filter(t => t.by === x.id).map(track); o.collectionCount = C.collections.filter(c => c.by === x.id).length; o.trackCount = C.tracks.filter(t => t.by === x.id).length; }
-  const it = { ...o, ...FACTS[x.id] };
+  const it = { ...o, ...FACTS[x.id], ...standing(x.id) };
   return isC || isE ? { ...it, ...detailOf(x, it) } : it;
 }
 const cover = ids => ids.length < 4 ? 'mock:' + ids[0] : ids.slice(0, 4).map(id => 'mock:' + id);
@@ -215,7 +242,7 @@ function playlistItem(x) {
 }
 // a series plays the book you are in: the begun one, else the first not finished, among those that are here
 function seriesItem(x) {
-  const books = x.books.map(collection), here = books.filter(b => !UNAVAILABLE[b.id]);
+  const books = x.books.map(collection), here = books.filter(b => !MISSING.has(b.id));
   const now = here.find(b => (FACTS[b.id] || {}).begun) || here.find(b => !(FACTS[b.id] || {}).done) || here[0];
   const at = (now && FACTS[now.id]) || {}, finished = books.filter(b => (FACTS[b.id] || {}).done).length;
   const count = note('count.books', { count: books.length }), author = linked(x.by);
@@ -229,19 +256,18 @@ const linked = id => LINKED.get(id) || LINKED.set(id, toData(toItem(byId(id)))).
 // where a track can be gone to from
 const linksOf = t => t.domain === 'music' ? { album: linked(t.of), artist: linked(t.by) }
   : t.domain === 'audiobooks' ? { book: linked(t.of), author: linked(t.by) } : { show: linked(t.of) };
-// what an item's own page shows: its links, the facts line under them, why it cannot be played
+// what an item's own page shows: its links and the facts line under them
 function detailOf(x, it) {
   if (C.tracks.includes(x)) return { facts: [dateOf(x.published), lengthOf(x.ms), ...(it.done ? [note('item.finished')] : it.begun ? [timeLeft(it.leftMs)] : [])], notes: notesFor(x.id), notesShort: notesFor(x.id).slice(0, 110).replace(/\s+\S*$/, '') + '…' };
   const tracks = tracksOf(x), total = tracks.reduce((n, t) => n + t.ms, 0), length = total ? [lengthOf(total)] : [];
-  const why = it.badge ? { reason: it.badge.icon === 'downloading' ? 'downloading' : it.badge.icon === 'search' ? 'searching' : it.badge.tone === 'error' ? 'failed' : 'absent' } : {};
   if (x.domain === 'podcasts') {
     const heard = tracks.filter(t => (FACTS[t.id] || {}).done).length;
-    return { ...why, author: null, host: C.hosts[x.id], facts: tracks.length ? [note('count.episodes', { count: tracks.length }), note('count.unplayed', { count: tracks.length - heard })] : [] };
+    return { author: null, host: C.hosts[x.id], facts: tracks.length ? [note('count.episodes', { count: tracks.length }), note('count.unplayed', { count: tracks.length - heard })] : [] };
   }
   const author = linked(x.by);
-  if (x.domain === 'music') return { ...why, author, artist: author, facts: [String(x.year), ...(tracks.length ? [note('count.tracks', { count: tracks.length }), ...length] : [])] };
+  if (x.domain === 'music') return { author, artist: author, facts: [String(x.year), ...(tracks.length ? [note('count.tracks', { count: tracks.length }), ...length] : [])] };
   const n = hash(x.id), series = SERIES_OF[x.id];
-  return { ...why, author, ...(series ? { series: linked('series:' + series[0]), seriesLine: note('series.book', { series: series[0], number: series[1] }) } : {}),
+  return { author, ...(series ? { series: linked('series:' + series[0]), seriesLine: note('series.book', { series: series[0], number: series[1] }) } : {}),
     facts: [note('book.readBy', { name: NARRATORS[n % NARRATORS.length] }), ...length, ...(it.begun ? [timeLeft(it.leftMs)] : []), note('book.rating', { score: (39 + n % 11) / 10, count: 300 + n % 17000 })] };
 }
 // the rows of a collection's own page: numbered tracks and chapters, a show's episodes with their date
@@ -291,6 +317,17 @@ const sorted = (xs, sort) => sort === 'new' ? [...xs].sort((a, b) => (b.year || 
 const bucketOf = x => C.people.includes(x) ? 'people' : C.collections.includes(x) ? 'collections' : 'tracks';
 const shelfItem = (s, sort) => { const xs = sorted(s.pick(), sort); return { id: s.id, title: s.id, subtitle: xs.length + ' ' + (xs.length ? DOMAIN[s.domain][bucketOf(xs[0])] : '').toLowerCase(), domain: s.domain, entries: xs.slice(0, 10).map(toItem), opens: { template: 'shelfPage' } }; };
 
+// ── the Requests list ─────────────────────────────────────
+const GROUPS = { progress: 'requests.inProgress', failed: 'requests.failed', done: 'requests.done' };
+const KINDS = { music: 'kind.album', audiobooks: 'kind.book', podcasts: 'kind.show' };
+const WHY = { download: 'request.downloadFailed', notFound: 'request.notFound' };
+const requestItem = r => {
+  const x = collection(r.id), { progress, dot, ...it } = toItem(x), group = r.status === 'done' ? 'done' : r.status === 'failed' ? 'failed' : 'progress';
+  const creator = x.domain === 'podcasts' ? C.hosts[x.id] : byId(x.by).title;
+  return { ...it, subtitle: [...(r.why ? [note(WHY[r.why])] : []), note(KINDS[x.domain]), creator], group: note(GROUPS[group]) };
+};
+const requests = from => Object.values(GROUPS).flatMap(g => REQUESTS.filter(r => !from || from === 'all' || collection(r.id).domain === from).map(requestItem).filter(i => i.group.text === g));
+
 // ── data sources ──────────────────────────────────────────
 const featured = () => { const c = C.collections.filter((x, k) => k % 3 === 0), p = C.people.filter((x, k) => k % 3 === 0), out = []; for (let k = 0; out.length < 24 && (k < c.length || k < p.length); k++) { if (p[k]) out.push(p[k]); if (c[k]) out.push(c[k]); } return out; };
 const SOURCES = {
@@ -303,8 +340,9 @@ const SOURCES = {
   person: p => { const x = byId(p.id); if (!x) return []; if (p.section === 'related') return C.people.filter(y => y.domain === x.domain && y.id !== x.id).slice(0, 6).map(toItem); let xs = (p.section === 'tracks' ? C.tracks : C.collections).filter(y => y.by === x.id); if (p.when && p.when !== 'any') xs = xs.filter(y => decade(y.year) === p.when); xs = p.sort === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : [...xs].sort((a, b) => (b.year || 0) - (a.year || 0)); return xs.map(toItem); },
   'options:person.section': p => { const x = byId(p.id), D = DOMAIN[(x && x.domain) || 'music']; return [{ value: 'collections', label: D.collections }, { value: 'tracks', label: D.tracks }, { value: 'related', label: 'Similar' }]; },
   'content:library': (p, id) => {
+    if (p.tab === 'requests') return requests(p.from);
     const d = p.tab || 'music', kind = p.kind || 'collections';
-    let xs = (C[kind] || []).filter(x => x.domain === d && !ABSENT.has(x.id));
+    let xs = (C[kind] || []).filter(x => x.domain === d && !absent(x.id));
     if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre));
     if (p.downloaded) xs = xs.filter(downloaded);
     if (p.year === 'range' && d === 'podcasts') { if (Array.isArray(p.published) && (p.published[0] || p.published[1])) xs = xs.filter(x => publishedIn(x, p.published)); }
@@ -334,9 +372,9 @@ const SOURCES = {
       return { ...(x ? { domain: x.domain, ...linksOf(x) } : {}), id: t.id + '#' + i, title: t.title, subtitle: t.subtitle, image: t.image, tracks: [t], index: i, current: i === p.index, opens: null };
     });
   },
-  'options:library.kind': p => ({ music: ['people', 'collections', 'tracks', 'playlists'], audiobooks: ['people', 'collections', 'tracks', 'series'], podcasts: ['collections', 'tracks'] })[p.tab || 'music'].map(v => ({ value: v, label: DOMAIN[p.tab || 'music'][v] })),
-  'options:library.genre': p => DOMAIN[p.tab || 'music'].genres.map(g => ({ value: g, label: g })),
-  'options:library.year': p => { const D = DOMAIN[p.tab || 'music']; return D.when.map(v => ({ value: v, label: D.whenLabel[v] })); }
+  'options:library.kind': p => (({ music: ['people', 'collections', 'tracks', 'playlists'], audiobooks: ['people', 'collections', 'tracks', 'series'], podcasts: ['collections', 'tracks'] })[p.tab || 'music'] || []).map(v => ({ value: v, label: DOMAIN[p.tab || 'music'][v] })),
+  'options:library.genre': p => ((DOMAIN[p.tab || 'music'] || {}).genres || []).map(g => ({ value: g, label: g })),
+  'options:library.year': p => { const D = DOMAIN[p.tab || 'music'] || { when: [] }; return D.when.map(v => ({ value: v, label: D.whenLabel[v] })); }
 };
 const LYRICS = ['(instrumental intro)', 'Paper boats on a silver line', 'Counting lights until the morning', 'Every signal finds its way home', 'Hold the static, let it ring', 'Paper boats on a silver line'];
 const LAYER = {
@@ -359,6 +397,13 @@ export const data = {
     const q = String(params.find || '').trim().toLowerCase();   // local search (the page's 'find' param)
     if (q) items = items.filter(i => [i.title, ...[].concat(i.subtitle || [])].some(x => typeof x === 'string' && x.toLowerCase().includes(q)));
     return { status: 'ready', items: items.map(toData) };
+  },
+  item(id) { const x = byId(id); return x && toData(toItem(x)); },
+  send(name, params = {}) {
+    if (!CHANGES[name]) return Promise.reject(new Error('unknown action ' + name));
+    CHANGES[name](params.id);
+    LINKED.clear();   // an item linked to says how it stands too
+    return Promise.resolve();
   }
 };
 
@@ -392,6 +437,8 @@ export function simulate(changed) {
   return {
     flags,
     get offline() { return flags.offline; },
+    item: id => flags.offline || flags.fail ? undefined : data.item(id),
+    send: (name, params) => flags.offline || flags.fail ? Promise.reject(new Error('Offline')) : data.send(name, params),
     get(ref, params = {}) {
       const key = keyOf(ref, params);
       if (flags.fail) return { status: 'error', items: [], error: { message: 'Server error', retryable: true } };

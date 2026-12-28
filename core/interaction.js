@@ -43,6 +43,7 @@ export function actionAvailable(action, env) {
     const t = action.player.tracks;   // items with no track of their own give none: with nothing left there is nothing to play
     return !!env.player && !(Array.isArray(t) && t.length && t.every(x => x == null)) && env.player.supports(action.player);
   }
+  if (action.data) return !!(env.model && env.model.data && env.model.data.send);
   if (action.shell) return !!(env.shellActions && env.shellActions.includes(action.shell));
   return false;
 }

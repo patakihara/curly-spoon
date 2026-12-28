@@ -1197,3 +1197,11 @@ the motion player).
 115. Leaving an app-bar page, the still copies of its fill and its sheet fade away as the front layer's content fades in
     (2026-12-28). Both lie over the front layer, so held to the end they hid the list under the flying image, and the card it
     lands on.
+116. Requests (Auralis's, 2026-12-28). Library's fourth tab: what was asked for, under In progress, Failed and Done, with a
+    filter by kind, and in the row's and the page's one menu Cancel request, Try again and Remove (with Undo). Nothing in
+    api/ or core/ knows what a request is: an action may be a `DataAction` the data source carries out (`send`), a page's
+    `$opener` is read again where the source can give the item as it is now (`item`), a presentation may hold by itself
+    (`when`: the tab is a list), and an empty list may offer a button (`emptyAction`). A requested thing keeps its badge
+    everywhere and is listed in its library tab as before; once cancelled or removed it is not in the library. Pick another
+    release is not there. Tabs are as wide as their labels at least, share the row while they fit and scroll when not; the
+    indicator sits where the selected one is measured to be.

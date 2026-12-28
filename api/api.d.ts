@@ -355,7 +355,13 @@ export interface ShellAction {
   done?: Actions;                        // run when the shell has done it
   failed?: Actions;                      // run when it could not (copyLink: the browser refuses the clipboard)
 }
-export type Action = NavAction | PlayerAction | ShellAction | null;   // null = not implemented
+export interface DataAction {
+  data: string;                          // what the data source is asked to do (DataSource.send)
+  params?: Record<string, PropValue>;
+  done?: Actions;                        // run when it has been done; shown lists are read again
+  failed?: Actions;                      // run when it could not be
+}
+export type Action = NavAction | PlayerAction | ShellAction | DataAction | null;   // null = not implemented
 export type Actions = Action | Action[];  // a list runs in order (e.g. play, then open Now playing); available iff every member is
 
 // ═════════════════════════════════════════════════════════════
@@ -450,13 +456,14 @@ export type PresentationKey = string;
 export interface ContentParam { name: string; value: PropValue }
 export type GroupKey = 'initial' | 'value' | 'decade';
 export interface GroupConfig { by: StatePath; key: GroupKey; when?: Condition; index?: boolean }   // first matching wins · index: a fast-scroll index over the keys
-export interface PresentationConfig { key: PresentationKey; groups?: GroupConfig[]; itemAction?: Actions }   // itemAction: what activating an item that does not open does (a track plays) · the layout: composition
+export interface PresentationConfig { key: PresentationKey; when?: Condition; groups?: GroupConfig[]; itemAction?: Actions }   // when: it is used whatever the view param says, while this holds · itemAction: what activating an item that does not open does (a track plays) · the layout: composition
 export interface ContentConfig {
   dataSource: SourceRef;
   params?: ContentParam[];               // extra dataSource params ({ name: 'id', value: { bind: '$opener.id' } })
   view?: ParamName;                      // the param that picks the presentation
   presentations: PresentationConfig[];
   empty?: TextRef;                       // what it says when it has nothing to show; default: design's words
+  emptyAction?: ButtonConfig;            // what it offers to do then
   retry?: ButtonConfig;                  // where loading again is offered; left out = app.json buttons.retry
   more?: ButtonConfig;                   // each row's menu; left out = app.json buttons.more
 }
@@ -747,6 +754,8 @@ export interface ContentData { status: Status; items: ItemData[]; total?: number
 export interface DataSource {
   get(dataSource: SourceRef, params?: Record<string, unknown>): ContentData;
   offline?: boolean;                     // no network: what is saved is all there is
+  item?(id: ItemId): ItemData | undefined;   // an item as it is now; what a page was opened from is read again through it
+  send?(name: string, params?: Record<string, unknown>): Promise<void>;   // carry out a DataAction
 }
 export type ContentViewState = 'loading' | 'ready' | 'empty' | 'error' | 'offline' | 'offlineStale';
 export interface ContentView { state: ContentViewState; showItems: boolean; placeholders: number; banner: boolean; retry: boolean }   // which components: composition
@@ -1316,10 +1325,12 @@ export interface ItemGiven extends GivenOf<ItemSchema> {}
 // what a list shows when it is empty, failed or offline, and the stale banner (offlineStale)
 // text: the list's own words; null: design's
 // retry: drawn only where loading again is offered (offersRetry)
+// action: what an empty list offers to do
 export interface ContentStateNeeds {
   retry: ButtonConfig;
   offersRetry: boolean;
   text: string | null;
+  action?: ButtonConfig;
 }
 export interface ContentStateEntity {}
 export interface ContentStateProps {
@@ -1327,6 +1338,7 @@ export interface ContentStateProps {
 }
 export interface ContentStateSlots {
   retry: Slot<ButtonGiven | null, 'needs.retry', {}, 'needs.offersRetry'>;
+  action: Slot<ButtonGiven | null, 'needs.action', {}, 'needs.action'>;
 }
 export interface ContentStateContract {
   props: ContentStateProps;
@@ -1373,6 +1385,7 @@ export interface ContentSlots {
     retry: 'config.retry';
     offersRetry: 'computed.state.retry';
     text: 'config.empty';
+    action: 'computed.state.action';
   }>;
   banner: Slot<ContentStateGiven | null, 'computed.banner', {
     retry: 'config.retry';

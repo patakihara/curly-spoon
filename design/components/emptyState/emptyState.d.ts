@@ -5,4 +5,5 @@ export type Slot = unknown;   // a ComponentRef list (api.d.ts §1)
 export interface EmptyStateProps {
   text: string;
   retry: Slot;
+  action: Slot;
 }

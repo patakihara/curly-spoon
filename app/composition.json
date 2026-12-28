@@ -120,6 +120,9 @@
   "goSeriesMenuItem",
   "goShowMenuItem",
   "playLastMenuItem",
+  "cancelRequestMenuItem",
+  "retryRequestMenuItem",
+  "removeRequestMenuItem",
   "linkMenuItem",
   "menuItem",
   "linkButton",
@@ -345,6 +348,14 @@
    "contract": "button",
    "match": {
     "name": "retry"
+   },
+   "within": "contentState",
+   "hire": "outlinedButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "goSearch"
    },
    "within": "contentState",
    "hire": "outlinedButton"
@@ -583,6 +594,30 @@
    },
    "within": "overlay",
    "hire": "playLastMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "cancelRequest"
+   },
+   "within": "overlay",
+   "hire": "cancelRequestMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "retryRequest"
+   },
+   "within": "overlay",
+   "hire": "retryRequestMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "removeRequest"
+   },
+   "within": "overlay",
+   "hire": "removeRequestMenuItem"
   },
   {
    "contract": "button",

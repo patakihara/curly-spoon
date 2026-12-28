@@ -39,7 +39,7 @@ export function contractTree(model, specs, composition, opts = {}) {
   const val = (v, page, scope) => q.value(s, c, v, page, scope);
   const holds = (it, page, scope) => !it.when || q.condition(s, c, it.when, page, scope);
   // what a button's $item is: the row's item, a menu's, else what opened the page
-  const itemOf = ctx => ctx.item ?? ctx.page?.opener;
+  const itemOf = ctx => ctx.item ?? (ctx.page?.opener && val({ bind: '$opener' }, ctx.page));
   // a button that would open a menu with nothing in it is not drawn
   const offers = (cfg, page, scope) => {
     const o = cfg.action?.nav?.type === 'openOverlay' ? cfg.action.nav.overlay : null;
@@ -311,12 +311,12 @@ export function contractTree(model, specs, composition, opts = {}) {
     const itemCtx = { ...w, origin };
     const st = ['empty', 'error', 'offline'].includes(view.state) ? view.state : null;
     const stateNode = (slot, notice, give) => node('contentState', key + '.' + slot, w, give(slot), { computed: {} },
-      (give, press) => ({ retry: press('retry', key + '.' + slot, inside(w, 'contentState'), { dataSource: C.dataSource }) }), { at: { state: notice.state } });
+      (give, press) => ({ retry: press('retry', key + '.' + slot, inside(w, 'contentState'), { dataSource: C.dataSource }), action: press('action', key + '.' + slot, inside(w, 'contentState')) }), { at: { state: notice.state } });
     const groups = q.groups(s, c, page, shown, C), G = (P.groups || []).find(g => !g.when || q.condition(s, c, g.when, page));   // the group spec in force
     const computed = {
       groups: groups.map(x => ({ key: x.key, count: x.items.length })), index: !!(G && G.index) && groups.length > 1,
       items: [...shown, ...standIns], itemAction: P.itemAction,
-      state: st ? { state: st, retry: st !== 'empty' && !!view.retry } : null,
+      state: st ? { state: st, retry: st !== 'empty' && !!view.retry, action: st === 'empty' ? C.emptyAction : undefined } : null,
       banner: view.banner ? { state: 'offlineStale', retry: !!view.retry } : null,
     };
     return node('content', key, ctx, gifts, { config: C, data: d, computed }, give => ({

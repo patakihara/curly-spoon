@@ -9,7 +9,7 @@
 <x-dc>
 <div>
 <sc-for list="{{ banner }}" as="b" hint-placeholder-count="0"><dc-import name="StaleBanner" symbol-visuals="{{ b.symbolVisuals }}" text="{{ b.text }}" retry="{{ b.retry }}" visuals="{{ b.visuals }}" hint-size="100%,44px"></dc-import></sc-for>
-<sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
+<sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" action="{{ s.action }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
 <sc-if value="{{ isCarousels }}" hint-placeholder-val="{{ false }}"><div aria-busy="{{ busy }}" style="padding:{{ carouselPadTop }}px 0 {{ carouselPadBottom }}px;display:flex;flex-direction:column;gap:{{ carouselGap }}px">
   <sc-for list="{{ items }}" as="it" hint-placeholder-count="3"><dc-import name="Carousel" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" id="{{ it.props.itemId }}" title="{{ it.text }}" sub="{{ it.sub }}" ix="{{ it.props }}" entries="{{ it.entries }}" hint-size="100%,230px"></dc-import></sc-for>
 </div></sc-if>
@@ -25,10 +25,10 @@
 // inset so that their own itemPadding ends on padding). While loading, the items are placeholders, spaced the same way
 // (blocks: padding and gap between the bare forms). Props: slots { items, state, banner }, visuals. No values of its own.
 class Component extends DCLogic {
-  // a contentState node (empty · error · offline, or the offline banner) as its DC takes it, its retry button among its slots
+  // a contentState node (empty · error · offline, or the offline banner) as its DC takes it, its buttons among its slots
   stateView(n) {
-    const p = n.props, retry = ((p.slots || {}).retry || [])[0];
-    return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: retry ? retry.props : null };
+    const p = n.props, button = name => (((p.slots || {})[name] || [])[0] || {}).props || null;
+    return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: button('retry'), action: button('action') };
   }
   // an item node as its DC takes it
   itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i, entries: (p.slots.entries || []).map(e => ({ id: e.props.itemId, title: e.props.title || e.props.itemId, art: e.props.imageCss(e.props.image), shape: e.props.shape || '', sub: e.props.subtitle || '', progress: e.props.progress, dot: e.props.dot || '', dimmed: !!e.props.dimmed, badge: e.props.badge || null, ix: e.props })) }; }

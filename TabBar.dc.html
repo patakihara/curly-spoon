@@ -7,30 +7,40 @@
 </head>
 <body>
 <x-dc>
-<div style="overflow-x:auto"><div ref="{{ rootRef }}" style="position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:max-content;min-width:100%;border-bottom:1px solid {{ divider }}">
-  <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><div style="display:flex"><dc-import name="Tab" dc-props="{{ t.ix }}" text="{{ t.label }}" style="width:100%;height:{{ h }}px" hint-size="100%,48px"></dc-import></div></sc-for>
+<div style="overflow-x:auto;overflow-y:hidden;scrollbar-width:none"><div ref="{{ rootRef }}" style="position:relative;display:flex;width:max-content;min-width:100%;border-bottom:1px solid {{ divider }}">
+  <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><div style="display:flex;flex:1 1 0;min-width:max-content;padding:0 {{ pad }}px"><dc-import name="Tab" dc-props="{{ t.ix }}" text="{{ t.label }}" style="width:100%;height:{{ h }}px" hint-size="100%,48px"></dc-import></div></sc-for>
   <div data-piece="indicator" style="position:absolute;bottom:-1px;height:{{ ih }}px;background:{{ ic }};inset-inline-start:{{ left }}%;width:{{ w }}%;pointer-events:none"></div>
 </div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:60},&quot;tabs&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ ix: object; label: string }[]&quot;},&quot;selected&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:0,&quot;tsType&quot;:&quot;number&quot;},&quot;motion&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{ ms: number; ease: string }&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component tabBar, drawn from its node (platforms/web/draw.js). Props: options [{ value, label,
 // selected }] (the node's), optionProps (each option drawn as its option component, tab: interaction), motions and animate (the indicator's move),
-// visuals (resolved: height, divider, indicator, indicatorHeight). The indicator sits under the selected option. No values of its own.
+// visuals (resolved: height, padX, divider, indicator, indicatorHeight). Tabs that fit share the bar; each is as wide as its label
+// at least, and a bar too narrow for them scrolls sideways, the selected one brought into view. The indicator sits under the
+// selected option, where that one is measured to be. No values of its own.
 class Component extends DCLogic {
   rootRef = React.createRef();
-  componentDidMount() { this.moved(); }
+  state = { at: null };   // the selected tab's place in the bar, in % from its start side
+  componentDidMount() { this.resizes = new ResizeObserver(() => { this.sel = -1; this.moved(); }); this.resizes.observe(this.rootRef.current); this.moved(); }
   componentDidUpdate() { this.moved(); }
+  componentWillUnmount() { this.resizes.disconnect(); }
   moved() {
-    if (this.props.animate) this.props.animate.change(this.rootRef.current, this.props.motions);
-    // tabs wider than the bar (large text) scroll: a newly selected one is brought into it
     const bar = this.rootRef.current, sel = Math.max(0, (this.props.options || []).findIndex(o => o.selected)), el = bar && bar.children[sel];
-    if (el && sel !== this.sel) { this.sel = sel; const s = bar.parentElement, a = el.getBoundingClientRect(), b = s.getBoundingClientRect(); if (a.left < b.left) s.scrollLeft -= b.left - a.left; else if (a.right > b.right) s.scrollLeft += a.right - b.right; }
+    if (!el || !bar.offsetWidth) return;
+    // tabs wider than the bar scroll: a newly selected one (and, after a change of size, the selected one) is brought into it
+    if (sel !== this.sel) { this.sel = sel; const s = bar.parentElement, k = s.offsetWidth / (s.getBoundingClientRect().width || 1), a = el.getBoundingClientRect(), b = s.getBoundingClientRect(); if (a.left < b.left) s.scrollLeft -= (b.left - a.left) * k; else if (a.right > b.right) s.scrollLeft += (a.right - b.right) * k; }
+    const start = getComputedStyle(bar).direction === 'rtl' ? bar.offsetWidth - el.offsetLeft - el.offsetWidth : el.offsetLeft;
+    const at = { left: Math.round(start / bar.offsetWidth * 10000) / 100, w: Math.round(el.offsetWidth / bar.offsetWidth * 10000) / 100 };
+    const was = this.state.at;
+    if (!was || was.left !== at.left || was.w !== at.w) return this.setState({ at });
+    if (this.props.animate) this.props.animate.change(bar, this.props.motions);
   }
   renderVals() {
     const p = this.props, v = p.visuals || {}, opts = p.options || [], ox = p.optionProps || [], n = Math.max(1, opts.length);
     const tabs = opts.map((o, i) => ({ label: o.label, ix: ox[i] || {} })), sel = Math.max(0, opts.findIndex(o => o.selected));
-    return { rootRef: this.rootRef, tabs, h: +v.height, divider: v.divider || 'transparent', ic: v.indicator || 'currentColor', ih: +v.indicatorHeight,
-      left: 100 * sel / n, w: 100 / n };
+    const at = this.state.at || { left: 100 * sel / n, w: 100 / n };   // equal tabs until measured
+    return { rootRef: this.rootRef, tabs, h: +v.height, pad: +v.padX || 0, divider: v.divider || 'transparent', ic: v.indicator || 'currentColor', ih: +v.indicatorHeight,
+      left: at.left, w: at.w };
   }
 }
 </script>

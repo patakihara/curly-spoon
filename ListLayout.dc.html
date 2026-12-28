@@ -10,7 +10,7 @@
 <helmet><style>[data-group] > :last-child [data-hairline]{display:none}</style></helmet>
 <div>
 <sc-for list="{{ banner }}" as="b" hint-placeholder-count="0"><dc-import name="StaleBanner" symbol-visuals="{{ b.symbolVisuals }}" text="{{ b.text }}" retry="{{ b.retry }}" visuals="{{ b.visuals }}" hint-size="100%,44px"></dc-import></sc-for>
-<sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
+<sc-for list="{{ state }}" as="s" hint-placeholder-count="0"><dc-import name="EmptyState" symbol-visuals="{{ s.symbolVisuals }}" text="{{ s.text }}" retry="{{ s.retry }}" action="{{ s.action }}" visuals="{{ s.visuals }}" hint-size="100%,180px"></dc-import></sc-for>
 <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div aria-busy="true" style="display:flex;flex-direction:column"><sc-for list="{{ placeholders }}" as="it" hint-placeholder-count="5"><dc-import name="ListRow" dc-props="{{ it.props }}" placeholder-index="{{ it.at }}" hint-size="100%,77px"></dc-import></sc-for></div></sc-if>
 <div style="display:flex;flex-direction:column">
   <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1"><div data-group="{{ g.key }}" style="display:flex;flex-direction:column">
@@ -27,10 +27,10 @@
 // Beside the alphabetical index, a row's end control keeps indexPad further in.
 // Props: index, groups, slots { items, state, banner }, visuals, partVisuals. No values of its own.
 class Component extends DCLogic {
-  // a contentState node (empty · error · offline, or the offline banner) as its DC takes it, its retry button among its slots
+  // a contentState node (empty · error · offline, or the offline banner) as its DC takes it, its buttons among its slots
   stateView(n) {
-    const p = n.props, retry = ((p.slots || {}).retry || [])[0];
-    return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: retry ? retry.props : null };
+    const p = n.props, button = name => (((p.slots || {})[name] || [])[0] || {}).props || null;
+    return { text: p.text || '', visuals: p.visuals, symbolVisuals: p.symbolVisuals, retry: button('retry'), action: button('action') };
   }
   // an item node as its DC takes it
   itemView(n, i) { const p = n.props; return { props: p, text: p.title || '', sub: p.subtitle || '', art: p.imageCss(p.image), at: i }; }

@@ -151,7 +151,10 @@
   --icon-album: album;
   --icon-person: person;
   --icon-book: menu_book;
+  --icon-series: library_books;
   --icon-show: podcasts;
+  --icon-retry: refresh;
+  --icon-remove: delete;
   --shadow-bottomSheet: 0 -1px 0 rgba(255,255,255,.1), 0 -6px 16px rgba(0,0,0,.5);
   --shadow-sideBeside: -1px 0 0 rgba(255,255,255,.1);
   --scheme: dark;
@@ -662,6 +665,7 @@
   --filterChips-gap: 8;
   --filterChips-inset: 16;
   --filterChips-moreAfter: 4;
+  --tabBar-padX: 4;
   --tabBar-height: 48;
   --tabBar-divider: [object Object];
   --tabBar-indicator: var(--color-accentInk);

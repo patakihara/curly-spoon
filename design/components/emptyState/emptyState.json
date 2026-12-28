@@ -1,7 +1,8 @@
 {
   "props": {
     "text": "string",
-    "retry": "slot"
+    "retry": "slot",
+    "action": "slot"
   },
   "visuals": {
     "ink": {
