@@ -1297,3 +1297,6 @@ Nothing remains. What was moved:
 136. No button has an outline (Sofia, 2026-12-28: "I don't want that disgusting outline on buttons"): the visual `border` of button and
     chip is gone, and the emphasis `outlined` is `tonal`, a quiet fill.
 137. Icon buttons are 40 (Sofia's edit on the Components page, 2026-12-28); buttons with text stay 36.
+138. On the Components page an opened component links to those inside it (Sofia, 2026-12-28: "Components should link to the
+    components they use inside them"): the ones the app draws right in it, read from the scenes (`insideOf`), and the parts it
+    names; nothing is listed by hand. "it should be possible to search them": by name first, then by description.

@@ -184,27 +184,36 @@ function under(el, stage, fill) {
   return [layers, fill];
 }
 
+// the node a component draws: given itself, or as the interactive part it is made around (ix: the fab)
+const nodeOf = p => p.component ? p : p.ix && p.ix.component ? p.ix : p;
+// what is drawn, from the props its DC was given: them without React's own, its node, its component (own: the node's)
+function component(all, dc, comps, specs, web) {
+  const props = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('__') && k !== 'key'));
+  const self = !props.component && props.ix && dcOf(specs, props.ix.component, web.implements) === dc ? props.ix : props;
+  const own = specs.components[self.component] && [dc, null].includes(dcOf(specs, self.component, web.implements)) || (self.nodeKey && comps.get(self.nodeKey) === self.component) ? self.component : null;
+  return { props, self, own, id: own || dc[0].toLowerCase() + dc.slice(1) };
+}
+
 // every component drawn in a scene mounted in stage → [{ id (component), dc, props, style, box, fit, look, scene, where,
-// hire, partOf, key, signature, visible }]
+// hire, partOf, within (the component drawn right around it), key, signature, visible }]
 export function harvest(stage, scene, specs) {
   const h = scene.host, hires = new Map(), comps = new Map();
   walk(scene.tree, n => { hires.set(n.key, n.hire); comps.set(n.key, n.component); });
-  const frame = stage.getBoundingClientRect(), out = [], nth = {};
+  const frame = stage.getBoundingClientRect(), out = [], nth = {}, idOf = new Map();   // idOf: a drawn host → its component
   for (const host of stage.querySelectorAll('[data-sc-name]')) {
     const dc = host.getAttribute('data-sc-name'), all = given(host);
+    if (dc === 'App') idOf.set(host, 'app');
     if (!all || dc === 'App' || all.emptied) continue;
+    const { props, self, own, id } = component(all, dc, comps, specs, h.web);
+    idOf.set(host, id);
     const roots = [...host.children].flatMap(boxed), r = union(roots.map(e => e.getBoundingClientRect()));
     if (!r) continue;
     const box = size(r);
     if (!box.w || !box.h) continue;
-    const props = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('__') && k !== 'key'));
-    // the node it draws: given itself, or as the interactive part it is made around (ix: the fab)
-    const nodeOf = p => p.component ? p : p.ix && p.ix.component ? p.ix : p, self = !props.component && props.ix && dcOf(specs, props.ix.component, h.web.implements) === dc ? props.ix : props;
-    const own = specs.components[self.component] && [dc, null].includes(dcOf(specs, self.component, h.web.implements)) || (self.nodeKey && comps.get(self.nodeKey) === self.component) ? self.component : null, id = own || dc[0].toLowerCase() + dc.slice(1);
     // the node it is, else the nearest one around it: what it is a part of
     // a component that draws itself through another one is one example, not two
     const outer = host.parentElement.closest('[data-sc-name]'), around = own && outer && stage.contains(outer) ? nodeOf(given(outer) || {}) : null;
-    if (around && self.nodeKey && around.nodeKey === self.nodeKey && around.component === own) continue;
+    if (around && self.nodeKey && around.nodeKey === self.nodeKey && around.component === own) { out.push({ id: dc[0].toLowerCase() + dc.slice(1), within: own, visible: false }); continue; }   // (told only as what is inside it)
     let key = self.nodeKey, partOf = null;
     if (!own || !key || comps.get(key) !== id) {
       for (let e = host.parentElement; e && e !== stage && !partOf; e = e.parentElement) { if (e.hasAttribute('data-sc-name')) { const g = given(e); if (g && g.nodeKey) { partOf = comps.get(g.nodeKey) || g.component; key = g.nodeKey; } } }
@@ -220,7 +229,7 @@ export function harvest(stage, scene, specs) {
     const visible = seen(root) && r.right > frame.left && r.left < frame.right && r.bottom > frame.top && r.top < frame.bottom && !host.closest('[data-covers][inert]');
     const filled = Object.keys(props).filter(k => typeof props[k] === 'string' && props[k] !== '' && k !== 'nodeKey').concat(Object.keys(props.slots || {}).filter(k => (props.slots[k] || []).length)).sort();
     const place = key + ' ' + id, at = nth[place] = (nth[place] ?? -1) + 1;
-    out.push({ id, dc, props, at, style: host.getAttribute('style') || '', box, fit, look, scene: scene.id, key: key || scene.id + '/' + out.length,
+    out.push({ id, dc, props, at, within: outer && stage.contains(outer) ? idOf.get(outer) || null : null, style: host.getAttribute('style') || '', box, fit, look, scene: scene.id, key: key || scene.id + '/' + out.length,
       hire: hires.get(key) || null, partOf: partOf && partOf !== id ? partOf : null, placeholder: props.placeholder === true, visible,
       signature: [hires.get(key), dc, partOf, filled.join(), props.shape, props.form, props.checked, String((props.resolve || (props.ix || {}).resolve || (() => ({})))({}).status || ''), props.visuals && JSON.stringify(props.visuals), Math.round(box.h / 8)].join('|') });
   }
@@ -240,6 +249,13 @@ export function byComponent(found) {
     all.get(e.signature).keys.add(e.key);
   }
   return Object.fromEntries([...of].map(([id, all]) => [id, [...all.values()].sort((a, b) => b.keys.size - a.keys.size).map(x => ({ ...x.e, count: x.keys.size }))]));
+}
+
+// per component: those drawn right inside it, in any scene
+export function insideOf(found) {
+  const of = {};
+  for (const e of found) if (e.within && e.within !== e.id) (of[e.within] = of[e.within] || new Set()).add(e.id);
+  return of;
 }
 
 // whether a component takes states: one of its examples is, or holds, an interactive control
