@@ -1157,3 +1157,11 @@ the motion player).
     unselected one keeps a quiet fill, so that it reads as something to press. A navigation item's pill holds its icon
     only and its label stays under it. Section headings are Inter on every size. Differs from Sonora: tabs have no icons
     (a param option has none), the selected tab's label is in full ink, and the mini player keeps its next button.
+110. The rest of the components after Sonora (Sofia, 2026-12-28; only where the difference shows). Changed values and
+    visuals only; no new token or variant, `color.chipOutline` and the button's `tone` are gone. Play is the rose on every
+    page (one `playNowButton`; the `play*Filled` hires are gone), Next and Last are the quiet outlined button. Fields are
+    filled pills without outlines; shuffle and repeat are muted when off and in `color.accentInk` when on; the offline bar
+    is violet; a detail title takes two lines; the player's title and artist start at the cover's edge. The mini player
+    closes the cover's place while nothing plays. Differs from Sonora: the seek bar is one thin line with a round thumb on
+    both layouts; a dialog, the snackbar and the drawer keep their shape. Not done: the playing track's marker in a track
+    list. `ItemData.current` is set only by the now playing queue's data, and `listRow` has no `current` prop.
