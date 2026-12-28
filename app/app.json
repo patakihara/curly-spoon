@@ -2067,13 +2067,7 @@
         {
          "bind": "kind"
         }
-       ],
-       "when": {
-        "not": {
-         "path": "params.q",
-         "equals": ""
-        }
-       }
+       ]
       }
      ],
      "panel": [
@@ -2086,6 +2080,9 @@
           "params": {
            "prefix": {
             "bind": "pending.q"
+           },
+           "kind": {
+            "bind": "params.kind"
            }
           }
          }
@@ -2105,7 +2102,8 @@
         "text": "header.count",
         "args": {
          "label": {
-          "text": "search.all"
+          "derived": "summary",
+          "of": "params.kind"
          },
          "count": {
           "derived": "total"

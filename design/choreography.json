@@ -824,7 +824,7 @@
         },
         {
           "do": "use",
-          "sequence": "backFrame",
+          "sequence": "frame",
           "with": {
             "ms": {
               "token": "motion.duration.medium"
@@ -3279,7 +3279,7 @@
         }
       ]
     },
-    "backFrame": {
+    "frame": {
       "steps": [
         {
           "do": "tween",
@@ -3308,6 +3308,50 @@
             "easing": {
               "token": "motion.easing.standard"
             }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer.scrim",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": "$ms",
+            "easing": "ease"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "peekCard",
+          "props": {
+            "top": {},
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        }
+      ],
+      "params": {
+        "ms": "duration"
+      }
+    },
+    "backFrame": {
+      "steps": [
+        {
+          "do": "use",
+          "sequence": "frame",
+          "with": {
+            "ms": "$ms"
           }
         },
         {
@@ -3352,36 +3396,6 @@
             "ms": "$ms",
             "easing": {
               "token": "motion.easing.standard"
-            }
-          }
-        },
-        {
-          "do": "tween",
-          "piece": "frontLayer.scrim",
-          "props": {
-            "opacity": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": "$ms",
-            "easing": "ease"
-          }
-        },
-        {
-          "do": "tween",
-          "piece": "peekCard",
-          "props": {
-            "top": {},
-            "left": {},
-            "width": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.extraLong"
-            },
-            "easing": {
-              "token": "motion.easing.emphasized"
             }
           }
         }

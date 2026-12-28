@@ -22,7 +22,8 @@ The front layer slides to its new height and its scrim fades with it; the back l
 move, grow and fade to their new places. With reduced motion all of it changes at once.
 
 The same moves (without the fade of the back layer's parts) go with every change that alters those heights: opening and
-closing a backdrop page, switching deck, changing a param.
+closing a backdrop page, changing a param. Switching deck moves only the front layer, the header and the peek card: the new
+deck's controls fade in where they belong.
 
 ## Hiding the back header (`backLayer.headerHidden`)
 

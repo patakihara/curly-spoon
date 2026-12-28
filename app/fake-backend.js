@@ -409,7 +409,7 @@ function resultLine(x, it) {
 // how many each section lists with every kind shown, and how many of one kind among them
 const FEW = { here: 5, outside: 6, each: 2 };
 function searchResults(q, only) {
-  if (!q) return featured().map(toItem);   // nothing typed: what's popular
+  if (!q) return popular(only).map(toItem);   // nothing typed: what's popular
   const all = only === 'all';
   const found = POOL().filter(([kind]) => all || kind === only).flatMap(([kind, xs], at) => xs.map(x => ({ x, kind, at, rank: rankOf(x.title, x.sub, q) })))
     .filter(m => m.rank >= 0).sort((a, b) => a.rank - b.rank || MISSING.has(a.x.id) - MISSING.has(b.x.id) || a.at - b.at);
@@ -425,6 +425,8 @@ function searchResults(q, only) {
 
 // ── data sources ──────────────────────────────────────────
 const featured = () => { const c = C.collections.filter(x => !x.outside).filter((x, k) => k % 3 === 0), p = C.people.filter((x, k) => k % 3 === 0), out = []; for (let k = 0; out.length < 24 && (k < c.length || k < p.length); k++) { if (p[k]) out.push(p[k]); if (c[k]) out.push(c[k]); } return out; };
+// what is popular, of every kind or of one
+const popular = kind => kind === 'all' ? featured() : POOL().find(([k]) => k === kind)[1].filter((x, i) => listed(x) && i % 3 === 0).slice(0, 24);
 const SOURCES = {
   // Settings' first page: the real pages, each with what is set there (worded by the app), then the made-up ones
   'layer:Dedede:home': p => [...SETTINGS.map(n => ({ ...toPage(n, n), title: p[n + 'Title'], subtitle: p[n] })), ...DEDEDE.map(n => toPage(n, n))],
@@ -456,8 +458,8 @@ const SOURCES = {
   'content:search': p => searchResults(String(p.q || '').trim().toLowerCase(), p.kind || 'all'),
   suggest: p => {
     const q = String(p.prefix || '').trim().toLowerCase();
-    const pool = [...C.people, ...C.collections, ...C.series, ...C.playlists, ...C.tracks.filter(t => t.outside)].map(x => x.title);
-    return (q ? pool.map(t => [t, rankOf(t, '', q)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]) : ['Velvet Arcade', 'Blue Hours', 'The Glass Orchard', 'Curious Minds', 'Maren Holt']).slice(0, 5).map(t => ({ value: t, label: t }));   // options for the query param
+    const kind = p.kind || 'all', pool = (kind === 'all' ? [...C.people, ...C.collections, ...C.series, ...C.playlists, ...C.tracks.filter(t => t.outside)] : POOL().find(([k]) => k === kind)[1]).map(x => x.title);
+    return (q ? pool.map(t => [t, rankOf(t, '', q)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]) : kind === 'all' ? ['Velvet Arcade', 'Blue Hours', 'The Glass Orchard', 'Curious Minds', 'Maren Holt'] : popular(kind).map(x => x.title)).slice(0, 5).map(t => ({ value: t, label: t }));   // options for the query param
   },
   // Now playing sheet: the queue (from the player, passed as params), lyrics and related of the current track
   nowPlaying: p => {
