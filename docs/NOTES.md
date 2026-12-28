@@ -1308,3 +1308,4 @@ Nothing remains. What was moved:
     controls until the new cover lands. It already works, and is read, as the new one. Of the other rules none needs it: page changes,
     launch hide the piece a copy flies to until it lands, next and last change nothing in the peek, and the rest move no copies.
 142. Busy controls dim only after `state.busy.delay` (500 ms): every play dimmed the play button for the moment a track took to load.
+143. The mini player row is always on a layer of its own (`will-change` in NowPlaying.dc.html). Before, a play put it on one at the press (steps.js, tween) for the dip at the landing. Likely why its lines and controls shifted by some pixels at the press (Sofia, 2026-12-28); from the code, not seen here.
