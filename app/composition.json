@@ -113,6 +113,11 @@
   "recentMenuItem",
   "savedMenuItem",
   "playNowMenuItem",
+  "playNextMenuItem",
+  "goAlbumMenuItem",
+  "goPersonMenuItem",
+  "goBookMenuItem",
+  "goShowMenuItem",
   "playLastMenuItem",
   "linkMenuItem",
   "menuItem",
@@ -513,6 +518,54 @@
    },
    "within": "overlay",
    "hire": "playNowMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "playNext"
+   },
+   "within": "overlay",
+   "hire": "playNextMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "goAlbum"
+   },
+   "within": "overlay",
+   "hire": "goAlbumMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "goArtist"
+   },
+   "within": "overlay",
+   "hire": "goPersonMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "goAuthor"
+   },
+   "within": "overlay",
+   "hire": "goPersonMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "goBook"
+   },
+   "within": "overlay",
+   "hire": "goBookMenuItem"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "goShow"
+   },
+   "within": "overlay",
+   "hire": "goShowMenuItem"
   },
   {
    "contract": "button",

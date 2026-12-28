@@ -15,7 +15,7 @@
 <div style="display:flex;flex-direction:column">
   <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1"><div data-group="{{ g.key }}" style="display:flex;flex-direction:column">
     <sc-if value="{{ g.hasKey }}" hint-placeholder-val="{{ false }}"><div style="position:sticky;top:0;z-index:2"><dc-import name="GroupHeader" text="{{ g.key }}" pad-x="{{ padX }}" visuals="{{ groupVis }}" hint-size="100%,32px"></dc-import></div></sc-if>
-    <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="5"><dc-import name="ListRow" dc-props="{{ it.props }}" text="{{ it.text }}" sub="{{ it.sub }}" art="{{ it.art }}" hint-size="100%,77px"></dc-import></sc-for>
+    <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="5"><dc-import name="ListRow" dc-props="{{ it.props }}" end-inset="{{ inset }}" text="{{ it.text }}" sub="{{ it.sub }}" art="{{ it.art }}" hint-size="100%,77px"></dc-import></sc-for>
   </div></sc-for>
 </div>
 </div>
@@ -24,7 +24,8 @@
 // Web implementation of design component listLayout, drawn from its content node (platforms/web/draw.js): the offline banner,
 // the content state (empty · error · offline) or the items in one column (ListRow), under sticky group headers (GroupHeader,
 // its visuals the node's partVisuals; inset groupPad) when the node has groups. While loading, the items are placeholders.
-// Props: groups, slots { items, state, banner }, visuals, partVisuals. No values of its own.
+// Beside the alphabetical index, a row's end control keeps indexPad further in.
+// Props: index, groups, slots { items, state, banner }, visuals, partVisuals. No values of its own.
 class Component extends DCLogic {
   // a contentState node (empty · error · offline, or the offline banner) as its DC takes it, its retry button among its slots
   stateView(n) {
@@ -42,7 +43,7 @@ class Component extends DCLogic {
     const loading = nodes.some(n => n.props.placeholder), items = nodes.map((n, i) => this.itemView(n, i));
     return { banner: (sl.banner || []).map(n => this.stateView(n)), state: (sl.state || []).map(n => this.stateView(n)),
       loading, placeholders: loading ? items : [],
-      groups: loading ? [] : this.grouped(items), padX: +v.groupPad || 0, groupVis: (p.partVisuals || {}).groupHeader };
+      inset: p.index ? +v.indexPad || 0 : 0, groups: loading ? [] : this.grouped(items), padX: +v.groupPad || 0, groupVis: (p.partVisuals || {}).groupHeader };
   }
 }
 </script>

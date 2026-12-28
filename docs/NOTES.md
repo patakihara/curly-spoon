@@ -1178,3 +1178,11 @@ the motion player).
     (`ItemData.number`), a finished one a check (`done`). Subscribing keeps an id in a named set (`toggleMark`,
     `$marks.<name>`). Why something cannot play is the list's empty text (an ICU select on the item's `reason`). Not there
     yet: a series page, so a series is text.
+113. Row menus (Auralis's, 2026-12-28). One definition, `app.json` `buttons.more`: a button that opens a menu about one
+    thing (`MenuConfig.item`, read as `$item` by its items' words and `when`s). A content gives it to each row (`more`, a
+    shared button; `listRow` slot `more`, beside the row's button), and a header takes it with `{ kind: 'shared' }`, where
+    `$item` is what opened the page. A button whose menu would hold nothing is not drawn. A `when` with `equals: null`
+    also holds for a field that is not there. Play and Copy link are the page's only. Marking as finished is not offered:
+    `done` is the backend's, and nothing would read a mark. Beside it: a header's other buttons are their icons while its
+    find is open, a list with nothing in it has no search (`$content.empty`), and a popup menu with no room under its
+    control opens above it.

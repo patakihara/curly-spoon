@@ -37,7 +37,16 @@ export function contractTree(model, specs, composition, opts = {}) {
   const env = Layout.env(s, c, q), g = Layout.geometry(s, c, q, look);
   const text = id => q.text(s, c, id);
   const val = (v, page, scope) => q.value(s, c, v, page, scope);
-  const holds = (it, page) => !it.when || q.condition(s, c, it.when, page);
+  const holds = (it, page, scope) => !it.when || q.condition(s, c, it.when, page, scope);
+  // what a button's $item is: the row's item, a menu's, else what opened the page
+  const itemOf = ctx => ctx.item ?? ctx.page?.opener;
+  // a button that would open a menu with nothing in it is not drawn
+  const offers = (cfg, page, scope) => {
+    const o = cfg.action?.nav?.type === 'openOverlay' ? cfg.action.nav.overlay : null;
+    if (!o || o.kind !== 'menu') return true;
+    const item = o.item === undefined ? scope.item : q.resolved(o.item, page, scope);
+    return o.items.some(it => holds(it, page, { item }));
+  };
   // an item's words (ItemText, or several parts) and its badge, in the app's language
   const words = x => Array.isArray(x) ? x.map(words).filter(Boolean).join(' · ') : x && typeof x === 'object' ? text(x) : x;
   const badgeView = B => ({ tone: B.tone, icon: B.icon, label: text(B.label), short: B.short ? text(B.short) : null });
@@ -168,8 +177,9 @@ export function contractTree(model, specs, composition, opts = {}) {
 
   // ── a button in a slot (none where it is not written or its when does not hold); here: what its binds read as $here
   function buttonNode(cfg, key, ctx, here = {}) {
-    if (!cfg || !holds(cfg, ctx.page)) return null;
-    const scope = { here: { page: ctx.page ? ctx.page.config.id : undefined, ...here } };
+    if (!cfg) return null;
+    const scope = { item: itemOf(ctx), here: { page: ctx.page ? ctx.page.config.id : undefined, ...here } };
+    if (!holds(cfg, ctx.page, scope) || !offers(cfg, ctx.page, scope)) return null;
     return node('button', buttonKey(key, cfg.name), ctx, {}, { config: cfg, computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
   }
 
@@ -177,9 +187,10 @@ export function contractTree(model, specs, composition, opts = {}) {
   const paramOf = (page, name) => page ? q.value(s, c, { bind: 'params.' + name }, page) : undefined;
   function itemNode(it, key, ctx, gifts) {
     const page = ctx.page, k = key + ':' + it.name, at = { kind: it.kind, name: it.name };
-    const make = (computed = {}) => node(it.kind, k, ctx, gifts, { config: it, computed }, undefined, { at });
+    const make = (computed = {}, extra = {}) => node(it.kind, k, ctx, gifts, { config: it, computed }, undefined, { at, ...extra });
     switch (it.kind) {
-      case 'button': case 'text': return make();
+      case 'button': return make({}, { scope: { item: itemOf(ctx) } });
+      case 'text': return make();
       case 'logo': return make({ playing: !!(player && player.status === 'playing') });
       case 'switch': {
         const options = q.paramOptions(s, c, page, it.param) || [], v = paramOf(page, it.param), ix = options.findIndex(o => o.value === v);
@@ -201,7 +212,11 @@ export function contractTree(model, specs, composition, opts = {}) {
   const detailNode = (d, key, ctx, gifts, at = {}) => node('detail', key, ctx, gifts, { config: d },
     (give, press) => ({ link: press('link', key, inside(ctx, 'detail')) }), { at });
   // every item, each with shown (its when holds): a platform keeps hidden ones drawn so they can fade in and out
-  const items = (list, key, ctx, gifts) => (list || []).map(it => { const n = itemNode(it, key, ctx, gifts); if (n) n.shown = holds(it, ctx.page); return n; }).filter(Boolean);
+  const items = (list, key, ctx, gifts) => (list || []).map(it => {
+    const n = itemNode(it, key, ctx, gifts), scope = { item: itemOf(ctx) };
+    if (n) n.shown = holds(it, ctx.page, scope) && (it.kind !== 'button' || offers(it, ctx.page, scope));
+    return n;
+  }).filter(Boolean);
   const inside = (ctx, contract) => ({ ...ctx, within: [contract, ...ctx.within] });
 
   // a Source: a list, or a data source with params (values resolved on the page)
@@ -286,7 +301,10 @@ export function contractTree(model, specs, composition, opts = {}) {
     const standIns = Array.from({ length: view.placeholders }, (_, j) => ({ id: 'placeholder:' + j, title: '', subtitle: null, image: null, shape: 'square', current: false, opens: null }));
     const itemNodeOf = (it, k, wctx, given, placeholder = false) => {
       return node('item', k, wctx, given, { data: it, computed: { placeholder, current: isCurrent(it), ...itemWords(it) } },
-        give => ({ entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null }),
+        (give, press) => ({
+          entries: it.entries ? it.entries.map((e, j) => itemNodeOf(e, k + '.entries:' + (e.id ?? j), inside(wctx, 'item'), give('entries'))) : null,
+          more: press('more', k, { ...inside(wctx, 'item'), item: it }),
+        }),
         { at: { presentation: P.key } });
     };
     const itemCtx = { ...w, origin };
@@ -387,7 +405,9 @@ export function contractTree(model, specs, composition, opts = {}) {
     }));
   }
   function overlayNode(entry, j) {
-    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null }, key = overlayKey(o.id || j);
+    // origin: where what a menu item opens goes, from where its menu was opened
+    const origin = s.layers[s.focus]?.open ? { layer: s.focus } : { deck: s.activeDeck };
+    const o = entry.spec, ctx = { within: ['overlay'], page: model.query.currentPage(s), menu: o.kind === 'menu' ? o.id : null, item: o.item, origin }, key = overlayKey(o.id || j);
     return node('overlay', key, { within: [], page: null }, {}, { config: o, state: entry }, give => ({
       confirm: buttonNode(o.confirm, key + '.confirm', ctx), cancel: buttonNode(o.cancel, key + '.cancel', ctx), action: buttonNode(o.action, key + '.action', ctx),
       items: items(o.items, key + '.items', ctx, give('items')),

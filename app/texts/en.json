@@ -135,5 +135,14 @@
   "episode.moreFromShow": "More from the show",
   "detail.empty": "{reason, select, downloading {Still downloading. You can play it when it is here.} failed {The download failed, so there is nothing to play.} searching {Looking for a copy. It will appear here when found.} absent {This is not in your library.} other {Nothing here yet}}",
   "date.day": "{day} {month, select, m1 {Jan} m2 {Feb} m3 {Mar} m4 {Apr} m5 {May} m6 {Jun} m7 {Jul} m8 {Aug} m9 {Sep} m10 {Oct} m11 {Nov} m12 {Dec} other {?}} {year}",
-  "item.newEpisode": "New"
+  "item.newEpisode": "New",
+  "action.moreFor": "More options for {title}",
+  "action.goToAlbum": "Go to album",
+  "action.goToArtist": "Go to artist",
+  "action.goToAuthor": "Go to author",
+  "action.goToBook": "Go to book",
+  "action.goToShow": "Go to show",
+  "menu.playingNext": "Playing next",
+  "menu.queued": "Added to queue",
+  "menu.playNext": "Play next"
 }

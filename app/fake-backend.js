@@ -140,7 +140,7 @@ const byId = id => C.people.find(x => x.id === id) || C.collections.find(x => x.
 // imageCss(ref) → a CSS background for any image reference (the web platform draws it); mockArt(id) → the gradient itself
 export const mockArt = id => { let x = 0; for (const ch of String(id || '')) x = (x * 31 + ch.charCodeAt(0)) >>> 0; const h1 = x % 360, h2 = (h1 + 40 + (x >> 9) % 80) % 360; return 'linear-gradient(135deg, oklch(0.62 0.13 ' + h1 + '), oklch(0.42 0.11 ' + h2 + '))'; };
 export const imageCss = x => !x ? 'transparent' : String(x).startsWith('mock:') ? mockArt(String(x).slice(5)) : 'center / cover no-repeat url("' + x + '")';
-export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: 'mock:' + (t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id) });
+export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: 'mock:' + (t.domain === 'podcasts' ? t.id : t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id) });
 const tracksOf = c => C.tracks.filter(t => t.of === c.id);
 const fmtMs = ms => Math.floor(ms / 60000) + ':' + pad(Math.round(ms / 1000) % 60);
 const clock = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
@@ -164,23 +164,30 @@ function toItem(x) {
   const isP = C.people.includes(x), isC = C.collections.includes(x), isT = C.tracks.includes(x), isE = isT && x.domain === 'podcasts';
   const o = { id: x.id, title: x.title, subtitle: x.sub + (isT ? ' · ' + fmtMs(x.ms) : ''), image: 'mock:' + x.id, domain: x.domain, year: x.year, shape: isP ? 'circle' : 'square', opens: isP ? { template: 'person' } : isC ? { template: 'collection' } : isE ? { template: 'episode' } : null, resumeAt: 0, resumeMs: 0 };
   if (isT) o.track = track(x);
-  if (isE) o.tracks = [track(x)];   // the episode page plays / queues its opener's tracks, like an album's
+  if (isT) o.tracks = [track(x)];   // what its menu, or its own page, plays and queues
+  if (isT) Object.assign(o, linksOf(x));
   if (isC) o.tracks = tracksOf(x).map(track);
   if (isP) { o.tracks = C.tracks.filter(t => t.by === x.id).map(track); o.collectionCount = C.collections.filter(c => c.by === x.id).length; o.trackCount = C.tracks.filter(t => t.by === x.id).length; }
   const it = { ...o, ...FACTS[x.id] };
   return isC || isE ? { ...it, ...detailOf(x, it) } : it;
 }
+// another item as one of an item's links ($item.album, $item.show …), made once
+const LINKED = new Map();
+const linked = id => LINKED.get(id) || LINKED.set(id, toData(toItem(byId(id)))).get(id);
+// where a track can be gone to from
+const linksOf = t => t.domain === 'music' ? { album: linked(t.of), artist: linked(t.by) }
+  : t.domain === 'audiobooks' ? { book: linked(t.of), author: linked(t.by) } : { show: linked(t.of) };
 // what an item's own page shows: its links, the facts line under them, why it cannot be played
 function detailOf(x, it) {
-  if (C.tracks.includes(x)) return { show: toData(toItem(byId(x.of))), facts: [dateOf(x.published), lengthOf(x.ms), ...(it.done ? [note('item.finished')] : it.begun ? [timeLeft(it.leftMs)] : [])], notes: notesFor(x.id), notesShort: notesFor(x.id).slice(0, 110).replace(/\s+\S*$/, '') + '…' };
+  if (C.tracks.includes(x)) return { facts: [dateOf(x.published), lengthOf(x.ms), ...(it.done ? [note('item.finished')] : it.begun ? [timeLeft(it.leftMs)] : [])], notes: notesFor(x.id), notesShort: notesFor(x.id).slice(0, 110).replace(/\s+\S*$/, '') + '…' };
   const tracks = tracksOf(x), total = tracks.reduce((n, t) => n + t.ms, 0), length = total ? [lengthOf(total)] : [];
   const why = it.badge ? { reason: it.badge.icon === 'downloading' ? 'downloading' : it.badge.icon === 'search' ? 'searching' : it.badge.tone === 'error' ? 'failed' : 'absent' } : {};
   if (x.domain === 'podcasts') {
     const heard = tracks.filter(t => (FACTS[t.id] || {}).done).length;
     return { ...why, author: null, host: C.hosts[x.id], facts: tracks.length ? [note('count.episodes', { count: tracks.length }), note('count.unplayed', { count: tracks.length - heard })] : [] };
   }
-  const author = toData(toItem(byId(x.by)));
-  if (x.domain === 'music') return { ...why, author, facts: [String(x.year), ...(tracks.length ? [note('count.tracks', { count: tracks.length }), ...length] : [])] };
+  const author = linked(x.by);
+  if (x.domain === 'music') return { ...why, author, artist: author, facts: [String(x.year), ...(tracks.length ? [note('count.tracks', { count: tracks.length }), ...length] : [])] };
   const n = hash(x.id), series = SERIES[x.id];
   return { ...why, author, ...(series ? { series: note('series.book', { series: series[0], number: series[1] }) } : {}),
     facts: [note('book.readBy', { name: NARRATORS[n % NARRATORS.length] }), ...length, ...(it.begun ? [timeLeft(it.leftMs)] : []), note('book.rating', { score: (39 + n % 11) / 10, count: 300 + n % 17000 })] };
@@ -265,7 +272,10 @@ const SOURCES = {
     const q = Array.isArray(p.queue) ? p.queue : [], cur = q[p.index];
     if (p.tab === 'lyrics') return cur ? LYRICS.map((l, i) => ({ id: 'line ' + i, title: l, opens: null })) : [];
     if (p.tab === 'related') { const t = cur && C.tracks.find(x => x.id === cur.id); return t ? C.collections.filter(c => c.domain === t.domain && c.id !== t.of).slice(0, 6).map(toItem) : []; }
-    return q.map((t, i) => ({ id: t.id + '#' + i, title: t.title, subtitle: t.subtitle, image: t.image, index: i, current: i === p.index, opens: null }));
+    return q.map((t, i) => {
+      const x = C.tracks.find(y => y.id === t.id);
+      return { ...(x ? { domain: x.domain, ...linksOf(x) } : {}), id: t.id + '#' + i, title: t.title, subtitle: t.subtitle, image: t.image, tracks: [t], index: i, current: i === p.index, opens: null };
+    });
   },
   'options:library.kind': p => (p.tab === 'podcasts' ? ['collections', 'tracks'] : ['people', 'collections', 'tracks']).map(v => ({ value: v, label: DOMAIN[p.tab || 'music'][v] })),
   'options:library.genre': p => DOMAIN[p.tab || 'music'].genres.map(g => ({ value: g, label: g })),

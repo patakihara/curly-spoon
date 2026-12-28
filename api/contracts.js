@@ -42,7 +42,7 @@ export const SHARED_BUTTONS = {
   paramControl: { openMore: 'openMore' },
   paramControlRow: { apply: 'applyParams', cancel: 'discardParams' },
   paramControlMore: { close: 'closeMore' },
-  content: { retry: 'retry' },
+  content: { retry: 'retry', more: 'more' },
 };
 
 export const UNIONS = {
@@ -199,8 +199,8 @@ export const SCHEMAS = {
 
   // ── content
   item: {
-    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one · label: all it says to a screen reader, null where the title does",
-    needs: { 'itemAction?': 'Actions' },
+    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · more: its own menu's button, in a list · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one · label: all it says to a screen reader, null where the title does",
+    needs: { 'itemAction?': 'Actions', 'itemMore?': 'ButtonConfig' },
     entity: {
       data: 'ItemData',
       // placeholder: core makes the stand-ins of a loading list
@@ -210,6 +210,7 @@ export const SCHEMAS = {
       props: { image: 'data.image', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', ...computed('placeholder', 'current', 'title', 'subtitle', 'badge', 'dot', 'label') },
       slots: {
         entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction' })),
+        more: maybe(slot('button', 'needs.itemMore')),
       },
       intents: ['action'],
     },
@@ -234,7 +235,7 @@ export const SCHEMAS = {
     contract: {
       props: computed('groups', 'index'),
       slots: {
-        items: slots('item', 'computed.items', { itemAction: 'computed.itemAction' }),
+        items: slots('item', 'computed.items', { itemAction: 'computed.itemAction', itemMore: 'config.more' }),
         state: maybe(slot('contentState', 'computed.state', { retry: 'config.retry', offersRetry: 'computed.state.retry', text: 'config.empty' })),
         banner: maybe(slot('contentState', 'computed.banner', { retry: 'config.retry', offersRetry: 'computed.banner.retry', text: 'config.empty' })),
       },

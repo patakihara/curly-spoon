@@ -15,12 +15,14 @@
     "label": "string",
     "current": "boolean",
     "number": "number",
-    "done": "boolean"
+    "done": "boolean",
+    "more": "slot"
   },
   "optional": [
     "trailing",
     "number",
-    "done"
+    "done",
+    "more"
   ],
   "visuals": {
     "artRadiusCircle": {
@@ -112,6 +114,9 @@
     },
     "figures": {
       "default": "tabular-nums"
+    },
+    "moreEnd": {
+      "default": 4
     }
   },
   "placeholder": {

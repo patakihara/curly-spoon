@@ -48,6 +48,7 @@ export type ShellActionId = string;      // shell-owned commands with no core st
 export type StatePath = string;
 //   a dotted path into a page state: 'params.tab', 'back.expanded', 'front.scroll'
 //   '$opener.<field>' the item that opened the page · '$<as>.<field>' a repeat element / '$item' / '$group'
+//   ('$item' in a row's menu is the row's item; in a page's own header it is what opened the page)
 //   '$marks.<name>'   the ids in that set (AppState.marks)
 //   '$player.<field>' the player (§D4): current.<field> · index · status · positionMs · shuffle · repeat · queue
 //   '$content.<field>' the page's content: items · total · tracks (every item's track / tracks)
@@ -230,6 +231,7 @@ export interface DialogConfig extends OverlayConfig {
 }
 export interface MenuConfig extends OverlayConfig {
   kind: 'menu';
+  item?: Bind | ItemData;                // what the menu is about: its items read it as '$item'
   items: ButtonConfig[];
 }
 export interface SnackbarConfig extends OverlayConfig {
@@ -369,6 +371,7 @@ export interface ButtonConfig {
 // In their binds, '$here' is where the button sits (page · dataSource · param · params · placeholder).
 export interface AppButtons {
   retry: ButtonConfig;                   // a content's empty, failed or offline state, where loading again is offered
+  more: ButtonConfig;                    // the menu of one thing: a list's row ('$item' its item), a page's header ('$item' what opened it)
   disclosure: ButtonConfig;              // every front header's
   openFind: ButtonConfig;                // a local search, closed
   closeFind: ButtonConfig;               // and its field
@@ -395,7 +398,9 @@ export interface DetailConfig {          // one item shown large: the opened ite
 }
 export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
 export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue<string>; when?: Condition }   // the player's position
-export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig;
+// app.json's buttons one of that name, in a header
+export interface SharedButtonConfig { kind: 'shared'; name: keyof AppButtons }
+export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig | SharedButtonConfig;
 export type BodyItemConfig = ButtonConfig | TextConfig | DetailItemConfig | SeekConfig;
 // Items whose `when` does not hold are still drawn, hidden (contract nodes carry shown: false), so they can fade in and out.
 
@@ -447,6 +452,7 @@ export interface ContentConfig {
   presentations: PresentationConfig[];
   empty?: TextRef;                       // what it says when it has nothing to show; default: design's words
   retry?: ButtonConfig;                  // where loading again is offered; left out = app.json buttons.retry
+  more?: ButtonConfig;                   // each row's menu; left out = app.json buttons.more
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -1243,11 +1249,13 @@ export interface ParamControlMoreGiven extends GivenOf<ParamControlMoreSchema> {
 // opens: the kind of what it opens, null: nothing
 // action: open it (its data's opens), else the presentation's itemAction
 // entries: a shelf's, layout: how it lays them out
+// more: its own menu's button, in a list
 // title, subtitle, badge, dot: the item's own words, TextRefs worded
 // current: marked by its data, or its track is the player's current one
 // label: all it says to a screen reader, null where the title does
 export interface ItemNeeds {
   itemAction?: Actions;
+  itemMore?: ButtonConfig;
 }
 export interface ItemComputed {
   placeholder: boolean;
@@ -1281,6 +1289,7 @@ export interface ItemProps {
 }
 export interface ItemSlots {
   entries: Slot<ItemGiven[] | null, 'data.entries', { itemAction: 'needs.itemAction' }>;
+  more: Slot<ButtonGiven | null, 'needs.itemMore'>;
 }
 export interface ItemIntents {
   action: Actions;
@@ -1341,7 +1350,7 @@ export interface ContentComputed {
   banner: ContentNotice | null;
 }
 export interface ContentEntity {
-  config: Filled<ContentConfig, 'retry'>;
+  config: Filled<ContentConfig, 'retry' | 'more'>;
   data: ContentData;
   computed: ContentComputed;
 }
@@ -1350,7 +1359,10 @@ export interface ContentProps {
   index: From<'computed.index'>;
 }
 export interface ContentSlots {
-  items: Slot<ItemGiven[], 'computed.items', { itemAction: 'computed.itemAction' }>;
+  items: Slot<ItemGiven[], 'computed.items', {
+    itemAction: 'computed.itemAction';
+    itemMore: 'config.more';
+  }>;
   state: Slot<ContentStateGiven | null, 'computed.state', {
     retry: 'config.retry';
     offersRetry: 'computed.state.retry';

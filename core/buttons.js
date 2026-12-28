@@ -16,7 +16,7 @@ export function filledRows(rows, buttons) {
 
 export function filledConfig(config) {
   const B = config.buttons, rows = r => filledRows(r, B);
-  const items = list => list.map(i => i.kind === 'find' ? fill('find', i, B) : i);
+  const items = list => list.map(i => i.kind === 'find' ? fill('find', i, B) : i.kind === 'shared' ? B[i.name] : i);
   const header = h => through(h, { items }), content = c => fill('content', c, B);
   const page = p => p.kind === 'backdrop'
     ? through(p, {

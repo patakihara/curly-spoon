@@ -154,6 +154,10 @@ object DesignTokens {
     val IconSearch = "search"
     val IconLink = "link"
     val IconChevronRight = "chevron_right"
+    val IconAlbum = "album"
+    val IconPerson = "person"
+    val IconBook = "menu_book"
+    val IconShow = "podcasts"
     val ShadowBottomSheet = "0 -1px 0 rgba(255,255,255,.1), 0 -6px 16px rgba(0,0,0,.5)"
     val ShadowSideBeside = "-1px 0 0 rgba(255,255,255,.1)"
     val Scheme = "dark"
@@ -465,6 +469,7 @@ object ListRowTokens {
     val DoneIcon = "check_circle"
     val NumberSize = 14f
     val Figures = "tabular-nums"
+    val MoreEnd = 4f
 }
 
 object DialogTokens {
@@ -1010,6 +1015,7 @@ object SplashTokens {
 object ListLayoutTokens {
     val Divider = DesignTokens.ColorDivider
     val GroupPad = 16f
+    val IndexPad = 16f
 }
 
 object GridLayoutTokens {
@@ -1502,11 +1508,12 @@ object DetailHeaderTokens {
     val ArtEmpty = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":{"token":"color.placeholder"},"facts":null}}
     val TextAlign = {"variant":"layout","cases":{"column":null,"row":null,"peek":null,"player":"start","facts":null}}
     val BarHeight = 4f
-    val BarWidth = 240f
+    val BarWidth = {"variant":"layout","cases":{"column":240,"row":240,"peek":240,"player":240,"facts":"100%"}}
     val BarFill = DesignTokens.ColorPlay
     val BarTrack = DesignTokens.ColorDivider
     val BarRadius = DesignTokens.RadiusFull
     val Figures = "tabular-nums"
+    val BarMaxWidth = 560f
 }
 
 object GroupHeaderTokens {
@@ -1608,6 +1615,7 @@ object QueueRowTokens {
     val DoneIcon = "check_circle"
     val NumberSize = 14f
     val Figures = "tabular-nums"
+    val MoreEnd = 4f
     val Fill = "transparent"
     val Handle = "drag_handle"
 }

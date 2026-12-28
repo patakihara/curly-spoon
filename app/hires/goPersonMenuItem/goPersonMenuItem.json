@@ -1,0 +1,18 @@
+{
+  "hires": "menuItem",
+  "contract": "button",
+  "clauses": [
+    {
+      "prop": "text",
+      "from": "label"
+    },
+    {
+      "prop": "icon",
+      "token": "icon.person"
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

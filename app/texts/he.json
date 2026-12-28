@@ -135,5 +135,14 @@
   "episode.moreFromShow": "עוד מהתוכנית",
   "detail.empty": "{reason, select, downloading {ההורדה עדיין נמשכת. אפשר יהיה להשמיע כשתסתיים.} failed {ההורדה נכשלה, ולכן אין מה להשמיע.} searching {מחפשים עותק. הוא יופיע כאן כשיימצא.} absent {זה לא נמצא בספרייה שלך.} other {עדיין אין כאן כלום}}",
   "date.day": "{day} {month, select, m1 {בינו׳} m2 {בפבר׳} m3 {במרץ} m4 {באפר׳} m5 {במאי} m6 {ביוני} m7 {ביולי} m8 {באוג׳} m9 {בספט׳} m10 {באוק׳} m11 {בנוב׳} m12 {בדצמ׳} other {?}} {year}",
-  "item.newEpisode": "חדש"
+  "item.newEpisode": "חדש",
+  "action.moreFor": "אפשרויות נוספות עבור {title}",
+  "action.goToAlbum": "מעבר לאלבום",
+  "action.goToArtist": "מעבר לאמן",
+  "action.goToAuthor": "מעבר למחבר",
+  "action.goToBook": "מעבר לספר",
+  "action.goToShow": "מעבר לתוכנית",
+  "menu.playingNext": "יתנגן הבא",
+  "menu.queued": "נוסף לתור",
+  "menu.playNext": "ניגון הבא בתור"
 }

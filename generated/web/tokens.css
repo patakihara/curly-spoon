@@ -148,6 +148,10 @@
   --icon-search: search;
   --icon-link: link;
   --icon-chevronRight: chevron_right;
+  --icon-album: album;
+  --icon-person: person;
+  --icon-book: menu_book;
+  --icon-show: podcasts;
   --shadow-bottomSheet: 0 -1px 0 rgba(255,255,255,.1), 0 -6px 16px rgba(0,0,0,.5);
   --shadow-sideBeside: -1px 0 0 rgba(255,255,255,.1);
   --scheme: dark;
@@ -418,6 +422,7 @@
   --listRow-doneIcon: check_circle;
   --listRow-numberSize: 14;
   --listRow-figures: tabular-nums;
+  --listRow-moreEnd: 4;
   --dialog-radius: 24px;
   --dialog-focusRing-keyboardFocus: [object Object];
   --dialog-contentOpacity: 1;
@@ -888,6 +893,7 @@
   --splash-fill: var(--color-backLayer);
   --listLayout-divider: var(--color-divider);
   --listLayout-groupPad: 16;
+  --listLayout-indexPad: 16;
   --gridLayout-maxColumnWidth: var(--grid-column-max);
   --gridLayout-columns: [object Object];
   --gridLayout-gap: [object Object];
@@ -1311,11 +1317,12 @@
   --detailHeader-artEmpty: [object Object];
   --detailHeader-textAlign: [object Object];
   --detailHeader-barHeight: 4;
-  --detailHeader-barWidth: 240;
+  --detailHeader-barWidth: [object Object];
   --detailHeader-barFill: var(--color-play);
   --detailHeader-barTrack: var(--color-divider);
   --detailHeader-barRadius: var(--radius-full);
   --detailHeader-figures: tabular-nums;
+  --detailHeader-barMaxWidth: 560;
   --groupHeader-height: 32;
   --groupHeader-fontSize: 13;
   --groupHeader-fontWeight: 700;
@@ -1399,6 +1406,7 @@
   --queueRow-doneIcon: check_circle;
   --queueRow-numberSize: 14;
   --queueRow-figures: tabular-nums;
+  --queueRow-moreEnd: 4;
   --queueRow-fill: transparent;
   --queueRow-handle: drag_handle;
   --drawerItem-stateLayer-hover: var(--state-hover-opacity-default);

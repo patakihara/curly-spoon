@@ -311,7 +311,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   const contentView = page => {
     const cc = page && contentOf(page.config); if (!cc || !data) return undefined;
     const items = query.visibleItems(page, data.get(cc.dataSource, query.contentParams(page)));
-    return { items, total: items.length, tracks: items.flatMap(i => i.track ? [i.track] : Array.isArray(i.tracks) ? i.tracks : []) };
+    return { items, total: items.length, empty: data.get(cc.dataSource, query.contentParams(page)).status === 'ready' && !items.length, tracks: items.flatMap(i => i.track ? [i.track] : Array.isArray(i.tracks) ? i.tracks : []) };
   };
   const playerView = () => { if (!player) return undefined; const p = player.getState(); return { ...p, current: player.current() }; };
   // ── component references (config → design system) ─────
@@ -394,7 +394,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         return same(p[k.player], k.equals);
       }
       if ('path' in k && 'includes' in k) { const v = pageValue(page, k.path, scope), x = deepResolve(k.includes, page, scope); return Array.isArray(v) && v.some(y => same(y, x)); }
-      if ('path' in k) return same(pageValue(page, k.path, scope), deepResolve(k.equals, page, scope));
+      if ('path' in k) return k.equals === null ? pageValue(page, k.path, scope) == null : same(pageValue(page, k.path, scope), deepResolve(k.equals, page, scope));   // a field not there is null
       return false;
     },
     paramOptions(s, c, page, name) {

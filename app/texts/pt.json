@@ -135,5 +135,14 @@
   "episode.moreFromShow": "Mais deste programa",
   "detail.empty": "{reason, select, downloading {Ainda baixando. Dá para tocar quando chegar.} failed {O download falhou, então não há o que tocar.} searching {Procurando uma cópia. Ela aparecerá aqui quando for encontrada.} absent {Isto não está na sua biblioteca.} other {Nada por aqui ainda}}",
   "date.day": "{day} {month, select, m1 {jan} m2 {fev} m3 {mar} m4 {abr} m5 {mai} m6 {jun} m7 {jul} m8 {ago} m9 {set} m10 {out} m11 {nov} m12 {dez} other {?}} {year}",
-  "item.newEpisode": "Novo"
+  "item.newEpisode": "Novo",
+  "action.moreFor": "Mais opções para {title}",
+  "action.goToAlbum": "Ir para o álbum",
+  "action.goToArtist": "Ir para o artista",
+  "action.goToAuthor": "Ir para o autor",
+  "action.goToBook": "Ir para o livro",
+  "action.goToShow": "Ir para o programa",
+  "menu.playingNext": "Toca a seguir",
+  "menu.queued": "Adicionado à fila",
+  "menu.playNext": "Tocar a seguir"
 }

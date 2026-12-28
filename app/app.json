@@ -1198,6 +1198,20 @@
            "bind": "params.kind"
           }
          }
+        },
+        "when": {
+         "not": {
+          "all": [
+           {
+            "path": "$content.empty",
+            "equals": true
+           },
+           {
+            "path": "params.find",
+            "equals": ""
+           }
+          ]
+         }
         }
        }
       ]
@@ -3490,6 +3504,20 @@
           "derived": "pageTitle"
          }
         }
+       },
+       "when": {
+        "not": {
+         "all": [
+          {
+           "path": "$content.empty",
+           "equals": true
+          },
+          {
+           "path": "params.find",
+           "equals": ""
+          }
+         ]
+        }
        }
       }
      ]
@@ -3884,6 +3912,20 @@
           "of": "params.section"
          }
         }
+       },
+       "when": {
+        "not": {
+         "all": [
+          {
+           "path": "$content.empty",
+           "equals": true
+          },
+          {
+           "path": "params.find",
+           "equals": ""
+          }
+         ]
+        }
        }
       }
      ]
@@ -4135,94 +4177,8 @@
       }
      },
      {
-      "kind": "button",
-      "name": "more",
-      "label": {
-       "text": "action.more"
-      },
-      "action": {
-       "nav": {
-        "type": "openOverlay",
-        "overlay": {
-         "id": "menu",
-         "kind": "menu",
-         "blocking": true,
-         "items": [
-          {
-           "kind": "button",
-           "name": "playNow",
-           "label": {
-            "text": "menu.play"
-           },
-           "action": {
-            "player": {
-             "type": "playQueue",
-             "tracks": {
-              "bind": "$opener.tracks"
-             }
-            }
-           }
-          },
-          {
-           "kind": "button",
-           "name": "playLast",
-           "label": {
-            "text": "menu.queue"
-           },
-           "action": {
-            "player": {
-             "type": "enqueue",
-             "tracks": {
-              "bind": "$opener.tracks"
-             }
-            }
-           }
-          },
-          {
-           "kind": "button",
-           "name": "link",
-           "label": {
-            "text": "menu.copyLink"
-           },
-           "action": [
-            {
-             "shell": "copyLink"
-            },
-            {
-             "nav": {
-              "type": "openOverlay",
-              "overlay": {
-               "id": "toast",
-               "kind": "snackbar",
-               "texts": {
-                "text": {
-                 "text": "menu.copied"
-                }
-               },
-               "blocking": false,
-               "timeoutMs": 3000,
-               "action": {
-                "kind": "button",
-                "name": "dismiss",
-                "label": {
-                 "text": "common.dismiss"
-                },
-                "action": {
-                 "nav": {
-                  "type": "closeOverlay",
-                  "id": "toast"
-                 }
-                }
-               }
-              }
-             }
-            }
-           ]
-          }
-         ]
-        }
-       }
-      }
+      "kind": "shared",
+      "name": "more"
      },
      {
       "kind": "find",
@@ -4234,6 +4190,20 @@
         "what": {
          "derived": "pageTitle"
         }
+       }
+      },
+      "when": {
+       "not": {
+        "all": [
+         {
+          "path": "$content.empty",
+          "equals": true
+         },
+         {
+          "path": "params.find",
+          "equals": ""
+         }
+        ]
        }
       }
      },
@@ -4674,94 +4644,8 @@
       }
      },
      {
-      "kind": "button",
-      "name": "more",
-      "label": {
-       "text": "action.more"
-      },
-      "action": {
-       "nav": {
-        "type": "openOverlay",
-        "overlay": {
-         "id": "menu",
-         "kind": "menu",
-         "blocking": true,
-         "items": [
-          {
-           "kind": "button",
-           "name": "playNow",
-           "label": {
-            "text": "menu.play"
-           },
-           "action": {
-            "player": {
-             "type": "playQueue",
-             "tracks": {
-              "bind": "$opener.tracks"
-             }
-            }
-           }
-          },
-          {
-           "kind": "button",
-           "name": "playLast",
-           "label": {
-            "text": "menu.queue"
-           },
-           "action": {
-            "player": {
-             "type": "enqueue",
-             "tracks": {
-              "bind": "$opener.tracks"
-             }
-            }
-           }
-          },
-          {
-           "kind": "button",
-           "name": "link",
-           "label": {
-            "text": "menu.copyLink"
-           },
-           "action": [
-            {
-             "shell": "copyLink"
-            },
-            {
-             "nav": {
-              "type": "openOverlay",
-              "overlay": {
-               "id": "toast",
-               "kind": "snackbar",
-               "texts": {
-                "text": {
-                 "text": "menu.copied"
-                }
-               },
-               "blocking": false,
-               "timeoutMs": 3000,
-               "action": {
-                "kind": "button",
-                "name": "dismiss",
-                "label": {
-                 "text": "common.dismiss"
-                },
-                "action": {
-                 "nav": {
-                  "type": "closeOverlay",
-                  "id": "toast"
-                 }
-                }
-               }
-              }
-             }
-            }
-           ]
-          }
-         ]
-        }
-       }
-      }
+      "kind": "shared",
+      "name": "more"
      },
      {
       "kind": "button",
@@ -5245,6 +5129,443 @@
      },
      "page": {
       "bind": "$here.page"
+     }
+    }
+   }
+  },
+  "more": {
+   "kind": "button",
+   "name": "more",
+   "label": {
+    "text": "action.moreFor",
+    "args": {
+     "title": {
+      "bind": "$item.title"
+     }
+    }
+   },
+   "action": {
+    "nav": {
+     "type": "openOverlay",
+     "overlay": {
+      "id": "menu",
+      "kind": "menu",
+      "blocking": true,
+      "item": {
+       "bind": "$item"
+      },
+      "items": [
+       {
+        "kind": "button",
+        "name": "playNow",
+        "label": {
+         "text": "menu.play"
+        },
+        "action": {
+         "player": {
+          "type": "playQueue",
+          "tracks": {
+           "bind": "$item.tracks"
+          }
+         }
+        },
+        "when": {
+         "all": [
+          {
+           "path": "$item.id",
+           "equals": {
+            "bind": "$opener.id"
+           }
+          },
+          {
+           "not": {
+            "path": "$item.dimmed",
+            "equals": true
+           }
+          },
+          {
+           "not": {
+            "path": "$item.shape",
+            "equals": "circle"
+           }
+          },
+          {
+           "not": {
+            "path": "$item.tracks",
+            "equals": null
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "playNext",
+        "label": {
+         "text": "menu.playNext"
+        },
+        "action": [
+         {
+          "player": {
+           "type": "enqueue",
+           "next": true,
+           "tracks": {
+            "bind": "$item.tracks"
+           }
+          }
+         },
+         {
+          "nav": {
+           "type": "closeOverlay",
+           "id": "toast"
+          }
+         },
+         {
+          "nav": {
+           "type": "openOverlay",
+           "overlay": {
+            "id": "toast",
+            "kind": "snackbar",
+            "texts": {
+             "text": {
+              "text": "menu.playingNext"
+             }
+            },
+            "blocking": false,
+            "timeoutMs": 3000,
+            "action": {
+             "kind": "button",
+             "name": "dismiss",
+             "label": {
+              "text": "common.dismiss"
+             },
+             "action": {
+              "nav": {
+               "type": "closeOverlay",
+               "id": "toast"
+              }
+             }
+            }
+           }
+          }
+         }
+        ],
+        "when": {
+         "all": [
+          {
+           "not": {
+            "path": "$item.dimmed",
+            "equals": true
+           }
+          },
+          {
+           "not": {
+            "path": "$item.shape",
+            "equals": "circle"
+           }
+          },
+          {
+           "not": {
+            "path": "$item.tracks",
+            "equals": null
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "playLast",
+        "label": {
+         "text": "menu.queue"
+        },
+        "action": [
+         {
+          "player": {
+           "type": "enqueue",
+           "tracks": {
+            "bind": "$item.tracks"
+           }
+          }
+         },
+         {
+          "nav": {
+           "type": "closeOverlay",
+           "id": "toast"
+          }
+         },
+         {
+          "nav": {
+           "type": "openOverlay",
+           "overlay": {
+            "id": "toast",
+            "kind": "snackbar",
+            "texts": {
+             "text": {
+              "text": "menu.queued"
+             }
+            },
+            "blocking": false,
+            "timeoutMs": 3000,
+            "action": {
+             "kind": "button",
+             "name": "dismiss",
+             "label": {
+              "text": "common.dismiss"
+             },
+             "action": {
+              "nav": {
+               "type": "closeOverlay",
+               "id": "toast"
+              }
+             }
+            }
+           }
+          }
+         }
+        ],
+        "when": {
+         "all": [
+          {
+           "not": {
+            "path": "$item.dimmed",
+            "equals": true
+           }
+          },
+          {
+           "not": {
+            "path": "$item.shape",
+            "equals": "circle"
+           }
+          },
+          {
+           "not": {
+            "path": "$item.tracks",
+            "equals": null
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "goAlbum",
+        "label": {
+         "text": "action.goToAlbum"
+        },
+        "action": {
+         "nav": {
+          "type": "open",
+          "item": {
+           "bind": "$item.album"
+          }
+         }
+        },
+        "when": {
+         "all": [
+          {
+           "not": {
+            "path": "$item.album",
+            "equals": null
+           }
+          },
+          {
+           "not": {
+            "path": "$item.album.id",
+            "equals": {
+             "bind": "$opener.id"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "goArtist",
+        "label": {
+         "text": "action.goToArtist"
+        },
+        "action": {
+         "nav": {
+          "type": "open",
+          "item": {
+           "bind": "$item.artist"
+          }
+         }
+        },
+        "when": {
+         "all": [
+          {
+           "not": {
+            "path": "$item.artist",
+            "equals": null
+           }
+          },
+          {
+           "not": {
+            "path": "$item.artist.id",
+            "equals": {
+             "bind": "$opener.id"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "goAuthor",
+        "label": {
+         "text": "action.goToAuthor"
+        },
+        "action": {
+         "nav": {
+          "type": "open",
+          "item": {
+           "bind": "$item.author"
+          }
+         }
+        },
+        "when": {
+         "all": [
+          {
+           "not": {
+            "path": "$item.author",
+            "equals": null
+           }
+          },
+          {
+           "not": {
+            "path": "$item.author.id",
+            "equals": {
+             "bind": "$opener.id"
+            }
+           }
+          },
+          {
+           "not": {
+            "path": "$item.domain",
+            "equals": "music"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "goBook",
+        "label": {
+         "text": "action.goToBook"
+        },
+        "action": {
+         "nav": {
+          "type": "open",
+          "item": {
+           "bind": "$item.book"
+          }
+         }
+        },
+        "when": {
+         "all": [
+          {
+           "not": {
+            "path": "$item.book",
+            "equals": null
+           }
+          },
+          {
+           "not": {
+            "path": "$item.book.id",
+            "equals": {
+             "bind": "$opener.id"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "goShow",
+        "label": {
+         "text": "action.goToShow"
+        },
+        "action": {
+         "nav": {
+          "type": "open",
+          "item": {
+           "bind": "$item.show"
+          }
+         }
+        },
+        "when": {
+         "all": [
+          {
+           "not": {
+            "path": "$item.show",
+            "equals": null
+           }
+          },
+          {
+           "not": {
+            "path": "$item.show.id",
+            "equals": {
+             "bind": "$opener.id"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "kind": "button",
+        "name": "link",
+        "label": {
+         "text": "menu.copyLink"
+        },
+        "action": [
+         {
+          "shell": "copyLink"
+         },
+         {
+          "nav": {
+           "type": "openOverlay",
+           "overlay": {
+            "id": "toast",
+            "kind": "snackbar",
+            "texts": {
+             "text": {
+              "text": "menu.copied"
+             }
+            },
+            "blocking": false,
+            "timeoutMs": 3000,
+            "action": {
+             "kind": "button",
+             "name": "dismiss",
+             "label": {
+              "text": "common.dismiss"
+             },
+             "action": {
+              "nav": {
+               "type": "closeOverlay",
+               "id": "toast"
+              }
+             }
+            }
+           }
+          }
+         }
+        ],
+        "when": {
+         "path": "$item.id",
+         "equals": {
+          "bind": "$opener.id"
+         }
+        }
+       }
+      ]
      }
     }
    }

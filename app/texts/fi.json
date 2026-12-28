@@ -135,5 +135,14 @@
   "episode.moreFromShow": "Lisää ohjelmasta",
   "detail.empty": "{reason, select, downloading {Lataus on kesken. Voit toistaa sen, kun se on valmis.} failed {Lataus epäonnistui, joten toistettavaa ei ole.} searching {Kopiota etsitään. Se näkyy täällä, kun se löytyy.} absent {Tämä ei ole kirjastossasi.} other {Täällä ei ole vielä mitään}}",
   "date.day": "{day}. {month, select, m1 {tammik.} m2 {helmik.} m3 {maalisk.} m4 {huhtik.} m5 {toukok.} m6 {kesäk.} m7 {heinäk.} m8 {elok.} m9 {syysk.} m10 {lokak.} m11 {marrask.} m12 {jouluk.} other {?}} {year}",
-  "item.newEpisode": "Uusi"
+  "item.newEpisode": "Uusi",
+  "action.moreFor": "Lisää valintoja: {title}",
+  "action.goToAlbum": "Siirry albumiin",
+  "action.goToArtist": "Siirry artistiin",
+  "action.goToAuthor": "Siirry kirjailijaan",
+  "action.goToBook": "Siirry kirjaan",
+  "action.goToShow": "Siirry ohjelmaan",
+  "menu.playingNext": "Soitetaan seuraavaksi",
+  "menu.queued": "Lisätty jonoon",
+  "menu.playNext": "Soita seuraavaksi"
 }
