@@ -352,11 +352,50 @@ back: {
       {
         kind: 'button',
         name: 'menu',
-        label: { text: 'drawer.open' },
-        action: {
-          nav: { type: 'openLayer', layer: 'menu' }
+        label: {
+          if: {
+            any: [
+              { path: 'back.expanded', equals: true },
+              {
+                not: { env: 'layout', equals: 'compact' }
+              }
+            ]
+          },
+          then: { text: 'action.close' },
+          else: { text: 'drawer.open' }
         },
-        when: { env: 'layout', equals: 'compact' }
+        action: {
+          if: {
+            any: [
+              { path: 'back.expanded', equals: true },
+              {
+                not: { env: 'layout', equals: 'compact' }
+              }
+            ]
+          },
+          then: { nav: { type: 'toggleExpanded' } },
+          else: {
+            nav: { type: 'openLayer', layer: 'menu' }
+          }
+        },
+        when: {
+          any: [
+            { env: 'layout', equals: 'compact' },
+            { path: 'back.expanded', equals: true }
+          ]
+        },
+        state: {
+          if: {
+            any: [
+              { path: 'back.expanded', equals: true },
+              {
+                not: { env: 'layout', equals: 'compact' }
+              }
+            ]
+          },
+          then: 'close',
+          else: 'menu'
+        }
       },
       {
         kind: 'button',
@@ -368,6 +407,10 @@ back: {
             deck: 'search',
             focus: 'q'
           }
+        },
+        when: {
+          path: 'back.expanded',
+          equals: false
         }
       },
       {
@@ -376,6 +419,10 @@ back: {
         label: { text: 'account.open' },
         action: {
           nav: { type: 'openLayer', layer: 'account' }
+        },
+        when: {
+          path: 'back.expanded',
+          equals: false
         }
       }
     ]
@@ -1055,7 +1102,7 @@ interface ButtonConfig {
   kind: 'button'
   name: ItemName
   label: PropValue<string>
-  action: Actions
+  action: Actions | IfActions
   when?: Condition
   checked?: PropValue<boolean>  // a toggle's on / off (shuffle, repeat)
   id?: string                   // tells apart buttons of one name in one list (presets)
@@ -1071,11 +1118,50 @@ In app.json: a button:
 {
   kind: 'button',
   name: 'menu',
-  label: { text: 'drawer.open' },
-  action: {
-    nav: { type: 'openLayer', layer: 'menu' }
+  label: {
+    if: {
+      any: [
+        { path: 'back.expanded', equals: true },
+        {
+          not: { env: 'layout', equals: 'compact' }
+        }
+      ]
+    },
+    then: { text: 'action.close' },
+    else: { text: 'drawer.open' }
   },
-  when: { env: 'layout', equals: 'compact' }
+  action: {
+    if: {
+      any: [
+        { path: 'back.expanded', equals: true },
+        {
+          not: { env: 'layout', equals: 'compact' }
+        }
+      ]
+    },
+    then: { nav: { type: 'toggleExpanded' } },
+    else: {
+      nav: { type: 'openLayer', layer: 'menu' }
+    }
+  },
+  when: {
+    any: [
+      { env: 'layout', equals: 'compact' },
+      { path: 'back.expanded', equals: true }
+    ]
+  },
+  state: {
+    if: {
+      any: [
+        { path: 'back.expanded', equals: true },
+        {
+          not: { env: 'layout', equals: 'compact' }
+        }
+      ]
+    },
+    then: 'close',
+    else: 'menu'
+  }
 }
 ```
 

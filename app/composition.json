@@ -31,6 +31,7 @@
   "peekDetail",
   "playerDetail",
   "menuButton",
+  "menuOrClose",
   "moveButton",
   "accountButton",
   "upButton",
@@ -631,7 +632,7 @@
     "name": "menu"
    },
    "within": "header",
-   "hire": "menuButton"
+   "hire": "menuOrClose"
   },
   {
    "contract": "button",

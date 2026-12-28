@@ -1,0 +1,24 @@
+{
+  "hires": "iconButton",
+  "contract": "button",
+  "clauses": [
+    {
+      "prop": "icon",
+      "from": "state",
+      "cases": [
+        {
+          "equals": "menu",
+          "token": "icon.menu"
+        },
+        {
+          "equals": "close",
+          "token": "icon.close"
+        }
+      ]
+    },
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

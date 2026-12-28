@@ -1334,3 +1334,5 @@ Nothing remains. What was moved:
 157. The web's player plays every combination of the blocks its types allow (Sofia: written once, combined freely): every property in a tween, both axes at once,
     loops and holds, travels onto a press or an edge, joins at the end of straight ones, reveals by any side of an edge, swaps along y, matching ones without a commit,
     conditions on the event and the app. Only a progress clock in a rule stays an error, as no rule needs one: what follows a scroll is laid out by core. Checked against the player before it: the click-through plays the same animations.
+158. On Browse and Library, while the back layer is revealed, the menu button is an X that conceals it, and the search field and account fade out (Sofia, 2026-12-29).
+    One item does both: a button's action may be a rule (`IfActions`), as its label and state may. On a wide screen the X comes in too, though there is no menu button there.

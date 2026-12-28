@@ -418,12 +418,14 @@ export type Actions = Action | Action[];  // a list runs in order (e.g. play, th
 // F. CONFIG OBJECTS — what exists, as plain data. Never which component draws it, where it sits, or how big it is
 // (composition, §Q, and design, §N, say that). No slots, no sides, no look values.
 // ═════════════════════════════════════════════════════════════
+// an action that depends on what is so now: a button that opens the menu, or closes the page's back layer while that is revealed
+export interface IfActions { if: Condition; then: Actions; else: Actions }
 export type ItemName = string;           // names an item within its list; composition may single it out
 export type ItemKind = 'button' | 'logo' | 'text' | 'switch' | 'find' | 'detail' | 'seek';
 
 // ── Items: what a header, body or row holds. Which side or row an item sits in is composition's choice.
 export interface ButtonConfig {
-  kind: 'button'; name: ItemName; label: PropValue<string>; action: Actions; when?: Condition;
+  kind: 'button'; name: ItemName; label: PropValue<string>; action: Actions | IfActions; when?: Condition;
   checked?: PropValue<boolean>;                   // a toggle's on / off (shuffle, repeat)
   id?: string;                                   // tells apart buttons of one name in one list (presets)
   text?: PropValue<string>;                      // words it shows that are not its label (the speed, the time left)

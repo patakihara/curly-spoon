@@ -197,17 +197,21 @@ export function contractTree(model, specs, composition, opts = {}) {
     return (scrolled && !F.closed) || F.opened || String(paramOf(page, it.param) ?? '') !== '';
   };
 
+  // a button whose action is a rule (IfActions) has the action that holds now
+  const acting = (cfg, page, scope) => cfg.action && 'if' in cfg.action ? { ...cfg, action: q.condition(s, c, cfg.action.if, page, scope) ? cfg.action.then : cfg.action.else } : cfg;
+
   // ── a button in a slot (none where it is not written or its when does not hold); here: what its binds read as $here
   function buttonNode(cfg, key, ctx, here = {}) {
     if (!cfg) return null;
     const scope = { item: itemOf(ctx), place: ctx.place, here: { page: ctx.page ? ctx.page.config.id : undefined, ...here } };
     if (!holds(cfg, ctx.page, scope) || !offers(cfg, ctx.page, scope)) return null;
-    return node('button', buttonKey(key, cfg.name), ctx, {}, { config: cfg, computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
+    return node('button', buttonKey(key, cfg.name), ctx, {}, { config: acting(cfg, ctx.page, scope), computed: {} }, undefined, { at: { kind: 'button', name: cfg.name }, scope });
   }
 
   // ── items: header items, body items, actions, navigation items, overlay items
   const paramOf = (page, name) => page ? q.value(s, c, { bind: 'params.' + name }, page) : undefined;
   function itemNode(it, key, ctx, gifts) {
+    if (it.kind === 'button') it = acting(it, ctx.page, { item: itemOf(ctx) });
     const page = ctx.page, k = key + ':' + it.name + (it.id ? '.' + it.id : ''), at = { kind: it.kind, name: it.name };
     const make = (computed = {}, extra = {}) => node(it.kind, k, ctx, gifts, { config: it, computed }, undefined, { at, ...extra });
     switch (it.kind) {

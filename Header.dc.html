@@ -58,7 +58,7 @@
 // With a washHeight the item's picture, blurred (washBlur), glows behind the info (part wash; washMask fades its edges out; it reaches past the screen's edges, for when it grows in).
 // The middle item (the search button, or Search's own field) takes the room between, up to middleMaxWidth and then in the bar's middle, in the place of a title in the row. With a buttonFill the icon buttons are filled
 // circles (gap apart from the middle), and two at the end form a split pair (pairGap apart, inner corners pairRadius).
-// Items: each drawn by its node's DC, in a row; a hidden one (when fails) takes no room; a find field spanning the bar (variant
+// Items: each drawn by its node's DC, in a row; a hidden one (when fails) takes no room, unless the middle item is hidden as well; a find field spanning the bar (variant
 // span header | row) takes its width less the inset and the other start items (in the sheet's bottom row: that row's width), and
 // hides the other end items, the title and (unless visuals spanKeepsStart) the other start items.
 // Its pieces, for motion: row, find (the sheet's find field), sheet, expanded, and each item under its slot's
@@ -111,6 +111,9 @@ class Component extends DCLogic {
       return { ...x, is: this.seen.has(d.key) ? x.is : {}, maxW: 0, op: 0, ev: 'none' };
     });
     let start = arrange('start'), end = arrange('end');
+    // with the middle item gone too, nothing needs the room of what is hidden: it fades where it is
+    const still = (sl.middle || []).length > 0 && !sl.middle.some(d => d.shown);
+    if (still) [start, end] = [['start', start], ['end', end]].map(([slot, list]) => list.map((x, i) => x.op ? x : { ...x, maxW: +((sl[slot][i].props.visuals || {}).slotMaxWidth) || 0 }));
     const hideRest = a => a.map(x => x.spans ? x : { ...x, maxW: 0, op: 0, ev: 'none' });
     if (spans) { if (!v.spanKeepsStart) start = hideRest(start); end = hideRest(end); }
     const gap = list => list.some(x => x.op) ? +v.gap || 0 : 0;
