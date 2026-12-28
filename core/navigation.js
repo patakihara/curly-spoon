@@ -38,7 +38,7 @@ export const deckPageKey = (deck, page) => 'deck:' + deck + '.page:' + page;
 export const overlayKey = id => 'overlay:' + id;
 export const slotKey = (at, slot) => at + '.' + slot;
 export const buttonKey = (at, name) => at + ':' + name;
-export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore', 'toggleMark', 'setFollow'];
+export const INTENT_TYPES = ['open', 'openLayerPage', 'back', 'up', 'switchDeck', 'reselectDeck', 'setParams', 'toggleParam', 'resetParams', 'applyParams', 'discardParams', 'setExpanded', 'toggleExpanded', 'scroll', 'toggleNavigation', 'openLayer', 'closeLayer', 'focus', 'setDevice', 'retry', 'setPrefs', 'openOverlay', 'closeOverlay', 'session', 'navigateUrl', 'restore', 'launched', 'openFind', 'closeFind', 'openMore', 'closeMore', 'toggleMark', 'setFollow'];
 const major = v => parseInt(String(v || '0').split('.')[0], 10);
 export function compatible(v) { return major(v) === major(CONTRACT_VERSION); }
 
@@ -149,6 +149,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     decks: Object.fromEntries(config.decks.map(d => [d.id, deckState(d)])),
     layers: Object.fromEntries(config.layers.map(L => [L.id, layerState(L)])),
     history: [],
+    navigation: Object.fromEntries(Object.entries(config.navigation.statePolicy).map(([k, p]) => [k, clone(p.default)])),
     marks: {}
   };
 
@@ -279,7 +280,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       });
       const layers = {};
       if (P.layers !== 'none') c.layers.forEach(L => { if (P.layers === 'all' || query.historyMode(s, c, L) === 'record') layers[L.id] = s.layers[L.id].open ? s.layers[L.id].stack.map(e => e.page.config.id) : []; });
-      return { version: 1, contractVersion: CONTRACT_VERSION, activeDeck: s.activeDeck, decks, layers, prefs: { ...s.prefs }, marks: { ...s.marks } };
+      return { version: 1, contractVersion: CONTRACT_VERSION, activeDeck: s.activeDeck, decks, layers, prefs: { ...s.prefs }, marks: { ...s.marks }, navigation: { ...s.navigation } };
     },
     intentForShortcut(s, c, keys) {
       const sc = (c.shortcuts || []).find(x => x.keys === keys && (x.when !== 'pointer' || !s.device.touch));
@@ -339,7 +340,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
   };
   const openerNow = page => page.opener && (itemNow(page.opener.id) || page.opener);
   function pageValue(page, path, scope) {
-    if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? openerNow(page) : h === 'player' ? playerView() : h === 'marks' ? state.marks : h === 'prefs' ? state.prefs : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
+    if (path && path[0] === '$') { const [h, ...rest] = path.slice(1).split('.'); const v = scope && h in scope ? scope[h] : h === 'opener' && page ? openerNow(page) : h === 'player' ? playerView() : h === 'marks' ? state.marks : h === 'prefs' ? state.prefs : h === 'navigation' ? state.navigation : h === 'content' ? contentView(page) : undefined; return rest.length ? readPath(v, rest.join('.')) : v; }
     if (!page) return undefined;
     if (path.startsWith('pending.')) return shownValue(page, path.slice(8));   // a param's pending value, else its applied one
     if (path.startsWith('params.') && (page.config.statePolicy.params || {})[path.slice(7)]) return paramValue(page, path.slice(7));
@@ -472,11 +473,11 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
       return { page: sheet || c.layers.some(L => covering(s, c, L)), sheet, layers };
     }
   });
-  // an open layer covers what is under it, unless it is the drawer as the rail, or a side sheet the content stays usable
+  // an open layer covers what is under it, unless it is a side sheet the content stays usable
   // beside (beside, and auto: it is over the content only until the pointer leaves it)
   function covering(s, c, L) {
     const wide = query.layoutClass(s, c) === 'wide';
-    return s.layers[L.id].open && !(wide && L.kind === 'drawer' && L.wide === 'rail') && !(wide && L.kind === 'sheet' && query.sideMode(s, c, L.id) !== 'modal');
+    return s.layers[L.id].open && !(wide && L.kind === 'sheet' && query.sideMode(s, c, L.id) !== 'modal');
   }
   // URL (§11): lowercase slugs, '-' for spaces in segments and option values; the top page's url params as ?name=value&…
   const enc = encodeURIComponent, dec = x => { try { return decodeURIComponent(x); } catch (e) { return x; } };
@@ -621,8 +622,20 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     layerToggled(ev, L.id, true);
     return s;
   }
-  // each layer's open policy hears an event or an intent: `open` becomes what its reaction sets
+  // the navigation's own fields, and each layer's open policy, hear an event or an intent: they become what its reaction sets
+  function navigationReactions(s, e, ev) {
+    Object.entries(config.navigation.statePolicy).forEach(([k, p]) => {
+      const due = p.reactions.filter(r => heard(r.on, e)); if (!due.length) return;
+      const was = s.navigation[k], set = (due.find(r => r.set !== 'default') || due[0]).set;
+      const now = set === 'default' ? clone(p.default) : set === 'toggle' ? !was : set && typeof set === 'object' ? e[set.use] : set;
+      if (now === was) return;
+      s = { ...s, navigation: { ...s.navigation, [k]: now } };
+      changed(ev, 'navigation.' + k, null, was, now);
+    });
+    return s;
+  }
   function openReactions(s, e, ev) {
+    s = navigationReactions(s, e, ev);
     config.layers.forEach(L => {
       const p = L.statePolicy.open;
       const due = p.reactions.filter(r => heard(r.on, e) && (!r.side || r.side === query.sideMode(s, config, L.id)));
@@ -992,6 +1005,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (!!u0.back.headerHidden !== !!u1.back.headerHidden) headerHid(ev, u1, !!u1.back.headerHidden);
         break;
       }
+      case 'toggleNavigation': break;   // what follows is in the navigation's state policy
       case 'openLayer': s = openLayer(s, layerCfg(intent.layer), intent.sentBy, ev); break;
       case 'closeLayer': {
         if (!s.layers[intent.layer].open) break;
@@ -1112,6 +1126,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         if (top) s = { ...s, focus: top.id };
         if (snap.prefs) s = withPrefs(s, snap.prefs);
         if (snap.marks) s = { ...s, marks: { ...snap.marks } };
+        if (snap.navigation) s = { ...s, navigation: { ...s.navigation, ...snap.navigation } };
         break;
       }
     }

@@ -98,8 +98,11 @@ gives way to.
 ## Opening and closing layers (`layer.open`)
 
 The drawer slides in from the start side while its scrim fades; the account page slides up from the bottom; the bar along
-the bottom slides away when something covers it. What gives way moves with them: the rail widens, the page beside it
+the bottom slides away when something covers it. What gives way moves with them: the page beside it
 narrows (long, emphasized), and an app-bar page's frame follows. With reduced motion only the scrim fades.
+
+The rail showing its labels (`navigation.expanded`) widens, and what lies beside it gives way on the same clock (long,
+emphasized): the page, an app-bar page's frame, an open fullscreen layer and the floating peek. With reduced motion it changes at once.
 
 Settings is revealed by a circle that grows from what opened it (with no such control, from the start of its header) until it
 covers the page, long, standard; closing is the same circle shrinking back to where it

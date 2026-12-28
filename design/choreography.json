@@ -1702,22 +1702,6 @@
         },
         {
           "do": "tween",
-          "piece": "navRail",
-          "props": {
-            "width": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.long"
-            },
-            "easing": {
-              "token": "motion.easing.emphasized"
-            }
-          }
-        },
-        {
-          "do": "tween",
           "piece": "backdropPage",
           "props": {
             "left": {},
@@ -1784,6 +1768,97 @@
           }
         }
       ]
+    },
+    {
+      "on": {
+        "changed": "navigation.expanded"
+      },
+      "steps": [
+        {
+          "do": "tween",
+          "piece": "navRail",
+          "props": {
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "backdropPage",
+          "props": {
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "appBarPage.frame",
+          "props": {
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "fullscreenLayer",
+          "props": {
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "peekCard",
+          "props": {
+            "left": {},
+            "width": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.long"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          }
+        }
+      ],
+      "reduced": []
     },
     {
       "on": {

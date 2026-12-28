@@ -412,10 +412,8 @@ export const SCHEMAS = {
     note: 'closeLayer: the scrim was tapped',
     entity: {
       config: 'DrawerLayerConfig',
-      computed: { form: 'DrawerForm' },
     },
     contract: {
-      props: { form: 'computed.form' },
       intents: ['closeLayer'],
     },
   },
@@ -440,14 +438,16 @@ export const SCHEMAS = {
     },
   },
   navigation: {
-    note: 'expanded: a rail-form drawer is open · visible: not covered by an open sheet · items: drawn where a form has room (the rail)',
+    note: 'expanded: the rail shows its labels (the bar of a narrow screen has no such form) · visible: not covered by an open sheet · items: drawn where a form has room (the rail)',
     needs: { activeDeck: 'DeckId', decks: 'DeckConfig[]' },
     entity: {
       config: 'NavigationConfig',
-      computed: { expanded: 'boolean', visible: 'boolean' },
+      state: 'NavigationState',
+      statePolicy: 'NavigationStatePolicy',
+      computed: { visible: 'boolean' },
     },
     contract: {
-      props: computed('expanded', 'visible'),
+      props: { expanded: 'state.expanded', ...computed('visible') },
       slots: {
         destinations: slots('destination', 'needs.decks', { activeDeck: 'needs.activeDeck' }),
         items: maybe(slots('button', 'config.items')),

@@ -21,15 +21,15 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:320,&quot;height&quot;:400},&quot;open&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;form&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;slots&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component drawer (drawerLayer contract), drawn from its node (platforms/web/draw.js): shown while
-// the node is open in its modal form (form rail: the rail expands instead); its scrim (visual scrim) sends the node's close; the
+// the node is open; its scrim (visual scrim) sends the node's close; the
 // panel slides in at visuals width / maxWidth from the start side, and is hidden once it has slid out. Its sheet (fill, radius,
 // shadow) is written for the left side and mirrored with the panel in RTL. In it,
 // its page slot's header title (Title) over the page's body buttons (DrawerItem); a checked or selected one is filled, on its indicator.
 // The panel is a modal dialog named by the node's label.
-// Props from the node: open, label, form, slots { page }, visuals, on. Parts the choreography moves: panel, scrim. No values of its own.
+// Props from the node: open, label, slots { page }, visuals, on. Parts the choreography moves: panel, scrim. No values of its own.
 class Component extends DCLogic {
   renderVals() {
-    const p = this.props, v = p.visuals || {}, shown = !!p.open && p.form !== 'rail', close = (p.on || {}).close || (() => {});
+    const p = this.props, v = p.visuals || {}, shown = !!p.open, close = (p.on || {}).close || (() => {});
     const page = ((((p.slots || {}).page || [])[0] || {}).props || {}).slots || {}, head = (((page.header || [])[0] || {}).props || {}).slots || {};
     const items = (page.body || []).filter(n => n.contract === 'button' && n.shown).map(n => {
       const q = n.props, status = q.resolve ? q.resolve({}).status : [], on = status.includes('checked') || status.includes('selected');

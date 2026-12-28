@@ -204,7 +204,7 @@ SheetLayerConfig extends LayerConfig
     // covered (Queries.covered): an open layer covers what is under it, and takes its input, except the drawer as the rail
     // and a side sheet that is beside or auto; a gate's page, the splash and a blocking overlay cover everything
     // open reactions: e.g. { on: { type: 'focus', target: <deck> }, set: 'default', side: 'auto' } closes it on a tap outside
-DrawerLayerConfig extends LayerConfig     { kind: 'drawer', wide?: 'modal' | 'rail' }
+DrawerLayerConfig extends LayerConfig     { kind: 'drawer' }
 FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen' }
   // compact: covers nav bar + peek (no slide); wide: rail stays visible; never covers a beside sheet
 ```
@@ -336,7 +336,7 @@ A control has an interaction state (enabled … keyboardFocus) **and** a set of 
 
 ## 14.0 / 14.1 — caret first, rail drawer ✅
 - `SlotContract.first`: the front header's start slot begins with the disclosure (caret).
-- `DrawerLayerConfig.wide?: 'modal' | 'rail'` — 'rail': on wide layouts the menu layer is the navigation rail expanding in place (not modal; pushes the content). Condition `LayerOpen { layer, open }`; BackAction `closeDrawer`.
+- `AppState.navigation.expanded`: on wide layouts the rail shows its labels in place (not modal; pushes the content), turned by `toggleNavigation` and by nothing else (`navigation.statePolicy`).
 
 ## Web shell: one DC per design component
 The web shell (Backdrop Nav Skeleton) places the tree's root, drawn by App, which places the rest; every drawn piece is a component `.dc.html` fed its resolved visuals (design) and props (config + core). Surfaces read fills, scrims and shadows from their design visuals. List: platforms/web.json; status: docs/NOTES.md. Motion: `platforms/web/steps.js` plays choreography and component steps. `platforms/lint-web.js` checks the shell, the component DCs and the motion runtime hold no look-and-feel literals (Invariants.dc.html, "Platform check").

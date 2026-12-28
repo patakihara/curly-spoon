@@ -5351,7 +5351,6 @@
      ]
     }
    },
-   "wide": "rail",
    "pages": {
     "base": "home",
     "set": [
@@ -7307,13 +7306,12 @@
     },
     "action": {
      "nav": {
-      "type": "openLayer",
-      "layer": "menu"
+      "type": "toggleNavigation"
      }
     },
     "when": {
-     "layer": "menu",
-     "open": false
+     "path": "$navigation.expanded",
+     "equals": false
     }
    },
    {
@@ -7324,13 +7322,12 @@
     },
     "action": {
      "nav": {
-      "type": "closeLayer",
-      "layer": "menu"
+      "type": "toggleNavigation"
      }
     },
     "when": {
-     "layer": "menu",
-     "open": true
+     "path": "$navigation.expanded",
+     "equals": true
     }
    },
    {
@@ -7359,7 +7356,20 @@
      }
     }
    }
-  ]
+  ],
+  "statePolicy": {
+   "expanded": {
+    "default": false,
+    "reactions": [
+     {
+      "on": {
+       "type": "toggleNavigation"
+      },
+      "set": "toggle"
+     }
+    ]
+   }
+  }
  },
  "buttons": {
   "retry": {

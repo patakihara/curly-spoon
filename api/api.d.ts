@@ -51,6 +51,7 @@ export type StatePath = string;
 //   ('$item' in a row's menu is the row's item; in a page's own header it is what opened the page)
 //   '$marks.<name>'   the ids in that set (AppState.marks)
 //   '$prefs.<name>'   a preference (AppState.prefs)
+//   '$navigation.<field>'   AppState.navigation
 //   '$value'          in ParamControlConfig.action: the chosen value
 //   '$player.<field>' the player (§D4): current.<field> · index · status · positionMs · shuffle · repeat · queue
 //   '$content.<field>' the page's content: items · total · tracks (every item's track / tracks)
@@ -183,7 +184,7 @@ export interface PersistPolicy {
 export interface PageSnapshot { id: PageId; fields: Record<string, unknown> }
 export interface DeckSnapshot { pages: PageSnapshot[] }
 export type Marks = Record<string, ItemId[]>;   // named sets of items the person keeps; read as '$marks.<name>'
-export interface Snapshot { version: number; contractVersion?: SemVer; activeDeck: DeckId; decks: Record<DeckId, DeckSnapshot>; layers?: Record<LayerId, PageId[]>; prefs?: Prefs; marks?: Marks }
+export interface Snapshot { version: number; contractVersion?: SemVer; activeDeck: DeckId; decks: Record<DeckId, DeckSnapshot>; layers?: Record<LayerId, PageId[]>; prefs?: Prefs; marks?: Marks; navigation?: NavigationState }
 // Invariant: restore(snapshot(state)) equals state on every persisted field.
 // ── D4. Player (§13) — OPTIONAL domain. Core owns WHAT plays; shells make sound and report facts.
 // Without a player, player actions are unavailable, '$player' paths are undefined and PlayerIs conditions are false.
@@ -343,7 +344,7 @@ export type StateField =
   | FieldsOf<'app', AppState> | FieldsOf<'deck', DeckState> | FieldsOf<'layer', LayerState>
   | FieldsOf<'page', PageState<unknown>> | FieldsOf<'backLayer', BackLayerState> | FieldsOf<'frontLayer', FrontLayerState>
   | FieldsOf<'appBarPage', Pick<AppBarPageState, 'scroll' | 'find'>> | FieldsOf<'pageSheet', PageSheetState>
-  | FieldsOf<'player', PlayerState> | 'app.marks';
+  | FieldsOf<'navigation', NavigationState> | FieldsOf<'player', PlayerState> | 'app.marks';
 /** What every intent has. Changes: the state fields it asks core to change (never: none). It is part of the definition, not of
  *  the message that is sent. What else follows from it is in the state policies. */
 export interface AsksToChange<Changes extends StateField> {
@@ -369,6 +370,7 @@ export type ScrollSurface =
   | 'content'                            // the deck's top page: the front layer's content, or an app-bar page
   | 'panel';                             // the back layer's panel (BackLayerState.scroll)
 export interface ScrollIntent extends AsksToChange<'frontLayer.scroll' | 'appBarPage.scroll' | 'backLayer.scroll'> { type: 'scroll'; top: number; surface?: ScrollSurface }   // top: the collapse-first offset; surface default 'content'
+export interface ToggleNavigationIntent extends AsksToChange<'navigation.expanded'> { type: 'toggleNavigation' }   // the rail's labels, shown or not
 export interface OpenLayerIntent extends AsksToChange<'layer.open'> { type: 'openLayer'; layer: LayerId }   // closing it returns focus to sentBy
 export interface CloseLayerIntent extends AsksToChange<'layer.open'> { type: 'closeLayer'; layer: LayerId }
 export interface FocusIntent extends AsksToChange<'app.focus'> { type: 'focus'; target: DeckId | LayerId }
@@ -388,7 +390,7 @@ export interface CloseMoreIntent extends AsksToChange<'backLayer.openMore'> { ty
 export type Intent =
   | OpenIntent | OpenLayerPageIntent | BackIntent | UpIntent | SwitchDeckIntent | ReselectDeckIntent
   | SetParamsIntent | ToggleParamIntent | ResetParamsIntent | ApplyParamsIntent | DiscardParamsIntent | SetExpandedIntent | ToggleExpandedIntent | ScrollIntent
-  | OpenLayerIntent | CloseLayerIntent | FocusIntent | SetDeviceIntent | SetPrefsIntent
+  | ToggleNavigationIntent | OpenLayerIntent | CloseLayerIntent | FocusIntent | SetDeviceIntent | SetPrefsIntent
   | OpenOverlayIntent | RetryIntent | CloseOverlayIntent | SessionIntent | NavigateUrlIntent | RestoreIntent | LaunchedIntent
   | OpenFindIntent | CloseFindIntent | OpenMoreIntent | CloseMoreIntent | ToggleMarkIntent | SetFollowIntent;
 export type IntentType = Intent['type'];
@@ -636,8 +638,6 @@ export type HistoryMode = 'record' | 'ignore';
 export interface HistoryByLayout { compact: HistoryMode; wide: HistoryMode }
 export interface PeekConfig { header: HeaderConfig }
 export interface BottomSheetForm { hidesNavWhenOpen: boolean }
-export type DrawerWideForm = 'modal' | 'rail';
-export type DrawerForm = DrawerWideForm | 'modal';
 export interface LayerPages {
   base: PageId;                          // the id of the page a stack starts at
   set: AnyPageConfig[];                  // a page is found by its id
@@ -657,15 +657,18 @@ export interface SheetLayerConfig extends LayerConfig {
   compact: BottomSheetForm;
 }
 export interface FullscreenLayerConfig extends LayerConfig { kind: 'fullscreen' }
-export interface DrawerLayerConfig extends LayerConfig { kind: 'drawer'; wide?: DrawerWideForm }   // its edge and width: design
-//   compact (and wide 'modal', the default): modal, covers nav, traps focus; back closes it.
-//   wide 'rail': the navigation rail expands in place (its items show labels); joins the focus order (no trap); back closes it.
+export interface DrawerLayerConfig extends LayerConfig { kind: 'drawer' }   // modal: covers the navigation, keeps the focus; back closes it. Its edge and width: design
 export type AnyLayerConfig = SheetLayerConfig | DrawerLayerConfig | FullscreenLayerConfig;
 
 // ═════════════════════════════════════════════════════════════
 // H. APP CONFIG (fixed per app version; plain JSON, no functions)
 // ═════════════════════════════════════════════════════════════
-export interface NavigationConfig { items: ButtonConfig[] }               // buttons beside the decks (the rail's menu toggle, Settings, Account)
+export interface NavigationConfig {
+  items: ButtonConfig[];                 // buttons beside the decks (the rail's own toggle, Settings, Account)
+  statePolicy: NavigationStatePolicy;
+}
+export interface NavigationState { expanded: boolean }                  // the rail shows its labels
+export interface NavigationStatePolicy { expanded: StatePolicy<boolean> }   // it stays through every change of deck or page no reaction names
 export interface Shortcut { keys: string; intent: Intent; when?: 'pointer' | 'always' }
 export interface SplashConfig { minMs?: number }                        // the splash: composition
 export interface Gate { id: GateId; when: SessionPredicate; page: AnyPageConfig }
@@ -778,6 +781,7 @@ export interface AppState {
   layers: Record<LayerId, LayerState>;
   history: NavRecord[];                  // pointer only; touch derives it
   marks: Marks;
+  navigation: NavigationState;
 }
 // Single window on every platform (§19). No WindowId in the contract.
 
@@ -1831,21 +1835,13 @@ export interface SheetLayerGiven extends GivenOf<SheetLayerSchema> {}
 
 // ── drawerLayer extends layer
 // closeLayer: the scrim was tapped
-export interface DrawerLayerComputed extends LayerComputed {
-  form: DrawerForm;
-}
 export interface DrawerLayerEntity extends LayerEntity {
   config: DrawerLayerConfig;
-  computed: DrawerLayerComputed;
-}
-export interface DrawerLayerProps extends LayerProps {
-  form: From<'computed.form'>;
 }
 export interface DrawerLayerIntents {
   closeLayer: CloseLayerIntent;
 }
 export interface DrawerLayerContract extends LayerContract {
-  props: DrawerLayerProps;
   intents: DrawerLayerIntents;
 }
 export interface DrawerLayerSchema extends LayerSchema {
@@ -1900,7 +1896,7 @@ export interface DestinationSchema {
 export interface DestinationGiven extends GivenOf<DestinationSchema> {}
 
 // ── navigation
-// expanded: a rail-form drawer is open
+// expanded: the rail shows its labels (the bar of a narrow screen has no such form)
 // visible: not covered by an open sheet
 // items: drawn where a form has room (the rail)
 export interface NavigationNeeds {
@@ -1908,15 +1904,16 @@ export interface NavigationNeeds {
   decks: DeckConfig[];
 }
 export interface NavigationComputed {
-  expanded: boolean;
   visible: boolean;
 }
 export interface NavigationEntity {
   config: NavigationConfig;
+  state: NavigationState;
+  statePolicy: NavigationStatePolicy;
   computed: NavigationComputed;
 }
 export interface NavigationProps {
-  expanded: From<'computed.expanded'>;
+  expanded: From<'state.expanded'>;
   visible: From<'computed.visible'>;
 }
 export interface NavigationSlots {

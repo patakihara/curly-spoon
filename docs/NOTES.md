@@ -1264,3 +1264,8 @@ the motion player).
 126. A dropdown is a button of ours that opens the app's menu with the choices, the chosen one ticked (Sofia, 2026-12-28), as
     the choice rows of Settings do: its hire sends `openOverlay`. The browser's own select is gone. A popup menu of a control
     in the frame's start half hangs from the control's start edge.
+127. The navigation has a state of its own (Sofia, 2026-12-28: "why is navigation expanded not part of state? its state policy
+    should obviously say that it doesn't reset even when a page changes"). `AppState.navigation.expanded`, by
+    `navigation.statePolicy`; the rail's toggle sends `toggleNavigation`, and nothing else turns it. It is kept in the
+    snapshot. Before, the drawer layer was the expanded rail on a wide screen, so the drawer's policy (closed on a deck
+    switch) collapsed it, and back closed it. The drawer is the narrow screen's menu only: `wide: 'rail'` and `form` are gone.

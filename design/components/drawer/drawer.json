@@ -1,7 +1,9 @@
 {
   "extends": "surface",
   "provides": {
-    "surface": { "token": "color.surfaceRaised" },
+    "surface": {
+      "token": "color.surfaceRaised"
+    },
     "onContent": {
       "token": "color.surfaceRaised"
     },
@@ -57,7 +59,6 @@
   "props": {
     "open": "boolean",
     "label": "string",
-    "form": "string",
     "page": "slot"
   },
   "events": [

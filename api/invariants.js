@@ -729,9 +729,7 @@ export const INVARIANTS = [
       const m = f.mk(d);
       m.dispatch({ type: 'openLayer', layer: L.id });
       const order = m.query.focusOrder(S(m), m.config), side = m.query.sideMode(S(m), m.config, L.id);
-      const railForm = L.kind === 'drawer' && L.wide === 'rail' && m.query.layoutClass(S(m), m.config) === 'wide';
-      if (railForm) return;   // its own rule
-      const covering = L.kind === 'fullscreen' || m.query.layoutClass(S(m), m.config) === 'compact' || side === 'modal';
+      const covering = L.kind !== 'sheet' || m.query.layoutClass(S(m), m.config) === 'compact' || side === 'modal';
       if (covering) assert(order.length === 1 && order[0].layer === L.id, L.id + ' should trap focus @' + d.width);
       else assert(order.length > 1 && order.some(s => s.layer === L.id) && order.some(s => s.kind === 'frontLayer'), L.id + ' should join order @' + d.width);
     }));
@@ -1263,10 +1261,10 @@ export const INVARIANTS = [
     assert(sh().expanded && m.query.backAction(S(m), m.config) === 'collapseSheet', 'back should collapse the sheet');
     m.dispatch({ type: 'back' }); assert(!sh().expanded && S(m).layers[L.id].open, 'back collapsed the layer instead of the sheet');
   }],
-  ['a drawer layer covers (compact, or wide modal): it traps focus, and back closes it', f => {
+  ['a drawer layer covers: it traps focus, and back closes it', f => {
     const L = need(f.config.layers.find(l => l.kind === 'drawer'), 'no drawer layer');
     f.devices.forEach(d => {
-      const m = f.mk(d); if (L.wide === 'rail' && m.query.layoutClass(S(m), m.config) === 'wide') return;
+      const m = f.mk(d);
       m.dispatch({ type: 'openLayer', layer: L.id });
       const fo = m.query.focusOrder(S(m), m.config); assert(fo.length === 1 && fo[0].layer === L.id, 'drawer does not trap focus @' + d.width);
       if (d.touch) { m.dispatch({ type: 'back' }); assert(!S(m).layers[L.id].open, 'back did not close the drawer @' + d.width); }
@@ -1293,14 +1291,13 @@ export const INVARIANTS = [
     const m = f.mk(dev.any(f)), u = () => m.query.underPage(S(m));
     if (!P.barView(u(), LOOK(m)).distance) { m.dispatch({ type: 'scroll', top: 40 }); assert(P.contentOffset(u(), LOOK(m)) === 40, 'a page without a collapsing bar: offset = scroll'); }
   }],
-  ['a drawer in rail form (wide) joins the focus order instead of trapping it, and back closes it', f => {
-    const L = need(f.config.layers.find(l => l.kind === 'drawer' && l.wide === 'rail'), 'no rail-form drawer');
-    const wide = need(f.devices.filter(d => d.width >= f.config.breakpoints.compactMax), 'no wide device');
-    wide.forEach(d => {
-      const m = f.mk(d); m.dispatch({ type: 'openLayer', layer: L.id });
-      const fo = m.query.focusOrder(S(m), m.config);
-      assert(fo.length > 1 && fo.some(x => x.kind === 'layer' && x.layer === L.id) && fo.some(x => x.kind === 'nav'), 'rail drawer trapped focus @' + d.width);
-      m.dispatch({ type: 'back' }); assert(!S(m).layers[L.id].open, 'back did not close the rail drawer @' + d.width);
+  ["the navigation's expanded follows its policy: its toggle turns it, and switching decks, opening pages and layers and back leave it", f => {
+    f.devices.forEach(d => {
+      const m = f.mk(d), on = () => S(m).navigation.expanded, was = on(), other = f.config.decks.find(x => x.id !== S(m).activeDeck);
+      assert(change(m.dispatch({ type: 'toggleNavigation' }), 'navigation.expanded') && on() === !was, 'the toggle did not turn it @' + d.width);
+      if (other) m.dispatch({ type: 'switchDeck', deck: other.id });
+      m.dispatch({ type: 'openLayer', layer: f.config.layers[0].id }); m.dispatch({ type: 'back' }); m.dispatch({ type: 'back' });
+      assert(on() === !was, 'it did not stay @' + d.width);
     });
   }],
   ['LayerOpen conditions follow the layer state', f => {

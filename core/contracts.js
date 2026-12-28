@@ -427,7 +427,6 @@ export function contractTree(model, specs, composition, opts = {}) {
       entity.computed = { ...entity.computed, form: wide ? 'sideSheet' : 'bottomSheet', side: wide ? q.sideMode(s, c, L.id) : null, peekPlace: Layout.peekPlacement(s, c, g, fl, under && under.config.kind === 'backdrop' ? under : null, look), params: paramsOf(top(LS.stack)) };
       peek = L.peek.header;
     }
-    if (kind === 'drawerLayer') entity.computed = { ...entity.computed, form: wide ? (L.wide || 'modal') : 'modal' };
     return node(kind, key, { within: [], page: null }, {}, entity, give => ({
       page: pageNode(top(LS.stack), key + '.page', ctx, origin),
       peek: peek ? headerNode(peek, key + '.peek', { within: [kind], page: top(LS.stack) }, give('peek')) : null,
@@ -435,10 +434,9 @@ export function contractTree(model, specs, composition, opts = {}) {
   }
   function navigationNode(gifts) {
     const was = kept('nav'); if (was) return was;
-    const ctx = { within: ['navigation'], page: null }, rail = c.layers.find(L => L.kind === 'drawer' && L.wide === 'rail');
-    const expanded = !!(rail && s.layers[rail.id].open && g.wide);
+    const ctx = { within: ['navigation'], page: null }, expanded = g.wide && s.navigation.expanded;   // the bar of a narrow screen has no expanded form
     const destinationNode = (d, gifts) => node('destination', 'nav.destinations:' + d.id, ctx, gifts, { config: d, computed: { selected: d.id === gifts.activeDeck } }, undefined, { at: { name: d.id, ...(expanded ? { state: 'expanded' } : {}) } });
-    return node('navigation', 'nav', { within: [], page: null }, gifts, { config: c.navigation, computed: { expanded, visible: q.navVisible(s, c) } }, give => ({
+    return node('navigation', 'nav', { within: [], page: null }, gifts, { config: c.navigation, state: s.navigation, statePolicy: c.navigation.statePolicy, computed: { visible: q.navVisible(s, c) } }, give => ({
       destinations: c.decks.map(d => destinationNode(d, give('destinations'))),
       items: items(c.navigation.items, 'nav.items', { ...ctx, page: model.query.currentPage(s) }, give('items')),
     }));
