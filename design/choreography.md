@@ -54,6 +54,8 @@ The old fades out, the change happens, and only then the new comes in, growing a
   page over them fades without growing.
 - Changing a param (`page.params`): the front layer's content, in place (`motion: swap`). With `motion: slide` (tabs) the
   old leaves to one side and the new arrives from the other, toward the direction of travel; no direction, no motion.
+  In the player its tabs slide what is in its own sheet, and the page under it stays still; on any other app-bar page the new
+  content is there at once.
 
 With reduced motion each is a short, plain cross through the same pieces, and leaving the launch screen or the sign-in
 page is one too.

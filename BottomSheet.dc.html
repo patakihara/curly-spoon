@@ -11,12 +11,12 @@
   <div style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:{{ v.handleGap }}px;padding-top:{{ v.handleTop }}px"><dc-import name="ListItem" dc-props="{{ handleIx }}" style="position:absolute;inset:0" hint-size="100%,100%"></dc-import><div style="width:{{ v.handleWidth }}px;height:{{ v.handleHeight }}px;border-radius:{{ v.handleRadius }}px;background:{{ v.handle }}"></div>
     <div style="position:relative;z-index:1;align-self:stretch;padding:0 {{ v.tabInset }}px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="1"><dc-import name="TabBar" dc-props="{{ t.props }}" hint-size="100%,48px"></dc-import></sc-for></div>
   </div>
-  <div ref="{{ scroller }}" inert="{{ inert }}" onWheel="{{ byHand }}" onTouchMove="{{ byHand }}" onKeyDown="{{ byKey }}" style="flex:1;min-height:0;overflow:auto;padding:{{ v.contentPadY }}px 0 {{ padEnd }}px">
+  <div ref="{{ scroller }}" inert="{{ inert }}" onWheel="{{ byHand }}" onTouchMove="{{ byHand }}" onKeyDown="{{ byKey }}" style="flex:1;min-height:0;overflow:hidden auto;padding:{{ v.contentPadY }}px 0 {{ padEnd }}px"><div data-piece="content">
     <sc-for list="{{ content }}" as="c" hint-placeholder-count="1">
     <sc-if value="{{ c.is.ListLayout }}" hint-placeholder-val="{{ true }}"><dc-import name="ListLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
     <sc-if value="{{ c.is.GridLayout }}" hint-placeholder-val="{{ false }}"><dc-import name="GridLayout" dc-props="{{ c.props }}" hint-size="100%,400px"></dc-import></sc-if>
     </sc-for>
-  </div>
+  </div></div>
   <sc-for list="{{ follow }}" as="f" hint-placeholder-count="0"><div style="position:absolute;left:0;right:0;bottom:{{ v.followGap }}px;display:flex;justify-content:center;pointer-events:none"><div style="display:flex;pointer-events:auto"><dc-import name="Button" dc-props="{{ f.props }}" hint-size="160px,40px"></dc-import></div></div></sc-for>
 </div>
 </x-dc>

@@ -798,7 +798,7 @@ export interface ChangeDetails {
   name?: ParamName;                      // page.params, backLayer.openMore: which param
   motion?: ParamMotion;                  // page.params: the param's motion
   direction?: -1 | 0 | 1;                // page.params: along an axis param's options
-  page?: AnyPageConfig['kind'];             // a stack: the kind of page that came or went · app.activeDeck: 'appBar' when such a page is left
+  page?: AnyPageConfig['kind'];             // a stack: the kind of page that came or went · page.params: the kind of page it is on · app.activeDeck: 'appBar' when such a page is left
   openedFrom?: ItemId | null;            // with page: the item it was opened from
   position?: QueuePosition;              // player.queue: where the tracks went
 }

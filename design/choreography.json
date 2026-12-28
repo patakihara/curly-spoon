@@ -1002,6 +1002,90 @@
     {
       "on": {
         "changed": "page.params",
+        "page": "appBar",
+        "motion": "slide",
+        "direction": 0
+      },
+      "steps": [],
+      "reduced": []
+    },
+    {
+      "on": {
+        "changed": "page.params",
+        "page": "appBar",
+        "motion": "slide"
+      },
+      "steps": [
+        {
+          "do": "swap",
+          "out": [
+            "playerPage.sheet.content"
+          ],
+          "in": [
+            "playerPage.sheet.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.long"
+          },
+          "split": {
+            "token": "motion.fadeThrough.split"
+          },
+          "easingOut": {
+            "token": "motion.fadeThrough.easingOut"
+          },
+          "easingIn": {
+            "token": "motion.fadeThrough.easingIn"
+          },
+          "axis": {
+            "axis": "x",
+            "distance": {
+              "token": "motion.sharedAxis.distance"
+            },
+            "direction": {
+              "by": "direction",
+              "cases": {
+                "1": 1,
+                "-1": -1
+              }
+            }
+          }
+        }
+      ],
+      "reduced": [
+        {
+          "do": "swap",
+          "out": [
+            "playerPage.sheet.content"
+          ],
+          "in": [
+            "playerPage.sheet.content"
+          ],
+          "commit": true,
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "split": 0.5,
+          "easingOut": {
+            "token": "motion.easing.standard"
+          },
+          "easingIn": {
+            "token": "motion.easing.standard"
+          }
+        }
+      ]
+    },
+    {
+      "on": {
+        "changed": "page.params",
+        "page": "appBar"
+      },
+      "steps": [],
+      "reduced": []
+    },
+    {
+      "on": {
+        "changed": "page.params",
         "motion": "slide",
         "direction": 0
       },
