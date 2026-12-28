@@ -2,7 +2,7 @@
 // What is read: api/contracts.js (the schemas), api/api.d.ts (the types), app/app.json (the examples), design/ (the animations). The words: words.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolvedSchemas, SCHEMAS, UNIONS, INTENT_TS } from '../../api/contracts.js';
-import { GROUPS, OBJECTS, SHARED, FILES } from './words.mjs';
+import { GROUPS, OBJECTS, SHARED, FILES, ACTIONS, PLAYER_INTENTS } from './words.mjs';
 import { loadDesign } from '../../design/load.js';
 import { stepsFor } from '../../core/layout.js';
 
@@ -233,6 +233,14 @@ const timeline = (() => {
   return `<svg class="big" viewBox="0 0 360 214" role="img" aria-label="Opening an album: the content swaps, the front layer tweens and the cover travels, all starting together">${rows.map(row).join('')}<text class="bs l" x="10" y="208">the tap</text><text class="bs e" x="350" y="208">${end} ms later</text></svg>`;
 })();
 const frontStep = specs.choreography.sequences.backFrame.steps.find(x => x.piece === 'frontLayer');
+// what a button can do, and what the player can be asked: names from the types, what they do from words.mjs
+const playerIntents = (() => {
+  const types = unionOf('PlayerIntent').filter(t => t !== 'Reported').flatMap(t => [...(members(t).find(m => m.name === 'type') || { type: '' }).type.matchAll(/'(\w+)'/g)].map(x => x[1]));
+  const said = PLAYER_INTENTS.flatMap(x => x[0]);
+  for (const t of types) if (!said.includes(t)) throw new Error('words.mjs has nothing on the player intent ' + t);
+  for (const t of said) if (!types.includes(t)) throw new Error('words.mjs has a player intent that is gone: ' + t);
+  return PLAYER_INTENTS;
+})();
 const tree = `<div class="tree">${FILES.map(([d, t, w, fs]) => `<section><h3><code>${d}/</code> ${esc(t)}</h3><p>${esc(w)}</p><ul>${fs.map(([f, n]) => `<li><code>${f}</code><span>${esc(n)}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
 
 const n = Object.keys(S).length;
@@ -242,7 +250,7 @@ const [hsName, hs] = Object.entries(app.dataHandshakes).find(([k]) => k === 'col
 for (const id of Object.keys(SCHEMAS)) if (SCHEMAS[id].base && !SHARED[id]) throw new Error('words.mjs has nothing on ' + id);
 for (const id of Object.keys(S)) if (!OBJECTS[id] || !GROUPS.some(g => g[2].includes(id))) throw new Error('words.mjs has nothing on ' + id);
 
-const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['objects', 'The objects'], ['data', 'Data'], ['motion', 'Animations'], ['judge', 'To judge']];
+const nav = [['files', 'The files'], ['connect', 'How they connect'], ['shape', 'The shape of a thing'], ['change', 'How something changes'], ['objects', 'The objects'], ['data', 'Data'], ['player', 'The player'], ['motion', 'Animations'], ['judge', 'To judge']];
 const page = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backdrop Nav: the API</title>
 <meta name="claude:search" content="A drawn guide to the Backdrop Nav API: what each folder does, how core, the app-config, design and the web connect, and every object's schema with a diagram of where its props and slots come from.">
@@ -273,13 +281,34 @@ ${code(`expanded: {
     { on: { type: 'deckSwitch' }, set: 'default' }
   ]
 }`, 'js')}
-<h3>Which intents change which state</h3><ul class="asks two">${Object.entries(fields).sort().map(([f, ts]) => `<li><code>${f}</code><span>${ts.map(t => `<code>${t}</code>`).join(', ')}</span></li>`).join('')}</ul></section>
+<h3>Which intents change which state</h3><ul class="asks two">${Object.entries(fields).sort().map(([f, ts]) => `<li><code>${f}</code><span>${ts.map(t => `<code>${t}</code>`).join(', ')}</span></li>`).join('')}</ul>
+<h3>What a button can do</h3><p>A button's <code>action</code> is one of these, or a list of them that runs in order.</p>
+${code(ACTIONS.map(([t, w]) => '// ' + w + '\n' + typeCode(t)).join('\n\n'))}
+<p>The last one is how the app asks the backend for something. This is \u201cRemove\u201d on a failed request: it asks, and then shows a message with Undo.</p>
+${code(`{
+  data: 'removeRequest',
+  params: { id: { bind: '$item.id' } },
+  done: [
+    // a message: "Request removed", with Undo
+    { nav: { type: 'openOverlay', overlay: { … } } }
+  ],
+  failed: [
+    // a message: "That did not work"
+    { nav: { type: 'openOverlay', overlay: { … } } }
+  ]
+}`, 'js')}</section>
 <section id="objects"><h2>The objects</h2><p>In each drawing, what the thing is made of is on the left and its contract is on the right.</p>
 <ul class="key"><li><svg viewBox="0 0 34 8"><path class="lp" d="M0 4H34"/></svg>becomes a prop</li><li><svg viewBox="0 0 34 8"><path class="lq" d="M0 4H34"/></svg>fills a slot</li><li><svg viewBox="0 0 34 8"><path class="lg" d="M0 4H34"/></svg>is passed on to what is in the slot</li><li><svg viewBox="0 0 34 8"><path class="ln" d="M0 4H34"/></svg>an intent asks to change it</li><li><span class="grey">grey</span>only core reads it</li></ul>
 ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${sharedIn(ids)}${ids.map(object).join('')}`).join('')}</section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
-<p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up, in these same shapes.</p></section>
+<p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up, in these same shapes.</p>
+<p>Whatever stands behind the app, a server or made-up data, is one object with these methods:</p>
+${code(`interface DataSource {${bodyOf('DataSource').body}}`)}</section>
+<section id="player"><h2>The player</h2><p>Core decides what plays and keeps the queue. The platform makes the sound, and tells core how far it is. This is its state:</p>
+${code(typeCode('PlayerState'))}
+<p>It has its own intents. A button sends one through a <code>PlayerAction</code>.</p>
+<ul class="asks two">${playerIntents.map(([ns, w]) => `<li><div>${ns.map(t => `<code>${t}</code>`).join('<br>')}</div><span>${esc(w)}</span></li>`).join('')}</ul></section>
 <section id="motion"><h2>Animations</h2><p>Animations are in no contract. When the state changes, core says which field changed, from what to what, and which intent did it. <code>design/choreography.json</code> has a rule for the changes that move something.</p>
 <ul class="blocks"><li><b>Tween</b>a value goes from one to another</li><li><b>Travel</b>a piece moves to another place</li><li><b>Swap</b>one thing goes, another comes</li><li><b>Reveal</b>a shape opens over something</li></ul>
 <p>Every animation is made of these four. A rule is a list of them, called steps. These are the main steps of the rule for opening an album:</p><figure>${timeline}</figure>

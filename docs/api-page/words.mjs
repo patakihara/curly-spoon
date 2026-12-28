@@ -38,7 +38,7 @@ export const OBJECTS = {
   content: { name: 'Content', what: 'The list, grid or shelves of a page. It asks a data handshake for its items, using the page\'s params.', where: ['deck', 4, 80, 82, 62] },
   item: { name: 'Item', what: 'One row or card. The song is the data in it; the item is what you see and press.', where: ['deck', 6, 82, 78, 13] },
   contentState: { name: 'Content state', what: 'What a list shows when it has nothing: empty, an error, or offline.', where: ['deck', 20, 98, 50, 26] },
-  appBarPage: { name: 'App-bar page', what: 'A page with a bar at the top and either a list or a fixed body.', where: ['bar', 0, 0, 90, 144] },
+  appBarPage: { name: 'App-bar page', what: 'A page with a bar at the top. Below it: a list, fixed items, or both, such as an album\'s facts above its songs.', where: ['bar', 0, 0, 90, 144] },
   playerPage: { name: 'Player page', what: 'An app-bar page with a sheet inside it: Now playing, with Up next, Lyrics and Related.', where: ['player', 0, 0, 90, 160] },
   pageSheet: { name: 'Page sheet', what: 'The sheet inside the player page: its tabs and their list.', where: ['player', 0, 122, 90, 38] },
   sheetLayer: { name: 'Sheet layer', what: 'A layer that leaves a small piece of itself showing, the peek. Now playing is one.', where: ['deck', 0, 128, 90, 16] },
@@ -53,7 +53,31 @@ export const OBJECTS = {
 export const FILES = [
   ['api', 'The rules', 'What can exist and what shape it has. No app in it, no colours, no code that runs the app.', [['contracts.js', 'every schema'], ['api.d.ts', 'the same in TypeScript, with every other type'], ['invariants.js', 'checks any app must pass']]],
   ['app', 'This app', 'Which pages there are, what is on them, and which component draws each thing.', [['app.json', 'the app-config: pages, items, the buttons that are the same everywhere, state policies, data types, data handshakes'], ['hires/', 'one folder per hire: a component, and the contract it fills'], ['composition.json', 'which hire goes where'], ['texts/', 'every word, per language']]],
-  ['core', 'The engine', 'Reads the app-config, keeps the state, answers intents, fills the contracts. It never draws.', [['navigation.js', 'the state, and what changes it'], ['contracts.js', 'fills every contract'], ['layout.js', 'works out sizes and places'], ['player.js', 'the queue']]],
+  ['core', 'The engine', 'Reads the app-config, keeps the state, answers intents, fills the contracts. It never draws.', [['navigation.js', 'the state, and what changes it'], ['contracts.js', 'fills every contract'], ['layout.js', 'works out sizes and places'], ['player.js', 'the queue, speed and sleep timer']]],
   ['design', 'The look and the motion', 'The components, as data. It knows nothing of this app.', [['tokens.json', 'colours, sizes, times'], ['components/', 'one folder per component'], ['choreography.json', 'which change plays which animation']]],
   ['platforms', 'What makes it run somewhere', 'Only the web so far.', [['web/', 'draws the components in a browser, and plays the animations'], ['web.json', 'which components the web has']]],
+];
+
+export const ACTIONS = [
+  ['NavAction', 'change something in the app: open a page, switch tabs, show a menu'],
+  ['PlayerAction', 'ask the player: play, skip, add to the queue'],
+  ['ShellAction', 'ask the phone or browser: copy a link'],
+  ['DataAction', 'ask the backend: request an album, reorder a playlist'],
+];
+
+export const PLAYER_INTENTS = [
+  [['playQueue'], 'play these tracks, from this one and this moment'],
+  [['enqueue'], 'add tracks at the end, or right after the current one'],
+  [['play', 'pause', 'toggle'], 'start and stop'],
+  [['next', 'previous'], 'the track after or before'],
+  [['playIndex'], 'jump to a track in the queue'],
+  [['move'], 'drag a track to another place'],
+  [['moveNext'], 'make a track in the queue the next one'],
+  [['remove', 'clearNext'], 'take out one track, or all that is to come'],
+  [['undoRemove'], 'put back what was just taken out'],
+  [['seek', 'seekBy'], 'go to a moment, or some seconds back or forward'],
+  [['setSpeed'], 'how fast books and podcasts play'],
+  [['setSleep'], 'stop after a while, or when the track ends'],
+  [['setRepeat', 'cycleRepeat'], 'repeat nothing, everything or one track'],
+  [['setShuffle', 'toggleShuffle'], 'play in a mixed order'],
 ];
