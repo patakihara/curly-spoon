@@ -349,7 +349,11 @@ export declare const INTENT_TYPES: readonly IntentType[];
 
 export interface NavAction { nav: Intent }
 export interface PlayerAction { player: PlayerIntent }
-export interface ShellAction { shell: ShellActionId }
+export interface ShellAction {
+  shell: ShellActionId;
+  done?: Actions;                        // run when the shell has done it
+  failed?: Actions;                      // run when it could not (copyLink: the browser refuses the clipboard)
+}
 export type Action = NavAction | PlayerAction | ShellAction | null;   // null = not implemented
 export type Actions = Action | Action[];  // a list runs in order (e.g. play, then open Now playing); available iff every member is
 
@@ -373,6 +377,7 @@ export interface AppButtons {
   retry: ButtonConfig;                   // a content's empty, failed or offline state, where loading again is offered
   more: ButtonConfig;                    // the menu of one thing: a list's row ('$item' its item), a page's header ('$item' what opened it)
   disclosure: ButtonConfig;              // every front header's
+  find: FindConfig;                      // a header's local search over the page's content
   openFind: ButtonConfig;                // a local search, closed
   closeFind: ButtonConfig;               // and its field
   openMore: ButtonConfig;                // a param control with a More (the param: $here.param)
@@ -398,8 +403,8 @@ export interface DetailConfig {          // one item shown large: the opened ite
 }
 export interface DetailItemConfig { kind: 'detail'; name: ItemName; detail: DetailConfig; when?: Condition }
 export interface SeekConfig { kind: 'seek'; name: ItemName; label: PropValue<string>; when?: Condition }   // the player's position
-// app.json's buttons one of that name, in a header
-export interface SharedButtonConfig { kind: 'shared'; name: keyof AppButtons }
+// app.json's buttons one of that name, in a header; a find switch may say its own words
+export interface SharedButtonConfig { kind: 'shared'; name: keyof AppButtons; placeholder?: PropValue<string> }
 export type HeaderItemConfig = ButtonConfig | LogoConfig | TextConfig | SwitchConfig | FindConfig | SharedButtonConfig;
 export type BodyItemConfig = ButtonConfig | TextConfig | DetailItemConfig | SeekConfig;
 // Items whose `when` does not hold are still drawn, hidden (contract nodes carry shown: false), so they can fade in and out.

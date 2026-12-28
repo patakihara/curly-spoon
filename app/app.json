@@ -1185,9 +1185,8 @@
         }
        },
        {
-        "kind": "find",
+        "kind": "shared",
         "name": "find",
-        "param": "find",
         "placeholder": {
          "text": "find.library",
          "args": {
@@ -1197,20 +1196,6 @@
           "kind": {
            "bind": "params.kind"
           }
-         }
-        },
-        "when": {
-         "not": {
-          "all": [
-           {
-            "path": "$content.empty",
-            "equals": true
-           },
-           {
-            "path": "params.find",
-            "equals": ""
-           }
-          ]
          }
         }
        }
@@ -3494,31 +3479,8 @@
      },
      "items": [
       {
-       "kind": "find",
-       "name": "find",
-       "param": "find",
-       "placeholder": {
-        "text": "find.in",
-        "args": {
-         "what": {
-          "derived": "pageTitle"
-         }
-        }
-       },
-       "when": {
-        "not": {
-         "all": [
-          {
-           "path": "$content.empty",
-           "equals": true
-          },
-          {
-           "path": "params.find",
-           "equals": ""
-          }
-         ]
-        }
-       }
+       "kind": "shared",
+       "name": "find"
       }
      ]
     },
@@ -3901,9 +3863,8 @@
      },
      "items": [
       {
-       "kind": "find",
+       "kind": "shared",
        "name": "find",
-       "param": "find",
        "placeholder": {
         "text": "find.in",
         "args": {
@@ -3911,20 +3872,6 @@
           "derived": "summary",
           "of": "params.section"
          }
-        }
-       },
-       "when": {
-        "not": {
-         "all": [
-          {
-           "path": "$content.empty",
-           "equals": true
-          },
-          {
-           "path": "params.find",
-           "equals": ""
-          }
-         ]
         }
        }
       }
@@ -4181,31 +4128,8 @@
       "name": "more"
      },
      {
-      "kind": "find",
-      "name": "find",
-      "param": "find",
-      "placeholder": {
-       "text": "find.in",
-       "args": {
-        "what": {
-         "derived": "pageTitle"
-        }
-       }
-      },
-      "when": {
-       "not": {
-        "all": [
-         {
-          "path": "$content.empty",
-          "equals": true
-         },
-         {
-          "path": "params.find",
-          "equals": ""
-         }
-        ]
-       }
-      }
+      "kind": "shared",
+      "name": "find"
      },
      {
       "kind": "button",
@@ -5524,40 +5448,83 @@
         "label": {
          "text": "menu.copyLink"
         },
-        "action": [
-         {
-          "shell": "copyLink"
-         },
-         {
-          "nav": {
-           "type": "openOverlay",
-           "overlay": {
-            "id": "toast",
-            "kind": "snackbar",
-            "texts": {
-             "text": {
-              "text": "menu.copied"
-             }
-            },
-            "blocking": false,
-            "timeoutMs": 3000,
-            "action": {
-             "kind": "button",
-             "name": "dismiss",
-             "label": {
-              "text": "common.dismiss"
+        "action": {
+         "shell": "copyLink",
+         "done": [
+          {
+           "nav": {
+            "type": "closeOverlay",
+            "id": "toast"
+           }
+          },
+          {
+           "nav": {
+            "type": "openOverlay",
+            "overlay": {
+             "id": "toast",
+             "kind": "snackbar",
+             "texts": {
+              "text": {
+               "text": "menu.copied"
+              }
              },
+             "blocking": false,
+             "timeoutMs": 3000,
              "action": {
-              "nav": {
-               "type": "closeOverlay",
-               "id": "toast"
+              "kind": "button",
+              "name": "dismiss",
+              "label": {
+               "text": "common.dismiss"
+              },
+              "action": {
+               "nav": {
+                "type": "closeOverlay",
+                "id": "toast"
+               }
               }
              }
             }
            }
           }
-         }
-        ],
+         ],
+         "failed": [
+          {
+           "nav": {
+            "type": "closeOverlay",
+            "id": "toast"
+           }
+          },
+          {
+           "nav": {
+            "type": "openOverlay",
+            "overlay": {
+             "id": "toast",
+             "kind": "snackbar",
+             "texts": {
+              "text": {
+               "text": "menu.copyFailed"
+              }
+             },
+             "blocking": false,
+             "timeoutMs": 3000,
+             "action": {
+              "kind": "button",
+              "name": "dismiss",
+              "label": {
+               "text": "common.dismiss"
+              },
+              "action": {
+               "nav": {
+                "type": "closeOverlay",
+                "id": "toast"
+               }
+              }
+             }
+            }
+           }
+          }
+         ]
+        },
         "when": {
          "path": "$item.id",
          "equals": {
@@ -5567,6 +5534,33 @@
        }
       ]
      }
+    }
+   }
+  },
+  "find": {
+   "kind": "find",
+   "name": "find",
+   "param": "find",
+   "placeholder": {
+    "text": "find.in",
+    "args": {
+     "what": {
+      "derived": "pageTitle"
+     }
+    }
+   },
+   "when": {
+    "not": {
+     "all": [
+      {
+       "path": "$content.empty",
+       "equals": true
+      },
+      {
+       "path": "params.find",
+       "equals": ""
+      }
+     ]
     }
    }
   }

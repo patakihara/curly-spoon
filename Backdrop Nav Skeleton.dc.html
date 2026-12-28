@@ -351,7 +351,8 @@ class Component extends DCLogic {
     }
     if (a.shell === 'copyLink') {
       const u = location.origin + this.model.query.url(this.ms, this.model.config);
-      try { navigator.clipboard && navigator.clipboard.writeText(u); } catch (x) {}
+      let copy; try { copy = navigator.clipboard.writeText(u); } catch (x) { copy = Promise.reject(x); }
+      copy.then(() => this.runAction(a.done), () => this.runAction(a.failed)).then(() => this.forceUpdate());
       return;
     }
     const i = a.nav; if (!i) return;

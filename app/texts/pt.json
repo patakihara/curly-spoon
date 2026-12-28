@@ -144,5 +144,6 @@
   "action.goToShow": "Ir para o programa",
   "menu.playingNext": "Toca a seguir",
   "menu.queued": "Adicionado à fila",
-  "menu.playNext": "Tocar a seguir"
+  "menu.playNext": "Tocar a seguir",
+  "menu.copyFailed": "Não foi possível copiar a ligação"
 }

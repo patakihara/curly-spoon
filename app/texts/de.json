@@ -144,5 +144,6 @@
   "action.goToShow": "Zur Sendung",
   "menu.playingNext": "Wird als Nächstes gespielt",
   "menu.queued": "Zur Warteschlange hinzugefügt",
-  "menu.playNext": "Als Nächstes spielen"
+  "menu.playNext": "Als Nächstes spielen",
+  "menu.copyFailed": "Link konnte nicht kopiert werden"
 }

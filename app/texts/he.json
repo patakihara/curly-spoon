@@ -144,5 +144,6 @@
   "action.goToShow": "מעבר לתוכנית",
   "menu.playingNext": "יתנגן הבא",
   "menu.queued": "נוסף לתור",
-  "menu.playNext": "ניגון הבא בתור"
+  "menu.playNext": "ניגון הבא בתור",
+  "menu.copyFailed": "לא ניתן היה להעתיק את הקישור"
 }

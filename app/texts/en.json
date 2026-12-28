@@ -144,5 +144,6 @@
   "action.goToShow": "Go to show",
   "menu.playingNext": "Playing next",
   "menu.queued": "Added to queue",
-  "menu.playNext": "Play next"
+  "menu.playNext": "Play next",
+  "menu.copyFailed": "Could not copy the link"
 }

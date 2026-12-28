@@ -144,5 +144,6 @@
   "action.goToShow": "Siirry ohjelmaan",
   "menu.playingNext": "Soitetaan seuraavaksi",
   "menu.queued": "Lisätty jonoon",
-  "menu.playNext": "Soita seuraavaksi"
+  "menu.playNext": "Soita seuraavaksi",
+  "menu.copyFailed": "Linkin kopiointi ei onnistunut"
 }
