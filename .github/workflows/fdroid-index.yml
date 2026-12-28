@@ -11,6 +11,10 @@ on:
   schedule:
     - cron: '41 * * * *'
   workflow_dispatch:
+    inputs:
+      auralis_run:
+        description: The "F-Droid repo" run whose Auralis APK to publish, when that run's own publish did not land
+        type: string
   workflow_call:
     inputs:
       auralis_artifact:
@@ -38,6 +42,7 @@ jobs:
         id: compare
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.auralis_run }}
         run: |
           set -euo pipefail
           curl -fsS "$SITE/index-v1.json" -o index.json
@@ -50,7 +55,9 @@ jobs:
           publish=true
           # Pages serves an old copy for some minutes after a deploy. Publishing from that copy would
           # take Auralis back a version, so this waits until the newest tag is the one served.
-          if [ "v$(served "$AURALIS")" != "$tag" ]; then
+          if [ -n "$RUN" ]; then
+            :
+          elif [ "v$(served "$AURALIS")" != "$tag" ]; then
             echo "::warning::Auralis $tag is not published yet, so nothing is published over it."
             publish=false
           elif [ "${{ github.event_name }}" = schedule ] && [ "v$(served "$AIRWYRM")" = "$airwyrm" ]; then
@@ -82,8 +89,15 @@ jobs:
           name: ${{ inputs.auralis_artifact }}
           path: fdroid-repo/repo
 
+      - name: Take the Auralis APK of an earlier run
+        if: inputs.auralis_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.auralis_run }}
+        run: gh run download "$RUN" --name fdroid-apk --dir fdroid-repo/repo
+
       - name: Keep the published Auralis APK
-        if: inputs.auralis_artifact == ''
+        if: inputs.auralis_artifact == '' && inputs.auralis_run == ''
         run: |
           set -euo pipefail
           mkdir -p fdroid-repo/repo
@@ -185,9 +199,38 @@ jobs:
           fi
 
       - uses: actions/upload-pages-artifact@v3
+        id: pages
         with:
           path: site
+          name: github-pages-${{ github.run_attempt }}
 
+      # Not `actions/deploy-pages`: that names a deployment by its commit alone, and Pages takes a second
+      # one of the same commit for done and goes on serving the first. One commit is published twice when
+      # an Auralis tag is on the commit that put an Airwyrm in the store.
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT: ${{ steps.pages.outputs.artifact_id }}
+          VERSION: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        with:
+          script: |
+            const at = { ...context.repo };
+            const { data: made } = await github.request('POST /repos/{owner}/{repo}/pages/deployments', {
+              ...at,
+              artifact_id: Number(process.env.ARTIFACT),
+              pages_build_version: process.env.VERSION,
+              oidc_token: await core.getIDToken(),
+            });
+            core.setOutput('page_url', made.page_url);
+            for (let tries = 0; tries < 120; tries += 1) {
+              await new Promise((done) => setTimeout(done, 5000));
+              const { data } = await github.request('GET /repos/{owner}/{repo}/pages/deployments/{id}', {
+                ...at,
+                id: made.id ?? process.env.VERSION,
+              });
+              core.info(data.status);
+              if (data.status === 'succeed') return;
+              if (/fail|error|cancel|lost/.test(data.status)) break;
+            }
+            core.setFailed('The site was not deployed.');
