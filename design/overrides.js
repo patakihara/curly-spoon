@@ -39,6 +39,14 @@ function applyVisuals(visuals, changes) {
   return out;
 }
 
+// A list of sides (core/layout.js isSides: a padding, a margin, corners) as text to edit, and back: each 0 or @ and a token,
+// '0 @space.xl'. sidesText → null for any other value; sidesOf → null for text that is not such a list (or names no token).
+export const sidesText = v => Array.isArray(v) && v.length > 0 && v.length <= 4 && v.every(x => x === 0 || (!!x && typeof x.token === 'string')) ? v.map(x => x === 0 ? '0' : '@' + x.token).join(' ') : null;
+export function sidesOf(text, tokens) {
+  const parts = text.trim().split(/\s+/);
+  return parts.length <= 4 && parts.every(x => x === '0' || (x[0] === '@' && typeof tokens[x.slice(1)] === 'number')) ? parts.map(x => x === '0' ? 0 : { token: x.slice(1) }) : null;
+}
+
 // The single values inside a visual's value: one for a plain value; one per option of a setting and per branch of a condition.
 // → [{ path: ['cases', 'filled'], value, when: ['filled'] }]; `when` says in words where it applies.
 export function leavesOf(v, picks = {}, path = [], when = []) {
