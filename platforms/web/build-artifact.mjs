@@ -161,6 +161,9 @@ const assets = Object.fromEntries(list('design/assets', f => MIME[path.extname(f
   // percent-encoded, not base64: a component's style="" is split at every ";", which would cut "…;base64,…" short
   [f, `data:${MIME[path.extname(f)]},${[...fs.readFileSync(path.join(SRC, f))].map(b => '%' + b.toString(16).padStart(2, '0')).join('')}`]));
 
+// the example data's pictures (app/art), as style variables: a name in each style="", the picture once
+const artCss = ':root{' + list('app/art', f => MIME[path.extname(f)]).map(f => `--${f.slice(4).replace(/[/.]/g, '-')}:url("data:${MIME[path.extname(f)]};base64,${fs.readFileSync(path.join(SRC, f), 'base64')}")`).join(';') + '}';
+
 // ── modules ──────────────────────────────────────────────────────────────────
 const modules = ['api', 'app', 'core', 'design', 'platforms'].flatMap(d => list(d, f => f.endsWith('.js'))).filter(f => !NODE_ONLY_MODULES.includes(f));
 const entry = modules.map((m, i) => `import * as m${i} from './${m}';`).join('\n') + '\n' +
@@ -413,6 +416,7 @@ const html = `<!DOCTYPE html>
 <meta name="claude:search" content="${DESCRIPTION}">
 <style>${frontCss}${WRAPPER_CSS}</style>
 <style>${fontCss}</style>
+<style>${artCss}</style>
 <style id="bn-page-css"></style>
 <style>x-dc{display:none!important}</style>
 </head>

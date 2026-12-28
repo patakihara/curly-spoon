@@ -648,6 +648,16 @@ export function createSteps({ slow, components, condition }) {
     const under = [src, ...src.querySelectorAll('*')].some(painted) ? backing(play, src, ctx) : document.createElement('div'), g = flying(play, src, ctx);
     return { step, sized: true, src, under, g, S: rectIn(src, ctx.base), words: wordsOf(src), show: hide(play, src) };
   }
+  // the places from (0, 0) to (dx, dy) along a CornerPath, at each share of its length
+  function cornered({ first, radius }, dx, dy) {
+    const swap = first === 'y', [a, b] = swap ? [dy, dx] : [dx, dy], A = Math.abs(a), B = Math.abs(b), r = Math.min(radius, A, B), bend = Math.PI * r / 2, all = A + B - 2 * r + bend;
+    return share => {
+      const s = share * all, t = clamp(0, 1, (s - A + r) / (bend || 1)) * Math.PI / 2;
+      const along = s < A - r ? s : A - r + r * Math.sin(t), across = s < A - r ? 0 : s > A - r + bend ? s - A + r - bend + r : r * (1 - Math.cos(t));
+      const [p, q] = [along * Math.sign(a), across * Math.sign(b)];
+      return swap ? [q, p] : [p, q];
+    };
+  }
   function flySized(play, flight, ctx) {
     if (flight.late) { flight = liftSized(play, flight.step, ctx, true); if (!flight) return; }
     const { step, src, under, g, S } = flight, to = firstOf(step.to, ctx), time = timeOf(step.clock, ctx, step.clock.ms * ctx.slow);
@@ -662,12 +672,18 @@ export function createSteps({ slow, components, condition }) {
     const reads = wordsOf(to) !== flight.words && flying(play, to, ctx);
     const show = to === src || to === host ? null : hide(play, to);
     if (ctx.twins.has(src)) hide(play, ctx.twins.get(src));
-    run(play, under, [box(S), box(T)], o);
+    // (round a corner: sampled along the way, the size changing with it)
+    const es = easing(step.clock.easing), at = step.path.first && cornered(step.path, T.left - S.left, T.top - S.top);
+    const way = at && Array.from({ length: PATH_FRAMES + 1 }, (_, i) => { const e = es(i / PATH_FRAMES), [x, y] = at(e); return { e, x, y }; });
+    const boxes = way ? way.map(({ e, x, y }) => box({ left: S.left + x, top: S.top + y, w: S.w + (T.w - S.w) * e, h: S.h + (T.h - S.h) * e })) : [box(S), box(T)];
+    if (way) o.easing = 'linear';
+    run(play, under, boxes, o);
     if (k !== 1) {
       Object.assign(g.style, { whiteSpace: 'nowrap', transformOrigin: '0 0' });
-      run(play, g, [{ transform: 'none' }, { transform: 'translate(' + (T.left - S.left) + 'px,' + (T.top - S.top) + 'px) scale(' + k + ')' }], o);
-    } else run(play, g, [box(S), box(T)], o);
-    if (reads) { run(play, g, [{ opacity: 1 }, { opacity: 0 }], o); run(play, reads, [{ ...box(S), opacity: 0 }, { ...box(T), opacity: 1 }], o); }
+      const to = (x, y, e) => ({ transform: 'translate(' + x + 'px,' + y + 'px) scale(' + (1 + (k - 1) * e) + ')' });
+      run(play, g, way ? way.map(({ e, x, y }) => to(x, y, e)) : [to(0, 0, 0), to(T.left - S.left, T.top - S.top, 1)], o);
+    } else run(play, g, boxes, o);
+    if (reads) { run(play, g, [{ opacity: 1 }, { opacity: 0 }], o); run(play, reads, boxes.map((b, i) => ({ ...b, opacity: way ? way[i].e : i })), o); }
     ctx.end = Math.max(ctx.end, time.start + time.ms);
     after(play, ctx, time.start + time.ms, () => { if (reads) reads.remove(); if (show && !joinOf(step)) show(); land(); });
   }
@@ -708,6 +724,7 @@ export function createSteps({ slow, components, condition }) {
   }
   function lift(play, step, ctx) {
     if (step.props && step.props.size) return liftSized(play, step, ctx);
+    if (step.path.first) wrong('a travel round a corner without props size');
     if (step.from !== 'visible' && !joinOf(step) && !(typeof step.to === 'object' && !Array.isArray(step.to))) return { step, whole: true };
     const src = one(step.piece, ctx);
     if (!src || !src.getBoundingClientRect().width) return null;
@@ -1278,7 +1295,7 @@ export function createSteps({ slow, components, condition }) {
       plays.add(p);
       return p;
     };
-    const straight = moves.filter(s => s.do === 'travel' && s.path === 'straight'), rest = moves.filter(s => !straight.includes(s));
+    const straight = moves.filter(s => s.do === 'travel' && (s.path === 'straight' || s.path.first)), rest = moves.filter(s => !straight.includes(s));
     let flights = [], outs = [];
     // under: what leaves is copied, and what flies from it lifted, before the change is made
     const prepare = p => {

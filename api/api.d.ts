@@ -2204,7 +2204,9 @@ export interface TweenStep { do: 'tween'; id?: StepId; piece: PieceRef; props: P
 // over: ms of the move to right above the place, at the piece's own height or minFall (px) above the place, if higher. Then it falls
 // straight down, reaching speed (px per ms) in speedUpMs and keeping it, however far it falls
 export interface FallPath { over: MotionValue; minFall: MotionValue; speed: number; speedUpMs: MotionValue }
-export type TravelPath = 'straight' | FallPath;
+/** Along one axis, then the other, with a rounded corner between: an L. Only for a travel with props size. */
+export interface CornerPath { first: 'x' | 'y'; radius: MotionValue }
+export type TravelPath = 'straight' | FallPath | CornerPath;
 export interface JoinEnd { join: PieceRef; under?: PieceRef }                     // becomes part of that piece (rides its motion)
 export type TravelEnd = 'vanish' | JoinEnd | ByEvent;
 export interface TravelStep {

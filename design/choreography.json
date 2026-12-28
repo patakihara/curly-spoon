@@ -872,7 +872,12 @@
           "do": "travel",
           "piece": "backLayer.controls.selected",
           "to": "backLayer.header.title.text",
-          "path": "straight",
+          "path": {
+            "first": "x",
+            "radius": {
+              "token": "radius.xl"
+            }
+          },
           "props": {
             "size": {}
           },
@@ -880,7 +885,7 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
               "token": "motion.easing.standard"
@@ -921,7 +926,12 @@
           "do": "travel",
           "piece": "backLayer.header.title.text",
           "to": "backLayer.controls.selected",
-          "path": "straight",
+          "path": {
+            "first": "y",
+            "radius": {
+              "token": "radius.xl"
+            }
+          },
           "props": {
             "size": {}
           },
@@ -929,7 +939,7 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
               "token": "motion.easing.standard"
@@ -1185,7 +1195,12 @@
           "do": "travel",
           "piece": "backLayer.controls.selected@after",
           "to": "backLayer.header.title.text",
-          "path": "straight",
+          "path": {
+            "first": "x",
+            "radius": {
+              "token": "radius.xl"
+            }
+          },
           "props": {
             "size": {}
           },
@@ -1193,7 +1208,7 @@
           "clock": {
             "clock": "time",
             "ms": {
-              "token": "motion.duration.medium"
+              "token": "motion.duration.long"
             },
             "easing": {
               "token": "motion.easing.standard"

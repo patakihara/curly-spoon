@@ -23,7 +23,7 @@ const results = (h, q) => { search(h, q); h.send({ type: 'applyParams', names: [
 const press = (h, want, ev, payload) => { const n = h.nodes().find(want); if (n) h.run(h.actOf(n, ev || 'press', payload)); };
 const named = name => n => n.at && n.at.kind === 'button' && n.at.name === name;
 const play = (h, id) => { open(h, id); press(h, named('playNow')); };
-const playing = h => { play(h, 'Paper Satellites'); h.send({ type: 'back' }); };
+const playing = h => { play(h, 'Tears of Ice'); h.send({ type: 'back' }); };
 const player = (h, then) => { playing(h); layer(h, 'nowPlaying'); if (then) { h.send({ type: 'setExpanded', expanded: true }); press(h, n => n.contract === 'paramControl' && n.component === 'tabBar' && n.at.within[0] === 'pageSheet', 'change', then); } };
 const settings = (h, sub) => { layer(h, 'Dedede'); if (sub) press(h, n => n.contract === 'item' && n.entity.data.id === sub); };
 const overlay = (h, name) => h.send({ type: 'openOverlay', overlay: h.S.fixtures[name] });
@@ -40,13 +40,13 @@ const SCENES = [
   ['libraryGrid', 'Library as a grid', h => { h.send({ type: 'setPrefs', prefs: { libraryView: 'grid' } }); deck(h, 'library'); }],
   ['libraryFind', 'Library, searching in it', h => { deck(h, 'library'); press(h, named('openFind')); }],
   ['more', 'Library, a More open', h => { library(h); press(h, named('openMore')); }],
-  ['artist', 'Artist page', h => open(h, 'Maren Holt')],
-  ['album', 'Album page', h => open(h, 'Paper Satellites')],
-  ['book', 'Book page', h => open(h, 'The Glass Orchard')],
-  ['show', 'Show page', h => open(h, 'Curious Minds')],
-  ['episode', 'Episode page', h => { open(h, 'Curious Minds'); openFirst(h, 'episode'); }],
+  ['artist', 'Artist page', h => open(h, 'Deep Inertia')],
+  ['album', 'Album page', h => open(h, 'Tears of Ice')],
+  ['book', 'Book page', h => open(h, 'The Quiet Lodger')],
+  ['show', 'Show page', h => open(h, 'The Long Read')],
+  ['episode', 'Episode page', h => { open(h, 'The Long Read'); openFirst(h, 'episode'); }],
   ['shelf', 'A shelf, all of it', h => press(h, n => n.contract === 'item' && n.given.slots.entries, 'press')],
-  ['missing', 'Page of something not here', h => open(h, 'Arcadia')],
+  ['missing', 'Page of something not here', h => open(h, 'Early Light')],
   ['search', 'Search', h => deck(h, 'search')],
   ['searchTyped', 'Search, typing', h => search(h, 'sa')],
   ['searchResults', 'Search results', h => results(h, 'salt')],
@@ -57,7 +57,7 @@ const SCENES = [
   ['upNext', 'Now playing, up next', h => player(h, 'upNext')],
   ['lyrics', 'Now playing, lyrics', h => player(h, 'lyrics')],
   ['related', 'Now playing, related', h => player(h, 'related')],
-  ['spoken', 'Now playing, a book', h => { play(h, 'The Glass Orchard'); layer(h, 'nowPlaying'); }],
+  ['spoken', 'Now playing, a book', h => { play(h, 'The Quiet Lodger'); layer(h, 'nowPlaying'); }],
   ['drawer', 'Menu drawer', h => { deck(h, 'search'); layer(h, 'menu'); }],
   ['settings', 'Settings', h => settings(h)],
   ['playback', 'Settings, playback', h => settings(h, 'Playback')],
@@ -66,27 +66,27 @@ const SCENES = [
   ['choice', 'Settings, choosing', h => { settings(h, 'Playback'); press(h, n => n.contract === 'paramControl' && n.events.press, 'press'); }],
   ['account', 'Account', h => layer(h, 'account')],
   ['choices', 'A dropdown’s menu', h => { library(h); press(h, n => n.component === 'dropdown'); }],
-  ['menu', 'A row’s menu', h => { open(h, 'Paper Satellites'); press(h, named('more')); }],
+  ['menu', 'A row’s menu', h => { open(h, 'Tears of Ice'); press(h, named('more')); }],
   ['dialog', 'A dialog', h => { deck(h, 'search'); overlay(h, 'sampleDialog'); }],
   ['snackbar', 'A snackbar', h => { deck(h, 'search'); overlay(h, 'sampleSnackbar'); }],
   ['loading', 'Library, loading', h => { h.dataSrc.flags.slow = true; deck(h, 'library'); }],
   ['loadingBrowse', 'Browse, loading', h => { h.dataSrc.flags.slow = true; }],
-  ['loadingAlbum', 'Album page, loading', h => { open(h, 'Paper Satellites'); h.dataSrc.flags.slow = true; h.dataSrc.reload(); }],
-  ['loadingPage', 'Artist page, loading', h => { open(h, 'Maren Holt'); h.dataSrc.flags.slow = true; h.dataSrc.reload(); }],
+  ['loadingAlbum', 'Album page, loading', h => { open(h, 'Tears of Ice'); h.dataSrc.flags.slow = true; h.dataSrc.reload(); }],
+  ['loadingPage', 'Artist page, loading', h => { open(h, 'Deep Inertia'); h.dataSrc.flags.slow = true; h.dataSrc.reload(); }],
   ['offline', 'Offline, saved content', h => { h.tree(); h.dataSrc.flags.offline = true; }],
   ['unsaved', 'Offline, nothing saved', h => { h.dataSrc.flags.offline = true; deck(h, 'library'); }],
   ['failed', 'Loading failed', h => { deck(h, 'library'); h.dataSrc.flags.fail = true; }],
   ['signIn', 'Sign-in', h => { deck(h, 'search'); h.send({ type: 'session', event: { type: 'signedOut' } }); }],
   ['splash', 'Launch', h => deck(h, 'search')],
   ['d:libraryOpen', 'Library, back layer open', h => library(h)],
-  ['d:artist', 'Artist page', h => open(h, 'Maren Holt')],
-  ['d:album', 'Album page', h => open(h, 'Paper Satellites')],
+  ['d:artist', 'Artist page', h => open(h, 'Deep Inertia')],
+  ['d:album', 'Album page', h => open(h, 'Tears of Ice')],
   ['d:playing', 'Now playing beside Browse', h => { playing(h); layer(h, 'nowPlaying'); }],
   ['d:peek', 'Browse, something playing', h => { playing(h); h.send({ type: 'closeLayer', layer: 'nowPlaying' }); }],
   ['d:results', 'Search results', h => results(h, 'salt')],
   ['d:rail', 'Rail opened', h => h.send({ type: 'toggleNavigation' })],
   ['d:settings', 'Settings', h => settings(h)],
-  ['d:menu', 'A row’s menu', h => { open(h, 'Paper Satellites'); press(h, named('more')); }]
+  ['d:menu', 'A row’s menu', h => { open(h, 'Tears of Ice'); press(h, named('more')); }]
 ];
 
 export const scenes = SCENES.map(([id, label]) => ({ id, device: id.startsWith('d:') ? 'desktop' : 'phone', label: label + (id.startsWith('d:') ? ', desktop' : ', phone') }));

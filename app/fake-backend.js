@@ -1,95 +1,17 @@
 // Backdrop Nav — FAKE BACKEND + TEST FIXTURES for app/app.json
-// The app itself is app/app.json (AppConfig, plain JSON). This file only fakes the backend: a small media catalog
+// The app itself is app/app.json (AppConfig, plain JSON). This file only fakes the backend: a small media catalog (app/catalog.js)
 // (music, audiobooks, podcasts), the data sources the config names, and the pages items open. bind(config) → { config, data, fixtures }
 
-// ── catalog (mock data) ────────────────────────────────────
-const MUSIC = [
-  ['Maren Holt', 'Pop', [['Paper Satellites', 2023, ['Orbit', 'Paper Hearts', 'Lowlight', 'Signal Fire', 'Afterglow']], ['Northbound', 2019, ['Northbound', 'Tidal', 'Cold Coffee', 'Aurora']]]],
-  ['The Lumen Tide', 'Rock', [['High Water', 2021, ['Undertow', 'High Water', 'Breakwater', 'Salt']], ['Static Bloom', 2014, ['Static Bloom', 'Voltage', 'Faultline']]]],
-  ['Kofi Asante', 'Jazz', [['Blue Hours', 2022, ['Blue Hours', 'Late Train', 'Rain on Brass', 'Quiet Room']], ['Lagos Nights', 2008, ['Harbour', 'Lagos Nights', 'Ember']]]],
-  ['Velvet Arcade', 'Electronic', [['Neon Weather', 2024, ['Neon Weather', 'Pixel Rain', 'Night Drive', 'Echo Park', 'Glass']], ['Arcadia', 2012, ['Arcadia', 'Coin Op', 'Hi-Score']]]],
-  ['Ines Duarte', 'Folk', [['Small Fires', 2020, ['Small Fires', 'Riverbed', 'Linen', 'Grandmother Song']]]],
-  ['North Atlas', 'Hip-hop', [['Compass', 2023, ['Compass', 'True North', 'Block Party', 'Atlas']], ['First Draft', 2005, ['Intro', 'First Draft', 'Corner Store']]]],
-  ['Juno Park', 'Pop', [['Soft Focus', 2018, ['Soft Focus', 'Polaroid', 'Summer Static']]]],
-  ['Saltwater Choir', 'Folk', [['Harbour Hymns', 2016, ['Lantern', 'Harbour Hymns', 'Fog Bell']]]]
-];
-const BOOKS = [
-  ['Edda Lindqvist', 'Mystery', [['The Glass Orchard', 2022, 9], ['A Quiet Murder', 2017, 7]]],
-  ['Tomas Reyes', 'Science', [['Small Stars', 2023, 12]]],
-  ['Priya Nair', 'Fiction', [['The Salt Road', 2021, 10], ['Monsoon Letters', 2011, 8]]],
-  ['Arthur Bell', 'History', [['Empires of Ice', 2019, 14]]],
-  ['Lena Okafor', 'Biography', [['Running Uphill', 2024, 6]]],
-  ['Henrik Moss', 'Fiction', [['The Last Lighthouse', 2002, 11]]]
-];
-const SHOWS = [
-  ['Mira Castell', 'Science', [['Curious Minds', ['Why we dream', 'The octopus question', 'Light from dead stars', 'Gut feelings']]]],
-  ['Dev & Sam', 'Comedy', [['Two Mics', ['The wedding episode', 'Bad advice', 'Live from Lisbon']]]],
-  ['Noor Haddad', 'News', [['The Daily Brief', ['Monday briefing', 'Election week', 'Markets wrap', 'Weekend read']]]],
-  ['Oskar Wren', 'True crime', [['Cold Files', ['The lake house', 'Missing at midnight', 'A forger’s confession']]]],
-  ['Ada Moreau', 'Culture', [['Slow Culture', ['On boredom', 'The museum at night', 'Why we collect']]]]
-];
-// ── generated filler (deterministic) so lists are long enough to test scrolling: more artists / albums / songs, authors / books, hosts / shows / episodes
-const W1 = ['Silver', 'Hollow', 'Quiet', 'Golden', 'Paper', 'Electric', 'Velvet', 'Wild', 'Broken', 'Distant', 'Crimson', 'Lucky', 'Midnight', 'Open', 'Slow', 'Northern', 'Glass', 'Restless', 'Sunday', 'Little'];
-const W2 = ['River', 'Engine', 'Garden', 'Signal', 'Harbor', 'Window', 'Season', 'Lantern', 'Mirror', 'Highway', 'Orchard', 'Comet', 'Letter', 'Island', 'Machine', 'Meadow', 'Station', 'Weather', 'Echo', 'Parade'];
-const FIRST = ['Ari', 'Bea', 'Cato', 'Dara', 'Eli', 'Fen', 'Gia', 'Hugo', 'Ilse', 'Jonah', 'Kira', 'Luca', 'Mina', 'Nils', 'Odette', 'Pavel', 'Rosa', 'Sven', 'Tove', 'Uma'];
-const LAST = ['Varga', 'Lund', 'Okoro', 'Brandt', 'Sato', 'Moreno', 'Kask', 'Doyle', 'Haas', 'Nakamura', 'Ferreira', 'Holm', 'Quist', 'Adeyemi', 'Roux', 'Petrov', 'Tan', 'Wilde', 'Yilmaz', 'Zeller'];
-const wordPair = (i, j) => W1[(i * 7 + j * 3) % W1.length] + ' ' + W2[(i * 5 + j * 11) % W2.length];
-const used = new Set();
-const uniq = t => { let x = t, n = 2; while (used.has(x)) x = t + ' ' + (n++); used.add(x); return x; };
-[MUSIC, BOOKS, SHOWS].forEach(L => L.forEach(([, , cs]) => cs.forEach(c => { used.add(c[0]); if (Array.isArray(c[2])) c[2].forEach(x => used.add(x)); })));
-const MUSIC_GENRES = ['Pop', 'Rock', 'Jazz', 'Electronic', 'Folk', 'Hip-hop'];
-const songsFor = (i, j, n) => Array.from({ length: n }, (_, k) => W1[(i + j * 3 + k * 7) % W1.length] + ' ' + W2[(i * 3 + k * 5 + j) % W2.length]);
-MUSIC.forEach(([, , albums], i) => { for (let j = 0; j < 4; j++) albums.push([uniq(wordPair(i + 3, j)), 2001 + (i * 3 + j * 5) % 24, songsFor(i, j, 10 + (i + j) % 5)]); albums.forEach(a => { while (a[2].length < 10) a[2].push(W2[(a[2].length * 7 + a[0].length) % W2.length] + ' ' + (a[2].length + 1)); }); });
-for (let i = 0; i < 20; i++) {
-  const name = uniq(FIRST[i] + ' ' + LAST[(i * 7) % LAST.length]);
-  MUSIC.push([name, MUSIC_GENRES[i % MUSIC_GENRES.length], Array.from({ length: 3 + i % 4 }, (_, j) => [uniq(wordPair(i + 20, j)), 1998 + (i * 5 + j * 4) % 27, songsFor(i + 20, j, 9 + (i * j) % 6)])]);
-}
-const BOOK_GENRES = ['Fiction', 'Mystery', 'Science', 'History', 'Biography'];
-BOOKS.forEach(([, , books], i) => { for (let j = 0; j < 3; j++) books.push([uniq('The ' + wordPair(i + 40, j)), 1995 + (i * 4 + j * 6) % 30, 8 + (i + j) % 10]); });
-for (let i = 0; i < 12; i++) BOOKS.push([uniq(FIRST[(i + 5) % FIRST.length] + ' ' + LAST[(i * 3 + 2) % LAST.length]), BOOK_GENRES[i % BOOK_GENRES.length], Array.from({ length: 2 + i % 3 }, (_, j) => [uniq('The ' + wordPair(i + 60, j)), 1990 + (i * 7 + j * 3) % 35, 6 + (i + j * 2) % 12])]);
-const SHOW_GENRES = ['News', 'Comedy', 'Science', 'True crime', 'Culture'];
-const episodes = (i, n) => Array.from({ length: n }, (_, k) => 'On ' + (W1[(i + k * 3) % W1.length] + ' ' + W2[(i * 2 + k * 7) % W2.length]).toLowerCase());
-SHOWS.forEach(([, , shows], i) => shows.forEach(sh => { sh[1] = [...sh[1], ...episodes(i, 16)]; }));
-for (let i = 0; i < 10; i++) SHOWS.push([uniq(FIRST[(i + 11) % FIRST.length] + ' ' + LAST[(i * 9 + 4) % LAST.length]), SHOW_GENRES[i % SHOW_GENRES.length], [[uniq(wordPair(i + 80, 0) + ' Hour'), episodes(i + 80, 12 + i % 8)]]]);
+import * as CAT from './catalog.js';
+const { MUSIC, BOOKS, SHOWS, OUTSIDE, SERIES, PLAYLISTS, BEGUN_BOOKS, BEGUN_EPISODES, JUMP, plain } = CAT;
+
 // ── where things stand (facts of an item, by its title) ──
-// begun: how far a book or an episode has been listened to, 0 to 1
-const BEGUN_BOOKS = { 'The Glass Orchard': 0.38, 'Running Uphill': 0.7, 'Empires of Ice': 0.12 };
-const BEGUN_EPISODES = { 'Why we dream · Curious Minds': 0.4, 'Monday briefing · The Daily Brief': 0.65 };
-// series, in reading order: its author and which of that author's books it holds (their places in BOOKS)
-const SERIES = [['The Orchard Quartet', 0, [2, 0, 1, 3]], ['Night Sky', 1, [0, 1, 2]], ['The Salt Road Cycle', 2, [0, 2, 3]], ['Cold Ages', 3, [0, 1, 2, 3]], ['The Lighthouse Keepers', 5, [1, 0, 2]]]
-  .map(([name, a, places]) => ({ name, author: BOOKS[a][0], genre: BOOKS[a][1], books: places.map(k => BOOKS[a][2][k][0]) }));
 const SERIES_OF = {};   // book → [its series' name, its number in it]
 SERIES.forEach(x => x.books.forEach((b, i) => { SERIES_OF[b] = [x.name, i + 1]; }));
-// playlists: name, genre, and the songs as [album, its song's place]
-const PLAYLISTS = [
-  ['Late walks', 'Folk', [['Small Fires', 0], ['Harbour Hymns', 0], ['Blue Hours', 3], ['Northbound', 2], ['Small Fires', 2], ['Harbour Hymns', 2], ['Blue Hours', 1], ['Paper Satellites', 2], ['Small Fires', 1]]],
-  ['Sunday kitchen', 'Jazz', [['Blue Hours', 0], ['Lagos Nights', 0], ['Soft Focus', 1], ['Blue Hours', 2], ['Small Fires', 3], ['Lagos Nights', 2], ['Northbound', 3], ['Soft Focus', 0]]],
-  ['Night drive', 'Electronic', [['Neon Weather', 2], ['Paper Satellites', 0], ['Static Bloom', 1], ['Neon Weather', 0], ['High Water', 0], ['Neon Weather', 3], ['Compass', 1], ['Static Bloom', 0], ['Paper Satellites', 3], ['Neon Weather', 1]]],
-  ['Loud mornings', 'Rock', [['High Water', 1], ['Static Bloom', 2], ['High Water', 3], ['Compass', 2], ['First Draft', 1], ['Northbound', 0], ['High Water', 2]]],
-  ['Block party', 'Hip-hop', [['Compass', 2], ['First Draft', 0], ['Compass', 0], ['First Draft', 2], ['Paper Satellites', 4], ['Compass', 3], ['Neon Weather', 4]]],
-  ['Singalong', 'Pop', [['Paper Satellites', 1], ['Soft Focus', 2], ['Northbound', 1], ['Soft Focus', 0], ['Paper Satellites', 4], ['Northbound', 3]]],
-  ['Two records', 'Pop', [['Northbound', 0], ['Soft Focus', 1], ['Northbound', 3], ['Soft Focus', 2]]]
-];
-// what only a search finds, as it is not in the library: [kind, title, whose (a creator or, a show's, its host), year]
-const OUTSIDE = [
-  ['album', 'Salt and Static', 'Velvet Arcade', 2025], ['album', 'Salt Flats', 'North Atlas', 2024], ['album', 'Paper Moons', 'Maren Holt', 2025], ['album', 'Northern Lights', 'Juno Park', 2023],
-  ['song', 'Salt Water', 'The Lumen Tide', 2025], ['song', 'Paper Boats', 'Ines Duarte', 2024], ['song', 'Harbour Lights', 'Saltwater Choir', 2022], ['song', 'Blue Static', 'Kofi Asante', 2025],
-  ['book', 'Salt Year', 'Priya Nair', 2025], ['book', 'The Glass Harbour', 'Edda Lindqvist', 2024], ['book', 'Night Ferry', 'Tomas Reyes', 2022],
-  ['show', 'Salt and Smoke', 'Mira Castell', 2024], ['show', 'Glass Half Full', 'Dev & Sam', 2025], ['show', 'Night Desk', 'Noor Haddad', 2025]
-];
 // not here to play (no tracks of theirs exist): asked for, or not in the library at all
-const MISSING = new Set(['A Quiet Murder', 'Arcadia', 'Cold Files', 'Golden Comet', 'The Quiet Orchard', 'The Last Lighthouse', SERIES[0].books[3]]);
+const MISSING = new Set([...CAT.ABSENT, ...CAT.REQUESTED.filter(r => r.status !== 'done').map(r => r.id)]);
 // what was asked for, the newest first: how it stands (searching · downloading · importing · failed · done) and, failed, why
-let REQUESTS = [
-  { id: 'Cold Files', status: 'searching' },
-  { id: 'A Quiet Murder', status: 'downloading', percent: 64 },
-  { id: 'Golden Comet', status: 'importing' },
-  { id: 'Arcadia', status: 'failed', why: 'download' },
-  { id: 'The Quiet Orchard', status: 'failed', why: 'notFound' },
-  { id: 'Blue Hours', status: 'done' },
-  { id: 'Small Stars', status: 'done' },
-  { id: 'Slow Culture', status: 'done' }
-];
+let REQUESTS = CAT.REQUESTED;
 const DROPPED = new Map();   // requests taken off the list, with their place, to be put back
 const requestOf = id => REQUESTS.find(r => r.id === id);
 const badge = (tone, icon, id, args, short) => ({ tone, icon, label: { text: id, ...(args ? { args } : {}) }, ...(short ? { short: { text: short, ...(args ? { args } : {}) } } : {}) });
@@ -124,7 +46,7 @@ const CHANGES = {
   removeDownloads: () => { removedDownloads = true; },
   restoreRequest: id => { const x = DROPPED.get(id); if (!x || requestOf(id)) return; DROPPED.delete(id); REQUESTS = [...REQUESTS.slice(0, x.at), x.request, ...REQUESTS.slice(x.at)]; }
 };
-const NEW_EPISODES = new Set(['Curious Minds', 'Two Mics', 'The Daily Brief']);
+const NEW_EPISODES = new Set(CAT.NEW_EPISODES);
 const FACTS = {};   // item id → what it says of its state (ItemData: subtitle, progress, badge, dot, dimmed, done)
 const fact = (id, o) => { FACTS[id] = { ...FACTS[id], ...o }; };
 const note = (id, args) => ({ text: id, ...(args ? { args } : {}) });
@@ -133,20 +55,26 @@ const lengthOf = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m
 const dateOf = iso => { const [y, m, d] = iso.split('-'); return note('date.day', { day: +d, month: 'm' + +m, year: y }); };
 // what a detail page says beside the catalog's own: who reads a book, show notes
 const NARRATORS = ['Ada Quill', 'Jonas Vale', 'Ruth Amari', 'Theo Marsh', 'Sanna Heikki'];
-const FINISHED = new Set(['The octopus question · Curious Minds', 'Light from dead stars · Curious Minds', 'Election week · The Daily Brief', 'Bad advice · Two Mics']);
+const FINISHED = new Set(CAT.FINISHED);
 const OPENINGS = ['A short question turns into a long afternoon.', 'We start with a listener’s letter and end somewhere else.', 'Something small happened, and nobody could let it go.', 'This one took three weeks and two wrong turns.'];
 const MIDDLES = ['We talk to the people who were there, check what they remember against what was written down, and find that the two rarely agree.', 'A researcher walks us through the evidence, the part that surprised her, and the part she still cannot explain.', 'There is a detour through an archive, a phone call that goes unanswered and a recording we had not planned to play.'];
-const notesFor = id => { const n = hash(id); return OPENINGS[n % OPENINGS.length] + ' ' + MIDDLES[(n >>> 3) % MIDDLES.length] + ' Also: what we got wrong last time, and what to listen for next week.'; };
+const notesFor = id => { const own = CAT.NOTES[id.split(' · ')[0]]; if (own) return own; const n = hash(id); return OPENINGS[n % OPENINGS.length] + ' ' + MIDDLES[(n >>> 3) % MIDDLES.length] + ' Also: what we got wrong last time, and what to listen for next week.'; };
 const hash = id => [...id].reduce((n, ch) => n * 31 + ch.charCodeAt(0) >>> 0, 0);
 
 const decade = y => y >= 2020 ? '2020s' : y >= 2010 ? '2010s' : y >= 2000 ? '2000s' : 'older';
 const age = y => y >= 2022 ? 'new' : 'classic';
 const pad = n => String(n).padStart(2, '0');
 const C = { people: [], collections: [], tracks: [], series: [], playlists: [], hosts: {} };   // hosts: show → who makes it
-const add = (bucket, o) => { C[bucket].push(o); return o; };
+const add = (bucket, o) => { C[bucket].push(Object.assign(o, { title: plain(o.title), sub: plain(o.sub), ...(o.said ? { said: o.said.map(plain) } : {}) })); return o; };
+// the picture of a thing: its own, else its album's, book's or show's; a made-up one (mockArt) where there is none
+const PICTURES = { ...CAT.PEOPLE_ART };
+MUSIC.forEach(([, , xs]) => xs.forEach(x => { PICTURES[x[0]] = x[2]; }));
+[BOOKS, SHOWS].forEach(L => L.forEach(([, , xs]) => xs.forEach(x => { PICTURES[x[0]] = x[x.length - 1]; })));
+OUTSIDE.forEach(x => { PICTURES[x[1]] = x[4]; });
+const pic = id => { const name = PICTURES[id] || PICTURES[String(id).split(' · ').pop()]; return name ? 'art/' + name + '.jpg' : 'mock:' + id; };
 MUSIC.forEach(([name, genre, albums]) => {
   const a = add('people', { id: name, title: name, domain: 'music', genre, sub: 'Artist · ' + genre, said: [note('kind.artist'), genre], year: Math.max(...albums.map(x => x[1])) });
-  albums.forEach(([t, y, songs]) => {
+  albums.forEach(([t, y, , songs]) => {
     const al = add('collections', { id: t, title: t, domain: 'music', genre, year: y, by: a.id, sub: name + ' · ' + y });
     if (MISSING.has(t)) return;
     songs.forEach((s, i) => add('tracks', { id: s + ' · ' + t, title: s, domain: 'music', genre, year: y, of: al.id, by: a.id, sub: name + ' · ' + t, ms: (150 + ((i * 37 + t.length * 11) % 130)) * 1000 }));
@@ -154,9 +82,10 @@ MUSIC.forEach(([name, genre, albums]) => {
 });
 BOOKS.forEach(([name, genre, books]) => {
   const a = add('people', { id: name, title: name, domain: 'audiobooks', genre, sub: 'Author · ' + genre, said: [note('kind.author'), genre], year: Math.max(...books.map(x => x[1])) });
-  books.forEach(([t, y, n]) => {
+  books.forEach(([t, y, parts]) => {
+    const names = Array.isArray(parts) ? parts : Array.from({ length: parts }, (_, i) => 'Chapter ' + (i + 1)), n = names.length;
     const b = add('collections', { id: t, title: t, domain: 'audiobooks', genre, year: y, by: a.id, sub: name + ' · ' + n + ' chapters', said: [name, note('count.chapters', { count: n })] });
-    if (!MISSING.has(t)) for (let i = 1; i <= n; i++) add('tracks', { id: 'Chapter ' + i + ' · ' + t, title: 'Chapter ' + i, domain: 'audiobooks', genre, year: y, of: b.id, by: a.id, sub: t, ms: (1500 + i * 97) * 1000 });
+    if (!MISSING.has(t)) for (let i = 1; i <= n; i++) add('tracks', { id: names[i - 1] + ' · ' + t, title: names[i - 1], domain: 'audiobooks', genre, year: y, of: b.id, by: a.id, sub: t, ms: (1500 + i * 97) * 1000 });
   });
 });
 SHOWS.forEach(([name, genre, shows], k) => {
@@ -168,17 +97,18 @@ SHOWS.forEach(([name, genre, shows], k) => {
   });
 });
 const collection = id => C.collections.find(x => x.id === id);
-OUTSIDE.forEach(([kind, t, who, year]) => {
+OUTSIDE.forEach(([kind, t, who, year, , genre]) => {
   MISSING.add(t);
   const by = C.people.find(x => x.id === who), base = { id: t, title: t, year, by: who, outside: true };
-  if (kind === 'show') { C.hosts[t] = who; add('collections', { ...base, domain: 'podcasts', genre: SHOWS.find(x => x[0] === who)[1], sub: who }); }
+  if (kind === 'show') { C.hosts[t] = who; add('collections', { ...base, domain: 'podcasts', genre, sub: who }); }
   else add(kind === 'song' ? 'tracks' : 'collections', { ...base, domain: by.domain, genre: by.genre, sub: who + ' · ' + year, ...(kind === 'song' ? { ms: (170 + t.length * 3) * 1000 } : {}) });
 });
 // a book's length, whether or not it is here to play
+const chapterCount = id => { const c = BOOKS.flatMap(a => a[2]).find(b => b[0] === id)[2]; return Array.isArray(c) ? c.length : c; };
 const bookMs = n => Array.from({ length: n }, (_, i) => (1500 + (i + 1) * 97) * 1000).reduce((a, b) => a + b, 0);
 SERIES.forEach(x => {
   const books = x.books.map(collection);
-  add('series', { id: 'series:' + x.name, title: x.name, domain: 'audiobooks', genre: x.genre, year: Math.max(...books.map(b => b.year)), by: x.author, sub: x.author, books: x.books, ms: x.books.reduce((n, id) => n + bookMs(BOOKS.flatMap(a => a[2]).find(b => b[0] === id)[2]), 0) });
+  add('series', { id: 'series:' + x.name, title: x.name, domain: 'audiobooks', genre: x.genre, year: Math.max(...books.map(b => b.year)), by: x.author, sub: x.author, books: x.books, ms: x.books.reduce((n, id) => n + bookMs(chapterCount(id)), 0) });
 });
 PLAYLISTS.forEach(([name, genre, picks]) => {
   const songs = picks.map(([album, k]) => C.tracks.filter(t => t.of === album)[k]);
@@ -217,13 +147,14 @@ const byId = id => [C.people, C.collections, C.tracks, C.series, C.playlists].fl
 // imageCss(ref) → a CSS background for any image reference (the web platform draws it); mockArt(id) → the gradient itself
 export const mockArt = id => { let x = 0; for (const ch of String(id || '')) x = (x * 31 + ch.charCodeAt(0)) >>> 0; const h1 = x % 360, h2 = (h1 + 40 + (x >> 9) % 80) % 360; return 'linear-gradient(135deg, oklch(0.62 0.13 ' + h1 + '), oklch(0.42 0.11 ' + h2 + '))'; };
 // a list of references: a cover of four cells, or the first one's picture where there are fewer
-const art = x => String(x).startsWith('mock:') ? mockArt(String(x).slice(5)) : 'url("' + x + '")';
+// (built into one file, the page holds the pictures of app/art as style variables)
+const art = x => String(x).startsWith('mock:') ? mockArt(String(x).slice(5)) : !String(x).startsWith('art/') ? 'url("' + x + '")' : globalThis.__bn ? 'var(--' + String(x).replace(/[/.]/g, '-') + ')' : 'url("app/' + x + '")';
 const CELLS = ['left top', 'right top', 'left bottom', 'right bottom'];
 export const imageCss = x => Array.isArray(x) ? (x.length < 4 ? imageCss(x[0]) : CELLS.map((at, i) => art(x[i]) + ' ' + at + ' / 50% 50% no-repeat').join(', '))
   : !x ? 'transparent' : String(x).startsWith('mock:') ? art(x) : 'center / cover no-repeat ' + art(x);
 // what a track says of itself: speech or not, what one of them is called, and who made it
 const UNITS = { music: 'song', audiobooks: 'chapter', podcasts: 'episode' };
-export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: 'mock:' + (t.domain === 'podcasts' ? t.id : t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id),
+export const track = t => ({ id: t.id, title: t.title, subtitle: t.sub, image: pic(t.of || t.id), durationMs: t.ms, source: 'audio:' + encodeURIComponent(t.id),
   spoken: t.domain !== 'music', unit: UNITS[t.domain], about: aboutOf(t) });
 // the card about a track's maker: a song's artist, a book's author, an episode's show
 // two lines of a few each, by what the maker is: [who they are, what their work is like]
@@ -239,7 +170,7 @@ const ABOUT = {};
 function aboutOf(t) {
   const kind = t.domain === 'music' ? 'artist' : t.domain === 'audiobooks' ? 'author' : 'show', id = kind === 'show' ? t.of : t.by;
   if (!ABOUT[id]) {
-    const x = byId(id), n = hash(id), image = 'mock:' + id;
+    const x = byId(id), n = hash(id), image = pic(id);
     ABOUT[id] = { heading: { text: 'about.' + kind }, name: x.title, image, go: { text: 'action.goTo' + kind[0].toUpperCase() + kind.slice(1) },
       text: ABOUT_LINES[kind][0][n % 5] + ' ' + ABOUT_LINES[kind][1][(n >>> 3) % 5],
       // enough of its item to open its page; the page asks for the rest
@@ -262,9 +193,9 @@ const whenWord = v => /^\d/.test(v) ? note('when.decade', { year: parseInt(v, 10
 const YEARS = { any: ref('when.anyYear'), '2020s': whenWord('2020s'), '2010s': whenWord('2010s'), '2000s': whenWord('2000s'), older: ref('when.older'), range: ref('when.range') };
 const TIMES = v => Object.fromEntries(['any', ...v, 'range'].map(k => [k, ref(k === 'any' ? 'when.anyTime' : 'when.' + k)]));
 const DOMAIN = {
-  music: { ...kinds({ people: 'search.kind.artists', collections: 'search.kind.albums', tracks: 'search.kind.songs', playlists: 'search.kind.playlists' }), genres: ['Pop', 'Rock', 'Jazz', 'Electronic', 'Folk', 'Hip-hop'], when: ['any', '2020s', '2010s', '2000s', 'older', 'range'], whenLabel: YEARS },
+  music: { ...kinds({ people: 'search.kind.artists', collections: 'search.kind.albums', tracks: 'search.kind.songs', playlists: 'search.kind.playlists' }), genres: ['Pop', 'Rock', 'Jazz', 'Electronic', 'Folk', 'Acoustic'], when: ['any', '2020s', '2010s', '2000s', 'older', 'range'], whenLabel: YEARS },
   audiobooks: { ...kinds({ people: 'library.kind.authors', collections: 'library.kind.books', tracks: 'library.kind.chapters', series: 'library.kind.series' }), genres: ['Fiction', 'Mystery', 'Science', 'History', 'Biography'], when: ['any', 'new', 'classic', 'range'], whenLabel: TIMES(['new', 'classic']) },
-  podcasts: { ...kinds({ people: 'library.kind.hosts', collections: 'library.kind.shows', tracks: 'library.kind.episodes' }), genres: ['News', 'Comedy', 'Science', 'True crime', 'Culture'], when: ['any', 'week', 'month', 'range'], whenLabel: TIMES(['week', 'month']) }
+  podcasts: { ...kinds({ people: 'library.kind.hosts', collections: 'library.kind.shows', tracks: 'library.kind.episodes' }), genres: ['Culture', 'Science', 'Music', 'True crime', 'Nature'], when: ['any', 'week', 'month', 'range'], whenLabel: TIMES(['week', 'month']) }
 };
 // every third thing counts as downloaded (by its id, so it stays the same), until the downloads are removed
 let removedDownloads = false;
@@ -288,7 +219,7 @@ function toItem(x) {
   if (C.playlists.includes(x)) return playlistItem(x);
   const isP = C.people.includes(x), isC = C.collections.includes(x), isT = C.tracks.includes(x), isE = isT && x.domain === 'podcasts';
   const here = isT && !MISSING.has(x.id);   // a song only a search finds has nothing to play, and opens a page of its own
-  const o = { id: x.id, title: x.title, subtitle: x.said ? [...x.said, ...(isT ? [fmtMs(x.ms)] : [])] : x.sub + (isT ? ' · ' + fmtMs(x.ms) : ''), image: 'mock:' + x.id, domain: x.domain, year: x.year, shape: isP ? 'circle' : 'square', opens: isP ? { template: 'person' } : isC || isT && !here ? { template: 'collection' } : isE ? { template: 'episode' } : null, resumeAt: 0, resumeMs: 0 };
+  const o = { id: x.id, title: x.title, subtitle: x.said ? [...x.said, ...(isT ? [fmtMs(x.ms)] : [])] : x.sub + (isT ? ' · ' + fmtMs(x.ms) : ''), image: pic(x.id), domain: x.domain, year: x.year, shape: isP ? 'circle' : 'square', opens: isP ? { template: 'person' } : isC || isT && !here ? { template: 'collection' } : isE ? { template: 'episode' } : null, resumeAt: 0, resumeMs: 0 };
   if (here) o.track = track(x);
   if (here) o.tracks = [track(x)];   // what its menu, or its own page, plays and queues
   if (here) Object.assign(o, linksOf(x));
@@ -297,7 +228,7 @@ function toItem(x) {
   const it = { ...o, ...FACTS[x.id], ...standing(x.id) };
   return isC || isE || isT && !here ? { ...it, ...detailOf(x, it) } : it;
 }
-const cover = ids => ids.length < 4 ? 'mock:' + ids[0] : ids.slice(0, 4).map(id => 'mock:' + id);
+const cover = ids => ids.length < 4 ? pic(ids[0]) : ids.slice(0, 4).map(pic);
 const totalMs = tracks => tracks.reduce((n, t) => n + t.ms, 0);
 // what series and playlists share: they open a collection's page
 const listItem = (x, o) => ({ id: x.id, title: x.title, domain: x.domain, year: x.year, shape: 'square', opens: { template: 'collection' }, resumeAt: 0, resumeMs: 0, ...o });
@@ -338,9 +269,9 @@ function detailOf(x, it) {
 }
 // the rows of a collection's own page: numbered tracks and chapters, a show's episodes with their date
 const rowsOf = (c, order) => {
-  if (C.playlists.includes(c)) return c.songs.map(byId).map(t => ({ ...toItem(t), movable: true, image: 'mock:' + t.of, subtitle: toData(toItem(byId(t.by))).title + ' · ' + fmtMs(t.ms) }));
+  if (C.playlists.includes(c)) return c.songs.map(byId).map(t => ({ ...toItem(t), movable: true, image: pic(t.of), subtitle: toData(toItem(byId(t.by))).title + ' · ' + fmtMs(t.ms) }));
   if (C.series.includes(c)) return c.books.map(collection).map((b, i) => {
-    const it = toItem(b), tail = it.done ? note('item.finished') : it.begun ? timeLeft(it.leftMs) : lengthOf(bookMs(BOOKS.flatMap(a => a[2]).find(x => x[0] === b.id)[2]));
+    const it = toItem(b), tail = it.done ? note('item.finished') : it.begun ? timeLeft(it.leftMs) : lengthOf(bookMs(chapterCount(b.id)));
     return { ...it, subtitle: [note('series.number', { number: i + 1 }), tail] };
   });
   const tracks = tracksOf(c);
@@ -355,7 +286,6 @@ const rowsOf = (c, order) => {
 };
 const episodeRow = t => { const it = toItem(t); return { ...it, subtitle: it.facts }; };
 // Browse's top. Jump back in: what was last listened to, a small tile each (book or episode begun, album left part way)
-const JUMP = ['The Glass Orchard', 'Why we dream · Curious Minds', 'Blue Hours', 'Running Uphill', 'Monday briefing · The Daily Brief', 'Empires of Ice'];
 const jumpTile = x => {
   const i = toItem(x);
   return { ...i, subtitle: x.domain === 'music' ? note('item.tracksLeft', { count: 3 }) : timeLeft(i.leftMs) };   // no kind: a tile has no room
@@ -473,7 +403,7 @@ const SOURCES = {
   suggest: p => {
     const q = String(p.prefix || '').trim().toLowerCase();
     const kind = p.kind || 'all', pool = (kind === 'all' ? [...C.people, ...C.collections, ...C.series, ...C.playlists, ...C.tracks.filter(t => t.outside)] : POOL().find(([k]) => k === kind)[1]).map(x => x.title);
-    const found = q ? pool.map(t => [t, rankOf(t, '', q)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]) : kind === 'all' ? ['Velvet Arcade', 'Blue Hours', 'The Glass Orchard', 'Curious Minds', 'Maren Holt'] : popular(kind).map(x => x.title);
+    const found = q ? pool.map(t => [t, rankOf(t, '', q)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]) : kind === 'all' ? CAT.SUGGESTED : popular(kind).map(x => x.title);
     return [...new Set(found)].slice(0, 5).map(t => ({ value: t, label: t }));   // options for the query param, one per text
   },
   // Now playing sheet: the queue (from the player, passed as params), lyrics and related of the current track
@@ -511,10 +441,11 @@ const LINES = [
   'Your bicycle still dreams against the wall', 'We traded secrets for a bag of plums', 'The streetlamp bows to let the fog go past', 'I hum the part where no one knows the words',
   'Leave the window, let the night come in', 'And if it rains, we will be made of rain', 'Carry me the long way round the square', 'There is room enough for both of us in this'
 ];
-const WORDLESS = new Set(['Tidal', 'Rain on Brass', 'Lowlight']);
+const WORDLESS = new Set(CAT.WORDLESS);
 function lyricsOf(t) {
   if (WORDLESS.has(t.title)) return [];
-  const n = hash(t.id), ms = t.durationMs || 200000, intro = Math.min(8000, ms / 10), each = (ms - intro) / 21;
+  const own = CAT.LYRICS[t.title], n = hash(t.id), ms = t.durationMs || 200000, intro = Math.min(8000, ms / 10), each = (ms - intro) / 21;
+  if (own) return Array.from({ length: 20 }, (_, i) => ({ id: 'line ' + i + ' ' + t.id, title: own[i % own.length], opens: null, at: Math.round(intro + i * each) }));
   // 7 and the count of lines share no factor: twenty different ones
   return Array.from({ length: 20 }, (_, i) => ({ id: 'line ' + i + ' ' + t.id, title: LINES[(n + i * 7) % LINES.length], opens: null, at: Math.round(intro + i * each) }));
 }
@@ -528,7 +459,7 @@ const DEDEDE = ['Fliboo', 'Granto', 'Pesquil', 'Wumbel', 'Zorrit', 'Quimbo'];
 const toPage = (label, page) => ({ id: label, title: label, image: 'mock:' + label, opens: { kind: 'layerPage', page } });
 // the handshake: the backend's answer as ours, every field of an item there (null: no subtitle, image or link)
 const toData = i => ({
-  ...i, subtitle: i.subtitle ?? null, image: i.image ?? null, shape: i.shape || 'square', current: !!i.current,
+  ...i, title: plain(i.title), subtitle: (Array.isArray(i.subtitle) ? i.subtitle.map(plain) : plain(i.subtitle)) ?? null, image: i.image ?? null, shape: i.shape || 'square', current: !!i.current,
   opens: i.opens ? { kind: 'page', ...i.opens } : null, ...(i.entries ? { entries: i.entries.map(toData) } : {})
 });
 export const data = {

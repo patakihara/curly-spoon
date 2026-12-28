@@ -1,6 +1,6 @@
 // films a cover thrown into the mini player: node throw.mjs <index.html> <picture prefix> <next|last|now> [slow step 0-4, 3] [phone|desk] [the row's text] [the page's labels, a|b]
 import pw from 'playwright';
-const [html, out, pos, slow = '3', size = 'phone', row = '', path = 'Library|Blue Hours'] = process.argv.slice(2);
+const [html, out, pos, slow = '3', size = 'phone', row = '', path = 'Library|Golden Scars'] = process.argv.slice(2);
 const LABEL = { next: 'Play next', last: 'Add to queue' }, F = '[data-harness="frame"] > [data-harness="frame"]';
 const b = await pw.chromium.launch(); try {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => m.type() === 'error' && console.log('E', m.text().slice(0, 200)));
