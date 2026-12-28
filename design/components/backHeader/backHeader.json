@@ -1,0 +1,24 @@
+{
+  "extends": "header",
+  "variant": true,
+  "visuals": {
+    "padding": {
+      "default": [
+        0,
+        {
+          "token": "space.xl"
+        }
+      ]
+    },
+    "gap": {
+      "default": {
+        "token": "space.md"
+      }
+    },
+    "buttonFill": {
+      "default": {
+        "token": "color.fieldFill"
+      }
+    }
+  }
+}

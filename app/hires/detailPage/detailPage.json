@@ -1,19 +1,6 @@
 {
-  "hires": "appBarPage",
+  "hires": "detailPage",
   "contract": "appBarPage",
-  "visuals": {
-    "bodyPadding": {
-      "default": [0, { "token": "space.xl" }, { "token": "space.md" }]
-    },
-    "bodyGap": {
-      "default": {
-        "token": "space.md"
-      }
-    },
-    "bodyAlign": {
-      "default": "stretch"
-    }
-  },
   "clauses": [
     {
       "event": "scroll",

@@ -2,5 +2,5 @@
 import type { ButtonProps as ComponentProps } from '../../../design/components/button/button';
 
 /** Draws the `button` contract with `button` (emphasis outlined). Placed: within backLayer, name playNext.
- *  Contract `button`; component `button` (picks emphasis outlined, size lg). */
+ *  Contract `button`; component `button` (picks emphasis outlined). */
 export type PlayNextButtonProps = ComponentProps;

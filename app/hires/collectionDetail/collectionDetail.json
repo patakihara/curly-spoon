@@ -5,12 +5,5 @@
     "shape": "square",
     "layout": "cover"
   },
-  "visuals": {
-    "metaSize": {
-      "default": {
-        "token": "font.size.xs"
-      }
-    }
-  },
   "clauses": []
 }

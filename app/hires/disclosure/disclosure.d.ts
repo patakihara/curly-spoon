@@ -2,5 +2,5 @@
 import type { CaretProps as ComponentProps } from '../../../design/components/caret/caret';
 
 /** Draws the `button` contract with `caret` (size md). Placed: name disclosure.
- *  Contract `button`; component `caret` (picks size md). */
+ *  Contract `button`; component `caret`. */
 export type DisclosureProps = ComponentProps;

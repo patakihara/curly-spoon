@@ -24,7 +24,8 @@
         "peek",
         "player",
         "facts",
-        "card"
+        "card",
+        "person"
       ],
       "default": "column"
     }
@@ -39,7 +40,8 @@
           "peek": 40,
           "player": "100%",
           "facts": 0,
-          "card": 56
+          "card": 56,
+          "person": 120
         }
       }
     },
@@ -105,6 +107,17 @@
                 "token": "radius.full"
               }
             }
+          },
+          "person": {
+            "variant": "shape",
+            "cases": {
+              "square": {
+                "token": "radius.xl"
+              },
+              "circle": {
+                "token": "radius.full"
+              }
+            }
           }
         }
       }
@@ -137,6 +150,9 @@
           "facts": 0,
           "card": {
             "token": "space.xl"
+          },
+          "person": {
+            "token": "space.xl"
           }
         }
       }
@@ -162,6 +178,9 @@
           },
           "card": {
             "token": "space.xs"
+          },
+          "person": {
+            "token": "space.sm"
           }
         }
       }
@@ -190,6 +209,9 @@
           "facts": 0,
           "card": {
             "token": "space.xl"
+          },
+          "person": {
+            "token": "space.3xl"
           }
         }
       }
@@ -209,7 +231,8 @@
           },
           "card": {
             "token": "space.xl"
-          }
+          },
+          "person": 0
         }
       }
     },
@@ -227,6 +250,9 @@
             "token": "space.xs"
           },
           "card": {
+            "token": "space.xl"
+          },
+          "person": {
             "token": "space.xl"
           }
         }
@@ -262,6 +288,18 @@
           },
           "card": {
             "token": "font.size.xl"
+          },
+          "person": {
+            "if": {
+              "env": "layout",
+              "equals": "wide"
+            },
+            "then": {
+              "token": "font.size.4xl"
+            },
+            "else": {
+              "token": "font.size.3xl"
+            }
           }
         }
       }
@@ -286,6 +324,9 @@
             "token": "font.weight.black"
           },
           "card": {
+            "token": "font.weight.black"
+          },
+          "person": {
             "token": "font.weight.black"
           }
         }
@@ -312,6 +353,9 @@
           },
           "card": {
             "token": "font.title.family"
+          },
+          "person": {
+            "token": "font.title.family"
           }
         }
       }
@@ -335,6 +379,9 @@
           },
           "card": {
             "token": "font.title.stretch"
+          },
+          "person": {
+            "token": "font.title.stretch"
           }
         }
       }
@@ -348,7 +395,8 @@
           "peek": 1.2,
           "player": 1.15,
           "facts": 1.2,
-          "card": 1.2
+          "card": 1.2,
+          "person": 1.2
         }
       }
     },
@@ -373,6 +421,9 @@
           },
           "card": {
             "token": "font.size.xs"
+          },
+          "person": {
+            "token": "font.size.xs"
           }
         }
       }
@@ -386,7 +437,8 @@
           "peek": 1,
           "player": 1,
           "facts": 1,
-          "card": 1
+          "card": 1,
+          "person": 0.8
         }
       }
     },
@@ -411,13 +463,39 @@
           },
           "card": {
             "role": "contentVariant"
+          },
+          "person": {
+            "role": "contentVariant"
           }
         }
       }
     },
     "metaSize": {
       "default": {
-        "token": "font.size.2xs"
+        "variant": "layout",
+        "cases": {
+          "column": {
+            "token": "font.size.2xs"
+          },
+          "cover": {
+            "token": "font.size.xs"
+          },
+          "peek": {
+            "token": "font.size.2xs"
+          },
+          "player": {
+            "token": "font.size.2xs"
+          },
+          "facts": {
+            "token": "font.size.2xs"
+          },
+          "card": {
+            "token": "font.size.2xs"
+          },
+          "person": {
+            "token": "font.size.xs"
+          }
+        }
       }
     },
     "metaOpacity": {
@@ -439,7 +517,8 @@
           "peek": "start",
           "player": "center",
           "facts": "start",
-          "card": "start"
+          "card": "start",
+          "person": "center"
         }
       }
     },
@@ -456,7 +535,10 @@
             "token": "shadow.artwork"
           },
           "facts": "none",
-          "card": "none"
+          "card": "none",
+          "person": {
+            "token": "shadow.artwork"
+          }
         }
       }
     },
@@ -469,7 +551,8 @@
           "peek": null,
           "player": 120,
           "facts": null,
-          "card": null
+          "card": null,
+          "person": null
         }
       }
     },
@@ -482,7 +565,8 @@
           "peek": null,
           "player": 300,
           "facts": null,
-          "card": null
+          "card": null,
+          "person": null
         }
       }
     },
@@ -495,7 +579,8 @@
           "peek": null,
           "player": 1,
           "facts": null,
-          "card": 2
+          "card": 2,
+          "person": 2
         }
       }
     },
@@ -508,7 +593,8 @@
           "peek": false,
           "player": true,
           "facts": false,
-          "card": false
+          "card": false,
+          "person": false
         }
       }
     },
@@ -523,7 +609,8 @@
             "token": "color.placeholder"
           },
           "facts": null,
-          "card": null
+          "card": null,
+          "person": null
         }
       }
     },
@@ -536,7 +623,8 @@
           "peek": null,
           "player": "start",
           "facts": null,
-          "card": null
+          "card": null,
+          "person": null
         }
       }
     },
@@ -552,7 +640,8 @@
           "peek": 240,
           "player": 240,
           "facts": "100%",
-          "card": 240
+          "card": 240,
+          "person": 240
         }
       }
     },
@@ -588,7 +677,8 @@
           "facts": "transparent",
           "card": {
             "token": "color.fieldFill"
-          }
+          },
+          "person": "transparent"
         }
       }
     },
@@ -603,7 +693,8 @@
           "facts": 0,
           "card": {
             "token": "radius.lg"
-          }
+          },
+          "person": 0
         }
       }
     },
@@ -616,7 +707,14 @@
           "peek": 0,
           "player": 0,
           "facts": 0,
-          "card": [0, 0, { "token": "space.md" }]
+          "card": [
+            0,
+            0,
+            {
+              "token": "space.md"
+            }
+          ],
+          "person": 0
         }
       }
     },
@@ -629,7 +727,8 @@
           "peek": false,
           "player": false,
           "facts": false,
-          "card": true
+          "card": true,
+          "person": false
         }
       }
     },
@@ -642,7 +741,8 @@
           "peek": false,
           "player": false,
           "facts": false,
-          "card": true
+          "card": true,
+          "person": false
         }
       }
     },

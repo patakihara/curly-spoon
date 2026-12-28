@@ -1,39 +1,6 @@
 {
-  "hires": "listRow",
+  "hires": "lyricLine",
   "contract": "item",
-  "visuals": {
-    "thumb": {
-      "default": 0
-    },
-    "divider": {
-      "default": "none"
-    },
-    "contentOpacity": {
-      "disabled": 1
-    },
-    "titleSize": {
-      "default": {
-        "token": "font.size.lg"
-      }
-    },
-    "currentTitleSize": {
-      "default": {
-        "token": "font.size.2xl"
-      }
-    },
-    "currentFill": {
-      "default": "transparent"
-    },
-    "currentIcon": {
-      "default": ""
-    },
-    "aheadOpacity": {
-      "default": 0.5
-    },
-    "trailing": {
-      "default": ""
-    }
-  },
   "clauses": [
     {
       "event": "press",

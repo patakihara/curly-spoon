@@ -1,9 +1,6 @@
 {
   "hires": "caret",
   "contract": "button",
-  "picks": {
-    "size": "md"
-  },
   "clauses": [
     {
       "prop": "icon",

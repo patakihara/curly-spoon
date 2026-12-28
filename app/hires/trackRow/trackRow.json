@@ -1,25 +1,6 @@
 {
-  "hires": "listRow",
+  "hires": "trackRow",
   "contract": "item",
-  "visuals": {
-    "thumb": {
-      "default": 40
-    },
-    "padY": {
-      "default": {
-        "token": "space.sm"
-      }
-    },
-    "divider": {
-      "default": "none"
-    },
-    "numberedSub": {
-      "default": "end"
-    },
-    "numberWidth": {
-      "default": 24
-    }
-  },
   "clauses": [
     {
       "event": "press",

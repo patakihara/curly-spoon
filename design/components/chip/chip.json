@@ -21,11 +21,6 @@
     "border": {
       "default": "transparent"
     },
-    "height": {
-      "default": {
-        "token": "size.button.height.md"
-      }
-    },
     "padX": {
       "default": {
         "token": "space.lg"
@@ -33,7 +28,7 @@
     },
     "fontSize": {
       "default": {
-        "token": "size.button.font.sm"
+        "token": "font.size.xs"
       }
     },
     "fontWeight": {

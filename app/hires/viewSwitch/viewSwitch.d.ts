@@ -2,5 +2,5 @@
 import type { ViewSwitchProps as ComponentProps } from '../../../design/components/viewSwitch/viewSwitch';
 
 /** Draws the `switch` contract with `viewSwitch` (size md). Placed: everywhere else.
- *  Contract `switch`; component `viewSwitch` (picks size md). */
+ *  Contract `switch`; component `viewSwitch`. */
 export type ViewSwitchProps = ComponentProps;

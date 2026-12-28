@@ -2,5 +2,5 @@
 import type { IconButtonProps as ComponentProps } from '../../../design/components/iconButton/iconButton';
 
 /** Draws the `button` contract with `iconButton`: on by the seconds in its middle. Placed: button named forward.
- *  Contract `button`; component `iconButton` (picks size lg). */
+ *  Contract `button`; component `iconButton`. */
 export type ForwardButtonProps = ComponentProps;

@@ -44,7 +44,6 @@
   "playNextButton",
   "playLastButton",
   "peekPlayPause",
-  "peekNext",
   "shuffleButton",
   "previousButton",
   "playPauseFab",
@@ -60,7 +59,6 @@
   "railExpandedDestination",
   "outlinedButton",
   "signInPage",
-  "gateButton",
   "bodyText",
   "switchRow",
   "choiceRow",
@@ -70,7 +68,6 @@
   "findRow",
   "findButton",
   "findField",
-  "findClose",
   "moreChip",
   "chips",
   "filterChips",
@@ -108,9 +105,8 @@
   "barDestination",
   "railDestination",
   "dialog",
-  "snackbarButton",
-  "cancelButton",
-  "confirmButton",
+  "textButton",
+  "filledButton",
   "menu",
   "snackbar",
   "recentMenuItem",
@@ -138,15 +134,12 @@
   "requestPageButton",
   "requestRowButton",
   "playRowButton",
-  "subscribeRowButton",
   "backButton",
   "forwardButton",
-  "peekForwardButton",
   "speedButton",
   "sleepButton",
   "choiceMenuItem",
   "sleepMenuItem",
-  "followButton",
   "aboutCard"
  ],
  "placements": [
@@ -339,7 +332,7 @@
     "header",
     "sheetLayer"
    ],
-   "hire": "peekForwardButton"
+   "hire": "forwardButton"
   },
   {
    "contract": "button",
@@ -430,7 +423,7 @@
    "match": {
     "name": "followSong"
    },
-   "hire": "followButton"
+   "hire": "filledButton"
   },
   {
    "contract": "detail",
@@ -556,7 +549,7 @@
     "name": "subscribe"
    },
    "within": "item",
-   "hire": "subscribeRowButton"
+   "hire": "outlinedButton"
   },
   {
    "contract": "button",
@@ -572,7 +565,7 @@
     "name": "viewRequests"
    },
    "within": "overlay",
-   "hire": "snackbarButton"
+   "hire": "textButton"
   },
   {
    "contract": "button",
@@ -588,7 +581,7 @@
     "name": "closeFind"
    },
    "within": "find",
-   "hire": "findClose"
+   "hire": "closeButton"
   },
   {
    "contract": "button",
@@ -612,7 +605,7 @@
     "name": "confirm"
    },
    "within": "overlay",
-   "hire": "confirmButton"
+   "hire": "filledButton"
   },
   {
    "contract": "button",
@@ -620,7 +613,7 @@
     "name": "cancel"
    },
    "within": "overlay",
-   "hire": "cancelButton"
+   "hire": "textButton"
   },
   {
    "contract": "button",
@@ -628,7 +621,7 @@
     "name": "dismiss"
    },
    "within": "overlay",
-   "hire": "snackbarButton"
+   "hire": "textButton"
   },
   {
    "contract": "button",
@@ -927,7 +920,7 @@
    "match": {
     "name": "gateAction"
    },
-   "hire": "gateButton"
+   "hire": "filledButton"
   },
   {
    "contract": "button",
@@ -956,7 +949,7 @@
     "header",
     "sheetLayer"
    ],
-   "hire": "peekNext"
+   "hire": "nextButton"
   },
   {
    "contract": "button",
@@ -1002,7 +995,7 @@
     "name": "discardParams"
    },
    "within": "paramControlRow",
-   "hire": "cancelButton"
+   "hire": "textButton"
   },
   {
    "contract": "button",

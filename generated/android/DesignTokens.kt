@@ -91,27 +91,16 @@ object DesignTokens {
     val StateBusyOpacity = 0.6f
     val SizeNavBarHeight = 56f
     val SizeFrontHeaderHeight = 48f
-    val SizeIconButtonXs = 32f
-    val SizeIconButtonSm = 36f
-    val SizeIconButtonMd = 36f
-    val SizeIconButtonLg = 48f
-    val SizeIconButtonXl = 56f
+    val SizeIconButton = 36f
     val SizeIconXs = 18f
     val SizeIconSm = 22f
     val SizeIconMd = 22f
     val SizeIconLg = 24f
     val SizeIconXl = 24f
     val SizeMarkLg = 28f
-    val SizeMarkXl = 36f
-    val SizeButtonHeightSm = 32f
-    val SizeButtonHeightMd = 36f
-    val SizeButtonHeightLg = 40f
-    val SizeButtonPadXSm = 12f
-    val SizeButtonPadXMd = 16f
-    val SizeButtonPadXLg = 24f
-    val SizeButtonFontSm = 13f
-    val SizeButtonFontMd = 14f
-    val SizeButtonFontLg = 14f
+    val SizeButtonHeight = 36f
+    val SizeButtonPadX = 16f
+    val SizeButtonFont = 14f
     val SizeLogoUnit = 24f
     val SizeLogoWidth = 237f
     val SizeLogoHeight = 365f
@@ -349,6 +338,114 @@ object HeaderTokens {
     val WashMask = "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
 }
 
+object SearchHeaderTokens {
+    val Height = 8f
+    val Padding = "0 4px"
+    val Fill = "transparent"
+    val Ink = {"role":"content"}
+    val Divider = "transparent"
+    val Align = "center"
+    val TitlePadAfterStart = DesignTokens.SpaceXs
+    val TitlePadAlone = DesignTokens.SpaceLg
+    val SpanInset = DesignTokens.Space3xl
+    val DetailFade = 1.6f
+    val DetailShrink = 0.15f
+    val TitleFadeFrom = 0.5f
+    val ExpandedHeight = 0f
+    val MaxWidth = 0f
+    val Margin = 0f
+    val Gap = 0f
+    val ButtonFill = "transparent"
+    val PairGap = DesignTokens.SpaceXs
+    val PairRadius = DesignTokens.RadiusSm
+    val MiddleMaxWidth = DesignTokens.SizePeekMaxWidth
+    val WashHeight = 0f
+    val WashBlur = 48f
+    val WashOpacity = 0.5f
+    val WashMask = "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
+}
+
+object PeekHeaderTokens {
+    val Height = DesignTokens.SizePeekHeight
+    val Padding = "0 4px"
+    val Fill = "transparent"
+    val Ink = {"role":"content"}
+    val Divider = "transparent"
+    val Align = "center"
+    val TitlePadAfterStart = DesignTokens.SpaceXs
+    val TitlePadAlone = DesignTokens.SpaceLg
+    val SpanInset = DesignTokens.Space3xl
+    val DetailFade = 1.6f
+    val DetailShrink = 0.15f
+    val TitleFadeFrom = 0.5f
+    val ExpandedHeight = 0f
+    val MaxWidth = DesignTokens.SizePeekMaxWidth
+    val Margin = DesignTokens.SizePeekMargin
+    val Gap = 0f
+    val ButtonFill = "transparent"
+    val PairGap = DesignTokens.SpaceXs
+    val PairRadius = DesignTokens.RadiusSm
+    val MiddleMaxWidth = DesignTokens.SizePeekMaxWidth
+    val WashHeight = 0f
+    val WashBlur = 48f
+    val WashOpacity = 0.5f
+    val WashMask = "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
+}
+
+object BackHeaderTokens {
+    val Height = 64f
+    val Padding = "0 16px"
+    val Fill = "transparent"
+    val Ink = {"role":"content"}
+    val Divider = "transparent"
+    val Align = "center"
+    val TitlePadAfterStart = DesignTokens.SpaceXs
+    val TitlePadAlone = DesignTokens.SpaceLg
+    val SpanInset = DesignTokens.Space3xl
+    val DetailFade = 1.6f
+    val DetailShrink = 0.15f
+    val TitleFadeFrom = 0.5f
+    val ExpandedHeight = 0f
+    val MaxWidth = 0f
+    val Margin = 0f
+    val Gap = DesignTokens.SpaceMd
+    val ButtonFill = DesignTokens.ColorFieldFill
+    val PairGap = DesignTokens.SpaceXs
+    val PairRadius = DesignTokens.RadiusSm
+    val MiddleMaxWidth = DesignTokens.SizePeekMaxWidth
+    val WashHeight = 0f
+    val WashBlur = 48f
+    val WashOpacity = 0.5f
+    val WashMask = "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
+}
+
+object PersonHeaderTokens {
+    val Height = 64f
+    val Padding = "0 16px"
+    val Fill = "transparent"
+    val Ink = {"role":"content"}
+    val Divider = "transparent"
+    val Align = "center"
+    val TitlePadAfterStart = DesignTokens.SpaceXs
+    val TitlePadAlone = DesignTokens.SpaceLg
+    val SpanInset = DesignTokens.Space3xl
+    val DetailFade = 1.6f
+    val DetailShrink = 0.15f
+    val TitleFadeFrom = 0.5f
+    val ExpandedHeight = DesignTokens.SizeHeaderExpandedDetail
+    val MaxWidth = 0f
+    val Margin = 0f
+    val Gap = DesignTokens.SpaceMd
+    val ButtonFill = DesignTokens.ColorFieldFill
+    val PairGap = DesignTokens.SpaceXs
+    val PairRadius = DesignTokens.RadiusSm
+    val MiddleMaxWidth = DesignTokens.SizePeekMaxWidth
+    val WashHeight = 440f
+    val WashBlur = 48f
+    val WashOpacity = 0.5f
+    val WashMask = "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
+}
+
 object NavBarTokens {
     val Radius = DesignTokens.RadiusFull
     val FocusRingKeyboardFocus = {"role":"focusRing"}
@@ -514,6 +611,175 @@ object ListRowTokens {
     val NumberWidth = 52f
 }
 
+object TrackRowTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusNone
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Color = {"role":"content"}
+    val ArtRadiusCircle = DesignTokens.RadiusFull
+    val ThumbRadius = DesignTokens.RadiusSm
+    val Thumb = 40f
+    val Trailing = ""
+    val PadY = DesignTokens.SpaceSm
+    val Divider = "none"
+    val Gap = DesignTokens.SpaceXl
+    val PadX = DesignTokens.SpaceXl
+    val TextGap = DesignTokens.SpaceSm
+    val TitleSize = DesignTokens.FontSizeSm
+    val TitleWeight = DesignTokens.FontWeightSemibold
+    val SubGap = DesignTokens.SpaceSm
+    val SubSize = DesignTokens.FontSize2xs
+    val SubColor = DesignTokens.ColorOnSurfaceVariant
+    val SubIconSize = 14f
+    val TrailingSize = 20f
+    val TrailingColor = DesignTokens.ColorOnSurfaceVariant
+    val DividerColor = DesignTokens.ColorDivider
+    val ArtFill = DesignTokens.ColorPlaceholder
+    val DividerOpacity = 0.4f
+    val CurrentFill = DesignTokens.ColorCurrentFill
+    val CurrentIcon = "graphic_eq"
+    val CurrentInk = DesignTokens.ColorPlay
+    val DoneIcon = "check_circle"
+    val NumberSize = DesignTokens.FontSizeSm
+    val Figures = "tabular-nums"
+    val MoreEnd = DesignTokens.SpaceXs
+    val FeaturedThumb = 88f
+    val FeaturedTitleSize = DesignTokens.FontSizeXl
+    val ActionGap = DesignTokens.SpaceXs
+    val PastOpacity = 0.6f
+    val NotePadY = DesignTokens.SpaceLg
+    val DragFill = DesignTokens.ColorSurfaceRaised
+    val DragShadow = DesignTokens.ShadowPopup
+    val DragEdge = 64f
+    val DragSpeed = 14f
+    val AheadOpacity = 0.5f
+    val NumberedSub = "end"
+    val NumberWidth = 24f
+}
+
+object LyricLineTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusNone
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = 1f
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Color = {"role":"content"}
+    val ArtRadiusCircle = DesignTokens.RadiusFull
+    val ThumbRadius = DesignTokens.RadiusSm
+    val Thumb = 0f
+    val Trailing = ""
+    val PadY = DesignTokens.SpaceLg
+    val Divider = "none"
+    val Gap = DesignTokens.SpaceXl
+    val PadX = DesignTokens.SpaceXl
+    val TextGap = DesignTokens.SpaceSm
+    val TitleSize = DesignTokens.FontSizeLg
+    val TitleWeight = DesignTokens.FontWeightSemibold
+    val SubGap = DesignTokens.SpaceSm
+    val SubSize = DesignTokens.FontSize2xs
+    val SubColor = DesignTokens.ColorOnSurfaceVariant
+    val SubIconSize = 14f
+    val TrailingSize = 20f
+    val TrailingColor = DesignTokens.ColorOnSurfaceVariant
+    val DividerColor = DesignTokens.ColorDivider
+    val ArtFill = DesignTokens.ColorPlaceholder
+    val DividerOpacity = 0.4f
+    val CurrentFill = "transparent"
+    val CurrentIcon = ""
+    val CurrentInk = DesignTokens.ColorPlay
+    val DoneIcon = "check_circle"
+    val NumberSize = DesignTokens.FontSizeSm
+    val Figures = "tabular-nums"
+    val MoreEnd = DesignTokens.SpaceXs
+    val FeaturedThumb = 88f
+    val FeaturedTitleSize = DesignTokens.FontSizeXl
+    val ActionGap = DesignTokens.SpaceXs
+    val PastOpacity = 0.6f
+    val NotePadY = DesignTokens.SpaceLg
+    val DragFill = DesignTokens.ColorSurfaceRaised
+    val DragShadow = DesignTokens.ShadowPopup
+    val DragEdge = 64f
+    val DragSpeed = 14f
+    val CurrentTitleSize = DesignTokens.FontSize2xl
+    val AheadOpacity = 0.5f
+    val NumberedSub = "below"
+    val NumberWidth = 52f
+}
+
+object LayerRowTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusNone
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = 1f
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Color = {"role":"content"}
+    val ArtRadiusCircle = DesignTokens.RadiusFull
+    val ThumbRadius = DesignTokens.RadiusSm
+    val Thumb = 36f
+    val Trailing = "arrow_outward"
+    val PadY = DesignTokens.SpaceLg
+    val Divider = "line"
+    val Gap = DesignTokens.SpaceXl
+    val PadX = DesignTokens.SpaceXl
+    val TextGap = DesignTokens.SpaceSm
+    val TitleSize = DesignTokens.FontSizeSm
+    val TitleWeight = DesignTokens.FontWeightSemibold
+    val SubGap = DesignTokens.SpaceSm
+    val SubSize = DesignTokens.FontSize2xs
+    val SubColor = DesignTokens.ColorOnSurfaceVariant
+    val SubIconSize = 14f
+    val TrailingSize = 20f
+    val TrailingColor = DesignTokens.ColorOnSurfaceVariant
+    val DividerColor = DesignTokens.ColorDivider
+    val ArtFill = DesignTokens.ColorPlaceholder
+    val DividerOpacity = 0.4f
+    val CurrentFill = DesignTokens.ColorCurrentFill
+    val CurrentIcon = "graphic_eq"
+    val CurrentInk = DesignTokens.ColorPlay
+    val DoneIcon = "check_circle"
+    val NumberSize = DesignTokens.FontSizeSm
+    val Figures = "tabular-nums"
+    val MoreEnd = DesignTokens.SpaceXs
+    val FeaturedThumb = 88f
+    val FeaturedTitleSize = DesignTokens.FontSizeXl
+    val ActionGap = DesignTokens.SpaceXs
+    val PastOpacity = 0.6f
+    val NotePadY = DesignTokens.SpaceLg
+    val DragFill = DesignTokens.ColorSurfaceRaised
+    val DragShadow = DesignTokens.ShadowPopup
+    val DragEdge = 64f
+    val DragSpeed = 14f
+    val AheadOpacity = 0.5f
+    val NumberedSub = "below"
+    val NumberWidth = 52f
+}
+
 object DialogTokens {
     val Radius = DesignTokens.RadiusXl
     val FocusRingKeyboardFocus = {"role":"focusRing"}
@@ -637,18 +903,135 @@ object ButtonTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Ink = {"variant":"emphasis","cases":{"text":{"role":"content"},"outlined":{"role":"content"},"filled":{"token":"color.onAccent"}}}
-    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
-    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
-    val Height = {"variant":"size","cases":{"sm":{"token":"size.button.height.sm"},"md":{"token":"size.button.height.md"},"lg":{"token":"size.button.height.lg"}}}
-    val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
-    val FontSize = {"variant":"size","cases":{"sm":{"token":"size.button.font.sm"},"md":{"token":"size.button.font.md"},"lg":{"token":"size.button.font.lg"}}}
+    val Ink = {"variant":"emphasis","cases":{"text":{"role":"content"},"outlined":{"role":"content"},"filled":{"token":"color.onAccent"},"play":{"token":"color.onAccent"}}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"},"play":{"token":"color.play"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
+    val Height = DesignTokens.SizeButtonHeight
+    val PadX = DesignTokens.SizeButtonPadX
+    val FontSize = DesignTokens.SizeButtonFont
     val IconSize = 18f
     val IconGap = DesignTokens.SpaceSm
     val PadStartWithIcon = DesignTokens.SpaceLg
     val FontWeight = DesignTokens.FontWeightSemibold
     val Stretch = false
     val MinWidth = 0f
+    val StretchAlign = "flex-start"
+}
+
+object SearchBarTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusFull
+    val FocusRingKeyboardFocus = DesignTokens.ColorOnSurface
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Ink = DesignTokens.ColorOnSurfaceVariant
+    val Fill = DesignTokens.ColorFieldFill
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
+    val Height = DesignTokens.SizeSearchBarHeight
+    val PadX = DesignTokens.SpaceXl
+    val FontSize = DesignTokens.FontSizeMd
+    val IconSize = 20f
+    val IconGap = DesignTokens.SpaceMd
+    val PadStartWithIcon = DesignTokens.SpaceXl
+    val FontWeight = DesignTokens.FontWeightRegular
+    val Stretch = true
+    val MinWidth = 0f
+    val StretchAlign = "flex-start"
+}
+
+object TextButtonTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusFull
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Ink = {"variant":"emphasis","cases":{"text":{"role":"content"},"outlined":{"role":"content"},"filled":{"token":"color.onAccent"},"play":{"token":"color.onAccent"}}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"},"play":{"token":"color.play"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
+    val Height = DesignTokens.SizeButtonHeight
+    val PadX = 0f
+    val FontSize = DesignTokens.SizeButtonFont
+    val IconSize = 18f
+    val IconGap = DesignTokens.SpaceSm
+    val PadStartWithIcon = 0f
+    val FontWeight = DesignTokens.FontWeightSemibold
+    val Stretch = false
+    val MinWidth = 0f
+    val StretchAlign = "flex-start"
+}
+
+object LinkTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusFull
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Ink = DesignTokens.ColorAccentInk
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"},"play":{"token":"color.play"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
+    val Height = 22f
+    val PadX = 0f
+    val FontSize = DesignTokens.FontSizeSm
+    val IconSize = 18f
+    val IconGap = DesignTokens.SpaceSm
+    val PadStartWithIcon = 0f
+    val FontWeight = DesignTokens.FontWeightSemibold
+    val Stretch = false
+    val MinWidth = 0f
+    val StretchAlign = "flex-start"
+}
+
+object ValueButtonTokens {
+    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
+    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
+    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
+    val Ripple = DesignTokens.StateRippleOpacityDefault
+    val Radius = DesignTokens.RadiusFull
+    val FocusRingKeyboardFocus = {"role":"focusRing"}
+    val ContentOpacity = 1f
+    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
+    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
+    val Cursor = "pointer"
+    val CursorDisabled = "default"
+    val FocusRingWidth = 2f
+    val FocusRingOffset = -2f
+    val Ink = {"role":"content"}
+    val InkChecked = DesignTokens.ColorAccentInk
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"},"play":{"token":"color.play"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
+    val Height = DesignTokens.SizeButtonHeight
+    val PadX = DesignTokens.SpaceSm
+    val FontSize = DesignTokens.SizeButtonFont
+    val IconSize = 22f
+    val IconGap = DesignTokens.SpaceXs
+    val PadStartWithIcon = DesignTokens.SpaceXs
+    val FontWeight = DesignTokens.FontWeightSemibold
+    val Stretch = false
+    val MinWidth = DesignTokens.SizeIconButton
     val StretchAlign = "flex-start"
 }
 
@@ -666,14 +1049,14 @@ object IconButtonTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Color = {"role":"contentVariant","checked":{"token":"color.accentInk"}}
-    val ColorChecked = DesignTokens.ColorAccent
-    val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
-    val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
-    val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
+    val Color = {"role":"contentVariant"}
+    val ColorChecked = DesignTokens.ColorAccentInk
+    val Size = DesignTokens.SizeIconButton
+    val IconSize = DesignTokens.SizeIconSm
+    val MarkSize = DesignTokens.SizeMarkLg
     val SlotMaxWidth = 48f
     val Fill = "transparent"
-    val FigureSize = {"variant":"size","cases":{"xs":7,"sm":7,"md":8,"lg":9,"xl":11}}
+    val FigureSize = 8f
 }
 
 object NavItemTokens {
@@ -692,10 +1075,10 @@ object NavItemTokens {
     val FocusRingOffset = -2f
     val Ink = {"role":"contentVariant"}
     val InkSelected = DesignTokens.ColorAccentInk
-    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
-    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"},"play":{"token":"color.play"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
     val Height = {"variant":"form","cases":{"bar":"100%","rail":56}}
-    val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
+    val PadX = DesignTokens.SizeButtonPadX
     val FontSize = DesignTokens.FontSizeXs
     val IconSize = DesignTokens.SizeIconMd
     val IconGap = DesignTokens.Space2xs
@@ -743,14 +1126,14 @@ object LogoTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Color = {"role":"contentVariant","checked":{"token":"color.accentInk"}}
-    val ColorChecked = DesignTokens.ColorAccent
-    val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
-    val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
-    val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
+    val Color = {"role":"contentVariant"}
+    val ColorChecked = DesignTokens.ColorAccentInk
+    val Size = DesignTokens.SizeIconButton
+    val IconSize = DesignTokens.SizeIconSm
+    val MarkSize = DesignTokens.SizeMarkLg
     val SlotMaxWidth = 48f
     val Fill = "transparent"
-    val FigureSize = {"variant":"size","cases":{"xs":7,"sm":7,"md":8,"lg":9,"xl":11}}
+    val FigureSize = 8f
     val Unit = DesignTokens.SizeLogoUnit
     val Bars = "2 5 13 7 3 11 2"
     val BarRadius = DesignTokens.RadiusLogoBar
@@ -803,7 +1186,7 @@ object SearchFieldTokens {
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
     val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
     val Ripple = DesignTokens.StateRippleOpacityDefault
-    val Radius = DesignTokens.RadiusSm
+    val Radius = DesignTokens.RadiusFull
     val FocusRingKeyboardFocus = {"role":"focusRing"}
     val ContentOpacity = 1f
     val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
@@ -812,10 +1195,10 @@ object SearchFieldTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Height = 48f
+    val Height = DesignTokens.SizeSearchBarHeight
     val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
-    val PadX = DesignTokens.SpaceLg
+    val PadX = DesignTokens.SpaceXl
     val Gap = DesignTokens.SpaceMd
     val PlaceholderInk = DesignTokens.ColorOnSurfaceVariant
     val FontSize = DesignTokens.FontSizeMd
@@ -823,8 +1206,7 @@ object SearchFieldTokens {
     val IconSize = 20f
     val IconOpacity = 0.7f
     val ClearIcon = DesignTokens.IconClose
-    val ClearSize = "xs"
-    val MaxWidth = 0f
+    val MaxWidth = DesignTokens.SizePeekMaxWidth
 }
 
 object GridCardTokens {
@@ -857,37 +1239,6 @@ object GridCardTokens {
     val TitleLines = 2f
 }
 
-object ContentBlockTokens {
-    val StateLayerHover = DesignTokens.StateHoverOpacityDefault
-    val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
-    val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
-    val Ripple = DesignTokens.StateRippleOpacityDefault
-    val Radius = DesignTokens.RadiusMd
-    val FocusRingKeyboardFocus = {"role":"focusRing"}
-    val ContentOpacity = 1f
-    val ContentOpacityDisabled = DesignTokens.StateDisabledOpacity
-    val ContentOpacityBusy = DesignTokens.StateBusyOpacity
-    val Cursor = "pointer"
-    val CursorDisabled = "default"
-    val FocusRingWidth = 2f
-    val FocusRingOffset = -2f
-    val Color = {"role":"content"}
-    val ItemPadding = DesignTokens.SpaceMd
-    val ArtRadius = DesignTokens.RadiusSm
-    val Gap = DesignTokens.SpaceMd
-    val ArtHeight = 160f
-    val ArtPad = DesignTokens.SpaceMd
-    val ArtFill = DesignTokens.ColorPlaceholder
-    val ArtInk = DesignTokens.ColorOnArt
-    val IconSize = 18f
-    val BodyGap = DesignTokens.Space2xs
-    val BodyPad = "0 2px 4px"
-    val TitleSize = DesignTokens.FontSizeLg
-    val TitleWeight = DesignTokens.FontWeightSemibold
-    val SubSize = DesignTokens.FontSize2xs
-    val SubColor = DesignTokens.ColorOnSurfaceVariant
-}
-
 object ChipTokens {
     val StateLayerHover = DesignTokens.StateHoverOpacityDefault
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
@@ -907,9 +1258,9 @@ object ChipTokens {
     val Fill = "transparent"
     val FillSelected = DesignTokens.ColorAccent
     val Border = "transparent"
-    val Height = DesignTokens.SizeButtonHeightMd
+    val Height = DesignTokens.SizeButtonHeight
     val PadX = DesignTokens.SpaceLg
-    val FontSize = DesignTokens.SizeButtonFontSm
+    val FontSize = DesignTokens.FontSizeXs
     val IconSize = 18f
     val IconGap = DesignTokens.SpaceSm
     val PadStartWithIcon = DesignTokens.SpaceLg
@@ -939,9 +1290,9 @@ object FilterChipTokens {
     val Fill = "transparent"
     val FillSelected = DesignTokens.ColorAccent
     val Border = "transparent"
-    val Height = DesignTokens.SizeButtonHeightMd
+    val Height = DesignTokens.SizeButtonHeight
     val PadX = DesignTokens.SpaceLg
-    val FontSize = DesignTokens.SizeButtonFontSm
+    val FontSize = DesignTokens.FontSizeXs
     val IconSize = 18f
     val IconGap = DesignTokens.SpaceSm
     val PadStartWithIcon = DesignTokens.SpaceLg
@@ -971,9 +1322,9 @@ object ChoiceChipTokens {
     val Fill = "transparent"
     val FillSelected = DesignTokens.ColorAccent
     val Border = "transparent"
-    val Height = DesignTokens.SizeButtonHeightMd
+    val Height = DesignTokens.SizeButtonHeight
     val PadX = DesignTokens.SpaceLg
-    val FontSize = DesignTokens.SizeButtonFontSm
+    val FontSize = DesignTokens.FontSizeXs
     val IconSize = 18f
     val IconGap = DesignTokens.SpaceSm
     val PadStartWithIcon = DesignTokens.SpaceLg
@@ -1003,11 +1354,11 @@ object TabTokens {
     val FocusRingOffset = -2f
     val Ink = DesignTokens.ColorOnSurfaceVariant
     val InkSelected = {"role":"content"}
-    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
-    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
-    val Height = 36f
-    val PadX = {"variant":"size","cases":{"sm":{"token":"size.button.padX.sm"},"md":{"token":"size.button.padX.md"},"lg":{"token":"size.button.padX.lg"}}}
-    val FontSize = {"variant":"size","cases":{"sm":{"token":"size.button.font.sm"},"md":{"token":"size.button.font.md"},"lg":{"token":"size.button.font.lg"}}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"},"play":{"token":"color.play"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
+    val Height = DesignTokens.SizeButtonHeight
+    val PadX = DesignTokens.SizeButtonPadX
+    val FontSize = DesignTokens.SizeButtonFont
     val IconSize = 18f
     val IconGap = DesignTokens.SpaceSm
     val PadStartWithIcon = DesignTokens.SpaceLg
@@ -1080,14 +1431,14 @@ object CaretTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Color = {"role":"contentVariant","checked":{"token":"color.accentInk"}}
-    val ColorChecked = DesignTokens.ColorAccent
-    val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
-    val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
-    val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
+    val Color = {"role":"contentVariant"}
+    val ColorChecked = DesignTokens.ColorAccentInk
+    val Size = DesignTokens.SizeIconButton
+    val IconSize = DesignTokens.SizeIconSm
+    val MarkSize = DesignTokens.SizeMarkLg
     val SlotMaxWidth = 48f
     val Fill = "transparent"
-    val FigureSize = {"variant":"size","cases":{"xs":7,"sm":7,"md":8,"lg":9,"xl":11}}
+    val FigureSize = 8f
     val Rotation = {"if":{"path":"back.expanded","equals":true},"then":180,"else":0}
 }
 
@@ -1096,6 +1447,28 @@ object PanelRowTokens {
     val LetterSpacing = ".4px"
     val TextTransform = "none"
     val Opacity = 0.8f
+    val Gap = DesignTokens.SpaceLg
+    val Direction = {"variant":"place","cases":{"panel":"column","controls":"row"}}
+    val WrapOptions = {"variant":"place","cases":{"panel":true,"controls":false}}
+    val FontWeight = DesignTokens.FontWeightRegular
+}
+
+object SectionTitleTokens {
+    val FontSize = DesignTokens.FontSizeLg
+    val LetterSpacing = "normal"
+    val TextTransform = "none"
+    val Opacity = 1f
+    val Gap = DesignTokens.SpaceLg
+    val Direction = {"variant":"place","cases":{"panel":"column","controls":"row"}}
+    val WrapOptions = {"variant":"place","cases":{"panel":true,"controls":false}}
+    val FontWeight = DesignTokens.FontWeightBold
+}
+
+object NotesTextTokens {
+    val FontSize = DesignTokens.FontSizeSm
+    val LetterSpacing = "normal"
+    val TextTransform = "none"
+    val Opacity = 0.9f
     val Gap = DesignTokens.SpaceLg
     val Direction = {"variant":"place","cases":{"panel":"column","controls":"row"}}
     val WrapOptions = {"variant":"place","cases":{"panel":true,"controls":false}}
@@ -1152,14 +1525,14 @@ object ViewSwitchTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Color = {"role":"contentVariant","checked":{"token":"color.accentInk"}}
-    val ColorChecked = DesignTokens.ColorAccent
-    val Size = {"variant":"size","cases":{"xs":{"token":"size.iconButton.xs"},"sm":{"token":"size.iconButton.sm"},"md":{"token":"size.iconButton.md"},"lg":{"token":"size.iconButton.lg"},"xl":{"token":"size.iconButton.xl"}}}
-    val IconSize = {"variant":"size","cases":{"xs":{"token":"size.icon.xs"},"sm":{"token":"size.icon.sm"},"md":{"token":"size.icon.md"},"lg":{"token":"size.icon.lg"},"xl":{"token":"size.icon.xl"}}}
-    val MarkSize = {"variant":"size","cases":{"xs":{"token":"size.mark.lg"},"sm":{"token":"size.mark.lg"},"md":{"token":"size.mark.lg"},"lg":{"token":"size.mark.lg"},"xl":{"token":"size.mark.xl"}}}
+    val Color = {"role":"contentVariant"}
+    val ColorChecked = DesignTokens.ColorAccentInk
+    val Size = DesignTokens.SizeIconButton
+    val IconSize = DesignTokens.SizeIconSm
+    val MarkSize = DesignTokens.SizeMarkLg
     val SlotMaxWidth = 48f
     val Fill = "transparent"
-    val FigureSize = {"variant":"size","cases":{"xs":7,"sm":7,"md":8,"lg":9,"xl":11}}
+    val FigureSize = 8f
 }
 
 object ChoiceChipsTokens {
@@ -1355,7 +1728,7 @@ object LocalSearchTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Height = 32f
+    val Height = DesignTokens.SizeButtonHeight
     val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
     val PadX = DesignTokens.SpaceXs
@@ -1366,7 +1739,6 @@ object LocalSearchTokens {
     val IconSize = 20f
     val IconOpacity = 0.7f
     val ClearIcon = DesignTokens.IconClose
-    val ClearSize = "xs"
     val MaxWidth = 0f
     val FillClosed = "transparent"
     val IconBoxOpen = 30f
@@ -1482,7 +1854,7 @@ object DropdownTokens {
     val CursorDisabled = "default"
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
-    val Height = DesignTokens.SizeButtonHeightMd
+    val Height = DesignTokens.SizeButtonHeight
     val Fill = DesignTokens.ColorFieldFill
     val Ink = {"role":"content"}
     val FontSize = DesignTokens.FontSizeSm
@@ -1568,43 +1940,43 @@ object SeekBarTokens {
 }
 
 object DetailHeaderTokens {
-    val ArtSize = {"variant":"layout","cases":{"column":96,"cover":168,"peek":40,"player":"100%","facts":0,"card":56}}
-    val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"cover":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"peek":{"token":"radius.xs"},"player":{"if":{"env":"layout","equals":"wide"},"then":{"token":"radius.xl"},"else":{"token":"radius.2xl"}},"facts":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"card":{"variant":"shape","cases":{"square":{"token":"radius.md"},"circle":{"token":"radius.full"}}}}}
-    val Gap = {"variant":"layout","cases":{"column":{"token":"space.lg"},"cover":{"if":{"env":"layout","equals":"wide"},"then":{"token":"space.3xl"},"else":{"token":"space.xl"}},"peek":{"token":"space.lg"},"player":{"token":"space.2xl"},"facts":0,"card":{"token":"space.xl"}}}
-    val TextGap = {"variant":"layout","cases":{"column":{"token":"space.xs"},"cover":{"token":"space.sm"},"peek":{"token":"space.xs"},"player":{"token":"space.xs"},"facts":{"token":"space.md"},"card":{"token":"space.xs"}}}
-    val PadX = {"variant":"layout","cases":{"column":{"token":"space.3xl"},"cover":{"if":{"env":"layout","equals":"wide"},"then":{"token":"space.xl"},"else":{"token":"space.3xl"}},"peek":0,"player":0,"facts":0,"card":{"token":"space.xl"}}}
-    val PadTop = {"variant":"layout","cases":{"column":0,"cover":{"token":"space.xl"},"peek":0,"player":0,"facts":{"token":"space.lg"},"card":{"token":"space.xl"}}}
-    val PadBottom = {"variant":"layout","cases":{"column":{"token":"space.3xl"},"cover":0,"peek":0,"player":0,"facts":{"token":"space.xs"},"card":{"token":"space.xl"}}}
-    val TitleSize = {"variant":"layout","cases":{"column":{"token":"font.size.2xl"},"cover":{"if":{"env":"layout","equals":"wide"},"then":{"token":"font.size.4xl"},"else":{"token":"font.size.2xl"}},"peek":{"token":"font.size.md"},"player":{"token":"font.size.3xl"},"facts":{"token":"font.size.2xl"},"card":{"token":"font.size.xl"}}}
-    val TitleWeight = {"variant":"layout","cases":{"column":{"token":"font.weight.black"},"cover":{"token":"font.weight.black"},"peek":{"token":"font.weight.semibold"},"player":{"token":"font.weight.black"},"facts":{"token":"font.weight.black"},"card":{"token":"font.weight.black"}}}
-    val TitleFamily = {"variant":"layout","cases":{"column":{"token":"font.title.family"},"cover":{"token":"font.title.family"},"peek":{"token":"font.text.family"},"player":{"token":"font.title.family"},"facts":{"token":"font.title.family"},"card":{"token":"font.title.family"}}}
-    val TitleStretch = {"variant":"layout","cases":{"column":{"token":"font.title.stretch"},"cover":{"token":"font.title.stretch"},"peek":"normal","player":{"token":"font.title.stretch"},"facts":{"token":"font.title.stretch"},"card":{"token":"font.title.stretch"}}}
-    val TitleLineHeight = {"variant":"layout","cases":{"column":1.2,"cover":1.15,"peek":1.2,"player":1.15,"facts":1.2,"card":1.2}}
-    val SubSize = {"variant":"layout","cases":{"column":{"token":"font.size.xs"},"cover":{"token":"font.size.sm"},"peek":{"token":"font.size.2xs"},"player":{"token":"font.size.lg"},"facts":{"token":"font.size.sm"},"card":{"token":"font.size.xs"}}}
-    val SubOpacity = {"variant":"layout","cases":{"column":0.8,"cover":1,"peek":1,"player":1,"facts":1,"card":1}}
-    val SubColor = {"variant":"layout","cases":{"column":{"role":"contentVariant"},"cover":{"role":"contentVariant"},"peek":{"role":"contentVariant"},"player":{"token":"color.onSurfaceVariant"},"facts":{"role":"contentVariant"},"card":{"role":"contentVariant"}}}
-    val MetaSize = DesignTokens.FontSize2xs
+    val ArtSize = {"variant":"layout","cases":{"column":96,"cover":168,"peek":40,"player":"100%","facts":0,"card":56,"person":120}}
+    val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"cover":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"peek":{"token":"radius.xs"},"player":{"if":{"env":"layout","equals":"wide"},"then":{"token":"radius.xl"},"else":{"token":"radius.2xl"}},"facts":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"card":{"variant":"shape","cases":{"square":{"token":"radius.md"},"circle":{"token":"radius.full"}}},"person":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}}}}
+    val Gap = {"variant":"layout","cases":{"column":{"token":"space.lg"},"cover":{"if":{"env":"layout","equals":"wide"},"then":{"token":"space.3xl"},"else":{"token":"space.xl"}},"peek":{"token":"space.lg"},"player":{"token":"space.2xl"},"facts":0,"card":{"token":"space.xl"},"person":{"token":"space.xl"}}}
+    val TextGap = {"variant":"layout","cases":{"column":{"token":"space.xs"},"cover":{"token":"space.sm"},"peek":{"token":"space.xs"},"player":{"token":"space.xs"},"facts":{"token":"space.md"},"card":{"token":"space.xs"},"person":{"token":"space.sm"}}}
+    val PadX = {"variant":"layout","cases":{"column":{"token":"space.3xl"},"cover":{"if":{"env":"layout","equals":"wide"},"then":{"token":"space.xl"},"else":{"token":"space.3xl"}},"peek":0,"player":0,"facts":0,"card":{"token":"space.xl"},"person":{"token":"space.3xl"}}}
+    val PadTop = {"variant":"layout","cases":{"column":0,"cover":{"token":"space.xl"},"peek":0,"player":0,"facts":{"token":"space.lg"},"card":{"token":"space.xl"},"person":0}}
+    val PadBottom = {"variant":"layout","cases":{"column":{"token":"space.3xl"},"cover":0,"peek":0,"player":0,"facts":{"token":"space.xs"},"card":{"token":"space.xl"},"person":{"token":"space.xl"}}}
+    val TitleSize = {"variant":"layout","cases":{"column":{"token":"font.size.2xl"},"cover":{"if":{"env":"layout","equals":"wide"},"then":{"token":"font.size.4xl"},"else":{"token":"font.size.2xl"}},"peek":{"token":"font.size.md"},"player":{"token":"font.size.3xl"},"facts":{"token":"font.size.2xl"},"card":{"token":"font.size.xl"},"person":{"if":{"env":"layout","equals":"wide"},"then":{"token":"font.size.4xl"},"else":{"token":"font.size.3xl"}}}}
+    val TitleWeight = {"variant":"layout","cases":{"column":{"token":"font.weight.black"},"cover":{"token":"font.weight.black"},"peek":{"token":"font.weight.semibold"},"player":{"token":"font.weight.black"},"facts":{"token":"font.weight.black"},"card":{"token":"font.weight.black"},"person":{"token":"font.weight.black"}}}
+    val TitleFamily = {"variant":"layout","cases":{"column":{"token":"font.title.family"},"cover":{"token":"font.title.family"},"peek":{"token":"font.text.family"},"player":{"token":"font.title.family"},"facts":{"token":"font.title.family"},"card":{"token":"font.title.family"},"person":{"token":"font.title.family"}}}
+    val TitleStretch = {"variant":"layout","cases":{"column":{"token":"font.title.stretch"},"cover":{"token":"font.title.stretch"},"peek":"normal","player":{"token":"font.title.stretch"},"facts":{"token":"font.title.stretch"},"card":{"token":"font.title.stretch"},"person":{"token":"font.title.stretch"}}}
+    val TitleLineHeight = {"variant":"layout","cases":{"column":1.2,"cover":1.15,"peek":1.2,"player":1.15,"facts":1.2,"card":1.2,"person":1.2}}
+    val SubSize = {"variant":"layout","cases":{"column":{"token":"font.size.xs"},"cover":{"token":"font.size.sm"},"peek":{"token":"font.size.2xs"},"player":{"token":"font.size.lg"},"facts":{"token":"font.size.sm"},"card":{"token":"font.size.xs"},"person":{"token":"font.size.xs"}}}
+    val SubOpacity = {"variant":"layout","cases":{"column":0.8,"cover":1,"peek":1,"player":1,"facts":1,"card":1,"person":0.8}}
+    val SubColor = {"variant":"layout","cases":{"column":{"role":"contentVariant"},"cover":{"role":"contentVariant"},"peek":{"role":"contentVariant"},"player":{"token":"color.onSurfaceVariant"},"facts":{"role":"contentVariant"},"card":{"role":"contentVariant"},"person":{"role":"contentVariant"}}}
+    val MetaSize = {"variant":"layout","cases":{"column":{"token":"font.size.2xs"},"cover":{"token":"font.size.xs"},"peek":{"token":"font.size.2xs"},"player":{"token":"font.size.2xs"},"facts":{"token":"font.size.2xs"},"card":{"token":"font.size.2xs"},"person":{"token":"font.size.xs"}}}
     val MetaOpacity = 0.7f
-    val Align = {"variant":"layout","cases":{"column":"center","cover":{"if":{"env":"layout","equals":"wide"},"then":"start","else":"center"},"peek":"start","player":"center","facts":"start","card":"start"}}
-    val ArtShadow = {"variant":"layout","cases":{"column":"none","cover":{"token":"shadow.artwork"},"peek":"none","player":{"token":"shadow.artwork"},"facts":"none","card":"none"}}
-    val ArtMin = {"variant":"layout","cases":{"column":null,"cover":null,"peek":null,"player":120,"facts":null,"card":null}}
-    val ArtMax = {"variant":"layout","cases":{"column":null,"cover":null,"peek":null,"player":300,"facts":null,"card":null}}
-    val TitleLines = {"variant":"layout","cases":{"column":2,"cover":2,"peek":null,"player":1,"facts":null,"card":2}}
-    val KeepSub = {"variant":"layout","cases":{"column":false,"cover":false,"peek":false,"player":true,"facts":false,"card":false}}
-    val ArtEmpty = {"variant":"layout","cases":{"column":null,"cover":null,"peek":null,"player":{"token":"color.placeholder"},"facts":null,"card":null}}
-    val TextAlign = {"variant":"layout","cases":{"column":null,"cover":null,"peek":null,"player":"start","facts":null,"card":null}}
+    val Align = {"variant":"layout","cases":{"column":"center","cover":{"if":{"env":"layout","equals":"wide"},"then":"start","else":"center"},"peek":"start","player":"center","facts":"start","card":"start","person":"center"}}
+    val ArtShadow = {"variant":"layout","cases":{"column":"none","cover":{"token":"shadow.artwork"},"peek":"none","player":{"token":"shadow.artwork"},"facts":"none","card":"none","person":{"token":"shadow.artwork"}}}
+    val ArtMin = {"variant":"layout","cases":{"column":null,"cover":null,"peek":null,"player":120,"facts":null,"card":null,"person":null}}
+    val ArtMax = {"variant":"layout","cases":{"column":null,"cover":null,"peek":null,"player":300,"facts":null,"card":null,"person":null}}
+    val TitleLines = {"variant":"layout","cases":{"column":2,"cover":2,"peek":null,"player":1,"facts":null,"card":2,"person":2}}
+    val KeepSub = {"variant":"layout","cases":{"column":false,"cover":false,"peek":false,"player":true,"facts":false,"card":false,"person":false}}
+    val ArtEmpty = {"variant":"layout","cases":{"column":null,"cover":null,"peek":null,"player":{"token":"color.placeholder"},"facts":null,"card":null,"person":null}}
+    val TextAlign = {"variant":"layout","cases":{"column":null,"cover":null,"peek":null,"player":"start","facts":null,"card":null,"person":null}}
     val BarHeight = 4f
-    val BarWidth = {"variant":"layout","cases":{"column":240,"cover":240,"peek":240,"player":240,"facts":"100%","card":240}}
+    val BarWidth = {"variant":"layout","cases":{"column":240,"cover":240,"peek":240,"player":240,"facts":"100%","card":240,"person":240}}
     val BarFill = DesignTokens.ColorPlay
     val BarTrack = DesignTokens.ColorDivider
     val BarRadius = DesignTokens.RadiusFull
     val Figures = "tabular-nums"
     val BarMaxWidth = 560f
-    val CardFill = {"variant":"layout","cases":{"column":"transparent","cover":"transparent","peek":"transparent","player":"transparent","facts":"transparent","card":{"token":"color.fieldFill"}}}
-    val CardRadius = {"variant":"layout","cases":{"column":0,"cover":0,"peek":0,"player":0,"facts":0,"card":{"token":"radius.lg"}}}
-    val CardMargin = {"variant":"layout","cases":{"column":0,"cover":0,"peek":0,"player":0,"facts":0,"card":[0,0,{"token":"space.md"}]}}
-    val Wraps = {"variant":"layout","cases":{"column":false,"cover":false,"peek":false,"player":false,"facts":false,"card":true}}
-    val Below = {"variant":"layout","cases":{"column":false,"cover":false,"peek":false,"player":false,"facts":false,"card":true}}
+    val CardFill = {"variant":"layout","cases":{"column":"transparent","cover":"transparent","peek":"transparent","player":"transparent","facts":"transparent","card":{"token":"color.fieldFill"},"person":"transparent"}}
+    val CardRadius = {"variant":"layout","cases":{"column":0,"cover":0,"peek":0,"player":0,"facts":0,"card":{"token":"radius.lg"},"person":0}}
+    val CardMargin = {"variant":"layout","cases":{"column":0,"cover":0,"peek":0,"player":0,"facts":0,"card":[0,0,{"token":"space.md"}],"person":0}}
+    val Wraps = {"variant":"layout","cases":{"column":false,"cover":false,"peek":false,"player":false,"facts":false,"card":true,"person":false}}
+    val Below = {"variant":"layout","cases":{"column":false,"cover":false,"peek":false,"player":false,"facts":false,"card":true,"person":false}}
     val HeadingSize = DesignTokens.FontSizeXs
     val HeadingColor = {"role":"contentVariant"}
 }
@@ -1738,8 +2110,8 @@ object DrawerItemTokens {
     val FocusRingOffset = -2f
     val Ink = {"role":"content"}
     val InkSelected = DesignTokens.ColorAccentInk
-    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"}}}
-    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null}}
+    val Fill = {"variant":"emphasis","cases":{"text":"transparent","outlined":{"token":"color.fieldFill"},"filled":{"token":"color.accent"},"play":{"token":"color.play"}}}
+    val Border = {"variant":"emphasis","cases":{"text":null,"outlined":{"token":"color.divider"},"filled":null,"play":null}}
     val Height = {"variant":"size","cases":{"drawer":56,"rail":48}}
     val PadX = {"variant":"size","cases":{"drawer":{"token":"space.xl"},"rail":{"token":"space.lg"}}}
     val FontSize = {"variant":"size","cases":{"drawer":{"token":"font.size.md"},"rail":{"token":"font.size.sm"}}}
@@ -1800,6 +2172,24 @@ object AppBarPageTokens {
     val ControlsGap = DesignTokens.Space3xl
     val BodyAlign = "center"
     val BodyGap = DesignTokens.SpaceLg
+    val ScrollThumb = DesignTokens.ColorScrollThumb
+    val ScrollThumbWidth = 4f
+    val ScrollThumbMin = 24f
+    val ScrollThumbInset = DesignTokens.Space2xs
+    val ScrollThumbRadius = DesignTokens.RadiusFull
+    val ScrollThumbHover = DesignTokens.ColorScrollThumbHover
+    val ScrollThumbHoverWidth = 8f
+    val ScrollThumbHoverRadius = DesignTokens.RadiusXs
+    val ScrollThumbHit = 12f
+}
+
+object DetailPageTokens {
+    val Surface = "frontLayer"
+    val BodyPadding = "0 16px 8px"
+    val ControlsPadding = "16px 24px"
+    val ControlsGap = DesignTokens.Space3xl
+    val BodyAlign = "stretch"
+    val BodyGap = DesignTokens.SpaceMd
     val ScrollThumb = DesignTokens.ColorScrollThumb
     val ScrollThumbWidth = 4f
     val ScrollThumbMin = 24f

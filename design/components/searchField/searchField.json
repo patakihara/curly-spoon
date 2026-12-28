@@ -11,11 +11,13 @@
   ],
   "visuals": {
     "height": {
-      "default": 48
+      "default": {
+        "token": "size.searchBar.height"
+      }
     },
     "radius": {
       "default": {
-        "token": "radius.sm"
+        "token": "radius.full"
       }
     },
     "fill": {
@@ -30,7 +32,7 @@
     },
     "padX": {
       "default": {
-        "token": "space.lg"
+        "token": "space.xl"
       }
     },
     "gap": {
@@ -39,7 +41,9 @@
       }
     },
     "placeholderInk": {
-      "default": {"token": "color.onSurfaceVariant"}
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
     },
     "fontSize": {
       "default": {
@@ -60,11 +64,10 @@
         "token": "icon.close"
       }
     },
-    "clearSize": {
-      "default": "xs"
-    },
     "maxWidth": {
-      "default": 0
+      "default": {
+        "token": "size.peek.maxWidth"
+      }
     }
   },
   "events": [

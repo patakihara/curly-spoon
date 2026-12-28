@@ -23,9 +23,6 @@
         "token": "state.disabled.opacity"
       }
     },
-    "height": {
-      "default": 36
-    },
     "fontWeight": {
       "default": {
         "token": "font.weight.bold"

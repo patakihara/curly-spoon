@@ -2,24 +2,7 @@
   "hires": "button",
   "contract": "button",
   "picks": {
-    "emphasis": "outlined",
-    "size": "lg"
-  },
-  "visuals": {
-    "height": {
-      "default": 48
-    },
-    "minWidth": {
-      "default": 160
-    },
-    "fontSize": {
-      "default": {
-        "token": "font.size.md"
-      }
-    },
-    "iconSize": {
-      "default": 22
-    }
+    "emphasis": "outlined"
   },
   "clauses": [
     {

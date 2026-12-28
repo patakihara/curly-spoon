@@ -2,5 +2,5 @@
 import type { DetailHeaderProps as ComponentProps } from '../../../design/components/detailHeader/detailHeader';
 
 /** Draws the `detail` contract with `detailHeader` (shape circle, layout column). Placed: page person.
- *  Contract `detail`; component `detailHeader` (picks shape circle, layout column). */
+ *  Contract `detail`; component `detailHeader` (picks shape circle, layout person). */
 export type PersonDetailProps = ComponentProps;

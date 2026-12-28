@@ -3,56 +3,7 @@
   "contract": "detail",
   "picks": {
     "shape": "circle",
-    "layout": "column"
-  },
-  "visuals": {
-    "artSize": {
-      "default": 120
-    },
-    "artShadow": {
-      "default": {
-        "token": "shadow.artwork"
-      }
-    },
-    "gap": {
-      "default": {
-        "token": "space.xl"
-      }
-    },
-    "textGap": {
-      "default": {
-        "token": "space.sm"
-      }
-    },
-    "padBottom": {
-      "default": {
-        "token": "space.xl"
-      }
-    },
-    "titleSize": {
-      "default": {
-        "if": {
-          "env": "layout",
-          "equals": "wide"
-        },
-        "then": {
-          "token": "font.size.4xl"
-        },
-        "else": {
-          "token": "font.size.3xl"
-        }
-      }
-    },
-    "subSize": {
-      "default": {
-        "token": "font.size.xs"
-      }
-    },
-    "metaSize": {
-      "default": {
-        "token": "font.size.xs"
-      }
-    }
+    "layout": "person"
   },
   "clauses": []
 }

@@ -96,7 +96,7 @@ const covers = (q, p) => q.contract === p.contract
   && (!q.param || (!!p.param && Object.entries(q.param).every(([k, v]) => p.param[k] === v)))
   && (!q.env || (!!p.env && q.env.env === p.env.env && q.env.equals === p.env.equals));
 const sameHire = (a, b) => a.hires === b.hires && a.contract === b.contract && JSON.stringify(a.clauses) === JSON.stringify(b.clauses)
-  && JSON.stringify(a.picks || {}) === JSON.stringify(b.picks || {}) && JSON.stringify(a.visuals || {}) === JSON.stringify(b.visuals || {});
+  && JSON.stringify(a.picks || {}) === JSON.stringify(b.picks || {});
 
 export const COMPOSITION_RULES = [
   ['every hire wraps a registered free component and meets a declared contract', f => {
@@ -152,17 +152,13 @@ export const COMPOSITION_RULES = [
     }));
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));
   }],
-  ['every token a clause or a hire\'s visuals name is a design token, and a hire\'s visuals name visuals its component has', f => {
+  ['every token a clause names is a design token', f => {
     const errs = [], toks = v => !v || typeof v !== 'object' ? [] : Array.isArray(v) ? v.flatMap(toks) : 'token' in v ? [v.token] : Object.values(v).flatMap(toks);
-    const visualsOf = (id, k = 0) => { const d = f.components[id]; return !d || k > 8 ? [] : [...Object.keys(d.visuals || {}), ...visualsOf(d.extends, k + 1)]; };
-    f.composition.hires.forEach(h => {
-      h.clauses.forEach(cl => toks(cl.token ? { token: cl.token } : {}).concat(toks(cl.cases || [])).forEach(t => { if (!tokenExists(f.tokens, t)) errs.push(h.name + ': ' + t + ' is not a design token'); }));
-      const has = new Set(visualsOf(h.hires));
-      Object.entries(h.visuals || {}).forEach(([v, row]) => {
-        if (!has.has(v)) errs.push(h.name + ': ' + h.hires + ' has no visual ' + v);
-        toks(row).forEach(t => { if (!tokenExists(f.tokens, t)) errs.push(h.name + '.' + v + ': ' + t + ' is not a design token'); });
-      });
-    });
+    f.composition.hires.forEach(h => h.clauses.forEach(cl => toks(cl.token ? { token: cl.token } : {}).concat(toks(cl.cases || [])).forEach(t => { if (!tokenExists(f.tokens, t)) errs.push(h.name + ': ' + t + ' is not a design token'); })));
+    assert(!errs.length, errs.length + ': ' + errs.join(' · '));
+  }],
+  ['a hire has no look of its own: what is drawn differently is a component, or a setting of one', f => {
+    const errs = f.composition.hires.filter(h => h.visuals).map(h => h.name + ' (' + Object.keys(h.visuals).join(', ') + ')');
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));
   }],
   ['every design text a clause names exists in every locale', f => {
@@ -176,7 +172,7 @@ export const COMPOSITION_RULES = [
       Object.entries(h.picks || {}).forEach(([axis, option]) => { const ax = c.variants[axis]; assert(ax && ax.options.includes(option), h.name + ': ' + h.hires + ' offers no setting ' + axis + ' = ' + option); });
     });
   }],
-  ['two hires are never the same (same free component, contract, clauses, picks and visuals)', f => {
+  ['two hires are never the same (same free component, contract, clauses and picks)', f => {
     const errs = [];
     f.composition.hires.forEach((h, i) => f.composition.hires.slice(i + 1).forEach(o => { if (sameHire(h, o)) errs.push(h.name + ' = ' + o.name); }));
     assert(!errs.length, errs.length + ': ' + errs.join(' · '));

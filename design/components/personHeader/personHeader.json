@@ -1,0 +1,14 @@
+{
+  "extends": "backHeader",
+  "variant": true,
+  "visuals": {
+    "expandedHeight": {
+      "default": {
+        "token": "size.header.expandedDetail"
+      }
+    },
+    "washHeight": {
+      "default": 440
+    }
+  }
+}

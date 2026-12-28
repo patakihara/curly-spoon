@@ -2,5 +2,5 @@
 import type { ButtonProps as ComponentProps } from '../../../design/components/button/button';
 
 /** 
- *  Contract `button`; component `button` (picks emphasis outlined, size sm). */
+ *  Contract `button`; component `button` (picks emphasis outlined). */
 export type RequestRowButtonProps = ComponentProps;

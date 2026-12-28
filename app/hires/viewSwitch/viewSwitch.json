@@ -1,9 +1,6 @@
 {
   "hires": "viewSwitch",
   "contract": "switch",
-  "picks": {
-    "size": "md"
-  },
   "clauses": [
     {
       "prop": "icon",

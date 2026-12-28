@@ -1,0 +1,22 @@
+{
+  "extends": "panelRow",
+  "variant": true,
+  "visuals": {
+    "fontSize": {
+      "default": {
+        "token": "font.size.lg"
+      }
+    },
+    "fontWeight": {
+      "default": {
+        "token": "font.weight.bold"
+      }
+    },
+    "opacity": {
+      "default": 1
+    },
+    "letterSpacing": {
+      "default": "normal"
+    }
+  }
+}

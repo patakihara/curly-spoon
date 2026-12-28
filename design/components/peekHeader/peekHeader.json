@@ -1,0 +1,21 @@
+{
+  "extends": "header",
+  "variant": true,
+  "visuals": {
+    "height": {
+      "default": {
+        "token": "size.peek.height"
+      }
+    },
+    "maxWidth": {
+      "default": {
+        "token": "size.peek.maxWidth"
+      }
+    },
+    "margin": {
+      "default": {
+        "token": "size.peek.margin"
+      }
+    }
+  }
+}

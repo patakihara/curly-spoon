@@ -2,5 +2,5 @@
 import type { IconButtonProps as ComponentProps } from '../../../design/components/iconButton/iconButton';
 
 /** Draws the `button` contract with `iconButton` (size md). Placed: name repeat.
- *  Contract `button`; component `iconButton` (picks size md). */
+ *  Contract `button`; component `iconButton`. */
 export type RepeatButtonProps = ComponentProps;

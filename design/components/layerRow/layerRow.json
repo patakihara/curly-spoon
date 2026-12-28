@@ -1,0 +1,15 @@
+{
+  "extends": "listRow",
+  "variant": true,
+  "visuals": {
+    "thumb": {
+      "default": 36
+    },
+    "trailing": {
+      "default": "arrow_outward"
+    },
+    "contentOpacity": {
+      "disabled": 1
+    }
+  }
+}

@@ -17,6 +17,9 @@
           },
           "filled": {
             "token": "color.onAccent"
+          },
+          "play": {
+            "token": "color.onAccent"
           }
         }
       }
@@ -31,6 +34,9 @@
           },
           "filled": {
             "token": "color.accent"
+          },
+          "play": {
+            "token": "color.play"
           }
         }
       }
@@ -43,56 +49,24 @@
           "outlined": {
             "token": "color.divider"
           },
-          "filled": null
+          "filled": null,
+          "play": null
         }
       }
     },
     "height": {
       "default": {
-        "variant": "size",
-        "cases": {
-          "sm": {
-            "token": "size.button.height.sm"
-          },
-          "md": {
-            "token": "size.button.height.md"
-          },
-          "lg": {
-            "token": "size.button.height.lg"
-          }
-        }
+        "token": "size.button.height"
       }
     },
     "padX": {
       "default": {
-        "variant": "size",
-        "cases": {
-          "sm": {
-            "token": "size.button.padX.sm"
-          },
-          "md": {
-            "token": "size.button.padX.md"
-          },
-          "lg": {
-            "token": "size.button.padX.lg"
-          }
-        }
+        "token": "size.button.padX"
       }
     },
     "fontSize": {
       "default": {
-        "variant": "size",
-        "cases": {
-          "sm": {
-            "token": "size.button.font.sm"
-          },
-          "md": {
-            "token": "size.button.font.md"
-          },
-          "lg": {
-            "token": "size.button.font.lg"
-          }
-        }
+        "token": "size.button.font"
       }
     },
     "iconSize": {
@@ -128,17 +102,10 @@
       "options": [
         "text",
         "outlined",
-        "filled"
+        "filled",
+        "play"
       ],
       "default": "text"
-    },
-    "size": {
-      "options": [
-        "sm",
-        "md",
-        "lg"
-      ],
-      "default": "md"
     }
   },
   "props": {

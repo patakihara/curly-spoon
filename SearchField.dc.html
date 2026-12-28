@@ -17,11 +17,11 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:60},&quot;value&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;hint&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Search&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onInput&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: Event) =&gt; void&quot;},&quot;onKey&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(e: KeyboardEvent) =&gt; void&quot;},&quot;clearIx&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;visuals&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Record&lt;string, unknown&gt;&quot;}}">
 // Web implementation of design component searchField, drawn from its node (platforms/web/draw.js). Props: value, placeholder,
 // clearLabel, on.change (typing; the clear button sends ''), on.submit (Enter), ixFor (the clear button's interaction), symbolVisuals,
-// visuals (resolved: … maxWidth: centred when there is more room, clearIcon, clearSize). The input carries the node's key, for core's focus command. No values of its own.
+// visuals (resolved: … maxWidth: centred when there is more room, clearIcon). The input carries the node's key, for core's focus command. No values of its own.
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, v = p.visuals || {}, on = p.on || {};
-    const clearIx = p.ixFor ? p.ixFor({ key: 'clear', event: 'change', payload: '', component: 'iconButton', variant: { size: v.clearSize }, label: p.clearLabel || '' }) : {};
+    const clearIx = p.ixFor ? p.ixFor({ key: 'clear', event: 'change', payload: '', component: 'iconButton', variant: {}, label: p.clearLabel || '' }) : {};
     return { key: p.nodeKey || '', maxW: +v.maxWidth ? v.maxWidth + 'px' : 'none', value: p.value || '', hasValue: !!p.value, hint: p.placeholder || '', onInput: e => on.change && on.change(e.target.value, e), onKey: e => { if (e.key === 'Enter' && on.submit) on.submit(e.target.value, e); }, clearIx, clearIcon: v.clearIcon || '',
       h: +v.height, gap: +v.gap || 0, px: +v.padX || 0, rad: +v.radius || 0, fill: v.fill || 'transparent', ink: v.ink || 'inherit', hintInk: v.placeholderInk || 'inherit', fs: +v.fontSize,
       icon: v.icon || '', iconVis: { ...(p.symbolVisuals || {}), size: +v.iconSize, padEnd: 0 }, iop: v.iconOpacity };

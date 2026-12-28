@@ -2,8 +2,7 @@
   "hires": "button",
   "contract": "button",
   "picks": {
-    "emphasis": "outlined",
-    "size": "sm"
+    "emphasis": "outlined"
   },
   "clauses": [
     {

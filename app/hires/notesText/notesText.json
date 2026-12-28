@@ -1,18 +1,5 @@
 {
-  "hires": "panelRow",
+  "hires": "notesText",
   "contract": "text",
-  "visuals": {
-    "fontSize": {
-      "default": {
-        "token": "font.size.sm"
-      }
-    },
-    "opacity": {
-      "default": 0.9
-    },
-    "letterSpacing": {
-      "default": "normal"
-    }
-  },
   "clauses": []
 }

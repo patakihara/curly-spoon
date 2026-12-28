@@ -2,25 +2,7 @@
   "hires": "button",
   "contract": "button",
   "picks": {
-    "emphasis": "filled"
-  },
-  "visuals": {
-    "fill": {
-      "default": {
-        "token": "color.play"
-      }
-    },
-    "height": {
-      "default": 40
-    },
-    "padX": {
-      "default": {
-        "token": "space.md"
-      }
-    },
-    "iconSize": {
-      "default": 20
-    }
+    "emphasis": "play"
   },
   "clauses": [
     {

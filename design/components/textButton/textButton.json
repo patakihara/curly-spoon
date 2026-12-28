@@ -1,0 +1,15 @@
+{
+  "extends": "button",
+  "variant": true,
+  "picks": {
+    "emphasis": "text"
+  },
+  "visuals": {
+    "padStartWithIcon": {
+      "default": 0
+    },
+    "padX": {
+      "default": 0
+    }
+  }
+}

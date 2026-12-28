@@ -2,5 +2,5 @@
 import type { IconButtonProps as ComponentProps } from '../../../design/components/iconButton/iconButton';
 
 /** Draws the `button` contract with `iconButton` (size lg). Placed: name next.
- *  Contract `button`; component `iconButton` (picks size lg). */
+ *  Contract `button`; component `iconButton`. */
 export type NextButtonProps = ComponentProps;

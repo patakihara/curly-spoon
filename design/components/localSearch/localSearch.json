@@ -8,10 +8,14 @@
       }
     },
     "height": {
-      "default": 32
+      "default": {
+        "token": "size.button.height"
+      }
     },
     "fill": {
-      "default": { "token": "color.fieldFill" }
+      "default": {
+        "token": "color.fieldFill"
+      }
     },
     "fillClosed": {
       "default": "transparent"
@@ -59,6 +63,9 @@
     },
     "iconSmallBelow": {
       "default": 40
+    },
+    "maxWidth": {
+      "default": 0
     }
   },
   "props": {

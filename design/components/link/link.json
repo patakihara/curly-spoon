@@ -1,0 +1,19 @@
+{
+  "extends": "textButton",
+  "variant": true,
+  "visuals": {
+    "ink": {
+      "default": {
+        "token": "color.accentInk"
+      }
+    },
+    "height": {
+      "default": 22
+    },
+    "fontSize": {
+      "default": {
+        "token": "font.size.sm"
+      }
+    }
+  }
+}

@@ -12,7 +12,7 @@
     },
     "height": {
       "default": {
-        "token": "size.button.height.md"
+        "token": "size.button.height"
       }
     },
     "fill": {

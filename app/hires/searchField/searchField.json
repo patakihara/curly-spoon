@@ -1,46 +1,6 @@
 {
   "hires": "searchField",
   "contract": "paramControl",
-  "visuals": {
-    "height": {
-      "default": {
-        "token": "size.searchBar.height"
-      }
-    },
-    "radius": {
-      "default": {
-        "token": "radius.full"
-      }
-    },
-    "padX": {
-      "default": {
-        "token": "space.xl"
-      }
-    },
-    "gap": {
-      "default": {
-        "token": "space.md"
-      }
-    },
-    "fontSize": {
-      "default": {
-        "token": "font.size.md"
-      }
-    },
-    "iconSize": {
-      "default": 20
-    },
-    "placeholderInk": {
-      "default": {
-        "token": "color.onSurfaceVariant"
-      }
-    },
-    "maxWidth": {
-      "default": {
-        "token": "size.peek.maxWidth"
-      }
-    }
-  },
   "clauses": [
     {
       "prop": "clearLabel",

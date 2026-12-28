@@ -1,0 +1,9 @@
+{
+  "extends": "header",
+  "variant": true,
+  "visuals": {
+    "height": {
+      "default": 8
+    }
+  }
+}

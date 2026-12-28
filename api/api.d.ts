@@ -2294,10 +2294,10 @@ export declare function playerAction(player: PlayerModel, intent: PlayerIntent):
 
 // ═════════════════════════════════════════════════════════════
 // Q. COMPOSITION (app/composition.json + app/hires/<name>/<name>.json) — hires components for contracts and places them by config kind.
-//   A hire is shaped like a child component (ComponentDef): `picks` and `visuals` mean the same in both. Its look values
-//   are design tokens or literals in its visuals; every visual at every level is listed as a token (generated/tokens.json).
+//   A hire has no look of its own: it picks among its component's settings (`picks`, as a child's). What is drawn differently is a
+//   component of its own (often a child), so every look value lives in design/components.
 // ═════════════════════════════════════════════════════════════
-export type TokenName = string;          // a design token: 'size.iconButton.md', 'icon.menu'
+export type TokenName = string;          // a design token: 'size.iconButton', 'icon.menu'
 
 export type PropName = string;
 export type EventName = string;
@@ -2325,7 +2325,6 @@ export interface HireDef {               // a hire's file: app/hires/<name>/<nam
   hires: ComponentName;                  // exactly one component: a free component or a child
   contract: ContractName;                // exactly one contract
   picks?: VariantPicks;                  // fixes options of its component's settings (as a child's picks)
-  visuals?: Visuals;                     // over its component's, per visual and state (as a child's visuals)
   clauses: Clause[];
 }
 export interface Hire extends HireDef { name: HireName }   // as loaded (app/load-app.js loadComposition)
