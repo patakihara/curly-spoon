@@ -70,7 +70,6 @@ import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import { AdapterError } from '../adapters/http/fetch.js';
 import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
 import { albumTracks, indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { heldProgressOf } from '../store/heldProgress.js';
 import {
   confirmMark,
   getList,
@@ -104,7 +103,6 @@ import {
 } from '../store/listening.js';
 import { asQueued, given, onList } from '../lists/import/state.js';
 import { listExpansion, type ListRun, listRun, type Tapped } from '../lists/play.js';
-import { heldStand, type Stand, standIn } from '../lists/listening.js';
 import {
   followTurns,
   mixAhead,
@@ -118,8 +116,10 @@ import { keepPlayed } from '../store/played.js';
 import { restartDigestRuns } from '../store/runs.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import { keepSpeed, speedOf } from '../store/speeds.js';
+import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
+import { type Stand, standsIn } from '../upstream/reach.js';
 import {
   asPicks,
   type AutoplayDeps,
@@ -183,6 +183,7 @@ import { Kept } from './kept.js';
 import { type EntryLabel, labelled } from './labels.js';
 import type { Listens } from './listens.js';
 import type { ChapterSource, IndexLookup } from './lookup.js';
+import { newer, placeOf, toldPlace } from './place.js';
 import type { Positions, ToldPosition } from './positions.js';
 import {
   labelledQueue,
@@ -300,22 +301,6 @@ interface Asked {
   at?: number | undefined;
 }
 
-/** The newer of two positions in the same item; either may be missing. */
-export function newer<T extends QueuePosition>(saved: T | null, upstream: T | null): T | null {
-  if (saved === null) return upstream;
-  if (upstream === null) return saved;
-  return saved.takenAt > upstream.takenAt ? saved : upstream;
-}
-
-/** Where Auralis holds a person to be in an item, and where their own account does. */
-type Standings = [held: Stand | null, own: Stand | null];
-
-/** The newer position of the two; what Auralis holds as finished is none. */
-function positionOf([held, own]: Standings): QueuePosition | null {
-  const newest = newer(held?.finished === true ? null : held, own);
-  return newest === null ? null : { ms: newest.ms, takenAt: newest.takenAt };
-}
-
 /** An entry ready to play, short of its label. */
 type Unlabelled = Omit<UpcomingEntry, keyof EntryLabel>;
 
@@ -380,7 +365,7 @@ interface Placed {
 }
 
 /** Where the session holds the entry `itemId`; null when no queue does. */
-function placeOf(s: SessionValue, itemId: string): Placed | null {
+function entryOn(s: SessionValue, itemId: string): Placed | null {
   for (const queue of QUEUES) {
     const { current, position } = s.queues[queue];
     if (current?.itemId === itemId) return { queue, item: current, position };
@@ -467,7 +452,7 @@ export class Sessions {
   /** Jellyfin tracks read for what plays next, by person, id and index version. */
   private readonly playables: Kept<PlayableItem>;
   /** Where each person is in what they have begun on Audiobookshelf, by item id. */
-  private readonly standings: Kept<Map<string, QueuePosition>>;
+  private readonly standings: Kept<Map<string, Stand>>;
   /** Where each person is on Audiobookshelf in what a queue is on, by person and item. */
   private readonly places: Kept<Stand | null>;
 
@@ -571,7 +556,7 @@ export class Sessions {
     return {
       ...this.adding(caller),
       resume: (s, ref) => this.resumed(reads, s, lookup.covered(ref)),
-      place: (s, ref) => this.placeOf(reads, s, ref, own(ref)),
+      place: (s, ref) => this.playsFrom(reads, s, ref, own(ref)),
       at: (ref, ms) => lookup.at(ref, ms),
     };
   }
@@ -742,7 +727,7 @@ export class Sessions {
             : { id, outcome: 'dropped', reason: 'not_found' };
         }
         if (command.type === 'position') {
-          const place = placeOf(value, command.itemId);
+          const place = entryOn(value, command.itemId);
           if (place === null) return { id, outcome: 'dropped', reason: 'gone' };
           const { ms, listened, paused, at, backTo } = command;
           const entry = entryOf(place.item);
@@ -772,7 +757,8 @@ export class Sessions {
           const isHeld = positions.hold(caller, one);
           reads.finishedMore();
           if (isHeld && newest) return { id, outcome: 'applied' };
-          const stands = newer(place.position, heldStand(new Reads(db, caller.id), entry.ref));
+          const held = toldPlace(new Reads(db, caller.id), entry.ref, null);
+          const stands = newer<QueuePosition>(place.position, held);
           return {
             id,
             outcome: 'applied',
@@ -840,7 +826,7 @@ export class Sessions {
         return { before, after: this.save(caller, before, value), results, stepped, followed };
       }
       for (const itemId of placed) {
-        const { queue, item, position } = placeOf(value, itemId)!;
+        const { queue, item, position } = entryOn(value, itemId)!;
         const at = [db, caller.id, caller.deviceId, queue, itemId] as const;
         if (position !== null) savePosition(...at, position);
         if (item.heard !== undefined) saveHeard(...at, item.heard);
@@ -886,7 +872,7 @@ export class Sessions {
     const title = command.type === 'add' && command.listen !== undefined && command.refs[0]?.ref;
     if (!title) return command;
     const at = pickedAt(reads, title, command.at);
-    const told = newer(standings.get(key(title)) ?? null, heldStand(reads, title));
+    const told = toldPlace(reads, title, standings.get(key(title)) ?? null);
     leaveListen(reads, title, told, this.options.lookup.chapters(title), at);
     return { ...command, at };
   }
@@ -1081,7 +1067,7 @@ export class Sessions {
           const ref = showPlays(reads, s, it, now(), of) ?? it;
           // A play just closed is dated anew there.
           await this.options.positions.settled(caller, ref);
-          const [, own] = await this.standingsIn(caller, ref, false);
+          const own = await this.ownStand(caller, ref, false);
           if (own !== null) found.set(key(ref), own);
         });
     });
@@ -1090,11 +1076,10 @@ export class Sessions {
   }
 
   /**
-   * Where the person is in `ref`, the newest of what `own` says, what Auralis holds, this device's place in
-   * it and, for a book, their latest run (`standIn`). Null when nothing says, or when its queue was stepped
-   * to it, which plays from its start.
+   * Where a Play has the person in `ref`: by their account, `own`, this device's queue and all else that says
+   * (`placeOf`). Null when nothing says, or when its queue was stepped to it, which plays from its start.
    */
-  private placeOf(
+  private playsFrom(
     reads: Reads,
     s: SessionValue,
     ref: MediaRef,
@@ -1110,12 +1095,20 @@ export class Sessions {
         .filter(mine)
         .map((i) => i.position ?? null),
     ].reduce((newest, one) => newer(newest, one), null);
-    const kept = here === null ? null : { ...here, finished: this.isAtEnd(ref, here) };
-    const told = newer(newer(own, heldStand(reads, ref)), kept);
-    const row = indexedRow(reads.db, ref.source, ref.id);
-    const newest = row?.kind === 'book' ? standIn(reads, row, told, this.options.lookup) : told;
-    if (newest === null) return null;
-    return newest.finished ? 'finished' : { ms: newest.ms, takenAt: newest.takenAt };
+    const place = this.placeOf(reads, ref, own, here);
+    if (place === null) return null;
+    return place.finished ? 'finished' : { ms: place.ms, takenAt: place.takenAt };
+  }
+
+  /** Where the person is in `ref`, their account having them at `own` and this device's queue `here`. */
+  private placeOf(
+    reads: Reads,
+    ref: MediaRef,
+    own: Stand | null,
+    here: QueuePosition | null,
+  ): Stand | null {
+    const kept = here && { ...here, finished: this.isAtEnd(ref, here), share: 0 };
+    return placeOf(reads, ref, { own, here: kept, chapters: this.options.lookup.chapters(ref) });
   }
 
   /**
@@ -1129,7 +1122,7 @@ export class Sessions {
     const beaten = new Map<string, QueuePosition>();
     const refs = new Map(told.map(({ entry: { ref } }) => [key(ref), ref]));
     const asked = [...refs].map(async ([refKey, ref]) => {
-      const own = await this.ownPosition(caller, ref, true).catch(() => null);
+      const own = await this.ownStand(caller, ref, true);
       if (own === null) return;
       const stands = { ms: own.ms, takenAt: own.takenAt };
       for (const t of told) {
@@ -1347,7 +1340,8 @@ export class Sessions {
    * pick once the run is over, or nothing when the device has played or stepped on meanwhile.
    * When `ref` is a saved spoken queue's current item, or what follows it once that finished, that
    * queue comes back instead, stepping on in the second case. `playId` becomes the device's
-   * current play. `startAt` is where the plan starts, in seconds, unless the session says.
+   * current play. `startAt` is where the plan starts, in seconds, unless the session says, and `own` where
+   * the person's account has them.
    */
   async played(
     caller: Caller,
@@ -1355,7 +1349,7 @@ export class Sessions {
     ref: MediaRef,
     heldBefore: string | null,
     entries: readonly PlanEntry[],
-    options: { startAt?: number } = {},
+    options: { startAt?: number; own?: Stand | null } = {},
   ): Promise<{
     next: MediaRef | undefined;
     position: QueuePosition | null;
@@ -1364,12 +1358,7 @@ export class Sessions {
     const { db, lookup } = this.options;
     this.plays.set(this.device(caller), { playId, recorded: new Map() });
     await this.load(caller, [ref, ...this.mixedBooks(caller)]);
-    const [, own] = await this.standingsIn(caller, ref, false);
-    // One started meanwhile stands.
-    const playing = this.plays.get(this.device(caller));
-    if (playing !== undefined && playing.playId !== playId) {
-      return { next: undefined, position: null };
-    }
+    const own = options.own ?? null;
     const isSpoken = ref.source === 'abs';
     const reads = new Reads(db, caller.id, [], caller.deviceId);
     const deps = this.playDeps(caller, reads, () => own);
@@ -2007,10 +1996,10 @@ export class Sessions {
   }
 
   /**
-   * What a queue is `on`, ready to play, and where it is in that item: the newer of this device's position
-   * and the upstream's. The entry starts there; with no position kept here, a step
-   * to it starts it anew, and so does having finished it, which puts it at 0 as of then. The position is
-   * null for one that waits, as the queue is not on it yet. Null on no entry.
+   * What a queue is `on`, ready to play, and where the person is in that item. The entry starts there; with no
+   * position kept here, a step to it starts it anew, and so does having finished it, wherever that was, which
+   * puts it at 0 as of then, as a play of it would. The position is null for one that waits, as the queue is
+   * not on it yet. Null on no entry.
    */
   private async onIn(
     caller: Caller,
@@ -2020,15 +2009,17 @@ export class Sessions {
     kept: boolean,
   ): Promise<{ entry: Unlabelled; position: QueuePosition | null } | null> {
     if (on === null) return null;
-    const { item, position: own } = on;
-    const standings = await this.standingsIn(caller, item.ref, kept);
-    const newest = newer(...standings);
-    // Only for a device that keeps no place of its own in it. One that does goes by the newer of the two,
-    // so by the finish itself, unless Auralis alone knows of that.
-    const over =
-      own === null && newest?.finished === true ? { ms: 0, takenAt: newest.takenAt } : null;
-    const position = over ?? newer(own, positionOf(standings));
-    const anew = over !== null || (own === null && this.stepTo(s, item));
+    const { item, position: here } = on;
+    let position = here;
+    let anew = here === null && this.stepTo(s, item);
+    if (item.ref.source === 'abs') {
+      const own = await this.ownStand(caller, item.ref, kept);
+      const reads = new Reads(this.options.db, caller.id);
+      const place = this.placeOf(reads, item.ref, own, here);
+      const isOver = place?.finished === true;
+      position = place && { ms: isOver ? 0 : place.ms, takenAt: place.takenAt };
+      anew ||= isOver;
+    }
     const reached = { queue, item, autoplay: false };
     return {
       entry: await this.entryReady(caller, reached, anew ? null : position),
@@ -2045,15 +2036,17 @@ export class Sessions {
     const reads = new Reads(this.options.db, caller.id);
     // Asked only when something ahead may be part heard.
     const resumes = ahead.some(({ item, anew }) => item.ref.source === 'abs' && !anew);
-    const stands = resumes ? await this.standsOf(caller) : new Map<string, QueuePosition>();
+    const stands = resumes ? await this.ownStands(caller) : new Map<string, Stand>();
     return Promise.all(
       ahead.map((reached) => {
         const { item, autoplay, anew } = reached;
-        const upstream = anew ? null : (stands.get(item.ref.id) ?? null);
         // A digest's goes by no run of the person's.
         const isRun = autoplay && !anew && s.spokenDigest === null;
         const left = isRun ? placeLeft(reads, s, item, this.options.now()) : null;
-        return this.entryReady(caller, reached, newer(reached.position ?? left, upstream));
+        const here = reached.position ?? left;
+        if (anew || item.ref.source !== 'abs') return this.entryReady(caller, reached, here);
+        const place = this.placeOf(reads, item.ref, stands.get(item.ref.id) ?? null, here);
+        return this.entryReady(caller, reached, place?.finished === true ? null : place);
       }),
     );
   }
@@ -2101,43 +2094,21 @@ export class Sessions {
   }
 
   /**
-   * Where the person is in each book and episode they are part way through, by its id: the newer of
-   * Audiobookshelf's, at most a minute old, and what Auralis holds. A failed read (logged) leaves
-   * what Auralis holds.
+   * Where the person's own Audiobookshelf has them in each book and episode, by its id, at most a minute old.
+   * A failed read (logged) says nothing.
    */
-  private async standsOf(caller: Caller): Promise<Map<string, QueuePosition>> {
-    const { db, log, positions } = this.options;
+  private async ownStands(caller: Caller): Promise<ReadonlyMap<string, Stand>> {
+    const { db, log } = this.options;
     const abs = this.options.clients(caller).abs;
-    const own =
-      abs === null
-        ? new Map<string, QueuePosition>()
-        : await this.standings
-            .get(caller.id, async () => {
-              const { mediaProgress } = await abs.getMe();
-              return new Map(
-                mediaProgress.flatMap((p): [string, QueuePosition][] => {
-                  if (p.lastUpdate === undefined) return [];
-                  const id = p.episodeId ?? p.libraryItemId;
-                  // Finished, it starts over.
-                  const ms = p.isFinished ? 0 : Math.round(p.currentTime * 1000);
-                  const takenAt = positions.madeAt(caller, { source: 'abs', id }, p.lastUpdate);
-                  return [[id, { ms, takenAt }]];
-                }),
-              );
-            })
-            .catch((err: unknown) => {
-              log.warn(
-                { err },
-                'where the person is could not be read; what plays next starts over',
-              );
-              return new Map<string, QueuePosition>();
-            });
-    const stands = new Map(own);
-    for (const [id, held] of heldProgressOf(db, caller.id, 'abs')) {
-      const ms = held.finished ? 0 : Math.round(held.position * 1000);
-      stands.set(id, newer({ ms, takenAt: held.updatedAt }, own.get(id) ?? null)!);
-    }
-    return stands;
+    if (abs === null) return new Map();
+    const read = async () => {
+      const { mediaProgress } = await abs.getMe();
+      return standsIn(mediaProgress, (id, date) => madeAt(db, caller.id, id, date));
+    };
+    return this.standings.get(caller.id, read).catch((err: unknown) => {
+      log.warn({ err }, 'where the person is could not be read; what plays next goes without it');
+      return new Map();
+    });
   }
 
   /**
@@ -2168,42 +2139,30 @@ export class Sessions {
   }
 
   /**
-   * Where the person is in `ref` beyond this device, and when that was: what Auralis holds, then what
-   * Audiobookshelf says of a book or an episode. Jellyfin keeps no resume point for music. Null where there
-   * is none; a failed read (logged) counts for nothing. With `kept`, Audiobookshelf's may be a minute old.
+   * Where the person is in `ref` on their own Audiobookshelf account; null when it says nothing, and for
+   * anything but its books and episodes. A failed read (logged) says nothing. With `kept` it may be a minute old.
    */
-  private async standingsIn(caller: Caller, ref: MediaRef, kept: boolean): Promise<Standings> {
-    if (ref.source !== 'abs') return [null, null];
-    const held = heldStand(new Reads(this.options.db, caller.id), ref);
-    try {
-      return [held, await this.ownPosition(caller, ref, kept)];
-    } catch (err) {
-      this.options.log.warn({ err, ref }, 'upstream progress could not be read; the device’s wins');
-      return [held, null];
-    }
-  }
-
-  /** Where the person is in `ref` on their own Audiobookshelf account; null when it says nothing. */
-  private async ownPosition(caller: Caller, ref: MediaRef, kept: boolean): Promise<Stand | null> {
+  async ownStand(caller: Caller, ref: MediaRef, kept: boolean): Promise<Stand | null> {
+    const { db, log } = this.options;
     const abs: AbsClient | null = this.options.clients(caller).abs;
     if (ref.source !== 'abs' || abs === null || isAuralisOwn(ref)) return null;
     const read = async (): Promise<Stand | null> => {
-      const row = indexedRow(this.options.db, ref.source, ref.id);
+      const row = indexedRow(db, ref.source, ref.id);
       const progress =
         row?.kind === 'episode' && row.parentId !== null
           ? await abs.findMyEpisodeProgress(row.parentId, ref.id)
           : await abs.findMyProgress(ref.id);
-      return progress?.lastUpdate === undefined
-        ? null
-        : {
-            ms: Math.round(progress.currentTime * 1000),
-            takenAt: progress.lastUpdate,
-            finished: progress.isFinished,
-          };
+      if (progress === null) return null;
+      const stands = standsIn([progress], (id, date) => madeAt(db, caller.id, id, date));
+      return [...stands.values()][0]!;
     };
     const asked = `${caller.id} ${key(ref)}`;
-    const own = await (kept ? this.places.get(asked, read) : this.places.anew(asked, read));
-    return own && { ...own, takenAt: this.options.positions.madeAt(caller, ref, own.takenAt) };
+    try {
+      return await (kept ? this.places.get(asked, read) : this.places.anew(asked, read));
+    } catch (err) {
+      log.warn({ err, ref }, 'upstream progress could not be read; what Auralis knows wins');
+      return null;
+    }
   }
 
   /**
@@ -2275,7 +2234,7 @@ export class Sessions {
           titles: (mix) => this.titlesNow(caller, mix),
           read: (books) => lookup.load(books, this.chapterSource(caller)),
           books: lookup,
-          madeAt: (ref, lastUpdate) => this.options.positions.madeAt(caller, ref, lastUpdate),
+          madeAt: (id, date) => madeAt(db, caller.id, id, date),
           household: this.options.householdAbs != null,
           // Someone with no account of their own has finished what Auralis holds, and nothing there.
           abs: clients.abs ?? {

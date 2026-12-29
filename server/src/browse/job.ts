@@ -18,6 +18,7 @@ import {
 import type { Db } from '../store/connection.js';
 import { importedPlays, importedSong, rememberSong } from '../store/importedPlays.js';
 import { userPlays } from '../store/listening.js';
+import { madeAt } from '../store/toldPlaces.js';
 import { listUsers, type User } from '../store/users.js';
 import type { Upstreams } from '../upstream/links.js';
 import { absAccess } from '../upstream/reach.js';
@@ -121,7 +122,11 @@ async function readListening(deps: BrowseJobDeps, user: User): Promise<void> {
     heard:
       abs === null
         ? []
-        : await read(['books', 'podcasts'], [], async () => (await absAccess(abs)).heard),
+        : await read(
+            ['books', 'podcasts'],
+            [],
+            async () => (await absAccess(abs, (id, date) => madeAt(db, user.id, id, date))).heard,
+          ),
     tracks: jellyfin === null ? [] : await read(['music'], [], () => playedTracks(jellyfin)),
     plays: userPlays(db, user.id),
     airwyrm: songs.filter(({ source }) => source === 'airwyrm'),

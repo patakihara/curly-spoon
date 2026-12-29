@@ -15,6 +15,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Db } from './connection.js';
+import { statement } from './statements.js';
 
 const Row = z
   .object({
@@ -71,13 +72,12 @@ const read = (rows: unknown[]) => z.array(Row).parse(rows);
 /** The person's runs of a show or a book that have not ended, the latest first. */
 export function openRuns(db: Db, userId: string, title: string): StoredRun[] {
   return read(
-    db
-      .prepare(
-        `SELECT * FROM runs
-         WHERE user_id = ? AND title_id = ? AND ended_at IS NULL AND list_id IS NULL
-         ORDER BY heard_at DESC, rowid DESC`,
-      )
-      .all(userId, title),
+    statement(
+      db,
+      `SELECT * FROM runs
+       WHERE user_id = ? AND title_id = ? AND ended_at IS NULL AND list_id IS NULL
+       ORDER BY heard_at DESC, rowid DESC`,
+    ).all(userId, title),
   );
 }
 

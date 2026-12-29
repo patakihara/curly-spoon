@@ -12,6 +12,7 @@ import { z } from 'zod';
 import type { Db } from './connection.js';
 import { keepLate } from './lateListens.js';
 import { keepPlayed } from './played.js';
+import { statement } from './statements.js';
 
 /** Within this many seconds of its end, a book or episode counts as finished. */
 export const FINISHED_WITHIN_S = 30;
@@ -87,7 +88,12 @@ export function heldProgressOf(
 
 /** What is held for a person on `ref`, if anything. */
 export function heldOf(db: Db, userId: string, ref: MediaRef): HeldProgress | undefined {
-  return heldProgressOf(db, userId, ref.source).get(ref.id);
+  const row = statement(
+    db,
+    `SELECT item_id, position, duration, finished, updated_at, untold FROM held_progress
+     WHERE user_id = ? AND source = ? AND item_id = ?`,
+  ).get(userId, ref.source, ref.id);
+  return row === undefined ? undefined : HeldRow.parse(row)[1];
 }
 
 /**

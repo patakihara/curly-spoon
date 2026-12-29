@@ -39,15 +39,18 @@ import type { Creator } from '../libraryIndex/rows.js';
 import { personalRows } from '../library/personal.js';
 import { type WholeAlbum, wholeAlbums } from '../library/discSets.js';
 import { type StoredRow } from '../libraryIndex/store.js';
+import { Reads } from '../queues/bookmarks.js';
+import { accessOf } from '../queues/place.js';
 import { serve } from '../route.js';
 import { artOf, artUrl } from './art.js';
 import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { requestsOf, type StoredRequest } from '../store/requests.js';
 import { readSettings } from '../store/settings.js';
+import { madeAt } from '../store/toldPlaces.js';
 import { channelOfFeed } from '../youtube/address.js';
 import { upstreamFor } from '../upstream/links.js';
-import { absAccess, type AbsAccess, withHeld } from '../upstream/reach.js';
+import { absAccess, type AbsAccess } from '../upstream/reach.js';
 import { accessCache } from './accessCache.js';
 import { signedIn } from './auth.js';
 import { refusalFor, type UpstreamAccess } from './play.js';
@@ -154,7 +157,7 @@ export function libraryRoutes(
   /** The person's Audiobookshelf: how far through each book they are, and what they have begun. */
   const readAbs = (userId: string, abs: AbsClient) =>
     reading(userId, 'abs', async () => {
-      const access = await absAccess(abs);
+      const access = await absAccess(abs, (id, date) => madeAt(db, userId, id, date));
       const begun = access.begun.map((id): MediaRef => ({ source: 'abs', id }));
       addPlayedClaims(db, userId, begun, now());
       return access;
@@ -183,7 +186,7 @@ export function libraryRoutes(
       await readJellyfin(user.id, clients.jellyfin);
     }
 
-    const access = withHeld(db, user.id, own, household);
+    const access = accessOf(new Reads(db, user.id), own, household);
     const rows = personalRows(db, user.id, kind);
     const items =
       kind === 'album'
