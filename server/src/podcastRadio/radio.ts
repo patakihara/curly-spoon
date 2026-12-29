@@ -144,6 +144,7 @@ export class PodcastRadio implements SpokenRadio {
     seed,
     run: before,
     held,
+    played,
     most,
     finished,
   }: Parameters<SpokenRadio['next']>[0]): ReturnType<SpokenRadio['next']> {
@@ -151,18 +152,24 @@ export class PodcastRadio implements SpokenRadio {
     const seeds = this.keysOf(seed);
     const run: SpokenRun =
       before === null ? await this.begin(userId, seed, seeds) : structuredClone(before);
-    run.ahead = run.ahead.filter((ref) => !held.has(key(ref)) && this.plays(ref));
+    const since = run.since ?? 0;
+    const passed = new Set([
+      ...held,
+      ...played.flatMap(({ key, at }) => (at < since ? [] : [key])),
+    ]);
+    run.ahead = run.ahead.filter((ref) => !passed.has(key(ref)) && this.plays(ref));
     if (run.ahead.length < most) {
       const own = run.shows.some((show) => show.own !== null) ? await this.known(finished) : [];
       const asked: Asking = {
         userId,
         seeds,
-        given: new Set([...held, key(seed), ...run.given.map(key)]),
+        given: new Set([...passed, key(seed), ...run.given.map(key)]),
         finished: new Set([...finishedTimes(db, userId).last.keys(), ...own]),
       };
       if (!(await this.add(run, asked, most)) && run.ahead.length === 0 && run.given.length > 0) {
-        // Everything it can reach was given: it all comes round again, but for the last few.
-        run.given = run.given.slice(-Math.floor(run.given.length / 2));
+        // Everything it can reach was given: it all comes round again, but for what is queued and the last few.
+        run.given = run.given.slice(Math.ceil(run.given.length / 2));
+        run.since = this.deps.now();
         for (const show of run.shows) [show.given, show.isDone] = [0, false];
         const again = { ...asked, given: new Set([...held, ...run.given.map(key)]) };
         await this.add(run, { ...again, finished: new Set() }, most);

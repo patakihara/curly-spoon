@@ -453,7 +453,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       now: options.now ?? Date.now,
     });
   lyricsRoutes(app, { db, upstreams, lyrics });
-  downloadRoutes(app, { db, upstreams });
+  downloadRoutes(app, { db, upstreams, now: options.now ?? Date.now });
   skipRoutes(app, { db, upstreams, skips: options.youtube?.skips ?? null });
   const spotify = options.spotifyImport?.spotify;
   const playlistSummary = spotify?.playlistSummary?.bind(spotify);

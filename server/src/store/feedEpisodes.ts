@@ -104,11 +104,16 @@ export function rememberFeedEpisode(db: Db, episode: FeedEpisode, now: number): 
   ).run({ ...episode, now });
 }
 
+/** Notes that an episode was asked for, which keeps it from being forgotten. */
+export function seeFeedEpisode(db: Db, id: string, now: number): void {
+  statement(db, 'UPDATE feed_episodes SET seen_at = ? WHERE id = ?').run(now, id);
+}
+
 /** How long an episode is kept once nobody has it queued, or has been in it. */
 export const FORGOTTEN_AFTER_MS = 90 * 24 * 60 * 60_000;
 
 /**
- * Forgets the episodes not named, played or listened to since `before`, but for any a queue holds,
+ * Forgets the episodes not named, played, downloaded or listened to since `before`, but for any a queue holds,
  * a radio is to play, or somebody is in the middle of. Answers how many.
  */
 export function forgetFeedEpisodes(db: Db, before: number): number {

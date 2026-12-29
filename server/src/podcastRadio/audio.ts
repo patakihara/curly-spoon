@@ -4,8 +4,8 @@
  * so a player only ever talks to this server. The bytes pass through as they come, never transcoded.
  *
  * Many hosts put advertisements in as an episode is asked for, so two askings may differ in length. Where
- * the first answer came from, past every redirect, is asked again for `SAME_FILE_MS`, which keeps one
- * play, or one download, on one file; once that address refuses, the episode's own is asked anew. How long an episode
+ * the first answer came from, past every redirect, is asked again until it has not been for `SAME_FILE_MS`,
+ * which keeps one play, or one download, on one file; once that address refuses, the episode's own is asked anew. How long an episode
  * is comes from the audio itself where its start says so (`measured`), as a feed often says nothing, or
  * leaves out the advertisements. It is measured as the episode is picked and again as each play begins.
  *
@@ -149,7 +149,7 @@ function bytesOf(range: string, size: number): { first: number; last: number } |
 const CALL = 'GET episode';
 
 export class FeedAudio {
-  /** Where each episode's audio last came from, by its own address. */
+  /** Where each episode's audio last came from, and when it last did, by its own address; the latest last. */
   private readonly places = new Map<string, { url: string; at: number }>();
 
   constructor(
@@ -290,17 +290,24 @@ export class FeedAudio {
     const kept = this.places.get(url);
     if (kept !== undefined && this.now() - kept.at < SAME_FILE_MS) {
       try {
-        return (await this.get(kept.url, range, signal)).response;
+        const { response } = await this.get(kept.url, range, signal);
+        this.keep(url, kept.url);
+        return response;
       } catch (error) {
         if (error instanceof RangeNotSatisfiable || signal?.aborted) throw error;
       }
     }
     this.places.delete(url);
     const { response, at } = await this.get(url, range, signal);
-    this.places.set(url, { url: at, at: this.now() });
+    this.keep(url, at);
+    return response;
+  }
+
+  private keep(url: string, place: string): void {
+    this.places.delete(url);
+    this.places.set(url, { url: place, at: this.now() });
     const oldest = this.places.keys().next().value;
     if (this.places.size > MOST_KEPT && oldest !== undefined) this.places.delete(oldest);
-    return response;
   }
 
   private async get(url: string, range?: string, signal?: AbortSignal) {

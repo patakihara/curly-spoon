@@ -97,13 +97,17 @@ export interface AutoplayDeps {
 export interface SpokenRadio {
   /**
    * The next episodes of the radio of `seed`, at most `most`, and its run from now on, which is `run` so
-   * far. None is among those `held` has. It may find only some of them, soon; asked again it finds more.
+   * far. None is among those `held` has, nor those `played`; once all it can reach was given it comes round
+   * again, and only what was played since then is left out. It may find only some of them, soon; asked again
+   * it finds more.
    */
   next(asked: {
     userId: string;
     seed: MediaRef;
     run: SpokenRun | null;
     held: ReadonlySet<string>;
+    /** What this device has played, and when. */
+    played: readonly { key: string; at: number }[];
     most: number;
     /** What the person finished on Audiobookshelf. */
     finished: () => Promise<readonly Finished[]>;
@@ -352,7 +356,8 @@ async function spokenRadioPicks(
     userId,
     seed,
     run: s.spokenRadio,
-    held: new Set([key(after.ref), ...held(s, 'spoken'), ...s.history.map(({ ref }) => key(ref))]),
+    held: new Set([key(after.ref), ...held(s, 'spoken')]),
+    played: s.history.map(({ ref, playedAt }) => ({ key: key(ref), at: playedAt })),
     most: UPCOMING_PICKS,
     finished: async () => finishedIn((await abs.getMe()).mediaProgress),
   });

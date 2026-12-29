@@ -117,12 +117,13 @@ export type RadioShow = z.infer<typeof RadioShow>;
 
 /**
  * The spoken queue's radio run: the episodes still `ahead`, all it was `given`, the oldest first, and the
- * shows known to it, the best match first.
+ * shows known to it, the best match first. `since` is when it all began to come round again (ms).
  */
 const SpokenRun = z.object({
   ahead: z.array(MediaRef),
   given: z.array(MediaRef),
   shows: z.array(RadioShow),
+  since: z.number().optional(),
 });
 export type SpokenRun = z.infer<typeof SpokenRun>;
 

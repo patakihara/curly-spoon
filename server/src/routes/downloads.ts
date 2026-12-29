@@ -13,7 +13,7 @@ import { cutTo, shownChapters } from '../chapters/kept.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
-import { feedEpisode } from '../store/feedEpisodes.js';
+import { feedEpisode, seeFeedEpisode } from '../store/feedEpisodes.js';
 import { heldOf } from '../store/heldProgress.js';
 import { speedOf } from '../store/speeds.js';
 import { Reach, withHeld } from '../upstream/reach.js';
@@ -49,7 +49,7 @@ function tracksOf(
 
 export function downloadRoutes(
   app: FastifyInstance,
-  { db, upstreams }: { db: Db; upstreams: UpstreamAccess | null },
+  { db, upstreams, now }: { db: Db; upstreams: UpstreamAccess | null; now: () => number },
 ): void {
   const reach = new Reach(db, upstreams);
 
@@ -98,6 +98,7 @@ export function downloadRoutes(
     const ref = asked && renamedRef(db, asked);
     const fromFeed = ref && feedEpisode(db, ref);
     if (fromFeed) {
+      seeFeedEpisode(db, ref.id, now());
       const key = mediaRefKey(ref);
       const { title, showTitle: sub, mime, duration } = fromFeed;
       const held = heldOf(db, user.id, ref);

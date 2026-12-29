@@ -287,7 +287,7 @@ export function itemRoutes(
       const album = wholeAlbum(db, row);
       return {
         ...albumEntry(album),
-        duration: row.duration,
+        duration: album.duration,
         ...none,
         tracks: tracks(album),
         request: options.albumRequests === true ? albumRequestOf(db, row) : null,

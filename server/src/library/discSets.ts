@@ -15,6 +15,8 @@ export interface WholeAlbum {
   title: string;
   /** The album its cover is of: a set's first disc with one. Null when none has. */
   cover: StoredRow | null;
+  /** Seconds, all its discs together; null where one's is not known. */
+  duration: number | null;
   /** Its songs in order, each with the disc it is on. */
   tracks: () => { row: StoredRow; disc: number | null }[];
 }
@@ -51,13 +53,18 @@ function setsOf(db: Db): Map<string, Disc[]> {
 function wholeOf(db: Db, row: StoredRow, discs: Disc[] | undefined): WholeAlbum {
   if (discs === undefined) {
     const tracks = () => albumTracks(db, row.id).map((one) => ({ row: one, disc: one.disc }));
-    return { row, title: row.title, cover: row.hasArt ? row : null, tracks };
+    const { title, duration } = row;
+    return { row, title, cover: row.hasArt ? row : null, duration, tracks };
   }
   const first = discs[0]!;
   return {
     row: first.row,
     title: first.title,
     cover: discs.find((one) => one.row.hasArt)?.row ?? null,
+    duration: discs.reduce<number | null>(
+      (sum, one) => (sum === null || one.row.duration === null ? null : sum + one.row.duration),
+      0,
+    ),
     tracks: () =>
       discs.flatMap(({ row: { id }, disc }, i) => {
         // A bonus disc has no number of its own.
