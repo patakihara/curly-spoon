@@ -24,7 +24,7 @@ import { Refusal } from '../route.js';
 import { accessCache } from '../routes/accessCache.js';
 import type { UpstreamAccess } from '../routes/play.js';
 import type { Db } from '../store/connection.js';
-import { type Finished, keepPlayed } from '../store/played.js';
+import { type Finished, isPlayed, keepPlayed, type PlayedMark } from '../store/played.js';
 import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
 import { type Upstreams, upstreamFor } from './links.js';
@@ -73,7 +73,9 @@ export interface AbsAccess {
   open(libraryId: string | null): boolean;
   /** Where they are in a book by its id, or an episode by its own id; null where nothing says. */
   stand(id: string): Stand | null;
-  /** That, as it shows. */
+  /** The mark Auralis made on an episode, by its id, as played; undefined for none. */
+  mark(id: string): PlayedMark | undefined;
+  /** How they stand with it, as it shows; one marked played counts as finished (`isPlayed`). */
   standing(id: string): Standing;
   /** The books and episodes finished now, by the id their standing goes by, each with when. */
   finished: readonly Finished[];
@@ -107,10 +109,13 @@ export function standingOf(stand: Stand | null): Standing {
   return { progress: share > 0 ? share : null, finished, updatedAt: takenAt || null };
 }
 
-/** `access` with each standing as its stands have it. */
+/** `access` with each standing as its stands and marks have it. */
 export const withStanding = (access: Omit<AbsAccess, 'standing'>): AbsAccess => ({
   ...access,
-  standing: (id) => standingOf(access.stand(id)),
+  standing: (id) => {
+    const standing = standingOf(access.stand(id));
+    return { ...standing, finished: isPlayed(standing, access.mark(id)) };
+  },
 });
 
 /** `madeAt` is when they were where a progress of `lastUpdate` has them (`store/toldPlaces.ts`). */
@@ -135,6 +140,7 @@ export async function absAccess(
       permissions.accessAllLibraries ||
       (libraryId !== null && librariesAccessible.includes(libraryId)),
     stand: (id) => stands.get(id) ?? null,
+    mark: () => undefined,
     finished: finishedIn(me.mediaProgress),
     heard: begun
       .filter((p) => p.hideFromContinueListening !== true)

@@ -70,16 +70,7 @@ import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import { AdapterError } from '../adapters/http/fetch.js';
 import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
 import { albumTracks, indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import {
-  confirmMark,
-  getList,
-  itemsOf,
-  markPlayed,
-  markRefused,
-  playedMarks,
-  sendingMark,
-  type StoredList,
-} from '../store/lists.js';
+import { getList, itemsOf, type StoredList } from '../store/lists.js';
 import { Refusal } from '../route.js';
 import { artOf } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
@@ -112,7 +103,14 @@ import {
   type Went,
 } from '../lists/mixes.js';
 import { keptReader, knownTo, nothingPlayed, type Reader } from '../lists/reader.js';
-import { keepPlayed } from '../store/played.js';
+import {
+  confirmMark,
+  keepPlayed,
+  markPlayed,
+  markRefused,
+  playedMarks,
+  sendingMark,
+} from '../store/played.js';
 import { restartDigestRuns } from '../store/runs.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import { keepSpeed, speedOf } from '../store/speeds.js';
