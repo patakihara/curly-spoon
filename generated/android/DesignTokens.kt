@@ -499,7 +499,6 @@ object BottomSheetTokens {
     val PeekHeight = DesignTokens.SizePageSheetPeek
     val FollowAt = 0.33f
     val FollowGap = DesignTokens.SpaceXl
-    val LayerShadow = DesignTokens.ShadowPage
 }
 
 object SideSheetTokens {
@@ -545,7 +544,7 @@ object PeekCardTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Fill = DesignTokens.ColorMiniPlayer
-    val Shadow = DesignTokens.ShadowPage
+    val Shadow = DesignTokens.ShadowCard
 }
 
 object ListRowTokens {

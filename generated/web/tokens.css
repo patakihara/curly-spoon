@@ -452,7 +452,6 @@
   --bottomSheet-peekHeight: var(--size-pageSheet-peek);
   --bottomSheet-followAt: 0.33;
   --bottomSheet-followGap: var(--space-xl);
-  --bottomSheet-layerShadow: var(--shadow-page);
   --sideSheet-radius: var(--radius-full);
   --sideSheet-focusRing-keyboardFocus: [object Object];
   --sideSheet-contentOpacity: 1;
@@ -492,7 +491,7 @@
   --peekCard-focusRingWidth: 2;
   --peekCard-focusRingOffset: -2;
   --peekCard-fill: var(--color-miniPlayer);
-  --peekCard-shadow: var(--shadow-page);
+  --peekCard-shadow: var(--shadow-card);
   --listRow-stateLayer-hover: var(--state-hover-opacity-default);
   --listRow-stateLayer-pressed: var(--state-pressed-opacity-default);
   --listRow-stateLayer-keyboardFocus: var(--state-focus-opacity);
