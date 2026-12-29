@@ -300,6 +300,8 @@ object FrontLayerTokens {
     val ScrollThumbHoverRadius = DesignTokens.RadiusXs
     val ScrollThumbHit = 12f
     val CollapseSlack = 40f
+    val BodyOpacity = 1f
+    val BodyOpacityFull = 0f
 }
 
 object BackLayerTokens {

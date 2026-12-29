@@ -891,6 +891,38 @@
           }
         },
         {
+          "do": "tween",
+          "piece": "frontLayer.index",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer.body",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
           "do": "use",
           "sequence": "backShows",
           "with": {
@@ -941,6 +973,38 @@
           "with": {
             "ms": {
               "token": "motion.duration.medium"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer.index",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "frontLayer.body",
+          "props": {
+            "opacity": {}
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
             }
           }
         },

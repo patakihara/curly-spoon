@@ -277,6 +277,8 @@
   --frontLayer-scrollThumbHoverRadius: var(--radius-xs);
   --frontLayer-scrollThumbHit: 12;
   --frontLayer-collapseSlack: 40;
+  --frontLayer-bodyOpacity: 1;
+  --frontLayer-bodyOpacity-full: 0;
   --backLayer-radius: var(--radius-full);
   --backLayer-focusRing-keyboardFocus: [object Object];
   --backLayer-contentOpacity: 1;

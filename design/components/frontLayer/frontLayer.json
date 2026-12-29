@@ -52,7 +52,9 @@
       }
     },
     "scrollThumb": {
-      "default": { "token": "color.scrollThumb" }
+      "default": {
+        "token": "color.scrollThumb"
+      }
     },
     "scrollThumbWidth": {
       "default": 4
@@ -71,7 +73,9 @@
       }
     },
     "scrollThumbHover": {
-      "default": { "token": "color.scrollThumbHover" }
+      "default": {
+        "token": "color.scrollThumbHover"
+      }
     },
     "scrollThumbHoverWidth": {
       "default": 8
@@ -86,10 +90,16 @@
     },
     "collapseSlack": {
       "default": 40
+    },
+    "bodyOpacity": {
+      "default": 1,
+      "full": 0
     }
   },
   "provides": {
-    "surface": { "token": "color.surface" },
+    "surface": {
+      "token": "color.surface"
+    },
     "onContent": {
       "token": "color.surfaceRaised"
     },
@@ -118,7 +128,8 @@
   "parts": {
     "index": "alphaIndex",
     "scrim": "washScrim",
-    "thumb": null
+    "thumb": null,
+    "body": null
   },
   "motion": {
     "scrollThumb": [
@@ -166,8 +177,21 @@
       {
         "do": "tween",
         "piece": "frontLayer.thumb",
-        "props": { "opacity": { "from": "current", "to": 1 } },
-        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } },
+        "props": {
+          "opacity": {
+            "from": "current",
+            "to": 1
+          }
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        },
         "reduced": true
       }
     ],
@@ -175,8 +199,20 @@
       {
         "do": "tween",
         "piece": "frontLayer.thumb",
-        "props": { "width": {}, "radius": {}, "background": {} },
-        "clock": { "clock": "time", "ms": { "token": "motion.duration.short" }, "easing": { "token": "motion.easing.standard" } }
+        "props": {
+          "width": {},
+          "radius": {},
+          "background": {}
+        },
+        "clock": {
+          "clock": "time",
+          "ms": {
+            "token": "motion.duration.short"
+          },
+          "easing": {
+            "token": "motion.easing.standard"
+          }
+        }
       }
     ]
   }
