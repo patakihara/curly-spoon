@@ -67,13 +67,22 @@ const SEARCH = 64 * 1024;
  * The first MPEG frame at or after `from`, within 64 KiB: one whose next frame also starts where
  * its length says, so stray sync bits in junk are not taken for it.
  */
-export async function firstMpegFrame(
-  file: FileHandle,
-  from: number,
-): Promise<{ at: number; frame: MpegFrame; bytes: Buffer } | null> {
+export async function firstMpegFrame(file: FileHandle, from: number): Promise<FoundFrame | null> {
   const bytes = Buffer.alloc(SEARCH + 2 * 4096);
   const { bytesRead } = await file.read(bytes, 0, bytes.length, from);
-  const head = bytes.subarray(0, bytesRead);
+  const found = mpegFrameIn(bytes.subarray(0, bytesRead));
+  return found && { ...found, at: from + found.at };
+}
+
+/** A frame, where it starts, and the bytes from there on. */
+export interface FoundFrame {
+  at: number;
+  frame: MpegFrame;
+  bytes: Buffer;
+}
+
+/** The same, in bytes held already. */
+export function mpegFrameIn(head: Buffer): FoundFrame | null {
   for (let at = 0; at < Math.min(SEARCH, head.length); at++) {
     const frame = mpegFrame(head, at);
     if (!frame) continue;
@@ -81,14 +90,14 @@ export async function firstMpegFrame(
     const following = mpegFrame(head, next);
     const endsFile = next === head.length;
     if (endsFile || (following && following.sampleRate === frame.sampleRate)) {
-      return { at: from + at, frame, bytes: head.subarray(at) };
+      return { at, frame, bytes: head.subarray(at) };
     }
   }
   return null;
 }
 
 /** The frames a `Xing`/`Info` or `VBRI` header counts, or null. */
-function vbrFrames(frame: MpegFrame, bytes: Buffer): number | null {
+export function vbrFrames(frame: MpegFrame, bytes: Buffer): number | null {
   const side = frame.version === 1 ? (frame.mono ? 17 : 32) : frame.mono ? 9 : 17;
   const xing = 4 + side;
   const tag = bytes.toString('latin1', xing, xing + 4);

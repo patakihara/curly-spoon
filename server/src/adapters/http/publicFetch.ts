@@ -189,23 +189,26 @@ export interface FeedFetchOptions {
    * an address given at it counts, never a redirect to it.
    */
   ownOrigin?: string | undefined;
+  /** How many redirects are followed; `FEED_MAX_REDIRECTS` unless given. */
+  maxRedirects?: number;
 }
 
-/** The feed's answer, and its address after permanent redirects (301, 308) only. */
+/** The feed's answer, its address after permanent redirects (301, 308) only, and the one that answered. */
 export type FeedFetch = (
   input: string,
   init?: RequestInit,
-) => Promise<{ response: Response; url: string }>;
+) => Promise<{ response: Response; url: string; at: string }>;
 
 /**
  * A fetch for a feed address a client named: http or https, any port. Every hop's name is looked
  * up once, every address must be public, and the connection is held to them. Redirects are
- * followed by hand, each hop checked the same way, at most `FEED_MAX_REDIRECTS`.
+ * followed by hand, each hop checked the same way, at most `maxRedirects`.
  */
 export function feedFetch({
   lookup,
   requests = { 'http:': httpRequest as unknown as PinnedRequest, 'https:': httpsRequest },
   ownOrigin,
+  maxRedirects = FEED_MAX_REDIRECTS,
 }: FeedFetchOptions): FeedFetch {
   return async (input, init) => {
     let url = new URL(input);
@@ -229,10 +232,10 @@ export function feedFetch({
       });
       const location = response.headers.get('location');
       if (response.status < 300 || response.status > 399 || location === null) {
-        return { response, url: named.href };
+        return { response, url: named.href, at: url.href };
       }
       await response.body?.cancel();
-      if (hop >= FEED_MAX_REDIRECTS) throw new FeedRefused('too many redirects');
+      if (hop >= maxRedirects) throw new FeedRefused('too many redirects');
       permanent &&= response.status === 301 || response.status === 308;
       if (!URL.canParse(location, url.href)) throw new FeedRefused('a malformed redirect');
       url = new URL(location, url);
