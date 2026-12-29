@@ -1240,7 +1240,7 @@ object GridCardTokens {
     val ArtFill = DesignTokens.ColorPlaceholder
     val TextAlignCircle = "center"
     val BodyPad = "8px 0 8px"
-    val BodyGap = DesignTokens.Space2xs
+    val BodyGap = DesignTokens.SpaceSm
     val TitleSize = DesignTokens.FontSizeSm
     val TitleWeight = DesignTokens.FontWeightSemibold
     val SubSize = DesignTokens.FontSize2xs
@@ -1824,6 +1824,7 @@ object CarouselTokens {
     val SubSize = DesignTokens.FontSize2xs
     val SubColor = DesignTokens.ColorOnSurfaceVariant
     val EntryGap = DesignTokens.SpaceMd
+    val EntrySubGap = DesignTokens.SpaceXs
     val EntryFontSize = DesignTokens.FontSizeXs
     val EntryTitleWeight = DesignTokens.FontWeightSemibold
     val EntryArtRadius = DesignTokens.RadiusMd

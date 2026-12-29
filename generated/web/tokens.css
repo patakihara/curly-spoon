@@ -1109,7 +1109,7 @@
   --gridCard-artFill: var(--color-placeholder);
   --gridCard-textAlignCircle: center;
   --gridCard-bodyPad: 8px 0 8px;
-  --gridCard-bodyGap: var(--space-2xs);
+  --gridCard-bodyGap: var(--space-sm);
   --gridCard-titleSize: var(--font-size-sm);
   --gridCard-titleWeight: var(--font-weight-semibold);
   --gridCard-subSize: var(--font-size-2xs);
@@ -1612,6 +1612,7 @@
   --carousel-subSize: var(--font-size-2xs);
   --carousel-subColor: var(--color-onSurfaceVariant);
   --carousel-entryGap: var(--space-md);
+  --carousel-entrySubGap: var(--space-xs);
   --carousel-entryFontSize: var(--font-size-xs);
   --carousel-entryTitleWeight: var(--font-weight-semibold);
   --carousel-entryArtRadius: var(--radius-md);

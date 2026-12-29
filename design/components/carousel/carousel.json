@@ -53,6 +53,11 @@
         "token": "space.md"
       }
     },
+    "entrySubGap": {
+      "default": {
+        "token": "space.xs"
+      }
+    },
     "entryFontSize": {
       "default": {
         "token": "font.size.xs"
