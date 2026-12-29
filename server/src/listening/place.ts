@@ -9,7 +9,7 @@ import { indexedRow } from '../libraryIndex/store.js';
 import { heldOf, heldProgressOf } from '../store/heldProgress.js';
 import { playedMark } from '../store/played.js';
 import { type AbsAccess, type Heard, type Stand, withStanding } from '../upstream/reach.js';
-import { chapterIn, placeInRun, type Reads } from '../runs/follow.js';
+import { placeInRun, type Reads } from '../runs/follow.js';
 
 /** The newer of two positions in the same item, the second of two of one date; either may be missing. */
 export function newer<T extends QueuePosition>(a: T | null, b: T | null): T | null {
@@ -43,7 +43,7 @@ export interface Known {
   own: Stand | null;
   /** Where the device asking has them. */
   here?: Stand | null;
-  /** A book's chapters, for a run that is only on one; without them such a run says nothing. */
+  /** A book's chapters as they are now, for a run that is only on one, which else goes by where that was. */
   chapters?: readonly { start: number }[] | null;
 }
 
@@ -58,11 +58,7 @@ export function placeOf(
   const run = ref.source === 'abs' ? placeInRun(reads, ref.id, chapters) : null;
   if (told === null || run === null) return told ?? run;
   // In a chapter it was only just moved on to, where they were in it before stands.
-  const isIn =
-    run.isStart &&
-    !told.finished &&
-    chapters !== null &&
-    chapterIn(chapters, told.ms) === chapterIn(chapters, run.ms);
+  const isIn = !told.finished && run.yields(told.ms);
   return isIn || told.takenAt > run.takenAt ? told : run;
 }
 

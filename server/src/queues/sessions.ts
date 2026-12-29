@@ -499,6 +499,12 @@ export class Sessions {
     };
   }
 
+  /** What is read of the store for the caller, as their device plays. */
+  private readsOf({ id, deviceId }: Caller): Reads {
+    const { db, lookup } = this.options;
+    return new Reads(db, id, deviceId, (book) => lookup.chapters({ source: 'abs', id: book }));
+  }
+
   /** This device's session, made on first use. */
   open(caller: Caller): StoredSession {
     const s = openSession(this.options.db, caller.id, caller.deviceId, this.options.now());
@@ -615,7 +621,7 @@ export class Sessions {
 
     const now = this.options.now();
     // Nothing here changes a show's episodes; what is finished may, by a position.
-    const reads = new Reads(db, caller.id, caller.deviceId);
+    const reads = this.readsOf(caller);
     const left: MediaRef[] = [];
     const fresh: CommandResult[] = [];
     const told: (ToldPosition & { id: string })[] = [];
@@ -1290,7 +1296,7 @@ export class Sessions {
     await this.load(caller, [ref, ...this.mixedBooks(caller)]);
     const own = options.own ?? null;
     const isSpoken = ref.source === 'abs';
-    const reads = new Reads(db, caller.id, caller.deviceId);
+    const reads = this.readsOf(caller);
     const deps = this.playDeps(caller, reads, () => own);
     // What the plan plays: an album's tracks, or a track and the rest of its album after it.
     const covered = new Set([

@@ -2256,6 +2256,16 @@ export const migrations: readonly Migration[] = [
         ALTER TABLE play_history ADD COLUMN position_at INTEGER;
       `),
   },
+  {
+    // Where the chapter a book's run is on lies in the book, as the index has no chapters.
+    id: 86,
+    name: 'chapters_of_runs',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE runs ADD COLUMN chapter_start REAL;
+        ALTER TABLE runs ADD COLUMN chapter_end REAL;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */
