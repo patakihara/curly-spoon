@@ -86,7 +86,7 @@ import { type Reach, type Stand } from '../upstream/reach.js';
 import { artOf } from './art.js';
 import { signedIn } from './auth.js';
 import { type JellyfinPlan, jellyfinReports, planJellyfin, planRun } from './jellyfinPlay.js';
-import { DIRECT_IDLE_MS, type OpenPlays, type UpstreamReport } from './openPlays.js';
+import { type OpenPlays, type UpstreamReport } from './openPlays.js';
 import {
   MOST_SONG_SECONDS,
   type Music,
@@ -95,17 +95,17 @@ import {
 } from '../music/index.js';
 import { ExtractorFailure } from '../music/extractor.js';
 import { RangeRefused, StreamFailure } from '../music/streamCache.js';
-import { keptTrack } from '../requests/songs/kept.js';
+import { keptTrack } from '../library/keptSongs.js';
 import type { FeedAudio } from '../podcastRadio/audio.js';
 import { feedEpisode, isFeedEpisode, rememberFeedEpisode } from '../store/feedEpisodes.js';
 import { tellsPlays } from '../store/devices.js';
 import { keepToldPlays } from '../store/importedPlays.js';
-import { speedOf } from '../store/speeds.js';
+import { speedOf } from '../library/speeds.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { type Channels, YoutubeResting } from '../youtube/channels.js';
-import { awaitedVideo, renamedRef } from '../youtube/awaited.js';
-import { channelOfItem, youtubeFlag } from '../youtube/flag.js';
-import { videoOfAudio } from '../youtube/address.js';
+import { awaitedVideo, renamedRef, DIRECT_IDLE_MS } from '../libraryIndex/awaited.js';
+import { channelOfItem, youtubeFlag } from '../libraryIndex/youtube.js';
+import { videoOfAudio } from '../libraryIndex/channelFeed.js';
 import { isStub } from '../youtube/stub.js';
 import type { YoutubeSync } from '../youtube/sync.js';
 import { type z } from 'zod';

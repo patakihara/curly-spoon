@@ -23,7 +23,7 @@ import {
   type StoredRow,
 } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
-import { type Sorted, sortFor } from '../store/episodeSorts.js';
+import { type Sorted, sortFor } from '../library/episodeSorts.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
 import type {
   AutoplayPicks,

@@ -20,9 +20,6 @@ const LISTENED_SLACK_S = 2;
 /** Closer than this, in seconds, a paused player is still where it was. */
 const SAME_PLACE_S = 0.5;
 
-/** How long a play straight from a file or YouTube is held with nothing asked of it. */
-export const DIRECT_IDLE_MS = 60 * 60_000;
-
 /** A report as an upstream is told it: in order, bounded, with no number of its own. */
 export type UpstreamReport = Omit<ProgressReport, 'seq'>;
 

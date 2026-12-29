@@ -15,11 +15,11 @@ import type { ReleaseGroupHit as ReleaseGroup } from '../adapters/musicbrainz/sc
 import { indexedRow } from '../libraryIndex/store.js';
 import type { Music } from '../music/index.js';
 import { isOwned, ownedBook } from '../requests/books/catalogue.js';
-import { feedKey } from '../requests/podcasts/held.js';
+import { feedKey } from '../library/heldShows.js';
 import { type BrowseMedium, type Candidate, foundAsin, keepAsin } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { searchFold } from '../text/fold.js';
-import { channelOfFeed } from '../youtube/address.js';
+import { channelOfFeed } from '../libraryIndex/channelFeed.js';
 
 export interface BrowseSource {
   /** How long to leave the service alone after each ask. */

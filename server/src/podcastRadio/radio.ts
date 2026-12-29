@@ -22,7 +22,7 @@ import { ASK_AGAIN_MS } from '../browse/job.js';
 import type { PodcastSource } from '../browse/sources.js';
 import { episodesInOrder, indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import type { SpokenRadio } from '../queues/autoplay.js';
-import { feedKey, heldShow } from '../requests/podcasts/held.js';
+import { feedKey, heldShow } from '../library/heldShows.js';
 import {
   askedAt,
   type Candidate,

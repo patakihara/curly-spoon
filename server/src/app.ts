@@ -7,7 +7,6 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import { registerAccess } from './auth/access.js';
 import type { SignOn } from './auth/oidc.js';
 import { createProxyTrust, type ProxyTrust } from './auth/proxy.js';
-import type { CookieSecure } from './config.js';
 import { answerFailure, refuseConnection } from './failures.js';
 import { scheduleJob } from './jobs/schedule.js';
 import type { AlbumCatalogue } from './requests/albums/catalogue.js';
@@ -53,7 +52,7 @@ import { requestRoutes } from './routes/requests.js';
 import { MOST_LIVE_REQUESTS } from './store/requests.js';
 import { searchRoutes } from './routes/search.js';
 import type { ShowCatalogue } from './search/podcasts.js';
-import { renameRefs } from './youtube/awaited.js';
+import { renameRefs } from './libraryIndex/awaited.js';
 import type { Channels } from './youtube/channels.js';
 import type { VideoSkips } from './youtube/skips.js';
 import { TURN_EVERY_MS as SYNC_TURN_EVERY_MS, YoutubeSync } from './youtube/sync.js';
@@ -67,6 +66,7 @@ import type { Db } from './store/connection.js';
 import type { Random } from './store/signIn.js';
 import type { Linker } from './upstream/links.js';
 import { Reach } from './upstream/reach.js';
+import type { CookieSecure } from './auth/cookie.js';
 
 export interface BuildAppOptions {
   /** web's build output; `null`, or a path that does not exist, serves no web app. */

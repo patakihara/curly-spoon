@@ -54,7 +54,7 @@ import { remux } from '../../music/opus/remux.js';
 import { type TrackTags, trackComments } from '../../music/tags.js';
 import type { Db } from '../../store/connection.js';
 import { getRequest, noteHandle, type StoredRequest } from '../../store/requests.js';
-import type { TorrentFile } from '../download/torrentFiles.js';
+import type { TorrentFile } from '../../adapters/torrent/files.js';
 import { matchedOn } from '../songs/match.js';
 import { stagedPath } from '../staging.js';
 import { musicBrainzTags, YOUTUBE_MUSIC_ID } from '../songs/tags.js';

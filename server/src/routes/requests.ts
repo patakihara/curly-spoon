@@ -37,7 +37,7 @@ import {
   retryRequest,
   type Wake,
 } from '../requests/job.js';
-import { heldShow } from '../requests/podcasts/held.js';
+import { heldShow } from '../library/heldShows.js';
 import { Refusal, serve } from '../route.js';
 import type { ShowCatalogue } from '../search/podcasts.js';
 import type { OutsideMusic } from '../music/outside.js';

@@ -15,9 +15,8 @@
  * longer held here, so that one goes with its episode.
  */
 import type { MediaRef } from '@auralis/schema';
-import { type IndexRow, type IndexTree, nameKey } from '../libraryIndex/rows.js';
-import { applyTree, type IndexCounts, indexedChildren, indexedRow } from '../libraryIndex/store.js';
-import { DIRECT_IDLE_MS } from '../routes/openPlays.js';
+import { type IndexRow, type IndexTree, nameKey } from './rows.js';
+import { applyTree, type IndexCounts, indexedChildren, indexedRow } from './store.js';
 import type { Db } from '../store/connection.js';
 import { isFeedEpisode } from '../store/feedEpisodes.js';
 import { isInUse } from '../store/inUse.js';
@@ -31,8 +30,11 @@ import {
   videoArrived,
   videoArrivedAs,
 } from '../store/youtube.js';
-import { channelOfFeed, videoOfAudio } from './address.js';
-import { notesOf } from './feed.js';
+import { channelOfFeed, videoOfAudio } from './channelFeed.js';
+import { notesOf } from '../text/xml.js';
+
+/** How long a play straight from a file or YouTube is held with nothing asked of it. */
+export const DIRECT_IDLE_MS = 60 * 60_000;
 
 /**
  * How long after a place was last told of an episode it counts as being played: until its play, which

@@ -7,7 +7,7 @@
  */
 import type { DetailExtras } from '../../adapters/audiobookbay/parse.js';
 import type { ProwlarrRelease } from '../../adapters/prowlarr/client.js';
-import { infoHashFromMagnet } from '../download/torrentId.js';
+import { infoHashFromMagnet } from '../../adapters/torrent/id.js';
 import { SMALL_WORDS } from './names.js';
 
 /** What the catalogue says of the book. Without a product, only the request's title and author. */

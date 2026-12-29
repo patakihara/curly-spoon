@@ -8,11 +8,10 @@
 
 import { type Access, SESSION_COOKIE } from '@auralis/schema';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { CookieSecure } from '../config.js';
 import type { Db } from '../store/connection.js';
 import { rotateSession, validateSession } from '../store/sessions.js';
 import { getUserById, hasAdmin, type User } from '../store/users.js';
-import { clearSessionCookie, setSessionCookie } from './cookie.js';
+import { clearSessionCookie, setSessionCookie, type CookieSecure } from './cookie.js';
 import type { ProxyTrust } from './proxy.js';
 
 declare module 'fastify' {

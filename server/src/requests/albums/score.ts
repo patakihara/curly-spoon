@@ -20,9 +20,8 @@
 import { createHash } from 'node:crypto';
 import type { ProwlarrDetails, ProwlarrRelease } from '../../adapters/prowlarr/client.js';
 import { plainTitle } from '../../text/fold.js';
-import type { TorrentFile } from '../download/torrentFiles.js';
-import { infoHashFromMagnet } from '../download/torrentId.js';
-import type { Release } from '../steps.js';
+import type { TorrentFile } from '../../adapters/torrent/files.js';
+import { infoHashFromMagnet } from '../../adapters/torrent/id.js';
 import type { Edition } from './editions.js';
 import { fitsEdition, fittingEdition } from './fit.js';
 import {
@@ -34,6 +33,7 @@ import {
   type TitleFacts,
   wordsOf,
 } from './titles.js';
+import type { Release } from '../../store/requestMachine.js';
 
 const MB = 1_000_000;
 /** 16-bit CD FLAC: 277 MB for 42 minutes (live). */

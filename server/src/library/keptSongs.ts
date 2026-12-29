@@ -6,14 +6,9 @@
  * on it sees where it stands.
  */
 import type { MediaRef, RequestRef } from '@auralis/schema';
-import { indexedRow } from '../../libraryIndex/store.js';
-import type { Db } from '../../store/connection.js';
-import {
-  arrivedRequests,
-  liveRequest,
-  peopleOn,
-  type StoredRequest,
-} from '../../store/requests.js';
+import { indexedRow } from '../libraryIndex/store.js';
+import type { Db } from '../store/connection.js';
+import { arrivedRequests, liveRequest, peopleOn, type StoredRequest } from '../store/requests.js';
 
 /** A song's request as the requests store finds it: by its id alone. */
 const songRef = (youtubeMusicId: string): RequestRef => ({

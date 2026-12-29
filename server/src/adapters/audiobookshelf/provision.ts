@@ -20,7 +20,7 @@ import {
   type RequestInitJson,
   requestText,
 } from '../http/fetch.js';
-import { type UpstreamCandidate } from '../../upstream/mapping.js';
+import type { UpstreamCandidate } from '../account.js';
 
 export const absUsersSchema = z.object({
   users: z.array(

@@ -26,13 +26,8 @@ import type { ProwlarrClient, ProwlarrDetails } from '../../adapters/prowlarr/cl
 import type { JobLog } from '../../jobs/schedule.js';
 import { z } from 'zod';
 import type { StoredRequest } from '../../store/requests.js';
-import type {
-  DownloadHandle,
-  DownloadSteps,
-  DownloadTarget,
-  PollOutcome,
-  Release,
-} from '../steps.js';
+import type { DownloadSteps, DownloadTarget, PollOutcome } from '../steps.js';
+import type { DownloadHandle, Release } from '../../store/requestMachine.js';
 
 /** How long a torrent may be missing after its add, while qBittorrent takes it in. */
 const MISSING_GRACE_MS = 120_000;

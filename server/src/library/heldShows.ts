@@ -4,8 +4,8 @@
  * its feed is of.
  */
 import type { MediaRef, RequestIds } from '@auralis/schema';
-import type { Db } from '../../store/connection.js';
-import { channelOfFeed } from '../../youtube/address.js';
+import type { Db } from '../store/connection.js';
+import { channelOfFeed } from '../libraryIndex/channelFeed.js';
 
 /** A feed address as compared: host and path without a trailing slash, and the query. */
 export function feedKey(address: string): string | null {

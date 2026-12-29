@@ -23,7 +23,7 @@ import type { IndexRow } from '../../libraryIndex/rows.js';
 import { topLevelOfKind } from '../../libraryIndex/store.js';
 import type { Db } from '../../store/connection.js';
 import { searchFold, searchTokens } from '../../text/fold.js';
-import { requestStanding } from '../standing.js';
+import { requestStanding } from '../../library/standing.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;

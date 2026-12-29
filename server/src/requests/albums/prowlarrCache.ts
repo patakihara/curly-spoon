@@ -24,8 +24,8 @@ import { AUDIO_CATEGORY, type ProwlarrRelease } from '../../adapters/prowlarr/cl
 import type { JobLog } from '../../jobs/schedule.js';
 import type { Db } from '../../store/connection.js';
 import type { ProwlarrCalls, SharedProwlarr } from '../prowlarr.js';
-import { type TorrentFile, torrentContents } from '../download/torrentFiles.js';
-import { infoHashFromMagnet } from '../download/torrentId.js';
+import { type TorrentFile, torrentContents } from '../../adapters/torrent/files.js';
+import { infoHashFromMagnet } from '../../adapters/torrent/id.js';
 
 export const PROWLARR_CACHE_MS = 24 * 60 * 60 * 1000;
 const INDEXERS_CACHE_MS = 24 * 60 * 60 * 1000;

@@ -39,7 +39,7 @@ import { mixGoing } from '../lists/mixes.js';
 import { knownTo, opens, played, type Reader } from '../lists/reader.js';
 import { autoplaysNothing, isOwnPlay, pendingPicks } from '../queues/autoplay.js';
 import { episodesAhead } from '../queues/bookmarks.js';
-import { laterInSeries } from '../queues/next.js';
+import { laterInSeries } from '../library/series.js';
 import { artOf, artUrl } from '../routes/art.js';
 import { entry } from '../routes/library.js';
 import { feedEpisode } from '../store/feedEpisodes.js';

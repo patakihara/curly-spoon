@@ -37,7 +37,7 @@ import type { Db } from '../../store/connection.js';
 import { noteHandle, type StoredRequest } from '../../store/requests.js';
 import { type ImportOutcome, type SearchOutcome, StepUnavailable } from '../steps.js';
 import type { Channels } from '../../youtube/channels.js';
-import { heldShow } from './held.js';
+import { heldShow } from '../../library/heldShows.js';
 import { PODCAST_SCHEDULE, podcastPaths } from './place.js';
 
 /** What a podcast's one release keeps: the address read, and the show as Audiobookshelf read it. */

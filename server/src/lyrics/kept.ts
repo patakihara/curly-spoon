@@ -6,10 +6,10 @@
  */
 import { z } from 'zod';
 import type { IndexSource } from '../libraryIndex/rows.js';
-import type { LyricsAnswer, LyricsOrigin, LyricsStatus } from '../lyrics/choose.js';
-import { lyricLineSchema } from '../lyrics/lrc.js';
-import type { Db } from './connection.js';
-import { statement } from './statements.js';
+import type { LyricsAnswer, LyricsOrigin, LyricsStatus } from './choose.js';
+import { lyricLineSchema } from './lrc.js';
+import type { Db } from '../store/connection.js';
+import { statement } from '../store/statements.js';
 
 /** How long plain lyrics or none are kept before LRCLIB is asked again: 30 days. */
 export const LYRICS_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;

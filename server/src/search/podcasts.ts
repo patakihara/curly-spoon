@@ -40,8 +40,8 @@ import { isYoutubeArtHost, type YtChannel } from '../adapters/youtube/schemas.js
 import type { PodcastIndexClient } from '../adapters/podcastindex/client.js';
 import type { JobLog } from '../jobs/schedule.js';
 import { personalView } from '../library/personal.js';
-import { feedKey, heldShows } from '../requests/podcasts/held.js';
-import { requestStanding } from '../requests/standing.js';
+import { feedKey, heldShows } from '../library/heldShows.js';
+import { requestStanding } from '../library/standing.js';
 import { channelArtUrl, indexArtUrl, itunesArtUrl } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
 import type { Channels } from '../youtube/channels.js';

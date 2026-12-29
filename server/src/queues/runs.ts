@@ -16,7 +16,7 @@
  * round by itself; Play pressed on the page then does (`turned`), unless both go by date.
  */
 import type { ShowSort } from '@auralis/schema';
-import { shuffled } from '../library/shuffled.js';
+import { shuffled } from '../libraryIndex/shuffled.js';
 
 export type Direction = 'newer' | 'older';
 

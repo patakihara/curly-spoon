@@ -113,7 +113,7 @@ import {
 } from '../store/played.js';
 import { restartDigestRuns } from '../store/runs.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
-import { keepSpeed, speedOf } from '../store/speeds.js';
+import { keepSpeed, speedOf } from '../library/speeds.js';
 import type { User } from '../store/users.js';
 import { type AbsAccess, type Age, noAccount, type Reach, type Stand } from '../upstream/reach.js';
 import {
@@ -174,7 +174,7 @@ import {
   switchTo,
 } from './engine.js';
 import { followList, forgetList, type ListEdit } from './followList.js';
-import { Kept } from './kept.js';
+import { Kept } from '../upstream/kept.js';
 import { type EntryLabel, labelled } from './labels.js';
 import type { Listens } from './listens.js';
 import type { ChapterSource, IndexLookup } from './lookup.js';
@@ -189,7 +189,7 @@ import {
   switchAtEnd,
   titleOf,
 } from './shown.js';
-import { isAuralisOwn } from '../youtube/awaited.js';
+import { isAuralisOwn } from '../libraryIndex/awaited.js';
 import { type EntryTracks, tracksOf } from './tracks.js';
 import { type Reached, upcoming } from './upcoming.js';
 

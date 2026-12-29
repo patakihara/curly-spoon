@@ -53,12 +53,17 @@ import {
   type StoredRequest,
   workingRequests,
 } from '../store/requests.js';
-import { afterPicked, next, type RequestEvent, type WorkingStatus } from './machine.js';
+import {
+  afterPicked,
+  next,
+  type RequestEvent,
+  type WorkingStatus,
+  type Release,
+} from '../store/requestMachine.js';
 import {
   type DownloadSteps,
   type DownloadTarget,
   type MediumSteps,
-  type Release,
   StepUnavailable,
   type StepsRegistry,
 } from './steps.js';

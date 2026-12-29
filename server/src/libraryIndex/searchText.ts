@@ -6,11 +6,11 @@
  * row by cascade, so only writes happen here.
  *
  * Each row records the version of the text it was written with. When the fold or the words
- * change, `SEARCH_TEXT_VERSION` goes up, and the next open rewrites every older row
+ * change, `SEARCH_TEXT_VERSION` goes up, and the next start rewrites every older row
  * (`refreshSearchItems`): no migration carries the fold.
  */
 import type { SearchKind } from '@auralis/schema';
-import type { Creator, IndexKind, IndexSource, SeriesEntry } from '../libraryIndex/rows.js';
+import type { Creator, IndexKind, IndexSource, SeriesEntry } from './rows.js';
 import type { Db } from '../store/connection.js';
 import { statement } from '../store/statements.js';
 import { searchTokens } from '../text/fold.js';

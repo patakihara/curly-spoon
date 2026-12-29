@@ -2,8 +2,7 @@
 
 import { deleteDevice, listDevices, renameDevice } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
-import { clearSessionCookie } from '../auth/cookie.js';
-import type { CookieSecure } from '../config.js';
+import { clearSessionCookie, type CookieSecure } from '../auth/cookie.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import * as devices from '../store/devices.js';

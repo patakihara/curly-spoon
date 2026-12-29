@@ -47,7 +47,7 @@ import {
 } from '../store/youtubeAccounts.js';
 import { finishEpisode } from '../upstream/finish.js';
 import type { Reach } from '../upstream/reach.js';
-import { renamedRef, videoOf } from './awaited.js';
+import { renamedRef, videoOf } from '../libraryIndex/awaited.js';
 import {
   type Channels,
   FIRST_REST_MS,
@@ -56,7 +56,7 @@ import {
   restAfter,
   YoutubeResting,
 } from './channels.js';
-import { channelOfItem, followedChannels } from './flag.js';
+import { channelOfItem, followedChannels } from '../libraryIndex/youtube.js';
 
 /** How often it is checked whose hour is over, so one just connected waits no longer than this. */
 export const TURN_EVERY_MS = 5 * 60_000;

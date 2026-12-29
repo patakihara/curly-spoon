@@ -28,7 +28,7 @@
  */
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { infoBytes, torrentContents } from '../src/requests/download/torrentFiles.js';
+import { infoBytes, torrentContents } from '../src/adapters/torrent/files.js';
 import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';

@@ -8,8 +8,8 @@
  */
 import { z } from 'zod';
 import { type FetchLike, requestJson } from '../http/fetch.js';
-import { type UpstreamCandidate } from '../../upstream/mapping.js';
 import { buildAuthorizationHeader, type JellyfinDeviceInfo } from './auth.js';
+import type { UpstreamCandidate } from '../account.js';
 
 export const jellyfinUsersSchema = z.array(
   z.object({

@@ -20,10 +20,10 @@ import {
   setDeviceCookie,
   setLoginCookie,
   setSessionCookie,
+  type CookieSecure,
 } from '../auth/cookie.js';
 import { type SignOn, SignOnError } from '../auth/oidc.js';
 import { RateLimiter } from '../auth/rateLimit.js';
-import type { CookieSecure } from '../config.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { reuseOrCreateDevice } from '../store/devices.js';

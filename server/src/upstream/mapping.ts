@@ -9,17 +9,9 @@
  * `no_account` lets the caller create an account.
  */
 
+import type { UpstreamCandidate } from '../adapters/account.js';
 import type { Service } from '../store/upstreamLinks.js';
 import { foldName } from '../text/fold.js';
-
-export interface UpstreamCandidate {
-  id: string;
-  username: string;
-  /** Audiobookshelf's root account, for which the provisioning key cannot mint. */
-  root?: boolean;
-  /** Switched off upstream: never linked, and it still stops an account being created. */
-  disabled?: boolean;
-}
 
 /** Auralis's own accounts upstream, folded: the recording user, and ABS's provisioning user. */
 export const SERVICE_ACCOUNTS: Readonly<Record<Service, readonly string[]>> = {

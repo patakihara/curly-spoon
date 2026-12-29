@@ -56,7 +56,7 @@ import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { type FeedEpisode, feedEpisode } from '../store/feedEpisodes.js';
-import { chooseSort, type Sorted, sortFor } from '../store/episodeSorts.js';
+import { chooseSort, type Sorted, sortFor } from '../library/episodeSorts.js';
 import type { Upstreams } from '../upstream/links.js';
 import type { FeedAudio } from '../podcastRadio/audio.js';
 import { playedOf } from '../store/played.js';
@@ -69,7 +69,7 @@ import { coverFor } from '../covers/kept.js';
 import { type Music, TrackRefused } from '../music/index.js';
 import { refusalFor } from './play.js';
 import { personalView } from '../library/personal.js';
-import { awaitedVideo, videoNotes } from '../youtube/awaited.js';
+import { awaitedVideo, videoNotes } from '../libraryIndex/awaited.js';
 
 /** Pixel widths the art route asks the upstream for, by size. */
 export const ART_WIDTH: Record<ArtSize, number> = { small: 192, medium: 512, large: 1024 };

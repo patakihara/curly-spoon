@@ -2,10 +2,10 @@
  * What a `.torrent` holds, read before anything is downloaded: its files with their sizes, and the
  * web seeds its `url-list` names (an archive serving the same files over HTTP, so the torrent lives
  * with no peer). The bytes are a third party's, so the reader is capped: a file past 8 MiB, nesting
- * past `torrentId.ts`'s 64 levels, more than 10,000 files, or a path that could leave the torrent's
+ * past `id.ts`'s 64 levels, more than 10,000 files, or a path that could leave the torrent's
  * folder (`..`, `.`, an empty part, a slash or a NUL inside a part) gives `null`, never a throw.
  */
-import { infoHashFromTorrentFile } from './torrentId.js';
+import { infoHashFromTorrentFile } from './id.js';
 
 /** The torrent client's own cap on a torrent's bytes, and this reader's. */
 export const TORRENT_MAX_BYTES = 8 * 1024 * 1024;

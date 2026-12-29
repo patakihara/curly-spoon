@@ -8,7 +8,7 @@
  */
 import { type ArtUrl, type LibraryEntryKind, type MediaRef, mediaRefKey } from '@auralis/schema';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
-import { keptTrack } from '../requests/songs/kept.js';
+import { keptTrack } from '../library/keptSongs.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
 import { streamedTrack } from '../store/streamedTracks.js';

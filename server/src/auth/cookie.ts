@@ -6,7 +6,9 @@
 
 import { DEVICE_COOKIE, LOGIN_COOKIE, SESSION_COOKIE } from '@auralis/schema';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { CookieSecure } from '../config.js';
+
+/** Whether the cookies are `Secure`: always, never, or by how each request came. */
+export type CookieSecure = 'auto' | boolean;
 
 /**
  * `SameSite=Lax` is sent on top-level navigation, so a reload keeps you signed in, and withheld on

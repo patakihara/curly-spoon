@@ -1,7 +1,6 @@
 import { getMe, logout } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { clearSessionCookie } from '../auth/cookie.js';
-import type { CookieSecure } from '../config.js';
+import { clearSessionCookie, type CookieSecure } from '../auth/cookie.js';
 import { serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { deleteSession } from '../store/sessions.js';

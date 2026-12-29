@@ -4,8 +4,8 @@
  */
 import type { MediaRef, Speed } from '@auralis/schema';
 import { indexedRow } from '../libraryIndex/store.js';
-import type { Db } from './connection.js';
-import { feedEpisode, isFeedShow } from './feedEpisodes.js';
+import type { Db } from '../store/connection.js';
+import { feedEpisode, isFeedShow } from '../store/feedEpisodes.js';
 
 /**
  * How fast `userId` plays `ref`, and the title that is kept for: an episode's show, else the item

@@ -26,7 +26,7 @@ import {
   LYRICS_RECHECK_MS,
   staleTrackIds,
   writeLyrics,
-} from '../store/lyrics.js';
+} from './kept.js';
 import { chooseLyrics, type Found, type LyricsAnswer, NOTHING_FOUND } from './choose.js';
 import { fromJellyfin } from './jellyfin.js';
 import { fromLrclib } from './lrclib.js';
