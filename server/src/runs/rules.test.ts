@@ -49,7 +49,7 @@ const after = (went: Went, of: Show, count = 2) =>
 
 describe('what follows an episode, by the owner’s own answers', () => {
   it('after the newest, 20, an older run that ended at 17 goes on: 18, then 19', () => {
-    const of = show(20, 'newest', ids(1, 17));
+    const of = show(20, 'oldest', ids(1, 17));
     expect(plays([run(17)], 20, of, 5)).toEqual(['20', '18', '19']);
   });
 
@@ -60,7 +60,7 @@ describe('what follows an episode, by the owner’s own answers', () => {
 
 describe('what follows an episode, by the queue model’s cases', () => {
   it('only the unfinished ones, for a run begun on one', () => {
-    const of = show(300, 'newest', [...ids(1, 11), ...ids(13, 40)]);
+    const of = show(300, 'oldest', [...ids(1, 11), ...ids(13, 40)]);
     const went = playOn([], '12', of, NOW);
     expect(after(went, of, 2)).toEqual(['41', '42']);
   });

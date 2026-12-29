@@ -121,8 +121,9 @@ export const AddedOf = z
      */
     at: z.number().int().nonnegative().optional(),
     /**
-     * How the page of a show is sorted, which is where Play on the show begins while no listen of it is under
-     * way. A listen under way that goes on turns to this order if one of the two is `random`.
+     * How the page of a show is sorted: what stands below on it plays next. Play on the show begins at its
+     * top while no listen of it is under way, and a listen under way that goes on turns to this order. Without
+     * it, the order the person has for the show counts, and a listen under way keeps its own.
      */
     sort: ShowSort.optional(),
     /**
@@ -171,9 +172,9 @@ export type AddedOf = z.infer<typeof AddedOf>;
  *
  * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the
  * thing after it is what the queue plays from; those before it neither play nor count as passed over. After an
- * episode come newer ones of its show, whatever the order of the page, but in random order those below it; after
- * one that Play on the show began with, those below it on the page. Finished ones are passed over, unless the one
- * it began with was finished too. Put next
+ * episode come those below it on its show's page, in the order of `sort`, else of the one the person has for the
+ * show: older ones on a page with the newest first. An episode played from anywhere else goes on so too. Finished
+ * ones are passed over, unless the one it began with was finished too. Put next
  * or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of
  * episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix
  * plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue

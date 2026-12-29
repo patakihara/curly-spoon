@@ -80,6 +80,7 @@ import {
   listenOf,
   showAwaited,
   showData,
+  sortShow,
 } from './items';
 import {
   booksData,
@@ -312,16 +313,17 @@ const bookVerbs = async (api: ApiClient, ref: string, key: string) => {
   return { reload: true };
 };
 
-/**
- * A show's verbs: its sort menu's order replaces the page's address, which loads its episodes in
- * that order; any other key is its menu's, an item's verb.
- */
 /** What a page says when a show could not be followed or unfollowed. */
 const FOLLOW_FAILED = 'Subscribing didn’t go through. Try again in a moment.';
 
+/**
+ * A show's verbs: its sort menu's order is kept for the show and replaces the page's address, which loads
+ * its episodes in that order; any other key is its menu's, an item's verb.
+ */
 const showVerbs = async (api: ApiClient, ref: string, key: string) => {
   const sort = episodeAsk({ sort: key }).sort;
   if (sort === undefined) return itemVerbs(api, ref, key);
+  await sortShow(api, ref, sort);
   return {
     open: `${generatePath(showPath, { ref })}?${new URLSearchParams({ sort })}`,
     replace: true,

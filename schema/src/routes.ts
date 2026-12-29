@@ -806,7 +806,7 @@ export const sortShow = {
   operationId: 'sortShow',
   summary: "Choose the order of a show's episodes, for yourself on every device",
   description:
-    "The show's page lists its episodes in this order, and autoplay and Up next start from its top once nothing else of the show is left to go on with.",
+    "The show's page lists its episodes in this order, and an episode played from now on is followed by those below it there. A listen under way keeps its order until Play on the page turns it. Autoplay and Up next start from the top once nothing else of the show is left to go on with.",
   responseDescription: 'The order is kept.',
   body: SortBody,
   response: Ok,

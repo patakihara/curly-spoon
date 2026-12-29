@@ -10,10 +10,9 @@
  * unfinished, and it has ended; with no run left, the first unplayed from the top of the page starts one,
  * going the way the page is sorted.
  *
- * Play on an episode starts a run towards newer ones, however the page is sorted by date: with none of
- * those left it has nothing left its way, and the rules above say what follows. On a page sorted at
- * random it goes on down the page. Changing the page's order later, or shuffling it again, turns no run
- * round by itself; Play pressed on the page then does (`turned`), unless both go by date.
+ * Play on an episode starts a run down the page, as that is sorted: what stands below plays next. Changing
+ * the page's order later, or shuffling it again, turns no run round by itself; Play pressed on the page then
+ * does (`turned`).
  */
 import type { ShowSort } from '@auralis/schema';
 import { type Stories, together } from '../libraryIndex/parts.js';
@@ -86,15 +85,14 @@ const wayOf = ({ sort, seed }: Show): Way => ({
 });
 
 /**
- * `runs`, the latest first, as Play is pressed on the show's page: where the latest goes in another random
- * order than the page, or only one of them is random, it goes on from its episode down the page, or towards
- * newer ones on a page sorted by date.
+ * `runs`, the latest first, as Play is pressed on the show's page: where the latest goes another way than the
+ * page, it goes on from its episode down the page.
  */
 export function turned(runs: readonly Run[], show: Show): Run[] {
-  const { seed } = wayOf(show);
-  return runs.map((run, n) =>
-    n > 0 || run.seed === seed ? run : { ...run, direction: 'newer', seed, began: run.at },
-  );
+  const way = wayOf(show);
+  const goesSo = ({ direction, seed }: Run) =>
+    seed === way.seed && (seed !== null || direction === way.direction);
+  return runs.map((run, n) => (n > 0 || goesSo(run) ? run : { ...run, ...way, began: run.at }));
 }
 
 /** The next episode `run` goes on to; null when nothing is left its way. */
@@ -168,10 +166,9 @@ export function playOn(
   const held = new Set([...show.held].filter((id) => id !== episode));
   const next = latest === undefined ? null : goOn(runs, { ...show, held }, now);
   if (next?.episode === episode && (latest!.done || next.runs[0]!.id === latest!.id)) return next;
-  const way: Way = { ...wayOf(show), direction: 'newer' };
   return {
     episode,
-    runs: [starting(episode, way, since, show), ...runs],
+    runs: [starting(episode, wayOf(show), since, show), ...runs],
     ended: [],
   };
 }

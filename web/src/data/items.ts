@@ -166,6 +166,19 @@ export async function followShow(api: ApiClient, ref: string, following: boolean
   if (!response.ok) throw new Error(`a follow answered ${response.status}`);
 }
 
+/**
+ * Keeps the order a show's sort menu was set to (`PUT /api/items/{ref}/sort`), as what plays goes by it. A
+ * refusal for want of a sign-in throws `SignedOut`, and any other refusal throws too.
+ */
+export async function sortShow(api: ApiClient, ref: string, sort: EpisodeOrder): Promise<void> {
+  const { response } = await api.PUT('/api/items/{ref}/sort', {
+    params: { path: { ref } },
+    body: { sort },
+  });
+  if (response.status === 401) throw new SignedOut();
+  if (!response.ok) throw new Error(`a sort answered ${response.status}`);
+}
+
 /** An album's one verb: asking for its lossless copy. */
 const ADD_TO_LIBRARY = 'addToLibrary';
 
