@@ -118,7 +118,8 @@ and signs its APK and attaches it to a GitHub Release. `fdroid-index.yml` looks 
 hour and publishes it next to the Auralis APK already served. **Commit the release's version to
 `CurrentVersion` in its metadata file first.** Pages names a deployment after its commit, and takes a
 second one of the same commit without serving it: the run says success and the old index stays. Then,
-to publish at once: `gh workflow run fdroid-index.yml`.
+to publish at once: `gh workflow run fdroid-index.yml`. For the same reason, tag no Auralis release on
+that commit, but on a later one.
 
 `metadata/io.github.patakihara.player.yml` pins Airwyrm's signing certificate, so an APK signed by
 any other key is refused. Nothing is published while the newest Auralis tag is not the version
