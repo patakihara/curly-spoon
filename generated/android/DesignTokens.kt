@@ -94,8 +94,8 @@ object DesignTokens {
     val SizeNavBarHeight = 72f
     val SizeNavBarMargin = 32f
     val SizeNavBarMaxWidth = 468f
-    val SizeNavBarBareMargin = 60f
-    val SizeNavBarBareMaxWidth = 400f
+    val SizeNavBarBareMargin = 45f
+    val SizeNavBarBareMaxWidth = 427f
     val SizeFrontHeaderHeight = 48f
     val SizeIconButton = 40f
     val SizeIconXs = 18f

@@ -1361,3 +1361,4 @@ Nothing remains. What was moved:
 179. The bottom bar's destinations keep 24 px further in than the closed player on each side, and a navigation item's press and hover show only on the pill around its icon, in the bar and the rail (Sofia, 2026-12-29). The whole item is still what can be pressed.
 180. Every icon is drawn at the regular weight (400), whatever the weight of the words beside it: those in the bottom bar, badges and buttons took the words' bold (Sofia, 2026-12-29).
 181. Full screen keeps 16 px under the bottom bar, not 20. Its icons no longer shrink while the labels are hidden (it takes back 176), they only move closer together; with labels they stand a little further apart than in 179 (Sofia, 2026-12-29).
+182. On scroll the bottom bar's icons stand 90 px apart on a 360 px phone, not 80 (Sofia, 2026-12-29).
