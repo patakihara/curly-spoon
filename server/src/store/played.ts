@@ -13,11 +13,14 @@ import type { Db } from './connection.js';
 const Rows = z.array(z.object({ item_id: z.string() }));
 const Times = z.array(z.object({ id: z.string(), first: z.number(), at: z.number() }));
 
-/** The ids of what a person has finished on one source, now or before. */
+/** The ids of what a person has finished or marked played on one source, now or before, a digest's marks among them. */
 export function playedOf(db: Db, userId: string, source: MediaRef['source']): Set<string> {
   const rows = db
-    .prepare('SELECT item_id FROM played_items WHERE user_id = ? AND source = ?')
-    .all(userId, source);
+    .prepare(
+      `SELECT item_id FROM played_items WHERE user_id = @user AND source = @source
+       UNION SELECT upstream_id FROM played_marks WHERE user_id = @user AND source = @source`,
+    )
+    .all({ user: userId, source });
   return new Set(Rows.parse(rows).map((row) => row.item_id));
 }
 

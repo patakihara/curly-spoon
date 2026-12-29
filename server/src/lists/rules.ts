@@ -12,7 +12,7 @@ import { personalRows } from '../library/personal.js';
 import { episodesInOrder, episodesOut, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import type { PlayedMark } from '../store/lists.js';
-import type { AbsAccess, Standing } from '../upstream/reach.js';
+import type { Standing } from '../upstream/reach.js';
 
 /** How many days an episode stays new. */
 export const DIGEST_NEW_DAYS = 14;
@@ -51,12 +51,12 @@ export const newEpisodes = (
     order,
   );
 
-/** Whether a show on a listening list is finished: it has episodes, and every one is finished. */
-export function showFinished(db: Db, show: StoredRow, access: AbsAccess | null): boolean {
+/** Whether a show on a listening list is finished: it has episodes, and every one is `played`. */
+export function showFinished(
+  db: Db,
+  show: StoredRow,
+  played: (episode: StoredRow) => boolean,
+): boolean {
   const episodes = episodesInOrder(db, show.id);
-  return (
-    access !== null &&
-    episodes.length > 0 &&
-    episodes.every((row) => access.standing(row.id).finished)
-  );
+  return episodes.length > 0 && episodes.every(played);
 }

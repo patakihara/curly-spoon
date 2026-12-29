@@ -352,7 +352,7 @@ function listeningItem(r: Reader, row: StoredRow): ListItem {
     publishedAt: null,
     duration: null,
     progress: null,
-    finished: showFinished(r.db, row, r.access),
+    finished: showFinished(r.db, row, (episode) => played(r, episode)),
   };
 }
 
