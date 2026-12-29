@@ -49,7 +49,7 @@ import { decodePart, signWithTestKey } from '../record/http/testSigningKey.js';
 import { parseFeed } from '../src/adapters/feed/client.js';
 import { ABS_PODCAST_CALLS, ABS_STUBS_CALLS } from '../record/podcasts.js';
 import { JellyfinClient } from '../src/adapters/jellyfin/client.js';
-import { type BuildAppOptions } from '../src/app.js';
+import { type AppOptions } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { runIndex } from '../src/libraryIndex/job.js';
 import { topLevelOfKind } from '../src/libraryIndex/store.js';
@@ -77,7 +77,7 @@ export interface RecordedServerOptions {
   address?: string;
   port?: number;
   signOnPort?: number;
-  logger?: BuildAppOptions['logger'];
+  logger?: AppOptions['logger'];
   /** The recorded person, as if they had begun nothing on Audiobookshelf or Jellyfin. */
   nothingPlayed?: boolean;
   /** How Search's source of books the library lacks behaves. Default: it answers. */

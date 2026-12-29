@@ -130,11 +130,6 @@ export interface PlaybackOptions {
    * and stops as soon as the client has gone. Default 20 tries 500 ms apart.
    */
   segmentWait?: { tries: number; everyMs: number };
-  /**
-   * How long a play, or a Next at a queue's end, waits for autoplay's pick being worked out before
-   * answering without it. Default 3 s (`AUTOPLAY_WAIT_MS`).
-   */
-  autoplayWaitMs?: number;
 }
 
 const DEFAULT_IDLE_MS = 10 * 60_000;
@@ -328,10 +323,7 @@ export function playRoutes(
   const now = options.now ?? Date.now;
   const sweeper = setInterval(() => void open.sweep(), SWEEP_EVERY_MS);
   sweeper.unref();
-  app.addHook('onClose', async () => {
-    clearInterval(sweeper);
-    await open.closeAll();
-  });
+  app.addHook('onClose', async () => clearInterval(sweeper));
 
   /**
    * Who acts for the caller on `ref`, after closing any play gone idle: their own account where it

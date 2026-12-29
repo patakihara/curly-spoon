@@ -6,9 +6,8 @@
 import { writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { join } from 'node:path';
-import type { FetchLike } from '../adapters/http/fetch.js';
-import { SponsorblockClient } from '../adapters/sponsorblock/client.js';
-import { YOUTUBE_URL, YoutubeClient } from '../adapters/youtube/client.js';
+import type { SponsorblockClient } from '../adapters/sponsorblock/client.js';
+import type { YoutubeClient } from '../adapters/youtube/client.js';
 import type { AppConfig } from '../config.js';
 import { type JobLog, scheduleJob } from '../jobs/schedule.js';
 import { askForPass } from '../stubs/requests.js';
@@ -32,7 +31,9 @@ export interface YoutubeDeps extends Pick<
   ChannelsDeps,
   'db' | 'music' | 'now' | 'log' | 'reindex'
 > {
-  fetch: FetchLike;
+  client: YoutubeClient;
+  /** Null while SponsorBlock is off. */
+  sponsorblock: SponsorblockClient | null;
 }
 
 export interface Youtube {
@@ -47,28 +48,19 @@ export interface Youtube {
 }
 
 export function youtubeChannels(
-  config: Pick<AppConfig, 'feeds' | 'dataDir' | 'sponsorblockUrl'>,
+  config: Pick<AppConfig, 'feeds' | 'dataDir'>,
   deps: YoutubeDeps,
 ): Youtube | null {
   if (config.feeds === null) return null;
   const { origin, port } = config.feeds;
-  const { fetch, ...rest } = deps;
+  const { sponsorblock, ...rest } = deps;
   const { now, log } = rest;
-  const client = new YoutubeClient({ baseUrl: YOUTUBE_URL, fetch, now });
   const channels = new Channels({
     ...rest,
-    client,
     origin,
     tell: () => tellStubs(config.dataDir),
   });
-  const { sponsorblockUrl } = config;
-  const skips =
-    sponsorblockUrl === null
-      ? null
-      : new VideoSkips({
-          client: new SponsorblockClient({ baseUrl: sponsorblockUrl, fetch }),
-          now,
-        });
+  const skips = sponsorblock === null ? null : new VideoSkips({ client: sponsorblock, now });
   const server = feedServer({ channels, now, log });
   return {
     channels,

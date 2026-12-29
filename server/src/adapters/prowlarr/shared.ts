@@ -6,17 +6,14 @@
  *
  * Which indexers list music is asked of Prowlarr alone, and waits for no turn.
  */
-import type { FetchLike } from '../adapters/http/fetch.js';
-import type { Clock } from '../adapters/musicbrainz/client.js';
+import type { Clock } from '../musicbrainz/client.js';
 import {
-  ProwlarrClient,
+  type ProwlarrClient,
   type ProwlarrDetails,
   type ProwlarrRelease,
   type ProwlarrSearchWithin,
   type ResolvedRelease,
-} from '../adapters/prowlarr/client.js';
-import type { AppConfig } from '../config.js';
-import { readSecretFile } from '../secretFile.js';
+} from './client.js';
 
 export const PROWLARR_GAP_MS = 10_000;
 
@@ -68,21 +65,4 @@ export class SharedProwlarr implements ProwlarrCalls {
   musicIndexers(): Promise<number[]> {
     return this.client.musicIndexers();
   }
-}
-
-/** The one Prowlarr: null when it is not set up, or its key file holds no key. */
-export function prowlarrOf(
-  config: AppConfig,
-  fetch: FetchLike,
-  clock?: Clock,
-): SharedProwlarr | null {
-  const { prowlarr } = config.books;
-  if (prowlarr === null) return null;
-  let apiKey: string;
-  try {
-    apiKey = readSecretFile(prowlarr.keyFile, 'PROWLARR_API_KEY');
-  } catch {
-    return null;
-  }
-  return new SharedProwlarr(new ProwlarrClient({ baseUrl: prowlarr.url, apiKey, fetch }), clock);
 }

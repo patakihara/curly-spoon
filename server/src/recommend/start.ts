@@ -1,8 +1,7 @@
 /** Starts Browse's job (job.ts) with each service a request could follow; returns what stops it. */
 import { setTimeout as delay } from 'node:timers/promises';
-import { APPLE_PODCASTS_URL, ApplePodcastsClient } from '../adapters/applepodcasts/client.js';
+import type { ApplePodcastsClient } from '../adapters/applepodcasts/client.js';
 import type { AudibleClient } from '../adapters/audible/client.js';
-import type { FetchLike } from '../adapters/http/fetch.js';
 import type { ItunesClient } from '../adapters/itunes/client.js';
 import type { MusicBrainzClient } from '../adapters/musicbrainz/client.js';
 import type { BrowseConfig } from '../config.js';
@@ -18,17 +17,17 @@ export function startBrowseJob(
   deps: {
     db: Db;
     reach: Reach;
-    fetch: FetchLike;
     /** Null where songs do not stream, or that medium cannot be requested: nothing is gathered then. */
     music: Pick<Music, 'radio'> | null;
     audible: Pick<AudibleClient, 'search' | 'similar'> | null;
     itunes: ItunesClient | null;
+    applePodcasts: ApplePodcastsClient;
     /** Null as well where albums cannot be requested. */
     musicBrainz: MusicBrainzClient | null;
     log: JobLog;
   },
 ): () => void {
-  const { db, reach, fetch, music, audible, itunes, musicBrainz, log } = deps;
+  const { db, reach, applePodcasts, music, audible, itunes, musicBrainz, log } = deps;
   const { everyMinutes } = config.browse;
   if (everyMinutes === 0) return () => undefined;
   const now = Date.now;
@@ -38,11 +37,7 @@ export function startBrowseJob(
     ...(itunes === null
       ? {}
       : {
-          podcasts: podcastSource({
-            db,
-            itunes,
-            apple: new ApplePodcastsClient({ baseUrl: APPLE_PODCASTS_URL, fetch }),
-          }),
+          podcasts: podcastSource({ db, itunes, apple: applePodcasts }),
         }),
   };
   let stopped = false;

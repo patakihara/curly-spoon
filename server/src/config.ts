@@ -181,16 +181,27 @@ export interface AppConfig {
   browse: BrowseConfig;
   chapters: ChaptersConfig;
   requests: RequestsConfig;
-  books: BooksConfig;
-  songs: SongsConfig;
+  /** The listen-only Audiobookshelf key's file; without it, Audiobookshelf is not indexed. */
+  absListenKeyFile: string | null;
+  prowlarr: UpstreamConfig | null;
+  qbittorrent: UpstreamConfig | null;
+  /** Where qBittorrent itself sees Downloads. */
+  downloadsPath: string | null;
+  /** The folder holding Books, Music, Podcasts and Downloads. */
+  mediaDir: string | null;
+  /** The public services asked with no key; each null when switched off. */
+  audibleUrl: string | null;
+  audnexusUrl: string | null;
+  musicBrainzUrl: string | null;
+  coverArtUrl: string | null;
+  lrclibUrl: string | null;
+  sponsorblockUrl: string | null;
   /** Minutes a transcode may go unasked-for before it is closed upstream. */
   playIdleMinutes: number;
   /** The extractor the image brings, and the song its canary checks. */
   ytmusic: { extractorPath: string | null; canaryId: string; canaryQuery: string };
   /** YouTube channels' feeds; null while channels are off. */
   feeds: FeedsConfig | null;
-  /** Null when SponsorBlock is switched off. */
-  sponsorblockUrl: string | null;
   podcastIndexKeyFile: string | null;
   /** MiB the capped disk cache of streamed songs may hold. */
   streamCacheMib: number;
@@ -210,15 +221,11 @@ export interface OidcConfig {
 export interface IndexConfig {
   /** 0 when the index job is off. */
   everyMinutes: number;
-  /** The listen-only Audiobookshelf key's file; without it, Audiobookshelf is not indexed. */
-  absKeyFile: string | null;
 }
 
 export interface LyricsConfig {
   /** 0 when the lyrics backfill is off. */
   everyMinutes: number;
-  /** Null when LRCLIB is switched off. */
-  lrclibUrl: string | null;
 }
 
 export interface BrowseConfig {
@@ -256,27 +263,8 @@ export interface UpstreamConfig {
   keyFile: string;
 }
 
-/** What book requests need. Unlike an upstream's, a part missing here is no reason not to start. */
-export interface BooksConfig {
-  prowlarr: UpstreamConfig | null;
-  qbittorrent: UpstreamConfig | null;
-  /** Where qBittorrent itself sees Downloads. */
-  downloadsPath: string | null;
-  /** The folder holding Books, Music and Downloads. */
-  mediaDir: string | null;
-  /** Null when Audible is switched off. */
-  audibleUrl: string | null;
-  /** Null when Audnexus is switched off. */
-  audnexusUrl: string | null;
-}
-
-/** What kept songs ask besides Jellyfin, the extractor and MEDIA_DIR. */
-export interface SongsConfig {
-  /** Null when MusicBrainz is switched off. */
-  musicBrainzUrl: string | null;
-  /** Null when the Cover Art Archive is switched off. */
-  coverArtUrl: string | null;
-}
+/** A public service's address; null once switched off. */
+const orNull = (url: string) => (url === '' ? null : url);
 
 const bothOrNull = (url: string | undefined, keyFile: string | undefined) =>
   url === undefined || keyFile === undefined ? null : { url, keyFile };
@@ -332,17 +320,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       'JELLYFIN_API_KEY_FILE',
       'JELLYFIN_URL',
     ),
-    index: {
-      everyMinutes: parsed.INDEX_EVERY_MINUTES,
-      absKeyFile:
-        parsed.ABS_API_KEY_FILE === undefined
-          ? null
-          : (required(parsed.ABS_URL, 'ABS_URL', 'with ABS_API_KEY_FILE'), parsed.ABS_API_KEY_FILE),
-    },
-    lyrics: {
-      everyMinutes: parsed.LYRICS_EVERY_MINUTES,
-      lrclibUrl: parsed.LRCLIB_URL === '' ? null : parsed.LRCLIB_URL,
-    },
+    absListenKeyFile:
+      parsed.ABS_API_KEY_FILE === undefined
+        ? null
+        : (required(parsed.ABS_URL, 'ABS_URL', 'with ABS_API_KEY_FILE'), parsed.ABS_API_KEY_FILE),
+    index: { everyMinutes: parsed.INDEX_EVERY_MINUTES },
+    lyrics: { everyMinutes: parsed.LYRICS_EVERY_MINUTES },
     browse: { everyMinutes: parsed.BROWSE_EVERY_MINUTES },
     chapters: { everyMinutes: parsed.CHAPTERS_EVERY_MINUTES },
     requests: {
@@ -353,23 +336,21 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       holdAfterMinutes: parsed.REQUEST_HOLD_MINUTES,
       maxLive: parsed.REQUESTS_MAX_LIVE,
     },
-    books: {
-      prowlarr: bothOrNull(parsed.PROWLARR_URL, parsed.PROWLARR_API_KEY_FILE),
-      qbittorrent: bothOrNull(parsed.QBITTORRENT_URL, parsed.QBITTORRENT_API_KEY_FILE),
-      downloadsPath: parsed.QBITTORRENT_DOWNLOADS_PATH ?? null,
-      mediaDir: parsed.MEDIA_DIR ?? null,
-      audibleUrl: parsed.AUDIBLE_URL === '' ? null : parsed.AUDIBLE_URL,
-      audnexusUrl: parsed.AUDNEXUS_URL === '' ? null : parsed.AUDNEXUS_URL,
-    },
-    songs: {
-      musicBrainzUrl: parsed.MUSICBRAINZ_URL === '' ? null : parsed.MUSICBRAINZ_URL,
-      coverArtUrl: parsed.COVERART_URL === '' ? null : parsed.COVERART_URL,
-    },
+    // Unlike the two upstreams above, a part missing here is no reason not to start.
+    prowlarr: bothOrNull(parsed.PROWLARR_URL, parsed.PROWLARR_API_KEY_FILE),
+    qbittorrent: bothOrNull(parsed.QBITTORRENT_URL, parsed.QBITTORRENT_API_KEY_FILE),
+    downloadsPath: parsed.QBITTORRENT_DOWNLOADS_PATH ?? null,
+    mediaDir: parsed.MEDIA_DIR ?? null,
+    audibleUrl: orNull(parsed.AUDIBLE_URL),
+    audnexusUrl: orNull(parsed.AUDNEXUS_URL),
+    musicBrainzUrl: orNull(parsed.MUSICBRAINZ_URL),
+    coverArtUrl: orNull(parsed.COVERART_URL),
+    lrclibUrl: orNull(parsed.LRCLIB_URL),
+    sponsorblockUrl: orNull(parsed.SPONSORBLOCK_URL),
     feeds:
       parsed.FEEDS_ORIGIN === undefined
         ? null
         : { origin: parsed.FEEDS_ORIGIN, port: parsed.FEEDS_PORT },
-    sponsorblockUrl: parsed.SPONSORBLOCK_URL === '' ? null : parsed.SPONSORBLOCK_URL,
     podcastIndexKeyFile: parsed.PODCASTINDEX_KEY_FILE ?? null,
     playIdleMinutes: parsed.PLAY_IDLE_MINUTES,
     streamCacheMib: parsed.STREAM_CACHE_MIB,

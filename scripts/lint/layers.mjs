@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 export const LAYERS = [
   ['main', 'history'],
   ['server'],
-  ['app', 'services'],
+  ['app'],
   ['routes', 'failures', 'retiredWorker'],
   ['recommend'],
   ['home', 'search', 'playback'],
@@ -28,6 +28,7 @@ export const LAYERS = [
   ['upstream'],
   ['libraryIndex'],
   ['covers'],
+  ['services'],
   ['config'],
   ['auth'],
   ['store'],

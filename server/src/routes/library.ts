@@ -61,10 +61,13 @@ const PLAYED_KEPT_MS = 60_000;
 const PLAYED_PAGE_SIZE = 200;
 
 /** The albums of every track the person has played on Jellyfin, read a page at a time. */
-async function playedAlbums(jellyfin: JellyfinClient, pageSize: number): Promise<string[]> {
+async function playedAlbums(jellyfin: JellyfinClient): Promise<string[]> {
   const albums = new Set<string>();
   for (let startIndex = 0; ;) {
-    const { tracks, total } = await jellyfin.getPlayedTracks({ limit: pageSize, startIndex });
+    const { tracks, total } = await jellyfin.getPlayedTracks({
+      limit: PLAYED_PAGE_SIZE,
+      startIndex,
+    });
     for (const { albumId } of tracks) if (albumId !== null) albums.add(albumId);
     startIndex += tracks.length;
     if (tracks.length === 0 || startIndex >= total) return [...albums];
@@ -102,11 +105,9 @@ export function libraryRoutes(
     reach: Reach;
     log: { warn: (details: Record<string, unknown>, message: string) => void };
     now: () => number;
-    playedPageSize?: number;
   },
 ): void {
   const { db, reach, log, now } = options;
-  const pageSize = options.playedPageSize ?? PLAYED_PAGE_SIZE;
   const albumReads = new Kept<void>(PLAYED_KEPT_MS, now);
 
   /** What a read of a person's upstream says, or null if it failed, which costs their list nothing. */
@@ -122,7 +123,7 @@ export function libraryRoutes(
   /** Claims the albums the person has played on Jellyfin. */
   const readJellyfin = (userId: string, jellyfin: JellyfinClient) => {
     const read = async () => {
-      const played = await playedAlbums(jellyfin, pageSize);
+      const played = await playedAlbums(jellyfin);
       const albums = played.map((id): MediaRef => ({ source: 'jellyfin', id }));
       addPlayedClaims(db, userId, albums, now());
     };

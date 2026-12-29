@@ -1,6 +1,6 @@
 /**
  * How the album search asks Prowlarr: in Audio, on the indexers that list music, in the server's
- * one Prowlarr queue (`../prowlarr.ts`), which books share, and each answer kept for a day. A
+ * one Prowlarr queue (`adapters/prowlarr/shared.ts`), which books share, and each answer kept for a day. A
  * release link is asked in the same queue.
  *
  * One search fans out to every indexer at once and takes about 30 s (live), and the sites set their
@@ -23,7 +23,7 @@ import type { Clock } from '../../adapters/musicbrainz/client.js';
 import { AUDIO_CATEGORY, type ProwlarrRelease } from '../../adapters/prowlarr/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import type { Db } from '../../store/connection.js';
-import type { ProwlarrCalls, SharedProwlarr } from '../prowlarr.js';
+import type { ProwlarrCalls, SharedProwlarr } from '../../adapters/prowlarr/shared.js';
 import { type TorrentFile, torrentContents } from '../../adapters/torrent/files.js';
 import { infoHashFromMagnet } from '../../adapters/torrent/id.js';
 
