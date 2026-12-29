@@ -31,39 +31,43 @@ Every screen gets one call returning what it draws, fields named for the UI (`st
 ::: card
 #### 3 · A local index, refreshed in the background
 
-A job mirrors the Audiobookshelf and Jellyfin libraries into SQLite as shared metadata (ids, titles, creators, genres, external ids); each person's progress is read with their own token (M1.progress). Browse, search, ownership checks and recommendations read that index, not live fan-out; an explicit `?refresh` re-syncs only that page's items.
+A job mirrors the Audiobookshelf and Jellyfin libraries into SQLite as shared metadata; each person's progress is read with their own token (M1.progress). Browse, search, ownership checks and recommendations read that index, not live fan-out; an explicit `?refresh` re-syncs only that page's items.
 :::
 
 ::: card
 #### 4 · Recorded reality, not guesses
 
-Each adapter's `record` mode captures real responses from mediaserver, secrets scrubbed, as fixtures. A nightly re-record fails on upstream drift. Recordings are made from the laptop with Auralis's own API keys, named Auralis in each service, kept in a 0600 file on mediaserver; no other service's key is reused. The ABS key belongs to `auralis`, a listen-only non-admin user. A second, admin ABS key, kept only on mediaserver, creates a member's missing ABS account and mints each person's key at first sign-in; Jellyfin's key (always admin) mints each person's session through Quick Connect. Upstream calls carry the person's own token, encrypted at rest.
+The recorder, `server/record`, captures real responses from mediaserver, secrets scrubbed, as fixtures. A nightly re-record fails on upstream drift. Recordings are made from the laptop with Auralis's own API keys, named so, in a 0600 file on mediaserver; no other service's is reused. The ABS key belongs to `auralis`, a listen-only non-admin user. A second, admin ABS key, kept only on mediaserver, creates a member's missing ABS account and mints each person's key at first sign-in; Jellyfin's key (always admin) mints each person's session through Quick Connect. Upstream calls carry the person's own token, encrypted at rest.
 :::
 
 ::: card
 #### 5 · One request pipeline
 
-All three media share one state machine, table and status vocabulary. Only _search_ and _fulfil_ are per medium; music has two fulfil routes: a song kept from YouTube Music, an album torrented, or taken from YouTube Music.
+All three media share one state machine, table and status vocabulary. Only _search_ and _fulfil_ are per medium; in music, a song is kept from YouTube Music, an album torrented or taken from there.
 :::
 
 ::: card
 #### 6 · Secure by default
 
-Setup claims the admin role once, with a one-time code the server writes to its data folder on first start; then only an admin can run it. Download URLs come only from the server's own search results; the one exception, a pasted podcast feed, reaches Audiobookshelf only once Auralis's guard finds every hop public; Audiobookshelf's filter guards the feed's cover. Forwarded headers are trusted only from the configured proxy; the cookie is `Secure` whenever the request came over HTTPS. A signed-in write is refused unless its Origin (else Referer) is `PUBLIC_ORIGIN`, or when unset, the request's own origin.
+Setup claims the admin role once, with a one-time code written to the data folder on first start; then only an admin can run it. Download URLs come only from the server's own search results; the one exception, a pasted podcast feed, reaches Audiobookshelf only once Auralis's guard finds every hop public; Audiobookshelf's filter guards the feed's cover. Forwarded headers are trusted only from the configured proxy; the cookie is `Secure` whenever the request came over HTTPS. A signed-in write is refused unless its Origin (else Referer) is `PUBLIC_ORIGIN`, or when unset, the request's own origin.
 :::
 
 ::: card
 #### 7 · The extractor lives in the server
 
-The server resolves streams itself: YouTube's own player API first, `yt-dlp` behind it. It never transcodes, and keeps a small capped cache for streamed tracks (the next one preloaded, a recent one replayed, a song being kept) and cut channel episodes. Audiobooks always come from Audiobookshelf. A daily job promotes a new extractor only once a canary search-and-resolve passes, else keeps the last that passed; failures show on the admin jobs page. Android may later add NewPipeExtractor as an offline fallback.
+The server resolves streams itself: YouTube's own player API first, `yt-dlp` behind it. It never transcodes, and keeps a small capped cache: streamed tracks (next, recent, being kept), cut channel episodes. Audiobooks always come from Audiobookshelf. A daily job promotes a new extractor only once a canary search-and-resolve passes, else keeps the last that passed; failures show on the admin jobs page. Android may later add NewPipeExtractor as an offline fallback.
 :::
 
 ::: card
 #### 8 · Audio only, enforced
 
-No video path exists to switch on by mistake. The extractor adapter's type has only audio-only formats, so no response can hand a client a video stream. Web plays everything through audio elements; lint rejects `<video>`. Android builds Media3 with no video renderer, so a podcast episode published as video plays its soundtrack. Sonora has no video component, nor gets one.
+The extractor adapter's type has only audio-only formats, so no response can hold video. Web plays everything through audio elements; lint rejects `<video>`. Android builds Media3 with no video renderer, so a video podcast plays its soundtrack. Sonora gets none.
 :::
 :::
+
+### The server's layers
+
+A folder of `server/src` imports only from those below it; lint checks (`scripts/lint/layers.mjs`). From the top: `routes`; `recommend`; `home`, `search`, `playback`; `queues`; `lists`; `listening`; `runs`; `requests` (getting); `youtube`; `streaming`; `catalogues` (finding); `library`, `chapters`, `lyrics`; `upstream`; `libraryIndex`; `covers`; `services`; `config`; `auth`; `store`; `stubs`; `adapters`; `audioFiles`; `text`, `crypto`, `jobs`.
 
 ### The shared domain model
 
