@@ -3042,6 +3042,7 @@ The schema:
 ```ts
 // ── navigation
 // expanded: the rail shows its labels (the bar of a narrow screen has no such form)
+// labelsHidden: the bar shows its icons only (the rail has no such form)
 // visible: not covered by an open sheet
 // items: drawn where a form has room (the rail)
 export interface NavigationNeeds {
@@ -3059,6 +3060,7 @@ export interface NavigationEntity {
 }
 export interface NavigationProps {
   expanded: From<'state.expanded'>;
+  labelsHidden: From<'state.labelsHidden'>;
   visible: From<'computed.visible'>;
 }
 export interface NavigationSlots {
@@ -3088,13 +3090,15 @@ interface NavigationConfig {
 
 ```ts
 interface NavigationState {
-  expanded: boolean
+  expanded: boolean      // the rail shows its labels
+  labelsHidden: boolean  // the bar shows its icons only, and is shorter
 }
 ```
 
 ```ts
 interface NavigationStatePolicy {
   expanded: StatePolicy<boolean>
+  labelsHidden: StatePolicy<boolean>  // hides on scroll only when reactions to scrollDown / scrollUp say so
 }
 ```
 
@@ -3147,6 +3151,51 @@ In app.json: the buttons beside the decks:
         {
           on: { type: 'toggleNavigation' },
           set: 'toggle'
+        }
+      ]
+    },
+    labelsHidden: {
+      default: false,
+      reactions: [
+        {
+          on: { type: 'scrollDown' },
+          set: true
+        },
+        {
+          on: { type: 'scrollUp' },
+          set: 'default'
+        },
+        {
+          on: { type: 'scrollTop' },
+          set: 'default'
+        },
+        {
+          on: { type: 'deckSwitch' },
+          set: 'default'
+        },
+        {
+          on: { type: 'reselectDeck' },
+          set: 'default'
+        },
+        {
+          on: { type: 'open' },
+          set: 'default'
+        },
+        {
+          on: { type: 'back' },
+          set: 'default'
+        },
+        {
+          on: { type: 'setParams' },
+          set: 'default'
+        },
+        {
+          on: { type: 'toggleParam' },
+          set: 'default'
+        },
+        {
+          on: { type: 'toggleExpanded' },
+          set: 'default'
         }
       ]
     }

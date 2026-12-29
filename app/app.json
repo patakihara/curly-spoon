@@ -7501,6 +7501,71 @@
       "set": "toggle"
      }
     ]
+   },
+   "labelsHidden": {
+    "default": false,
+    "reactions": [
+     {
+      "on": {
+       "type": "scrollDown"
+      },
+      "set": true
+     },
+     {
+      "on": {
+       "type": "scrollUp"
+      },
+      "set": "default"
+     },
+     {
+      "on": {
+       "type": "scrollTop"
+      },
+      "set": "default"
+     },
+     {
+      "on": {
+       "type": "deckSwitch"
+      },
+      "set": "default"
+     },
+     {
+      "on": {
+       "type": "reselectDeck"
+      },
+      "set": "default"
+     },
+     {
+      "on": {
+       "type": "open"
+      },
+      "set": "default"
+     },
+     {
+      "on": {
+       "type": "back"
+      },
+      "set": "default"
+     },
+     {
+      "on": {
+       "type": "setParams"
+      },
+      "set": "default"
+     },
+     {
+      "on": {
+       "type": "toggleParam"
+      },
+      "set": "default"
+     },
+     {
+      "on": {
+       "type": "toggleExpanded"
+      },
+      "set": "default"
+     }
+    ]
    }
   }
  },

@@ -92,6 +92,7 @@ object DesignTokens {
     val StateBusyOpacity = 0.6f
     val SizeNavItemFont = 12f
     val SizeNavBarHeight = 56f
+    val SizeNavBarShort = 44f
     val SizeFrontHeaderHeight = 48f
     val SizeIconButton = 40f
     val SizeIconXs = 18f
@@ -372,6 +373,7 @@ object PeekHeaderTokens {
     val WashBlur = 48f
     val WashOpacity = 0.5f
     val WashMask = "radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent)"
+    val GapBelow = DesignTokens.SpaceMd
 }
 
 object BackHeaderTokens {
@@ -440,7 +442,8 @@ object NavBarTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Height = DesignTokens.SizeNavBarHeight
-    val Fill = DesignTokens.ColorBackLayer
+    val ShortHeight = DesignTokens.SizeNavBarShort
+    val Fill = DesignTokens.ColorSurface
 }
 
 object NavRailTokens {
@@ -489,7 +492,7 @@ object BottomSheetTokens {
     val TabInset = DesignTokens.SpaceXl
     val ContentPadY = DesignTokens.SpaceMd
     val ListFill = DesignTokens.ColorSurface
-    val ClosedRadius = "12px 12px 0 0"
+    val ClosedRadius = DesignTokens.RadiusXl
     val HandleRadius = DesignTokens.RadiusFull
     val PeekHeight = DesignTokens.SizePageSheetPeek
     val FollowAt = 0.33f
@@ -528,7 +531,7 @@ object PeekCardTokens {
     val StateLayerPressed = DesignTokens.StatePressedOpacityDefault
     val StateLayerKeyboardFocus = DesignTokens.StateFocusOpacity
     val Ripple = DesignTokens.StateRippleOpacityDefault
-    val Radius = DesignTokens.RadiusMd
+    val Radius = DesignTokens.RadiusXl
     val FocusRingKeyboardFocus = {"role":"focusRing"}
     val ContentOpacity = 1f
     val ContentOpacityDisabled = 1f
@@ -1081,6 +1084,7 @@ object NavItemTokens {
     val Indicator = "transparent"
     val IndicatorSelected = DesignTokens.ColorNavIndicator
     val Width = {"variant":"form","cases":{"bar":"100%","rail":64}}
+    val LineHeight = 16f
     val IndicatorWidth = 56f
     val IndicatorHeight = 32f
     val IndicatorRadius = DesignTokens.RadiusFull
@@ -2214,6 +2218,7 @@ object DrawerItemTokens {
     val IndicatorSelected = DesignTokens.ColorNavIndicator
     val IndicatorChecked = DesignTokens.ColorNavIndicator
     val Width = "100%"
+    val LineHeight = 16f
     val IndicatorWidth = 56f
     val IndicatorHeight = 32f
     val IndicatorRadius = DesignTokens.RadiusFull

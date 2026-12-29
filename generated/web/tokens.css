@@ -86,6 +86,7 @@
   --state-busy-opacity: 0.6;
   --size-navItem-font: 12;
   --size-navBar-height: 56;
+  --size-navBar-short: 44;
   --size-frontHeader-height: 48;
   --size-iconButton: 40;
   --size-icon-xs: 18;
@@ -340,6 +341,7 @@
   --peekHeader-washBlur: 48;
   --peekHeader-washOpacity: 0.5;
   --peekHeader-washMask: radial-gradient(75% 100% at 50% 0,{color.mask} 15%,transparent);
+  --peekHeader-gapBelow: var(--space-md);
   --backHeader-height: 64;
   --backHeader-padding: 0 16px;
   --backHeader-fill: transparent;
@@ -399,7 +401,8 @@
   --navBar-focusRingWidth: 2;
   --navBar-focusRingOffset: -2;
   --navBar-height: var(--size-navBar-height);
-  --navBar-fill: var(--color-backLayer);
+  --navBar-shortHeight: var(--size-navBar-short);
+  --navBar-fill: var(--color-surface);
   --navRail-radius: var(--radius-full);
   --navRail-focusRing-keyboardFocus: [object Object];
   --navRail-contentOpacity: 1;
@@ -442,7 +445,7 @@
   --bottomSheet-tabInset: var(--space-xl);
   --bottomSheet-contentPadY: var(--space-md);
   --bottomSheet-listFill: var(--color-surface);
-  --bottomSheet-closedRadius: 12px 12px 0 0;
+  --bottomSheet-closedRadius: var(--radius-xl);
   --bottomSheet-handleRadius: var(--radius-full);
   --bottomSheet-peekHeight: var(--size-pageSheet-peek);
   --bottomSheet-followAt: 0.33;
@@ -475,7 +478,7 @@
   --peekCard-stateLayer-pressed: var(--state-pressed-opacity-default);
   --peekCard-stateLayer-keyboardFocus: var(--state-focus-opacity);
   --peekCard-ripple: var(--state-ripple-opacity-default);
-  --peekCard-radius: var(--radius-md);
+  --peekCard-radius: var(--radius-xl);
   --peekCard-focusRing-keyboardFocus: [object Object];
   --peekCard-contentOpacity: 1;
   --peekCard-contentOpacity-disabled: 1;
@@ -977,6 +980,7 @@
   --navItem-indicator: transparent;
   --navItem-indicator-selected: var(--color-navIndicator);
   --navItem-width: [object Object];
+  --navItem-lineHeight: 16;
   --navItem-indicatorWidth: 56;
   --navItem-indicatorHeight: 32;
   --navItem-indicatorRadius: var(--radius-full);
@@ -1948,6 +1952,7 @@
   --drawerItem-indicator-selected: var(--color-navIndicator);
   --drawerItem-indicator-checked: var(--color-navIndicator);
   --drawerItem-width: 100%;
+  --drawerItem-lineHeight: 16;
   --drawerItem-indicatorWidth: 56;
   --drawerItem-indicatorHeight: 32;
   --drawerItem-indicatorRadius: var(--radius-full);

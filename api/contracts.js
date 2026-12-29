@@ -438,7 +438,7 @@ export const SCHEMAS = {
     },
   },
   navigation: {
-    note: 'expanded: the rail shows its labels (the bar of a narrow screen has no such form) · visible: not covered by an open sheet · items: drawn where a form has room (the rail)',
+    note: 'expanded: the rail shows its labels (the bar of a narrow screen has no such form) · labelsHidden: the bar shows its icons only (the rail has no such form) · visible: not covered by an open sheet · items: drawn where a form has room (the rail)',
     needs: { activeDeck: 'DeckId', decks: 'DeckConfig[]' },
     entity: {
       config: 'NavigationConfig',
@@ -447,7 +447,7 @@ export const SCHEMAS = {
       computed: { visible: 'boolean' },
     },
     contract: {
-      props: { expanded: 'state.expanded', ...computed('visible') },
+      props: { expanded: 'state.expanded', labelsHidden: 'state.labelsHidden', ...computed('visible') },
       slots: {
         destinations: slots('destination', 'needs.decks', { activeDeck: 'needs.activeDeck' }),
         items: maybe(slots('button', 'config.items')),

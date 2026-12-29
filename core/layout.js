@@ -34,13 +34,13 @@ export function geometry(state, config, q, look) {
   const sheetOpen = !!(S && state.layers[S.id].open);
   const navigation = look.hire(NAVIGATION);
   const rail = wide ? look.size(NAVIGATION, 'width') : 0;
-  const navHeight = wide ? 0 : look.size(NAVIGATION, 'height');
-  const peekHeight = wide || !S ? 0 : look.size(PEEK, 'height');
+  const navFull = wide ? 0 : look.size(NAVIGATION, 'height'), navHeight = !wide && state.navigation.labelsHidden ? look.size(NAVIGATION, 'shortHeight') : navFull;   // the bar, shorter without its labels
+  const peekHeight = wide || !S ? 0 : look.size(PEEK, 'height') + look.size(PEEK, 'gapBelow');   // the closed player above the bar, with the gap between them
   const width = state.device.width, height = state.device.height || look.size(APP, 'frameHeight');
   const contentWidth = width - rail - (wide && side === 'beside' && sheetOpen ? look.size(SHEET_LAYER, 'sideWidth') : 0);
-  const contentHeight = height - navHeight - peekHeight;
+  const contentHeight = height - navFull - peekHeight;   // (the page's own room stays as it is while the labels come and go)
   const floating = wide && S && !sheetOpen ? look.size(PEEK, 'margin') + look.size(PEEK, 'height') : 0;   // the floating peek
-  const coveredBottom = q.covered(state, config).page ? 0 : navHeight + peekHeight + floating;
+  const coveredBottom = q.covered(state, config).page ? 0 : navFull + peekHeight + floating;
   return { width, height, railWidth: rail, navHeight, peekHeight, contentWidth, contentHeight, coveredBottom, side, wide, navigation };
 }
 
@@ -194,8 +194,9 @@ export function componentSteps(specs, componentId, key, prefs) {
 
 // floating peek (wide): left counts from the start side (the platform maps it); centred on content; sits on the front layer's edge when fully collapsed
 export function peekPlacement(state, config, g, frontTop, page, look) {
-  if (!sheetLayer(config) || !g.wide) return null;
+  if (!sheetLayer(config)) return null;
   const h = look.size(PEEK, 'height'), margin = look.size(PEEK, 'margin'), w = Math.min(look.size(PEEK, 'maxWidth'), g.contentWidth - 2 * margin);
+  if (!g.wide) return { top: g.height - g.navHeight - g.peekHeight, left: (g.width - w) / 2, w, h };   // above the bar, as tall as that is now
   const fully = page && page.back.expanded && collapseOf(page, look) === 'full';
   return { top: fully ? frontTop - h / 2 : g.contentHeight - margin - h, left: g.railWidth + (g.contentWidth - w) / 2, w, h };
 }

@@ -73,7 +73,9 @@
       }
     },
     "closedRadius": {
-      "default": [{ "token": "radius.md" }, { "token": "radius.md" }, 0, 0]
+      "default": {
+        "token": "radius.xl"
+      }
     },
     "handleRadius": {
       "default": {
@@ -92,6 +94,9 @@
       "default": {
         "token": "space.xl"
       }
+    },
+    "layerShadow": {
+      "default": null
     }
   },
   "props": {

@@ -16,6 +16,11 @@
       "default": {
         "token": "size.peek.margin"
       }
+    },
+    "gapBelow": {
+      "default": {
+        "token": "space.md"
+      }
     }
   }
 }

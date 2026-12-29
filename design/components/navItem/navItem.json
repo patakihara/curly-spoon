@@ -43,6 +43,9 @@
         "token": "size.navItem.font"
       }
     },
+    "lineHeight": {
+      "default": 16
+    },
     "fontWeight": {
       "default": {
         "token": "font.weight.bold"

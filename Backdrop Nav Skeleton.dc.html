@@ -284,7 +284,7 @@ class Component extends DCLogic {
   forceUpdate() { this.changed = true; super.forceUpdate(); }
   setState(s, then) { this.changed = true; super.setState(s, then); }
   collapseScroll(intent) {
-    this.model.dispatch(intent);
+    this.scrollChanged(this.model.dispatch(intent));
     cancelAnimationFrame(this.cfRaf); this.cfRaf = requestAnimationFrame(() => this.barMoved());
   }
   focus(target) { const i = { type: 'focus', target }; if (this.ms.focus !== target || this.model.preview(i).length) this.send(i); }
@@ -335,11 +335,13 @@ class Component extends DCLogic {
   appPageScrolled(page, el) {
     if (!this.SC.userScrolled(el)) return true;
     const before = this.P.barView(page, this.look()).progress, s = this.surfaceState('scroll');
-    this.model.dispatch({ type: 'scroll', top: (s.distance ? Math.min(s.top, s.distance) : 0) + el.scrollTop });
+    this.scrollChanged(this.model.dispatch({ type: 'scroll', top: (s.distance ? Math.min(s.top, s.distance) : 0) + el.scrollTop }));
     const now = this.cur().top.page;
     if (now.config.kind === 'appBar' && this.P.barView(now, this.look()).progress !== before) { cancelAnimationFrame(this.ovRaf); this.ovRaf = requestAnimationFrame(() => this.barMoved()); }
     return true;
   }
+  // what a scroll hid or showed (a header, the bar's labels) moves
+  scrollChanged(ev) { if (ev.some(x => x.changed === 'backLayer.headerHidden' || x.changed === 'navigation.labelsHidden')) { this.handleEvents(ev); this.forceUpdate(); } }
   // the content's native scroll: collapse-first scroll dispatch, header visibility; true: show the thumb
   frontScrolled(ps, el) {
     const q = this.model.query, cfg = this.model.config, restored = !this.SC.userScrolled(el);
@@ -350,7 +352,7 @@ class Component extends DCLogic {
       cancelAnimationFrame(this.scrRaf); this.scrRaf = requestAnimationFrame(() => this.forceUpdate());
     }
     const quiet = this.quietScroll; this.quietScroll = false;   // a restored offset shows no thumb
-    if (ev.some(x => x.changed === 'backLayer.headerHidden')) { this.handleEvents(ev); this.forceUpdate(); }
+    this.scrollChanged(ev);
     return !quiet;
   }
   renderVals() {

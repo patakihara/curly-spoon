@@ -109,10 +109,10 @@ const Drawing = {
     // core lays out from the start and end sides (the rail, a side sheet beside the content); here is where they become left and right
     const dir = APP.props.dir, start = this.G.RAIL, end = this.G.PW - this.G.RAIL - this.G.CW;
     const insets = { start, end, ...(dir === 'rtl' ? { left: end, right: start } : { left: start, right: end }) };
-    // the layers: the sheet layer's frame and what covers its bottom; the others, which layer each is and the sides it leaves free
+    // the layers: the sheet layer's frame; the others, which layer each is and the sides it leaves free
     const layerIds = Object.fromEntries(TR.layers.map(n => [n.key, n.entity.config.id])), frame = { width: this.G.PW, height: this.G.PH };
     slots.layers = (slots.layers || []).map(n => { const id = layerIds[n.key], onFocus = () => this.focus(id);
-      return this.put(n, n.contract === 'sheetLayer' ? { ...frame, bottom, onFocus } : { ...frame, layerId: id, insets, dir, onFocus }); });
+      return this.put(n, n.contract === 'sheetLayer' ? { ...frame, onFocus } : { ...frame, layerId: id, insets, dir, onFocus }); });
     slots.overlays = (slots.overlays || []).map(n => n.dc === 'Snackbar' ? this.put(n, { insets, width: this.G.PW, bottom: this.G.coveredBottom }) : n);
     // the covers: launch splash (AppConfig.launch) and sign-in gate
     slots.splash = this.coverSlot(slots, 'splash', { fill });

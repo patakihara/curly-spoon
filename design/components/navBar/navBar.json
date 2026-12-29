@@ -16,7 +16,8 @@
   },
   "props": {
     "destinations": "slot",
-    "visible": "boolean"
+    "visible": "boolean",
+    "labelsHidden": "boolean"
   },
   "visuals": {
     "height": {
@@ -24,10 +25,19 @@
         "token": "size.navBar.height"
       }
     },
+    "shortHeight": {
+      "default": {
+        "token": "size.navBar.short"
+      }
+    },
     "fill": {
       "default": {
-        "token": "color.backLayer"
+        "token": "color.surface"
       }
     }
+  },
+  "parts": {
+    "row": null,
+    "label": null
   }
 }

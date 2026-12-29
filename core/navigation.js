@@ -50,7 +50,7 @@ const heard = (on, ev) => Object.entries(on).every(([k, v]) => k === 'type' ? v 
 const reacts = (policy, ev) => !!policy && (policy.reactions || []).some(r => heard(r.on, ev));
 // a back layer going from revealed to concealed, however it came about, is an event of its page
 const concealing = (before, after) => before.back && before.back.expanded && !after.back.expanded ? applyEvent(after, { type: 'conceal' }) : after;
-const SCROLL_THRESHOLD = 4;   // px of movement that counts as scrolling one way
+const SCROLL_THRESHOLD = 4;   // px of movement one way that counts as scrolling that way
 const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
 const readPath = (o, path) => path.split('.').reduce((x, k) => x == null ? x : x[k], o);
 
@@ -622,6 +622,7 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
     layerToggled(ev, L.id, true);
     return s;
   }
+  let scrollRun = 0;   // how far the content has been scrolled since it last turned
   // the navigation's own fields, and each layer's open policy, hear an event or an intent: they become what its reaction sets
   function navigationReactions(s, e, ev) {
     Object.entries(config.navigation.statePolicy).forEach(([k, p]) => {
@@ -1001,19 +1002,23 @@ export function createModel(config, device, data, player, sizes = {}) {   // siz
         const top = +intent.top || 0;
         if (intent.surface === 'panel') break;   // the back layer's panel scrolls as its page's reaction to this intent says
         // the content moved: its page hears which way (while the back layer is concealed) and that it came back to the top
+        const told = [];   // … and so does the navigation
         const moved = (p, prev) => {
-          const d = top - prev;
+          const d = top - prev, tell = type => { told.push(type); p = applyEvent(p, { type }); };
+          scrollRun = Math.sign(d) === Math.sign(scrollRun) ? scrollRun + d : d;   // a slow scroll adds up
           if (!(p.back && p.back.expanded)) {
-            if (top > 0 && d > SCROLL_THRESHOLD) p = applyEvent(p, { type: 'scrollDown' });
-            if (top > 0 && d < -SCROLL_THRESHOLD) p = applyEvent(p, { type: 'scrollUp' });
+            if (top > 0 && scrollRun > SCROLL_THRESHOLD) tell('scrollDown');
+            if (top > 0 && scrollRun < -SCROLL_THRESHOLD) tell('scrollUp');
           }
-          return prev > 0 && top <= 0 ? applyEvent(p, { type: 'scrollTop' }) : p;
+          if (prev > 0 && top <= 0) tell('scrollTop');
+          return p;
         };
         // the deck's top page, whatever has the focus: a layer beside it can have it while the page is scrolled
         const stack = s.decks[s.activeDeck].stack, cur = topOf(stack).page;
-        if (cur.config.kind === 'appBar') { const prev = getField(cur, 'scroll') || 0; s = patchDeck(s, s.activeDeck, d => ({ ...d, stack: [...stack.slice(0, -1), { ...topOf(stack), page: moved(setField(cur, 'scroll', intent.top), prev) }] })); break; }
+        if (cur.config.kind === 'appBar') { const prev = getField(cur, 'scroll') || 0; s = patchDeck(s, s.activeDeck, d => ({ ...d, stack: [...stack.slice(0, -1), { ...topOf(stack), page: moved(setField(cur, 'scroll', intent.top), prev) }] })); told.forEach(type => { s = navigationReactions(s, { type }, ev); }); break; }
         const u0 = query.underPage(s), prevTop = getField(u0, 'front.scroll') || 0;
         s = patchUnder(s, p => moved(setField(p, 'front.scroll', intent.top), prevTop));
+        told.forEach(type => { s = navigationReactions(s, { type }, ev); });
         const u1 = query.underPage(s);
         if (!!u0.back.headerHidden !== !!u1.back.headerHidden) headerHid(ev, u1, !!u1.back.headerHidden);
         break;
