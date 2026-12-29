@@ -96,7 +96,8 @@ const asRun = (run: StoredRun, done: boolean): Run => ({
 
 /**
  * What the rules below read of the store for a person, each thing once: made anew for one answer, or for
- * a batch of commands applied in one go. `deviceId` is the device what plays is on, for one that follows it.
+ * a batch of commands applied in one go. `deviceId` is the device what plays is on, for one that follows it, and
+ * `chapters` a book's, by its id, as far as they are known to that.
  */
 export class Reads {
   private times: FinishedTimes | null = null;
@@ -107,6 +108,8 @@ export class Reads {
     readonly db: Db,
     readonly userId: string,
     readonly deviceId: string | null = null,
+    readonly chapters: (book: string) => readonly { start: number; end: number }[] | null = () =>
+      null,
   ) {}
 
   /** When they last finished each thing they ever did, 0 where nothing says. */
@@ -443,8 +446,10 @@ export const chapterIn = (chapters: readonly { start: number }[], ms: number): n
       );
 
 /** Where a book's run is, from the start of the book: the start of a chapter it is only on. */
-const placeOf = ({ ms, chapter }: StoredRun, chapters: readonly { start: number }[] | null) =>
-  ms > 0 ? ms : Math.ceil((chapters?.[chapter ?? 0]?.start ?? 0) * 1000);
+const placeOf = (
+  { ms, chapter, span }: StoredRun,
+  chapters: readonly { start: number }[] | null,
+) => (ms > 0 ? ms : Math.ceil(((chapters?.[chapter ?? 0] ?? span)?.start ?? 0) * 1000));
 
 /**
  * What going on with `run` of the show `of` plays: the episode it is on while it did not hear that to
@@ -611,6 +616,7 @@ export function leaveListen(
     }),
     ...place,
     chapter: chapters === null ? (run?.chapter ?? null) : chapterIn(chapters, place.ms),
+    span: null,
     listened: Math.max(run?.listened ?? 0, LISTEN_COUNTS_S),
   });
 }
@@ -731,7 +737,8 @@ export function endChapter(
   const next = chapter === null ? undefined : starts === null ? run.ms / 1000 : starts[chapter + 1];
   if (next === undefined) return endHere(reads, run, book.duration, at);
   const heardAt = Math.max(run.heardAt, at);
-  keepRun(db, userId, { ...run, chapter: chapter! + 1, ms: Math.ceil(next * 1000), heardAt });
+  const ms = Math.ceil(next * 1000);
+  keepRun(db, userId, { ...run, chapter: chapter! + 1, span: null, ms, heardAt });
 }
 
 /** How far a device's clock may be behind the server's, which dates what its plays report. */
@@ -786,22 +793,28 @@ export function placeLeft(
 
 /**
  * Where their latest run has the person in a book, which may have moved on past what any player told of. Null
- * with no run, or one that names no place; `isStart` when it is only on a chapter, and not in it yet.
+ * with no run, or one that names no place; `yields` to a place in the chapter it is only on, and not in yet.
  */
 export function placeInRun(
   reads: Reads,
   bookId: string,
   chapters: readonly { start: number }[] | null,
-): (Stand & { isStart: boolean }) | null {
+): (Stand & { yields: (to: number) => boolean }) | null {
   const [run] = openRuns(reads.db, reads.userId, bookId);
   const book = run?.kind === 'book' ? indexedRow(reads.db, 'abs', bookId) : undefined;
   if (run === undefined || book === undefined) return null;
-  const isStart = run.ms === 0;
+  const isInIt = (at: number) =>
+    chapters !== null
+      ? chapterIn(chapters, at) === run.chapter
+      : run.span !== null &&
+        at >= Math.floor(run.span.start * 1000) &&
+        at < Math.floor(run.span.end * 1000);
+  const yields = (to: number) => run.ms === 0 && isInIt(to);
   const ms = placeOf(run, chapters);
   if (ms === 0) return null;
   const isFinished = isDone(run, book.duration, reads.finished().get(book.id));
   const share = book.duration === null ? 0 : ms / 1000 / book.duration;
-  return { ms, takenAt: run.heardAt, finished: isFinished, share, isStart };
+  return { ms, takenAt: run.heardAt, finished: isFinished, share, yields };
 }
 
 /** Keeps the run that went on, now on `episode` at `ms`, which this device is on, and ends those that ended. */
@@ -908,8 +921,8 @@ function followBook(
     began: null,
     // One heard further on another device since stays there.
     ...(run !== undefined && at < run.heardAt
-      ? { chapter: run.chapter, ms: run.ms }
-      : { chapter, ms }),
+      ? { chapter: run.chapter, span: run.span, ms: run.ms }
+      : { chapter, span: reads.chapters(book.id)?.[chapter ?? -1] ?? null, ms }),
     direction: null,
     seed: null,
     unplayedOnly: false,
@@ -994,10 +1007,9 @@ export function hearRun(
   if (run === undefined) return false;
   if (run !== here) putOnRun(db, deviceId, title, run.id);
   const isBook = run.kind === 'book';
+  const span = run.chapter === from.chapter ? run.span : null;
   const place =
-    at < run.heardAt
-      ? {}
-      : { ms, heardAt: at, ...(isBook ? { chapter: entry.chapter ?? null } : {}) };
+    at < run.heardAt ? {} : { ms, heardAt: at, ...(isBook ? { chapter: from.chapter, span } : {}) };
   const known = [...since, run.heardAt, run.startedAt];
   const last = Math.max(...known.filter((t) => t != null && t <= at).map(Number));
   const time = Number.isFinite(last) ? (at - last) / 1000 : 0;

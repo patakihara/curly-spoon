@@ -26,6 +26,8 @@ const Row = z
     published_at: z.number().nullable(),
     began_on: z.string().nullable(),
     chapter: z.number().nullable(),
+    chapter_start: z.number().nullable(),
+    chapter_end: z.number().nullable(),
     position_ms: z.number(),
     direction: z.enum(['newer', 'older']).nullable(),
     seed: z.number().nullable(),
@@ -49,7 +51,12 @@ const Row = z
     began: row.began_on,
     /** The chapter a book's is in; null in a show, and in a book of no chapters. */
     chapter: row.chapter,
-    /** Where in the episode, or from the start of the book. */
+    /** Where that lies in the book, in seconds; null where it was not known as the run came to it. */
+    span:
+      row.chapter_start === null || row.chapter_end === null
+        ? null
+        : { start: row.chapter_start, end: row.chapter_end },
+    /** Where in the episode, or from the start of the book; 0 in one that is only on its chapter so far. */
     ms: row.position_ms,
     /** Which way a show's goes; null in a book. */
     direction: row.direction,
@@ -172,22 +179,26 @@ export function dropRun(db: Db, id: string): void {
 export function keepRun(
   db: Db,
   userId: string,
-  run: Omit<StoredRun, 'id'> & { id: string | null },
+  run: Omit<StoredRun, 'id' | 'span'> & Partial<Pick<StoredRun, 'span'>> & { id: string | null },
   list: string | null = null,
 ): string {
   const id = run.id ?? randomUUID();
+  const { span, ...rest } = run;
   db.prepare(
-    `INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, chapter, position_ms, direction, seed,
+    `INSERT INTO runs (id, user_id, kind, title_id, episode_id, published_at, began_on, chapter, chapter_start, chapter_end, position_ms, direction, seed,
        unplayed_only, listened, listed, started_at, heard_at, ended_at, list_id)
-     VALUES (@id, @userId, @kind, @title, @episode, @published, @began, @chapter, @ms, @direction, @seed, @unplayedOnly, @listened,
+     VALUES (@id, @userId, @kind, @title, @episode, @published, @began, @chapter, @chapterStart, @chapterEnd, @ms, @direction, @seed, @unplayedOnly, @listened,
        @listed, @startedAt, @heardAt, @endedAt, @list)
      ON CONFLICT (id) DO UPDATE SET episode_id = excluded.episode_id,
        published_at = excluded.published_at, began_on = excluded.began_on,
        direction = excluded.direction, seed = excluded.seed, chapter = excluded.chapter,
+       chapter_start = excluded.chapter_start, chapter_end = excluded.chapter_end,
        position_ms = excluded.position_ms, listened = excluded.listened, listed = excluded.listed,
        started_at = excluded.started_at, heard_at = excluded.heard_at, ended_at = excluded.ended_at`,
   ).run({
-    ...run,
+    ...rest,
+    chapterStart: span?.start ?? null,
+    chapterEnd: span?.end ?? null,
     id,
     userId,
     list,
