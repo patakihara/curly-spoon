@@ -91,8 +91,7 @@ object DesignTokens {
     val StateBusyDelay = 500f
     val StateBusyOpacity = 0.6f
     val SizeNavItemFont = 12f
-    val SizeNavBarHeight = 56f
-    val SizeNavBarShort = 44f
+    val SizeNavBarHeight = 72f
     val SizeFrontHeaderHeight = 48f
     val SizeIconButton = 40f
     val SizeIconXs = 18f
@@ -443,9 +442,10 @@ object NavBarTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Height = DesignTokens.SizeNavBarHeight
-    val ShortHeight = DesignTokens.SizeNavBarShort
     val Fill = DesignTokens.ColorSurface
     val Shadow = DesignTokens.ShadowPage
+    val Margin = DesignTokens.SizePeekMargin
+    val MaxWidth = DesignTokens.SizePeekMaxWidth
 }
 
 object NavRailTokens {

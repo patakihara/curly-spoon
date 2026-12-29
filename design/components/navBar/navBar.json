@@ -25,11 +25,6 @@
         "token": "size.navBar.height"
       }
     },
-    "shortHeight": {
-      "default": {
-        "token": "size.navBar.short"
-      }
-    },
     "fill": {
       "default": {
         "token": "color.surface"
@@ -38,6 +33,16 @@
     "shadow": {
       "default": {
         "token": "shadow.page"
+      }
+    },
+    "margin": {
+      "default": {
+        "token": "size.peek.margin"
+      }
+    },
+    "maxWidth": {
+      "default": {
+        "token": "size.peek.maxWidth"
       }
     }
   },

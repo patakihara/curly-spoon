@@ -3091,7 +3091,7 @@ interface NavigationConfig {
 ```ts
 interface NavigationState {
   expanded: boolean      // the rail shows its labels
-  labelsHidden: boolean  // the bar shows its icons only, and is shorter
+  labelsHidden: boolean  // the bar shows its icons only
 }
 ```
 

@@ -85,8 +85,7 @@
   --state-busy-delay: 500;
   --state-busy-opacity: 0.6;
   --size-navItem-font: 12;
-  --size-navBar-height: 56;
-  --size-navBar-short: 44;
+  --size-navBar-height: 72;
   --size-frontHeader-height: 48;
   --size-iconButton: 40;
   --size-icon-xs: 18;
@@ -402,9 +401,10 @@
   --navBar-focusRingWidth: 2;
   --navBar-focusRingOffset: -2;
   --navBar-height: var(--size-navBar-height);
-  --navBar-shortHeight: var(--size-navBar-short);
   --navBar-fill: var(--color-surface);
   --navBar-shadow: var(--shadow-page);
+  --navBar-margin: var(--size-peek-margin);
+  --navBar-maxWidth: var(--size-peek-maxWidth);
   --navRail-radius: var(--radius-full);
   --navRail-focusRing-keyboardFocus: [object Object];
   --navRail-contentOpacity: 1;

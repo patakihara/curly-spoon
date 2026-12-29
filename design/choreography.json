@@ -1989,42 +1989,10 @@
       "steps": [
         {
           "do": "tween",
-          "piece": "navBar.row",
-          "props": {
-            "height": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.medium"
-            },
-            "easing": {
-              "token": "motion.easing.standard"
-            }
-          }
-        },
-        {
-          "do": "tween",
           "piece": "navBar.label",
           "props": {
             "height": {},
             "opacity": {}
-          },
-          "clock": {
-            "clock": "time",
-            "ms": {
-              "token": "motion.duration.medium"
-            },
-            "easing": {
-              "token": "motion.easing.standard"
-            }
-          }
-        },
-        {
-          "do": "tween",
-          "piece": "bottomSheet",
-          "props": {
-            "top": {}
           },
           "clock": {
             "clock": "time",
