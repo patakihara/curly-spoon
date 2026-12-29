@@ -132,7 +132,9 @@ jobs:
           tags: |
             ghcr.io/patakihara/auralis:${{ needs.validate-version.outputs.version }}
             ${{ needs.validate-version.outputs.prerelease == 'false' && 'ghcr.io/patakihara/auralis:latest' || '' }}
-          build-args: AURALIS_COMMIT=${{ github.sha }}
+          build-args: |
+            AURALIS_COMMIT=${{ github.sha }}
+            AURALIS_VERSION=${{ needs.validate-version.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

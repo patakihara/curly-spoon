@@ -224,18 +224,22 @@ export function importsEnd(db: Db, userId: string): number | null {
   return row.last;
 }
 
-/** Whether this person is known to have played the song, by its id on YouTube or by its name. */
+/** Whether this person is known to have played the song, in any edition, by its id on YouTube or by its name. */
 export function heardBefore(
   db: Db,
   userId: string,
 ): (song: { id: string; title: string; artist: string }) => boolean {
-  const byName = db.prepare('SELECT 1 FROM imported_plays WHERE user_id = ? AND song = ? LIMIT 1');
+  const rows = db
+    .prepare('SELECT DISTINCT title, artist FROM imported_plays WHERE user_id = ?')
+    .all(userId) as { title: string; artist: string }[];
+  const key = (title: string, artist: string) => `${titleKey(title)}\n${searchFold(artist)}`;
+  const heard = new Set(rows.map(({ title, artist }) => key(title, artist)));
   const byId = db.prepare(
     `SELECT 1 FROM imported_plays
      WHERE user_id = ? AND source = 'youtube' AND track_id = ? LIMIT 1`,
   );
   return ({ id, title, artist }) =>
-    byName.get(userId, songKey(title, artist)) !== undefined || byId.get(userId, id) !== undefined;
+    heard.has(key(title, artist)) || byId.get(userId, id) !== undefined;
 }
 
 /** Whether a song of an album is known to have been played from it. */

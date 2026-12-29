@@ -7,7 +7,7 @@
  *
  * Each person has a song kept this way once, ever (`auto_keeps`): what is noted first is asked,
  * so someone who cancels an auto-kept song is not asked again by the next play, though they may
- * still keep it by hand. Another person's play joins the keep under way, as any keep does. Asking
+ * still keep it by hand. A song whose keep was refused is asked for again by the next one. Another person's play joins the keep under way, as any keep does. Asking
  * runs beside the report and never fails it: a refusal, such as too many requests, is logged.
  */
 import type { Db } from '../store/connection.js';
@@ -71,6 +71,10 @@ export class AutoKeep {
     }
     keep(userId, youtubeMusicId).catch((err: unknown) => {
       log.warn({ err }, 'a song played through was not kept');
+      db.prepare('DELETE FROM auto_keeps WHERE user_id = ? AND youtube_music_id = ?').run(
+        userId,
+        youtubeMusicId,
+      );
     });
   }
 }

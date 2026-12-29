@@ -20,22 +20,21 @@ export const PAGE_KINDS: readonly string[] = ['book', 'show', 'album'] satisfies
 export const artUrl = (ref: MediaRef): ArtUrl => `/api/media/${mediaRefKey(ref)}/art`;
 
 /**
- * `ref`'s art where the art route serves it: an indexed top-level book, show or album its upstream
- * has art for, a kept song's album, a streamed song's own, the show's picture of an episode that plays from
+ * `ref`'s art where the art route serves it: an indexed book, show or album its upstream has art
+ * for, the album or show of a track or an episode, a kept song's album, a streamed song's own, the show's picture of an episode that plays from
  * its feed; else null.
  */
 export function artOf(db: Db, ref: MediaRef): ArtUrl | null {
   if (ref.source === 'ytmusic') {
     const kept = keptTrack(db, ref.id);
-    if (kept !== null) return artOf(db, topLevelOf(db, kept));
+    if (kept !== null) return artOf(db, kept);
     return (streamedTrack(db, ref.id)?.artUrl ?? null) === null ? null : artUrl(ref);
   }
   const fromFeed = feedEpisode(db, ref);
   if (fromFeed !== undefined) return fromFeed.artUrl === null ? null : artUrl(ref);
-  const row = indexedRow(db, ref.source, ref.id);
-  const served =
-    row !== undefined && row.parentId === null && PAGE_KINDS.includes(row.kind) && row.hasArt;
-  return served ? artUrl(ref) : null;
+  const top = topLevelOf(db, ref);
+  const row = indexedRow(db, top.source, top.id);
+  return row !== undefined && PAGE_KINDS.includes(row.kind) && row.hasArt ? artUrl(top) : null;
 }
 
 /** A Spotify cover's image id, from its address on Spotify's image host; else null. */

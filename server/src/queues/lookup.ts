@@ -9,7 +9,8 @@
  * which comes with no show.
  */
 import type { MediaRef } from '@auralis/schema';
-import { albumTracks, booksInSeries, indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { wholeAlbum } from '../library/discSets.js';
+import { booksInSeries, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import type { QueueEntry, SessionValue } from '../store/listening.js';
 import { feedEpisode, isFeedEpisode } from '../store/feedEpisodes.js';
@@ -77,9 +78,9 @@ export class IndexLookup {
       case 'album':
         return {
           kind: 'album',
-          entries: albumTracks(this.db, row.id).map((t) => ({
-            ref: { source: t.source, id: t.id },
-          })),
+          entries: wholeAlbum(this.db, row)
+            .tracks()
+            .map(({ row: { source, id } }) => ({ ref: { source, id } })),
           from: { kind: 'album', ref },
         };
       case 'episode':
@@ -107,8 +108,8 @@ export class IndexLookup {
   /** The refs a plan for `ref` plays: an album's indexed tracks with the album, else `ref` alone. */
   covered(ref: MediaRef): Set<string> {
     const row = indexedRow(this.db, ref.source, ref.id);
-    const tracks = row?.kind === 'album' ? albumTracks(this.db, row.id) : [];
-    return new Set([key(ref), ...tracks.map((t) => key({ source: t.source, id: t.id }))]);
+    const tracks = row?.kind === 'album' ? wholeAlbum(this.db, row).tracks() : [];
+    return new Set([key(ref), ...tracks.map((t) => key({ source: t.row.source, id: t.row.id }))]);
   }
 
   /** A book's chapters as shown, when it was read for its current index version; else null. */

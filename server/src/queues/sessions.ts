@@ -69,7 +69,7 @@ import {
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import { AdapterError } from '../adapters/http/fetch.js';
 import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
-import { albumTracks, indexedRow, type StoredRow, topLevelOf } from '../libraryIndex/store.js';
+import { albumTracks, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { heldProgressOf } from '../store/heldProgress.js';
 import {
   confirmMark,
@@ -1337,7 +1337,7 @@ export class Sessions {
    * position and the upstream's, when the session holds one. With nothing queued after the plan
    * and no autoplay pick kept for its end, it waits for the run this play starts, up to the wait;
    * past it, it answers nothing next and the run goes on (the client reads the pick on its Next).
-   * With `waitForAutoplay: false` it never waits: it answers nothing next, and `later` gives the
+   * It never waits for autoplay: while that is worked out it answers nothing next, and `later` gives the
    * pick once the run is over, or nothing when the device has played or stepped on meanwhile.
    * When `ref` is a saved spoken queue's current item, or what follows it once that finished, that
    * queue comes back instead, stepping on in the second case. `playId` becomes the device's
@@ -1350,7 +1350,7 @@ export class Sessions {
     ref: MediaRef,
     heldBefore: string | null,
     entries: readonly PlanEntry[],
-    options: { waitForAutoplay?: boolean; startAt?: number } = {},
+    options: { startAt?: number } = {},
   ): Promise<{
     next: MediaRef | undefined;
     position: QueuePosition | null;
@@ -1445,14 +1445,10 @@ export class Sessions {
     saveHeard(this.options.db, caller.id, caller.deviceId, saved.active, now.itemId, heard);
     this.options.positions.resend(caller);
 
-    let after = this.nextAfter(valueOf(saved), covered);
-    let later: Promise<MediaRef | undefined> | undefined;
-    if (after.waiting && options.waitForAutoplay === false) {
-      later = running.then(() => this.pickAfter(caller, playId, covered));
-    } else if (after.waiting) {
-      await this.within(running);
-      after = this.nextAfter(valueOf(this.open(caller)), covered);
-    }
+    const after = this.nextAfter(valueOf(saved), covered);
+    const later = after.waiting
+      ? running.then(() => this.pickAfter(caller, playId, covered))
+      : undefined;
     const position = await this.startIn(caller, saved, ref, entries);
     if (isBook && this.plays.get(this.device(caller))?.playId === playId) {
       // Its place is the run's, so that is known only once where it starts is.
@@ -2069,7 +2065,7 @@ export class Sessions {
     return {
       ...shownItem(item),
       queue,
-      art: artOf(db, topLevelOf(db, item.ref)),
+      art: artOf(db, item.ref),
       autoplay,
       startAt: startAt(played, position),
       ...(speed === undefined ? {} : { speed }),

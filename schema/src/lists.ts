@@ -67,6 +67,8 @@ export const ListSummary = z
     covers: z.array(ArtUrl).max(LIST_COVERS_MAX),
     /** The service a music list was imported from; null for one made here. */
     importedFrom: z.literal('spotify').nullable(),
+    /** When its name, order or entries were last changed; left out on one Auralis works out, which can change by itself. */
+    updatedAt: Count.optional(),
   })
   .openapi('ListSummary');
 export type ListSummary = z.infer<typeof ListSummary>;

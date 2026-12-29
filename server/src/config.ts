@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CommitId } from '@auralis/schema';
+import { CommitId, Version } from '@auralis/schema';
 import { z } from 'zod';
 import { AUDIBLE_URL } from './adapters/audible/client.js';
 import { AUDNEXUS_URL } from './adapters/audnexus/client.js';
@@ -156,6 +156,12 @@ const envSchema = z.object({
     .optional()
     .transform((value) => (value === '' ? undefined : value))
     .pipe(CommitId.optional()),
+  // The release the image is, set by the release's build alone.
+  AURALIS_VERSION: z
+    .string()
+    .optional()
+    .transform((value) => (value === '' ? undefined : value))
+    .pipe(Version.optional()),
 });
 
 export type CookieSecure = 'auto' | boolean;
@@ -192,6 +198,7 @@ export interface AppConfig {
   secretKey: string | undefined;
   secretKeyFile: string;
   commit: string | null;
+  version: string | null;
 }
 
 export interface OidcConfig {
@@ -375,5 +382,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     secretKey: parsed.SECRET_KEY,
     secretKeyFile: parsed.SECRET_KEY_FILE ?? join(parsed.DATA_DIR, 'secret.key'),
     commit: parsed.AURALIS_COMMIT ?? null,
+    version: parsed.AURALIS_VERSION ?? null,
   };
 }

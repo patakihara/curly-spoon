@@ -412,6 +412,7 @@ export function shown(r: Reader, list: store.StoredList): ListDetail {
     shows: showEntries,
     items,
     importedFrom: imported === null ? null : 'spotify',
+    ...(list.kind === 'digest' || list.inProgress ? {} : { updatedAt: list.updatedAt }),
     import: imported === null ? null : shownImport(imported),
   };
 }

@@ -326,9 +326,10 @@ export function searchRoutes(
       rows('albums', (stop) => albums(request, q, kinds, user.id, stop)),
       rows('podcasts', (stop) => podcasts(request, q, kinds, user, stop)),
       rows('songs', (stop) => songs(request, q, kinds, user, stop)),
-      rows(
-        'artists',
-        async (stop): Promise<SearchArtist[]> => (await outside?.artists(q, stop)) ?? [],
+      rows('artists', async (stop): Promise<SearchArtist[]> =>
+        kinds === undefined || kinds.includes('artist')
+          ? ((await outside?.artists(q, stop)) ?? [])
+          : [],
       ),
     ]);
     // A recent search is a convenience: failing to keep one never costs the results.

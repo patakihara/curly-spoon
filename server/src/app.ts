@@ -140,6 +140,8 @@ export interface BuildAppOptions {
   now?: () => number;
   /** The commit the image was built from, reported by the health check; none by default. */
   commit?: string | null;
+  /** The release the image is, if it is one, reported beside it. */
+  version?: string | null;
   /** Off by default; `true` logs to stdout, a stream to it (for a test). */
   logger?: boolean | { stream: { write(line: string): void } };
 }
@@ -265,6 +267,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   serve(app, health, () => ({
     status: 'ok' as const,
     commit,
+    ...(options.version ? { version: options.version } : {}),
     signOn,
     ...(indexDiffers(db) ? { libraryDiffers: true as const } : {}),
     ...(options.feedEpisodes ? { episodeRadio: true as const } : {}),
@@ -554,9 +557,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         sendPage(request, reply);
         return;
       }
-      void reply.code(404).send({ error: 'not_found' });
+      void reply.code(404).send({ error: api ? 'no_such_route' : 'not_found' });
     });
   } else {
+    app.setNotFoundHandler((_request, reply) => {
+      void reply.code(404).send({ error: 'no_such_route' });
+    });
     app.log.warn(`No web build at ${String(distDir)}; serving the API only.`);
   }
 

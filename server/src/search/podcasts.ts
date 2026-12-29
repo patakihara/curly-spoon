@@ -40,7 +40,7 @@ import { isYoutubeArtHost, type YtChannel } from '../adapters/youtube/schemas.js
 import type { PodcastIndexClient } from '../adapters/podcastindex/client.js';
 import type { JobLog } from '../jobs/schedule.js';
 import { follows } from '../library/follows.js';
-import { feedKey, heldShow } from '../requests/podcasts/held.js';
+import { feedKey, heldShows } from '../requests/podcasts/held.js';
 import { requestStanding } from '../requests/standing.js';
 import { channelArtUrl, indexArtUrl, itunesArtUrl } from '../routes/art.js';
 import type { Db } from '../store/connection.js';
@@ -464,7 +464,8 @@ function artUrlOf(show: FoundShow) {
 
 /** Whether the household holds any of the shows found. */
 export function holdsAny(db: Db, shows: readonly FoundShow[]): boolean {
-  return shows.some((show) => heldShow(db, idsOf(show)) !== null);
+  const held = heldShows(db);
+  return shows.some((show) => held(idsOf(show)) !== null);
 }
 
 /**
@@ -479,6 +480,7 @@ export function showRows(
 ): SearchShow[] {
   if (shows.length === 0) return [];
   const listed = new Set<string>();
+  const heldAs = heldShows(db);
   return shows.flatMap((show) => {
     const ids = idsOf(show);
     const ref = RequestRefSchema.safeParse({
@@ -486,7 +488,7 @@ export function showRows(
       target: { title: show.title, creator: show.host, ids },
     });
     if (!ref.success) return [];
-    const held = heldShow(db, ids);
+    const held = heldAs(ids);
     if (held !== null) {
       const key = `${held.source}/${held.id}`;
       if (listed.has(key)) return [];

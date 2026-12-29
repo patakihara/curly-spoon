@@ -96,7 +96,7 @@ export {
   UP_NEXT_MAX,
 } from './feed.js';
 export { Home, HomeCard, HomeCardKind, HOME_FORGOTTEN_MAX, HOME_QUICK_MAX } from './home.js';
-export { CommitId, HealthResponse } from './health.js';
+export { CommitId, HealthResponse, Version } from './health.js';
 export {
   AddListItemBody,
   CreateListBody,

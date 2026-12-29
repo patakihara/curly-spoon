@@ -47,13 +47,8 @@ import {
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ImageHeaders, UpstreamFile } from '../adapters/stream.js';
-import {
-  albumBy,
-  albumTracks,
-  episodesInOrder,
-  indexedRow,
-  type StoredRow,
-} from '../libraryIndex/store.js';
+import { type WholeAlbum, wholeAlbum } from '../library/discSets.js';
+import { albumBy, episodesInOrder, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { shownChapters } from '../chapters/kept.js';
 import { earlierListens, Reads } from '../queues/bookmarks.js';
 import type { Sessions } from '../queues/sessions.js';
@@ -69,7 +64,7 @@ import { type AbsAccess, Reach, withHeld } from '../upstream/reach.js';
 import { albumRequestOf } from '../requests/albums/catalogue.js';
 import { artOf, PAGE_KINDS } from './art.js';
 import { signedIn } from './auth.js';
-import { entry } from './library.js';
+import { albumEntry, entry } from './library.js';
 import { coverFor } from '../covers/kept.js';
 import { type Music, TrackRefused } from '../music/index.js';
 import { refusalFor, type UpstreamAccess } from './play.js';
@@ -136,8 +131,8 @@ function episodes(
   });
 }
 
-function tracks(db: Db, album: StoredRow): ItemTrack[] {
-  return albumTracks(db, album.id).map((row) => ({
+function tracks(album: WholeAlbum): ItemTrack[] {
+  return album.tracks().map(({ row }) => ({
     ref: { source: 'jellyfin', id: row.id },
     number: row.position !== null && row.position > 0 ? row.position : null,
     title: row.title,
@@ -289,11 +284,12 @@ export function itemRoutes(
     const { row } = item;
     const none = { chapters: [], episodes: [], tracks: [], listens: [], request: null };
     if (item.kind === 'album') {
+      const album = wholeAlbum(db, row);
       return {
-        ...entry(row, 'album', null),
+        ...albumEntry(album),
         duration: row.duration,
         ...none,
-        tracks: tracks(db, row),
+        tracks: tracks(album),
         request: options.albumRequests === true ? albumRequestOf(db, row) : null,
       };
     }

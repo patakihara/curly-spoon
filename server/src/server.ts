@@ -289,6 +289,7 @@ export async function assembleServer(
     cookieSecure: config.cookieSecure,
     publicOrigin: config.publicOrigin,
     commit: config.commit,
+    version: config.version,
     setupCodeFile,
     signOn,
     linker,

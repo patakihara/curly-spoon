@@ -56,7 +56,7 @@ import {
   type StoredRequest,
 } from '../store/requests.js';
 import type { Channels } from '../youtube/channels.js';
-import { artUrl } from './art.js';
+import { artOf } from './art.js';
 import { signedIn } from './auth.js';
 
 const candidateOf = ({ id, title, source, size }: StoredRequest['candidates'][number]) =>
@@ -114,7 +114,6 @@ export function requestDoor(deps: RequestDoorDeps) {
 
   const viewOf = (request: StoredRequest): RequestView => {
     const { state, result, release } = request;
-    const indexed = result === null ? undefined : indexedRow(db, result.source, result.id);
     const { verbs, candidates } = steps.has(request.medium)
       ? actions(request)
       : {
@@ -129,9 +128,11 @@ export function requestDoor(deps: RequestDoorDeps) {
       medium: request.medium,
       title: request.target.title,
       creator: request.target.creator,
-      art: result !== null && indexed?.hasArt === true ? artUrl(result) : null,
+      art: result === null ? null : artOf(db, result),
       source: release?.source ?? null,
       size: release?.size ?? null,
+      ref: { medium: request.medium, target: request.target },
+      item: result,
       status: state.status,
       progress: state.status === 'downloading' ? state.progress : null,
       reason: state.status === 'failed' ? state.reason : null,

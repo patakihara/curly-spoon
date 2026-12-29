@@ -66,9 +66,11 @@ ARG YTDLP_VERSION
 ENV EXTRACTOR_PATH=/opt/yt-dlp/${YTDLP_VERSION}/yt-dlp
 
 # The commit this image is built from, which /api/health reports. Declared here, last, so a new
-# commit rebuilds only the layers below it. CI, Publish and Release pass it.
+# commit rebuilds only the layers below it. CI, Publish and Release pass it, and Release its version.
 ARG AURALIS_COMMIT
+ARG AURALIS_VERSION
 ENV AURALIS_COMMIT=${AURALIS_COMMIT} \
+    AURALIS_VERSION=${AURALIS_VERSION} \
     NODE_ENV=production \
     UV_THREADPOOL_SIZE=8 \
     PORT=8787 \

@@ -1145,15 +1145,15 @@ export interface components {
             at: number;
         };
         /** @enum {string} */
-        RequestFailure: "noRelease" | "searchFailed" | "downloadFailed" | "downloadStalled" | "importFailed" | "notIndexed" | "cancelledUpstream" | "wrongRelease" | "privateAddress" | "noPodcastLibrary" | "feedUnreachable";
-        /** @enum {string} */
-        QueueType: "music" | "spoken";
-        /** @enum {string} */
         MediaSource: "abs" | "jellyfin" | "ytmusic";
         MediaRef: {
             source: components["schemas"]["MediaSource"];
             id: string;
         };
+        /** @enum {string} */
+        RequestFailure: "noRelease" | "searchFailed" | "downloadFailed" | "downloadStalled" | "importFailed" | "notIndexed" | "cancelledUpstream" | "wrongRelease" | "privateAddress" | "noPodcastLibrary" | "feedUnreachable";
+        /** @enum {string} */
+        QueueType: "music" | "spoken";
         QueueItem: {
             /** Format: uuid */
             itemId: string;
@@ -1356,6 +1356,7 @@ export interface components {
             /** @enum {string} */
             status: "ok";
             commit: string | null;
+            version?: string;
             signOn: boolean;
             libraryDiffers?: boolean;
             episodeRadio?: boolean;
@@ -1544,6 +1545,8 @@ export interface components {
         RequestView: {
             id: string;
             medium: components["schemas"]["RequestMedium"];
+            ref: components["schemas"]["RequestRef"];
+            item: components["schemas"]["MediaRef"] | null;
             title: string;
             creator: string | null;
             art: string | null;
@@ -2292,6 +2295,7 @@ export interface components {
             covers: string[];
             /** @enum {string|null} */
             importedFrom: "spotify" | null;
+            updatedAt?: number;
         };
         ListSummaryList: {
             lists: components["schemas"]["ListSummary"][];
@@ -2327,6 +2331,7 @@ export interface components {
             covers: string[];
             /** @enum {string|null} */
             importedFrom: "spotify" | null;
+            updatedAt?: number;
             shows: components["schemas"]["LibraryEntry"][];
             items: components["schemas"]["ListItem"][];
             import: components["schemas"]["ListImport"] | null;

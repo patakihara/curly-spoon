@@ -271,8 +271,7 @@ export function topPlayed(db: Db, userId: string, period: TopPeriod, now: number
         ref.source === 'ytmusic' ? streamedTrack(db, ref.id) : indexedRow(db, ref.source, ref.id);
       // An export's title may name the edition; what is played has its own.
       const title = known?.title ?? song.title;
-      const from = ref.source === 'ytmusic' ? ref : topLevelOf(db, ref);
-      return { ...named, title, duration: known?.duration ?? null, art: artOf(db, from), plays };
+      return { ...named, title, duration: known?.duration ?? null, art: artOf(db, ref), plays };
     }),
     albums: topAlbums(songs).map((album): TopAlbum => ({
       ...shown(album),

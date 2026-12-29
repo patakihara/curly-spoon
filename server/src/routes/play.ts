@@ -449,18 +449,19 @@ export function playRoutes(
   };
 
   /**
-   * The plan as this device's session has it: what plays after it, and where to start when the
+   * The plan as this device's session has it: how fast, what plays after it, and where to start when the
    * session's position in the item is newer than the upstream's. A session that cannot be kept
    * (logged) leaves the plan as the upstream planned it.
    */
   const inSession = async (
     caller: Caller,
-    plan: PlaybackPlan,
+    planned: PlaybackPlan,
     ref: MediaRef,
     heldBefore: string | null,
     entries: readonly PlanEntry[],
-    waitForAutoplay = true,
   ): Promise<PlaybackPlan> => {
+    const speed = speedOf(db, caller.id, ref);
+    const plan = speed === undefined ? planned : { ...planned, speed };
     const preload = (next: MediaRef | undefined) => {
       if (next?.source === 'ytmusic') music?.preload(caller.deviceId, next.id);
     };
@@ -471,7 +472,7 @@ export function playRoutes(
         ref,
         heldBefore,
         entries,
-        { waitForAutoplay, startAt: plan.startAt },
+        { startAt: plan.startAt },
       );
       const last = plan.tracks[plan.tracks.length - 1]!;
       const length = last.offset + last.duration;
@@ -600,7 +601,7 @@ export function playRoutes(
       startAt: 0,
       progressTarget: { playId },
     };
-    const planned = await inSession(caller, plan, ref, heldBefore, entries, false);
+    const planned = await inSession(caller, plan, ref, heldBefore, entries);
     const totalMs = Math.round(performance.now() - started);
     app.log.info({ tier, resolveMs, totalMs }, 'a song was planned');
     return planned;
@@ -717,7 +718,6 @@ export function playRoutes(
       }),
     );
     const held = heldOf(db, caller.id, ref);
-    const speed = speedOf(db, caller.id, ref);
     const plan: PlaybackPlan = {
       meta: {
         title: known.title,
@@ -729,7 +729,6 @@ export function playRoutes(
       chapters: [],
       startAt: held === undefined || held.finished ? 0 : Math.min(held.position, duration),
       progressTarget: { playId },
-      ...(speed === undefined ? {} : { speed }),
     };
     return inSession(caller, plan, ref, heldBefore, entries);
   };
@@ -899,9 +898,7 @@ export function playRoutes(
       }),
     );
     listens.claim(caller.id, body.ref, now());
-    const speed = speedOf(db, caller.id, body.ref);
-    const mine = speed === undefined ? plan : { ...plan, speed };
-    return inSession(caller, mine, body.ref, heldBefore, entries);
+    return inSession(caller, plan, body.ref, heldBefore, entries);
   });
 
   serve(app, reportProgress, async (request, _reply, body) => {

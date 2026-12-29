@@ -172,7 +172,8 @@ export const RequestWait = z.enum(['youtube']).openapi('RequestWait');
 export type RequestWait = z.infer<typeof RequestWait>;
 
 /**
- * One request as a person sees it, in raw values the apps word themselves. `source` and `size` are
+ * One request as a person sees it, in raw values the apps word themselves. `ref` is what was asked for, as
+ * Search's rows name it, and `item` what it became, once it is on the household's servers. `source` and `size` are
  * its release's, once it has one. `art` is the item's, once the index holds it. `progress` runs from
  * 0 to 1 while downloading; `reason` is set only when failed. `candidates` lists what `choose` or
  * `pickAnother` can take. `waiting` says what holds it up; it goes on by itself.
@@ -181,6 +182,8 @@ export const RequestView = z
   .object({
     id: z.string(),
     medium: RequestMedium,
+    ref: RequestRef,
+    item: MediaRef.nullable(),
     title: z.string(),
     creator: z.string().nullable(),
     art: ArtUrl.nullable(),

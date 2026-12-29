@@ -466,6 +466,7 @@ data class Following(
 data class HealthResponse(
     val status: HealthResponseStatus,
     val commit: String?,
+    val version: String? = null,
     val signOn: Boolean,
     val libraryDiffers: Boolean? = null,
     val episodeRadio: Boolean? = null,
@@ -822,6 +823,7 @@ data class ListDetail(
     val counts: ListCounts,
     val covers: List<String>,
     val importedFrom: ListDetailImportedFrom?,
+    val updatedAt: Long? = null,
     val shows: List<LibraryEntry>,
     val items: List<ListItem>,
     val import: ListImport?,
@@ -933,6 +935,7 @@ data class ListSummary(
     val counts: ListCounts,
     val covers: List<String>,
     val importedFrom: ListSummaryImportedFrom?,
+    val updatedAt: Long? = null,
 )
 
 @Serializable
@@ -1509,6 +1512,8 @@ enum class RequestVerb {
 data class RequestView(
     val id: String,
     val medium: RequestMedium,
+    val ref: RequestRef,
+    val item: MediaRef?,
     val title: String,
     val creator: String?,
     val art: String?,
