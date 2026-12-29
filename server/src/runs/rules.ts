@@ -7,7 +7,7 @@
  * began on a finished episode is a relisten, and goes on through all of them, finished or not. Either
  * passes over what was finished, or played on this device, after it began, and what is queued already.
  * One going down a page with the newest first plays what came out since it last looked before it goes on down
- * from where it was: that is what no run of the show knew of as it last moved, so one passed over does not
+ * from where it was: that is what reached the index after it last moved, so one passed over does not
  * come back, nor does one that was there when the person began further down.
  * Once nothing is left its way, the run before it goes on where it was left, its episode first while
  * unfinished, and it has ended; with no run left, the first unplayed from the top of the page starts one,
@@ -213,8 +213,9 @@ export function playOn(
   if (latest?.at === episode && (goesOn || !latest.done)) return { episode, runs, ended: [] };
   // Queued, it is held, and still what comes next once it plays.
   const held = new Set([...show.held].filter((id) => id !== episode));
-  // Next in it too is what stands below, though something came out since.
-  for (const news of latest === undefined ? [] : [true, false]) {
+  // Next in it too is what stands below, though something came out since. What came out while its episode is
+  // half heard starts a run of its own, so that the half comes after.
+  for (const news of latest === undefined ? [] : latest.done ? [true, false] : [false]) {
     const next = goOn(runs, { ...show, held }, now, news);
     if (next?.episode === episode && (latest!.done || next.runs[0]!.id === latest!.id)) return next;
   }
@@ -230,7 +231,7 @@ export function isBehind(run: Run, episode: string, show: Show): boolean {
   const order = inWay(run, show);
   const on = run.aside?.from ?? run.at;
   const [began, at, end] = [run.began, episode, on].map((id) => order.indexOf(id));
-  return began! !== -1 && began! <= at! && at! < end!;
+  return began! !== -1 && began! <= at! && (at! < end! || (at === end && run.aside !== null));
 }
 
 /**
