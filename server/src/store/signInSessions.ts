@@ -6,6 +6,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
+import type { ServerJob } from '../jobs/schedule.js';
 import type { Db } from './connection.js';
 import { touchDevice } from './devices.js';
 
@@ -125,14 +126,13 @@ export function sweepExpiredSessions(db: Db, now: number = Date.now()): number {
 const SWEEP_EVERY_MS = 60 * 60 * 1000;
 
 /**
- * Sweeps now and then hourly, so a session, sign-in or app code nobody presents again does not
- * sit in the store past its expiry. The timer never keeps the process alive. Returns the function
- * that stops it.
+ * Sweeps at start and then hourly, so a session, sign-in or app code nobody presents again does not sit in
+ * the store past its expiry.
  */
-export function startSessionSweep(db: Db, options: { now?: () => number } = {}): () => void {
-  const now = options.now ?? Date.now;
-  sweepExpiredSessions(db, now());
-  const timer = setInterval(() => sweepExpiredSessions(db, now()), SWEEP_EVERY_MS);
-  timer.unref();
-  return () => clearInterval(timer);
-}
+export const sessionSweepJob = (db: Db): ServerJob => ({
+  name: 'sign-in-sweep',
+  everyMs: SWEEP_EVERY_MS,
+  run: async () => {
+    sweepExpiredSessions(db);
+  },
+});

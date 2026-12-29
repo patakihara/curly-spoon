@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import type { AudibleClient } from '../adapters/audible/client.js';
 import type { ChaptersConfig } from '../config.js';
-import { type JobLog, scheduleJob } from '../jobs/schedule.js';
+import type { JobLog, ServerJob } from '../jobs/schedule.js';
 import { topLevelOfKind } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { findChapters } from './find.js';
@@ -56,8 +56,8 @@ export async function runChapters(deps: ChaptersJobDeps): Promise<void> {
   }
 }
 
-/** Starts the job; returns what stops it. Off without a key for the library or with no Audible. */
-export function startChaptersJob(
+/** The job, or null while it is off: without a key for the library or with no Audible. */
+export function chaptersJob(
   config: { chapters: ChaptersConfig },
   deps: {
     db: Db;
@@ -65,30 +65,22 @@ export function startChaptersJob(
     audible: Pick<AudibleClient, 'search' | 'chapters'> | null;
     log: JobLog;
   },
-): () => void {
+): ServerJob | null {
   const { db, abs, audible, log } = deps;
   const { everyMinutes } = config.chapters;
-  if (everyMinutes === 0 || abs === null || audible === null) return () => undefined;
-  let stopped = false;
-  const stop = scheduleJob(
-    {
-      name: 'chapters',
-      everyMs: everyMinutes * 60_000,
-      run: () =>
-        runChapters({
-          db,
-          abs,
-          audible,
-          log,
-          now: Date.now,
-          sleep: (ms) => delay(ms, undefined, { ref: false }),
-          stopped: () => stopped,
-        }),
-    },
-    log,
-  );
-  return () => {
-    stopped = true;
-    stop();
+  if (everyMinutes === 0 || abs === null || audible === null) return null;
+  return {
+    name: 'chapters',
+    everyMs: everyMinutes * 60_000,
+    run: (signal) =>
+      runChapters({
+        db,
+        abs,
+        audible,
+        log,
+        now: Date.now,
+        sleep: (ms) => delay(ms, undefined, { ref: false }),
+        stopped: () => signal.aborted,
+      }),
   };
 }

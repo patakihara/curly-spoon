@@ -3,7 +3,7 @@
  * and keeps it (kept.ts). An album nothing is found for is looked for again after a month, or once its tags
  * change. Nothing waits on it.
  */
-import { type JobLog, scheduleJob } from '../jobs/schedule.js';
+import type { JobLog, ServerJob } from '../jobs/schedule.js';
 import type { Db } from '../store/connection.js';
 import { type CoverSources, findCover } from './find.js';
 import { keepCover, toCover } from './kept.js';
@@ -42,21 +42,26 @@ export async function runCovers({ db, now, log, stopped, ...sources }: CoversJob
   }
 }
 
-/** Starts the job; returns what stops it. Off without MusicBrainz or the Cover Art Archive. */
-export function startCoversJob(deps: {
+/** The job, or null while it is off: without MusicBrainz or the Cover Art Archive. */
+export function coversJob(deps: {
   db: Db;
   musicBrainz: CoverSources['musicBrainz'] | null;
   coverArt: CoverSources['coverArt'] | null;
   log: JobLog;
-}): () => void {
+}): ServerJob | null {
   const { db, musicBrainz, coverArt, log } = deps;
-  if (musicBrainz === null || coverArt === null) return () => undefined;
-  let stopped = false;
-  const run = () =>
-    runCovers({ db, musicBrainz, coverArt, log, now: Date.now, stopped: () => stopped });
-  const stop = scheduleJob({ name: 'covers', everyMs: EVERY_MS, run }, log);
-  return () => {
-    stopped = true;
-    stop();
+  if (musicBrainz === null || coverArt === null) return null;
+  return {
+    name: 'covers',
+    everyMs: EVERY_MS,
+    run: (signal) =>
+      runCovers({
+        db,
+        musicBrainz,
+        coverArt,
+        log,
+        now: Date.now,
+        stopped: () => signal.aborted,
+      }),
   };
 }

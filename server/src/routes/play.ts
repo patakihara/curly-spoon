@@ -134,8 +134,6 @@ export interface PlaybackOptions {
 
 const DEFAULT_IDLE_MS = 10 * 60_000;
 const DEFAULT_SEGMENT_WAIT = { tries: 20, everyMs: 500 };
-/** How often held plays are checked for idleness, besides on every playback request. */
-const SWEEP_EVERY_MS = 60_000;
 
 /** Waits `ms`, or less if `signal` aborts first. */
 const wait = (ms: number, signal: AbortSignal) =>
@@ -321,9 +319,6 @@ export function playRoutes(
   const directIdleMs = options.playback?.directIdleMs ?? DIRECT_IDLE_MS;
   const { open } = options;
   const now = options.now ?? Date.now;
-  const sweeper = setInterval(() => void open.sweep(), SWEEP_EVERY_MS);
-  sweeper.unref();
-  app.addHook('onClose', async () => clearInterval(sweeper));
 
   /**
    * Who acts for the caller on `ref`, after closing any play gone idle: their own account where it

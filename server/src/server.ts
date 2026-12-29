@@ -34,7 +34,7 @@ import { RequestTurns, Wake } from './requests/job.js';
 import { Sessions } from './queues/sessions.js';
 import type { ShowCatalogue } from './catalogues/shows.js';
 import type { SpotifyPlaylistSource } from './catalogues/playlists.js';
-import { TURN_EVERY_MS as SYNC_TURN_EVERY_MS, YoutubeSync } from './listening/youtubeSync.js';
+import { YoutubeSync } from './listening/youtubeSync.js';
 import type { YtSong } from './adapters/ytmusic/client.js';
 import { albumSteps } from './requests/albums/index.js';
 import { bookSteps } from './requests/books/index.js';
@@ -46,20 +46,21 @@ import { indexOneAbsItem } from './libraryIndex/job.js';
 import { issueSetupCode } from './store/setupCode.js';
 import { jellyfinPeople } from './requests/albums/replace.js';
 import { loadSecretKey } from './crypto/secretBox.js';
-import { podcastRadio, startForgetting } from './recommend/podcastRadio/index.js';
+import { podcastRadio, forgettingJob } from './recommend/podcastRadio/index.js';
 import { podcastSteps } from './requests/podcasts/index.js';
 import { refreshSearchItems } from './libraryIndex/searchText.js';
-import { scheduleJob } from './jobs/schedule.js';
 import { songKeeper } from './requests/songs/keep.js';
 import { songSteps } from './requests/songs/index.js';
-import { startBrowseJob } from './recommend/start.js';
-import { startChaptersJob } from './chapters/job.js';
-import { startCoversJob } from './covers/job.js';
-import { startIndexJob } from './libraryIndex/start.js';
-import { startLeftShows } from './library/leftShows.js';
-import { startLyricsJob } from './lyrics/start.js';
-import { startSessionSweep } from './store/signInSessions.js';
 import { youtubeChannels } from './youtube/index.js';
+import { Jobs } from './jobs/jobs.js';
+import type { ServerJob } from './jobs/schedule.js';
+import { browseJob } from './recommend/start.js';
+import { chaptersJob } from './chapters/job.js';
+import { coversJob } from './covers/job.js';
+import { indexJob } from './libraryIndex/start.js';
+import { leftShowsJob } from './library/leftShows.js';
+import { lyricsJob } from './lyrics/start.js';
+import { sessionSweepJob } from './store/signInSessions.js';
 
 export interface Server {
   /** Built and ready, not yet listening. */
@@ -84,7 +85,7 @@ export interface ServerDeps {
   music?: (
     log: MusicLog,
     db: Db,
-  ) => { music: Music; client?: AlbumPages; stop: () => void | Promise<void> };
+  ) => { music: Music; client?: AlbumPages; job?: ServerJob; stop: () => void | Promise<void> };
   /** Spotify playlist import's reader, song search, and the clock its searches are paced by. */
   spotifyImport?: {
     /** With a summary and covers, a pasted playlist link in Search answers its row. */
@@ -141,7 +142,6 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
   mkdirSync(config.dataDir, { recursive: true });
   const db = openDatabase(join(config.dataDir, 'auralis.sqlite'));
   refreshSearchItems(db);
-  const stopSessionSweep = startSessionSweep(db);
   const proxy = createProxyTrust(config.trustProxy);
   await proxy.refresh();
   const { cookieSecure, publicOrigin, mediaDir } = config;
@@ -371,13 +371,10 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
     log.info(`No admin yet: the one-time setup code is in ${setupCodeFile}`);
   }
 
-  const stopSync =
-    youtubeSync === null
-      ? () => undefined
-      : scheduleJob(
-          { name: 'youtube-sync', everyMs: SYNC_TURN_EVERY_MS, run: () => youtubeSync.turn() },
-          log,
-        );
+  const jobs = new Jobs(log);
+  jobs.add(sessionSweepJob(db));
+  jobs.add(plays.sweepJob());
+  jobs.add(youtubeSync?.job() ?? null);
   const turnDeps = {
     ...requests,
     notIndexedAfterMs: config.requests.notIndexedAfterHours * 3_600_000,
@@ -386,34 +383,17 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
   };
   const [prompt, slow] = [new RequestTurns(turnDeps, true), new RequestTurns(turnDeps, false)];
   wake.attach(() => prompt.wake());
-  const stopTurns = [prompt, slow].map((turns) =>
-    scheduleJob(
-      {
-        name: 'requests',
-        everyMs: config.requests.everySeconds * 1_000,
-        run: () => turns.tick(),
-      },
-      log,
-    ),
-  );
-  // What is under way ends before the store closes, the last to begin first.
-  app.addHook('onClose', async () => {
-    for (const stop of stopTurns) stop();
-    wake.attach(null);
-    await Promise.all([prompt.stop(), slow.stop()]);
-    await imports?.job.stop();
-    await plays.closeAll();
-    stopSync();
-    await youtubeSync?.stop();
-    // Marks still being sent.
-    await sessions.settled();
-  });
+  for (const turns of [prompt, slow]) {
+    const everyMs = config.requests.everySeconds * 1_000;
+    jobs.add({ name: 'requests', everyMs, run: () => turns.tick() });
+  }
 
   const { abs, jellyfin } = services;
   const audible = 'steps' in books ? books.audible : null;
-  const stops = [
-    startIndexJob(config, { db, abs, jellyfin, feeds: services.feeds, log }),
-    startBrowseJob(config, {
+  jobs.add(streamed?.job ?? null);
+  jobs.add(indexJob(config, { db, abs, jellyfin, feeds: services.feeds, log }));
+  jobs.add(
+    browseJob(config, {
       db,
       reach,
       music,
@@ -423,21 +403,34 @@ export async function assembleServer(config: AppConfig, deps: ServerDeps): Promi
       musicBrainz: 'steps' in albums ? musicBrainz : null,
       log,
     }),
-    startChaptersJob(config, { db, abs, audible, log }),
-    startCoversJob({ db, musicBrainz, coverArt: services.coverArt, log }),
-    startLeftShows(config, { db, abs: services.absAdmin, log }),
-    startLyricsJob(config, { db, jellyfin, lyrics, log }),
-    startForgetting(db, log),
-    youtube?.start(log) ?? (() => undefined),
-    stopSessionSweep,
-  ];
+  );
+  jobs.add(chaptersJob(config, { db, abs, audible, log }));
+  jobs.add(coversJob({ db, musicBrainz, coverArt: services.coverArt, log }));
+  jobs.add(leftShowsJob(config, { db, abs: services.absAdmin, log }));
+  jobs.add(lyricsJob(config, { db, jellyfin, lyrics, log }));
+  jobs.add(forgettingJob(db));
+  jobs.add(youtube?.job ?? null);
+
+  // What is under way ends before the store closes, the last to begin first.
+  app.addHook('onClose', async () => {
+    const stopped = jobs.stop();
+    wake.attach(null);
+    await Promise.all([prompt.stop(), slow.stop()]);
+    await imports?.job.stop();
+    await plays.closeAll();
+    await youtubeSync?.stop();
+    // Marks still being sent.
+    await sessions.settled();
+    await stopped;
+  });
 
   return {
     app,
     feeds: youtube === null ? null : { server: youtube.server, port: youtube.port },
     async close() {
       await app.close();
-      for (const stop of stops) stop();
+      youtube?.server.close();
+      youtube?.server.closeAllConnections();
       await streamed?.stop();
       db.close();
       log.info('Database closed');
