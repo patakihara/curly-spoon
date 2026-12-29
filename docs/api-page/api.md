@@ -3329,7 +3329,7 @@ dataHandshakes: {
 }
 ```
 
-A list or a filter then names the handshake as its `dataSource`. There is no server yet: the mockup makes its data up, in these same shapes.
+A list or a filter then names the handshake as its `dataSource`. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.
 
 Whatever stands behind the app, a server or made-up data, is one object with these methods:
 

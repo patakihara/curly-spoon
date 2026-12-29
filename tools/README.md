@@ -16,6 +16,7 @@ On a cloud machine that already has Playwright, `sh tools/setup-cloud.sh` does t
 | Move to a version of Auralis (then run the rules) | `node tools/auralis.mjs <commit, branch or tag>` |
 | Check that every DC's script parses (silent when fine) | `node tools/dcsyntax.mjs .` |
 | Build the API page, and `docs/api-page/api.md`, the same as Markdown | `node docs/api-page/build.mjs .out/api.html` |
+| Build the page on the app config and the animations | `node docs/config-page/build.mjs` (into `.out/config.html`) |
 | Click through the whole mockup (2 min) | `cd tools/try && node tour.mjs <label> <index.html> phone-en` (also `phone-he`, `wide-en`) |
 | Lay pictures side by side | `tools/.venv/bin/python tools/strip.py <out.png> <height> <max width> <pngs…>` |
 

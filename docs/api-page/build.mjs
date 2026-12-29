@@ -311,7 +311,7 @@ ${code(`{
 ${GROUPS.map(([t, w, ids]) => `<div class="group"><h2>${esc(t)}</h2><p>${esc(w)}</p></div>${sharedIn(ids)}${ids.map(object).join('')}`).join('')}</section>
 <section id="data"><h2>Data</h2><p>The API doesn't know what a song is. The app-config says so, and says how to get one.</p><figure>${hand}</figure>
 ${code(`dataTypes: {\n  ${dt}: ${json(app.dataTypes[dt], 1)}\n},\n\ndataHandshakes: {\n  ${/^\w+$/.test(hsName) ? hsName : `'${hsName}'`}: ${json(hs, 1)}\n}`, 'js')}
-<p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up, in these same shapes.</p>
+<p>A list or a filter then names the handshake as its <code>dataSource</code>. There is no server yet: the mockup makes its data up. Browse’s has the shape of Auralis’s own API; the other pages’ still have to be matched to it.</p>
 <p>Whatever stands behind the app, a server or made-up data, is one object with these methods:</p>
 ${code(`interface DataSource {${bodyOf('DataSource').body}}`)}</section>
 <section id="player"><h2>The player</h2><p>Core decides what plays and keeps the queue. The platform makes the sound, and tells core how far it is. This is its state:</p>
