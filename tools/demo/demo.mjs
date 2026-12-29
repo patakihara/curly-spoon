@@ -21,7 +21,7 @@ async function ask(method, path, body = '') {
   return r.json();
 }
 const build = () => { const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(), html = readFileSync(ROOT + '.out/site/index.html', 'utf8');
-  const version = commit + '-' + createHash('sha256').update(html + readFileSync(ROOT + 'tools/demo/app.mjs')).digest('hex').slice(0, 8); return { version, files: webApp(html, version, ROOT) }; };
+  const version = commit + '-' + createHash('sha256').update(html + ['app.mjs', 'client.js'].map(f => readFileSync(ROOT + 'tools/demo/' + f)).join('')).digest('hex').slice(0, 8); return { version, files: webApp(html, version, ROOT) }; };
 if (what === 'send') {
   const { version, files } = build();
   if ((await ask('GET', '/_claude/comments')).version === version) console.log('already there:', version);
