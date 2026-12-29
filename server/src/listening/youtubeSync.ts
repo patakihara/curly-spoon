@@ -57,9 +57,10 @@ import {
 } from '../youtube/channels.js';
 import { channelOfItem, followedChannels } from '../libraryIndex/youtube.js';
 import type { Caller } from './types.js';
+import type { ServerJob } from '../jobs/schedule.js';
 
 /** How often it is checked whose hour is over, so one just connected waits no longer than this. */
-export const TURN_EVERY_MS = 5 * 60_000;
+const TURN_EVERY_MS = 5 * 60_000;
 const LOOK_EVERY_MS = 3_600_000;
 /** After longer than this without a look, more than the newest page of the history is read. */
 const LONG_AWAY_MS = 24 * 3_600_000;
@@ -241,6 +242,10 @@ export class YoutubeSync {
     } catch (error) {
       log.warn({ reason: reasonOf(error) }, 'a place could not be sent to YouTube');
     }
+  }
+
+  job(): ServerJob {
+    return { name: 'youtube-sync', everyMs: TURN_EVERY_MS, run: () => this.turn() };
   }
 
   /** Stops asking YouTube, and waits for what is under way. */

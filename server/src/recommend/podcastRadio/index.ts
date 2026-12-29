@@ -3,7 +3,7 @@ import type { ApplePodcastsClient } from '../../adapters/applepodcasts/client.js
 import { feedFetch } from '../../adapters/http/publicFetch.js';
 import type { ItunesClient } from '../../adapters/itunes/client.js';
 import { podcastSource } from '../sources.js';
-import { type JobLog, scheduleJob } from '../../jobs/schedule.js';
+import type { ServerJob } from '../../jobs/schedule.js';
 import type { Db } from '../../store/connection.js';
 import { FORGOTTEN_AFTER_MS, forgetFeedEpisodes } from '../../store/feedEpisodes.js';
 import { FeedAudio } from '../../adapters/feed/audio.js';
@@ -32,15 +32,11 @@ export function podcastRadio(deps: {
   return { audio, radio: new PodcastRadio({ db, source, feed, audio, now, log }) };
 }
 
-/** Forgets, once a day, the episodes nobody has any use for; returns what stops it. */
-export const startForgetting = (db: Db, log: JobLog): (() => void) =>
-  scheduleJob(
-    {
-      name: 'feed-episodes',
-      everyMs: TIDY_EVERY_MS,
-      run: async () => {
-        forgetFeedEpisodes(db, Date.now() - FORGOTTEN_AFTER_MS);
-      },
-    },
-    log,
-  );
+/** Forgets, once a day, the episodes nobody has any use for. */
+export const forgettingJob = (db: Db): ServerJob => ({
+  name: 'feed-episodes',
+  everyMs: TIDY_EVERY_MS,
+  run: async () => {
+    forgetFeedEpisodes(db, Date.now() - FORGOTTEN_AFTER_MS);
+  },
+});

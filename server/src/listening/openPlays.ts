@@ -9,6 +9,7 @@
  */
 import { type ProgressAnswer, type ProgressReport } from '@auralis/schema';
 import type { HeldPlan, PlanEntry } from './types.js';
+import type { ServerJob } from '../jobs/schedule.js';
 
 /**
  * How far the listening time reported may run ahead of the server's own clock, in seconds, over
@@ -90,6 +91,9 @@ const entryAt = ({ entries }: Held, position: number) =>
     0,
     entries.findLastIndex((e) => e.start <= position),
   );
+
+/** How often held plays are checked for idleness, besides on every playback request. */
+const SWEEP_EVERY_MS = 60_000;
 
 export class OpenPlays {
   private readonly held = new Map<string, Held>();
@@ -324,6 +328,11 @@ export class OpenPlays {
     for (const held of [...this.held.values()]) {
       if (now - held.lastSeen > held.idleMs) await this.end(held);
     }
+  }
+
+  /** That, now and then. */
+  sweepJob(): ServerJob {
+    return { name: 'open-plays', everyMs: SWEEP_EVERY_MS, run: () => this.sweep() };
   }
 
   /** Closes everything held, when the server stops. */

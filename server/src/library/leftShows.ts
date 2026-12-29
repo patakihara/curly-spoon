@@ -14,7 +14,7 @@ import type { MediaRef } from '@auralis/schema';
 import { z } from 'zod';
 import type { AbsProvisioner } from '../adapters/audiobookshelf/provision.js';
 import { emptyCounts, indexedChildren, indexedRow, removeItem } from '../libraryIndex/store.js';
-import { type JobLog, scheduleJob } from '../jobs/schedule.js';
+import type { JobLog, ServerJob } from '../jobs/schedule.js';
 import { unfollowedSince } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { isInUse } from '../store/inUse.js';
@@ -141,24 +141,21 @@ export async function deleteLeftShows(deps: LeftShowsDeps): Promise<void> {
 }
 
 /**
- * Looks every hour, first an hour after start; answers what stops it. Off with no provisioning key, or
- * while the index is not kept.
+ * Looks every hour, first an hour after start. Null while it is off: with no provisioning key, or while the
+ * index is not kept.
  */
-export function startLeftShows(
+export function leftShowsJob(
   config: { index: { everyMinutes: number } },
   { abs, ...deps }: Omit<LeftShowsDeps, 'abs' | 'now'> & { abs: LeftShowsDeps['abs'] | null },
-): () => void {
-  if (abs === null || config.index.everyMinutes === 0) return () => undefined;
+): ServerJob | null {
+  if (abs === null || config.index.everyMinutes === 0) return null;
   let isStart = true;
-  return scheduleJob(
-    {
-      name: 'left-shows',
-      everyMs: LOOK_EVERY_MS,
-      run: async () => {
-        if (!isStart) await deleteLeftShows({ ...deps, abs, now: Date.now });
-        isStart = false;
-      },
+  return {
+    name: 'left-shows',
+    everyMs: LOOK_EVERY_MS,
+    run: async () => {
+      if (!isStart) await deleteLeftShows({ ...deps, abs, now: Date.now });
+      isStart = false;
     },
-    deps.log,
-  );
+  };
 }

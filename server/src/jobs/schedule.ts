@@ -1,15 +1,18 @@
 /**
- * The server's background jobs: each runs soon after start, then once per interval, in this
- * process. A run never overlaps the one before it, a failure is logged and waits for the next
- * turn, and no timer keeps the process alive. The index job is the first; later jobs (provider
- * pools, the extractor canary) use the same.
+ * One background job's timer: it runs soon after start, then once per interval, in this process. A run
+ * never overlaps the one before it, a failure is logged and waits for the next turn, and no timer keeps
+ * the process alive. The server's jobs are kept together by `jobs.ts`.
  */
 
-export interface Job {
+/** A job, whose run is given `With`: for one of the server's, the signal that it is to end. */
+export interface Job<With extends unknown[] = []> {
   name: string;
   everyMs: number;
-  run: () => Promise<void>;
+  run: (...given: With) => Promise<void>;
 }
+
+/** One of the server's jobs, as each part of it names its own. */
+export type ServerJob = Job<[AbortSignal]>;
 
 export interface JobLog {
   error: (details: Record<string, unknown>, message: string) => void;

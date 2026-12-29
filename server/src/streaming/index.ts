@@ -18,7 +18,7 @@ import {
 import { Visitor, type YtSong, YtMusicClient, YTMUSIC_URL } from '../adapters/ytmusic/client.js';
 import { PLAYER_URL, YtPlayer } from '../adapters/ytmusic/player.js';
 import type { AppConfig } from '../config.js';
-import { type JobLog, scheduleJob } from '../jobs/schedule.js';
+import type { JobLog, ServerJob } from '../jobs/schedule.js';
 import type { Db } from '../store/connection.js';
 import { isEpisode } from '../store/youtube.js';
 import { streamedTrack } from '../store/streamedTracks.js';
@@ -537,7 +537,12 @@ export interface MusicConfigDeps {
 export function ytMusic(
   config: AppConfig,
   deps: MusicConfigDeps,
-): { music: Music; client: YtMusicClient; stop: () => Promise<void> } | null {
+): {
+  music: Music;
+  client: YtMusicClient;
+  job: ServerJob;
+  stop: () => Promise<void>;
+} | null {
   const { extractorPath, canaryId, canaryQuery } = config.ytmusic;
   if (extractorPath === null) return null;
   const { db, fetch, log, now } = deps;
@@ -586,17 +591,15 @@ export function ytMusic(
     }),
   });
   music.prepare();
-  const stop = scheduleJob(
-    { name: 'extractor', everyMs: UPDATE_EVERY_MS, run: async () => void (await music.tick()) },
-    log,
-  );
   return {
     music,
     client,
-    // The job stops, then every chunk the cache still writes lands before the database closes.
-    stop: async () => {
-      stop();
-      await music.settled();
+    job: {
+      name: 'extractor',
+      everyMs: UPDATE_EVERY_MS,
+      run: async () => void (await music.tick()),
     },
+    // Every chunk the cache still writes lands before the database closes.
+    stop: () => music.settled(),
   };
 }
