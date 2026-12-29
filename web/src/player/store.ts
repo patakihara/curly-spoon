@@ -1621,7 +1621,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   const walkOn = async () => {
     const had = loadedNow();
     const ended = atEnd;
-    const left = entryNow();
+    const left = entryLeft();
     await closeCurrent();
     const stay = () => {
       if (had === null) return unload();
@@ -1805,7 +1805,7 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
       return;
     }
     const had = loadedNow();
-    const left = entryNow();
+    const left = entryLeft();
     await closeCurrent();
     const picked = await pick();
     if (picked === 'signedOut') return;
