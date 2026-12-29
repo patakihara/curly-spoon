@@ -34,6 +34,7 @@ export async function runCovers({ db, now, log, stopped, ...sources }: CoversJob
       keepCover(db, album, cover, now());
       failed = 0;
     } catch (err) {
+      if (stopped()) return;
       failed += 1;
       keepCover(db, album, 'failed', now());
       log.error({ job: 'covers', album: album.id, err }, "an album's cover could not be asked for");

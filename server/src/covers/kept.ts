@@ -79,7 +79,7 @@ export function toCover(
 
 /**
  * Keeps what was found for an album: a cover, null for nothing, or that asking `failed`. A cover it has
- * stays until another is found. One the index has let go of is left alone.
+ * stays while asking fails, and goes where its tags now name an album without one. One the index has let go of is left alone.
  */
 export function keepCover(
   db: Db,
@@ -93,7 +93,9 @@ export function keepCover(
      SELECT source, upstream_id, ?, ?, ?, ?, ? FROM index_items
      WHERE source = 'jellyfin' AND upstream_id = ?
      ON CONFLICT (album_id) DO UPDATE SET asked_by = excluded.asked_by, asked_at = excluded.asked_at,
-       failed = excluded.failed, mime = coalesce(excluded.mime, mime), image = coalesce(excluded.image, image)`,
+       failed = excluded.failed,
+       mime = CASE WHEN excluded.failed THEN mime ELSE excluded.mime END,
+       image = CASE WHEN excluded.failed THEN image ELSE excluded.image END`,
   ).run(
     askedBy(album),
     now,
