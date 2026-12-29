@@ -299,6 +299,9 @@ const REPEATS: readonly RepeatMode[] = ['off', 'queue', 'one'];
 /** How long an entry may take to be heard out of the server's reach before it counts as not loaded. */
 const HEARD_WITHIN_MS = 5_000;
 
+/** This near its end, in seconds, a chapter or an episode is as good as over, as the server has it. */
+const OVER_S = 30;
+
 /** How long after a mix, a digest or a radio began with no coming turns the session is read again for them. */
 const TURNS_WITHIN_MS = 5_000;
 
@@ -969,15 +972,23 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     };
   };
 
-  const remember = () => {
+  /** What is left now, to go on where it was: a chapter or an episode there, unless it was as good as over. */
+  const entryLeft = (): UpcomingEntry | null => {
     const now = entryNow();
-    if (now !== null) behind = [...behind, now].slice(-UPCOMING_QUEUED);
+    if (now?.queue !== 'spoken') return now;
+    const isPart = position > now.startAt && position < parts[part]!.end - OVER_S;
+    return isPart ? { ...now, startAt: position } : now;
+  };
+
+  const remember = () => {
+    const left = entryLeft();
+    if (left !== null) behind = [...behind, left].slice(-UPCOMING_QUEUED);
   };
 
   /** Goes back in the session to the entry played before, under an id of this player's own. */
   const backTo = (before: UpcomingEntry): UpcomingEntry => {
     const entry = { ...once(before), itemId: newId() };
-    const left = entryNow()!;
+    const left = entryLeft()!;
     behind = behind.slice(0, -1);
     // The server's Back gives the entry an id of its own; `started` names it.
     log.add(made({ type: 'back' }), made({ type: 'started', ...itemOf(entry) }));

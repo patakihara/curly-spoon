@@ -46,6 +46,7 @@ import {
   untoldLate,
 } from '../store/lateListens.js';
 import type { Heard, QueueEntry } from '../store/listeningSessions.js';
+import { outliveMark } from '../store/played.js';
 import { madeAt, noteTold, toldPlace } from '../store/toldPlaces.js';
 import type { Reach } from '../upstream/reach.js';
 import { isAuralisOwn } from '../libraryIndex/awaited.js';
@@ -124,7 +125,7 @@ export class Positions {
   /**
    * Holds a position in Auralis, unless what is held is newer, with its listening owed to
    * Audiobookshelf; write it with the session. The plays other devices left open of it are behind from
-   * then. False when what is held is newer.
+   * then, as is a mark on it as played. False when what is held is newer.
    */
   hold(caller: Caller, { entry: { ref }, ms, listened, at }: ToldPosition): boolean {
     if (ref.source !== 'abs') return true;
@@ -136,7 +137,10 @@ export class Positions {
     // One that plays from its feed is owed to nobody.
     if (!isFeedEpisode(ref)) oweHeld(db, caller.id, ref, listened, now());
     open.passed(ownerOf(caller), mediaRefKey(ref), at);
-    return heldOf(db, caller.id, ref)?.updatedAt === at;
+    const held = heldOf(db, caller.id, ref);
+    const stands = held?.updatedAt === at;
+    if (stands && !held.finished) outliveMark(db, caller.id, ref, at);
+    return stands;
   }
 
   /** Passes positions on, in order, each item's newest with all its listening; never fails. */

@@ -5,6 +5,7 @@
  * two tabs on one device cannot overwrite each other.
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import {
   CommandResult,
   DEFAULT_SETTINGS,
@@ -130,7 +131,8 @@ export type SpokenRun = z.infer<typeof SpokenRun>;
 /**
  * A play as the session keeps it: `after` is the play it followed, absent for one that followed
  * none. Back walks plays in the order this gives, not in `seq` order. `list` is the digest it was
- * played in, absent for a play of your own queue; `radio` marks one a radio picked; `group`, the whole thing it came with. `skipped` marks an entry a jump passed over: it is
+ * played in, absent for a play of your own queue; `radio` marks one a radio picked; `group`, the whole thing it came with. `position` is where a chapter
+ * or an episode was left last, which a replay moves. `skipped` marks an entry a jump passed over: it is
  * listed, but it never played, so it follows nothing and nothing follows it.
  */
 export interface SessionPlay extends HistoryEntry {
@@ -138,6 +140,7 @@ export interface SessionPlay extends HistoryEntry {
   list?: string;
   radio?: true;
   group?: string;
+  position?: QueuePosition;
 }
 
 /** What a whole thing is: an album, a playlist, a show or a book by its ref, or a list by its id. */
@@ -419,6 +422,8 @@ const HistoryRow = z
     radio: flag,
     skipped: flag,
     group_id: z.string().nullable(),
+    position_ms: z.number().int().nonnegative().nullable(),
+    position_at: z.number().int().nullable(),
   })
   .transform((row): SessionPlay => ({
     seq: row.seq,
@@ -431,6 +436,9 @@ const HistoryRow = z
     ...(row.radio ? { radio: true } : {}),
     ...(row.skipped ? { skipped: true } : {}),
     ...(row.group_id === null ? {} : { group: row.group_id }),
+    ...(row.position_ms === null || row.position_at === null
+      ? {}
+      : { position: { ms: row.position_ms, takenAt: row.position_at } }),
   }));
 
 const entryOf = (source: MediaSource, id: string, chapter: number | null): QueueEntry => ({
@@ -1166,7 +1174,7 @@ function writeSaved(db: Db, deviceId: string, saved: readonly SavedQueue[]): voi
   }
 }
 
-/** A play as stored: an absent chapter and an undefined one are the same play. */
+/** A play as stored: an absent chapter and an undefined one are the same play, wherever it was left since. */
 const samePlay = (a: SessionPlay, b: SessionPlay) =>
   a.seq === b.seq &&
   a.queue === b.queue &&
@@ -1184,17 +1192,19 @@ const samePlay = (a: SessionPlay, b: SessionPlay) =>
  * History is append-only, and callers number the plays they append (the store does not). A save
  * names every stored play unchanged and adds new ones numbered past the newest stored, in order;
  * the only plays it may leave out are the oldest, as many as its new plays push past
- * `HISTORY_KEPT`. Anything else is refused with `HistoryRewritten`, whole.
+ * `HISTORY_KEPT`. Anything else is refused with `HistoryRewritten`, whole. Where a play was left alone moves.
  */
 function writeHistory(db: Db, deviceId: string, history: readonly SessionPlay[]): void {
   const before = readHistory(db, deviceId);
   const had = new Map(before.map((h) => [h.seq, h]));
   let newest = before.at(-1)?.seq ?? -1;
   const added: SessionPlay[] = [];
+  const left: SessionPlay[] = [];
   for (const h of [...history].sort((a, b) => a.seq - b.seq)) {
     const stored = had.get(h.seq);
     if (stored !== undefined) {
       if (!samePlay(stored, h)) throw new HistoryRewritten(deviceId, h.seq);
+      if (!isDeepStrictEqual(stored.position, h.position)) left.push(h);
     } else if (h.seq <= newest) {
       throw new HistoryRewritten(deviceId, h.seq);
     } else {
@@ -1211,8 +1221,8 @@ function writeHistory(db: Db, deviceId: string, history: readonly SessionPlay[])
   }
   const insert = db.prepare(
     `INSERT INTO play_history (device_id, seq, queue, source, upstream_id, chapter, played_at,
-       after, list_id, radio, skipped, group_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       after, list_id, radio, skipped, group_id, position_ms, position_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const h of added.slice(-HISTORY_KEPT)) {
     insert.run(
@@ -1228,7 +1238,15 @@ function writeHistory(db: Db, deviceId: string, history: readonly SessionPlay[])
       Number(h.radio ?? false),
       Number(h.skipped ?? false),
       h.group ?? null,
+      h.position?.ms ?? null,
+      h.position?.takenAt ?? null,
     );
+  }
+  const leave = db.prepare(
+    'UPDATE play_history SET position_ms = ?, position_at = ? WHERE device_id = ? AND seq = ?',
+  );
+  for (const { seq, position } of left) {
+    leave.run(position?.ms ?? null, position?.takenAt ?? null, deviceId, seq);
   }
   db.prepare(
     `DELETE FROM play_history WHERE device_id = ? AND seq NOT IN

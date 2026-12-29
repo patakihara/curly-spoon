@@ -23,7 +23,7 @@
  *
  * What of the spoken queue a play cuts short in the middle is not lost: a chapter, or an episode of a list,
  * goes back to the front of the rest of what it came with, at its position, as long as that rest stays
- * queued. That it was heard so far is in history all the same, and Back to it takes it up where it was left.
+ * queued. That it was heard so far is in history all the same.
  * Where the rest gives way it goes too, and its run keeps the place (`runs/rules.ts`). One as good as over does not
  * come back, nor does anything a jump leaves, nor a song.
  *
@@ -48,7 +48,9 @@
  * play sits right after the play it came after, so an item played during a walk sits where it was
  * played: after the replay it followed, ahead of the plays Back had stepped over. History is never
  * rewritten, so a later play cannot move it. Back makes an earlier play current again as a
- * replay (`replayOf`), and the item it leaves joins the walk (`walk`) at the front of its queue.
+ * replay (`replayOf`), and the item it leaves joins the walk (`walk`) at the front of its queue. A chapter or
+ * an episode goes on where it was left (`position` of its play, the only thing of one a replay changes), or
+ * from its start once it was as good as over; a song starts over.
  * Forward plays the walk before the rest of the queue, in queue order: across the two queues, the
  * one whose next walk entry Back stepped over last goes first. Ending a replay records nothing. A new
  * play ends the walk in the queue it plays in: its plays go back to history, never into the queue, so
@@ -1056,8 +1058,7 @@ function forwardTo(
       settle(s);
       return s;
     }
-    ended = queue.current;
-    clearCurrent(queue);
+    ended = taken(queue);
     after = passOver(s, s.active, ended, begun, deps, after);
   }
   return null;
@@ -1115,7 +1116,10 @@ function passOver(
   deps: EngineDeps,
   after: number | undefined,
 ): number | undefined {
-  if (item.replayOf !== undefined) return item.replayOf;
+  if (item.replayOf !== undefined) {
+    leaveReplay(s, item);
+    return item.replayOf;
+  }
   if (begun) return record(s, type, item, deps, { after });
   record(s, type, item, deps, { skipped: true });
   return after;
@@ -1600,7 +1604,7 @@ function stepBack(session: SessionValue, deps: EngineDeps): SessionValue {
   const earlier = session.history.find((h) => h.seq === back);
   if (earlier === undefined) return session;
   const s = structuredClone(session);
-  // Cut short, it waits with the rest of what it came with, and goes on where it was left.
+  // Cut short, it waits with the rest of what it came with.
   const home = s.queues[earlier.queue];
   const waits = queued(home).find(
     (item) =>
@@ -1615,8 +1619,11 @@ function stepBack(session: SessionValue, deps: EngineDeps): SessionValue {
     const lowest = lowestWalk(s);
     // It waits for Forward, no longer only by repeat.
     const { again: _again, ...waiting } = parked(left);
+    leaveReplay(s, waiting);
     left.user.unshift({ ...waiting, walk: lowest === null ? 0 : lowest - 1 });
   }
+  const place = (waits?.paused ? undefined : waits?.position) ?? earlier.position;
+  const isOver = place !== undefined && deps.isOver?.(earlier, place.ms) === true;
   land(
     s,
     earlier.queue,
@@ -1627,7 +1634,7 @@ function stepBack(session: SessionValue, deps: EngineDeps): SessionValue {
       ...(earlier.list === undefined ? {} : { list: earlier.list }),
       ...(earlier.radio === undefined ? {} : { radio: earlier.radio }),
       replayOf: earlier.seq,
-      ...(waits?.position === undefined || waits.paused ? {} : { position: waits.position }),
+      ...(place === undefined || isOver ? {} : { position: place }),
     },
     undefined,
   );
@@ -1725,10 +1732,10 @@ export function joinOn(list: SessionItem[], items: readonly SessionItem[]): void
  */
 function retire(s: SessionValue, type: QueueType, deps: EngineDeps): number | undefined {
   const queue = s.queues[type];
-  const item = queue.current;
-  clearCurrent(queue);
-  if (item === null) return followed(s, null);
+  if (queue.current === null) return followed(s, null);
+  const item = taken(queue);
   if (item.replayOf === undefined) return record(s, type, item, deps, { after: item.after });
+  leaveReplay(s, item);
   // What its first play put back may be there still, or where Forward leads.
   const there = queued(queue).some(
     (i) => sameEntry(i, item) && (i.again !== undefined || i.walk !== undefined),
@@ -1741,6 +1748,12 @@ function retire(s: SessionValue, type: QueueType, deps: EngineDeps): number | un
 interface Noted {
   after?: number | undefined;
   skipped?: true;
+}
+
+/** Notes on the play that `item` replays, if it is a replay, where that is left now. */
+function leaveReplay(s: SessionValue, { replayOf, position }: SessionItem): void {
+  const play = s.history.find(({ seq }) => seq === replayOf);
+  if (play?.queue === 'spoken' && position !== undefined) play.position = position;
 }
 
 /** The number the next play gets. */
@@ -1764,6 +1777,7 @@ function note(
     ...(item.list === undefined ? {} : { list: item.list }),
     ...(item.radio === undefined ? {} : { radio: item.radio }),
     ...(item.group === undefined ? {} : { group: item.group }),
+    ...(item.position === undefined || type === 'music' ? {} : { position: item.position }),
     ...(skipped === undefined ? {} : { skipped }),
   });
   return seq;
@@ -2018,20 +2032,18 @@ function follow(item: SessionItem, after: number | undefined): void {
   if (item.replayOf === undefined && after !== undefined) item.after = after;
 }
 
-/** Takes the current item out of its queue, carrying its position. */
+/** Takes the current item out of its queue to wait, carrying its position; it follows no play then. */
 function parked(queue: SessionQueue): SessionItem {
-  const item: SessionItem = {
-    ...queue.current!,
-    ...(queue.position === null ? {} : { position: queue.position }),
-  };
-  delete item.after;
-  clearCurrent(queue);
+  const { after: _after, ...item } = taken(queue);
   return item;
 }
 
-function clearCurrent(queue: SessionQueue): void {
+/** Takes the current item, which there is, out of its queue, carrying its position. */
+function taken(queue: SessionQueue): SessionItem {
+  const { current, position } = queue;
   queue.current = null;
   queue.position = null;
+  return { ...current!, ...(position === null ? {} : { position }) };
 }
 
 /** The queue whose item Back first left, where Forward leads; null when no walk is under way. */
@@ -2085,7 +2097,10 @@ function endWalk(s: SessionValue, deps: EngineDeps, into: QueueType | null): num
         delete item.replayOf;
         return true;
       }
-      if (item.replayOf !== undefined) return false;
+      if (item.replayOf !== undefined) {
+        leaveReplay(s, item);
+        return false;
+      }
       if (firstLeft(item)) {
         left = item;
         return false;

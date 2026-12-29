@@ -171,6 +171,17 @@ export function confirmMark(
   ).run(sentAt, userId, ref.source, ref.id, at);
 }
 
+/**
+ * The person told that they are part way through an episode again as of `at`: a mark made before that is not to
+ * be sent any more, nor to hold whatever their place says.
+ */
+export function outliveMark(db: Db, userId: string, ref: MediaRef, at: number): void {
+  db.prepare(
+    `UPDATE played_marks SET confirmed = 1
+     WHERE user_id = ? AND source = ? AND upstream_id = ? AND marked_at < ? AND confirmed = 0`,
+  ).run(userId, ref.source, ref.id, at);
+}
+
 /** Notes that the upstream refused the mark made at `at`. */
 export function markRefused(db: Db, userId: string, ref: MediaRef, at: number): void {
   db.prepare(
