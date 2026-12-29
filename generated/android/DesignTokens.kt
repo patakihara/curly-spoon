@@ -1233,7 +1233,7 @@ object GridCardTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
-    val ArtRadius = DesignTokens.RadiusLg
+    val ArtRadius = DesignTokens.RadiusMd
     val ArtRadiusCircle = DesignTokens.RadiusFull
     val Width = {"variant":"size","cases":{"grid":"100%","carousel":{"token":"grid.column.max"}}}
     val ArtInsetCircle = "12px 12px 0"
@@ -1814,7 +1814,7 @@ object CarouselTokens {
     val FocusRingWidth = 2f
     val FocusRingOffset = -2f
     val Color = {"role":"content"}
-    val EntrySize = DesignTokens.GridColumnMax
+    val EntrySize = 124f
     val Snap = "start"
     val ItemPadding = DesignTokens.SpaceXs
     val ItemRadius = DesignTokens.RadiusMd
@@ -1826,7 +1826,7 @@ object CarouselTokens {
     val EntryGap = DesignTokens.SpaceMd
     val EntryFontSize = DesignTokens.FontSizeXs
     val EntryTitleWeight = DesignTokens.FontWeightSemibold
-    val EntryArtRadius = DesignTokens.RadiusLg
+    val EntryArtRadius = DesignTokens.RadiusMd
     val EntryArtRadiusCircle = DesignTokens.RadiusFull
     val EntryAlignCircle = "center"
     val EntryTitleLines = 2f
@@ -2042,7 +2042,7 @@ object SeekBarTokens {
 
 object DetailHeaderTokens {
     val ArtSize = {"variant":"layout","cases":{"column":96,"cover":168,"peek":40,"player":"100%","facts":0,"card":56,"person":120}}
-    val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"cover":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"peek":{"token":"radius.xs"},"player":{"if":{"env":"layout","equals":"wide"},"then":{"token":"radius.xl"},"else":{"token":"radius.2xl"}},"facts":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}},"card":{"variant":"shape","cases":{"square":{"token":"radius.md"},"circle":{"token":"radius.full"}}},"person":{"variant":"shape","cases":{"square":{"token":"radius.xl"},"circle":{"token":"radius.full"}}}}}
+    val ArtRadius = {"variant":"layout","cases":{"column":{"variant":"shape","cases":{"square":{"token":"radius.lg"},"circle":{"token":"radius.full"}}},"cover":{"variant":"shape","cases":{"square":{"token":"radius.lg"},"circle":{"token":"radius.full"}}},"peek":{"token":"radius.xs"},"player":{"if":{"env":"layout","equals":"wide"},"then":{"token":"radius.lg"},"else":{"token":"radius.xl"}},"facts":{"variant":"shape","cases":{"square":{"token":"radius.lg"},"circle":{"token":"radius.full"}}},"card":{"variant":"shape","cases":{"square":{"token":"radius.md"},"circle":{"token":"radius.full"}}},"person":{"variant":"shape","cases":{"square":{"token":"radius.lg"},"circle":{"token":"radius.full"}}}}}
     val Gap = {"variant":"layout","cases":{"column":{"token":"space.lg"},"cover":{"if":{"env":"layout","equals":"wide"},"then":{"token":"space.3xl"},"else":{"token":"space.xl"}},"peek":{"token":"space.lg"},"player":{"token":"space.2xl"},"facts":0,"card":{"token":"space.xl"},"person":{"token":"space.xl"}}}
     val TextGap = {"variant":"layout","cases":{"column":{"token":"space.xs"},"cover":{"token":"space.sm"},"peek":{"token":"space.xs"},"player":{"token":"space.xs"},"facts":{"token":"space.md"},"card":{"token":"space.xs"},"person":{"token":"space.sm"}}}
     val PadX = {"variant":"layout","cases":{"column":{"token":"space.3xl"},"cover":{"if":{"env":"layout","equals":"wide"},"then":{"token":"space.xl"},"else":{"token":"space.3xl"}},"peek":0,"player":0,"facts":0,"card":{"token":"space.xl"},"person":{"token":"space.3xl"}}}
@@ -2104,6 +2104,13 @@ object BadgeTokens {
     val ErrorInk = DesignTokens.ColorOnAccent
     val AbsentFill = DesignTokens.ColorScrim
     val AbsentInk = DesignTokens.ColorOnAccent
+}
+
+object ProgressBarTokens {
+    val Height = 4f
+    val Radius = DesignTokens.RadiusFull
+    val Track = DesignTokens.ColorDivider
+    val Fill = DesignTokens.ColorPlay
 }
 
 object CoverMarksTokens {

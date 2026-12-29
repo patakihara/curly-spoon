@@ -1,8 +1,8 @@
 // The data handshake of Browse: Auralis's answers in, our shelves out. Nothing here is made up: a shelf is one of Auralis's rows
 // (HomeRowId), in the order Auralis gives them, and a card says only what Auralis says of it.
-// browseRows({ home, feed, shelves, top, books, podcasts }, kind) → [{ id, heading, layout, all, cards: [{ ref, kind, title, sub, art, progress, status }] }]
+// browseRows({ home, feed, shelves, top, books, podcasts }, kind) → [{ id, heading, layout, all, mixed, cards: [{ ref, kind, title, sub, art, progress, status }] }]
 //   home GET /api/feed/home · feed GET /api/feed · shelves GET /api/feed/shelves · top GET /api/feed/top · books, podcasts GET /api/library/{medium}
-//   ref: a MediaRef (it is here, or streams) or a RequestRef (it can be asked for) · all: it opens as a page of its own
+//   ref: a MediaRef (it is here, or streams) or a RequestRef (it can be asked for) · all: it opens as a page of its own · mixed: it holds more than one kind, so each says which it is
 
 const text = (id, args) => ({ text: id, ...(args ? { args } : {}) });
 const DOMAINS = { album: 'music', song: 'music', book: 'audiobooks', show: 'podcasts', episode: 'podcasts' };
@@ -22,7 +22,7 @@ export const ROWS = {
   // begun and not finished, but what is in Jump back in already
   continue: A => {
     const there = new Set(A.home.quick.map(x => JSON.stringify(x.ref)));
-    return [{ id: 'continue', heading: text('browse.continue'), layout: 'detailed', cards: [...A.books.items, ...A.podcasts.items].filter(x => x.progress > 0 && x.progress < 1 && !there.has(JSON.stringify(x.ref))).map(plain) }];
+    return [{ id: 'continue', heading: text('browse.continue'), cards: [...A.books.items, ...A.podcasts.items].filter(x => x.progress > 0 && x.progress < 1 && !there.has(JSON.stringify(x.ref))).map(plain) }];
   },
   forgotten: A => [{ id: 'forgotten', heading: text('shelf.forgotten'), cards: A.home.forgotten.map(plain), all: true }],
   'quick-picks': shelf('quick-picks', 'shelf.quickPicks'),
@@ -31,7 +31,7 @@ export const ROWS = {
   topSongs: A => [{ id: 'topSongs', heading: text('shelf.topSongs'), cards: A.top.songs.filter(x => x.ref).map(song), all: true }],
   albums: shelf('albums', 'shelf.albumsForYou'),
   topAlbums: A => [{ id: 'topAlbums', heading: text('shelf.topAlbums'), cards: A.top.albums.filter(x => x.ref).map(x => ({ ref: x.ref, kind: 'album', title: x.title, sub: x.artist, art: x.art, progress: null, status: null })), all: true }],
-  upNext: A => A.feed.shelves.filter(s => s.id === 'up-next').map(s => ({ id: 'upNext', heading: text('browse.upNext'), layout: 'detailed', cards: s.items.map(plain) })),
+  upNext: A => A.feed.shelves.filter(s => s.id === 'up-next').map(s => ({ id: 'upNext', heading: text('browse.upNext'), cards: s.items.map(plain) })),
   ownBooks: own('ownBooks', 'books', 'shelf.ownBooks'),
   ownShows: own('ownShows', 'podcasts', 'shelf.ownShows'),
   books: A => [...shelf('books', 'shelf.booksForYou')(A), ...because(A, s => s.books.length)],
@@ -48,5 +48,6 @@ export const NOT_DRAWN = {
 export function browseRows(A, kind) {
   const all = !kind || kind === 'all';
   return A.shelves.rows.flatMap(id => ROWS[id] ? ROWS[id](A) : [])
-    .map(r => ({ layout: 'row', all: false, ...r, cards: r.cards.filter(c => all || domainOf(c) === kind) })).filter(r => r.cards.length);
+    .map(r => ({ layout: 'row', all: false, ...r, cards: r.cards.filter(c => all || domainOf(c) === kind) })).filter(r => r.cards.length)
+    .map(r => ({ ...r, mixed: new Set(r.cards.map(c => c.kind)).size > 1 }));
 }

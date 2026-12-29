@@ -1,0 +1,25 @@
+{
+  "props": {
+    "progress": "number"
+  },
+  "visuals": {
+    "height": {
+      "default": 4
+    },
+    "radius": {
+      "default": {
+        "token": "radius.full"
+      }
+    },
+    "track": {
+      "default": {
+        "token": "color.divider"
+      }
+    },
+    "fill": {
+      "default": {
+        "token": "color.play"
+      }
+    }
+  }
+}

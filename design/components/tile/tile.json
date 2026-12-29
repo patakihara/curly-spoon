@@ -62,6 +62,7 @@
   "parts": {
     "coverMarks": "coverMarks",
     "badge": "badge",
+    "progressBar": "progressBar",
     "image": null
   }
 }

@@ -332,14 +332,14 @@ const AURALIS = {
 const auralis = (path, params = {}) => AURALIS[path] && AURALIS[path](params);
 // a card as an item: what Auralis says of it, and from the catalog what its page, menu and player need. A suggestion is not
 // marked as missing: the whole shelf is
-function cardItem(c) {
+function cardItem(c, mixed) {
   const it = toItem(byId(idOf(c.ref)));
-  return { ...it, title: c.title, subtitle: c.sub, progress: c.progress ?? undefined, ...(c.status ? {} : { badge: undefined, dimmed: false }) };
+  return { ...it, title: c.title, subtitle: mixed ? [note('kind.' + c.kind), c.sub] : c.sub, progress: c.progress ?? undefined, ...(c.status ? {} : { badge: undefined, dimmed: false }) };
 }
 const COUNT = { album: 'count.albums', song: 'count.songs', book: 'count.books', show: 'count.shows' };
 const browseShelves = p => browseRows({ home: auralis('/api/feed/home'), feed: auralis('/api/feed'), shelves: auralis('/api/feed/shelves'), top: auralis('/api/feed/top', { period: p.period }), books: auralis('/api/library/books'), podcasts: auralis('/api/library/podcasts') }, p.f);
 const shelfItem = r => {
-  const kinds = [...new Set(r.cards.map(c => c.kind))], entries = r.cards.map(cardItem);
+  const kinds = [...new Set(r.cards.map(c => c.kind))], entries = r.cards.map(c => cardItem(c, r.mixed && r.layout !== 'tiles'));   // a tile has no room for the kind
   return { id: r.id, title: r.heading, subtitle: r.all && kinds.length === 1 ? note(COUNT[kinds[0]], { count: entries.length }) : '', domain: 'all', layout: r.layout, entries, opens: r.all ? { template: 'shelfPage' } : null };
 };
 
@@ -407,7 +407,7 @@ const SOURCES = {
   'layer:Dedede:downloads': usage,
   'content:browse': p => browseShelves(p).map(shelfItem),
   // a shelf's own page: the same shelf, all of it, in Auralis's order or by name (Auralis sorts no shelf: this is done here)
-  shelf: p => { const r = browseShelves({}).find(x => x.id === p.id), xs = r ? r.cards.map(cardItem) : []; return p.sort === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : xs; },
+  shelf: p => { const r = browseShelves({}).find(x => x.id === p.id), xs = r ? r.cards.map(c => cardItem(c, r.mixed)) : []; return p.sort === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : xs; },
   'options:person.when': p => { const x = byId(p.id); if (!x) return []; const ys = [...new Set(C.collections.filter(c => c.by === x.id && listed(c)).map(c => decade(c.year)))]; return [{ value: 'any', label: ref(x.domain === 'music' ? 'when.anyYear' : 'when.anyTime') }, ...ys.map(y => ({ value: y, label: whenWord(y) }))]; },
   collection: p => { const c = byId(p.id); return c ? rowsOf(c, p.order) : []; },
   episode: p => { const e = byId(p.id); return e ? C.tracks.filter(t => t.of === e.of && t.id !== e.id).slice(0, 5).map(episodeRow) : []; },

@@ -292,7 +292,6 @@ export type ItemText = string | TextRef;
 export type ImageRef = string | string[];      // a picture, or several the cover is made of (four cells; fewer than four: the first)
 export type ItemLayout =
   | 'row'                                // a shelf's entries in a row (default)
-  | 'detailed'                           // in a row, with their subtitles
   | 'tiles';                             // small tiles in columns
 export type BadgeTone = 'busy' | 'error' | 'absent';
 export interface ItemBadge {

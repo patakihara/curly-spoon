@@ -53,7 +53,7 @@
             "variant": "shape",
             "cases": {
               "square": {
-                "token": "radius.xl"
+                "token": "radius.lg"
               },
               "circle": {
                 "token": "radius.full"
@@ -64,7 +64,7 @@
             "variant": "shape",
             "cases": {
               "square": {
-                "token": "radius.xl"
+                "token": "radius.lg"
               },
               "circle": {
                 "token": "radius.full"
@@ -80,17 +80,17 @@
               "equals": "wide"
             },
             "then": {
-              "token": "radius.xl"
+              "token": "radius.lg"
             },
             "else": {
-              "token": "radius.2xl"
+              "token": "radius.xl"
             }
           },
           "facts": {
             "variant": "shape",
             "cases": {
               "square": {
-                "token": "radius.xl"
+                "token": "radius.lg"
               },
               "circle": {
                 "token": "radius.full"
@@ -112,7 +112,7 @@
             "variant": "shape",
             "cases": {
               "square": {
-                "token": "radius.xl"
+                "token": "radius.lg"
               },
               "circle": {
                 "token": "radius.full"

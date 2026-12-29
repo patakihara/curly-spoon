@@ -1,6 +1,7 @@
 // The version of Auralis this app is built against: app/auralis/version.json, and its API beside it (openapi.json, Auralis's own file).
-// node tools/auralis.mjs           is there a newer API, and what of it changes for us?
-// node tools/auralis.mjs <ref>     move to that commit, branch or tag of Auralis (this repo's branch main); then run the rules
+// node tools/auralis.mjs           is there a newer release of Auralis, and what of its API changes for us?
+// node tools/auralis.mjs <ref>     move to that release (a tag, v0.21.0), or to a commit or branch; then run the rules
+// The tag is the version: the API file on Auralis's branch main says 0.0.0 on purpose. Releases are numbered by hand, with no promise about what breaks
 // checkAuralis(R, app, backend) → [{ name, ok, error, skipped }], for rules.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -58,16 +59,17 @@ export function checkAuralis(app, backend, { ROWS, NOT_DRAWN }, api = JSON.parse
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ref = process.argv[2], pin = (() => { try { return JSON.parse(readFileSync(DIR + 'version.json', 'utf8')); } catch (e) { return null; } })();
-  git('fetch', '-q', 'origin', ref || 'main');
+  const newest = git('ls-remote', '--tags', '--refs', '--sort=-v:refname', 'origin', 'v*').split('\n').map(l => l.split('refs/tags/')[1]).find(t => /^v\d+\.\d+\.\d+$/.test(t));
+  git('fetch', '-q', 'origin', ref || 'refs/tags/' + newest);
   const commit = git('rev-parse', 'FETCH_HEAD^{commit}'), text = git('show', commit + ':' + API) + '\n', now = JSON.parse(text);
   if (ref) {
     const release = (git('ls-remote', '--tags', '--sort=-v:refname', 'origin', 'v*').split('\n').find(l => l.startsWith(commit)) || '').split('refs/tags/')[1];
     writeFileSync(DIR + 'openapi.json', text);
-    writeFileSync(DIR + 'version.json', JSON.stringify({ repository: 'patakihara/curly-spoon', branch: 'main', commit, date: git('show', '-s', '--format=%cs', commit), release: release ? release.replace('^{}', '') : null, api: now.info.version, sha256: sha(text) }, null, 2) + '\n');
-    console.log('Auralis is now ' + commit.slice(0, 7) + '. Run: node tools/rules.mjs .');
+    writeFileSync(DIR + 'version.json', JSON.stringify({ repository: 'patakihara/curly-spoon', branch: 'main', commit, date: git('show', '-s', '--format=%cs', commit), release: release ? release.replace('^{}', '') : null, sha256: sha(text) }, null, 2) + '\n');
+    console.log('Auralis is now ' + (release ? release.replace('^{}', '') : commit.slice(0, 7)) + '. Run: node tools/rules.mjs .');
   } else {
     const old = JSON.parse(readFileSync(DIR + 'openapi.json', 'utf8')), app = JSON.parse(readFileSync(ROOT + 'app/app.json', 'utf8'));
-    console.log('pinned ' + pin.commit.slice(0, 7) + ' · newest ' + commit.slice(0, 7) + (sha(text) === pin.sha256 ? ' · the API is the same' : ' · the API has changed'));
+    console.log('pinned ' + (pin.release || pin.commit.slice(0, 7)) + ' · newest ' + newest + (sha(text) === pin.sha256 ? ' · the API is the same' : ' · the API has changed'));
     const used = [...new Set(Object.values(app.dataHandshakes).flatMap(h => [].concat(h.path)).filter(p => p.startsWith('/api/')))];
     // an answer of ours, with everything it is made of
     const whole = (api, path) => { const p = pathOf(api, path); if (!p) return 'gone'; const seen = {}, walk = n => { if (seen[n]) return; seen[n] = api.components.schemas[n]; (JSON.stringify(seen[n]).match(/schemas\/\w+/g) || []).forEach(m => walk(m.slice(8))); };

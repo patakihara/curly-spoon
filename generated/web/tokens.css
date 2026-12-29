@@ -1102,7 +1102,7 @@
   --gridCard-focusRingWidth: 2;
   --gridCard-focusRingOffset: -2;
   --gridCard-color: [object Object];
-  --gridCard-artRadius: var(--radius-lg);
+  --gridCard-artRadius: var(--radius-md);
   --gridCard-artRadiusCircle: var(--radius-full);
   --gridCard-width: [object Object];
   --gridCard-artInsetCircle: 12px 12px 0;
@@ -1602,7 +1602,7 @@
   --carousel-focusRingWidth: 2;
   --carousel-focusRingOffset: -2;
   --carousel-color: [object Object];
-  --carousel-entrySize: var(--grid-column-max);
+  --carousel-entrySize: 124;
   --carousel-snap: start;
   --carousel-itemPadding: var(--space-xs);
   --carousel-itemRadius: var(--radius-md);
@@ -1614,7 +1614,7 @@
   --carousel-entryGap: var(--space-md);
   --carousel-entryFontSize: var(--font-size-xs);
   --carousel-entryTitleWeight: var(--font-weight-semibold);
-  --carousel-entryArtRadius: var(--radius-lg);
+  --carousel-entryArtRadius: var(--radius-md);
   --carousel-entryArtRadiusCircle: var(--radius-full);
   --carousel-entryAlignCircle: center;
   --carousel-entryTitleLines: 2;
@@ -1853,6 +1853,10 @@
   --badge-errorInk: var(--color-onAccent);
   --badge-absentFill: var(--color-scrim);
   --badge-absentInk: var(--color-onAccent);
+  --progressBar-height: 4;
+  --progressBar-radius: var(--radius-full);
+  --progressBar-track: var(--color-divider);
+  --progressBar-fill: var(--color-play);
   --coverMarks-dimFill: var(--color-scrim);
   --coverMarks-lineHeight: 3;
   --coverMarks-lineInset: var(--space-xs);

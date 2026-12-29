@@ -10,10 +10,11 @@
 <helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-weight:400;font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <sc-if value="{{ isItem }}" hint-placeholder-val="{{ true }}">
 <div ref="{{ rootRef }}" onClick="{{ onClick }}" onKeyDown="{{ onKeyDown }}" onPointerEnter="{{ onPointerEnter }}" onPointerLeave="{{ onPointerLeave }}" onPointerDown="{{ onPointerDown }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" tabIndex="{{ tab }}" aria-label="{{ label }}" aria-busy="{{ busy }}" data-status="{{ status }}" role="button" aria-disabled="{{ disabled }}" data-item-id="{{ itemId }}" style="position:relative;overflow:hidden;display:flex;flex-direction:column;background-color:transparent;color:{{ ink }};border-radius:{{ radius }};outline:{{ outline }};outline-offset:{{ ringOffset }};cursor:{{ cur }};opacity:{{ op }}">
-  <div style="position:relative;margin:{{ artInset }}"><div data-piece="image" style="position:relative;aspect-ratio:1;border-radius:{{ artR }}px;background:{{ art }}"><sc-for list="{{ marks }}" as="m" hint-placeholder-count="0"><dc-import name="CoverMarks" progress="{{ m.progress }}" dot="{{ m.dot }}" dimmed="{{ m.dimmed }}" badge="{{ m.badge }}" radius="{{ artR }}" visuals="{{ m.visuals }}" badge-visuals="{{ m.badgeVisuals }}" hint-size="100%,100%"></dc-import></sc-for></div><div ref="{{ pressRef }}" data-piece="press" style="position:absolute;inset:0;border-radius:{{ artR }}px;box-shadow:{{ layerShadow }};pointer-events:none"></div></div>
+  <div style="position:relative;margin:{{ artInset }}"><div data-piece="image" style="position:relative;aspect-ratio:1;border-radius:{{ artR }}px;background:{{ art }}"><sc-for list="{{ marks }}" as="m" hint-placeholder-count="0"><dc-import name="CoverMarks" dot="{{ m.dot }}" dimmed="{{ m.dimmed }}" badge="{{ m.badge }}" radius="{{ artR }}" visuals="{{ m.visuals }}" badge-visuals="{{ m.badgeVisuals }}" hint-size="100%,100%"></dc-import></sc-for></div><div ref="{{ pressRef }}" data-piece="press" style="position:absolute;inset:0;border-radius:{{ artR }}px;box-shadow:{{ layerShadow }};pointer-events:none"></div></div>
   <div style="padding:{{ vis.bodyPad }};display:flex;flex-direction:column;gap:{{ vis.bodyGap }}px;min-width:0">
     <div dir="auto" style="font-size:{{ vis.titleSize }}px;font-weight:{{ vis.titleWeight }};text-align:{{ align }};display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:{{ lines }};overflow-wrap:anywhere;overflow:hidden">{{ text }}</div>
-    <div dir="auto" style="min-width:0;white-space:{{ ws }};overflow-wrap:anywhere;overflow:hidden;text-overflow:ellipsis;font-size:{{ vis.subSize }}px;color:{{ vis.subColor }};text-align:{{ align }}">{{ sub }}</div>
+    <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="min-width:0;white-space:{{ ws }};overflow-wrap:anywhere;overflow:hidden;text-overflow:ellipsis;font-size:{{ vis.subSize }}px;color:{{ vis.subColor }};text-align:{{ align }}">{{ sub }}</div></sc-if>
+    <sc-for list="{{ bars }}" as="r" hint-placeholder-count="0"><div data-piece="progress" style="font-size:{{ vis.subSize }}px;height:1lh;display:flex;align-items:center"><div style="flex:1;min-width:0"><dc-import name="ProgressBar" progress="{{ r.progress }}" visuals="{{ r.visuals }}" hint-size="100%,4px"></dc-import></div></div></sc-for>
   </div>
 </div>
 </sc-if>
@@ -30,7 +31,8 @@
 // Props from the shell: id, label, resolve(input) → InteractionView (core), look(state) → visuals (design),
 // activate(event), dim, motions (design's, by name), animate (the player of a component's own motion); plus the component's own content props.
 // The whole card can be pressed; its press and hover show on its image.
-// Its cover carries the item's marks (CoverMarks, its visuals the node's partVisuals): progress, dot, dimmed, badge.
+// Its cover carries the item's marks (CoverMarks, its visuals the node's partVisuals): dot, dimmed, badge.
+// A begun item has a ProgressBar in the place of its subtitle.
 // While placeholder: placeholderVisuals and placeholderIndex (which of the design's line widths) draw its placeholder form instead.
 class Component extends DCLogic {
   state = { input: {} };
@@ -43,9 +45,9 @@ class Component extends DCLogic {
   // a placeholder item (the content is loading): the form design's placeholder visuals give; it pulses (motion placeholder)
   placeholderVals() { const p = this.props, ph = p.placeholderVisuals || {}, W = ph.lineWidths || [];
     return { phRef: this.phRef, isItem: !p.placeholder, isPlaceholder: !!p.placeholder, ph, w: W[(+p.placeholderIndex || 0) % (W.length || 1)], line2: ph[ph.line2Bar] || ph.bar, aspect: String(p.aspect || 'auto') }; }
-  renderVals() { const p = this.props; const b = this.base(); return { ...b, pressRef: this.pressRef, ws: (p.visuals || b.vis).enlarged ? 'normal' : 'nowrap', ...this.placeholderVals(), ink: b.vis.color || 'inherit', itemId: p.itemId, lines: (p.visuals || b.vis).enlarged ? 'none' : (p.visuals || b.vis).titleLines, text: p.text || '', sub: p.sub || '', art: p.art || b.vis.artFill, artR: p.shape === 'circle' ? b.vis.artRadiusCircle : b.vis.artRadius, artInset: p.shape === 'circle' ? b.vis.artInsetCircle : '0', align: p.shape === 'circle' ? b.vis.textAlignCircle : '', marks: this.marks() }; }
+  renderVals() { const p = this.props; const b = this.base(); return { ...b, pressRef: this.pressRef, ws: (p.visuals || b.vis).enlarged ? 'normal' : 'nowrap', ...this.placeholderVals(), ink: b.vis.color || 'inherit', itemId: p.itemId, lines: (p.visuals || b.vis).enlarged ? 'none' : (p.visuals || b.vis).titleLines, text: p.text || '', sub: p.sub || '', hasSub: p.progress == null, bars: p.progress == null ? [] : [{ progress: p.progress, visuals: (p.partVisuals || {}).progressBar }], art: p.art || b.vis.artFill, artR: p.shape === 'circle' ? b.vis.artRadiusCircle : b.vis.artRadius, artInset: p.shape === 'circle' ? b.vis.artInsetCircle : '0', align: p.shape === 'circle' ? b.vis.textAlignCircle : '', marks: this.marks() }; }
   // what lies on the cover, where the item has any of it
-  marks() { const p = this.props, parts = p.partVisuals || {}; return p.progress != null || p.dot || p.dimmed || p.badge ? [{ progress: p.progress, dot: p.dot || '', dimmed: !!p.dimmed, badge: p.badge || null, visuals: parts.coverMarks, badgeVisuals: parts.badge }] : []; }
+  marks() { const p = this.props, parts = p.partVisuals || {}; return p.dot || p.dimmed || p.badge ? [{ dot: p.dot || '', dimmed: !!p.dimmed, badge: p.badge || null, visuals: parts.coverMarks, badgeVisuals: parts.badge }] : []; }
 }
 </script>
 </body>

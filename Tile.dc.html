@@ -9,19 +9,19 @@
 <x-dc>
 <helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
 <div data-item-id="{{ id }}" style="position:relative;min-width:0;display:flex;align-items:center;gap:{{ gap }}px;background:{{ fill }};border-radius:{{ rad }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0;z-index:1" hint-size="100%,100%"></dc-import>
-  <div data-piece="image" style="position:relative;flex:none;width:{{ thumb }}px;height:{{ thumb }}px;border-radius:{{ rad }}px;background:{{ art }}"><sc-for list="{{ marks }}" as="m" hint-placeholder-count="0"><dc-import name="CoverMarks" progress="{{ m.progress }}" dot="{{ m.dot }}" dimmed="{{ m.dimmed }}" radius="{{ rad }}" visuals="{{ m.visuals }}" badge-visuals="{{ m.badgeVisuals }}" hint-size="100%,100%"></dc-import></sc-for></div>
-  <div style="flex:1;min-width:0;display:flex;flex-direction:column;padding-inline-end:{{ end }}px"><div dir="auto" style="font-size:{{ ts }}px;font-weight:{{ tw }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ title }}</div><div dir="auto" style="font-size:{{ ss }}px;color:{{ sc }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ sub }}</div></div>
+  <div data-piece="image" style="position:relative;flex:none;width:{{ thumb }}px;height:{{ thumb }}px;border-radius:{{ rad }}px;background:{{ art }}"><sc-for list="{{ marks }}" as="m" hint-placeholder-count="0"><dc-import name="CoverMarks" dot="{{ m.dot }}" dimmed="{{ m.dimmed }}" radius="{{ rad }}" visuals="{{ m.visuals }}" badge-visuals="{{ m.badgeVisuals }}" hint-size="100%,100%"></dc-import></sc-for></div>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column;padding-inline-end:{{ end }}px"><div dir="auto" style="font-size:{{ ts }}px;font-weight:{{ tw }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ title }}</div><sc-if value="{{ hasSub }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="font-size:{{ ss }}px;color:{{ sc }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ sub }}</div></sc-if><sc-for list="{{ bars }}" as="r" hint-placeholder-count="0"><div data-piece="progress" style="font-size:{{ ss }}px;height:1lh;display:flex;align-items:center"><div style="flex:1;min-width:0"><dc-import name="ProgressBar" progress="{{ r.progress }}" visuals="{{ r.visuals }}" hint-size="100%,4px"></dc-import></div></div></sc-for></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:200,&quot;height&quot;:48}}">
 // Web implementation of design component tile, drawn from its item node (platforms/web/draw.js): its cover with its marks, its title
-// and subtitle; ListItem over it takes the press. Props: the node's. No values of its own.
+// and subtitle (a begun one: a ProgressBar in the subtitle's place); ListItem over it takes the press. Props: the node's. No values of its own.
 class Component extends DCLogic {
   renderVals() {
-    const p = this.props, v = p.visuals || {}, parts = p.partVisuals || {}, marked = p.progress != null || p.dot || p.dimmed;
-    return { id: p.itemId || '', ix: p, title: p.title || p.itemId || '', sub: p.subtitle || '', art: p.image && p.imageCss ? p.imageCss(p.image) : v.artFill,
+    const p = this.props, v = p.visuals || {}, parts = p.partVisuals || {}, marked = p.dot || p.dimmed;
+    return { id: p.itemId || '', ix: p, title: p.title || p.itemId || '', sub: p.subtitle || '', hasSub: p.progress == null, bars: p.progress == null ? [] : [{ progress: p.progress, visuals: parts.progressBar }], art: p.image && p.imageCss ? p.imageCss(p.image) : v.artFill,
       gap: +v.gap || 0, fill: v.fill, rad: +v.radius || 0, thumb: +v.thumb, end: +v.padEnd || 0, ts: +v.titleSize, tw: v.titleWeight, ss: +v.subSize, sc: v.subColor || 'inherit',
-      marks: marked ? [{ progress: p.progress, dot: p.dot || '', dimmed: !!p.dimmed, visuals: parts.coverMarks, badgeVisuals: parts.badge }] : [] };
+      marks: marked ? [{ dot: p.dot || '', dimmed: !!p.dimmed, visuals: parts.coverMarks, badgeVisuals: parts.badge }] : [] };
   }
 }
 </script>

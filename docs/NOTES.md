@@ -231,8 +231,8 @@
 - Fixed: choosing another song flashed every play/pause control — the player passes through 'loading' and the config's `{ player: 'status', equals: 'playing' }` icons flipped to play and back. Config now uses `any [playing, loading]` (6 places).
 
 ## Auralis, the backend (app/auralis)
-- `version.json` pins the commit of Auralis (branch main) this app is built against; `openapi.json` is its API, copied by `tools/auralis.mjs`, never edited. Auralis's API
-  calls itself 0.0.0, so a commit stands in for a version; a release tag works too once its API has what we use (0.9.1 is too old).
+- `version.json` pins the release of Auralis (a tag and its commit) this app is built against; `openapi.json` is its API, copied by `tools/auralis.mjs`, never
+  edited. The tag is the version: on Auralis's branch main the file says 0.0.0 on purpose. Releases promise nothing about what breaks, so compare before moving.
 - The rules' `auralis` part fails when a handshake whose path begins with `/api/` asks for what Auralis lacks, when the fake backend answers in another shape
   than Auralis, or when Auralis's Home has a row we neither draw nor list in `NOT_DRAWN` (`browse.js`). A handshake with a `/v1/` path is not matched yet: made up.
 - Browse (Sofia: "discover") shows Auralis's own rows in its order, `browse.js`. The shelves we had made up (Artists to know, Popular audiobooks, Authors, Jazz & folk …) and

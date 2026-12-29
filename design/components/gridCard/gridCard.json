@@ -15,7 +15,7 @@
   "visuals": {
     "artRadius": {
       "default": {
-        "token": "radius.lg"
+        "token": "radius.md"
       }
     },
     "artRadiusCircle": {
@@ -155,6 +155,7 @@
   "parts": {
     "coverMarks": "coverMarks",
     "badge": "badge",
+    "progressBar": "progressBar",
     "image": null,
     "press": null
   }

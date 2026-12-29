@@ -6,14 +6,11 @@
     "image": "string",
     "placeholder": "boolean",
     "entries": "slot",
-    "layout": "string",
     "opens": "string"
   },
   "visuals": {
     "entrySize": {
-      "default": {
-        "token": "grid.column.max"
-      }
+      "default": 124
     },
     "snap": {
       "default": "start"
@@ -68,7 +65,7 @@
     },
     "entryArtRadius": {
       "default": {
-        "token": "radius.lg"
+        "token": "radius.md"
       }
     },
     "entryArtRadiusCircle": {
@@ -135,6 +132,7 @@
     "heading": "shelfHeading",
     "coverMarks": "coverMarks",
     "badge": "badge",
+    "progressBar": "progressBar",
     "image": null
   }
 }
