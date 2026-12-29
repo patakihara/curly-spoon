@@ -1695,7 +1695,7 @@
               "token": "motion.duration.extraLong"
             },
             "easing": {
-              "token": "motion.easing.inOutSoftEnd"
+              "token": "motion.easing.emphasized"
             }
           }
         },
@@ -1714,9 +1714,6 @@
             },
             "easing": {
               "token": "motion.easing.standard"
-            },
-            "grow": {
-              "token": "motion.easing.inOutSoftEnd"
             }
           }
         },
@@ -1844,9 +1841,6 @@
             "after": 0,
             "page": 175,
             "easing": {
-              "token": "motion.easing.emphasized"
-            },
-            "grow": {
               "token": "motion.easing.emphasized"
             }
           }
@@ -4251,7 +4245,9 @@
             "ms": {
               "token": "motion.duration.extraLong"
             },
-            "easing": "$grow"
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
           }
         },
         {
