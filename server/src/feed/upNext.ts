@@ -22,8 +22,8 @@
  * or marked played by Auralis, as for a list, so a digest's finish is skipped too. Up next holds
  * each card once, newest first, at most `UP_NEXT_MAX`. The second shelf holds, for books and for
  * shows apart, the card of the most recent one after the newest whose card is there and differs
- * from the newest one's, so it never repeats the card Up next leads that kind with. An empty
- * shelf is left out.
+ * from the newest one's, unless Up next holds it already: no card is sent twice, as a page that keeps its
+ * cards by their refs may stop at the second. An empty shelf is left out.
  */
 import {
   type FeedCard,
@@ -282,6 +282,7 @@ export async function composeFeed(
 
   const secondRecent = [slots.book.second, slots.show.second]
     .filter((x) => x !== undefined)
+    .filter((x) => !shown.has(mediaRefKey(x.card.ref)))
     .sort((a, b) => b.at - a.at)
     .map((x) => x.card);
   const shelves: FeedShelf[] = [

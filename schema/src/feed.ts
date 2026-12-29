@@ -50,7 +50,7 @@ export const FeedShelf = z
 export type FeedShelf = z.infer<typeof FeedShelf>;
 
 /**
- * Browse's shelves: Up next, then the second most recent, which holds at most one book and one
+ * Browse's shelves: Up next, then of the second most recent what Up next lacks, at most one book and one
  * episode. An empty shelf is left out.
  */
 export const Feed = z
