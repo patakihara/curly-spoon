@@ -37,12 +37,12 @@
     },
     "margin": {
       "default": {
-        "token": "size.peek.margin"
+        "token": "size.navBar.margin"
       }
     },
     "maxWidth": {
       "default": {
-        "token": "size.peek.maxWidth"
+        "token": "size.navBar.maxWidth"
       }
     },
     "bareScale": {

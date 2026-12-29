@@ -1358,3 +1358,4 @@ Nothing remains. What was moved:
 176. While the bottom bar's labels are hidden, its icons shrink as one group towards the middle, to 0.86 (measured in the app Sofia showed); the bar's height doesn't change (Sofia, 2026-12-29).
 177. The artifact's mockup can be shown full screen (Sofia, 2026-12-29): the page around it goes away and its device takes the screen's own width and height, live. Where the browser refuses a real full screen it fills the frame, with a small button to leave.
 178. Full screen leaves 20 px under the bottom bar, in its colour, for the phone's gesture line (Sofia, 2026-12-29): Device.safeBottom, which layout adds to the bar's height.
+179. The bottom bar's destinations keep 24 px further in than the closed player on each side, and a navigation item's press and hover show only on the pill around its icon, in the bar and the rail (Sofia, 2026-12-29). The whole item is still what can be pressed.

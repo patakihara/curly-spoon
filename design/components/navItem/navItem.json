@@ -98,5 +98,8 @@
       "name": "reselect",
       "payload": null
     }
-  ]
+  ],
+  "parts": {
+    "pill": null
+  }
 }

@@ -24,9 +24,9 @@
   function drop(c) { passed.delete(c); if (c._offUp) c._offUp(); (c._rips || []).forEach(b => b.remove()); c._rips = []; c._endRipple = null; c._heldAs = null; }
   // a press's disc, drawn whole where it was pressed (part ripple), moved by the press and release steps
   function ripple(c, e, strength) {
-    const el = c.rootRef.current; if (!el || !strength || !c.props.animate) return;
+    const el = (c.pressRef && c.pressRef.current) || c.rootRef.current; if (!el || !strength || !c.props.animate) return;   // pressRef: the part that shows a press, where it is not the whole
     const r = el.getBoundingClientRect(), k = el.offsetWidth / (r.width || 1);
-    const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, w = el.offsetWidth, h = el.offsetHeight;
+    const w = el.offsetWidth, h = el.offsetHeight, within = (v, max) => Math.max(0, Math.min(max, v)), x = within((e.clientX - r.left) * k, w), y = within((e.clientY - r.top) * k, h);
     const R = Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y)));
     const box = document.createElement('span'), dot = document.createElement('span');
     box.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none';
