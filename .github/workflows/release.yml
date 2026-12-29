@@ -238,6 +238,13 @@ jobs:
           name: auralis-release-apk
           path: apk/
 
+      # The committed document says 0.0.0, as only the tag says which release a commit is. A client
+      # pins this one: `releases/download/<tag>/openapi.json`.
+      - name: Give the API description its version
+        run: |
+          jq --arg version "${{ needs.validate-version.outputs.version }}" \
+            '.info.version = $version' schema/generated/openapi.json > openapi.json
+
       - name: Generate changelog
         id: changelog
         run: |
@@ -266,7 +273,10 @@ jobs:
         with:
           name: ${{ github.ref_name }}
           prerelease: ${{ needs.validate-version.outputs.prerelease }}
-          files: apk/*.apk
+          fail_on_unmatched_files: true
+          files: |
+            apk/*.apk
+            openapi.json
           body: |
             ## Image
 
@@ -282,6 +292,10 @@ jobs:
             The attached APK is **release-signed** with this project's app signing key — see
             `docs/FDROID_REPO.md` for how the key is kept. Installs update
             in place over any previous release-signed install of this app.
+
+            ## API
+
+            The attached `openapi.json` describes this release's API, under its version.
 
             ## Changelog
 
