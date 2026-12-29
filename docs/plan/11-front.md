@@ -96,14 +96,16 @@ Five buttons: Browse, Music, Books, Podcasts, Search. Bottom bar under 600&nbsp;
 
 ### Screens and the one call behind each
 
+Calls marked * are planned, not built.
+
 | Screen | Endpoint | What it returns | Design |
 |---|---|---|---|
 | Browse | `GET /feed` | kind chips, quick picks (progress, unplayed), shelves (eyebrow, subject, subject art, mixed items, availability), feature cards with preview | <span class="pill t-lib">Sonora</span> S05–S30 |
 | Music / Books / Podcasts homes | `GET /library/{music\|books\|podcasts}` | library list with sort, list or grid, pins and downloaded markers | <span class="pill t-lib">Sonora</span> S31 · UI kit library screens |
 | Search | `GET /search/suggest`, `GET /search` | suggestions; one ranked list across library and outside sources, availability per row, "more releases" folding | <span class="pill t-lib">Sonora</span> S03–S04, S32 |
 | Book · Show · Episode · Album | `GET /items/{ref}` | MediaHeader data (actions, progress, rating), episodes, oldest first, newest first or Random, chapters or tracks, about text, related, a book's other narrations | <span class="pill t-lib">Sonora</span> S01–S02, S35 |
-| Artist · Author · Series | `GET /people/{ref}`, `GET /series/{ref}` | owned works grouped; unowned works greyed out (on by default) | <span class="pill t-req">mock only</span> |
-| Shelf ("See all") | `GET /feed/shelves/{id}` | paged items | <span class="pill t-lib">Sonora</span> UI kit collection screen |
+| Artist · Author · Series | `GET /people/{ref}`*, `GET /series/{ref}`* | owned works grouped; unowned works greyed out (on by default) | <span class="pill t-req">mock only</span> |
+| Shelf ("See all") | `GET /feed/shelves/{id}`* | paged items | <span class="pill t-lib">Sonora</span> UI kit collection screen |
 | Now Playing · mini-player · queue · lyrics | `POST /play`, `GET /sessions/this`, `GET /lyrics/{ref}` | plan (with transport variant and direct or transcoded quality), per-type queues, synced lyrics, about cards | <span class="pill t-lib">Sonora</span> S33–S43 |
 | Requests | `GET /requests` | status, %, source, size, retry | <span class="pill t-req">mock only</span> |
 | Downloads (Android) | local, plus `GET /items/{ref}` | what's on the device, size, remove | <span class="pill t-req">parts</span> DownloadButton, no screen |
