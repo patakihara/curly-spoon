@@ -522,7 +522,7 @@ export const listRequests = {
   operationId: 'listRequests',
   summary: "The signed-in person's requests under way",
   responseDescription:
-    'Requests under way, those waiting for a choice of release, and the shows being subscribed to. A request leaves the lists once it is done or cancelled.',
+    'Requests under way, those waiting for a choice of release, and the shows being subscribed to. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which.',
   response: RequestList,
   access: 'member',
   errors: [],
@@ -533,6 +533,8 @@ export const getRequest = {
   path: '/api/requests/{id}',
   operationId: 'getRequest',
   summary: "One of the signed-in person's requests",
+  description:
+    'Of one that has left the lists it says how it ended: `inLibrary`, with the `item` it became, once it is done; and `not_found` when the person cancelled it, or when it turned out to be for the same thing as another request, which is then in the lists in its place.',
   responseDescription: 'The request.',
   response: RequestView,
   access: 'member',
@@ -1080,7 +1082,7 @@ export const getDownload = {
   operationId: 'getDownload',
   summary: 'What a device needs to keep a book or an episode and play it offline',
   description:
-    'It opens no play, so what the device plays goes on. Anything but a book or an episode is `not_found`.',
+    'It opens no play, so what the device plays goes on. A player asks it too for what a session leaves out of a book it is on: all the chapters and files. Anything but a book or an episode is `not_found`.',
   responseDescription: 'Its files, its chapters and where the person is in it.',
   response: Download,
   access: 'member',

@@ -31,10 +31,13 @@ There are two ways to play, and a player keeps to one of them.
 
 **By the session, which has all the queues do.** `GET /api/sessions/this` answers both queues, what each is on (`currents`) and what comes next (`upcoming`), each with the files to play it. Every change, such as a play, a Next or a new order, is a command to `POST /api/sessions/this/commands`, whose answer is the new session. To play something, send an `add` with `how` `now`, and play what `currents` has for the `active` queue. As the player goes on to the next entry by itself, it tells `started`. It tells `position` every 10 seconds or so, and at each pause and seek. A seek into another chapter of the book that plays is told as `started` going forward, and as a `position` with `backTo` going back.
 
-A session's answer is all it takes to play songs. Of a book or an episode it lacks two things: the list of chapters with all the files (it has only those of the chapter it is on), and an open play, which makes one listen of what is told. So when a book or an episode begins:
+A session's answer is all it takes to begin anything: what `currents` has says what it is, of which show, whether that is a YouTube channel (`youtube`), and where to start, with the files of the song, the episode or the chapter. A book or an episode takes two things more, each asked for once, as it begins:
+
+- **The rest of the book.** The session is answered every 10 seconds or so, so it leaves out the list of chapters and the files of the other chapters. `GET /api/downloads/{ref}` has them all and starts nothing, so it may be asked for ahead, and what it says be kept. What plays as a transcode it refuses with `unsupported_format`; the plan below has that, and the rest too.
+- **An open play**, which makes one listen of what is told. To have one:
 
 1. Send the commands first, so that the queue is on it.
-2. Then `POST /api/play` with its ref. As the queue is on it already, nothing in the queues changes. Take `chapters`, `tracks` and `meta` from the plan, but keep the place the session gave.
+2. Then `POST /api/play` with its ref. As the queue is on it already, nothing in the queues changes. Keep the place the session gave, and not the plan's.
 3. Tell where you are by `position` alone, and not by `POST /api/progress` too: the server passes it on to the open play.
 4. A play that nothing is told of closes by itself, after an hour, or sooner for a transcode. Plan again when going on after that.
 
