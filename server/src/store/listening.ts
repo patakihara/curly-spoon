@@ -751,6 +751,19 @@ export function digestQueued(db: Db, userId: string): MediaRef[] {
     .map((row) => row.item.ref);
 }
 
+/** What each device's spoken queue plays now that the mix `list` keeps going. */
+export function playingFrom(db: Db, list: string): MediaRef[] {
+  return z.array(z.object({ source: MediaSource, id: z.string() })).parse(
+    db
+      .prepare(
+        `SELECT i.source, i.upstream_id AS id FROM queue_items i
+           JOIN queue_going g ON g.device_id = i.device_id AND g.queue = i.queue
+           WHERE g.list_id = ? AND i.queue = 'spoken' AND i.segment = 'current'`,
+      )
+      .all(list),
+  );
+}
+
 /**
  * Writes this device's session whole, made from revision `rev`, and answers it at the next
  * revision. Throws `StaleRevision` when the session has moved past `rev`; null when the device

@@ -1,7 +1,8 @@
 /**
  * Each person's lists that aren't queues: listening lists and mixes of books and shows, podcast
  * playlists of episodes, and digests over shows. The Digest, over every subscription, is made once per person
- * and stays: it cannot be renamed, given shows or deleted, only turned to play newest first. Also
+ * and stays: it cannot be renamed, given shows or deleted, only turned to play newest first. In Progress, a
+ * mix whose titles Auralis keeps (`lists/inProgress.ts`), stays as it does. Also
  * the episodes Auralis marked played for a person, newest mark kept, and whether Audiobookshelf
  * took it. Only the store's rules live
  * here; which entries a list may hold, and what its digest rule picks, are the lists code's.
@@ -22,6 +23,9 @@ import { dropDigestRuns } from './runs.js';
 /** The name The Digest is made with. */
 export const THE_DIGEST_NAME = 'The Digest';
 
+/** The name of the mix of what a person is in the middle of. */
+export const IN_PROGRESS_NAME = 'In Progress';
+
 /** The name a listening list is made with, for a book that joins one when a person has none. */
 export const LISTENING_LIST_NAME = 'Listening list';
 
@@ -32,6 +36,8 @@ export interface StoredList {
   name: string;
   /** True for The Digest alone. */
   theDigest: boolean;
+  /** True for In Progress alone. */
+  inProgress: boolean;
   /** A digest's play order; null on every other list. */
   order: EpisodeOrder | null;
   /** A list's entries in order, or a custom digest's shows; The Digest's are always empty. */
@@ -40,10 +46,10 @@ export interface StoredList {
   updatedAt: number;
 }
 
-/** A change The Digest refuses: a new name, chosen shows, or deletion. */
+/** A change The Digest and In Progress refuse: a new name, chosen shows or titles, or deletion. */
 export class FixedList extends Error {
   constructor(readonly listId: string) {
-    super(`list ${listId} is The Digest, which keeps its name and shows`);
+    super(`list ${listId} is Auralis's own, which keeps its name and what it holds`);
     this.name = 'FixedList';
   }
 }
@@ -54,11 +60,14 @@ const ListRow = z.object({
   kind: ListKind,
   name: z.string(),
   all_shows: z.union([z.literal(0), z.literal(1)]),
+  in_progress: z.union([z.literal(0), z.literal(1)]),
   play_order: EpisodeOrder.nullable(),
   created_at: z.number().int(),
   updated_at: z.number().int(),
 });
 type ListRow = z.infer<typeof ListRow>;
+
+const isFixed = (row: ListRow) => row.all_shows === 1 || row.in_progress === 1;
 
 const ItemRow = z
   .object({ source: MediaSource, upstream_id: z.string() })
@@ -76,6 +85,7 @@ const stored = (db: Db, row: ListRow): StoredList => ({
   kind: row.kind,
   name: row.name,
   theDigest: row.all_shows === 1,
+  inProgress: row.in_progress === 1,
   order: row.play_order,
   items: itemsOf(db, row.id),
   createdAt: row.created_at,
@@ -177,7 +187,18 @@ export function ensureTheDigest(db: Db, userId: string, now: number = Date.now()
   return stored(db, ListRow.parse(raw));
 }
 
-/** A new list of this person's, never The Digest; a digest plays oldest first unless told. */
+/** This person's In Progress, made with nothing in it on the first ask. */
+export function ensureInProgress(db: Db, userId: string, now: number): StoredList {
+  db.prepare(
+    `INSERT INTO lists (id, user_id, kind, name, in_progress, created_at, updated_at)
+     VALUES (?, ?, 'mix', ?, 1, ?, ?)
+     ON CONFLICT (user_id) WHERE in_progress = 1 DO NOTHING`,
+  ).run(randomUUID(), userId, IN_PROGRESS_NAME, now, now);
+  const raw = db.prepare('SELECT * FROM lists WHERE user_id = ? AND in_progress = 1').get(userId);
+  return stored(db, ListRow.parse(raw));
+}
+
+/** A new list of this person's, never one of Auralis's own; a digest plays oldest first unless told. */
 export function createList(
   db: Db,
   userId: string,
@@ -196,15 +217,16 @@ export function createList(
   })();
 }
 
-/** This person's lists: The Digest first, then the rest, oldest first; made at one moment, in the order made. */
+/** This person's lists: The Digest first, then In Progress, then the rest, oldest first; made at one moment, in the order made. */
 export function listLists(db: Db, userId: string): StoredList[] {
-  const rows = z
-    .array(ListRow)
-    .parse(
-      db
-        .prepare('SELECT * FROM lists WHERE user_id = ? ORDER BY all_shows DESC, created_at, rowid')
-        .all(userId),
-    );
+  const rows = z.array(ListRow).parse(
+    db
+      .prepare(
+        `SELECT * FROM lists WHERE user_id = ?
+           ORDER BY all_shows DESC, in_progress DESC, created_at, rowid`,
+      )
+      .all(userId),
+  );
   return rows.map((row) => stored(db, row));
 }
 
@@ -245,7 +267,7 @@ export const listName = (db: Db, userId: string, id: string): string | null =>
   readRow(db, userId, id)?.name ?? null;
 
 /**
- * Renames a list, or changes a digest's order, whose runs start afresh then. Throws `FixedList` on renaming The Digest; null
+ * Renames a list, or changes a digest's order, whose runs start afresh then. Throws `FixedList` on renaming one of Auralis's own; null
  * when the list is not this person's.
  */
 export function updateList(
@@ -258,7 +280,7 @@ export function updateList(
   return db.transaction(() => {
     const row = readRow(db, userId, id);
     if (row === null) return null;
-    if (row.all_shows === 1 && change.name !== undefined) throw new FixedList(id);
+    if (isFixed(row) && change.name !== undefined) throw new FixedList(id);
     // A run goes on in the order it began in.
     if (change.order !== undefined && change.order !== row.play_order) dropDigestRuns(db, id);
     db.prepare('UPDATE lists SET name = ?, play_order = ?, updated_at = ? WHERE id = ?').run(
@@ -272,8 +294,8 @@ export function updateList(
 }
 
 /**
- * Sets a list's entries, or a custom digest's shows, whole and in order. Throws `FixedList` on
- * The Digest; null when the list is not this person's.
+ * Sets a list's entries, or a custom digest's shows, whole and in order. Throws `FixedList` on one of
+ * Auralis's own; null when the list is not this person's.
  */
 export function setListItems(
   db: Db,
@@ -285,22 +307,41 @@ export function setListItems(
   return db.transaction(() => {
     const row = readRow(db, userId, id);
     if (row === null) return null;
-    if (row.all_shows === 1) throw new FixedList(id);
-    if (row.kind === 'mix' || row.kind === 'digest') {
-      // A digest's shows are in no order of their own.
-      reworkTurns(db, id, itemsOf(db, id), items, { inOrder: row.kind === 'mix' });
-    }
-    if (row.kind === 'digest') {
-      dropDigestRuns(
-        db,
-        id,
-        items.map((ref) => ref.id),
-      );
-    }
-    writeItems(db, id, items);
-    db.prepare('UPDATE lists SET updated_at = ? WHERE id = ?').run(now, id);
-    return stored(db, readRow(db, userId, id)!);
+    if (isFixed(row)) throw new FixedList(id);
+    return setItems(db, row, items, now);
   })();
+}
+
+/** Sets the titles of this person's In Progress, which they have. */
+export function setInProgress(
+  db: Db,
+  userId: string,
+  titles: readonly MediaRef[],
+  now: number,
+): StoredList {
+  return db.transaction(() => {
+    const { id } = ensureInProgress(db, userId, now);
+    return setItems(db, readRow(db, userId, id)!, titles.slice(0, LIST_ENTRIES_MAX), now);
+  })();
+}
+
+/** Sets a list's entries, whose list it may be asked before; within a transaction. */
+function setItems(db: Db, row: ListRow, items: readonly MediaRef[], now: number): StoredList {
+  const { id } = row;
+  if (row.kind === 'mix' || row.kind === 'digest') {
+    // A digest's shows are in no order of their own.
+    reworkTurns(db, id, itemsOf(db, id), items, { inOrder: row.kind === 'mix' });
+  }
+  if (row.kind === 'digest') {
+    dropDigestRuns(
+      db,
+      id,
+      items.map((ref) => ref.id),
+    );
+  }
+  writeItems(db, id, items);
+  db.prepare('UPDATE lists SET updated_at = ? WHERE id = ?').run(now, id);
+  return stored(db, { ...row, updated_at: now });
 }
 
 /** Adds one entry to the end of a list, as `setListItems` does. */
@@ -319,13 +360,13 @@ export function addListItem(
 
 /**
  * Deletes one of this person's lists, with a mix's turns and a digest's runs; false when there is none of
- * theirs by that id. Throws `FixedList` on The Digest. The queues that hold something of it are to have
+ * theirs by that id. Throws `FixedList` on one of Auralis's own. The queues that hold something of it are to have
  * forgotten it by then (`queues/followList.ts`).
  */
 export function deleteList(db: Db, userId: string, id: string): boolean {
   const row = readRow(db, userId, id);
   if (row === null) return false;
-  if (row.all_shows === 1) throw new FixedList(id);
+  if (isFixed(row)) throw new FixedList(id);
   db.prepare('DELETE FROM lists WHERE id = ?').run(id);
   return true;
 }

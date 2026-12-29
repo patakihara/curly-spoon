@@ -402,6 +402,7 @@ export function shown(r: Reader, list: store.StoredList): ListDetail {
     kind: list.kind,
     name: list.name,
     theDigest: list.theDigest,
+    fixed: list.theDigest || list.inProgress,
     order: list.order,
     count: items.length,
     counts: { book: counted('book'), show: counted('show'), episode: counted('episode') },

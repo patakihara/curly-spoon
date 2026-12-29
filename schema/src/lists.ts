@@ -4,7 +4,7 @@
  * order, and digests, mixes made by a rule over shows. The Digest covers every subscription; a custom
  * digest covers the shows you name. A digest holds its shows' unplayed episodes of the last 14 days, one
  * of each show in turn, a show's oldest or newest first; a playlist leaves out the episodes you
- * played; a listening list crosses off what you finished but keeps it.
+ * played; In Progress is the mix Auralis keeps of what you are in the middle of; a listening list crosses off what you finished but keeps it.
  */
 import { EpisodeOrder, LibraryEntry } from './library.js';
 import { ArtUrl, MediaRef } from './play.js';
@@ -48,7 +48,8 @@ export const ListCounts = z
 export type ListCounts = z.infer<typeof ListCounts>;
 
 /**
- * One list as your lists show it: its kind, its name, whether it is The Digest, a digest's order
+ * One list as your lists show it: its kind, its name, whether it is The Digest, whether Auralis keeps it
+ * (`fixed`: The Digest, and In Progress), so that you cannot rename, delete or fill it, a digest's order
  * (null on any other list), how many entries it shows now and how many of each kind, and the
  * covers its card draws: its entries' art, a digest's its shows', each once, at most
  * `LIST_COVERS_MAX`; and, for a music list imported, the service it came from.
@@ -59,6 +60,7 @@ export const ListSummary = z
     kind: ListKind,
     name: z.string(),
     theDigest: z.boolean(),
+    fixed: z.boolean(),
     order: EpisodeOrder.nullable(),
     count: Count,
     counts: ListCounts,
@@ -69,7 +71,7 @@ export const ListSummary = z
   .openapi('ListSummary');
 export type ListSummary = z.infer<typeof ListSummary>;
 
-/** Your lists: The Digest first, then the others, oldest first. */
+/** Your lists: The Digest first, then In Progress, then the others, oldest first. */
 export const ListSummaryList = z.object({ lists: z.array(ListSummary) }).openapi('ListSummaryList');
 export type ListSummaryList = z.infer<typeof ListSummaryList>;
 

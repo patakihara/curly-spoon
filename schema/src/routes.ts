@@ -926,7 +926,8 @@ export const listLists = {
   path: '/api/lists',
   operationId: 'listLists',
   summary: "The signed-in person's listening lists, podcast playlists, mixes and digests",
-  responseDescription: 'The Digest first, made on the first ask, then the others, oldest first.',
+  responseDescription:
+    'The Digest first, then In Progress, both made on the first ask, then the others, oldest first.',
   response: ListSummaryList,
   access: 'member',
 } as const satisfies Route;
@@ -961,7 +962,7 @@ export const updateList = {
   operationId: 'updateList',
   summary: "Rename a list, change a digest's order, or choose a custom digest's shows",
   responseDescription:
-    'The list as it now is; 400 `fixed_list` for a new name or shows on The Digest, `wrong_kind` for an order or shows on a list that is not a digest, and nothing changed.',
+    'The list as it now is; 400 `fixed_list` for a new name or shows on The Digest or In Progress, `wrong_kind` for an order or shows on a list that is not a digest, and nothing changed.',
   response: ListDetail,
   access: 'member',
   params: ListParams,
@@ -974,7 +975,7 @@ export const deleteList = {
   operationId: 'deleteList',
   summary: "Delete one of the signed-in person's lists",
   responseDescription:
-    'The list is gone; 400 `fixed_list` for The Digest, 404 for a list not yours.',
+    'The list is gone; 400 `fixed_list` for The Digest and In Progress, 404 for a list not yours.',
   response: Ok,
   access: 'member',
   params: ListParams,

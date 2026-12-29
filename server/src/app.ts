@@ -31,6 +31,7 @@ import { type ListImports, listRoutes } from './routes/lists.js';
 import type { Clock } from './adapters/musicbrainz/client.js';
 import type { YtSong } from './adapters/ytmusic/client.js';
 import { jellyfinOpens, type ListsContext, readerFor } from './lists/reader.js';
+import { freshenInProgress } from './lists/inProgress.js';
 import { getUserById } from './store/users.js';
 import { ImportJob, type SpotifyReader } from './lists/import/job.js';
 import { lyricsRoutes } from './routes/lyrics.js';
@@ -317,7 +318,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const lists: ListsContext = { db, upstreams, now: options.now ?? Date.now };
   const sessions = new Sessions({
     db,
-    lists: (user, kind, named) => readerFor(lists, user, named, kind),
+    lists: async (user, kind, named) => {
+      const reader = await readerFor(lists, user, named, kind);
+      if (kind === 'mix') await freshenInProgress(reader);
+      return reader;
+    },
     positions,
     listens,
     streamed: (id) => options.music?.mimeAhead(id) ?? null,

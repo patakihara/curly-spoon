@@ -2116,6 +2116,17 @@ export const migrations: readonly Migration[] = [
         ) STRICT;
       `),
   },
+  {
+    // In Progress, the mix Auralis keeps of what a person is in the middle of: one each.
+    id: 80,
+    name: 'in_progress_mix',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE lists ADD COLUMN in_progress INTEGER NOT NULL DEFAULT 0
+          CHECK (in_progress IN (0, 1) AND (in_progress = 0 OR kind = 'mix'));
+        CREATE UNIQUE INDEX idx_lists_in_progress ON lists(user_id) WHERE in_progress = 1;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

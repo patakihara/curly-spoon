@@ -2284,6 +2284,7 @@ export interface components {
             kind: components["schemas"]["ListKind"];
             name: string;
             theDigest: boolean;
+            fixed: boolean;
             order: components["schemas"]["EpisodeOrder"] | null;
             count: number;
             counts: components["schemas"]["ListCounts"];
@@ -2318,6 +2319,7 @@ export interface components {
             kind: components["schemas"]["ListKind"];
             name: string;
             theDigest: boolean;
+            fixed: boolean;
             order: components["schemas"]["EpisodeOrder"] | null;
             count: number;
             counts: components["schemas"]["ListCounts"];
@@ -5997,7 +5999,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The Digest first, made on the first ask, then the others, oldest first. */
+            /** @description The Digest first, then In Progress, both made on the first ask, then the others, oldest first. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6137,7 +6139,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The list is gone; 400 `fixed_list` for The Digest, 404 for a list not yours. */
+            /** @description The list is gone; 400 `fixed_list` for The Digest and In Progress, 404 for a list not yours. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6190,7 +6192,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The list as it now is; 400 `fixed_list` for a new name or shows on The Digest, `wrong_kind` for an order or shows on a list that is not a digest, and nothing changed. */
+            /** @description The list as it now is; 400 `fixed_list` for a new name or shows on The Digest or In Progress, `wrong_kind` for an order or shows on a list that is not a digest, and nothing changed. */
             200: {
                 headers: {
                     [name: string]: unknown;

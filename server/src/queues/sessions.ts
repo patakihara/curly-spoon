@@ -929,7 +929,7 @@ export class Sessions {
     /** Whether music's upstream, or the other lists', did not answer for an earlier command. */
     const away = new Set<boolean>();
     for (const { id, refs, at } of asked) {
-      const list = getList(db, caller.id, id);
+      let list = getList(db, caller.id, id);
       if (list === null) continue;
       const isMusic = list.kind === 'music';
       let reader: Reader | null = null;
@@ -946,6 +946,8 @@ export class Sessions {
           away.add(isMusic);
         }
       }
+      // Reading it brings In Progress up to date.
+      if (list.inProgress) list = getList(db, caller.id, id) ?? list;
       named.set(list.id, { list, reader: reader ?? keptReader(db, caller.id, this.options.now()) });
       if (list.kind === 'music') continue;
       if (list.kind === 'mix' || list.kind === 'digest') {

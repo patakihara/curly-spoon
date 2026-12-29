@@ -4,7 +4,8 @@
  * lists/rules.ts). Every change is checked whole before any of it is written, and written in one
  * transaction:
  *
- * - The Digest keeps its name and its shows, and stays: 400 `fixed_list`; its order may change.
+ * - The Digest keeps its name and its shows, and stays: 400 `fixed_list`; its order may change. So does In
+ *   Progress, the mix whose titles Auralis keeps (lists/inProgress.ts), brought up to date as it is read.
  * - An entry not indexed, or in a library the person may not open, is 404 whatever its kind, as
  *   is a list not theirs.
  * - A playlist takes episodes, a listening list or a mix books and shows, a digest shows; only a digest
@@ -57,6 +58,7 @@ import {
   updateList,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { inProgress } from '../lists/inProgress.js';
 import {
   checked,
   digestRows,
@@ -159,6 +161,7 @@ export function listRoutes(
 
   serve(app, listLists, async (request) => {
     const r = await reader(request);
+    await freshen(request, r);
     return {
       lists: store.listLists(db, r.userId).map((list) => summary(shown(r, list))),
     };
@@ -166,6 +169,7 @@ export function listRoutes(
 
   serve(app, getList, async (request, _reply, _body, { params }) => {
     const r = await reader(request);
+    if (owned(r, params.id).inProgress) await freshen(request, r);
     return opened(request, r, owned(r, params.id));
   });
 
@@ -192,7 +196,8 @@ export function listRoutes(
   serve(app, updateList, async (request, _reply, body, { params }) => {
     const r = await reader(request);
     const list = owned(r, params.id);
-    if (list.theDigest && (body.name !== undefined || body.shows !== undefined)) throw fixedList();
+    const isFixed = list.theDigest || list.inProgress;
+    if (isFixed && (body.name !== undefined || body.shows !== undefined)) throw fixedList();
     if (list.kind !== 'digest' && (body.order !== undefined || body.shows !== undefined)) {
       throw wrongKind();
     }
@@ -225,7 +230,7 @@ export function listRoutes(
   serve(app, deleteList, async (request, _reply, _body, { params }) => {
     const r = await reader(request);
     const list = owned(r, params.id);
-    if (list.theDigest) throw fixedList();
+    if (list.theDigest || list.inProgress) throw fixedList();
     const user = signedIn(request);
     const followed = written(() =>
       db.transaction(() => {
@@ -285,10 +290,17 @@ export function listRoutes(
     return now;
   };
 
+  /** Brings the person's In Progress up to date, and has the queues it keeps going follow. */
+  const freshen = async (request: FastifyRequest, r: Reader): Promise<void> => {
+    const { list, titles } = await inProgress(r);
+    if (titles === null) return;
+    edited(r, signedIn(request), list, () => store.setInProgress(db, r.userId, titles, r.now));
+  };
+
   /** A list of the person's, no digest, whose entries may be changed. */
   const entriesOf = (r: Reader, id: string): store.StoredList => {
     const list = owned(r, id);
-    if (list.theDigest) throw fixedList();
+    if (list.theDigest || list.inProgress) throw fixedList();
     if (list.kind === 'digest') throw wrongKind();
     return list;
   };
@@ -326,6 +338,7 @@ export function listRoutes(
   serve(app, playList, async (request, _reply, body, { params }) => {
     const caller = signedIn(request);
     const r = await readerFor(context, caller);
+    if (owned(r, params.id).inProgress) await freshen(request, r);
     const list = owned(r, params.id);
     if (list.kind === 'music') sessions.giveFound(caller, list.id);
     const tapped = body.start === undefined ? undefined : { ref: body.start };

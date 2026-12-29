@@ -12,7 +12,7 @@ import { answer } from './loads';
 /**
  * What the pages' menus do with your lists, through `/api/lists`. A list's own menu turns a digest
  * round, takes a show off a custom digest or a title off a mix, imports a list from Spotify again once its import is
- * not running, and renames or deletes any list but The Digest. A pasted playlist link imports a
+ * not running, and renames or deletes any list but Auralis's own. A pasted playlist link imports a
  * new one (`importPlaylist`). A book's,
  * a show's or an episode's menu adds it to each of your lists that takes it, or to a new one: a
  * playlist takes episodes, a listening list or a mix books and shows, a custom digest shows. The shell has
@@ -79,7 +79,7 @@ export function listMenu(list: ListDetail): MenuItem[] {
     const turned = list.order === 'newest' ? 'Play oldest first' : 'Play newest first';
     items.push({ key: 'order', label: turned, icon: 'swap_vert' });
   }
-  if (list.theDigest) return items;
+  if (list.fixed) return items;
   for (const { ref, title } of titlesOf(list)) {
     items.push({ key: `drop:${mediaRefKey(ref)}`, label: `Remove ${title}`, icon: 'remove' });
   }
@@ -89,14 +89,14 @@ export function listMenu(list: ListDetail): MenuItem[] {
 }
 
 /**
- * An item's menu: each of `lists` of the kinds in `takes` (never The Digest, whose shows are your
- * subscriptions), then a new list of each kind. None when your lists could not be read, null.
+ * An item's menu: each of `lists` of the kinds in `takes` (never Auralis's own, which it
+ * fills), then a new list of each kind. None when your lists could not be read, null.
  */
 export function addMenu(lists: ListSummary[] | null, takes: ListKind[]): MenuItem[] {
   if (lists === null) return [];
   return [
     ...lists
-      .filter((list) => takes.includes(list.kind) && !list.theDigest)
+      .filter((list) => takes.includes(list.kind) && !list.fixed)
       .map((list) => ({
         key: `add:${list.id}`,
         label: `Add to ${list.name}`,
