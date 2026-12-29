@@ -171,6 +171,7 @@ class Component extends DCLogic {
     this.onScreen = () => { const s = (window.__bn || {}).screen || null, was = this.state.screen; if (JSON.stringify(s) === JSON.stringify(was)) return; this.setState({ screen: s }, () => this.dispatch({ type: 'setDevice', device: this.device() }, 'device · ' + (s ? s.width + ' × ' + s.height : this.CX.DEVICES[this.state.layout].label))); };
     window.addEventListener('bn-screen', this.onScreen);
     this.setState({ ready: true });
+    this.onScreen();   // the web app (tools/demo) fills the screen before this is here
     this.scheduleLaunch();
   }
   componentWillUnmount() { clearTimeout(this.launchT); Object.values(this.closeT).forEach(clearTimeout); this.steps && this.steps.end(); this.audio && this.audio.stop(); window.removeEventListener('keydown', this.onKey); window.removeEventListener('bn-screen', this.onScreen); this.darkDevice && this.darkDevice.removeEventListener('change', this.onScheme); window.removeEventListener('storage', this.onStorage); }
