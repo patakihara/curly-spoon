@@ -5106,7 +5106,7 @@
           "released",
           "duration"
         ],
-        "description": "A book to ask for, with what there is to say of it."
+        "description": "A book to ask for, or one the library has that the person has not begun, with what there is to say of it. One the library has plays: `item` is that book, `availability` is `owned`, and `status` is null."
       },
       "HomeRowId": {
         "type": "string",
@@ -5149,7 +5149,7 @@
               "$ref": "#/components/schemas/BrowseFeature"
             },
             "maxItems": 6,
-            "description": "Books to show large, at most 6. They are on no shelf."
+            "description": "Books to show large, at most 6, and at most 3 that the library has. They are on no shelf."
           },
           "rows": {
             "type": "array",
@@ -5164,7 +5164,7 @@
           "features",
           "rows"
         ],
-        "description": "What the person might like from outside the library."
+        "description": "What the person might like: from outside the library, but for some of the `features`."
       },
       "TopSong": {
         "type": "object",
@@ -11413,8 +11413,8 @@
     },
     "/api/feed/shelves": {
       "get": {
-        "summary": "What the person might like that the library lacks",
-        "description": "A job gathers the cards from what the person listened to, so this asks no other service and answers fast. There are none until it has run.",
+        "summary": "What the person might like, most of it from outside the library",
+        "description": "A job gathers the cards from what the person listened to, and there are none until it has run. All this asks is which books they have begun, of their own Audiobookshelf and for two seconds at most.",
         "security": [
           {
             "session": []
@@ -11426,7 +11426,7 @@
         "operationId": "getFeedShelves",
         "responses": {
           "200": {
-            "description": "Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature; and the order of the rows of a home page.",
+            "description": "Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page.",
             "content": {
               "application/json": {
                 "schema": {

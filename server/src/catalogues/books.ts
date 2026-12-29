@@ -9,14 +9,14 @@
  * on one side count. Words after a colon are the title too, as a series name before one is shared by
  * every sequel.
  */
-import type { SearchBook } from '@auralis/schema';
+import type { RequestRef, SearchBook } from '@auralis/schema';
 import { RequestRef as RequestRefSchema } from '@auralis/schema';
 import { type AudibleClient, type AudibleProduct, cleanTitle } from '../adapters/audible/client.js';
 import type { FetchLike } from '../adapters/http/fetch.js';
 import { readCapped } from '../adapters/http/publicFetch.js';
 import type { JobLog } from '../jobs/schedule.js';
 import type { IndexRow } from '../libraryIndex/rows.js';
-import { topLevelOfKind } from '../libraryIndex/store.js';
+import { type StoredRow, topLevelOfKind } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { searchFold, searchTokens } from '../text/fold.js';
 import { askedCard } from '../library/cards.js';
@@ -163,6 +163,60 @@ export function isOwned(product: AudibleProduct, owned: readonly OwnedBook[]): b
   });
 }
 
+/** A found book as a request names it; null for one that nothing could ask for. */
+function refOf({ title, authors, asin }: AudibleProduct): RequestRef | null {
+  const target = { title, creator: authors[0]?.name ?? null, ids: { asin } };
+  return RequestRefSchema.safeParse({ medium: 'book', target }).data ?? null;
+}
+
+function rowOf(
+  product: AudibleProduct,
+  ref: RequestRef,
+  at: Pick<SearchBook, 'status' | 'progress' | 'item'>,
+): SearchBook {
+  const card = {
+    title: product.title,
+    creators: product.authors.map(({ name }) => name),
+    art: product.imageUrl === null ? null : `/api/search/books/${product.asin}/art`,
+  };
+  const { status, progress, item } = at;
+  return {
+    ref,
+    ...askedCard('book', card, { status, progress }),
+    author: product.authors[0]?.name ?? null,
+    narrator: product.narrators[0] ?? null,
+    year: product.year,
+    status,
+    progress,
+    item,
+  };
+}
+
+/**
+ * The rows of those of these found books that are the household's own, and among those `offered`: each with the
+ * library's book as its `item`, and nothing of a request. Here one not surely the same book is none.
+ */
+export function ownBookRows(
+  db: Db,
+  products: readonly AudibleProduct[],
+  offered: (book: StoredRow) => boolean,
+): SearchBook[] {
+  if (products.length === 0) return [];
+  const books = topLevelOfKind(db, 'book').map((row) => ({ row, book: ownedBook(row) }));
+  return products.flatMap((product) => {
+    const isNamed = product.authors.length > 0;
+    const { row } =
+      books.find(({ book }) => book.asin === product.asin) ??
+      books.find(({ book }) => isNamed && book.surnames.length > 0 && isOwned(product, [book])) ??
+      {};
+    const ref = refOf(product);
+    if (row === undefined || ref === null || !offered(row)) return [];
+    const item = { source: row.source, id: row.id };
+    const own = rowOf(product, ref, { status: 'inLibrary', progress: null, item });
+    return [{ ...own, status: null }];
+  });
+}
+
 /** The rows these found books make for this person, in the order they were found. */
 export function bookRows(
   db: Db,
@@ -172,31 +226,9 @@ export function bookRows(
   if (products.length === 0) return [];
   const owned = ownedBooks(db);
   return products.flatMap((product) => {
-    const author = product.authors[0]?.name ?? null;
-    const ref = RequestRefSchema.safeParse({
-      medium: 'book',
-      target: { title: product.title, creator: author, ids: { asin: product.asin } },
-    });
-    if (!ref.success) return [];
-    const standing = requestStanding(db, userId, ref.data, isOwned(product, owned));
-    if (standing === 'owned') return [];
-    const { status, progress, item } = standing ?? NOT_ASKED;
-    const card = {
-      title: product.title,
-      creators: product.authors.map(({ name }) => name),
-      art: product.imageUrl === null ? null : `/api/search/books/${product.asin}/art`,
-    };
-    return [
-      {
-        ref: ref.data,
-        ...askedCard('book', card, { status, progress }),
-        author,
-        narrator: product.narrators[0] ?? null,
-        year: product.year,
-        status,
-        progress,
-        item,
-      },
-    ];
+    const ref = refOf(product);
+    if (ref === null) return [];
+    const standing = requestStanding(db, userId, ref, isOwned(product, owned));
+    return standing === 'owned' ? [] : [rowOf(product, ref, standing ?? NOT_ASKED)];
   });
 }

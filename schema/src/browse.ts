@@ -1,6 +1,6 @@
 /**
  * Browse's recommendations (`GET /api/feed/shelves`): songs, albums, books and shows from outside the library,
- * each with what it is suggested for. And what a person played most (`GET /api/feed/top`). Up next and the second most recent are `GET /api/feed`'s.
+ * and books of it not begun, each with what it is suggested for. And what a person played most (`GET /api/feed/top`). Up next and the second most recent are `GET /api/feed`'s.
  */
 import { Availability, CardFields } from './card.js';
 import { CardKind, MediaRef } from './play.js';
@@ -61,7 +61,10 @@ export type BrowseShow = z.infer<typeof BrowseShow>;
 /** The most books Home features, two in each of its rows. */
 export const FEATURES_MAX = 6;
 
-/** A book to ask for, with what there is to say of it. */
+/**
+ * A book to ask for, or one the library has that the person has not begun, with what there is to say of it. One
+ * the library has plays: `item` is that book, `availability` is `owned`, and `status` is null.
+ */
 export const BrowseFeature = z
   .object({
     ...BrowseBook.shape,
@@ -134,12 +137,12 @@ export const HomeRowId = z
   .openapi('HomeRowId');
 export type HomeRowId = z.infer<typeof HomeRowId>;
 
-/** What the person might like from outside the library. */
+/** What the person might like: from outside the library, but for some of the `features`. */
 export const Browse = z
   .object({
     /** An empty one is left out, and nothing is in two. */
     shelves: z.array(BrowseShelf),
-    /** Books to show large, at most 6. They are on no shelf. */
+    /** Books to show large, at most 6, and at most 3 that the library has. They are on no shelf. */
     features: z.array(BrowseFeature).max(FEATURES_MAX),
     /** The order of a home page's rows, for whoever has not set their own. */
     rows: z.array(HomeRowId),

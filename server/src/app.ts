@@ -258,7 +258,7 @@ export async function serveRoutes(app: FastifyInstance, deps: RouteDeps): Promis
     now,
   });
   listRoutes(app, { ...lists, sessions, imports });
-  browseRoutes(app, { db, now });
+  browseRoutes(app, { db, reach, now });
   feedRoutes(app, lists);
   lyricsRoutes(app, { db, reach, lyrics: deps.lyrics });
   downloadRoutes(app, { db, reach, now });

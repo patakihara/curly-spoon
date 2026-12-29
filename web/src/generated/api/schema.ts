@@ -687,8 +687,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What the person might like that the library lacks
-         * @description A job gathers the cards from what the person listened to, so this asks no other service and answers fast. There are none until it has run.
+         * What the person might like, most of it from outside the library
+         * @description A job gathers the cards from what the person listened to, and there are none until it has run. All this asks is which books they have begun, of their own Audiobookshelf and for two seconds at most.
          */
         get: operations["getFeedShelves"];
         put?: never;
@@ -3094,7 +3094,7 @@ export interface components {
             /** @description The shelf's shows, in order. */
             shows: components["schemas"]["BrowseShow"][];
         };
-        /** @description A book to ask for, with what there is to say of it. */
+        /** @description A book to ask for, or one the library has that the person has not begun, with what there is to say of it. One the library has plays: `item` is that book, `availability` is `owned`, and `status` is null. */
         BrowseFeature: {
             /** @description What `POST /api/requests` takes to ask for it. */
             ref: components["schemas"]["RequestRef"];
@@ -3148,11 +3148,11 @@ export interface components {
          * @enum {string}
          */
         HomeRowId: "pinned" | "quickPlay" | "continue" | "forgotten" | "quick-picks" | "features1" | "because" | "topSongs" | "albums" | "features2" | "topAlbums" | "upNext" | "added" | "features3" | "ownBooks" | "ownShows" | "books" | "podcasts" | "lucky";
-        /** @description What the person might like from outside the library. */
+        /** @description What the person might like: from outside the library, but for some of the `features`. */
         Browse: {
             /** @description An empty one is left out, and nothing is in two. */
             shelves: components["schemas"]["BrowseShelf"][];
-            /** @description Books to show large, at most 6. They are on no shelf. */
+            /** @description Books to show large, at most 6, and at most 3 that the library has. They are on no shelf. */
             features: components["schemas"]["BrowseFeature"][];
             /** @description The order of a home page's rows, for whoever has not set their own. */
             rows: components["schemas"]["HomeRowId"][];
@@ -7288,7 +7288,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature; and the order of the rows of a home page. */
+            /** @description Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page. */
             200: {
                 headers: {
                     [name: string]: unknown;

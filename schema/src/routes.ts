@@ -738,11 +738,11 @@ export const getFeedShelves = {
   method: 'GET',
   path: '/api/feed/shelves',
   operationId: 'getFeedShelves',
-  summary: 'What the person might like that the library lacks',
+  summary: 'What the person might like, most of it from outside the library',
   description:
-    'A job gathers the cards from what the person listened to, so this asks no other service and answers fast. There are none until it has run.',
+    'A job gathers the cards from what the person listened to, and there are none until it has run. All this asks is which books they have begun, of their own Audiobookshelf and for two seconds at most.',
   responseDescription:
-    'Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature; and the order of the rows of a home page.',
+    'Shelves of songs, albums, books and shows from outside the library, each card with what it is suggested for; books to feature, some of them the library’s own; and the order of the rows of a home page.',
   response: Browse,
   access: 'member',
   errors: [],

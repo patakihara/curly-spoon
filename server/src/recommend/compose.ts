@@ -1,13 +1,14 @@
 /**
  * Browse's shelves, from a person's seeds and the pool alone, so nothing here asks a service. Each day
  * starts from other seeds. The rules are hard ones: nothing in two shelves, one of each artist, author
- * and host in a shelf, nothing the household holds, and no song played before.
+ * and host in a shelf, nothing the household holds but among the books featured, and no song played before.
  *
  * Music leads: quick picks and albums, and a shelf each for several songs, where a book or a show has one
  * only now and then. Quick picks, albums, books and podcasts take their seeds in turn. A `because` shelf is
  * one seed's own, when enough of it is left. `lucky` is one of each kind from what the person listens to
  * least. An album is new to them: no song of it was played from it. The books featured are dealt before the
- * shelves, of those that have a blurb and a cover, and never more than half of the books.
+ * shelves, of those that have a blurb and a cover, and never more than half of the books to ask for. At most
+ * half of them are the household's own, which the person has not begun, by turns with those to ask for.
  */
 import type {
   BrowseAlbum,
@@ -18,15 +19,17 @@ import type {
   BrowseShelfId,
   BrowseShow,
   BrowseSong,
+  SearchBook,
 } from '@auralis/schema';
 import { BROWSE_SHELF_MAX, FEATURES_MAX } from '@auralis/schema';
 import type { AudibleProduct } from '../adapters/audible/client.js';
 import type { ReleaseGroupHit } from '../adapters/musicbrainz/schemas.js';
 import { songRows } from '../catalogues/songs.js';
 import { albumRows } from '../catalogues/albums.js';
-import { bookRows } from '../catalogues/books.js';
+import { bookRows, ownBookRows } from '../catalogues/books.js';
 import { type FoundShow, showRows } from '../catalogues/shows.js';
 import { type PoolMedium, candidatesOf, type Seed, seedsOf } from '../store/browse.js';
+import type { StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { albumsHeard, heardBefore } from '../store/importedPlays.js';
 import { userPlays } from '../store/listeningSessions.js';
@@ -137,10 +140,19 @@ class Deck<Row> {
     return shelves;
   }
 
-  /** Those that `fits` by their id, and at most half of what is left. */
-  features(most: number, fits: (id: string) => boolean): (Row & { because: BrowseReason })[] {
-    const share = Math.min(most, Math.floor(this.cards.length / 2));
-    return this.give(take(this.cards, share, ({ id }) => fits(id)));
+  /** At most `most` of those that `fits`, and with `half` of what is left. */
+  features(
+    most: number,
+    fits: (card: Card<Row>) => boolean,
+    { half = false } = {},
+  ): (Row & { because: BrowseReason })[] {
+    const share = half ? Math.min(most, Math.floor(this.cards.length / 2)) : most;
+    return this.give(take(this.cards, share, fits));
+  }
+
+  /** Takes out those that `isGone`, given out from elsewhere. */
+  without(isGone: (id: string) => boolean): void {
+    this.cards = this.cards.filter(({ id }) => !isGone(id));
   }
 
   lucky(): (Row & { because: BrowseReason })[] {
@@ -155,10 +167,14 @@ class Deck<Row> {
   }
 }
 
+const asinOf = ({ ref }: SearchBook) => (ref.medium === 'book' ? ref.target.ids.asin : undefined);
+
+/** `isNew` is whether a book of the household's is one the person can play and has not begun. */
 export function composeBrowse(
   db: Db,
   userId: string,
   now: number,
+  isNew: (book: StoredRow) => boolean,
 ): { shelves: BrowseShelf[]; features: BrowseFeature[] } {
   const day = Math.floor(now / DAY_MS);
   const pool =
@@ -213,21 +229,22 @@ export function composeBrowse(
       }),
   );
   const products = new Map<string, AudibleProduct>();
-  const books = deck(
-    'books',
-    seedsOf(db, userId, 'books'),
-    (id, item) => {
-      const product = item as AudibleProduct;
-      products.set(id, product);
-      return product;
-    },
-    (items) =>
-      bookRows(db, userId, items).flatMap((row) =>
-        row.ref.medium !== 'book' || row.ref.target.ids.asin === undefined
-          ? []
-          : [{ id: row.ref.target.ids.asin, by: row.author, row }],
-      ),
-  );
+  const booksOf = (rows: (items: AudibleProduct[]) => SearchBook[]) =>
+    deck(
+      'books',
+      seedsOf(db, userId, 'books'),
+      (id, item) => {
+        const product = item as AudibleProduct;
+        products.set(id, product);
+        return product;
+      },
+      (items) =>
+        rows(items).flatMap((row) => {
+          const id = asinOf(row);
+          return id === undefined ? [] : [{ id, by: row.author, row }];
+        }),
+    );
+  const books = booksOf((items) => bookRows(db, userId, items));
   const shows = deck(
     'podcasts',
     seedsOf(db, userId, 'podcasts'),
@@ -250,17 +267,29 @@ export function composeBrowse(
     because: BrowseReason | null = null,
   ): BrowseShelf => ({ id, because, songs: [], albums: [], books: [], shows: [], ...cards });
 
-  const features = books
-    .features(FEATURES_MAX, (id) => {
-      const { description, imageUrl, runtimeMinutes } = products.get(id)!;
-      return !!description && imageUrl !== null && (runtimeMinutes ?? 0) >= FEATURE_LEAST;
-    })
-    .flatMap((book): BrowseFeature[] => {
-      const id = book.ref.medium === 'book' ? book.ref.target.ids.asin : undefined;
-      if (id === undefined) return [];
-      const { description, released = null, runtimeMinutes } = products.get(id)!;
-      return [{ ...book, description: description!, released, duration: runtimeMinutes! * 60 }];
-    });
+  const isFeature = ({ id }: Card<SearchBook>) => {
+    const { description, imageUrl, runtimeMinutes } = products.get(id)!;
+    return !!description && imageUrl !== null && (runtimeMinutes ?? 0) >= FEATURE_LEAST;
+  };
+  const own = booksOf((items) => ownBookRows(db, items, isNew)).features(
+    FEATURES_MAX / 2,
+    isFeature,
+  );
+  // One the person asked for that came is among those to ask for too.
+  const [held, authors] = [
+    new Set(own.map(asinOf)),
+    new Set(own.map(({ author }) => author && searchFold(author))),
+  ];
+  books.without((id) => held.has(id));
+  const asked = books.features(
+    FEATURES_MAX - own.length,
+    (card) => isFeature(card) && card.row.item === null && !authors.has(card.by),
+    { half: true },
+  );
+  const features = inTurns([asked, own]).map((book): BrowseFeature => {
+    const { description, released = null, runtimeMinutes } = products.get(asinOf(book)!)!;
+    return { ...book, description: description!, released, duration: runtimeMinutes! * 60 };
+  });
 
   // The surprise is dealt first: one seed's own shelf may take all that is left of its medium.
   const lucky = shelf('lucky', {
