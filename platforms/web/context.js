@@ -40,7 +40,7 @@ const Drawing = {
 
   // ── model access ───────────────────────────────────────
   // 18.0: sizes come from design through composition (a look per env); what to draw comes from the contract tree
-  newModel(d) { return this.M.createModel(this.S.config, { width: d.width, height: d.height, touch: d.touch }, this.dataSrc, this.player, this.P.sizes(this.CP.lookAt(this.specs, this.comp, { layout: 'wide' }))); },
+  newModel(d) { return this.M.createModel(this.S.config, { width: d.width, height: d.height, touch: d.touch, safeBottom: d.safeBottom }, this.dataSrc, this.player, this.P.sizes(this.CP.lookAt(this.specs, this.comp, { layout: 'wide' }))); },
   look() { return this.CP.lookAt(this.specs, this.comp, this.lenv()); },
   tree() { return this.K.contractTree(this.model, this.specs, this.comp, { look: this.look(), measured: this.measured, peek: this.props.peek ?? 0, data: this.dataSrc, kept: this.keep.node }); },
 
@@ -109,6 +109,7 @@ const Drawing = {
     // core lays out from the start and end sides (the rail, a side sheet beside the content); here is where they become left and right
     const dir = APP.props.dir, start = this.G.RAIL, end = this.G.PW - this.G.RAIL - this.G.CW;
     const insets = { start, end, ...(dir === 'rtl' ? { left: end, right: start } : { left: start, right: end }) };
+    slots.navigation = (slots.navigation || []).map(n => n.dc === 'NavBar' ? this.put(n, { under: this.ms.device.safeBottom || 0 }) : n);
     // the layers: the sheet layer's frame; the others, which layer each is and the sides it leaves free
     const layerIds = Object.fromEntries(TR.layers.map(n => [n.key, n.entity.config.id])), frame = { width: this.G.PW, height: this.G.PH };
     slots.layers = (slots.layers || []).map(n => { const id = layerIds[n.key], onFocus = () => this.focus(id);

@@ -34,7 +34,7 @@ export function geometry(state, config, q, look) {
   const sheetOpen = !!(S && state.layers[S.id].open);
   const navigation = look.hire(NAVIGATION);
   const rail = wide ? look.size(NAVIGATION, 'width') : 0;
-  const navHeight = wide ? 0 : look.size(NAVIGATION, 'height');
+  const navHeight = wide ? 0 : look.size(NAVIGATION, 'height') + (state.device.safeBottom || 0);
   const peekHeight = wide || !S ? 0 : look.size(PEEK, 'height') + look.size(PEEK, 'gapBelow');   // the closed player above the bar, with the gap between them
   const width = state.device.width, height = state.device.height || look.size(APP, 'frameHeight');
   const contentWidth = width - rail - (wide && side === 'beside' && sheetOpen ? look.size(SHEET_LAYER, 'sideWidth') : 0);
