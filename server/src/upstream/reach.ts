@@ -11,22 +11,26 @@
  * next plan starts at the held position if it is the newer, the first sync their account takes
  * carries it over, and the held row goes.
  *
- * A check of their own account is kept a minute per person, as `accessCache` keeps it; a token
- * their upstream refuses reaches nothing.
+ * One `Reach` serves every route, so all of them see one answer of a person's own account, kept a minute, and
+ * read anew where a page shows how far they are. Whatever reads their Audiobookshelf notes what they finished,
+ * which it forgets once that is played again, and claims what they have begun as theirs. A token their upstream
+ * refuses reaches nothing.
  */
-import type { QueuePosition } from '@auralis/schema';
+import type { MediaRef, QueuePosition } from '@auralis/schema';
 import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import { libraryAccessSchema, type MediaProgress } from '../adapters/audiobookshelf/schemas.js';
 import { AdapterError } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { Refusal } from '../route.js';
-import { accessCache } from '../routes/accessCache.js';
+import { Kept } from '../queues/kept.js';
 import type { UpstreamAccess } from '../routes/play.js';
+import { addPlayedClaims } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { type Finished, isPlayed, keepPlayed, type PlayedMark } from '../store/played.js';
 import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
+import { isAuralisOwn } from '../youtube/awaited.js';
 import { type Upstreams, upstreamFor } from './links.js';
 
 /** Where a person stands with one book or episode: how far through, and whether finished. */
@@ -46,7 +50,7 @@ export interface Stand extends QueuePosition {
 }
 
 /** Where a person's own Audiobookshelf has them in each item, by the episode's id or the book's. */
-export function standsIn(
+function standsIn(
   progress: readonly MediaProgress[],
   madeAt: (id: string, lastUpdate: number) => number,
 ): Map<string, Stand> {
@@ -89,6 +93,8 @@ export interface AbsAccess {
    * removing it from there does not take it out of their library.
    */
   begun: readonly string[];
+  /** The show an episode they have progress in is of, by the episode's id; null for any other. */
+  showOf(id: string): string | null;
   /** Whether the person removed a book or episode from Continue Listening, by its id. */
   hidden(id: string): boolean;
   /** Whether the person removed a series from Continue Series, by its id. */
@@ -96,7 +102,7 @@ export interface AbsAccess {
 }
 
 /** What `progress` says is finished now, by the episode's id or the book's. */
-export const finishedIn = (progress: readonly MediaProgress[]): Finished[] =>
+const finishedIn = (progress: readonly MediaProgress[]): Finished[] =>
   progress
     .filter((p) => p.isFinished)
     .map((p) => ({ id: p.episodeId ?? p.libraryItemId, at: p.finishedAt ?? p.lastUpdate ?? 0 }));
@@ -119,7 +125,7 @@ export const withStanding = (access: Omit<AbsAccess, 'standing'>): AbsAccess => 
 });
 
 /** `madeAt` is when they were where a progress of `lastUpdate` has them (`store/toldPlaces.ts`). */
-export async function absAccess(
+async function absAccess(
   abs: AbsClient,
   madeAt: (id: string, lastUpdate: number) => number,
 ): Promise<AbsAccess> {
@@ -128,6 +134,9 @@ export async function absAccess(
   if (!access.success) throw new Refusal(502, 'upstream_failed');
   const { permissions, librariesAccessible } = access.data;
   const stands = standsIn(me.mediaProgress, madeAt);
+  const shows = new Map(
+    me.mediaProgress.flatMap((p) => (p.episodeId ? [[p.episodeId, p.libraryItemId]] : [])),
+  );
   const hiddenIds = new Set(
     me.mediaProgress
       .filter((p) => p.hideFromContinueListening === true)
@@ -147,13 +156,27 @@ export async function absAccess(
       .map((p) => p.episodeId ?? p.libraryItemId)
       .map((id) => ({ id, updatedAt: stands.get(id)!.takenAt || null })),
     begun: [...new Set(begun.map((p) => p.libraryItemId))],
+    showOf: (id) => shows.get(id) ?? null,
     hidden: (id) => hiddenIds.has(id),
     seriesHidden: (seriesId) => hiddenSeries.has(seriesId),
   });
 }
 
+/** What the account of someone with none says. */
+export const noAccount: AbsAccess = withStanding({
+  open: () => false,
+  stand: () => null,
+  mark: () => undefined,
+  finished: [],
+  heard: [],
+  begun: [],
+  showOf: () => null,
+  hidden: () => false,
+  seriesHidden: () => false,
+});
+
 /** The ids of the Jellyfin libraries the person sees, hidden from their home screen or not. */
-export async function jellyfinViews(jellyfin: JellyfinClient): Promise<Set<string>> {
+async function jellyfinViews(jellyfin: JellyfinClient): Promise<Set<string>> {
   return new Set((await jellyfin.getUserViews()).map((view) => view.Id));
 }
 
@@ -173,14 +196,26 @@ function libraryOf(db: Db, row: StoredRow): string | null {
   return (top ?? row).libraryId;
 }
 
-/** One route group's view of who reaches what; each keeps its own minute of checks. */
+/** How long an answer of a person's own account is kept. */
+const KEPT_MS = 60_000;
+
+/**
+ * How old an answer may be: read `now`, or kept for up to a `minute`. On a `tap` one that failed within
+ * the minute stands too, so none waits again on an upstream that is down.
+ */
+export type Age = 'now' | 'minute' | 'tap';
+
+/** Who reaches what, and what each person's own accounts say of them. */
 export class Reach {
-  private readonly kept = accessCache();
+  private readonly kept: Kept<unknown>;
 
   constructor(
     private readonly db: Db,
     private readonly upstreams: UpstreamAccess | null,
-  ) {}
+    private readonly now: () => number,
+  ) {
+    this.kept = new Kept(KEPT_MS, now);
+  }
 
   /** The person's own clients. */
   own(user: User): Upstreams {
@@ -195,45 +230,71 @@ export class Reach {
     return this.upstreams?.household?.[source] ?? null;
   }
 
-  /** What their own Audiobookshelf says, or null with no link or a refused token. */
-  async ownAbs(user: User, fresh = false): Promise<AbsAccess | null> {
-    const abs = this.own(user).abs;
-    if (abs === null) return null;
-    // Noted while Audiobookshelf still says so: it forgets a finish once the item is played again.
-    const read = async () => {
-      const access = await absAccess(abs, (id, date) => madeAt(this.db, user.id, id, date));
-      keepPlayed(this.db, user.id, 'abs', access.finished);
-      return access;
-    };
+  /** `read`, or what it said when it was asked last, as `age` allows; null for a refused token. */
+  private async asked<T>(key: string, age: Age, read: () => Promise<T>): Promise<T | null> {
     try {
-      return await (fresh ? read() : this.kept(`${user.id}:abs`, read));
+      const answer =
+        age === 'now'
+          ? this.kept.anew(key, read)
+          : this.kept.get(key, read, { retries: age === 'minute' });
+      return (await answer) as T;
     } catch (error) {
       if (refused(error)) return null;
       throw error;
     }
+  }
+
+  private madeAt(user: User) {
+    return (id: string, lastUpdate: number) => madeAt(this.db, user.id, id, lastUpdate);
+  }
+
+  /** What their own Audiobookshelf says, or null with no link or a refused token. */
+  async ownAbs(user: User, age: Age = 'minute'): Promise<AbsAccess | null> {
+    const abs = this.own(user).abs;
+    if (abs === null) return null;
+    return this.asked(`${user.id}:abs`, age, async () => {
+      const access = await absAccess(abs, this.madeAt(user));
+      keepPlayed(this.db, user.id, 'abs', access.finished);
+      const begun = access.begun.map((id): MediaRef => ({ source: 'abs', id }));
+      addPlayedClaims(this.db, user.id, begun, this.now());
+      return access;
+    });
+  }
+
+  /**
+   * Where their own Audiobookshelf has them in one book or episode; null when it says nothing, and for
+   * anything else. It asks of that item alone, so it says no more of them than that.
+   */
+  async ownStand(user: User, ref: MediaRef, age: Age = 'minute'): Promise<Stand | null> {
+    const abs = this.own(user).abs;
+    if (ref.source !== 'abs' || abs === null || isAuralisOwn(ref)) return null;
+    return this.asked(`${user.id}:abs:${ref.id}`, age, async () => {
+      const row = indexedRow(this.db, ref.source, ref.id);
+      const progress =
+        row?.kind === 'episode' && row.parentId !== null
+          ? await abs.findMyEpisodeProgress(row.parentId, ref.id)
+          : await abs.findMyProgress(ref.id);
+      if (progress === null) return null;
+      keepPlayed(this.db, user.id, 'abs', finishedIn([progress]));
+      return standsIn([progress], this.madeAt(user)).get(ref.id) ?? null;
+    });
   }
 
   /** The libraries their own Jellyfin shows, or null with no link or a refused token. */
-  async ownViews(user: User, fresh = false): Promise<Set<string> | null> {
+  async ownViews(user: User, age: Age = 'minute'): Promise<Set<string> | null> {
     const jellyfin = this.own(user).jellyfin;
     if (jellyfin === null) return null;
-    const read = () => jellyfinViews(jellyfin);
-    try {
-      return await (fresh ? read() : this.kept(`${user.id}:jellyfin`, read));
-    } catch (error) {
-      if (refused(error)) return null;
-      throw error;
-    }
+    return this.asked(`${user.id}:jellyfin`, age, () => jellyfinViews(jellyfin));
   }
 
   /** Whether the person's own account reaches an indexed row. A failed check throws. */
-  async reaches(user: User, row: StoredRow, fresh = false): Promise<boolean> {
+  async reaches(user: User, row: StoredRow, age?: Age): Promise<boolean> {
     const library = libraryOf(this.db, row);
     if (row.source === 'jellyfin') {
-      const views = await this.ownViews(user, fresh);
+      const views = await this.ownViews(user, age);
       return views !== null && library !== null && views.has(library);
     }
-    return (await this.ownAbs(user, fresh))?.open(library) ?? false;
+    return (await this.ownAbs(user, age))?.open(library) ?? false;
   }
 
   /**
@@ -244,9 +305,9 @@ export class Reach {
     user: User,
     source: S,
     row: StoredRow,
-    fresh = false,
+    age?: Age,
   ): Promise<ActingAs<NonNullable<Upstreams[S]>> | null> {
-    return this.acting(source, user, await this.reaches(user, row, fresh));
+    return this.acting(source, user, await this.reaches(user, row, age));
   }
 
   /**
@@ -256,9 +317,9 @@ export class Reach {
   async pickAbs(
     user: User,
     row: StoredRow,
-    fresh = false,
+    age?: Age,
   ): Promise<{ acting: ActingAs<AbsClient> | null; own: AbsAccess | null }> {
-    const own = await this.ownAbs(user, fresh);
+    const own = await this.ownAbs(user, age);
     const reached = own?.open(libraryOf(this.db, row)) ?? false;
     return { acting: this.acting('abs', user, reached), own };
   }

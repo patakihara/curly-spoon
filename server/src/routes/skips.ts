@@ -8,18 +8,17 @@ import { indexedRow } from '../libraryIndex/store.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
-import { Reach } from '../upstream/reach.js';
+import { type Reach } from '../upstream/reach.js';
 import { videoOf } from '../youtube/awaited.js';
 import type { VideoSkips } from '../youtube/skips.js';
 import { signedIn } from './auth.js';
-import { refusalFor, type UpstreamAccess } from './play.js';
+import { refusalFor } from './play.js';
 
 export function skipRoutes(
   app: FastifyInstance,
-  options: { db: Db; upstreams: UpstreamAccess | null; skips: VideoSkips | null },
+  options: { db: Db; reach: Reach; skips: VideoSkips | null },
 ): void {
-  const { db, upstreams, skips } = options;
-  const reach = new Reach(db, upstreams);
+  const { db, reach, skips } = options;
 
   serve(app, getSkips, async (request, _reply, _body, { params }): Promise<Skips> => {
     const user = signedIn(request);

@@ -47,7 +47,6 @@ interface AbsItems {
     duration: number;
     chapters: BookChapter[];
   }>;
-  getMe(): Promise<{ mediaProgress: { libraryItemId: string; episodeId?: string | null }[] }>;
   getItemSummary(itemId: string): Promise<ItemSummary>;
 }
 
@@ -105,16 +104,16 @@ async function fromJellyfin(jellyfin: JellyfinItems, id: string): Promise<ReadLa
 
 /**
  * An Audiobookshelf id the index does not hold: an episode of the show the person's progress
- * names it under, else a book. `showOf` reads the person's progress once for every id.
+ * names it under, else a book.
  */
 async function fromAbs(
   db: Db,
   abs: AbsItems,
   id: string,
-  showOf: () => Promise<Map<string, string>>,
+  showOf: (id: string) => Promise<string | null>,
 ): Promise<ReadLabel> {
-  const showId = (await showOf()).get(id);
-  if (showId !== undefined) {
+  const showId = await showOf(id);
+  if (showId !== null) {
     const show = await abs.getItemSummary(showId);
     const episode =
       show.mediaType === 'podcast' ? show.media.episodes.find((e) => e.id === id) : undefined;
@@ -147,26 +146,18 @@ export async function labelled(
     lookup: IndexLookup;
     jellyfin: JellyfinItems | null;
     abs: AbsItems | null;
+    /** The show an episode is of, by the person's progress. */
+    showOf: (id: string) => Promise<string | null>;
     log: { warn(detail: object, message: string): void };
   },
   entries: readonly QueueEntry[],
 ): Promise<(entry: QueueEntry) => EntryLabel> {
-  const { db, lookup, jellyfin, abs, log } = deps;
+  const { db, lookup, jellyfin, abs, showOf, log } = deps;
   const unindexed = new Map<string, MediaRef>();
   for (const { ref } of entries) {
     if (ref.source === 'ytmusic' || isFeedEpisode(ref)) continue;
     if (indexedRow(db, ref.source, ref.id) === undefined) unindexed.set(key(ref), ref);
   }
-  let progress: Promise<Map<string, string>> | undefined;
-  const showOf = (client: AbsItems) => () =>
-    (progress ??= client
-      .getMe()
-      .then(
-        (me) =>
-          new Map(
-            me.mediaProgress.flatMap((p) => (p.episodeId ? [[p.episodeId, p.libraryItemId]] : [])),
-          ),
-      ));
   const read = new Map<string, ReadLabel>();
   await Promise.all(
     [...unindexed.values()].map(async (ref) => {
@@ -174,7 +165,7 @@ export async function labelled(
         if (ref.source === 'jellyfin') {
           if (jellyfin !== null) read.set(key(ref), await fromJellyfin(jellyfin, ref.id));
         } else if (abs !== null) {
-          read.set(key(ref), await fromAbs(db, abs, ref.id, showOf(abs)));
+          read.set(key(ref), await fromAbs(db, abs, ref.id, showOf));
         }
       } catch (err) {
         log.warn(

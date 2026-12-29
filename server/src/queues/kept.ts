@@ -8,22 +8,30 @@ const FAILED_MS = 60_000;
 const MOST_KEPT = 5_000;
 
 export class Kept<T> {
-  private readonly answers = new Map<string, { until: number; answer: Promise<T> }>();
+  private readonly answers = new Map<
+    string,
+    { until: number; answer: Promise<T>; failed: boolean }
+  >();
 
   constructor(
     private readonly keptMs: number,
     private readonly now: () => number,
   ) {}
 
-  get(key: string, read: () => Promise<T>): Promise<T> {
+  /** With `retries`, one that failed is asked again. */
+  get(key: string, read: () => Promise<T>, { retries = false } = {}): Promise<T> {
     const held = this.answers.get(key);
-    return held !== undefined && held.until > this.now() ? held.answer : this.anew(key, read);
+    const stands = held !== undefined && held.until > this.now() && !(retries && held.failed);
+    return stands ? held.answer : this.anew(key, read);
   }
 
   /** Reads it now, whatever is kept, and keeps that. */
   anew(key: string, read: () => Promise<T>): Promise<T> {
-    const mine = { until: this.now() + this.keptMs, answer: read() };
-    mine.answer.catch(() => (mine.until = Math.min(mine.until, this.now() + FAILED_MS)));
+    const mine = { until: this.now() + this.keptMs, answer: read(), failed: false };
+    mine.answer.catch(() => {
+      mine.failed = true;
+      mine.until = Math.min(mine.until, this.now() + FAILED_MS);
+    });
     this.answers.delete(key);
     this.answers.set(key, mine);
     const [oldest] = this.answers.keys();

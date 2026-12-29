@@ -66,10 +66,9 @@ import {
   UPCOMING_PICKS,
   type UpcomingEntry,
 } from '@auralis/schema';
-import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import { AdapterError } from '../adapters/http/fetch.js';
 import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
-import { albumTracks, indexedRow, type StoredRow } from '../libraryIndex/store.js';
+import { albumTracks, indexedRow } from '../libraryIndex/store.js';
 import { getList, itemsOf, type StoredList } from '../store/lists.js';
 import { Refusal } from '../route.js';
 import { artOf } from '../routes/art.js';
@@ -103,24 +102,14 @@ import {
   type Went,
 } from '../lists/mixes.js';
 import { keptReader, knownTo, nothingPlayed, type Reader } from '../lists/reader.js';
-import {
-  confirmMark,
-  keepPlayed,
-  markPlayed,
-  markRefused,
-  playedMarks,
-  sendingMark,
-} from '../store/played.js';
+import { confirmMark, markPlayed, markRefused, playedMarks, sendingMark } from '../store/played.js';
 import { restartDigestRuns } from '../store/runs.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
 import { keepSpeed, speedOf } from '../store/speeds.js';
-import { madeAt } from '../store/toldPlaces.js';
 import type { User } from '../store/users.js';
-import type { Upstreams } from '../upstream/links.js';
-import { type Stand, standsIn } from '../upstream/reach.js';
+import { type AbsAccess, type Age, noAccount, type Reach, type Stand } from '../upstream/reach.js';
 import {
   asPicks,
-  type AutoplayDeps,
   type AutoplayRadio,
   autoplayDue,
   autoplayKept,
@@ -199,11 +188,6 @@ import { type Reached, upcoming } from './upcoming.js';
 /** The signed-in person on one of their devices. */
 export type Caller = User & { deviceId: string };
 
-/** What reads a Jellyfin track as playing it does. */
-export interface JellyfinTracks {
-  getPlayable(id: string): Promise<PlayableItem>;
-}
-
 export interface Log {
   warn(detail: object, message: string): void;
 }
@@ -235,9 +219,6 @@ export const FINISHED_WITHIN_S = 30;
 
 /** How long a Jellyfin track read for what plays next is kept; a changed one is read again. */
 const PLAYABLES_KEPT_MS = 24 * 60 * 60_000;
-
-/** How long where a person stands on Audiobookshelf is kept, for where what plays next starts. */
-const STANDINGS_KEPT_MS = 60_000;
 
 /** How long a play, or a Next at a queue's end, waits for autoplay being worked out. */
 export const AUTOPLAY_WAIT_MS = 3_000;
@@ -449,32 +430,23 @@ export class Sessions {
   private readonly marking = new Map<string, Promise<void>>();
   /** Jellyfin tracks read for what plays next, by person, id and index version. */
   private readonly playables: Kept<PlayableItem>;
-  /** Where each person is in what they have begun on Audiobookshelf, by item id. */
-  private readonly standings: Kept<Map<string, Stand>>;
-  /** Where each person is on Audiobookshelf in what a queue is on, by person and item. */
-  private readonly places: Kept<Stand | null>;
 
   constructor(
     private readonly options: {
       db: Db;
       lookup: IndexLookup;
-      /** The person's own upstream clients. */
-      clients: (user: Caller) => Upstreams;
-      /** Auralis's own Audiobookshelf client, which reads chapters for a household play. */
-      householdAbs?: AbsClient | null;
       /**
-       * Auralis's own Jellyfin client, which answers Instant Mix for someone with no account, and
-       * reads an indexed track their own does not reach.
+       * Who acts for each person, and what their own accounts say of them. Auralis's own accounts read
+       * chapters for a household play and an indexed track the person's own does not reach, and answer
+       * Instant Mix for someone with no account.
        */
-      householdJellyfin?: (AutoplayDeps['jellyfin'] & JellyfinTracks) | null;
+      reach: Reach;
       /** How a streamed song's file is typed; null while it cannot play. */
       streamed?: (id: string) => string | null;
       /** Passes on to an item's upstream where a device tells it was. */
       positions: Positions;
       /** Counts what a device tells it listened to. */
       listens: Listens;
-      /** Whether the person's own account reaches an indexed row, now; a failed check throws. */
-      ownReaches?: (user: Caller, row: StoredRow) => Promise<boolean>;
       now: () => number;
       log: Log;
       /** How long a play or a Next waits for autoplay; `AUTOPLAY_WAIT_MS` when not given. */
@@ -495,8 +467,6 @@ export class Sessions {
     },
   ) {
     this.playables = new Kept(PLAYABLES_KEPT_MS, options.now);
-    this.standings = new Kept(STANDINGS_KEPT_MS, options.now);
-    this.places = new Kept(STANDINGS_KEPT_MS, options.now);
   }
 
   /** The engine's dependencies: the index, autoplay's kept picks, new ids and the clock. */
@@ -534,8 +504,6 @@ export class Sessions {
     const { db, lists, log, now } = this.options;
     try {
       const reader = await lists(caller, kind, []);
-      // Noted, so that a run moved by a pick later goes the way it was picked.
-      keepPlayed(db, caller.id, 'abs', reader.access?.finished ?? []);
       return this.titles(reader);
     } catch (err) {
       log.warn({ err, list: id }, LIST_KEPT);
@@ -595,8 +563,8 @@ export class Sessions {
    * are the household's.
    */
   private chapterSource(caller: Caller): ChapterSource | null {
-    const own = this.options.clients(caller).abs;
-    const household = this.options.householdAbs ?? null;
+    const own = this.options.reach.own(caller).abs;
+    const household = this.options.reach.household('abs');
     if (own === null || household === null) return own ?? household;
     return {
       getBookDetail: (id) =>
@@ -681,7 +649,7 @@ export class Sessions {
 
     const now = this.options.now();
     // Nothing here changes a show's episodes; what is finished may, by a position.
-    const reads = new Reads(db, caller.id, [], caller.deviceId);
+    const reads = new Reads(db, caller.id, caller.deviceId);
     const left: MediaRef[] = [];
     const fresh: CommandResult[] = [];
     const told: (ToldPosition & { id: string })[] = [];
@@ -957,9 +925,6 @@ export class Sessions {
       named.set(list.id, { list, reader: reader ?? keptReader(db, caller.id, this.options.now()) });
       if (list.kind === 'music') continue;
       if (list.kind === 'mix' || list.kind === 'digest') {
-        // Noted, so that the runs go on past what was finished elsewhere.
-        const finished = named.get(list.id)!.reader.access?.finished ?? [];
-        keepPlayed(db, caller.id, 'abs', finished);
         if (list.kind === 'mix') await this.load(caller, list.items);
         continue;
       }
@@ -1006,7 +971,10 @@ export class Sessions {
     const { db, lookup, log } = this.options;
     const entries = next.map(([, entry]) => entry);
     // Each is indexed, or it would have no turn, so its label asks no upstream.
-    const label = await labelled({ db, lookup, jellyfin: null, abs: null, log }, entries);
+    const label = await labelled(
+      { db, lookup, jellyfin: null, abs: null, showOf: () => Promise.resolve(null), log },
+      entries,
+    );
     return new Map(next.map(([title, entry]) => [title, { ...entry, ...label(entry) }]));
   }
 
@@ -1065,7 +1033,7 @@ export class Sessions {
           const ref = showPlays(reads, s, it, now(), of) ?? it;
           // A play just closed is dated anew there.
           await this.options.positions.settled(caller, ref);
-          const own = await this.ownStand(caller, ref, false);
+          const own = await this.ownStand(caller, ref, 'now');
           if (own !== null) found.set(key(ref), own);
         });
     });
@@ -1120,7 +1088,7 @@ export class Sessions {
     const beaten = new Map<string, QueuePosition>();
     const refs = new Map(told.map(({ entry: { ref } }) => [key(ref), ref]));
     const asked = [...refs].map(async ([refKey, ref]) => {
-      const own = await this.ownStand(caller, ref, true);
+      const own = await this.ownStand(caller, ref, 'tap');
       if (own === null) return;
       const stands = { ms: own.ms, takenAt: own.takenAt };
       for (const t of told) {
@@ -1267,11 +1235,11 @@ export class Sessions {
    * Audiobookshelf itself does yet.
    */
   private async markWaits(caller: Caller, ref: MediaRef): Promise<boolean> {
-    const { householdAbs, ownReaches, db } = this.options;
+    const { reach, db } = this.options;
     const row = indexedRow(db, ref.source, ref.id);
     if (isAuralisOwn(ref)) return true;
-    if (householdAbs == null || ownReaches === undefined || row === undefined) return false;
-    return !(await ownReaches(caller, row));
+    if (reach.household('abs') === null || row === undefined) return false;
+    return !(await reach.reaches(caller, row, 'now'));
   }
 
   /**
@@ -1288,7 +1256,7 @@ export class Sessions {
     const at = this.options.now();
     sendingMark(db, caller.id, ref, at);
     const sending = `${caller.id} ${key(ref)}`;
-    const abs = this.options.clients(caller).abs;
+    const abs = this.options.reach.own(caller).abs;
     const sent = (async () => {
       try {
         if (await this.markWaits(caller, ref)) return;
@@ -1358,7 +1326,7 @@ export class Sessions {
     await this.load(caller, [ref, ...this.mixedBooks(caller)]);
     const own = options.own ?? null;
     const isSpoken = ref.source === 'abs';
-    const reads = new Reads(db, caller.id, [], caller.deviceId);
+    const reads = new Reads(db, caller.id, caller.deviceId);
     const deps = this.playDeps(caller, reads, () => own);
     // What the plan plays: an album's tracks, or a track and the rest of its album after it.
     const covered = new Set([...lookup.covered(ref), ...entries.map((e) => key(e.entry.ref))]);
@@ -1960,10 +1928,11 @@ export class Sessions {
       caller,
       entries.map((e) => e.ref),
     );
-    const { abs } = this.options.clients(caller);
+    const { abs } = this.options.reach.own(caller);
+    const showOf = async (id: string) => (await this.ownAccount(caller))?.showOf(id) ?? null;
     const jellyfin = { getPlayable: (id: string) => this.playable(caller, id) };
     const [label, next, music, spoken] = await Promise.all([
-      labelled({ db, lookup, jellyfin, abs, log }, entries),
+      labelled({ db, lookup, jellyfin, abs, showOf, log }, entries),
       this.ready(caller, valueOf(s), ahead),
       this.onIn(caller, s, 'music', on.music, kept),
       this.onIn(caller, s, 'spoken', on.spoken, kept),
@@ -2011,7 +1980,7 @@ export class Sessions {
     let position = here;
     let anew = here === null && this.stepTo(s, item);
     if (item.ref.source === 'abs') {
-      const own = await this.ownStand(caller, item.ref, kept);
+      const own = await this.ownStand(caller, item.ref, kept ? 'tap' : 'now');
       const reads = new Reads(this.options.db, caller.id);
       const place = this.placeOf(reads, item.ref, own, here);
       const isOver = place?.finished === true;
@@ -2025,6 +1994,15 @@ export class Sessions {
     };
   }
 
+  /** What the person's own Audiobookshelf says, a minute old at most; null too when it fails (logged). */
+  private ownAccount(caller: Caller): Promise<AbsAccess | null> {
+    const { log, reach } = this.options;
+    return reach.ownAbs(caller, 'tap').catch((err: unknown) => {
+      log.warn({ err }, 'where the person is could not be read; what plays next goes without it');
+      return null;
+    });
+  }
+
   /** What plays next with how to play it, short of its labels. */
   private async ready(
     caller: Caller,
@@ -2034,7 +2012,7 @@ export class Sessions {
     const reads = new Reads(this.options.db, caller.id);
     // Asked only when something ahead may be part heard.
     const resumes = ahead.some(({ item, anew }) => item.ref.source === 'abs' && !anew);
-    const stands = resumes ? await this.ownStands(caller) : new Map<string, Stand>();
+    const own = resumes ? await this.ownAccount(caller) : null;
     return Promise.all(
       ahead.map((reached) => {
         const { item, autoplay, anew } = reached;
@@ -2043,7 +2021,7 @@ export class Sessions {
         const left = isRun ? placeLeft(reads, s, item, this.options.now()) : null;
         const here = reached.position ?? left;
         if (anew || item.ref.source !== 'abs') return this.entryReady(caller, reached, here);
-        const place = this.placeOf(reads, item.ref, stands.get(item.ref.id) ?? null, here);
+        const place = this.placeOf(reads, item.ref, own?.stand(item.ref.id) ?? null, here);
         return this.entryReady(caller, reached, place?.finished === true ? null : place);
       }),
     );
@@ -2079,8 +2057,8 @@ export class Sessions {
   private playable(caller: Caller, id: string): Promise<PlayableItem> {
     const row = indexedRow(this.options.db, 'jellyfin', id);
     return this.playables.get(`${caller.id} ${id} ${row?.version ?? ''}`, async () => {
-      const own = this.options.clients(caller).jellyfin;
-      const household = row === undefined ? null : (this.options.householdJellyfin ?? null);
+      const own = this.options.reach.own(caller).jellyfin;
+      const household = row === undefined ? null : this.options.reach.household('jellyfin');
       if (own === null && household === null) throw new Error('no Jellyfin account is linked');
       try {
         return await (own ?? household!).getPlayable(id);
@@ -2088,24 +2066,6 @@ export class Sessions {
         if (own === null || household === null) throw err;
         return household.getPlayable(id);
       }
-    });
-  }
-
-  /**
-   * Where the person's own Audiobookshelf has them in each book and episode, by its id, at most a minute old.
-   * A failed read (logged) says nothing.
-   */
-  private async ownStands(caller: Caller): Promise<ReadonlyMap<string, Stand>> {
-    const { db, log } = this.options;
-    const abs = this.options.clients(caller).abs;
-    if (abs === null) return new Map();
-    const read = async () => {
-      const { mediaProgress } = await abs.getMe();
-      return standsIn(mediaProgress, (id, date) => madeAt(db, caller.id, id, date));
-    };
-    return this.standings.get(caller.id, read).catch((err: unknown) => {
-      log.warn({ err }, 'where the person is could not be read; what plays next goes without it');
-      return new Map();
     });
   }
 
@@ -2136,31 +2096,13 @@ export class Sessions {
     return shownQueue(s, type, s.rev, (from) => titleOf(db, s.userId, from));
   }
 
-  /**
-   * Where the person is in `ref` on their own Audiobookshelf account; null when it says nothing, and for
-   * anything but its books and episodes. A failed read (logged) says nothing. With `kept` it may be a minute old.
-   */
-  async ownStand(caller: Caller, ref: MediaRef, kept: boolean): Promise<Stand | null> {
-    const { db, log } = this.options;
-    const abs: AbsClient | null = this.options.clients(caller).abs;
-    if (ref.source !== 'abs' || abs === null || isAuralisOwn(ref)) return null;
-    const read = async (): Promise<Stand | null> => {
-      const row = indexedRow(db, ref.source, ref.id);
-      const progress =
-        row?.kind === 'episode' && row.parentId !== null
-          ? await abs.findMyEpisodeProgress(row.parentId, ref.id)
-          : await abs.findMyProgress(ref.id);
-      if (progress === null) return null;
-      const stands = standsIn([progress], (id, date) => madeAt(db, caller.id, id, date));
-      return [...stands.values()][0]!;
-    };
-    const asked = `${caller.id} ${key(ref)}`;
-    try {
-      return await (kept ? this.places.get(asked, read) : this.places.anew(asked, read));
-    } catch (err) {
+  /** What their own account says of where they are in `ref` (`Reach`); null too when it fails (logged). */
+  ownStand(caller: Caller, ref: MediaRef, age: Age): Promise<Stand | null> {
+    const { log, reach } = this.options;
+    return reach.ownStand(caller, ref, age).catch((err: unknown) => {
       log.warn({ err, ref }, 'upstream progress could not be read; what Auralis knows wins');
       return null;
-    }
+    });
   }
 
   /**
@@ -2213,14 +2155,14 @@ export class Sessions {
   }
 
   private async prepare(caller: Caller, moved: readonly QueueType[]): Promise<void> {
-    const { db, lookup, log } = this.options;
+    const { db, lookup, log, reach } = this.options;
     for (let tries = 0; tries < 2; tries += 1) {
       const s = this.open(caller);
       const due = new Set([...autoplayDue(s, this.options.now()), ...moved]);
       if (due.size === 0) return;
-      const clients = this.options.clients(caller);
+      const clients = this.options.reach.own(caller);
       await lookup.load(lookup.autoplayBooks(s), this.chapterSource(caller));
-      const household = this.options.householdJellyfin ?? null;
+      const household = this.options.reach.household('jellyfin');
       const unlinked = (service: string) => () =>
         Promise.reject(new Error(`no ${service} account is linked`));
       const done = await prepareAutoplay(
@@ -2232,14 +2174,13 @@ export class Sessions {
           titles: (mix) => this.titlesNow(caller, mix),
           read: (books) => lookup.load(books, this.chapterSource(caller)),
           books: lookup,
-          madeAt: (id, date) => madeAt(db, caller.id, id, date),
-          household: this.options.householdAbs != null,
+          household: reach.household('abs') !== null,
           // Someone with no account of their own has finished what Auralis holds, and nothing there.
-          abs: clients.abs ?? {
-            getMe:
-              this.options.householdAbs == null
-                ? unlinked('Audiobookshelf')
-                : () => Promise.resolve({ id: '', username: '', mediaProgress: [], bookmarks: [] }),
+          account: async () => {
+            const own = await reach.ownAbs(caller, 'now');
+            if (own !== null) return own;
+            if (reach.household('abs') === null) return unlinked('Audiobookshelf')();
+            return noAccount;
           },
           jellyfin:
             clients.jellyfin ??

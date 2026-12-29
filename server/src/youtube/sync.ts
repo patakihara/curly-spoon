@@ -31,7 +31,6 @@ import { claimsOf } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
 import { keepPlayed } from '../store/played.js';
-import { madeAt } from '../store/toldPlaces.js';
 import { getUserById, type User } from '../store/users.js';
 import { awaitedId, videosOf } from '../store/youtube.js';
 import {
@@ -47,7 +46,7 @@ import {
   youtubeAccount,
 } from '../store/youtubeAccounts.js';
 import { finishEpisode } from '../upstream/finish.js';
-import { type Reach, standsIn } from '../upstream/reach.js';
+import type { Reach } from '../upstream/reach.js';
 import { renamedRef, videoOf } from './awaited.js';
 import {
   type Channels,
@@ -385,26 +384,18 @@ export class YoutubeSync {
     user: User,
   ): Promise<(ref: MediaRef, duration: number) => OwnPlace | null> {
     const { db, reach } = this.deps;
-    let isTurnedAway = false;
-    const me = await reach
-      .own(user)
-      .abs?.getMe()
-      .catch((error: unknown) => {
-        isTurnedAway =
-          error instanceof AdapterError && (error.status === 401 || error.status === 403);
-        if (!isTurnedAway) throw error;
-        return undefined;
-      });
-    const stands = standsIn(me?.mediaProgress ?? [], (id, date) => madeAt(db, user.id, id, date));
+    // Asked first, as an account that turns them away is linked no more.
+    const isLinked = reach.own(user).abs !== null;
+    const access = await reach.ownAbs(user, 'now');
     const reads = new Reads(db, user.id);
     return (ref, duration) => {
-      const stand = placeOf(reads, ref, { own: stands.get(ref.id) ?? null });
+      const stand = placeOf(reads, ref, { own: access?.stand(ref.id) ?? null });
       let own: OwnPlace = { place: null, at: 0 };
       if (stand !== null) {
         const place = sidePlace(stand.ms / 1000, duration, stand.finished);
         own = { place, at: stand.takenAt };
       }
-      return isTurnedAway && own.at === 0 ? null : own;
+      return isLinked && access === null && own.at === 0 ? null : own;
     };
   }
 

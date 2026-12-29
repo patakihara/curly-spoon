@@ -24,16 +24,16 @@ import { dropPlayed } from '../store/played.js';
 import { restartOn } from '../store/runs.js';
 import type { User } from '../store/users.js';
 import { finishEpisode, isHeldHere } from '../upstream/finish.js';
-import { Reach } from '../upstream/reach.js';
+import { type Reach } from '../upstream/reach.js';
 import type { YoutubeSync } from '../youtube/sync.js';
 import { signedIn } from './auth.js';
-import { refusalFor, type UpstreamAccess } from './play.js';
+import { refusalFor } from './play.js';
 
 export function playedRoutes(
   app: FastifyInstance,
   options: {
     db: Db;
-    upstreams: UpstreamAccess | null;
+    reach: Reach;
     /** Closes the person's plays of an item opened up to then, on every device. */
     closePlays: (userId: string, refKey: string, before: number) => Promise<void>;
     /** Whose autoplay passes over what is marked played. */
@@ -43,8 +43,7 @@ export function playedRoutes(
     now: () => number;
   },
 ) {
-  const { db, closePlays, sessions, youtube, now } = options;
-  const reach = new Reach(db, options.upstreams);
+  const { db, reach, closePlays, sessions, youtube, now } = options;
 
   const closed = (user: User, ref: MediaRef) =>
     closePlays(user.id, mediaRefKey(ref), now()).catch((err: unknown) =>
@@ -69,7 +68,7 @@ export function playedRoutes(
     if (ref?.source !== 'abs' || row?.kind !== 'episode' || row.parentId === null) {
       throw new Refusal(404, 'not_found');
     }
-    const acting = await reach.pick(user, 'abs', row, true).catch(refusalFor);
+    const acting = await reach.pick(user, 'abs', row, 'now').catch(refusalFor);
     if (acting === null) throw new Refusal(404, 'not_found');
     await closed(user, ref);
     return { user, ref: ref as MediaRef, row: { ...row, parentId: row.parentId }, acting };

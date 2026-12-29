@@ -68,11 +68,10 @@ import type { Db } from '../store/connection.js';
 import { recordSearch } from '../store/recentSearches.js';
 import { requestsListed } from '../store/requests.js';
 import type { User } from '../store/users.js';
-import { Reach } from '../upstream/reach.js';
+import { type Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
 import { YoutubeResting } from '../youtube/channels.js';
 import { artAnswer, artRefusal } from './items.js';
-import type { UpstreamAccess } from './play.js';
 
 /** The kinds that name someone or a series, not an item. */
 const NAME_KINDS: readonly SearchKind[] = ['artist', 'author', 'series'];
@@ -111,11 +110,11 @@ export function searchRoutes(
     /** The shows iTunes finds, while shows can be requested. */
     shows?: ShowCatalogue;
     /** The person's own Audiobookshelf, which says what shows they have begun. */
-    upstreams?: UpstreamAccess | null;
+    reach: Reach;
   },
 ): void {
   const { db, now, catalogue, albumCatalogue, shows } = options;
-  const reach = new Reach(db, options.upstreams ?? null);
+  const { reach } = options;
   const music = options.music ?? null;
   const outside = options.outside ?? null;
   const spotify = options.spotify ?? null;
@@ -236,9 +235,9 @@ export function searchRoutes(
     if (shows === undefined || (kinds !== undefined && !kinds.includes('show'))) return [];
     try {
       const found = isFeedAddress(q) ? await shows.pasted(q, gone) : await shows.search(q, gone);
-      // A held show they have begun on their own Audiobookshelf is followed, as its page says.
-      const own = holdsAny(db, found) ? await reach.ownAbs(user).catch(() => null) : null;
-      return showRows(db, user.id, found, own);
+      // A held show they have begun on their own Audiobookshelf is theirs once that is read.
+      if (holdsAny(db, found)) await reach.ownAbs(user).catch(() => null);
+      return showRows(db, user.id, found);
     } catch (err) {
       request.log.warn({ err: err instanceof Error ? err.message : 'unknown' }, 'no show rows');
       return [];
@@ -385,8 +384,8 @@ export function searchRoutes(
       throw new Refusal(502, 'upstream_unavailable');
     }
     if (page === null) throw new Refusal(404, 'not_found');
-    const own = holdsAny(db, [page.show]) ? await reach.ownAbs(user).catch(() => null) : null;
-    const [show] = showRows(db, user.id, [page.show], own);
+    if (holdsAny(db, [page.show])) await reach.ownAbs(user).catch(() => null);
+    const [show] = showRows(db, user.id, [page.show]);
     if (show === undefined) throw new Refusal(404, 'not_found');
     return { show, description: page.description, episodes: page.episodes };
   });

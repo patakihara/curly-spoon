@@ -17,12 +17,12 @@ import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode, seeFeedEpisode } from '../store/feedEpisodes.js';
 import { speedOf } from '../store/speeds.js';
-import { Reach, type Stand } from '../upstream/reach.js';
+import { type Reach, type Stand } from '../upstream/reach.js';
 import { awaitedVideo, renamedRef } from '../youtube/awaited.js';
 import { youtubeFlag } from '../youtube/flag.js';
 import { artOf } from './art.js';
 import { signedIn } from './auth.js';
-import { refusalFor, type UpstreamAccess } from './play.js';
+import { refusalFor } from './play.js';
 
 type Kept = Pick<Download, 'tracks' | 'chapters'> & { title: string; sub: string | null };
 
@@ -56,10 +56,8 @@ const placeIn = (place: Stand | null): Pick<Download, 'place'> =>
 
 export function downloadRoutes(
   app: FastifyInstance,
-  { db, upstreams, now }: { db: Db; upstreams: UpstreamAccess | null; now: () => number },
+  { db, reach, now }: { db: Db; reach: Reach; now: () => number },
 ): void {
-  const reach = new Reach(db, upstreams);
-
   const bookOf = async (abs: AbsClient, { id }: StoredRow, key: string): Promise<Kept> => {
     const [item, detail] = await Promise.all([abs.getItem(id), abs.getBookDetail(id)]);
     const files = item.media.tracks ?? [];

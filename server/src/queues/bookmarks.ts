@@ -33,7 +33,7 @@ import type {
   SessionValue,
 } from '../store/listening.js';
 import { itemsOf, joinListeningList } from '../store/lists.js';
-import { type Finished, type FinishedTimes, finishedTimes } from '../store/played.js';
+import { type FinishedTimes, finishedTimes } from '../store/played.js';
 import {
   endedOn,
   endRuns,
@@ -81,8 +81,7 @@ const asRun = (run: StoredRun, done: boolean): Run => ({
 
 /**
  * What the rules below read of the store for a person, each thing once: made anew for one answer, or for
- * a batch of commands applied in one go. `also` is what an upstream says is finished besides, and
- * `deviceId` the device what plays is on, for one that follows it.
+ * a batch of commands applied in one go. `deviceId` is the device what plays is on, for one that follows it.
  */
 export class Reads {
   private times: FinishedTimes | null = null;
@@ -92,7 +91,6 @@ export class Reads {
   constructor(
     readonly db: Db,
     readonly userId: string,
-    private readonly also: readonly Finished[] = [],
     readonly deviceId: string | null = null,
   ) {}
 
@@ -107,14 +105,7 @@ export class Reads {
   }
 
   private finishedTimes(): FinishedTimes {
-    if (this.times === null) {
-      this.times = finishedTimes(this.db, this.userId);
-      const { first, last } = this.times;
-      for (const { id, at } of this.also) {
-        last.set(id, Math.max(at, last.get(id) ?? 0));
-        if (!first.has(id)) first.set(id, at);
-      }
-    }
+    this.times ??= finishedTimes(this.db, this.userId);
     return this.times;
   }
 

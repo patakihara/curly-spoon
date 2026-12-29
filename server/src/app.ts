@@ -65,7 +65,7 @@ import { youtubeAccountRoutes } from './routes/youtubeAccount.js';
 import { SIGN_IN_PAGE, signOnRoutes } from './routes/signOn.js';
 import type { Db } from './store/connection.js';
 import type { Random } from './store/signIn.js';
-import { type Linker, upstreamFor } from './upstream/links.js';
+import type { Linker } from './upstream/links.js';
 import { Reach } from './upstream/reach.js';
 
 export interface BuildAppOptions {
@@ -287,7 +287,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   adminRoutes(app, { db, music: options.music ?? null });
   const upstreams = options.upstreams ?? null;
   const plays = new OpenPlays({ now: options.now ?? Date.now });
-  const markReach = new Reach(db, upstreams);
+  const reach = new Reach(db, upstreams, options.now ?? Date.now);
   const wake = options.requests?.wake ?? new Wake();
   const requestDeps = {
     db,
@@ -303,7 +303,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   };
   const listens = new Listens({
     db,
-    reach: markReach,
+    reach,
     autoKeep: requestDeps.steps.has('song')
       ? new AutoKeep({
           db,
@@ -316,13 +316,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   const positions = new Positions({
     db,
-    reach: markReach,
+    reach,
     open: plays,
     listens,
     now: options.now ?? Date.now,
     log: app.log,
   });
-  const lists: ListsContext = { db, upstreams, now: options.now ?? Date.now };
+  const lists: ListsContext = { db, reach, now: options.now ?? Date.now };
   const sessions = new Sessions({
     db,
     lists: async (user, kind, named) => {
@@ -334,13 +334,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     listens,
     streamed: (id) => options.music?.mimeAhead(id) ?? null,
     lookup: new IndexLookup(db, app.log),
-    clients: (caller) =>
-      upstreams === null
-        ? { abs: null, jellyfin: null }
-        : upstreamFor({ db, ...upstreams }, caller),
-    householdAbs: upstreams?.household?.abs ?? null,
-    householdJellyfin: upstreams?.household?.jellyfin ?? null,
-    ownReaches: (caller, row) => markReach.reaches(caller, row, true),
+    reach,
     now: options.now ?? Date.now,
     log: app.log,
     // Decision (M2.lists): an episode marked played has its play session closed first, so the
@@ -378,7 +372,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           key: upstreams.key,
           fetch: upstreams.fetch,
           channels: options.youtube.channels,
-          reach: markReach,
+          reach,
           open: plays,
           positions,
           sessions,
@@ -399,7 +393,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   sessionRoutes(app, { sessions });
   playRoutes(app, {
     db,
-    upstreams,
+    reach,
     sessions,
     open: plays,
     music: options.music ?? null,
@@ -413,19 +407,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   bookmarkRoutes(app, {
     db,
-    upstreams,
+    reach,
     ...(options.now === undefined ? {} : { now: options.now }),
   });
   libraryRoutes(app, {
     db,
-    upstreams,
+    reach,
     log: app.log,
     now: options.now ?? Date.now,
     ...(options.playedPageSize === undefined ? {} : { playedPageSize: options.playedPageSize }),
   });
   itemRoutes(app, {
     db,
-    upstreams,
+    reach,
     sessions,
     music: options.music ?? null,
     feedAudio: options.feedEpisodes?.audio ?? null,
@@ -434,7 +428,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   subscriptionRoutes(app, { db, now: options.now ?? Date.now });
   playedRoutes(app, {
     db,
-    upstreams,
+    reach,
     closePlays: (userId, refKey, before) => plays.closeHeld(userId, refKey, before),
     sessions,
     youtube: youtubeSync,
@@ -443,7 +437,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const imports = listImports(options, app, lists, sessions);
   listRoutes(app, { ...lists, sessions, imports });
   browseRoutes(app, { db, now: options.now ?? Date.now });
-  feedRoutes(app, { db, upstreams, now: options.now ?? Date.now });
+  feedRoutes(app, lists);
   const lyrics =
     options.lyrics ??
     new Lyrics({
@@ -452,15 +446,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       lrclib: null,
       now: options.now ?? Date.now,
     });
-  lyricsRoutes(app, { db, upstreams, lyrics });
-  downloadRoutes(app, { db, upstreams, now: options.now ?? Date.now });
-  skipRoutes(app, { db, upstreams, skips: options.youtube?.skips ?? null });
+  lyricsRoutes(app, { db, reach, lyrics });
+  downloadRoutes(app, { db, reach, now: options.now ?? Date.now });
+  skipRoutes(app, { db, reach, skips: options.youtube?.skips ?? null });
   const spotify = options.spotifyImport?.spotify;
   const playlistSummary = spotify?.playlistSummary?.bind(spotify);
   const cover = spotify?.cover?.bind(spotify);
   searchRoutes(app, {
     db,
-    upstreams,
+    reach,
     now: options.now ?? Date.now,
     music: options.music ?? null,
     outside: options.outside ?? null,
