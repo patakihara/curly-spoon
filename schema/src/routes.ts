@@ -39,7 +39,6 @@ import {
   ListDetail,
   ListParams,
   ListSummaryList,
-  PlayListBody,
   PutListItemsBody,
   UpdateListBody,
 } from './lists.js';
@@ -98,7 +97,7 @@ import {
   SuggestQuery,
 } from './search.js';
 import { Settings, SettingsBody, YoutubeAccount, YoutubeAccountBody } from './settings.js';
-import { ListeningSessionList, Queue } from './sessions.js';
+import { ListeningSessionList } from './sessions.js';
 import { type z } from './zod.js';
 
 /**
@@ -1186,21 +1185,6 @@ export const setListItems = {
   errors: ['wrong_kind', 'fixed_list', 'list_full', 'not_found', 'importing', 'upstream_failed'],
 } as const satisfies Route;
 
-export const playList = {
-  method: 'POST',
-  path: '/api/lists/{id}/play',
-  operationId: 'playList',
-  summary: "Play a list now, in its order, on this device's queue of its kind",
-  description:
-    'The same as an `add` of the list with `how` `now` (`AddedOf`), which every list can be played by, offline too; a player that keeps a session sends that.\n\nA listening list or a playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`: one chapter or episode, from where the person is in it, and keeps the queue `going` from then on. A digest plays in a queue of its own (`digest` names it), from `start` or the episode it was left on, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played.',
-  responseDescription: 'The queue it plays on, playing from the list.',
-  response: Queue,
-  access: 'member',
-  params: ListParams,
-  body: PlayListBody,
-  errors: ['nothing_to_play', 'not_found', 'stale_revision', 'upstream_failed'],
-} as const satisfies Route;
-
 export const importList = {
   method: 'POST',
   path: '/api/lists/import',
@@ -1328,7 +1312,6 @@ export const routes: readonly Route[] = [
   deleteList,
   addListItem,
   setListItems,
-  playList,
   importList,
   importSpotifyFile,
   reimportList,

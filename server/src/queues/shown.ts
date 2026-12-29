@@ -1,11 +1,10 @@
 /**
- * A session's queues as a client sees them (`Queue` and `QueueView` in the schema): each list's first
+ * A session's queues as a client sees them (`QueueView` in the schema): each list's first
  * entries with how many follow, what each entry came with, and the titles of whole things. What only the
  * engine needs stays here: a walk's places, where shuffle found an entry, what a person took out of a
  * thing by hand and what they moved in it.
  */
 import {
-  type Queue,
   QUEUE_SHOWN,
   type QueuedItem,
   type QueueFrom,
@@ -31,6 +30,17 @@ import { streamedTrack } from '../store/streamedTracks.js';
 import { isWalked } from './engine.js';
 import type { EntryLabel } from './labels.js';
 import { queued } from '../store/queueEntries.js';
+
+/** A queue as a client sees it, each entry short of what its row shows of it. */
+export type ShownQueue = Omit<
+  QueueView,
+  'current' | 'user' | 'context' | 'line' | 'autoplay' | 'played'
+> & {
+  current: QueuedItem | null;
+  user: QueuedItem[];
+  context: (Omit<NonNullable<QueueView['context']>, 'items'> & { items: QueuedItem[] }) | null;
+  line: QueuedItem[];
+};
 
 /**
  * The title of what a group came from, or of what keeps a queue going, a radio's being that of what it started from; null for
@@ -66,7 +76,7 @@ export function shownQueue(
   rev: number,
   title: (from: GroupFrom | Going) => string | null,
   most = QUEUE_SHOWN,
-): Queue {
+): ShownQueue {
   const { current, position, user, context, line, going, groups, cleared } = s.queues[type];
   const listed = (from: { kind: 'list'; list: string }) =>
     ({ kind: 'playlist', list: from.list, title: title(from) }) as const;
@@ -101,7 +111,7 @@ export function shownQueue(
 
 /** A queue with every entry labelled, autoplay's next `pick` and the newest plays. */
 export function labelledQueue(
-  { current, user, context, line, ...rest }: Queue,
+  { current, user, context, line, ...rest }: ShownQueue,
   pick: QueueEntry | undefined,
   played: readonly Omit<SessionPlay, 'after'>[],
   label: (entry: QueueEntry) => EntryLabel,

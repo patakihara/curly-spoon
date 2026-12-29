@@ -28,16 +28,10 @@
  * entries stay queued on their own. A queue a mix or a digest keeps going has its coming turns worked out
  * anew from what it is now, and once it is deleted, none. A queue never changes a list.
  *
- * Playing a mix (lists/mixes.ts) plays the title whose turn it is, or `start`, one of its titles, and keeps
- * the spoken queue going from then on, as the command `add` of it does; opened, it says what each title plays
- * then, by the same rule. Playing a listening list or
- * playlist (lists/play.ts) plays it now on this device's spoken queue, a music list on its music queue, as
- * the command `add` of the list does: while its import runs again, what that found and then the rest of what
- * it had. A digest plays as a mix does, from `start` (one of its episodes), but in a queue of its own: the
- * spoken queue it replaces is saved, and comes back when its current item, or its next once that finished,
- * is played. Deleting a digest leaves what plays as your own, with your own queue back behind it.
+ * A list is played by the command `add` of it (queues/commands.ts); a mix opened says what each of its titles
+ * plays then, by the same rule. Deleting a digest leaves what plays as your own, with your own queue back
+ * behind it.
  */
-import { randomUUID } from 'node:crypto';
 import {
   addListItem,
   createList,
@@ -53,7 +47,6 @@ import {
   type ListSummary,
   type MediaRef,
   mediaRefKey,
-  playList,
   setListItems,
   updateList,
 } from '@auralis/schema';
@@ -61,7 +54,6 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { inProgress } from '../home/inProgress.js';
 import {
   checked,
-  digestRows,
   fixedList,
   listFull,
   type ListsContext,
@@ -86,7 +78,7 @@ import {
   requeueImport,
   running,
 } from '../lists/import/state.js';
-import { listRun, nothingToPlay, plays } from '../lists/play.js';
+import { plays } from '../lists/play.js';
 import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve } from '../route.js';
 import * as store from '../store/lists.js';
@@ -333,45 +325,6 @@ export function listRoutes(
       { whole: true },
     );
     return opened(request, r, set);
-  });
-
-  serve(app, playList, async (request, _reply, body, { params }) => {
-    const caller = signedIn(request);
-    const r = await readerFor(context, caller);
-    if (owned(r, params.id).inProgress) await freshen(request, r);
-    const list = owned(r, params.id);
-    if (list.kind === 'music') sessions.giveFound(caller, list.id);
-    const tapped = body.start === undefined ? undefined : { ref: body.start };
-    if (list.kind === 'mix') {
-      const isOn = (ref: MediaRef) => list.items.some((t) => mediaRefKey(t) === mediaRefKey(ref));
-      if (tapped !== undefined && !isOn(tapped.ref)) throw notFound();
-    } else if (list.kind === 'digest') {
-      const episodes = digestRows(r, list);
-      if (tapped !== undefined && !episodes.some(({ id }) => id === tapped.ref.id)) {
-        throw notFound();
-      }
-      if (episodes.length === 0) throw nothingToPlay();
-    } else {
-      const run = listRun(r, { ...list, items: asQueued(db, list.id) }, tapped);
-      if (run === 'gone') throw notFound();
-      if (run === 'empty') throw nothingToPlay();
-    }
-    const [played] = await sessions.apply(caller, {
-      ...(body.rev === undefined ? {} : { rev: body.rev }),
-      sentAt: r.now,
-      commands: [
-        {
-          id: randomUUID(),
-          at: r.now,
-          type: 'add',
-          refs: tapped === undefined ? [] : [tapped],
-          how: 'now',
-          of: { kind: 'list', list: list.id },
-        },
-      ],
-    });
-    if (played?.outcome !== 'applied') throw nothingToPlay();
-    return sessions.queueOf(sessions.open(caller), list.kind === 'music' ? 'music' : 'spoken');
   });
 
   /** Import is on only while YouTube Music streaming is: 409 `medium_unavailable` otherwise. */

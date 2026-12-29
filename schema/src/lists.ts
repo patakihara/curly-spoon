@@ -8,7 +8,6 @@
  */
 import { EpisodeOrder, Fraction, LibraryEntry } from './library.js';
 import { ArtUrl, MediaRef } from './play.js';
-import { Revision } from './sessions.js';
 import { z } from './zod.js';
 
 /**
@@ -274,21 +273,6 @@ export const PutListItemsBody = z
   })
   .openapi('PutListItemsBody');
 export type PutListItemsBody = z.infer<typeof PutListItemsBody>;
-
-/** Where to begin a list. */
-export const PlayListBody = z
-  .object({
-    /**
-     * The entry to begin with, from its beginning if it is finished: one on the list, a title of a mix, or an
-     * episode of a digest. Without it, a music list begins with its first song, a listening list or a playlist
-     * with its first unplayed entry, and a mix or a digest with the turn that is next.
-     */
-    start: MediaRef.optional(),
-    /** The session's `rev` as last seen, to be refused with `stale_revision` if it has changed since. */
-    rev: Revision.optional(),
-  })
-  .openapi('PlayListBody');
-export type PlayListBody = z.infer<typeof PlayListBody>;
 
 /** A Spotify playlist to import. */
 export const ImportListBody = z

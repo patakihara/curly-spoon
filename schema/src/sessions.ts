@@ -152,34 +152,6 @@ const EntryMarks = {
 export const QueuedItem = z.object({ ...QueueItem.shape, ...EntryMarks }).openapi('QueuedItem');
 export type QueuedItem = z.infer<typeof QueuedItem>;
 
-/**
- * What a queue plays from, and what is left of it. It is kept once `items` runs out.
- *
- * Play on a whole thing makes it what the queue plays from. In `auralis` and `youtube` style that is in the
- * place of what it played from before; in `spotify` style the rest of that plays after it. In `youtube` style
- * the queue plays, besides, from any thing in `groups` it has reached: the one its current item came with, and
- * each with entries queued and none of them `asked`.
- *
- * What was put next or last becomes the `context` only once it is reached: in `auralis` style as its first
- * entry plays, the rest of it then being `items`, and whatever waited behind it from the other lists being
- * `line`; in `spotify` style once nothing is left of what the queue played from before; and in `youtube` style
- * never.
- */
-export const QueueContext = z
-  .object({
-    /** Which of the queue's `groups` it is. */
-    group: z.string(),
-    /** What that is; null as in the group. */
-    from: QueueFrom.nullable(),
-    /**
-     * What is left of it, in order: its first 100 entries. Always empty in `youtube` style, whose one list,
-     * `user`, holds the rest too.
-     */
-    items: z.array(QueuedItem),
-  })
-  .openapi('QueueContext');
-export type QueueContext = z.infer<typeof QueueContext>;
-
 /** How many entries each of a queue's lists holds after the 100 that are shown. */
 export const QueueMore = z
   .object({
@@ -230,30 +202,6 @@ const QueueParts = {
   digest: z.string().nullable(),
   rev: Revision,
 };
-
-/**
- * A queue of this device. After its current item it plays three lists, one after the other: `user`, then
- * `context`, then `line`. Every style plays them in that order; only where an added item lands differs.
- * `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100
- * entries, and `more` counts the rest.
- */
-export const Queue = z
-  .object({
-    ...QueueParts,
-    /**
-     * What plays, or would play again once this queue is active: switching away pauses a queue and keeps its
-     * current item. Null when there is none.
-     */
-    current: QueuedItem.nullable(),
-    /** What plays right after the current item, in order. */
-    user: z.array(QueuedItem),
-    /** What the queue plays from; null when it plays from nothing. */
-    context: QueueContext.nullable(),
-    /** What is lined up after that, in order. Only `auralis` style fills it. */
-    line: z.array(QueuedItem),
-  })
-  .openapi('Queue');
-export type Queue = z.infer<typeof Queue>;
 
 /** An item played. */
 export const HistoryEntry = z
@@ -343,7 +291,19 @@ export const QueueViewItem = z
   .openapi('QueueViewItem');
 export type QueueViewItem = z.infer<typeof QueueViewItem>;
 
-/** What a queue plays from, as `QueueContext` has it, each entry with what a row shows of it. */
+/**
+ * What a queue plays from, and what is left of it. It is kept once `items` runs out.
+ *
+ * Play on a whole thing makes it what the queue plays from. In `auralis` and `youtube` style that is in the
+ * place of what it played from before; in `spotify` style the rest of that plays after it. In `youtube` style
+ * the queue plays, besides, from any thing in `groups` it has reached: the one its current item came with, and
+ * each with entries queued and none of them `asked`.
+ *
+ * What was put next or last becomes the `context` only once it is reached: in `auralis` style as its first
+ * entry plays, the rest of it then being `items`, and whatever waited behind it from the other lists being
+ * `line`; in `spotify` style once nothing is left of what the queue played from before; and in `youtube` style
+ * never.
+ */
 export const QueueViewContext = z
   .object({
     /** Which of the queue's `groups` it is. */
@@ -379,7 +339,12 @@ export type QueueViewPlayed = z.infer<typeof QueueViewPlayed>;
 /** How many of the newest plays the queue page lists. */
 export const PLAYED_SHOWN = 20;
 
-/** A queue of this device, as `Queue` has it, with what each row shows. */
+/**
+ * A queue of this device. After its current item it plays three lists, one after the other: `user`, then
+ * `context`, then `line`. Every style plays them in that order; only where an added item lands differs.
+ * `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100
+ * entries, and `more` counts the rest.
+ */
 export const QueueView = z
   .object({
     ...QueueParts,
