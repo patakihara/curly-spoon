@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { AUDIBLE_URL, AudibleClient, type AudibleProduct } from '../src/adapters/audible/client.js';
 import type { Recording } from '../record/http/recording.js';
 import { replayFetch } from '../record/http/replay.js';
-import { type BookCatalogue, bookCatalogue } from '../src/requests/books/catalogue.js';
+import { type BookCatalogue, bookCatalogue } from '../src/catalogues/books.js';
 
 export type BookSource = 'answers' | 'slow' | 'failing';
 

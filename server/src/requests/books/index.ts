@@ -20,7 +20,7 @@ import { torrentDownload } from '../download/torrent.js';
 import { folderLacking } from '../folder.js';
 import type { SharedProwlarr } from '../prowlarr.js';
 import type { MediumSteps } from '../steps.js';
-import { bookCatalogue, type BookCatalogue } from './catalogue.js';
+import { bookCatalogue, type BookCatalogue } from '../../catalogues/books.js';
 import { bookImport } from './import.js';
 import { bookSearch } from './search.js';
 

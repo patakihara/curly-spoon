@@ -11,7 +11,7 @@ import { SUPPORTED_MIME_TYPES } from '../adapters/audiobookshelf/schemas.js';
 import { mimeOf } from '../adapters/jellyfin/formats.js';
 import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
-import { MOST_SONG_SECONDS } from '../music/catalogue.js';
+import { MOST_SONG_SECONDS } from '../catalogues/songs.js';
 import { keptTrack } from '../library/keptSongs.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode } from '../store/feedEpisodes.js';

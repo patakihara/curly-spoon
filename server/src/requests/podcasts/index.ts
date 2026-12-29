@@ -13,7 +13,7 @@ import { type FeedFetch, feedFetch, publicFetch } from '../../adapters/http/publ
 import { ITUNES_URL, ItunesClient } from '../../adapters/itunes/client.js';
 import { PODCASTINDEX_URL, PodcastIndexClient } from '../../adapters/podcastindex/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
-import { type FoundShow, type ShowCatalogue, showCatalogue } from '../../search/podcasts.js';
+import { type FoundShow, type ShowCatalogue, showCatalogue } from '../../catalogues/shows.js';
 import type { AppConfig } from '../../config.js';
 import { readSecretFile } from '../../secretFile.js';
 import { candidate } from '../../store/browse.js';

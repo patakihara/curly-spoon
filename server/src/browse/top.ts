@@ -17,7 +17,7 @@ import {
 } from '@auralis/schema';
 import { z } from 'zod';
 import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
-import { type OwnedTracks, ownedTrack, ownedTracks, sameArtists } from '../music/catalogue.js';
+import { type OwnedTracks, ownedTrack, ownedTracks, sameArtists } from '../catalogues/songs.js';
 import { artOf } from '../library/art.js';
 import type { Db } from '../store/connection.js';
 import { HERE, importedSong, importsEnd } from '../store/importedPlays.js';

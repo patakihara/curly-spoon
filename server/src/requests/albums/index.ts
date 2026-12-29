@@ -20,7 +20,7 @@ import { readSecretFile } from '../../secretFile.js';
 import type { Db } from '../../store/connection.js';
 import { folderLacking } from '../folder.js';
 import type { MediumSteps } from '../steps.js';
-import { albumCatalogue, type AlbumCatalogue } from './catalogue.js';
+import { albumCatalogue, type AlbumCatalogue } from '../../catalogues/albums.js';
 import type { Clone } from './clone.js';
 import { albumDownload } from './download.js';
 import { AlbumEditions } from './editions.js';
@@ -32,7 +32,7 @@ import type { SharedProwlarr } from '../prowlarr.js';
 import type { SongStream } from '../staging.js';
 import { artCover, type SongArt } from '../songs/index.js';
 import { eitherDownload, youtubeDownload, youtubeRelease } from './youtube.js';
-import type { OutsideMusic } from '../../music/outside.js';
+import type { OutsideMusic } from '../../catalogues/outsideMusic.js';
 
 export interface AlbumStepsDeps {
   db: Db;

@@ -36,7 +36,7 @@ import type { FetchLike } from '../adapters/http/fetch.js';
 import { type FeedFetch, FeedRefused, readCapped } from '../adapters/http/publicFetch.js';
 import { type ItunesClient, isItunesArtHost } from '../adapters/itunes/client.js';
 import { isChannelAddress } from '../adapters/youtube/client.js';
-import { isYoutubeArtHost, type YtChannel } from '../adapters/youtube/schemas.js';
+import { isYoutubeArtHost, type YtChannel, type YtUpload } from '../adapters/youtube/schemas.js';
 import type { PodcastIndexClient } from '../adapters/podcastindex/client.js';
 import type { JobLog } from '../jobs/schedule.js';
 import { personalView } from '../library/personal.js';
@@ -44,7 +44,6 @@ import { feedKey, heldShows } from '../library/heldShows.js';
 import { requestStanding } from '../library/standing.js';
 import { channelArtUrl, indexArtUrl, itunesArtUrl } from '../library/art.js';
 import type { Db } from '../store/connection.js';
-import type { Channels } from '../youtube/channels.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 /** PodcastIndex's own limit: well within the 2 s the one ranking gives all podcasts together. */
@@ -114,6 +113,19 @@ export interface ShowCatalogue {
   confirmed(ids: RequestIds): RequestIds;
 }
 
+/** YouTube's channels as a search needs them (`youtube/channels.ts`). */
+export interface ChannelSource {
+  search(q: string, pasted: boolean, signal: AbortSignal): Promise<YtChannel[]>;
+  look(
+    channelId: string,
+    signal?: AbortSignal,
+  ): Promise<{ channel: YtChannel; uploads: YtUpload[] } | null>;
+  feedUrl(channelId: string): string;
+  picture(channelId: string): string | null;
+  /** Until when YouTube turns this server away; null while it answers. */
+  resting(): number | null;
+}
+
 export interface ShowCatalogueDeps {
   itunes: Pick<ItunesClient, 'searchShows' | 'listed'>;
   /** PodcastIndex, where its key is. */
@@ -125,7 +137,7 @@ export interface ShowCatalogueDeps {
   /** Where the cover of a show Browse holds is, by its iTunes id: no search has to have found it. */
   keptArt?: (itunesId: string) => string | null;
   /** YouTube's channels, while they can be followed. */
-  channels?: Pick<Channels, 'search' | 'look' | 'feedUrl' | 'picture' | 'resting'> | null;
+  channels?: ChannelSource | null;
   log: JobLog;
   now?: () => number;
   limitMs?: number;

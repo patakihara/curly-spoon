@@ -33,7 +33,7 @@
  * song kept into the library plays as the Jellyfin track it was kept as, with or without
  * streaming: the session goes on holding the song's own ref, so a queue or history row from before
  * the keep plays and moves on as ever. A song played far enough through is kept by itself
- * (`music/autoKeep.ts`), from its play's reports and close. A channel's episode paused or closed is also
+ * (`requests/songs/autoKeep.ts`), from its play's reports and close. A channel's episode paused or closed is also
  * told to the person's YouTube account, once connected, in the background (`listening/youtubeSync.ts`). An episode a
  * radio named plays from its show's feed for anyone signed in, through this server's own ranges
  * (`podcastRadio/audio.ts`); where they are in it is held here, and no upstream hears of it.

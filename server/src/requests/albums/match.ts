@@ -17,11 +17,11 @@ import { lstat, realpath } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { audioDurationMs } from '../../music/audio/duration.js';
 import { trackFields } from '../../music/audio/fields.js';
-import { MATCH_LENGTH_MS } from '../songs/match.js';
 import type { TorrentFile } from '../../adapters/torrent/files.js';
 import { type Edition, type EditionRelease, releaseFor } from './editions.js';
 import { audioFiles } from './fit.js';
 import { AlbumRefused } from './refused.js';
+import { MATCH_LENGTH_MS } from '../../catalogues/spotify/match.js';
 
 /** One audio file of the download. */
 export interface DownloadedTrack {

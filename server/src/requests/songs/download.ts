@@ -4,11 +4,10 @@
  * through is in the stream cache, and so makes no upstream call. The read wakes the job when it ends, so
  * the import does not wait for the next turn.
  */
-import { z } from 'zod';
 import type { JobLog } from '../../jobs/schedule.js';
 import { type SongStream, SongStaging } from '../staging.js';
 import type { DownloadSteps, DownloadTarget } from '../steps.js';
-import { SongDetails } from './search.js';
+import { SongDetails, SongHandle } from '../../library/keptSongs.js';
 
 export interface SongDownloadDeps {
   stream: SongStream;
@@ -18,13 +17,6 @@ export interface SongDownloadDeps {
   wake: () => void;
   log: JobLog;
 }
-
-/** A song's download: which song, then the folders under Music its import made, noted as it makes them. */
-export const SongHandle = z.object({
-  id: z.string().regex(/^[\w-]{1,64}$/),
-  made: z.array(z.string()).optional(),
-});
-export type SongHandle = z.infer<typeof SongHandle>;
 
 export function songDownload({ stream, stagingDir, wake, log }: SongDownloadDeps): DownloadSteps {
   const staging = new SongStaging({ stream, log, ended: wake });

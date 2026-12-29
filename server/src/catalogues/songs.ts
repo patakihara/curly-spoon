@@ -18,7 +18,7 @@ import { artOf } from '../library/art.js';
 import type { Db } from '../store/connection.js';
 import { rememberTracks, streamedTrack } from '../store/streamedTracks.js';
 import { searchFold, titleKey } from '../text/fold.js';
-import { nameQuery, wholeTitle } from './import/match.js';
+import { nameQuery, wholeTitle } from './spotify/match.js';
 
 const SEARCH_LIMIT_MS = 3_000;
 const KEPT_MS = 5 * 60_000;

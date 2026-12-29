@@ -1,7 +1,7 @@
 /**
  * The import job: one Spotify import at a time across the server, the rest waiting in
  * `list_imports`, oldest started first. It reads the playlist's order, then resolves each entry
- * not yet handled, matched by track (state.ts `unhandled`; music/import/resolve.ts), writing each
+ * not yet handled, matched by track (state.ts `unhandled`; catalogues/spotify/resolve.ts), writing each
  * song to the list as it matches, ahead of any the person added, so it fills in Spotify's order and
  * a restart goes on with the tracks left, wherever Spotify's order now has them.
  *
@@ -12,7 +12,7 @@
  * asked again starts over, keeping the songs the person added (lists/import/state.ts `requeueImport`).
  * Nothing upstream is asked while none is queued.
  *
- * A song the person's library holds is taken from there, else YouTube Music's (resolve.ts). An
+ * A song the person's library holds is taken from there, else YouTube Music's (catalogues/spotify/resolve.ts). An
  * import from Spotify's data export runs on the entries it came with and asks Spotify only for each
  * track's length and ISRC: refused, it goes by what the file names and leaves Spotify alone for
  * `SPOTIFY_REST_MS`, never stopping.
@@ -27,9 +27,9 @@ import { AdapterError } from '../../adapters/http/fetch.js';
 import { SpotifyError, type SpotifyPlaylist } from '../../adapters/spotify/client.js';
 import type { SpotifyTrack } from '../../adapters/spotify/schemas.js';
 import type { YtSong } from '../../adapters/ytmusic/client.js';
-import { pacedSearch, resolveEntries } from '../../music/import/resolve.js';
+import { pacedSearch, resolveEntries } from '../../catalogues/spotify/resolve.js';
 import type { StoredRow } from '../../libraryIndex/store.js';
-import { librarySongs } from '../../music/import/library.js';
+import { librarySongs } from '../../catalogues/spotify/library.js';
 import type { Db } from '../../store/connection.js';
 import {
   fileEntries,

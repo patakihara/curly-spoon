@@ -5,25 +5,14 @@
  * whole match, which the import tags the file from and M3.albums later replaces it by. MusicBrainz
  * unreachable throws from its client, so the request is held, never kept untagged.
  */
-import { z } from 'zod';
 import type { JobLog } from '../../jobs/schedule.js';
 import type { Db } from '../../store/connection.js';
 import { releasesOf, type StoredRequest } from '../../store/requests.js';
 import { streamedTrack } from '../../store/streamedTracks.js';
 import type { SearchOutcome } from '../steps.js';
-import { type MatchDeps, matchSong, type SongMatch } from './match.js';
+import { type MatchDeps, matchSong } from './match.js';
 import type { Release } from '../../store/requestMachine.js';
-
-/** What a song's release holds: the song, and the match it is tagged from. */
-export const SongDetails = z
-  .object({
-    youtubeMusicId: z.string().regex(/^[\w-]{1,64}$/),
-    match: z
-      .object({ source: z.enum(['MusicBrainz', 'YouTube Music']), album: z.string() })
-      .passthrough(),
-  })
-  .strict();
-export type SongDetails = z.infer<typeof SongDetails>;
+import { type SongMatch, type SongDetails } from '../../library/keptSongs.js';
 
 export interface SongSearchDeps {
   db: Db;

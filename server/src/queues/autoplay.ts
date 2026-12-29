@@ -48,7 +48,7 @@ import {
 } from '@auralis/schema';
 import { INSTANT_MIX_LIMIT } from '../adapters/jellyfin/client.js';
 import type { IndexItem } from '../adapters/jellyfin/schemas.js';
-import { trackHeldFor } from '../music/catalogue.js';
+import { trackHeldFor } from '../catalogues/songs.js';
 import { booksInSeries, indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { type Chapters, type Knows, listAhead, placeIn } from '../lists/listeningList.js';
 import { mixAhead, mixGoing, type Titles } from '../lists/mixes.js';

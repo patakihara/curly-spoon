@@ -3,7 +3,7 @@
  * upstream as a progress report is. While the device holds the play that covers the entry, that play
  * reports it and counts its listening (`openPlays.ts`). Otherwise, as after a while offline, what was
  * listened to of a book or an episode reaches Audiobookshelf as a session of its own, dated when it was
- * (`lateListens.ts`), and a place with nothing listened to as a play opened and closed at once; music,
+ * (`store/lateListens.ts`), and a place with nothing listened to as a play opened and closed at once; music,
  * which has no resume point to keep, counts as `playCounts.ts` says.
  *
  * Of places the newest wins: one Audiobookshelf has progress newer than moves nothing. Listening counts

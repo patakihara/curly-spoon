@@ -19,10 +19,11 @@ import type {
   YtMusicClient,
   YtSong,
 } from '../adapters/ytmusic/client.js';
-import { foundRows, within } from '../requests/albums/catalogue.js';
+import { foundRows } from './albums.js';
 import type { Db } from '../store/connection.js';
 import { rememberTracks } from '../store/streamedTracks.js';
 import { latinLookalikes, plainTitle, searchFold, titleKey } from '../text/fold.js';
+import { within } from './within.js';
 
 const SEARCH_LIMIT_MS = 4_000;
 const KEPT_MS = 5 * 60_000;

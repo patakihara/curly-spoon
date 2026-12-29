@@ -28,7 +28,7 @@ import {
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { entryOf } from '../../adapters/spotify/client.js';
-import type { ImportEntry } from '../../music/import/resolve.js';
+import type { ImportEntry } from '../../catalogues/spotify/resolve.js';
 import type { Db } from '../../store/connection.js';
 import { CAME, dropImported, itemsOf, placedItems, placeImported } from '../../store/lists.js';
 

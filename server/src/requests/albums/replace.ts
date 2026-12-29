@@ -48,19 +48,10 @@ import { searchFold, titleKey } from '../../text/fold.js';
 import { addClaim } from '../../store/claims.js';
 import type { Db } from '../../store/connection.js';
 import { moveRefs, type RefMove } from '../../store/refs.js';
-import {
-  getRequest,
-  noteHandle,
-  peopleOn,
-  requestsInLibrary,
-  type StoredRequest,
-} from '../../store/requests.js';
+import { getRequest, noteHandle, peopleOn, requestsInLibrary } from '../../store/requests.js';
 import { linkedAccounts } from '../../store/upstreamLinks.js';
-import { SongHandle } from '../songs/download.js';
 import { findPlaced, keptIdOf, songPlace } from '../songs/place.js';
-import type { SongMatch } from '../songs/match.js';
-import { SongDetails } from '../songs/search.js';
-import { SongMatchSchema } from '../songs/tags.js';
+import { type SongMatch, keptSong } from '../../library/keptSongs.js';
 
 /** How far a kept song's length may be from its track's, as a keep matches (M3.keep). */
 const LENGTH_TOLERANCE_SECONDS = 4;
@@ -147,20 +138,6 @@ export const Replacing = z
 type Replacing = z.infer<typeof Replacing>;
 
 const fold = (text: string) => searchFold(text).trim();
-
-/** A song request's match and handle, or null for one that is not a kept song's. */
-export function keptSong(request: StoredRequest) {
-  const details = SongDetails.safeParse(request.release?.details);
-  if (!details.success) return null;
-  const match = SongMatchSchema.safeParse(details.data.match);
-  if (!match.success) return null;
-  const handle = SongHandle.safeParse(request.handle);
-  return {
-    youtubeMusicId: details.data.youtubeMusicId,
-    match: match.data,
-    made: handle.success ? (handle.data.made ?? []) : [],
-  };
-}
 
 /** The kept song's own file, carrying its id; null when a household file answered its keep. */
 async function keptFileOf(deps: ReplaceDeps, match: SongMatch, youtubeMusicId: string) {

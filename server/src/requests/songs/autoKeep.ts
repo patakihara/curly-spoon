@@ -10,7 +10,7 @@
  * still keep it by hand. A song whose keep was refused is asked for again by the next one. Another person's play joins the keep under way, as any keep does. Asking
  * runs beside the report and never fails it: a refusal, such as too many requests, is logged.
  */
-import type { Db } from '../store/connection.js';
+import type { Db } from '../../store/connection.js';
 
 /** How far into the song a play must reach, as a share of its length. */
 export const AUTO_KEEP_POSITION = 0.9;
