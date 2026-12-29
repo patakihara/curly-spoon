@@ -21,9 +21,9 @@
 import type { YoutubeClient } from '../adapters/youtube/client.js';
 import { YoutubeBlocked } from '../adapters/youtube/client.js';
 import type { YtChannel, YtUpload } from '../adapters/youtube/schemas.js';
-import { ExtractorFailure } from '../music/extractor.js';
-import type { Music } from '../music/index.js';
-import { type StreamAnswer, StreamFailure } from '../music/streamCache.js';
+import { ExtractorFailure } from '../adapters/ytdlp/extractor.js';
+import type { Music } from '../streaming/index.js';
+import { type StreamAnswer, StreamFailure } from '../streaming/streamCache.js';
 import type { Db } from '../store/connection.js';
 import {
   channelDue,

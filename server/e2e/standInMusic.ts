@@ -13,8 +13,8 @@ import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { type Recording, recordingSchema } from '../record/http/recording.js';
 import { replayFetch } from '../record/http/replay.js';
 import { type YtSong, YtMusicClient } from '../src/adapters/ytmusic/client.js';
-import { type SpawnLike } from '../src/music/extractor.js';
-import { Music, type MusicLog } from '../src/music/index.js';
+import { type SpawnLike } from '../src/adapters/ytdlp/extractor.js';
+import { Music, type MusicLog } from '../src/streaming/index.js';
 import { type Db } from '../src/store/connection.js';
 
 export type MusicSource = 'answers' | 'unavailable';

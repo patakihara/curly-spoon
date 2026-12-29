@@ -1,11 +1,11 @@
 /**
- * A kept song's tags: the shared track tags (`music/tags.ts`) as Vorbis comments. A MusicBrainz
+ * A kept song's tags: the shared track tags (`audioFiles/tags.ts`) as Vorbis comments. A MusicBrainz
  * match writes its ids, place on the release and dates; a song MusicBrainz does not know writes only
  * YouTube Music's names. Every file carries `YOUTUBE_MUSIC_ID`, which is how a file already placed
  * is known to be this song's own.
  */
-import { type TrackTags, trackComments } from '../../music/tags.js';
-import type { VorbisComment } from '../../music/vorbis.js';
+import { type TrackTags, trackComments } from '../../audioFiles/tags.js';
+import type { VorbisComment } from '../../audioFiles/vorbis.js';
 import type { MusicBrainzMatch, SongMatch } from '../../library/keptSongs.js';
 
 /** The comment a kept file is known by. */

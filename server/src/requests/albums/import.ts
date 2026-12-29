@@ -36,7 +36,7 @@ import type { Release } from '../../adapters/musicbrainz/schemas.js';
 import type { QbittorrentClient } from '../../adapters/qbittorrent/client.js';
 import type { JobLog } from '../../jobs/schedule.js';
 import { indexOneJellyfinAlbum } from '../../libraryIndex/job.js';
-import { writeFlacTags } from '../../music/flac/write.js';
+import { writeFlacTags } from '../../audioFiles/flac/write.js';
 import {
   type AlbumFolders,
   albumFolders,
@@ -47,11 +47,11 @@ import {
   musicName,
   trackNumberName,
   yearOf,
-} from '../../music/folders.js';
-import { writeId3Tags } from '../../music/id3/write.js';
-import { OpusRefused } from '../../music/opus/ebml.js';
-import { remux } from '../../music/opus/remux.js';
-import { type TrackTags, trackComments } from '../../music/tags.js';
+} from '../../audioFiles/folders.js';
+import { writeId3Tags } from '../../audioFiles/id3/write.js';
+import { OpusRefused } from '../../audioFiles/opus/ebml.js';
+import { remux } from '../../audioFiles/opus/remux.js';
+import { type TrackTags, trackComments } from '../../audioFiles/tags.js';
 import type { Db } from '../../store/connection.js';
 import { getRequest, noteHandle, type StoredRequest } from '../../store/requests.js';
 import type { TorrentFile } from '../../adapters/torrent/files.js';

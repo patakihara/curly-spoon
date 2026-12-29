@@ -53,7 +53,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { spotifyPlaylistId } from '../adapters/spotify/link.js';
 import { personalView } from '../library/personal.js';
 import { pageSongs, songRows } from '../catalogues/songs.js';
-import type { Music } from '../music/index.js';
+import type { Music } from '../streaming/index.js';
 import type { OutsideMusic } from '../catalogues/outsideMusic.js';
 import { albumRows, type AlbumCatalogue } from '../catalogues/albums.js';
 import { bookRows, type BookCatalogue } from '../catalogues/books.js';

@@ -1,6 +1,6 @@
 /**
  * Where a kept song goes in Music, and putting it there, by the shared folder rules
- * (`music/folders.ts`): its album's folder, no year or number where the match has none. Where the
+ * (`audioFiles/folders.ts`): its album's folder, no year or number where the match has none. Where the
  * album's folder already holds a file of the same track number and title, of any kind, the household
  * has the song: nothing is added, and the request is answered by that file.
  *
@@ -26,9 +26,9 @@ import {
   trackNumberName,
   unmakeFolders,
   yearOf,
-} from '../../music/folders.js';
-import { oggPackets } from '../../music/opus/ogg.js';
-import { type OpusTags, readOpusTagsPacket } from '../../music/opus/remux.js';
+} from '../../audioFiles/folders.js';
+import { oggPackets } from '../../audioFiles/opus/ogg.js';
+import { type OpusTags, readOpusTagsPacket } from '../../audioFiles/opus/remux.js';
 import { YOUTUBE_MUSIC_ID } from './tags.js';
 import type { SongMatch } from '../../library/keptSongs.js';
 

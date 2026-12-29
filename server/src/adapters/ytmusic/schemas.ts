@@ -185,7 +185,7 @@ export const radioAnswerSchema = z.object({
 
 /**
  * The player's answer, cut to what decides a play: its status, the track it names, and its formats,
- * each row left for the audio-only guard (`parsePlayer` in music/schemas.ts) to read alone.
+ * each row left for the audio-only guard (`parsePlayer` in adapters/ytdlp/schemas.ts) to read alone.
  */
 export const playerAnswerSchema = z.object({
   responseContext: responseContextSchema.optional(),

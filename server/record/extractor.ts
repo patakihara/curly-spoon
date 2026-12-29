@@ -20,7 +20,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { extractorArgs, type Tier, trimmedConfig } from '../src/music/extractor.js';
+import { extractorArgs, type Tier, trimmedConfig } from '../src/adapters/ytdlp/extractor.js';
 import { type Recording, serializeRecording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import {

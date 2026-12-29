@@ -63,7 +63,7 @@ import { type AbsAccess, type Reach, standingOf } from '../upstream/reach.js';
 import { artOf, PAGE_KINDS, ART_WIDTH } from '../library/art.js';
 import { signedIn } from './auth.js';
 import { coverFor } from '../covers/kept.js';
-import { type Music, TrackRefused } from '../music/index.js';
+import { type Music, TrackRefused } from '../streaming/index.js';
 import { personalView } from '../library/personal.js';
 import { awaitedVideo, videoNotes } from '../libraryIndex/awaited.js';
 import { refusalFor } from '../upstream/access.js';

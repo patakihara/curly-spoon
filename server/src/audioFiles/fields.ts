@@ -4,9 +4,9 @@
  * is known as Auralis's own. A file with no tag, or one that is neither, says nothing.
  */
 import { type FileHandle, open } from 'node:fs/promises';
-import { flacComments, readFlac } from '../flac/blocks.js';
-import { frameStrings, id3v2Length, readId3Tag } from '../id3/frames.js';
-import { TagsRefused } from '../tags.js';
+import { flacComments, readFlac } from './flac/blocks.js';
+import { frameStrings, id3v2Length, readId3Tag } from './id3/frames.js';
+import { TagsRefused } from './tags.js';
 
 export interface TrackFields {
   readonly trackNumber: number | null;

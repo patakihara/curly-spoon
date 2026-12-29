@@ -5,11 +5,11 @@
  * When the new blocks fit where the old ones and their padding stood, they are written in place and
  * the file keeps its size; else the file is rewritten with 8 KiB of padding or a little more, so its
  * audio starts at the same offset modulo 4 KiB and keeps sharing the source's disk blocks
- * (audio/rewrite.ts). Either way the audio frames are never touched.
+ * (audioFiles/rewrite.ts). Either way the audio frames are never touched.
  */
 import { open } from 'node:fs/promises';
-import type { RangeClone } from '../audio/cloneRange.js';
-import { rewrite, rewritePadding, type TagWrite, writeInPlace } from '../audio/rewrite.js';
+import type { RangeClone } from '../cloneRange.js';
+import { rewrite, rewritePadding, type TagWrite, writeInPlace } from '../rewrite.js';
 import { replacedComment } from '../tags.js';
 import { type VorbisComment, vorbisCommentBody } from '../vorbis.js';
 import { BLOCK, blockBytes, MAX_BLOCK, flacComments, type FlacFile, readFlac } from './blocks.js';

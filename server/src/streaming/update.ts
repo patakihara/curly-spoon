@@ -10,38 +10,31 @@
  * network failure, a full disk, or a bot wall on a candidate, says nothing of the binary and changes
  * nothing; a bot wall on the version in use stops the run, since no update can help.
  */
-import { createHash } from 'node:crypto';
-import { createWriteStream, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { chmod, rename } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { pipeline } from 'node:stream/promises';
-import { type Release, releaseSchema, sumOf } from '../adapters/github/schemas.js';
+import {
+  BadDownload,
+  GithubReleases,
+  isDownloadHost,
+  MOST_ARCHIVE_BYTES,
+  NoResult,
+} from '../adapters/github/client.js';
+import { type Release, sumOf } from '../adapters/github/schemas.js';
 import { type FetchLike } from '../adapters/http/fetch.js';
-import { readCapped } from '../adapters/http/publicFetch.js';
 import type { Canary, CanaryResult } from './canary.js';
-import { type RunResult, runChild, type SpawnLike } from './extractor.js';
+import { type RunResult, runChild, type SpawnLike } from '../adapters/ytdlp/extractor.js';
 import { BINARY, type ExtractorVersions, type VersionSource } from './versions.js';
 
 export const UPDATE_EVERY_MS = 60 * 60_000;
 export const UPDATE_DUE_AFTER_MS = 20 * 60 * 60_000;
 
-/** The archive is 41 MB; past this the download stops. */
-const MOST_ARCHIVE_BYTES = 120 * 1024 * 1024;
-const MOST_TEXT_BYTES = 4 * 1024 * 1024;
-const MOST_REDIRECTS = 3;
-const ASKED_MS = 120_000;
-const USER_AGENT = 'auralis-extractor-update';
 const CHILD_PATH = '/usr/local/bin:/usr/bin:/bin';
 const SUMS = 'SHA2-256SUMS';
 const NO_ROOM = /no space left|disk full|quota exceeded/i;
 
 const STABLE = 'https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest';
 const NIGHTLY = 'https://api.github.com/repos/yt-dlp/yt-dlp-nightly-builds/releases/latest';
-
-/** Where an archive may come from: GitHub, and the host it redirects a download to. */
-const isDownloadHost = (url: URL) =>
-  url.protocol === 'https:' &&
-  (url.hostname === 'github.com' || /\.githubusercontent\.com$/.test(url.hostname));
 
 /** The published archive for this machine, and the binary's name inside it. */
 export function archiveFor(arch: string): { archive: string; binary: string } | null {
@@ -72,16 +65,14 @@ export interface ExtractorUpdateOptions {
   log: { warn: (details: Record<string, unknown>, message: string) => void };
 }
 
-/** Something between here and GitHub failed, which says nothing of the version. */
-class NoResult extends Error {}
-
-/** The download itself is at fault: the version is failed, without running anything further. */
-class BadDownload extends Error {}
-
 export class ExtractorUpdate {
   private ticked = false;
 
-  constructor(private readonly opts: ExtractorUpdateOptions) {}
+  private readonly github: GithubReleases;
+
+  constructor(private readonly opts: ExtractorUpdateOptions) {
+    this.github = new GithubReleases(opts.fetch);
+  }
 
   /** One hourly tick: the first after a start does nothing, and the rest run only when due. */
   async tick(): Promise<UpdateOutcome> {
@@ -146,7 +137,7 @@ export class ExtractorUpdate {
     currentPassed: boolean,
   ): Promise<UpdateOutcome> {
     const { versions, canary, now, log } = this.opts;
-    const release = await this.latest(url);
+    const release = await this.github.latest(url);
     const version = release.tag_name;
     if (version <= versions.now().version) return 'current';
     const before = versions.row(version);
@@ -190,13 +181,6 @@ export class ExtractorUpdate {
     }
   }
 
-  private async latest(url: string): Promise<Release> {
-    const text = await this.text(url, { accept: 'application/vnd.github+json' });
-    const parsed = releaseSchema.safeParse(safeJson(text));
-    if (!parsed.success) throw new NoResult('a release answer was not understood');
-    return parsed.data;
-  }
-
   /** Downloads and checks the archive, and only then unpacks it and lets it run. */
   private async unpack(
     release: Release,
@@ -211,11 +195,11 @@ export class ExtractorUpdate {
     for (const { browser_download_url: url } of [archive, sums]) {
       if (!isDownloadHost(new URL(url))) throw new BadDownload('a download is named elsewhere');
     }
-    const sum = sumOf(await this.text(sums.browser_download_url, {}), asset.archive);
+    const sum = sumOf(await this.github.text(sums.browser_download_url, {}), asset.archive);
     if (sum === undefined) throw new BadDownload('the checksum file does not name the archive');
     const zip = join(dirname(into), `${release.tag_name}.zip`);
     try {
-      const got = await this.download(archive.browser_download_url, zip);
+      const got = await this.github.download(archive.browser_download_url, zip);
       if (got !== sum) throw new BadDownload('the checksum does not match');
       await this.unzip(zip, into);
     } finally {
@@ -259,78 +243,6 @@ export class ExtractorUpdate {
       ...(timeoutMs === undefined ? {} : { timeoutMs }),
     });
   }
-
-  /** A GET, following a redirect only to GitHub's own download hosts. */
-  private async ask(url: string, headers: Record<string, string>): Promise<Response> {
-    let at = url;
-    for (let hops = 0; hops <= MOST_REDIRECTS; hops += 1) {
-      const signal = AbortSignal.timeout(ASKED_MS);
-      let answer: Response;
-      try {
-        answer = await this.opts.fetch(at, {
-          method: 'GET',
-          headers: { 'user-agent': USER_AGENT, ...headers },
-          redirect: 'manual',
-          signal,
-        });
-      } catch {
-        throw new NoResult('GitHub could not be reached');
-      }
-      if (answer.status < 300 || answer.status >= 400) {
-        if (answer.ok) return answer;
-        await answer.body?.cancel();
-        throw new NoResult(`GitHub answered ${answer.status}`);
-      }
-      const location = answer.headers.get('location');
-      await answer.body?.cancel();
-      if (location === null || !URL.canParse(location, at)) break;
-      const next = new URL(location, at);
-      if (!isDownloadHost(next)) break;
-      at = next.href;
-    }
-    throw new BadDownload('a download led somewhere else');
-  }
-
-  private async text(url: string, headers: Record<string, string>): Promise<string> {
-    const answer = await this.ask(url, headers);
-    const bytes = await readCapped(answer, MOST_TEXT_BYTES).catch(() => {
-      throw new NoResult('GitHub stopped answering');
-    });
-    if (bytes === null) throw new BadDownload('an answer is too large');
-    return Buffer.from(bytes).toString('utf8');
-  }
-
-  /** Streams the archive to `path`, within the cap; its SHA-256. */
-  private async download(url: string, path: string): Promise<string> {
-    const answer = await this.ask(url, {});
-    if (answer.body === null) throw new BadDownload('the archive came empty');
-    const hash = createHash('sha256');
-    const reader = answer.body.getReader();
-    const chunks = async function* () {
-      let total = 0;
-      try {
-        for (;;) {
-          const { done, value } = await reader.read().catch(() => {
-            throw new NoResult('the download stopped');
-          });
-          if (done) return;
-          total += value.byteLength;
-          if (total > MOST_ARCHIVE_BYTES) throw new BadDownload('the archive is too large');
-          hash.update(value);
-          yield value;
-        }
-      } finally {
-        await reader.cancel().catch(() => undefined);
-      }
-    };
-    try {
-      await pipeline(chunks, createWriteStream(path, { mode: 0o600 }));
-    } catch (error) {
-      if (error instanceof NoResult || error instanceof BadDownload) throw error;
-      throw new NoResult('the archive could not be written');
-    }
-    return hash.digest('hex');
-  }
 }
 
 /** A failure of the machine, such as a full disk: `ENOSPC` and its kin carry a code. */
@@ -341,12 +253,4 @@ function holdsOtherThanFiles(dir: string): boolean {
   return readdirSync(dir, { withFileTypes: true, recursive: true }).some(
     (entry) => !entry.isFile() && !entry.isDirectory(),
   );
-}
-
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
 }

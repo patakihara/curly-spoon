@@ -1,7 +1,7 @@
 /**
  * A track's tags as Auralis writes them, under Picard's names, which Jellyfin's prober reads
  * (checked live). One set for every file Auralis tags: a kept song's Opus and an album's FLAC as
- * Vorbis comments, an album's MP3 as ID3v2.4 frames (`music/id3/frames.ts`). A tag left out (null,
+ * Vorbis comments, an album's MP3 as ID3v2.4 frames (`audioFiles/id3/frames.ts`). A tag left out (null,
  * empty) is not written.
  */
 import type { VorbisComment } from './vorbis.js';

@@ -34,7 +34,7 @@ import { indexOneAbsItem } from './libraryIndex/job.js';
 import { refreshSearchItems } from './libraryIndex/searchText.js';
 import { startIndexJob } from './libraryIndex/start.js';
 import { lyricsService, startLyricsJob } from './lyrics/start.js';
-import { type Music, type MusicLog, ytMusic } from './music/index.js';
+import { type Music, type MusicLog, ytMusic } from './streaming/index.js';
 import { albumSteps } from './requests/albums/index.js';
 import { jellyfinPeople } from './requests/albums/replace.js';
 import type { AlbumCatalogue } from './catalogues/albums.js';

@@ -15,8 +15,8 @@
  */
 import { lstat, realpath } from 'node:fs/promises';
 import { join, sep } from 'node:path';
-import { audioDurationMs } from '../../music/audio/duration.js';
-import { trackFields } from '../../music/audio/fields.js';
+import { audioDurationMs } from '../../audioFiles/duration.js';
+import { trackFields } from '../../audioFiles/fields.js';
 import type { TorrentFile } from '../../adapters/torrent/files.js';
 import { type Edition, type EditionRelease, releaseFor } from './editions.js';
 import { audioFiles } from './fit.js';

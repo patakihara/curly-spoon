@@ -4,9 +4,9 @@
  * as ffmpeg counts it; with none, a constant bit rate over the bytes between the ID3 tags.
  */
 import { type FileHandle, open } from 'node:fs/promises';
-import { readFlac } from '../flac/blocks.js';
-import { id3v2Length } from '../id3/frames.js';
-import { TagsRefused } from '../tags.js';
+import { readFlac } from './flac/blocks.js';
+import { id3v2Length } from './id3/frames.js';
+import { TagsRefused } from './tags.js';
 
 export interface MpegFrame {
   /** 1, 2 or 2.5. */

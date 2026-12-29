@@ -1,6 +1,6 @@
 import { listJobs, listUsers as listUsersRoute, runJob } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
-import type { Music } from '../music/index.js';
+import type { Music } from '../streaming/index.js';
 import { serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { listUsers } from '../store/users.js';

@@ -92,9 +92,9 @@ import {
   type Music,
   StreamingUnavailable,
   TrackRefused,
-} from '../music/index.js';
-import { ExtractorFailure } from '../music/extractor.js';
-import { RangeRefused, StreamFailure } from '../music/streamCache.js';
+} from '../streaming/index.js';
+import { ExtractorFailure } from '../adapters/ytdlp/extractor.js';
+import { RangeRefused, StreamFailure } from '../streaming/streamCache.js';
 import { keptTrack } from '../library/keptSongs.js';
 import type { FeedAudio } from '../adapters/feed/audio.js';
 import { feedEpisode, isFeedEpisode, rememberFeedEpisode } from '../store/feedEpisodes.js';

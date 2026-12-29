@@ -26,7 +26,7 @@ import {
   RangeNotSatisfiable,
 } from '../adapters/stream.js';
 import type { Db } from '../store/connection.js';
-import { isStreamHost, type StreamUrl, YT_ID } from './schemas.js';
+import { isStreamHost, type StreamUrl, YT_ID } from '../adapters/ytdlp/schemas.js';
 
 /** About a minute of audio, far below the 30 MiB closed range that stalled (checked live). */
 export const CHUNK_BYTES = 1024 * 1024;
