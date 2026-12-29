@@ -21,6 +21,7 @@ One pipeline and status vocabulary for all three media, so every request renders
   - picks automatically when one release clearly wins. Otherwise it shows <span class="pill t-req">Needs choice</span>, one tap to choose;
   - with none of the album itself, takes only that album from a discography, unasked; failing that, saves it from YouTube Music;
   - imports itself: matches files to an edition, tags them, files them under `/data/media/Music` (sharing the torrent's disk space) and refreshes Jellyfin. A torrent replaces songs already kept from that album, play history following the MusicBrainz ids.
+  - Albums Jellyfin has no cover for get the Cover Art Archive's.
   - **A clean album catalogue** from MusicBrainz, unlike Lidarr's raw one:
     - **one entry per album**, with its editions, remasters and regional releases folded under it;
     - EPs, singles, compilations and live albums in their own groups;

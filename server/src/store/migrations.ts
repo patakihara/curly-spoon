@@ -2096,6 +2096,25 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    // Covers found for the library's albums Jellyfin has none for (covers/kept.ts); no image: none found.
+    id: 79,
+    name: 'album_covers',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE album_covers (
+          source   TEXT NOT NULL CHECK (source = 'jellyfin'),
+          album_id TEXT NOT NULL PRIMARY KEY,
+          asked_by TEXT NOT NULL,
+          asked_at INTEGER NOT NULL,
+          mime     TEXT,
+          image    BLOB,
+          CHECK ((mime IS NULL) = (image IS NULL)),
+          FOREIGN KEY (source, album_id)
+            REFERENCES index_items(source, upstream_id) ON DELETE CASCADE
+        ) STRICT;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

@@ -25,6 +25,7 @@
  * - Art: the Audiobookshelf cover or the Jellyfin primary image, asked for through that account and
  *   passed on as it streams, at the size asked for. The client only ever sees this
  *   server's own `/api/media/{ref}/art`; it is kept a day, private to the person.
+ *   An album Jellyfin has none for has the cover found for it (`covers/`), at its one size.
  *   An artist's picture is served the same way, to who may see something of theirs: the artists the
  *   index names carry their Jellyfin ids. Who may see
  *   art is checked once a minute per person, so a grid of covers costs one lookup of each
@@ -64,6 +65,7 @@ import { albumRequestOf } from '../requests/albums/catalogue.js';
 import { PAGE_KINDS } from './art.js';
 import { signedIn } from './auth.js';
 import { entry } from './library.js';
+import { coverFor } from '../covers/kept.js';
 import { type Music, TrackRefused } from '../music/index.js';
 import { refusalFor, type UpstreamAccess } from './play.js';
 import { follows } from '../library/follows.js';
@@ -309,6 +311,13 @@ export function itemRoutes(
       return artAnswer(await options.music.openArt(id, width).catch(artRefusal));
     }
     const item = await openable(request, params.ref, true);
+    const found =
+      item.kind === 'album' && item.image === item.row.id ? coverFor(db, item.image) : null;
+    if (found !== null) {
+      const { mime, bytes } = found;
+      const headers = { 'content-type': mime, 'content-length': String(bytes.length) };
+      return artAnswer({ status: 200, headers, body: new Blob([bytes]).stream() });
+    }
     const opened =
       item.kind === 'album'
         ? item.jellyfin.openImage(item.image, width)

@@ -4,6 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { EpisodeOrder, MediaRef, MediaSource } from '@auralis/schema';
+import { hasCover } from '../covers/kept.js';
 import { shuffled } from '../library/shuffled.js';
 import { searchText, writeSearchItem } from '../search/items.js';
 import type { Db } from '../store/connection.js';
@@ -418,6 +419,7 @@ export function storedOrdering(db: Db, showId: string): ShowOrdering | undefined
   };
 }
 
+/** The rows with their external ids; an album has art too where a cover was found for it. */
 function ids(db: Db, rows: RawRow[]): StoredRow[] {
   const read = statement(
     db,
@@ -425,7 +427,9 @@ function ids(db: Db, rows: RawRow[]): StoredRow[] {
   );
   return rows.map((raw) => {
     const found = read.all(raw.source, raw.upstream_id) as { scheme: string; value: string }[];
-    return fromRaw(raw, Object.fromEntries(found.map((i) => [i.scheme, i.value])));
+    const row = fromRaw(raw, Object.fromEntries(found.map((i) => [i.scheme, i.value])));
+    const isBare = row.kind === 'album' && !row.hasArt;
+    return isBare && hasCover(db, row.id) ? { ...row, hasArt: true } : row;
   });
 }
 

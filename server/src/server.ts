@@ -1,6 +1,6 @@
 /**
  * The whole server from its configuration: the database, the sign-on, each upstream's
- * provisioner, the app with its request job and Spotify import job, the library index job, the chapters job, the job deleting shows nobody follows, the lyrics backfill and the extractor's update, wired as they run. `main.ts` starts it with the network's `fetch`;
+ * provisioner, the app with its request job and Spotify import job, the library index job, the chapters job, the covers job, the job deleting shows nobody follows, the lyrics backfill and the extractor's update, wired as they run. `main.ts` starts it with the network's `fetch`;
  * anything else that runs the server (a harness on recordings) passes its own `fetch` here and
  * changes nothing else.
  */
@@ -10,6 +10,7 @@ import type { Server as HttpServer } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import { AbsClient } from './adapters/audiobookshelf/client.js';
 import { AbsProvisioner } from './adapters/audiobookshelf/provision.js';
+import { CoverArtClient } from './adapters/coverart/client.js';
 import { startLeftShows } from './library/leftShows.js';
 import { readFeed } from './adapters/feed/client.js';
 import type { FetchLike } from './adapters/http/fetch.js';
@@ -25,6 +26,7 @@ import { OidcClient } from './auth/oidc.js';
 import { createProxyTrust } from './auth/proxy.js';
 import { startBrowseJob } from './browse/start.js';
 import { startChaptersJob } from './chapters/job.js';
+import { startCoversJob } from './covers/job.js';
 import type { AppConfig } from './config.js';
 import { loadSecretKey } from './crypto/secretBox.js';
 import { indexOneAbsItem } from './libraryIndex/job.js';
@@ -363,6 +365,13 @@ export async function assembleServer(
     audible: 'steps' in books ? books.audible : null,
     log: app.log,
   });
+  const { coverArtUrl } = config.songs;
+  const stopCoversJob = startCoversJob({
+    db,
+    musicBrainz,
+    coverArt: coverArtUrl === null ? null : new CoverArtClient({ baseUrl: coverArtUrl, fetch }),
+    log: app.log,
+  });
   const stopLeftShows = startLeftShows(config, { db, abs: absProvisioner, log: app.log });
   const stopLyricsJob = startLyricsJob(config, { db, fetch, lyrics, log: app.log });
 
@@ -378,6 +387,7 @@ export async function assembleServer(
       stopIndexJob();
       stopBrowseJob();
       stopChaptersJob();
+      stopCoversJob();
       stopLeftShows();
       stopLyricsJob();
       await streamed?.stop();

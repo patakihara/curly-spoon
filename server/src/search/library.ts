@@ -150,9 +150,14 @@ const NAMING = `
   WHERE search_fts MATCH @inNames AND s.names <> '[]'
   ORDER BY s.source, s.names`;
 
+/** Whether a cover was found for the album of this row (covers/kept.ts). */
+const COVERED = (row: 'i' | 'p') => `EXISTS (SELECT 1 FROM album_covers c
+      WHERE c.source = ${row}.source AND c.album_id = ${row}.upstream_id AND c.image IS NOT NULL)`;
+
 const DETAILS = `
-  SELECT i.title, i.creators, i.duration, i.year, i.published_at, i.has_art, i.parent_id,
-    p.title AS parent_title, p.has_art AS parent_has_art
+  SELECT i.title, i.creators, i.duration, i.year, i.published_at, i.parent_id,
+    p.title AS parent_title, i.has_art OR ${COVERED('i')} AS has_art,
+    p.has_art OR ${COVERED('p')} AS parent_has_art
   FROM index_items i
   LEFT JOIN index_items p ON p.source = i.source AND p.upstream_id = i.parent_id
   WHERE i.source = ? AND i.upstream_id = ?`;
