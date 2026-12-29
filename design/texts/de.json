@@ -15,5 +15,6 @@
   "range.from": "Von",
   "range.to": "Bis",
   "find.close": "Suche schließen",
-  "request.label": "Anfragen"
+  "request.label": "Anfragen",
+  "add.label": "Hinzufügen"
 }

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="display:flex;flex-direction:column;gap:{{ headGap }}px">
+  <dc-import name="ShelfHeading" id="{{ id }}" title="{{ title }}" subtitle="{{ sub }}" opens="{{ opens }}" ix="{{ ix }}" visuals="{{ headVis }}" symbol-visuals="{{ symVis }}" hint-size="100%,44px"></dc-import>
+  <div style="display:grid;grid-auto-flow:column;grid-template-rows:repeat({{ rows }},auto);grid-auto-columns:{{ column }};overflow-x:auto;scroll-snap-type:x mandatory">
+    <sc-for list="{{ songs }}" as="s" hint-placeholder-count="3"><div style="min-width:0;scroll-snap-align:start"><dc-import name="ListRow" dc-props="{{ s.props }}" text="{{ s.text }}" sub="{{ s.sub }}" art="{{ s.art }}" hint-size="100%,60px"></dc-import></div></sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:240}}">
+// Web implementation of design component rowShelf, drawn from its item node (platforms/web/draw.js): its heading over its entries, each
+// a ListRow, in columns that are swiped sideways. Props: the node's (slots { entries }). No values of its own.
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, v = p.visuals || {}, nodes = (p.slots || {}).entries || [], rows = Math.max(1, Math.min(+v.rows || 1, nodes.length));
+    return { id: p.itemId || '', title: p.title || '', sub: p.subtitle || '', opens: p.opens, ix: p, headVis: (p.partVisuals || {}).heading, symVis: p.symbolVisuals, headGap: +v.headingGap || 0,
+      rows, column: nodes.length <= rows ? '100%' : 'min(' + v.columnShare + ', ' + v.columnMax + 'px)',
+      songs: nodes.map(n => ({ props: n.props, text: n.props.title || '', sub: n.props.subtitle || '', art: n.props.imageCss(n.props.image) })) };
+  }
+}
+</script>
+</body>
+</html>

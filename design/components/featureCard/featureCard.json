@@ -1,0 +1,112 @@
+{
+  "extends": "listItem",
+  "props": {
+    "title": "string",
+    "subtitle": "string",
+    "image": "string",
+    "description": "string",
+    "reason": "string",
+    "badge": "value",
+    "more": "slot",
+    "actions": "slot"
+  },
+  "visuals": {
+    "fill": {
+      "default": {
+        "token": "color.surfaceRaised"
+      }
+    },
+    "radius": {
+      "default": {
+        "token": "radius.lg"
+      }
+    },
+    "pad": {
+      "default": {
+        "token": "space.lg"
+      }
+    },
+    "gap": {
+      "default": {
+        "token": "space.lg"
+      }
+    },
+    "art": {
+      "default": 104
+    },
+    "artRadius": {
+      "default": {
+        "token": "radius.md"
+      }
+    },
+    "artFill": {
+      "default": {
+        "token": "color.placeholder"
+      }
+    },
+    "textGap": {
+      "default": {
+        "token": "space.sm"
+      }
+    },
+    "titleSize": {
+      "default": {
+        "token": "font.size.lg"
+      }
+    },
+    "titleWeight": {
+      "default": {
+        "token": "font.weight.bold"
+      }
+    },
+    "titleLines": {
+      "default": 2
+    },
+    "subSize": {
+      "default": {
+        "token": "font.size.xs"
+      }
+    },
+    "subColor": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
+    },
+    "subLines": {
+      "default": 2
+    },
+    "aboutSize": {
+      "default": {
+        "token": "font.size.xs"
+      }
+    },
+    "aboutLines": {
+      "default": 3
+    },
+    "aboutColor": {
+      "default": {
+        "role": "content"
+      }
+    },
+    "aboutLineHeight": {
+      "default": 1.45
+    },
+    "reasonSize": {
+      "default": {
+        "token": "font.size.2xs"
+      }
+    },
+    "reasonColor": {
+      "default": {
+        "token": "color.onSurfaceVariant"
+      }
+    },
+    "reasonLines": {
+      "default": 2
+    }
+  },
+  "parts": {
+    "badge": "badge",
+    "image": null
+  }
+}

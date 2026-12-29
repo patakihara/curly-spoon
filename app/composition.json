@@ -92,6 +92,11 @@
   "carouselEntry",
   "tileGrid",
   "tile",
+  "rowShelf",
+  "shelfRow",
+  "featureList",
+  "featureCard",
+  "addRowButton",
   "gridCard",
   "listRow",
   "layerRow",
@@ -554,6 +559,14 @@
    },
    "within": "item",
    "hire": "requestRowButton"
+  },
+  {
+   "contract": "button",
+   "match": {
+    "name": "keep"
+   },
+   "within": "item",
+   "hire": "addRowButton"
   },
   {
    "contract": "button",
@@ -1158,6 +1171,18 @@
   },
   {
    "contract": "item",
+   "layout": "rows",
+   "within": "item",
+   "hire": "shelfRow"
+  },
+  {
+   "contract": "item",
+   "layout": "features",
+   "within": "item",
+   "hire": "featureCard"
+  },
+  {
+   "contract": "item",
    "layout": "tiles",
    "within": "item",
    "hire": "tile"
@@ -1166,6 +1191,26 @@
    "contract": "item",
    "hire": "carouselEntry",
    "within": "item"
+  },
+  {
+   "contract": "item",
+   "layout": "rows",
+   "presentation": "default",
+   "within": [
+    "content",
+    "frontLayer"
+   ],
+   "hire": "rowShelf"
+  },
+  {
+   "contract": "item",
+   "layout": "features",
+   "presentation": "default",
+   "within": [
+    "content",
+    "frontLayer"
+   ],
+   "hire": "featureList"
   },
   {
    "contract": "item",

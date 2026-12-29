@@ -2098,6 +2098,8 @@ The schema:
 // current: marked by its data, or its track is the player's current one, or it is the last one reached of those placed in the track (data.at)
 // ahead: placed later in it
 // label: all it says to a screen reader, null where the title does
+// description: what it is about
+// reason: why it is suggested
 export interface ItemNeeds {
   itemAction?: Actions | null;
   itemMore?: ButtonConfig | null;
@@ -2113,6 +2115,7 @@ export interface ItemComputed {
   badge: BadgeView | null;
   dot: string | null;
   label: string | null;
+  reason: string | null;
 }
 export interface ItemEntity {
   data: ItemData;
@@ -2120,6 +2123,7 @@ export interface ItemEntity {
 }
 export interface ItemProps {
   image: From<'data.image'>;
+  description: From<'data.description'>;
   shape: From<'data.shape'>;
   number: From<'data.number'>;
   done: From<'data.done'>;
@@ -2138,9 +2142,14 @@ export interface ItemProps {
   badge: From<'computed.badge'>;
   dot: From<'computed.dot'>;
   label: From<'computed.label'>;
+  reason: From<'computed.reason'>;
 }
 export interface ItemSlots {
-  entries: Slot<ItemGiven[] | null, 'data.entries', { itemAction: 'needs.itemAction' }>;
+  entries: Slot<ItemGiven[] | null, 'data.entries', {
+    itemAction: 'needs.itemAction';
+    itemMore: 'needs.itemMore';
+    itemActions: 'needs.itemActions';
+  }>;
   actions: Slot<ButtonGiven[] | null, 'needs.itemActions'>;
   more: Slot<ButtonGiven | null, 'needs.itemMore'>;
   move: Slot<ButtonGiven | null, 'needs.itemMove', {}, 'data.movable'>;
@@ -2184,6 +2193,8 @@ interface ItemData {
   note?: boolean                      // a line of words in the list, not a thing: nothing to open, press or pick
   dimmed?: boolean                    // it cannot be used yet
   featured?: boolean                  // shown large: the one to look at first
+  description?: string                // what it is about
+  reason?: ItemText                   // why it is suggested
   at?: number                         // ms into the player's track where it belongs: the last reached is current
   [field: string]: unknown            // OPEN: the other fields are the backend's ('$item.<field>', '$opener.<field>')
 }

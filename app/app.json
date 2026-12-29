@@ -940,6 +940,212 @@
          }
         }
        }
+      ],
+      "rowActions": [
+       {
+        "kind": "button",
+        "name": "keep",
+        "label": {
+         "text": "browse.addItem",
+         "args": {
+          "title": {
+           "bind": "$item.title"
+          }
+         }
+        },
+        "action": {
+         "data": "keep",
+         "params": {
+          "id": {
+           "bind": "$item.id"
+          }
+         },
+         "done": [
+          {
+           "nav": {
+            "type": "closeOverlay",
+            "id": "toast"
+           }
+          },
+          {
+           "nav": {
+            "type": "openOverlay",
+            "overlay": {
+             "id": "toast",
+             "kind": "snackbar",
+             "texts": {
+              "text": {
+               "text": "browse.added"
+              }
+             },
+             "blocking": false,
+             "timeoutMs": 3000,
+             "action": {
+              "kind": "button",
+              "name": "dismiss",
+              "label": {
+               "text": "common.dismiss"
+              },
+              "action": {
+               "nav": {
+                "type": "closeOverlay",
+                "id": "toast"
+               }
+              }
+             }
+            }
+           }
+          }
+         ],
+         "failed": [
+          {
+           "nav": {
+            "type": "closeOverlay",
+            "id": "toast"
+           }
+          },
+          {
+           "nav": {
+            "type": "openOverlay",
+            "overlay": {
+             "id": "toast",
+             "kind": "snackbar",
+             "texts": {
+              "text": {
+               "text": "common.actionFailed"
+              }
+             },
+             "blocking": false,
+             "timeoutMs": 3000,
+             "action": {
+              "kind": "button",
+              "name": "dismiss",
+              "label": {
+               "text": "common.dismiss"
+              },
+              "action": {
+               "nav": {
+                "type": "closeOverlay",
+                "id": "toast"
+               }
+              }
+             }
+            }
+           }
+          }
+         ]
+        },
+        "when": {
+         "path": "$item.keepable",
+         "equals": true
+        }
+       },
+       {
+        "kind": "button",
+        "name": "request",
+        "label": {
+         "text": "search.requestItem",
+         "args": {
+          "title": {
+           "bind": "$item.title"
+          }
+         }
+        },
+        "action": {
+         "data": "request",
+         "params": {
+          "id": {
+           "bind": "$item.id"
+          }
+         },
+         "done": [
+          {
+           "nav": {
+            "type": "closeOverlay",
+            "id": "toast"
+           }
+          },
+          {
+           "nav": {
+            "type": "openOverlay",
+            "overlay": {
+             "id": "toast",
+             "kind": "snackbar",
+             "texts": {
+              "text": {
+               "text": "search.requested"
+              }
+             },
+             "blocking": false,
+             "timeoutMs": 6000,
+             "action": {
+              "kind": "button",
+              "name": "viewRequests",
+              "label": {
+               "text": "search.view"
+              },
+              "action": [
+               {
+                "nav": {
+                 "type": "closeOverlay",
+                 "id": "toast"
+                }
+               },
+               {
+                "nav": {
+                 "type": "navigateUrl",
+                 "url": "/library?tab=requests"
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         ],
+         "failed": [
+          {
+           "nav": {
+            "type": "closeOverlay",
+            "id": "toast"
+           }
+          },
+          {
+           "nav": {
+            "type": "openOverlay",
+            "overlay": {
+             "id": "toast",
+             "kind": "snackbar",
+             "texts": {
+              "text": {
+               "text": "common.actionFailed"
+              }
+             },
+             "blocking": false,
+             "timeoutMs": 3000,
+             "action": {
+              "kind": "button",
+              "name": "dismiss",
+              "label": {
+               "text": "common.dismiss"
+              },
+              "action": {
+               "nav": {
+                "type": "closeOverlay",
+                "id": "toast"
+               }
+              }
+             }
+            }
+           }
+          }
+         ]
+        },
+        "when": {
+         "path": "$item.requestable",
+         "equals": true
+        }
+       }
       ]
      }
     },

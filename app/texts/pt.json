@@ -282,5 +282,8 @@
   "shelf.sort.suggested": "Sugeridos",
   "browse.period": "Mais ouvidos",
   "browse.period.halfYear": "Últimos seis meses",
-  "browse.period.all": "Desde sempre"
+  "browse.period.all": "Desde sempre",
+  "browse.addItem": "Adicionar {title} à biblioteca",
+  "browse.added": "Adicionado à biblioteca",
+  "shelf.moreBooks": "Mais audiolivros para ti"
 }

@@ -282,5 +282,8 @@
   "shelf.sort.suggested": "Suggested",
   "browse.period": "Most played",
   "browse.period.halfYear": "Last six months",
-  "browse.period.all": "All time"
+  "browse.period.all": "All time",
+  "browse.addItem": "Add {title} to your library",
+  "browse.added": "Added to your library",
+  "shelf.moreBooks": "More audiobooks for you"
 }

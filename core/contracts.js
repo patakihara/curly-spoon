@@ -319,7 +319,7 @@ export function contractTree(model, specs, composition, opts = {}) {
     const badge = it.badge ? badgeView(it.badge) : null, dot = it.dot ? text(it.dot) : null;
     const said = Array.isArray(it.subtitle) || badge || dot;
     const label = said ? [title, subtitle, badge && badge.label, dot].filter(Boolean).join(', ') : null;
-    return { title, subtitle, badge, dot, label };
+    return { title, subtitle, badge, dot, label, reason: it.reason ? words(it.reason) : null };
   }
   // the item in use: its data says so, or its track is the one the player is on
   const isCurrent = it => !!(it.current || (it.track && player && player.current && it.track.id === player.current.id));

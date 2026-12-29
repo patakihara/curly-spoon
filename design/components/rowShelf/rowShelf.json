@@ -1,0 +1,28 @@
+{
+  "extends": "listItem",
+  "props": {
+    "title": "string",
+    "subtitle": "string",
+    "entries": "slot",
+    "opens": "string"
+  },
+  "visuals": {
+    "headingGap": {
+      "default": {
+        "token": "space.xs"
+      }
+    },
+    "rows": {
+      "default": 3
+    },
+    "columnShare": {
+      "default": "86%"
+    },
+    "columnMax": {
+      "default": 400
+    }
+  },
+  "parts": {
+    "heading": "shelfHeading"
+  }
+}

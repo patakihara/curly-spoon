@@ -238,6 +238,8 @@
 - Browse (Sofia: "discover") shows Auralis's own rows in its order, `browse.js`. The shelves we had made up (Artists to know, Popular audiobooks, Authors, Jazz & folk …) and
   the Popular / Newest sort are gone: Auralis has none of them. Its period (last six months / all time) is what the panel sets.
 
+- Songs alone are never a carousel (Sofia): a shelf of only songs is a `rowShelf`, whatever row of Auralis's it is. Featured books are `featureCard`s.
+
 ## Mock catalog (app/fake-backend.js)
 - Generated filler for scroll testing: +4 albums per artist and 20 more artists (9–14 songs per album, every album ≥ 10 songs); +3 books per author and 12 more authors; +16 episodes per show and 10 more shows. Deterministic word lists; names unique. Search's empty-query results interleave people and collections (24).
 

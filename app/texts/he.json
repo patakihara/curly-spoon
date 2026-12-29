@@ -282,5 +282,8 @@
   "shelf.sort.suggested": "מוצע",
   "browse.period": "המושמעים ביותר",
   "browse.period.halfYear": "ששת החודשים האחרונים",
-  "browse.period.all": "כל הזמנים"
+  "browse.period.all": "כל הזמנים",
+  "browse.addItem": "הוספת {title} לספרייה",
+  "browse.added": "נוסף לספרייה",
+  "shelf.moreBooks": "עוד ספרי שמע בשבילך"
 }

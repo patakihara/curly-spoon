@@ -282,5 +282,8 @@
   "shelf.sort.suggested": "Ehdotettu",
   "browse.period": "Soitetuimmat",
   "browse.period.halfYear": "Viimeiset puoli vuotta",
-  "browse.period.all": "Kaikki ajat"
+  "browse.period.all": "Kaikki ajat",
+  "browse.addItem": "Lisää {title} kirjastoon",
+  "browse.added": "Lisätty kirjastoon",
+  "shelf.moreBooks": "Lisää äänikirjoja sinulle"
 }

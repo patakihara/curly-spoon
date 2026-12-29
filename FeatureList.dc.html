@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="display:flex;flex-direction:column;gap:{{ headGap }}px">
+  <dc-import name="ShelfHeading" id="{{ id }}" title="{{ title }}" subtitle="{{ sub }}" opens="{{ opens }}" ix="{{ ix }}" visuals="{{ headVis }}" symbol-visuals="{{ symVis }}" hint-size="100%,44px"></dc-import>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, {{ min }}px),1fr));gap:{{ gap }}px;padding:0 {{ inset }}px">
+    <sc-for list="{{ cards }}" as="c" hint-placeholder-count="2"><dc-import name="FeatureCard" dc-props="{{ c.props }}" hint-size="100%,240px"></dc-import></sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:540}}">
+// Web implementation of design component featureList, drawn from its item node (platforms/web/draw.js): its heading over its entries, each
+// drawn by FeatureCard. Props: the node's (slots { entries }). No values of its own.
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, v = p.visuals || {};
+    return { id: p.itemId || '', title: p.title || '', sub: p.subtitle || '', opens: p.opens, ix: p, headVis: (p.partVisuals || {}).heading, symVis: p.symbolVisuals, headGap: +v.headingGap || 0,
+      min: +v.cardMin, gap: +v.gap || 0, inset: +v.inset || 0, cards: (p.slots || {}).entries || [] };
+  }
+}
+</script>
+</body>
+</html>

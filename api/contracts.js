@@ -199,17 +199,17 @@ export const SCHEMAS = {
 
   // ── content
   item: {
-    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · more: its own menu's button, in a list · actions: the buttons the list gives its rows · featured: shown large · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one, or it is the last one reached of those placed in the track (data.at) · ahead: placed later in it · label: all it says to a screen reader, null where the title does",
+    note: "opens: the kind of what it opens, null: nothing · action: open it (its data's opens), else the presentation's itemAction · entries: a shelf's, layout: how it lays them out · more: its own menu's button, in a list · actions: the buttons the list gives its rows · featured: shown large · title, subtitle, badge, dot: the item's own words, TextRefs worded · current: marked by its data, or its track is the player's current one, or it is the last one reached of those placed in the track (data.at) · ahead: placed later in it · label: all it says to a screen reader, null where the title does · description: what it is about · reason: why it is suggested",
     needs: { 'itemAction?': 'Actions | null', 'itemMore?': 'ButtonConfig | null', 'itemActions?': 'ButtonConfig[] | null', 'itemMove?': 'ButtonConfig | null' },
     entity: {
       data: 'ItemData',
       // placeholder: core makes the stand-ins of a loading list
-      computed: { placeholder: 'boolean', current: 'boolean', ahead: 'boolean', title: 'string', subtitle: 'string | null', badge: 'BadgeView | null', dot: 'string | null', label: 'string | null' },
+      computed: { placeholder: 'boolean', current: 'boolean', ahead: 'boolean', title: 'string', subtitle: 'string | null', badge: 'BadgeView | null', dot: 'string | null', label: 'string | null', reason: 'string | null' },
     },
     contract: {
-      props: { image: 'data.image', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', featured: 'data.featured', past: 'data.past', note: 'data.note', ...computed('placeholder', 'current', 'ahead', 'title', 'subtitle', 'badge', 'dot', 'label') },
+      props: { image: 'data.image', description: 'data.description', shape: 'data.shape', number: 'data.number', done: 'data.done', opens: 'data.opens.kind', progress: 'data.progress', dimmed: 'data.dimmed', layout: 'data.layout', featured: 'data.featured', past: 'data.past', note: 'data.note', ...computed('placeholder', 'current', 'ahead', 'title', 'subtitle', 'badge', 'dot', 'label', 'reason') },
       slots: {
-        entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction' })),
+        entries: maybe(slots('item', 'data.entries', { itemAction: 'needs.itemAction', itemMore: 'needs.itemMore', itemActions: 'needs.itemActions' })),
         actions: maybe(slots('button', 'needs.itemActions')),
         more: maybe(slot('button', 'needs.itemMore')),
         move: maybe(slot('button', 'needs.itemMove'), 'data.movable'),

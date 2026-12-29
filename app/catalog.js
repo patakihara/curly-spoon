@@ -70,6 +70,15 @@ export const SUGGESTIONS = [
   ['show', 'Small Hours', 'Petra Lund', 2025, 'the-long-read', 'Culture'], ['show', 'Loose Threads', 'Ines Moor', 2024, 'sonic-tales', 'Culture'], ['show', 'Under the Ice', 'Karl Voss', 2025, 'tears-of-ice', 'Science'],
   ['show', 'The Verse Room', 'Lea Sand', 2023, 'fleeting-verses', 'Culture'], ['show', 'Late Frequencies', 'Omar Teal', 2025, 'deep-inertia-radio', 'Music']
 ];
+// the books Auralis features, with what each is about, none of them in the library: [title, author, the day it came out, minutes, picture, about]
+export const FEATURED = [
+  ['The Weather Ledger', 'Tomas Arden', '2024-03-12', 977, 'the-long-meridian', 'For two hundred years one family wrote down the weather at the mouth of a river. When a storm arrives that the ledger had already described, its last keeper has to decide who else should read it.'],
+  ['A House Without Stairs', 'Iris Calloway', '2025-09-02', 641, 'the-quiet-lodger', 'A surveyor is sent to measure an empty house and finds one room more each day. The owner insists there have always been nine. The neighbours remember seven.'],
+  ['Salt Hands', 'Evelyn Harper', '2023-05-18', 768, 'golden-scars', 'Three sisters inherit a salt works that has not made a profit since the war. Each has a plan for it, and none of them has told the others the whole of it.'],
+  ['What the Moss Knows', 'Maya Lind', '2022-10-04', 512, 'foggy-trails', 'The slowest plants on earth keep the longest records. A walk through forests, bogs and city walls with the people who have learned to read them.'],
+  ['The Last Ferry North', 'Linnea Frost', '2025-01-21', 594, 'tears-of-ice', 'Eleven passengers board the last crossing before the ice. Ten get off. The harbour master has one night to find out whose ticket was never collected.'],
+  ['Letters to the Glassmaker', 'Rosa Elin', '2021-11-09', 1103, 'between-lines-of-light', 'A box of unanswered letters leads a young archivist from Venice to a furnace on the northern coast, and to a craft that was meant to be forgotten.']
+];
 // songs that are not in the library and play at once (Auralis streams them): [title, its album]
 export const STREAMED = [
   ['White Pan', 'Salt Flats'], ['Closing Time, Platform 2', 'Night Kiosk'], ['Clover Leaf', 'Overpass'], ['Blackthorn', 'Hedgerow'], ['Sea Wall', 'Breakwater'], ['Wax', 'Lantern Walk'],

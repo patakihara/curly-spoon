@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style></helmet>
+<div data-item-id="{{ id }}" style="position:relative;min-width:0;box-sizing:border-box;height:100%;display:flex;flex-direction:column;gap:{{ gap }}px;padding:{{ pad }}px;background:{{ v.fill }};border-radius:{{ rad }}px;overflow:hidden"><dc-import name="ListItem" dc-props="{{ ix }}" style="position:absolute;inset:0;z-index:1" hint-size="100%,100%"></dc-import>
+  <div style="display:flex;gap:{{ gap }}px;min-width:0">
+    <div data-piece="image" style="flex:none;width:{{ art }}px;height:{{ art }}px;border-radius:{{ artRad }}px;background:{{ picture }}"></div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:{{ textGap }}px"><div dir="auto" style="display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:{{ v.titleSize }}px;font-weight:{{ v.titleWeight }};-webkit-line-clamp:{{ titleLines }}">{{ title }}</div><div dir="auto" style="display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:{{ v.subSize }}px;color:{{ v.subColor }};-webkit-line-clamp:{{ subLines }}">{{ sub }}</div><sc-for list="{{ badges }}" as="b" hint-placeholder-count="0"><dc-import name="Badge" label="{{ b.label }}" icon="{{ b.icon }}" tone="{{ b.tone }}" visuals="{{ b.visuals }}" hint-size="80px,18px"></dc-import></sc-for></div>
+    <sc-for list="{{ mores }}" as="m" hint-placeholder-count="1"><div style="flex:none;align-self:flex-start;position:relative;z-index:2;margin-inline-end:-{{ pad }}px;margin-top:-{{ textGap }}px"><dc-import name="IconButton" dc-props="{{ m.props }}" hint-size="40px,40px"></dc-import></div></sc-for>
+  </div>
+  <sc-if value="{{ about }}" hint-placeholder-val="{{ true }}"><div dir="auto" style="display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:{{ v.aboutSize }}px;line-height:{{ v.aboutLineHeight }};color:{{ v.aboutColor }};-webkit-line-clamp:{{ aboutLines }}">{{ about }}</div></sc-if>
+  <sc-if value="{{ hasFoot }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:{{ gap }}px;min-width:0;margin-top:auto"><div dir="auto" style="flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:{{ v.reasonSize }}px;color:{{ v.reasonColor }};-webkit-line-clamp:{{ reasonLines }}">{{ reason }}</div><sc-for list="{{ actions }}" as="a" hint-placeholder-count="1"><div style="flex:none;position:relative;z-index:2"><dc-import name="Button" dc-props="{{ a.props }}" hint-size="90px,36px"></dc-import></div></sc-for></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:328,&quot;height&quot;:240}}">
+// Web implementation of design component featureCard, drawn from its item node (platforms/web/draw.js). ListItem over it takes the press,
+// under its buttons (slots more, actions). Props: the node's. enlarged text takes as many lines as it needs. No values of its own.
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, v = p.visuals || {}, sl = p.slots || {}, actions = sl.actions || [], lines = n => v.enlarged ? 'none' : n;
+    return { v, id: p.itemId || '', ix: p, title: p.title || '', sub: p.subtitle || '', about: p.description || '', reason: p.reason || '', picture: p.image && p.imageCss ? p.imageCss(p.image) : v.artFill,
+      gap: +v.gap || 0, pad: +v.pad || 0, rad: +v.radius || 0, art: +v.art || 0, artRad: +v.artRadius || 0, textGap: +v.textGap || 0,
+      titleLines: lines(v.titleLines), subLines: lines(v.subLines), aboutLines: lines(v.aboutLines), reasonLines: lines(v.reasonLines),
+      badges: p.badge ? [{ ...p.badge, visuals: (p.partVisuals || {}).badge }] : [], mores: sl.more || [], actions, hasFoot: !!p.reason || actions.length > 0 };
+  }
+}
+</script>
+</body>
+</html>

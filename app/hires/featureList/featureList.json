@@ -1,0 +1,10 @@
+{
+  "hires": "featureList",
+  "contract": "item",
+  "clauses": [
+    {
+      "event": "press",
+      "send": "action"
+    }
+  ]
+}

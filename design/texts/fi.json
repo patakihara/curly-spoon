@@ -15,5 +15,6 @@
   "range.from": "Alkaen",
   "range.to": "Asti",
   "find.close": "Sulje haku",
-  "request.label": "Pyydä"
+  "request.label": "Pyydä",
+  "add.label": "Lisää"
 }

@@ -282,5 +282,8 @@
   "shelf.sort.suggested": "Vorgeschlagen",
   "browse.period": "Meistgespielt",
   "browse.period.halfYear": "Letzte sechs Monate",
-  "browse.period.all": "Gesamte Zeit"
+  "browse.period.all": "Gesamte Zeit",
+  "browse.addItem": "{title} zur Bibliothek hinzufügen",
+  "browse.added": "Zur Bibliothek hinzugefügt",
+  "shelf.moreBooks": "Mehr Hörbücher für dich"
 }

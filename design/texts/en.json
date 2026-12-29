@@ -15,5 +15,6 @@
   "range.from": "From",
   "range.to": "To",
   "find.close": "Close search",
-  "request.label": "Request"
+  "request.label": "Request",
+  "add.label": "Add"
 }
