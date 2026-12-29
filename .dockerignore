@@ -35,3 +35,4 @@ server/src/adapters/oidc
 server/src/queues/cases.ts
 server/src/queues/writeCases.ts
 schema/cases
+schema/src/guide.md
