@@ -7,18 +7,10 @@ import { z } from 'zod';
 import { itemSummarySchema, playSessionSchema } from '../adapters/audiobookshelf/schemas.js';
 import { recordingSchema } from '../../record/http/recording.js';
 import { indexQueryResultSchema } from '../adapters/jellyfin/schemas.js';
-import { type SessionValue } from '../store/listening.js';
-import {
-  add,
-  type AddDeps,
-  queued,
-  setQueueStyle,
-  step,
-  switchTo,
-  type EngineDeps,
-  type Expansion,
-} from './engine.js';
+import { type SessionValue } from '../store/listeningSessions.js';
+import { add, type AddDeps, setQueueStyle, step, switchTo, type EngineDeps } from './engine.js';
 import { empty, player, ref } from './fixtures/player.js';
+import { queued, type Expansion } from '../store/queueEntries.js';
 
 const ADAPTERS = fileURLToPath(new URL('../adapters/', import.meta.url));
 

@@ -22,11 +22,10 @@ import { YoutubeBlocked } from '../adapters/youtube/client.js';
 import { readCookies } from '../adapters/youtube/cookies.js';
 import type { YtHistoryPlace, YtPlace } from '../adapters/youtube/schemas.js';
 import { indexedRow } from '../libraryIndex/store.js';
-import { Reads } from '../queues/bookmarks.js';
-import { placeOf } from '../queues/place.js';
-import type { Positions } from '../queues/positions.js';
-import type { Caller, Sessions } from '../queues/sessions.js';
-import type { OpenPlays } from '../routes/openPlays.js';
+import { Reads } from '../runs/follow.js';
+import { placeOf } from './place.js';
+import type { Positions } from './positions.js';
+import type { OpenPlays } from './openPlays.js';
 import { claimsOf } from '../store/claims.js';
 import type { Db } from '../store/connection.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
@@ -55,8 +54,9 @@ import {
   type Rest,
   restAfter,
   YoutubeResting,
-} from './channels.js';
+} from '../youtube/channels.js';
 import { channelOfItem, followedChannels } from '../libraryIndex/youtube.js';
+import type { Caller } from './types.js';
 
 /** How often it is checked whose hour is over, so one just connected waits no longer than this. */
 export const TURN_EVERY_MS = 5 * 60_000;
@@ -89,7 +89,8 @@ export interface YoutubeSyncDeps {
   reach: Reach;
   open: Pick<OpenPlays, 'isPlaying'>;
   positions: Positions;
-  sessions: Pick<Sessions, 'reworkAutoplay'>;
+  /** Whose picks are worked out again, once what they finished on YouTube is known here. */
+  sessions: { reworkAutoplay(user: User): void };
   now: () => number;
   log: {
     info: (details: Record<string, unknown>, message: string) => void;

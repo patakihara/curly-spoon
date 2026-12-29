@@ -8,7 +8,7 @@
  * Held in memory: a restart forgets them, and a player then plans again.
  */
 import { type ProgressAnswer, type ProgressReport } from '@auralis/schema';
-import type { HeldPlan, PlanEntry } from '../queues/sessions.js';
+import type { HeldPlan, PlanEntry } from './types.js';
 
 /**
  * How far the listening time reported may run ahead of the server's own clock, in seconds, over

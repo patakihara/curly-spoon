@@ -3,7 +3,7 @@
  * their devices plays or adds it. What a device has queued already is its own.
  */
 import type { Db } from './connection.js';
-import type { GroupFrom } from './listening.js';
+import type { GroupFrom } from './listeningSessions.js';
 
 /** Which rows are of `from`: the list by its id, anything else by its ref. */
 const naming = (from: GroupFrom): [where: string, values: string[]] =>

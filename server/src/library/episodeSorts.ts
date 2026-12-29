@@ -1,6 +1,6 @@
 /**
  * The order each person chose for a show's episodes (migrations 53 and 67): its page lists them in it, and
- * a run of the show begun from its top goes that way (`queues/runs.ts`). A show with no row keeps its own
+ * a run of the show begun from its top goes that way (`runs/rules.ts`). A show with no row keeps its own
  * order. A row with a seed is in the random order of it, whatever its `sort` says.
  */
 import { randomInt } from 'node:crypto';

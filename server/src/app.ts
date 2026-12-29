@@ -36,15 +36,15 @@ import { ImportJob, type SpotifyReader } from './lists/import/job.js';
 import { lyricsRoutes } from './routes/lyrics.js';
 import { downloadRoutes } from './routes/downloads.js';
 import { skipRoutes } from './routes/skips.js';
-import { OpenPlays } from './routes/openPlays.js';
+import { OpenPlays } from './listening/openPlays.js';
 import type { Music } from './music/index.js';
 import type { OutsideMusic } from './music/outside.js';
 import type { FeedEpisodes } from './podcastRadio/index.js';
-import { type PlaybackOptions, playRoutes, type UpstreamAccess } from './routes/play.js';
+import { type PlaybackOptions, playRoutes } from './routes/play.js';
 import { Lyrics } from './lyrics/service.js';
-import { IndexLookup } from './queues/lookup.js';
-import { Listens } from './queues/listens.js';
-import { Positions } from './queues/positions.js';
+import { IndexLookup } from './listening/lookup.js';
+import { PlayCounts } from './listening/playCounts.js';
+import { Positions } from './listening/positions.js';
 import { Sessions } from './queues/sessions.js';
 import { keepRoutes, songKeeper } from './routes/keep.js';
 import { AutoKeep } from './music/autoKeep.js';
@@ -55,7 +55,7 @@ import type { ShowCatalogue } from './search/podcasts.js';
 import { renameRefs } from './libraryIndex/awaited.js';
 import type { Channels } from './youtube/channels.js';
 import type { VideoSkips } from './youtube/skips.js';
-import { TURN_EVERY_MS as SYNC_TURN_EVERY_MS, YoutubeSync } from './youtube/sync.js';
+import { TURN_EVERY_MS as SYNC_TURN_EVERY_MS, YoutubeSync } from './listening/youtubeSync.js';
 import type { SpotifyPlaylistSource } from './search/playlists.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { settingsRoutes } from './routes/settings.js';
@@ -67,6 +67,7 @@ import type { Random } from './store/signIn.js';
 import type { Linker } from './upstream/links.js';
 import { Reach } from './upstream/reach.js';
 import type { CookieSecure } from './auth/cookie.js';
+import type { UpstreamAccess } from './upstream/access.js';
 
 export interface BuildAppOptions {
   /** web's build output; `null`, or a path that does not exist, serves no web app. */
@@ -301,7 +302,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     outside: options.outside ?? null,
     channels: options.youtube?.channels ?? null,
   };
-  const listens = new Listens({
+  const playCounts = new PlayCounts({
     db,
     reach,
     autoKeep: requestDeps.steps.has('song')
@@ -319,7 +320,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     db,
     reach,
     open: plays,
-    listens,
+    playCounts,
     now: options.now ?? Date.now,
     log: app.log,
   });
@@ -332,7 +333,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       return reader;
     },
     positions,
-    listens,
+    playCounts,
     streamed: (id) => options.music?.mimeAhead(id) ?? null,
     lookup: new IndexLookup(db, app.log),
     reach,
@@ -399,7 +400,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     open: plays,
     music: options.music ?? null,
     feedAudio: options.feedEpisodes?.audio ?? null,
-    listens,
+    playCounts,
     positions,
     youtube: options.youtube ?? null,
     youtubeSync,

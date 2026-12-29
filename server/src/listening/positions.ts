@@ -4,7 +4,7 @@
  * reports it and counts its listening (`openPlays.ts`). Otherwise, as after a while offline, what was
  * listened to of a book or an episode reaches Audiobookshelf as a session of its own, dated when it was
  * (`lateListens.ts`), and a place with nothing listened to as a play opened and closed at once; music,
- * which has no resume point to keep, counts as `listens.ts` says.
+ * which has no resume point to keep, counts as `playCounts.ts` says.
  *
  * Of places the newest wins: one Audiobookshelf has progress newer than moves nothing. Listening counts
  * all the same. Audiobookshelf dates what a play tells it by when it hears it, so what this server sent
@@ -21,7 +21,7 @@ import type { AbsClient } from '../adapters/audiobookshelf/client.js';
 import type { MediaProgress } from '../adapters/audiobookshelf/schemas.js';
 import { AdapterError } from '../adapters/http/fetch.js';
 import { indexedRow } from '../libraryIndex/store.js';
-import type { OpenPlays } from '../routes/openPlays.js';
+import type { OpenPlays } from './openPlays.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode, isFeedEpisode } from '../store/feedEpisodes.js';
 import {
@@ -45,12 +45,13 @@ import {
   triedLate,
   untoldLate,
 } from '../store/lateListens.js';
-import type { Heard, QueueEntry } from '../store/listening.js';
+import type { Heard, QueueEntry } from '../store/listeningSessions.js';
 import { madeAt, noteTold, toldPlace } from '../store/toldPlaces.js';
 import type { Reach } from '../upstream/reach.js';
 import { isAuralisOwn } from '../libraryIndex/awaited.js';
-import type { Listens } from './listens.js';
-import type { Caller, HeldPlan, Log } from './sessions.js';
+import type { PlayCounts } from './playCounts.js';
+import type { Caller, HeldPlan, Log } from './types.js';
+import { sameEntry } from '../store/queueEntries.js';
 
 /** Where a device was in an entry: from its item's start, at `at` (ms). */
 export interface ToldPosition {
@@ -85,9 +86,6 @@ const CLIENT_VERSION = '0.0.0';
 
 const ownerOf = ({ id, deviceId }: Caller) => ({ userId: id, deviceId });
 
-const sameEntry = (a: QueueEntry, b: QueueEntry) =>
-  mediaRefKey(a.ref) === mediaRefKey(b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
-
 /** Where `entry`'s item starts in a plan, in seconds; null when the plan does not play the entry. */
 function startOf(plan: HeldPlan, entry: QueueEntry): number | null {
   if (plan.ref === mediaRefKey(entry.ref)) return 0;
@@ -103,7 +101,7 @@ export class Positions {
       db: Db;
       reach: Reach;
       open: OpenPlays;
-      listens: Listens;
+      playCounts: PlayCounts;
       now: () => number;
       log: Log;
     },
@@ -191,7 +189,7 @@ export class Positions {
 
   /** Each through the play that reports its entry, else as a listen of its own. */
   private async songs(caller: Caller, told: readonly ToldPosition[]): Promise<void> {
-    const { open, listens } = this.options;
+    const { open, playCounts } = this.options;
     for (const { entry, ms, listened, paused, at, counted } of told) {
       const position = ms / 1000;
       const reported = await open.tell(
@@ -202,7 +200,7 @@ export class Positions {
       );
       if (reported || counted === null) continue;
       const { heard, first } = counted;
-      await listens.told(caller, {
+      await playCounts.told(caller, {
         ref: entry.ref,
         at,
         position,

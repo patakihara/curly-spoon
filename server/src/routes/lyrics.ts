@@ -16,7 +16,7 @@ import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { type Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
-import { refusalFor } from './play.js';
+import { refusalFor } from '../upstream/access.js';
 
 /** How long a person waits on LRCLIB for one track; the job, unhurried, takes the default. */
 export const LRCLIB_ROUTE_TIMEOUT_MS = 5_000;

@@ -52,7 +52,7 @@ import { type MediumSteps, stepsRegistry } from './requests/steps.js';
 import type { Upstreams } from './upstream/links.js';
 import { readSecretFile } from './secretFile.js';
 import { type Db, openDatabase } from './store/connection.js';
-import { startSessionSweep } from './store/sessions.js';
+import { startSessionSweep } from './store/signInSessions.js';
 import { spotifyTrackCache } from './store/spotifyTracks.js';
 import { issueSetupCode } from './store/setupCode.js';
 import { getUserById, hasAdmin } from './store/users.js';

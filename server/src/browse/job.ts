@@ -17,7 +17,7 @@ import {
 } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { importedPlays, importedSong, isHere, rememberSong } from '../store/importedPlays.js';
-import { userPlays } from '../store/listening.js';
+import { userPlays } from '../store/listeningSessions.js';
 import { listUsers, type User } from '../store/users.js';
 import type { Reach } from '../upstream/reach.js';
 import {

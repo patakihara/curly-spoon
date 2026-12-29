@@ -5,7 +5,7 @@
  *
  * Songs played here are kept too, as one import that grows, so they can be taken out the same way: those a player
  * tells of by itself (`POST /plays`), as Airwyrm does, and those counted from what the others report as they play
- * (`queues/listens.ts`). A play is one or the other, never both.
+ * (`listening/playCounts.ts`). A play is one or the other, never both.
  */
 import type { MediaRef } from '@auralis/schema';
 import { z } from 'zod';

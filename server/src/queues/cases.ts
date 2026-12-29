@@ -25,12 +25,13 @@ import {
   type GroupFrom,
   keptQueue,
   type SessionValue,
-} from '../store/listening.js';
+} from '../store/listeningSessions.js';
 import { storedAutoplay } from './autoplay.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
-import { type Expansion, isShuffled, type ItemKind, queued, setQueueStyle } from './engine.js';
+import { isShuffled, setQueueStyle } from './engine.js';
 import { shownQueue, switchAtEnd } from './shown.js';
 import { upcoming } from './upcoming.js';
+import { type Expansion, type ItemKind, queued } from '../store/queueEntries.js';
 
 /** What a player knows of an item, from its page: which queue it plays in and the entries it is. */
 interface CaseThing {

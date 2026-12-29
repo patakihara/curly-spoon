@@ -9,7 +9,7 @@
 import { type Access, SESSION_COOKIE } from '@auralis/schema';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from '../store/connection.js';
-import { rotateSession, validateSession } from '../store/sessions.js';
+import { rotateSession, validateSession } from '../store/signInSessions.js';
 import { getUserById, hasAdmin, type User } from '../store/users.js';
 import { clearSessionCookie, setSessionCookie, type CookieSecure } from './cookie.js';
 import type { ProxyTrust } from './proxy.js';

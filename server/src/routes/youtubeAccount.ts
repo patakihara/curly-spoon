@@ -1,5 +1,5 @@
 /**
- * The signed-in person's own YouTube account (`youtube/sync.ts`): whether it is connected, connecting it
+ * The signed-in person's own YouTube account (`listening/youtubeSync.ts`): whether it is connected, connecting it
  * with a browser's cookies, and disconnecting it. No answer holds anything of the sign-in.
  */
 import {
@@ -14,9 +14,9 @@ import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { disconnectAccount, youtubeAccount } from '../store/youtubeAccounts.js';
 import { YoutubeResting } from '../youtube/channels.js';
-import { NoYoutubeCookies, type YoutubeSync } from '../youtube/sync.js';
+import { NoYoutubeCookies, type YoutubeSync } from '../listening/youtubeSync.js';
 import { signedIn } from './auth.js';
-import { refusalFor } from './play.js';
+import { refusalFor } from '../upstream/access.js';
 
 function refusalOf(error: unknown): never {
   if (error instanceof NoYoutubeCookies) throw new Refusal(422, 'no_youtube_cookies');

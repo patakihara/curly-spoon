@@ -29,7 +29,7 @@ import { type FoundShow, showRows } from '../search/podcasts.js';
 import { type PoolMedium, candidatesOf, type Seed, seedsOf } from '../store/browse.js';
 import type { Db } from '../store/connection.js';
 import { albumsHeard, heardBefore } from '../store/importedPlays.js';
-import { userPlays } from '../store/listening.js';
+import { userPlays } from '../store/listeningSessions.js';
 import { streamedTrack } from '../store/streamedTracks.js';
 import { searchFold } from '../text/fold.js';
 import { albumArtists } from './seeds.js';

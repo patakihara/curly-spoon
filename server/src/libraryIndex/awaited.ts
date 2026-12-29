@@ -8,7 +8,7 @@
  *
  * Audiobookshelf's own episode takes its place once the index reads it: everything Auralis holds of the
  * one moves to the other (`store/refs.ts`), where the person is in it included, which their own
- * account is then told (`queues/positions.ts`). It waits while somebody plays it, `PLAYING_MS` after
+ * account is then told (`listening/positions.ts`). It waits while somebody plays it, `PLAYING_MS` after
  * the last place told, since a player given another address in the middle would stop. An app may still
  * name the old id: `renamedRef` says what it has become. When Audiobookshelf has the episode no more, or
  * has it under another id, what is held moves again. A place Audiobookshelf was already told is no

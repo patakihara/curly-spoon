@@ -10,10 +10,10 @@
  */
 import { type MediaRef, mediaRefKey } from '@auralis/schema';
 import { episodesInOrder, type StoredRow } from '../libraryIndex/store.js';
-import type { Expansion } from '../queues/engine.js';
 import { Refusal } from '../route.js';
 import type * as store from '../store/lists.js';
 import { played, type Reader, reachable, songs, TAKES } from './reader.js';
+import type { Expansion } from '../store/queueEntries.js';
 
 export const nothingToPlay = () => new Refusal(400, 'nothing_to_play');
 

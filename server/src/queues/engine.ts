@@ -24,7 +24,7 @@
  * What of the spoken queue a play cuts short in the middle is not lost: a chapter, or an episode of a list,
  * goes back to the front of the rest of what it came with, at its position, as long as that rest stays
  * queued. That it was heard so far is in history all the same, and Back to it takes it up where it was left.
- * Where the rest gives way it goes too, and its run keeps the place (`runs.ts`). One as good as over does not
+ * Where the rest gives way it goes too, and its run keeps the place (`runs/rules.ts`). One as good as over does not
  * come back, nor does anything a jump leaves, nor a song.
  *
  * To another chapter of the book its queue is on is a seek, not a play (`seekTo`): what was put next stays
@@ -108,24 +108,18 @@ import {
   type SessionQueue,
   type SessionValue,
   type Going,
-} from '../store/listening.js';
-
-/** What the index says an item is: a song, an album, a podcast episode or a book. */
-export type ItemKind = 'track' | 'album' | 'episode' | 'book';
+} from '../store/listeningSessions.js';
+import {
+  type Expansion,
+  type ItemKind,
+  listsOf,
+  queued,
+  sameEntry,
+  entryOf,
+} from '../store/queueEntries.js';
 
 /** Play it now, put it next, or add it to the end of its queue. */
 export type How = 'now' | 'next' | 'end';
-
-/** An item as the index answers it: its kind, the entries it enters a queue as, in play order. */
-export interface Expansion {
-  kind: ItemKind;
-  /** An album's tracks, a book's chapters, or the one track or episode. */
-  entries: QueueEntry[];
-  /** What it is: its album, its book, its list, an episode's show; null for a song, or several items. */
-  from: GroupFrom | null;
-  /** Several items added as one: each of them, their entries together being `entries`. */
-  parts?: readonly Expansion[];
-}
 
 /**
  * Whether an item is a whole thing, whose entries go in as a group: an album, a book, a list, or several
@@ -1818,13 +1812,6 @@ function joinAgain(s: SessionValue, queue: SessionQueue, item: SessionItem): voi
   } else if (!its(queue.current) && !queued(queue).some(its)) queue.user.push(back);
 }
 
-/** A queue's lists themselves, in the order they play; what it plays from only while there is one. */
-export const listsOf = (queue: SessionQueue): SessionItem[][] => [
-  queue.user,
-  ...(queue.context === null ? [] : [queue.context.items]),
-  queue.line,
-];
-
 /** One of a queue's lists by its name; with nothing to play from, its own list stands in. */
 const listIn = (queue: SessionQueue, name: QueueList): SessionItem[] =>
   name === 'context' ? (queue.context?.items ?? queue.user) : queue[name];
@@ -1832,9 +1819,6 @@ const listIn = (queue: SessionQueue, name: QueueList): SessionItem[] =>
 /** Where a queue ends: in the last of its lists with entries left, else in your queue. */
 const tail = (queue: SessionQueue): SessionItem[] =>
   listsOf(queue).findLast((list) => list.length > 0) ?? queue.user;
-
-/** Every entry of a queue after its current item, in queue order. */
-export const queued = (queue: SessionQueue): SessionItem[] => listsOf(queue).flat();
 
 /** Takes every entry out of a queue's lists but those `keep` answers. */
 export function keepOnly(queue: SessionQueue, keep: (item: SessionItem) => boolean): void {
@@ -2133,14 +2117,6 @@ function endWalk(s: SessionValue, deps: EngineDeps, into: QueueType | null): num
 }
 
 const isSame = (a: MediaRef, b: MediaRef) => a.source === b.source && a.id === b.id;
-
-export const sameEntry = (a: QueueEntry, b: QueueEntry) =>
-  isSame(a.ref, b.ref) && (a.chapter ?? null) === (b.chapter ?? null);
-
-export const entryOf = (e: QueueEntry): QueueEntry => ({
-  ref: e.ref,
-  ...(e.chapter === undefined ? {} : { chapter: e.chapter }),
-});
 
 /** Every entry id the session holds, in its queues and those put aside. */
 const heldIds = (s: SessionValue): Set<string> =>

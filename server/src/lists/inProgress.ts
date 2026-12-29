@@ -10,7 +10,7 @@
 import type { MediaRef } from '@auralis/schema';
 import { ranked, nextOf } from '../feed/upNext.js';
 import { topLevelOf } from '../libraryIndex/store.js';
-import { digestQueued, playingFrom, userPlays } from '../store/listening.js';
+import { digestQueued, playingFrom, userPlays } from '../store/listeningSessions.js';
 import { ensureInProgress, setInProgress, type StoredList } from '../store/lists.js';
 import type { Reader } from './reader.js';
 

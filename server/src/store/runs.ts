@@ -1,7 +1,7 @@
 /**
- * A person's runs of shows and books (migration 57): a bookmark for each listen of one, on whichever
- * device. A show's names the episode it is on and which way it goes; a book's, its chapter. Which run
- * a play starts, goes on with or moves is `queues/bookmarks.ts`'s to say.
+ * A person's runs of shows and books (migration 57): where they are in each listen of one, on
+ * whichever device. The API calls a run a listen, the word a person sees. A show's names the episode it is on and which way it goes; a book's, its chapter. Which run
+ * a play starts, goes on with or moves is `runs/follow.ts`'s to say.
  *
  * Audiobookshelf keeps one position for a title, which is the latest run's: a run before it keeps its
  * own here. The latest is the one heard last. One that ended stays, and never plays by itself again.

@@ -3,7 +3,7 @@
  * queues, then autoplay's picks for the queue that runs out. Read from the session alone.
  */
 import { type QueueType, UPCOMING_QUEUED } from '@auralis/schema';
-import type { SessionItem, SessionValue } from '../store/listening.js';
+import type { SessionItem, SessionValue } from '../store/listeningSessions.js';
 import { pendingPicks } from './autoplay.js';
 import { type EngineDeps, goNext } from './engine.js';
 

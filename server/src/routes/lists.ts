@@ -20,7 +20,7 @@
  * - A file of Spotify's data export makes lists and never changes one: a finished import of a file
  *   has nothing newer to read, so importing it again is 409 `imported_from_file`, its songs kept.
  *
- * Autoplay goes by the listening list (lists/listening.ts), so a change to one works it out anew on each
+ * Autoplay goes by the listening list (lists/listeningList.ts), so a change to one works it out anew on each
  * of the person's devices.
  *
  * A queue playing from a playlist or a music list follows each change to it, on each of the person's

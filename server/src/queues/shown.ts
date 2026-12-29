@@ -24,12 +24,13 @@ import type {
   SessionItem,
   SessionPlay,
   SessionValue,
-} from '../store/listening.js';
+} from '../store/listeningSessions.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
 import { listName } from '../store/lists.js';
 import { streamedTrack } from '../store/streamedTracks.js';
-import { isWalked, queued } from './engine.js';
+import { isWalked } from './engine.js';
 import type { EntryLabel } from './labels.js';
+import { queued } from '../store/queueEntries.js';
 
 /**
  * The title of what a group came from, or of what keeps a queue going, a radio's being that of what it started from; null for

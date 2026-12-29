@@ -1,5 +1,5 @@
 /**
- * What follows an episode in its show, by the person's runs of it. A run is a bookmark for one listen: the
+ * What follows an episode in its show, by the person's runs of it. A run is one listen and its place: the
  * episode it is on, and the way it goes. Pure: what is known of the show and of the runs is handed in,
  * and what comes back says which run went on, and which ended.
  *

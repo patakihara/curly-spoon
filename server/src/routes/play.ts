@@ -1,6 +1,6 @@
 /**
  * Playing an item, as the signed-in person. A Jellyfin track or album plans and streams as
- * `jellyfinPlay.ts` says. For an Audiobookshelf item, `POST /api/play` opens an
+ * `playback/jellyfin.ts` says. For an Audiobookshelf item, `POST /api/play` opens an
  * Audiobookshelf session offering the types the clients play (a podcast episode's on its show, as
  * the library index names it), and ABS chooses:
  * - direct play: one track per file at `/api/media/{ref}/tracks/{n}`, chapters at their absolute
@@ -10,7 +10,7 @@
  * Anything else ABS answers, such as a file in a type the clients do not play, is refused 422.
  * Every plan names the session it holds open as its progress target. `POST /api/progress` reports
  * to it: to ABS, a sync with the wall-clock time listened, as the person, never retried, since a
- * repeat counts the listening twice; to Jellyfin, as `jellyfinPlay.ts` says, through the device's
+ * repeat counts the listening twice; to Jellyfin, as `listening/jellyfinReports.ts` says, through the device's
  * line, never waiting for Jellyfin's answer. `POST /api/play/{playId}/close`
  * closes it, with a last report when given; so does planning again on the same device, or its
  * idle time running out. Each play also keeps the device's listening session (`queues/sessions.ts`):
@@ -34,7 +34,7 @@
  * streaming: the session goes on holding the song's own ref, so a queue or history row from before
  * the keep plays and moves on as ever. A song played far enough through is kept by itself
  * (`music/autoKeep.ts`), from its play's reports and close. A channel's episode paused or closed is also
- * told to the person's YouTube account, once connected, in the background (`youtube/sync.ts`). An episode a
+ * told to the person's YouTube account, once connected, in the background (`listening/youtubeSync.ts`). An episode a
  * radio named plays from its show's feed for anyone signed in, through this server's own ranges
  * (`podcastRadio/audio.ts`); where they are in it is held here, and no upstream hears of it.
  */
@@ -67,26 +67,26 @@ import {
   type ShowSummary,
   SUPPORTED_MIME_TYPES,
 } from '../adapters/audiobookshelf/schemas.js';
-import { AdapterError, type FetchLike } from '../adapters/http/fetch.js';
+import { AdapterError } from '../adapters/http/fetch.js';
 import type { JellyfinClient } from '../adapters/jellyfin/client.js';
-import { RangeNotSatisfiable, type UpstreamFile } from '../adapters/stream.js';
+import type { UpstreamFile } from '../adapters/stream.js';
 import { cutTo, shownChapters } from '../chapters/kept.js';
 import { indexedRow } from '../libraryIndex/store.js';
-import { type Listens, songPlay } from '../queues/listens.js';
-import { Reads } from '../queues/bookmarks.js';
-import { placeOf } from '../queues/place.js';
-import type { Positions } from '../queues/positions.js';
-import type { Caller, HeldPlan, PlanEntry, Sessions } from '../queues/sessions.js';
+import { type PlayCounts, songPlay } from '../listening/playCounts.js';
+import { Reads } from '../runs/follow.js';
+import { placeOf } from '../listening/place.js';
+import type { Positions } from '../listening/positions.js';
+import type { Sessions } from '../queues/sessions.js';
 import { Refusal, serve, serveStream, type StreamAnswer } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { keepLate } from '../store/lateListens.js';
 import { dropHeld, heldOf, heldTaken, keepHeld, oweHeld } from '../store/heldProgress.js';
-import { type Linker, type UpstreamConfig, type Upstreams } from '../upstream/links.js';
+import type { Upstreams } from '../upstream/links.js';
 import { type Reach, type Stand } from '../upstream/reach.js';
 import { artOf } from './art.js';
 import { signedIn } from './auth.js';
-import { type JellyfinPlan, jellyfinReports, planJellyfin, planRun } from './jellyfinPlay.js';
-import { type OpenPlays, type UpstreamReport } from './openPlays.js';
+import { type JellyfinPlan, planJellyfin, planRun } from '../playback/jellyfin.js';
+import { type OpenPlays, type UpstreamReport } from '../listening/openPlays.js';
 import {
   MOST_SONG_SECONDS,
   type Music,
@@ -107,18 +107,11 @@ import { awaitedVideo, renamedRef, DIRECT_IDLE_MS } from '../libraryIndex/awaite
 import { channelOfItem, youtubeFlag } from '../libraryIndex/youtube.js';
 import { videoOfAudio } from '../libraryIndex/channelFeed.js';
 import { isStub } from '../youtube/stub.js';
-import type { YoutubeSync } from '../youtube/sync.js';
+import type { YoutubeSync } from '../listening/youtubeSync.js';
 import { type z } from 'zod';
-
-/** What the server needs to act upstream as a person: their tokens' key and the upstreams. */
-export interface UpstreamAccess {
-  key: Buffer;
-  config: UpstreamConfig;
-  fetch: FetchLike;
-  linker?: Linker;
-  /** Auralis's own accounts, which act where a person's own does not reach (`upstream/reach.ts`). */
-  household?: Upstreams;
-}
+import type { Caller, HeldPlan, PlanEntry } from '../listening/types.js';
+import { jellyfinReports } from '../listening/jellyfinReports.js';
+import { refusalFor } from '../upstream/access.js';
 
 const CLIENT_VERSION = '0.0.0';
 
@@ -249,24 +242,6 @@ function passOn(opened: UpstreamFile, contentType?: string): StreamAnswer {
   return { status: opened.status, headers, body: opened.body };
 }
 
-/**
- * An upstream failure as this server's answer: a missing item stays that, and a range past the
- * end stays that too, naming the file's size as the upstream did.
- */
-export function refusalFor(error: unknown): never {
-  if (error instanceof AdapterError) {
-    if (error.status === 404) throw new Refusal(404, 'not_found');
-    if (error.status === 416) {
-      const size = error instanceof RangeNotSatisfiable ? error.size : undefined;
-      const headers: Record<string, string> =
-        size === undefined ? {} : { 'content-range': `bytes */${size}` };
-      throw new Refusal(416, 'range_not_satisfiable', headers);
-    }
-    throw new Refusal(502, 'upstream_failed');
-  }
-  throw error;
-}
-
 /** Why a streamed song cannot play, as this server's answer. */
 export function songRefusal(error: unknown): never {
   if (error instanceof StreamingUnavailable) throw new Refusal(503, 'streaming_unavailable');
@@ -332,7 +307,7 @@ export function playRoutes(
     /** Songs from outside the library. Null or absent, a streamed ref is not linked. */
     music?: Music | null;
     /** Counts what is played, here and by a device on its own. */
-    listens: Listens;
+    playCounts: PlayCounts;
     /** What devices told of where they were, which may still be on its way upstream. */
     positions: Positions;
     /** YouTube's channels, and the media folder their episodes' files are seen in. */
@@ -344,7 +319,7 @@ export function playRoutes(
     now?: () => number;
   },
 ): void {
-  const { db, reach, sessions, listens, positions } = options;
+  const { db, reach, sessions, playCounts, positions } = options;
   const music = options.music ?? null;
   const segmentWait = options.playback?.segmentWait ?? DEFAULT_SEGMENT_WAIT;
   const transcodeIdleMs = options.playback?.idleMs ?? DEFAULT_IDLE_MS;
@@ -559,8 +534,8 @@ export function playRoutes(
     const entries: PlanEntry[] = [{ entry: { ref }, start: 0 }];
     const owner = { userId: caller.id, deviceId: caller.deviceId };
     const before = sessions.carriedOn(caller, ref);
-    const keeps = listens.keeping(caller.id, ref.id, song.duration, before ?? 0);
-    const hearing = listens.hearing(caller, entries, song.duration, before !== null);
+    const keeps = playCounts.keeping(caller.id, ref.id, song.duration, before ?? 0);
+    const hearing = playCounts.hearing(caller, entries, song.duration, before !== null);
     const heard = (report: UpstreamReport) => {
       keeps(report);
       hearing.report(report);
@@ -648,7 +623,7 @@ export function playRoutes(
         },
       }),
     );
-    listens.claim(caller.id, ref, now());
+    playCounts.claim(caller.id, ref, now());
     const plan: PlaybackPlan = {
       meta: {
         title: row.title,
@@ -742,7 +717,7 @@ export function playRoutes(
       // A household play tells Jellyfin nothing: no one's account hears of it.
       const reports = household
         ? { start: () => undefined, report: () => undefined, close: () => undefined }
-        : jellyfinReports(client, played, playId, listens.line(userId, deviceId));
+        : jellyfinReports(client, played, playId, playCounts.line(userId, deviceId));
       // A kept song's track is queued as the song it was asked as.
       const entries = played.map((t): PlanEntry => ({
         entry: { ref: kept?.id === t.id ? body.ref : { source: 'jellyfin', id: t.id } },
@@ -751,7 +726,7 @@ export function playRoutes(
       const last = plan.tracks[plan.tracks.length - 1]!;
       const counted = sessions.carriedOn(caller, body.ref) !== null;
       const duration = last.offset + last.duration;
-      const hearing = listens.hearing(caller, entries, duration, counted);
+      const hearing = playCounts.hearing(caller, entries, duration, counted);
       await open.planOn({ userId, deviceId }, async () => {
         // The device's track before stops before Jellyfin hears this one started.
         await open.closeDevice(userId, deviceId);
@@ -776,7 +751,7 @@ export function playRoutes(
           },
         });
       });
-      listens.claim(caller.id, asked, now());
+      playCounts.claim(caller.id, asked, now());
       return inSession(
         caller,
         { ...plan, progressTarget: { playId } },
@@ -906,7 +881,7 @@ export function playRoutes(
         },
       }),
     );
-    listens.claim(caller.id, body.ref, now());
+    playCounts.claim(caller.id, body.ref, now());
     return inSession(caller, plan, body.ref, heldBefore, entries, there);
   });
 

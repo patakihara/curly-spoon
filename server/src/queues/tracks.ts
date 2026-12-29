@@ -13,12 +13,14 @@ import type { PlayableItem } from '../adapters/jellyfin/schemas.js';
 import { indexedRow, type StoredRow } from '../libraryIndex/store.js';
 import { MOST_SONG_SECONDS } from '../music/catalogue.js';
 import { keptTrack } from '../library/keptSongs.js';
-import { jellyfinTrackUrl } from '../routes/jellyfinPlay.js';
 import type { Db } from '../store/connection.js';
 import { feedEpisode } from '../store/feedEpisodes.js';
-import type { QueueEntry } from '../store/listening.js';
+import type { QueueEntry } from '../store/listeningSessions.js';
 import { streamedTrack } from '../store/streamedTracks.js';
-import type { IndexLookup } from './lookup.js';
+import type { IndexLookup } from '../listening/lookup.js';
+
+/** The URL a Jellyfin track plays from, whichever plan it is in. */
+export const jellyfinTrackUrl = (trackId: string) => `/api/media/jellyfin:${trackId}/tracks/0`;
 
 export interface TrackDeps {
   db: Db;

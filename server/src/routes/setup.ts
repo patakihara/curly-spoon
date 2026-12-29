@@ -9,7 +9,7 @@ import { setDeviceCookie, setSessionCookie, type CookieSecure } from '../auth/co
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
 import { reuseOrCreateDevice } from '../store/devices.js';
-import { createSession } from '../store/sessions.js';
+import { createSession } from '../store/signInSessions.js';
 import { consumeSetupCode, verifySetupCode } from '../store/setupCode.js';
 import { hasAdmin, upsertUser } from '../store/users.js';
 
