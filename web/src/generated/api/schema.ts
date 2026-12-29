@@ -1180,28 +1180,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/lists/{id}/play": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Play a list now, in its order, on this device's queue of its kind
-         * @description The same as an `add` of the list with `how` `now` (`AddedOf`), which every list can be played by, offline too; a player that keeps a session sends that.
-         *
-         *     A listening list or a playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`: one chapter or episode, from where the person is in it, and keeps the queue `going` from then on. A digest plays in a queue of its own (`digest` names it), from `start` or the episode it was left on, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played.
-         */
-        post: operations["playList"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/lists/import": {
         parameters: {
             query?: never;
@@ -1290,7 +1268,6 @@ export interface components {
          *     - 400 `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.
          *     - 400 `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.
          *     - 400 `list_full`: The list would hold more than the most it can, 1,000 entries.
-         *     - 400 `nothing_to_play`: The list has nothing left to play.
          *     - 400 `not_a_spotify_playlist`: `from` is not the link of a Spotify playlist.
          *     - 401 `unauthenticated`: Nobody is signed in, or the sign-in has run out.
          *     - 403 `forbidden`: Only an admin may do this.
@@ -1340,7 +1317,7 @@ export interface components {
          *     - 503 `spotify_unavailable`: Spotify keeps refusing, or did not answer.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "ambiguous_credentials" | "bad_range" | "code_challenge_required" | "bad_state" | "sign_on_refused" | "bad_token" | "bad_code" | "no_bookmarks" | "use_keep" | "one_address" | "not_an_address" | "wrong_kind" | "fixed_list" | "list_full" | "nothing_to_play" | "not_a_spotify_playlist" | "unauthenticated" | "forbidden" | "cross_origin" | "wrong_code" | "not_household" | "bad_username" | "username_taken" | "not_found" | "no_such_route" | "sign_on_off" | "youtube_gone" | "playlist_not_found" | "song_live" | "song_premiere" | "song_no_length" | "song_region_blocked" | "song_members_only" | "request_timeout" | "not_linked" | "stale_revision" | "other_person" | "medium_unavailable" | "not_failed" | "in_library" | "past_cancel" | "not_offered" | "importing" | "imported_from_file" | "payload_too_large" | "unsupported_media_type" | "range_not_satisfiable" | "unsupported_format" | "album_unknown" | "no_youtube_cookies" | "youtube_signed_out" | "too_many_attempts" | "too_many_requests" | "request_header_fields_too_large" | "internal" | "upstream_failed" | "upstream_unavailable" | "sign_on_unavailable" | "streaming_unavailable" | "youtube_resting" | "catalogue_busy" | "spotify_unavailable";
+        ErrorCode: "bad_request" | "ambiguous_credentials" | "bad_range" | "code_challenge_required" | "bad_state" | "sign_on_refused" | "bad_token" | "bad_code" | "no_bookmarks" | "use_keep" | "one_address" | "not_an_address" | "wrong_kind" | "fixed_list" | "list_full" | "not_a_spotify_playlist" | "unauthenticated" | "forbidden" | "cross_origin" | "wrong_code" | "not_household" | "bad_username" | "username_taken" | "not_found" | "no_such_route" | "sign_on_off" | "youtube_gone" | "playlist_not_found" | "song_live" | "song_premiere" | "song_no_length" | "song_region_blocked" | "song_members_only" | "request_timeout" | "not_linked" | "stale_revision" | "other_person" | "medium_unavailable" | "not_failed" | "in_library" | "past_cancel" | "not_offered" | "importing" | "imported_from_file" | "payload_too_large" | "unsupported_media_type" | "range_not_satisfiable" | "unsupported_format" | "album_unknown" | "no_youtube_cookies" | "youtube_signed_out" | "too_many_attempts" | "too_many_requests" | "request_header_fields_too_large" | "internal" | "upstream_failed" | "upstream_unavailable" | "sign_on_unavailable" | "streaming_unavailable" | "youtube_resting" | "catalogue_busy" | "spotify_unavailable";
         /** @description What the last trial said of asking YouTube's own player, which is tried ahead of the extractor. */
         JobDirect: {
             /** @description Whether it worked. */
@@ -1469,7 +1446,13 @@ export interface components {
             /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
-        /** @description What a queue plays from, as `QueueContext` has it, each entry with what a row shows of it. */
+        /**
+         * @description What a queue plays from, and what is left of it. It is kept once `items` runs out.
+         *
+         *     Play on a whole thing makes it what the queue plays from. In `auralis` and `youtube` style that is in the place of what it played from before; in `spotify` style the rest of that plays after it. In `youtube` style the queue plays, besides, from any thing in `groups` it has reached: the one its current item came with, and each with entries queued and none of them `asked`.
+         *
+         *     What was put next or last becomes the `context` only once it is reached: in `auralis` style as its first entry plays, the rest of it then being `items`, and whatever waited behind it from the other lists being `line`; in `spotify` style once nothing is left of what the queue played from before; and in `youtube` style never.
+         */
         QueueViewContext: {
             /** @description Which of the queue's `groups` it is. */
             group: string;
@@ -1722,44 +1705,6 @@ export interface components {
             stopped: components["schemas"]["ListImportStop"] | null;
             /** @description When it was last started, in milliseconds since the epoch. */
             importedAt: number;
-        };
-        /** @description An entry of a queue, current or waiting, with how it came there. */
-        QueuedItem: {
-            /**
-             * Format: uuid
-             * @description The entry's own id, which commands name it by. It tells two entries of one item apart.
-             */
-            itemId: string;
-            ref: components["schemas"]["MediaRef"];
-            /** @description Which chapter of a book the entry is, by its place among them, from 0; left out on anything else. It is no position: that is the queue's `position`. */
-            chapter?: number;
-            /** @description There on an entry that is queued only because music's whole queue repeats: how many times it has come round. Turning repeat off takes those still queued out. */
-            again?: number;
-            /** @description The whole thing it came with, one of the queue's `groups`; left out on a single thing. */
-            group?: string;
-            /** @description What put it there; left out when it came with Play. Once a thing is reached, none of it has this. */
-            asked?: components["schemas"]["Asked"];
-            /** @description True when it was put last from the other queue. Once that one has nothing left but autoplay, all the entries `called` play, in order, before the rest of this queue, and the controls move here (`switchAtEnd`). */
-            called?: boolean;
-            /** @description True on this queue's current item as it was paused, waiting behind what was put ahead of it. The queue may have no `current` meanwhile; with nothing left ahead of it, it is that again. */
-            paused?: boolean;
-            /** @description True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes. */
-            back?: boolean;
-        };
-        /**
-         * @description What a queue plays from, and what is left of it. It is kept once `items` runs out.
-         *
-         *     Play on a whole thing makes it what the queue plays from. In `auralis` and `youtube` style that is in the place of what it played from before; in `spotify` style the rest of that plays after it. In `youtube` style the queue plays, besides, from any thing in `groups` it has reached: the one its current item came with, and each with entries queued and none of them `asked`.
-         *
-         *     What was put next or last becomes the `context` only once it is reached: in `auralis` style as its first entry plays, the rest of it then being `items`, and whatever waited behind it from the other lists being `line`; in `spotify` style once nothing is left of what the queue played from before; and in `youtube` style never.
-         */
-        QueueContext: {
-            /** @description Which of the queue's `groups` it is. */
-            group: string;
-            /** @description What that is; null as in the group. */
-            from: components["schemas"]["QueueFrom"] | null;
-            /** @description What is left of it, in order: its first 100 entries. Always empty in `youtube` style, whose one list, `user`, holds the rest too. */
-            items: components["schemas"]["QueuedItem"][];
         };
         /** @description A track, as the export names it. */
         SpotifyFileTrack: {
@@ -2247,7 +2192,7 @@ export interface components {
             /** @description True on a show that is a YouTube channel, and on its episodes; left out on everything else. */
             youtube?: boolean;
         };
-        /** @description A queue of this device, as `Queue` has it, with what each row shows. */
+        /** @description A queue of this device. After its current item it plays three lists, one after the other: `user`, then `context`, then `line`. Every style plays them in that order; only where an added item lands differs. `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100 entries, and `more` counts the rest. */
         QueueView: {
             type: components["schemas"]["QueueType"];
             /** @description Where the person is in the `current` item; null when nowhere yet, or with none. */
@@ -3615,38 +3560,6 @@ export interface components {
         PutListItemsBody: {
             /** @description All of them, in order, at most 1,000. One named twice is kept once, where it was first named. */
             refs: components["schemas"]["MediaRef"][];
-        };
-        /** @description A queue of this device. After its current item it plays three lists, one after the other: `user`, then `context`, then `line`. Every style plays them in that order; only where an added item lands differs. `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100 entries, and `more` counts the rest. */
-        Queue: {
-            type: components["schemas"]["QueueType"];
-            /** @description Where the person is in the `current` item; null when nowhere yet, or with none. */
-            position: components["schemas"]["QueuePosition"] | null;
-            /** @description What keeps the queue going once its three lists are empty; null when nothing does but autoplay. What plays then is in the session's `upcoming`. */
-            going: components["schemas"]["QueueGoing"] | null;
-            /** @description True on a queue that Clear left with its current item alone, which nothing follows by itself, until something is played or added there. */
-            cleared?: boolean;
-            /** @description The whole things its entries came with, in no order. */
-            groups: components["schemas"]["QueueGroup"][];
-            more: components["schemas"]["QueueMore"];
-            /** @description The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music queue. */
-            digest: string | null;
-            /** @description The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone. */
-            rev: number;
-            /** @description What plays, or would play again once this queue is active: switching away pauses a queue and keeps its current item. Null when there is none. */
-            current: components["schemas"]["QueuedItem"] | null;
-            /** @description What plays right after the current item, in order. */
-            user: components["schemas"]["QueuedItem"][];
-            /** @description What the queue plays from; null when it plays from nothing. */
-            context: components["schemas"]["QueueContext"] | null;
-            /** @description What is lined up after that, in order. Only `auralis` style fills it. */
-            line: components["schemas"]["QueuedItem"][];
-        };
-        /** @description Where to begin a list. */
-        PlayListBody: {
-            /** @description The entry to begin with, from its beginning if it is finished: one on the list, a title of a mix, or an episode of a digest. Without it, a music list begins with its first song, a listening list or a playlist with its first unplayed entry, and a mix or a digest with the turn that is next. */
-            start?: components["schemas"]["MediaRef"];
-            /** @description The session's `rev` as last seen, to be refused with `stale_revision` if it has changed since. */
-            rev?: number;
         };
         /** @description A Spotify playlist to import. */
         ImportListBody: {
@@ -9918,118 +9831,6 @@ export interface operations {
             };
             /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unsupported_media_type`: The body is not `application/json`. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Any other failure, such as 500 `internal`: a status and a code not listed here. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    playList: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A list's `id`, as `GET /api/lists` gives it. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlayListBody"];
-            };
-        };
-        responses: {
-            /** @description The queue it plays on, playing from the list. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Queue"];
-                };
-            };
-            /**
-             * @description - `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.
-             *     - `bad_request`: The body, the query or the path does not parse.
-             *     - `nothing_to_play`: The list has nothing left to play.
-             */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthenticated`: Nobody is signed in, or the sign-in has run out. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: It is not there, or is not the person's to open; the answer does not say which. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };

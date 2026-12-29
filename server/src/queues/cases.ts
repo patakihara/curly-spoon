@@ -11,7 +11,6 @@ import {
   type CommandResult,
   type MediaRef,
   mediaRefKey,
-  type Queue,
   QUEUE_SHOWN,
   type QueueItem,
   type QueueStyle,
@@ -29,7 +28,7 @@ import {
 import { storedAutoplay } from './autoplay.js';
 import { applyCommand, type CommandDeps, type QueueCommand } from './commands.js';
 import { isShuffled, setQueueStyle } from './engine.js';
-import { shownQueue, switchAtEnd } from './shown.js';
+import { type ShownQueue, shownQueue, switchAtEnd } from './shown.js';
 import { upcoming } from './upcoming.js';
 import { type Expansion, type ItemKind, queued } from '../store/queueEntries.js';
 
@@ -46,7 +45,7 @@ interface CaseThing {
   show?: MediaRef;
 }
 
-type CaseQueue = Omit<Queue, 'type' | 'position' | 'digest' | 'rev'>;
+type CaseQueue = Omit<ShownQueue, 'type' | 'position' | 'digest' | 'rev'>;
 
 /** What of a session a command may change, short of its queues. */
 interface CaseSession {

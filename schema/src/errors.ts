@@ -52,7 +52,6 @@ export const ERRORS = {
     status: 400,
     means: 'The list would hold more than the most it can, 1,000 entries.',
   },
-  nothing_to_play: { status: 400, means: 'The list has nothing left to play.' },
   not_a_spotify_playlist: { status: 400, means: '`from` is not the link of a Spotify playlist.' },
   unauthenticated: { status: 401, means: 'Nobody is signed in, or the sign-in has run out.' },
   forbidden: { status: 403, means: 'Only an admin may do this.' },

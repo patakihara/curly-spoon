@@ -28,9 +28,8 @@ const NEVER = [
   {
     why: 'Auralis itself writes In Progress there, by the names a change by hand goes by',
     codes: ['fixed_list'],
-    routes: ['listLists', 'getList', 'playList'],
+    routes: ['listLists', 'getList'],
   },
-  { why: 'its commands name no person', codes: ['other_person'], routes: ['playList'] },
 ];
 
 const SERVER = fileURLToPath(new URL('../../server/', import.meta.url));

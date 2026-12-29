@@ -456,8 +456,6 @@ enum class ErrorCode {
     FIXED_LIST,
     @SerialName("list_full")
     LIST_FULL,
-    @SerialName("nothing_to_play")
-    NOTHING_TO_PLAY,
     @SerialName("not_a_spotify_playlist")
     NOT_A_SPOTIFY_PLAYLIST,
     @SerialName("unauthenticated")
@@ -1204,12 +1202,6 @@ data class PlayBody(
 )
 
 @Serializable
-data class PlayListBody(
-    val start: MediaRef? = null,
-    val rev: Long? = null,
-)
-
-@Serializable
 data class PlaybackChapter(
     val title: String,
     val start: Double,
@@ -1312,29 +1304,6 @@ data class ProgressTarget(
 @Serializable
 data class PutListItemsBody(
     val refs: List<MediaRef>,
-)
-
-@Serializable
-data class Queue(
-    val type: QueueType,
-    val position: QueuePosition?,
-    val going: QueueGoing?,
-    val cleared: Boolean? = null,
-    val groups: List<QueueGroup>,
-    val more: QueueMore,
-    val digest: String?,
-    val rev: Long,
-    val current: QueuedItem?,
-    val user: List<QueuedItem>,
-    val context: QueueContext?,
-    val line: List<QueuedItem>,
-)
-
-@Serializable
-data class QueueContext(
-    val group: String,
-    val from: QueueFrom?,
-    val items: List<QueuedItem>,
 )
 
 @Serializable
@@ -1497,19 +1466,6 @@ data class QueueViewPlayed(
 data class QueueViews(
     val music: QueueView,
     val spoken: QueueView,
-)
-
-@Serializable
-data class QueuedItem(
-    val itemId: String,
-    val ref: MediaRef,
-    val chapter: Long? = null,
-    val again: Long? = null,
-    val group: String? = null,
-    val asked: Asked? = null,
-    val called: Boolean? = null,
-    val paused: Boolean? = null,
-    val back: Boolean? = null,
 )
 
 @Serializable

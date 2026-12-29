@@ -46,7 +46,6 @@
           "wrong_kind",
           "fixed_list",
           "list_full",
-          "nothing_to_play",
           "not_a_spotify_playlist",
           "unauthenticated",
           "forbidden",
@@ -95,7 +94,7 @@
           "catalogue_busy",
           "spotify_unavailable"
         ],
-        "description": "Why a request was refused, each with the one status it comes with. More codes are added in time, so take one you do not know by its status alone, and never fail to read an answer over it.\n\n- 400 `bad_request`: The body, the query or the path does not parse.\n- 400 `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- 400 `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.\n- 400 `code_challenge_required`: An app started signing in without a `code_challenge`.\n- 400 `bad_state`: This sign-in was not started here, was started too long ago, or is finished already.\n- 400 `sign_on_refused`: The household sign-on did not let the person in.\n- 400 `bad_token`: What the household sign-on said of the person does not verify.\n- 400 `bad_code`: The one-time code is unknown, used or too old, or `codeVerifier` is not its own.\n- 400 `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.\n- 400 `use_keep`: A song is asked for with `POST /api/keep`.\n- 400 `one_address`: Name the show by exactly one of `feedUrl` and `youtubeChannelId`.\n- 400 `not_an_address`: `feedUrl` is not the address of a feed.\n- 400 `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.\n- 400 `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- 400 `list_full`: The list would hold more than the most it can, 1,000 entries.\n- 400 `nothing_to_play`: The list has nothing left to play.\n- 400 `not_a_spotify_playlist`: `from` is not the link of a Spotify playlist.\n- 401 `unauthenticated`: Nobody is signed in, or the sign-in has run out.\n- 403 `forbidden`: Only an admin may do this.\n- 403 `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own.\n- 403 `wrong_code`: The one-time setup code is missing or wrong.\n- 403 `not_household`: The person is signed on, but is not of this household.\n- 403 `bad_username`: Auralis cannot take the person's username at the sign-on.\n- 403 `username_taken`: The username is another person's here.\n- 404 `not_found`: It is not there, or is not the person's to open; the answer does not say which.\n- 404 `no_such_route`: This server has no such route, as one older than the route does not.\n- 404 `sign_on_off`: The server has no household sign-on, so nobody can sign in.\n- 404 `youtube_gone`: YouTube no longer has the video this episode plays from.\n- 404 `playlist_not_found`: The Spotify playlist is gone, or is private.\n- 404 `song_live`: The song is a live stream, which cannot play.\n- 404 `song_premiere`: The song has not premiered yet.\n- 404 `song_no_length`: The song has no set length, so it cannot play.\n- 404 `song_region_blocked`: The song is not available in the server's country.\n- 404 `song_members_only`: The song is for its channel's members only.\n- 408 `request_timeout`: The request took too long to arrive.\n- 409 `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked.\n- 409 `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again.\n- 409 `other_person`: The commands are of another person than who is signed in now. Nothing was applied.\n- 409 `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.\n- 409 `not_failed`: Only a failed request can be retried.\n- 409 `in_library`: The request is done: what it asked for is in the library.\n- 409 `past_cancel`: The song is being put in the library already, so it is too late to cancel.\n- 409 `not_offered`: The request does not offer this candidate, or no longer.\n- 409 `importing`: The list's import is running; wait until it is done.\n- 409 `imported_from_file`: The list came from a file, whole, so there is nothing newer to import.\n- 413 `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify.\n- 415 `unsupported_media_type`: The body is not `application/json`.\n- 416 `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known.\n- 422 `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays.\n- 422 `album_unknown`: MusicBrainz cannot tell for certain which album this is, so it cannot be fetched.\n- 422 `no_youtube_cookies`: The text holds no sign-in to YouTube.\n- 422 `youtube_signed_out`: YouTube no longer takes this sign-in.\n- 429 `too_many_attempts`: Too many tries at signing in from one address; `Retry-After` says in how many seconds to try again.\n- 429 `too_many_requests`: The person has as many requests under way as one may; wait until some are done.\n- 431 `request_header_fields_too_large`: The headers are too long.\n- 500 `internal`: The server failed. Its log says how.\n- 502 `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer.\n- 502 `upstream_unavailable`: The catalogue this comes from failed or did not answer. Try again later.\n- 502 `sign_on_unavailable`: The household sign-on failed or did not answer.\n- 503 `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.\n- 503 `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.\n- 503 `catalogue_busy`: MusicBrainz is busy or did not answer. Try again soon.\n- 503 `spotify_unavailable`: Spotify keeps refusing, or did not answer."
+        "description": "Why a request was refused, each with the one status it comes with. More codes are added in time, so take one you do not know by its status alone, and never fail to read an answer over it.\n\n- 400 `bad_request`: The body, the query or the path does not parse.\n- 400 `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- 400 `bad_range`: `Range` is not one plain range of bytes, such as `bytes=0-` or `bytes=100-199`.\n- 400 `code_challenge_required`: An app started signing in without a `code_challenge`.\n- 400 `bad_state`: This sign-in was not started here, was started too long ago, or is finished already.\n- 400 `sign_on_refused`: The household sign-on did not let the person in.\n- 400 `bad_token`: What the household sign-on said of the person does not verify.\n- 400 `bad_code`: The one-time code is unknown, used or too old, or `codeVerifier` is not its own.\n- 400 `no_bookmarks`: Only an item of Audiobookshelf (`source` `abs`) can have bookmarks.\n- 400 `use_keep`: A song is asked for with `POST /api/keep`.\n- 400 `one_address`: Name the show by exactly one of `feedUrl` and `youtubeChannelId`.\n- 400 `not_an_address`: `feedUrl` is not the address of a feed.\n- 400 `wrong_kind`: This kind of list does not take that kind of entry, or has no shows or order to set.\n- 400 `fixed_list`: Auralis keeps this list itself (The Digest, In Progress), so that of it cannot be changed.\n- 400 `list_full`: The list would hold more than the most it can, 1,000 entries.\n- 400 `not_a_spotify_playlist`: `from` is not the link of a Spotify playlist.\n- 401 `unauthenticated`: Nobody is signed in, or the sign-in has run out.\n- 403 `forbidden`: Only an admin may do this.\n- 403 `cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own.\n- 403 `wrong_code`: The one-time setup code is missing or wrong.\n- 403 `not_household`: The person is signed on, but is not of this household.\n- 403 `bad_username`: Auralis cannot take the person's username at the sign-on.\n- 403 `username_taken`: The username is another person's here.\n- 404 `not_found`: It is not there, or is not the person's to open; the answer does not say which.\n- 404 `no_such_route`: This server has no such route, as one older than the route does not.\n- 404 `sign_on_off`: The server has no household sign-on, so nobody can sign in.\n- 404 `youtube_gone`: YouTube no longer has the video this episode plays from.\n- 404 `playlist_not_found`: The Spotify playlist is gone, or is private.\n- 404 `song_live`: The song is a live stream, which cannot play.\n- 404 `song_premiere`: The song has not premiered yet.\n- 404 `song_no_length`: The song has no set length, so it cannot play.\n- 404 `song_region_blocked`: The song is not available in the server's country.\n- 404 `song_members_only`: The song is for its channel's members only.\n- 408 `request_timeout`: The request took too long to arrive.\n- 409 `not_linked`: It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked.\n- 409 `stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again.\n- 409 `other_person`: The commands are of another person than who is signed in now. Nothing was applied.\n- 409 `medium_unavailable`: Things of this kind cannot be fetched here now: what does it is off, or not set up.\n- 409 `not_failed`: Only a failed request can be retried.\n- 409 `in_library`: The request is done: what it asked for is in the library.\n- 409 `past_cancel`: The song is being put in the library already, so it is too late to cancel.\n- 409 `not_offered`: The request does not offer this candidate, or no longer.\n- 409 `importing`: The list's import is running; wait until it is done.\n- 409 `imported_from_file`: The list came from a file, whole, so there is nothing newer to import.\n- 413 `payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify.\n- 415 `unsupported_media_type`: The body is not `application/json`.\n- 416 `range_not_satisfiable`: The range starts past the end of the file; `Content-Range` says how long that is, when known.\n- 422 `unsupported_format`: The file is of a type players do not take, or is a song longer than Auralis plays.\n- 422 `album_unknown`: MusicBrainz cannot tell for certain which album this is, so it cannot be fetched.\n- 422 `no_youtube_cookies`: The text holds no sign-in to YouTube.\n- 422 `youtube_signed_out`: YouTube no longer takes this sign-in.\n- 429 `too_many_attempts`: Too many tries at signing in from one address; `Retry-After` says in how many seconds to try again.\n- 429 `too_many_requests`: The person has as many requests under way as one may; wait until some are done.\n- 431 `request_header_fields_too_large`: The headers are too long.\n- 500 `internal`: The server failed. Its log says how.\n- 502 `upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer.\n- 502 `upstream_unavailable`: The catalogue this comes from failed or did not answer. Try again later.\n- 502 `sign_on_unavailable`: The household sign-on failed or did not answer.\n- 503 `streaming_unavailable`: Nothing from outside the library can play now: streaming is off here, or does not work.\n- 503 `youtube_resting`: YouTube turned the server away for a while; `Retry-After`, where it is sent, says in how many seconds to try again.\n- 503 `catalogue_busy`: MusicBrainz is busy or did not answer. Try again soon.\n- 503 `spotify_unavailable`: Spotify keeps refusing, or did not answer."
       },
       "JobDirect": {
         "type": "object",
@@ -410,7 +409,7 @@
           "from",
           "items"
         ],
-        "description": "What a queue plays from, as `QueueContext` has it, each entry with what a row shows of it."
+        "description": "What a queue plays from, and what is left of it. It is kept once `items` runs out.\n\nPlay on a whole thing makes it what the queue plays from. In `auralis` and `youtube` style that is in the place of what it played from before; in `spotify` style the rest of that plays after it. In `youtube` style the queue plays, besides, from any thing in `groups` it has reached: the one its current item came with, and each with entries queued and none of them `asked`.\n\nWhat was put next or last becomes the `context` only once it is reached: in `auralis` style as its first entry plays, the rest of it then being `items`, and whatever waited behind it from the other lists being `line`; in `spotify` style once nothing is left of what the queue played from before; and in `youtube` style never."
       },
       "QueueViewAutoplay": {
         "type": "object",
@@ -1061,87 +1060,6 @@
           "importedAt"
         ],
         "description": "How far the import of a Spotify playlist into a list is."
-      },
-      "QueuedItem": {
-        "type": "object",
-        "properties": {
-          "itemId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The entry's own id, which commands name it by. It tells two entries of one item apart."
-          },
-          "ref": {
-            "$ref": "#/components/schemas/MediaRef"
-          },
-          "chapter": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Which chapter of a book the entry is, by its place among them, from 0; left out on anything else. It is no position: that is the queue's `position`."
-          },
-          "again": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "description": "There on an entry that is queued only because music's whole queue repeats: how many times it has come round. Turning repeat off takes those still queued out."
-          },
-          "group": {
-            "type": "string",
-            "description": "The whole thing it came with, one of the queue's `groups`; left out on a single thing."
-          },
-          "asked": {
-            "$ref": "#/components/schemas/Asked",
-            "description": "What put it there; left out when it came with Play. Once a thing is reached, none of it has this."
-          },
-          "called": {
-            "type": "boolean",
-            "description": "True when it was put last from the other queue. Once that one has nothing left but autoplay, all the entries `called` play, in order, before the rest of this queue, and the controls move here (`switchAtEnd`)."
-          },
-          "paused": {
-            "type": "boolean",
-            "description": "True on this queue's current item as it was paused, waiting behind what was put ahead of it. The queue may have no `current` meanwhile; with nothing left ahead of it, it is that again."
-          },
-          "back": {
-            "type": "boolean",
-            "description": "True when Back went past it, so that Next comes to it again. It is no part of what a person queued: an `add` that plays now in this queue takes it out, or leaves it queued with the rest of its book or list of episodes."
-          }
-        },
-        "required": [
-          "itemId",
-          "ref"
-        ],
-        "description": "An entry of a queue, current or waiting, with how it came there."
-      },
-      "QueueContext": {
-        "type": "object",
-        "properties": {
-          "group": {
-            "type": "string",
-            "description": "Which of the queue's `groups` it is."
-          },
-          "from": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueueFrom"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What that is; null as in the group."
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QueuedItem"
-            },
-            "description": "What is left of it, in order: its first 100 entries. Always empty in `youtube` style, whose one list, `user`, holds the rest too."
-          }
-        },
-        "required": [
-          "group",
-          "from",
-          "items"
-        ],
-        "description": "What a queue plays from, and what is left of it. It is kept once `items` runs out.\n\nPlay on a whole thing makes it what the queue plays from. In `auralis` and `youtube` style that is in the place of what it played from before; in `spotify` style the rest of that plays after it. In `youtube` style the queue plays, besides, from any thing in `groups` it has reached: the one its current item came with, and each with entries queued and none of them `asked`.\n\nWhat was put next or last becomes the `context` only once it is reached: in `auralis` style as its first entry plays, the rest of it then being `items`, and whatever waited behind it from the other lists being `line`; in `spotify` style once nothing is left of what the queue played from before; and in `youtube` style never."
       },
       "SpotifyFileTrack": {
         "type": "object",
@@ -2673,7 +2591,7 @@
           "autoplay",
           "played"
         ],
-        "description": "A queue of this device, as `Queue` has it, with what each row shows."
+        "description": "A queue of this device. After its current item it plays three lists, one after the other: `user`, then `context`, then `line`. Every style plays them in that order; only where an added item lands differs. `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100 entries, and `more` counts the rest."
       },
       "QueueViews": {
         "type": "object",
@@ -6533,127 +6451,6 @@
           "refs"
         ],
         "description": "A list's entries, whole."
-      },
-      "Queue": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "$ref": "#/components/schemas/QueueType"
-          },
-          "position": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueuePosition"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Where the person is in the `current` item; null when nowhere yet, or with none."
-          },
-          "going": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueueGoing"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What keeps the queue going once its three lists are empty; null when nothing does but autoplay. What plays then is in the session's `upcoming`."
-          },
-          "cleared": {
-            "type": "boolean",
-            "description": "True on a queue that Clear left with its current item alone, which nothing follows by itself, until something is played or added there."
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QueueGroup"
-            },
-            "description": "The whole things its entries came with, in no order."
-          },
-          "more": {
-            "$ref": "#/components/schemas/QueueMore"
-          },
-          "digest": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The id of the digest whose own queue this is, while one plays; null otherwise, and always on the music queue."
-          },
-          "rev": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "The session's revision. It goes up by one on every change to what is queued; a new place in what plays, or a new pick of autoplay's, leaves it alone."
-          },
-          "current": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueuedItem"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What plays, or would play again once this queue is active: switching away pauses a queue and keeps its current item. Null when there is none."
-          },
-          "user": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QueuedItem"
-            },
-            "description": "What plays right after the current item, in order."
-          },
-          "context": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueueContext"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What the queue plays from; null when it plays from nothing."
-          },
-          "line": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QueuedItem"
-            },
-            "description": "What is lined up after that, in order. Only `auralis` style fills it."
-          }
-        },
-        "required": [
-          "type",
-          "position",
-          "going",
-          "groups",
-          "more",
-          "digest",
-          "rev",
-          "current",
-          "user",
-          "context",
-          "line"
-        ],
-        "description": "A queue of this device. After its current item it plays three lists, one after the other: `user`, then `context`, then `line`. Every style plays them in that order; only where an added item lands differs. `youtube` style fills `user` alone, and `spotify` style `user` and `context`. Each shows its first 100 entries, and `more` counts the rest."
-      },
-      "PlayListBody": {
-        "type": "object",
-        "properties": {
-          "start": {
-            "$ref": "#/components/schemas/MediaRef",
-            "description": "The entry to begin with, from its beginning if it is finished: one on the list, a title of a mix, or an episode of a digest. Without it, a music list begins with its first song, a listening list or a playlist with its first unplayed entry, and a mix or a digest with the turn that is next."
-          },
-          "rev": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "The session's `rev` as last seen, to be refused with `stale_revision` if it has changed since."
-          }
-        },
-        "description": "Where to begin a list."
       },
       "ImportListBody": {
         "type": "object",
@@ -14271,146 +14068,6 @@
           },
           "409": {
             "description": "`importing`: The list's import is running; wait until it is done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "`payload_too_large`: The body is over 1 MiB, or over 8 MiB for a file from Spotify.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_media_type`: The body is not `application/json`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "`upstream_failed`: The service this comes from (Audiobookshelf, Jellyfin, YouTube, a feed) failed or did not answer.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Any other failure, such as 500 `internal`: a status and a code not listed here.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/lists/{id}/play": {
-      "post": {
-        "summary": "Play a list now, in its order, on this device's queue of its kind",
-        "description": "The same as an `add` of the list with `how` `now` (`AddedOf`), which every list can be played by, offline too; a player that keeps a session sends that.\n\nA listening list or a playlist plays its unplayed entries from `start` onwards, a book as its chapters and a show as its unplayed episodes. A music list plays every song from `start`. A mix plays the title whose turn it is, or `start`: one chapter or episode, from where the person is in it, and keeps the queue `going` from then on. A digest plays in a queue of its own (`digest` names it), from `start` or the episode it was left on, one episode of each of its shows in turn; the spoken queue it replaces is saved, and comes back when its current item, or its next once that finished, is played.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "operationId": "playList",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            },
-            "required": true,
-            "name": "id",
-            "in": "path",
-            "description": "A list's `id`, as `GET /api/lists` gives it."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PlayListBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The queue it plays on, playing from the list.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Queue"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "- `ambiguous_credentials`: Both a session cookie and a bearer token were sent; send one.\n- `bad_request`: The body, the query or the path does not parse.\n- `nothing_to_play`: The list has nothing left to play.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthenticated`: Nobody is signed in, or the sign-in has run out.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`cross_origin`: A write with the session cookie came from another site: its `Origin`, or else its `Referer`, must be this server's own.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: It is not there, or is not the person's to open; the answer does not say which.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`stale_revision`: The session has changed since the `rev` that was sent. Nothing was applied; read it again.",
             "content": {
               "application/json": {
                 "schema": {

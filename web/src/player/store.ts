@@ -43,6 +43,7 @@
  * song's part of the plan over.
  */
 import {
+  type AddCommand,
   COMMANDS_MAX,
   type Command,
   type CommandsAnswer,
@@ -50,7 +51,6 @@ import {
   type MediaRef,
   PlaybackPlan,
   ProgressAnswer,
-  Queue,
   type QueueViewItem,
   type RepeatMode,
   SessionView,
@@ -203,8 +203,8 @@ export interface PlayerStore {
   /** Goes on with the listen `listen` of the book or show `title`, by its id, or starts a `new` one of a book. */
   playListen(title: MediaRef, listen: string): Promise<void>;
   /**
-   * Plays list `id` in its order, from `start`, one of its entries, when given: the list's route
-   * makes the spoken queue, and its current item is planned and played.
+   * Plays list `id` in its order, from `start`, one of its entries, when given: the server
+   * makes the queue, and its current item is planned and played.
    */
   playList(id: string, start?: MediaRef): Promise<void>;
   /**
@@ -1819,35 +1819,6 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
   };
 
   /**
-   * The item list `id`'s play makes current, from `start` when given, and whether the play moved
-   * the queue: it did when the route answered with the queue, whatever its current.
-   */
-  const listCurrent = async (
-    id: string,
-    start: MediaRef | undefined,
-  ): Promise<{ to: MediaRef | null; moved: boolean } | 'signedOut'> => {
-    const flushed = await flush();
-    if (flushed !== 'sent') return flushed === 'offline' ? { to: null, moved: false } : 'signedOut';
-    const answered = await api
-      .POST('/api/lists/{id}/play', {
-        params: { path: { id } },
-        body: start === undefined ? {} : { start },
-      })
-      .catch(() => null);
-    if (!answers(answered)) {
-      lost();
-      return { to: null, moved: false };
-    }
-    if (answered.response.status === 401) {
-      await signOut();
-      return 'signedOut';
-    }
-    const queue = Queue.safeParse(answered.data);
-    if (!queue.success) return { to: null, moved: false };
-    return { to: queue.data.current?.ref ?? null, moved: true };
-  };
-
-  /**
    * The item a play of `to` makes current. After Clear the server hears of it first: a plan alone may be
    * of what is on already, and only a play has anything follow that again.
    */
@@ -1869,16 +1840,11 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     return { to: currentOf(answered)?.ref ?? null, moved: true };
   };
 
-  /** The item a listen of `title` plays, which only the server knows. */
-  const listenCurrent = async (
-    title: MediaRef,
-    listen: string,
+  /** The item a play of a list, or of a listen, makes current, which only the server knows. */
+  const addCurrent = async (
+    what: Pick<AddCommand, 'refs' | 'of' | 'listen'>,
   ): Promise<{ to: MediaRef | null; moved: boolean } | 'signedOut'> => {
-    const {
-      status,
-      session: answered,
-      applied,
-    } = await ask({ type: 'add', refs: [{ ref: title }], how: 'now', listen });
+    const { status, session: answered, applied } = await ask({ type: 'add', how: 'now', ...what });
     if (status === 401) return 'signedOut';
     if (answered === null) return { to: null, moved: false };
     hold(answered);
@@ -1951,8 +1917,12 @@ export function createPlayerStore(options: PlayerStoreOptions = {}): PlayerStore
     },
     play: (to) => run(() => playInstead(() => playCurrent(to), to)),
     playListen: (title, listen) =>
-      run(() => playInstead(() => listenCurrent(title, listen), title)),
-    playList: (id, from) => run(() => playInstead(() => listCurrent(id, from), id)),
+      run(() => playInstead(() => addCurrent({ refs: [{ ref: title }], listen }), title)),
+    playList: (id, from) =>
+      run(() => {
+        const refs = from === undefined ? [] : [{ ref: from }];
+        return playInstead(() => addCurrent({ refs, of: { kind: 'list', list: id } }), id);
+      }),
     restore: () =>
       (restoring ??= run(async () => {
         try {

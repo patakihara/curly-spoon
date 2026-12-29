@@ -27,8 +27,8 @@ import {
  * playing, and its seek bar spans that song; a book or an episode is named, and spans, whole.
  * Once a member is known, the player restores what this device's session plays; a request the
  * player makes that is refused for want of a sign-in sends them to sign in. A list's page hands its
- * own Play down (`PlayContext`, `listPlayOf`), so the list and its entries play through the list's
- * route, in its order. The full-screen player
+ * own Play down (`PlayContext`, `listPlayOf`), so the list and its entries play as the list's, in
+ * its order. The full-screen player
  * with nothing to show leaves for the page under it (`useLeaveIdle`), rather than stand empty.
  */
 
@@ -195,8 +195,8 @@ export function playOf(store: PlayerStore): Play {
 }
 
 /**
- * `store`'s Play on list `id`'s page: the list itself, and an entry played now, play through the
- * list's route, the entry as where it starts; the list has no Play next, and an entry goes next as
+ * `store`'s Play on list `id`'s page: the list itself, and an entry played now, play as the
+ * list's, the entry as where it starts; the list has no Play next, and an entry goes next as
  * it does anywhere else.
  */
 export function listPlayOf(store: PlayerStore, id: string): Play {

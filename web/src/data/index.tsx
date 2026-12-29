@@ -140,7 +140,7 @@ import { answerFrom, type Answer, pageKey, SignedOut } from './store';
  * Browse's Up next and Still listening from `GET /api/feed`, Podcasts' lists and Music's playlists
  * from `GET /api/lists`, a book, show, episode or album from `GET /api/items/{ref}`, a show's episodes
  * in the order its address asks, which its sort menu replaces, a list or a music playlist from
- * `GET /api/lists/{id}`, whose Play plays it through its own route (`listPlayOf`) and whose menu
+ * `GET /api/lists/{id}`, whose Play plays it in its order (`listPlayOf`) and whose menu
  * renames, turns round, takes titles off, imports again or deletes it, a playlist's page looking again while its
  * import runs, a pasted Spotify playlist's Import making one (`POST /api/lists/import`) and opening it, a book's, show's or episode's menu adding it to your lists
  * (`./menus`), a book's starting it again too, and a tap on an earlier listen going on with it, the queue from `GET /api/sessions/this`, Search from what is typed into it

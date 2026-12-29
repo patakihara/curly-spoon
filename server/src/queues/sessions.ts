@@ -60,7 +60,6 @@ import {
   PLAYED_SHOWN,
   type QueuePosition,
   type QueueStyle,
-  type Queue,
   type QueueType,
   type SessionView,
   UPCOMING_PICKS,
@@ -183,6 +182,7 @@ import {
   type On,
   onOf,
   shownItem,
+  type ShownQueue,
   shownQueue,
   switchAtEnd,
   titleOf,
@@ -1126,7 +1126,7 @@ export class Sessions {
 
   /**
    * The person's queues playing `list` are given what its import has found since they were last; `whole`,
-   * once that is all it finds. A play of the list calls it first, so what it queues is all that is given.
+   * once that is all it finds.
    */
   giveFound(user: User, list: string, { whole = false } = {}): void {
     this.give(user, list, { whole })();
@@ -2055,7 +2055,7 @@ export class Sessions {
   }
 
   /** A queue of `s` as a client sees it, short of its titles. */
-  queueOf(s: StoredSession, type: QueueType): Queue {
+  private queueOf(s: StoredSession, type: QueueType): ShownQueue {
     const { db } = this.options;
     return shownQueue(s, type, s.rev, (from) => titleOf(db, s.userId, from));
   }
