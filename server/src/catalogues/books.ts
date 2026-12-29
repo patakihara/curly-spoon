@@ -192,28 +192,39 @@ function rowOf(
   };
 }
 
+/** How a person stands with the household's books. */
+export interface OwnBooks {
+  plays(book: StoredRow): boolean;
+  /** They have begun it, or finished it. */
+  begun(book: StoredRow): boolean;
+}
+
 /**
- * The rows of those of these found books that are the household's own, and among those `offered`: each with the
- * library's book as its `item`, and nothing of a request. Here one not surely the same book is none.
+ * The rows of those of these found books that are the household's own and new to the person: each with the
+ * library's book as its `item`, and nothing of a request. One not surely the same book is none, and one they
+ * have begun any copy of, or that is on its way to them, is not new.
  */
 export function ownBookRows(
   db: Db,
+  userId: string,
   products: readonly AudibleProduct[],
-  offered: (book: StoredRow) => boolean,
+  own: OwnBooks,
 ): SearchBook[] {
   if (products.length === 0) return [];
   const books = topLevelOfKind(db, 'book').map((row) => ({ row, book: ownedBook(row) }));
   return products.flatMap((product) => {
+    const copies = books.filter(({ book }) => isOwned(product, [book]));
     const isNamed = product.authors.length > 0;
-    const { row } =
-      books.find(({ book }) => book.asin === product.asin) ??
-      books.find(({ book }) => isNamed && book.surnames.length > 0 && isOwned(product, [book])) ??
-      {};
+    const copy =
+      copies.find(({ row, book }) => book.asin === product.asin && own.plays(row)) ??
+      copies.find(({ row, book }) => isNamed && book.surnames.length > 0 && own.plays(row));
     const ref = refOf(product);
-    if (row === undefined || ref === null || !offered(row)) return [];
-    const item = { source: row.source, id: row.id };
-    const own = rowOf(product, ref, { status: 'inLibrary', progress: null, item });
-    return [{ ...own, status: null }];
+    if (copy === undefined || ref === null || copies.some(({ row }) => own.begun(row))) return [];
+    const standing = requestStanding(db, userId, ref, true);
+    if (standing !== null && standing !== 'owned' && standing.status !== 'inLibrary') return [];
+    const item = { source: copy.row.source, id: copy.row.id };
+    const row = rowOf(product, ref, { status: 'inLibrary', progress: null, item });
+    return [{ ...row, status: null }];
   });
 }
 

@@ -10,7 +10,7 @@ const MOST_KEPT = 5_000;
 export class Kept<T> {
   private readonly answers = new Map<
     string,
-    { until: number; answer: Promise<T>; failed: boolean }
+    { until: number; answer: Promise<T>; failed: boolean; good: T | undefined }
   >();
 
   constructor(
@@ -25,13 +25,26 @@ export class Kept<T> {
     return stands ? held.answer : this.anew(key, read);
   }
 
+  /** What it said when it was last read well, however long ago; undefined for nothing kept. */
+  last(key: string): T | undefined {
+    return this.answers.get(key)?.good;
+  }
+
   /** Reads it now, whatever is kept, and keeps that. */
   anew(key: string, read: () => Promise<T>): Promise<T> {
-    const mine = { until: this.now() + this.keptMs, answer: read(), failed: false };
-    mine.answer.catch(() => {
-      mine.failed = true;
-      mine.until = Math.min(mine.until, this.now() + FAILED_MS);
-    });
+    const mine = {
+      until: this.now() + this.keptMs,
+      answer: read(),
+      failed: false,
+      good: this.last(key),
+    };
+    mine.answer.then(
+      (answer) => (mine.good = answer),
+      () => {
+        mine.failed = true;
+        mine.until = Math.min(mine.until, this.now() + FAILED_MS);
+      },
+    );
     this.answers.delete(key);
     this.answers.set(key, mine);
     const [oldest] = this.answers.keys();

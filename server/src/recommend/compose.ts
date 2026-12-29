@@ -26,10 +26,9 @@ import type { AudibleProduct } from '../adapters/audible/client.js';
 import type { ReleaseGroupHit } from '../adapters/musicbrainz/schemas.js';
 import { songRows } from '../catalogues/songs.js';
 import { albumRows } from '../catalogues/albums.js';
-import { bookRows, ownBookRows } from '../catalogues/books.js';
+import { bookRows, type OwnBooks, ownBookRows } from '../catalogues/books.js';
 import { type FoundShow, showRows } from '../catalogues/shows.js';
 import { type PoolMedium, candidatesOf, type Seed, seedsOf } from '../store/browse.js';
-import type { StoredRow } from '../libraryIndex/store.js';
 import type { Db } from '../store/connection.js';
 import { albumsHeard, heardBefore } from '../store/importedPlays.js';
 import { userPlays } from '../store/listeningSessions.js';
@@ -169,12 +168,12 @@ class Deck<Row> {
 
 const asinOf = ({ ref }: SearchBook) => (ref.medium === 'book' ? ref.target.ids.asin : undefined);
 
-/** `isNew` is whether a book of the household's is one the person can play and has not begun. */
+/** With `mine` null, nothing says what of the household's books they have begun, and none of those is featured. */
 export function composeBrowse(
   db: Db,
   userId: string,
   now: number,
-  isNew: (book: StoredRow) => boolean,
+  mine: OwnBooks | null,
 ): { shelves: BrowseShelf[]; features: BrowseFeature[] } {
   const day = Math.floor(now / DAY_MS);
   const pool =
@@ -271,10 +270,9 @@ export function composeBrowse(
     const { description, imageUrl, runtimeMinutes } = products.get(id)!;
     return !!description && imageUrl !== null && (runtimeMinutes ?? 0) >= FEATURE_LEAST;
   };
-  const own = booksOf((items) => ownBookRows(db, items, isNew)).features(
-    FEATURES_MAX / 2,
-    isFeature,
-  );
+  const own = booksOf((items) =>
+    mine === null ? [] : ownBookRows(db, userId, items, mine),
+  ).features(FEATURES_MAX / 2, isFeature);
   // One the person asked for that came is among those to ask for too.
   const [held, authors] = [
     new Set(own.map(asinOf)),

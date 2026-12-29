@@ -1,13 +1,12 @@
 /**
  * Browse's recommendations (`GET /api/feed/shelves`), composed from the pool its job filled (recommend/), and
- * what the person played most (`GET /api/feed/top`). What of the household's books they have begun is asked of
- * their own Audiobookshelf, at most once a minute; while it does not say in time, none of those is featured.
+ * what the person played most (`GET /api/feed/top`). What of the household's books they have begun is as
+ * their own Audiobookshelf said last, for whatever asked it; until it has, none of those is featured.
  */
 import { getFeedShelves, getFeedTop, HomeRowId } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
-import { within } from '../catalogues/within.js';
+import type { OwnBooks } from '../catalogues/books.js';
 import { accessOf } from '../listening/place.js';
-import type { StoredRow } from '../libraryIndex/store.js';
 import { composeBrowse } from '../recommend/compose.js';
 import { topPlayed } from '../home/top.js';
 import { serve } from '../route.js';
@@ -18,42 +17,34 @@ import type { User } from '../store/users.js';
 import type { Reach } from '../upstream/reach.js';
 import { signedIn } from './auth.js';
 
-/** How long the shelves wait for what the person's own account says. */
-const ACCOUNT_LIMIT_MS = 2_000;
-
 export function browseRoutes(
   app: FastifyInstance,
   options: { db: Db; reach: Reach; now: () => number },
 ): void {
   const { db, reach, now } = options;
 
-  /** Whether a book of the household's is one the person can play and has neither begun nor finished. */
-  const newTo = async (user: User): Promise<(book: StoredRow) => boolean> => {
-    const none = () => false;
-    if (reach.isCutOff(user, 'abs')) return none;
-    const asked = reach.ownAbs(user, 'tap').catch(() => undefined);
-    const own = await within(
-      asked,
-      ACCOUNT_LIMIT_MS,
-      new AbortController().signal,
-      () => undefined,
-    );
-    const access =
-      own === undefined
-        ? null
-        : accessOf(new Reads(db, user.id), own, reach.household('abs') !== null);
-    if (access === null) return none;
+  /** How they stand with the household's books; null while their own account has not said. */
+  const ownBooks = (user: User): OwnBooks | null => {
+    const own = reach.lastAbs(user);
+    const isSilent = own === undefined && reach.own(user).abs !== null;
+    if (isSilent || reach.isCutOff(user, 'abs')) return null;
+    const isHousehold = reach.household('abs') !== null;
+    const access = accessOf(new Reads(db, user.id), own ?? null, isHousehold);
+    if (access === null) return null;
     const begun = new Set([...access.begun, ...playedOf(db, user.id, 'abs')]);
-    return ({ id, libraryId }) => {
-      const { progress, finished } = access.standing(id);
-      return access.open(libraryId) && !begun.has(id) && progress === null && !finished;
+    return {
+      plays: ({ libraryId }) => access.open(libraryId),
+      begun: ({ id }) => {
+        const { progress, finished } = access.standing(id);
+        return begun.has(id) || progress !== null || finished;
+      },
     };
   };
 
-  serve(app, getFeedShelves, async (request) => {
+  serve(app, getFeedShelves, (request) => {
     const user = signedIn(request);
     return {
-      ...composeBrowse(db, user.id, now(), await newTo(user)),
+      ...composeBrowse(db, user.id, now(), ownBooks(user)),
       // What was begun comes first, then music, then the rest.
       rows: HomeRowId.options,
     };

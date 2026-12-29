@@ -11414,7 +11414,7 @@
     "/api/feed/shelves": {
       "get": {
         "summary": "What the person might like, most of it from outside the library",
-        "description": "A job gathers the cards from what the person listened to, and there are none until it has run. All this asks is which books they have begun, of their own Audiobookshelf and for two seconds at most.",
+        "description": "A job gathers the cards from what the person listened to, and there are none until it has run. This asks no other service and answers fast.",
         "security": [
           {
             "session": []

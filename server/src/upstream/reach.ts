@@ -269,6 +269,11 @@ export class Reach {
     });
   }
 
+  /** What that said last, however long ago, asking nothing; undefined where it has not since the server started. */
+  lastAbs(user: User): AbsAccess | undefined {
+    return this.kept.last(`${user.id}:abs`) as AbsAccess | undefined;
+  }
+
   /**
    * Where their own Audiobookshelf has them in one book or episode; null when it says nothing, and for
    * anything else. It asks of that item alone, so it says no more of them than that.
