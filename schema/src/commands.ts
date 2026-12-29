@@ -558,10 +558,11 @@ export const UpcomingEntry = z
      */
     endAt: z.number().nonnegative().optional(),
     /**
-     * The files to play it from; of a chapter, those of the book's it is in. Null when the server cannot say
-     * without opening the item where it is from (it plays as a transcode), or when it cannot play now: `POST
-     * /api/play` then plans it, or says why not. A streamed song that has not been opened yet is given the type
-     * most have; the file's own answer says what it is.
+     * The files to play it from; of a chapter, those of the book's it is in, as `GET /api/downloads/{ref}` has all
+     * of them, and the chapters. Null when the server cannot say without opening the item where it is from (it
+     * plays as a transcode), or when it cannot play now: `POST /api/play` then plans it, or says why not. A
+     * streamed song that has not been opened yet is given the type most have; the file's own answer says what it
+     * is.
      */
     tracks: z.array(PlaybackTrack).min(1).nullable(),
   })

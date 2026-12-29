@@ -350,7 +350,7 @@ export interface paths {
         };
         /**
          * What a device needs to keep a book or an episode and play it offline
-         * @description It opens no play, so what the device plays goes on. Anything but a book or an episode is `not_found`.
+         * @description It opens no play, so what the device plays goes on. A player asks it too for what a session leaves out of a book it is on: all the chapters and files. Anything but a book or an episode is `not_found`.
          */
         get: operations["getDownload"];
         put?: never;
@@ -447,7 +447,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One of the signed-in person's requests */
+        /**
+         * One of the signed-in person's requests
+         * @description Of one that has left the lists it says how it ended: `inLibrary`, with the `item` it became, once it is done; and `not_found` when the person cancelled it, or when it turned out to be for the same thing as another request, which is then in the lists in its place.
+         */
         get: operations["getRequest"];
         put?: never;
         post?: never;
@@ -1565,7 +1568,7 @@ export interface components {
             speed?: components["schemas"]["Speed"];
             /** @description Where a book's chapter ends, in seconds from the start of the whole book, mostly inside the last of `tracks`: the player stops there, or runs on into the next chapter. Left out where an entry ends with its last track. */
             endAt?: number;
-            /** @description The files to play it from; of a chapter, those of the book's it is in. Null when the server cannot say without opening the item where it is from (it plays as a transcode), or when it cannot play now: `POST /api/play` then plans it, or says why not. A streamed song that has not been opened yet is given the type most have; the file's own answer says what it is. */
+            /** @description The files to play it from; of a chapter, those of the book's it is in, as `GET /api/downloads/{ref}` has all of them, and the chapters. Null when the server cannot say without opening the item where it is from (it plays as a transcode), or when it cannot play now: `POST /api/play` then plans it, or says why not. A streamed song that has not been opened yet is given the type most have; the file's own answer says what it is. */
             tracks: components["schemas"]["PlaybackTrack"][] | null;
         };
         /** @description Why a card is here: what it is like. */
@@ -5911,7 +5914,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Requests under way, those waiting for a choice of release, and the shows being subscribed to. A request leaves the lists once it is done or cancelled. */
+            /** @description Requests under way, those waiting for a choice of release, and the shows being subscribed to. A request leaves the lists once it is done or cancelled, and `GET /api/requests/{id}` then says which. */
             200: {
                 headers: {
                     [name: string]: unknown;
