@@ -13,8 +13,8 @@
  */
 import { readFileSync } from 'node:fs';
 import type { MediaRef } from '@auralis/schema';
-import type { Recording } from '../src/adapters/http/recording.js';
-import { replayFetch } from '../src/adapters/http/replay.js';
+import type { Recording } from '../record/http/recording.js';
+import { replayFetch } from '../record/http/replay.js';
 import { MusicBrainzClient, MUSICBRAINZ_USER_AGENT } from '../src/adapters/musicbrainz/client.js';
 import { albumTracks, indexedRow } from '../src/libraryIndex/store.js';
 import { type AlbumCatalogue, albumCatalogue } from '../src/requests/albums/catalogue.js';

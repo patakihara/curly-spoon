@@ -23,14 +23,14 @@
  */
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { AudibleClient, AUDIBLE_URL } from './audible/client.js';
-import { AudnexusClient, AUDNEXUS_URL } from './audnexus/client.js';
-import { AdapterError, type FetchLike } from './http/fetch.js';
+import { AudibleClient, AUDIBLE_URL } from '../src/adapters/audible/client.js';
+import { AudnexusClient, AUDNEXUS_URL } from '../src/adapters/audnexus/client.js';
+import { AdapterError, type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import { PLACEHOLDER_ORIGIN, type RawExchange } from './http/scrub.js';
-import { ProwlarrClient, type ProwlarrRelease } from './prowlarr/client.js';
+import { ProwlarrClient, type ProwlarrRelease } from '../src/adapters/prowlarr/client.js';
 
 /** The query the search step sends for this book: its title and author, as Audible names them. */
 export const JEKYLL_QUERY = 'The Strange Case of Dr Jekyll and Mr Hyde Robert Louis Stevenson';

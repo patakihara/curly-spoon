@@ -18,15 +18,15 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { AbsClient } from './audiobookshelf/client.js';
-import { type MediaProgress, type SessionSync } from './audiobookshelf/schemas.js';
-import { AdapterError, type FetchLike, requestJson } from './http/fetch.js';
+import { AbsClient } from '../src/adapters/audiobookshelf/client.js';
+import { type MediaProgress, type SessionSync } from '../src/adapters/audiobookshelf/schemas.js';
+import { AdapterError, type FetchLike, requestJson } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
-import { buildAuthorizationHeader } from './jellyfin/auth.js';
-import { JellyfinClient, TICKS_PER_SECOND } from './jellyfin/client.js';
-import { JellyfinProvisioner, personDevice } from './jellyfin/quickConnect.js';
-import { type UserItemData, userItemDataSchema } from './jellyfin/schemas.js';
-import { RECORD_USER_ID, TEST_IDENTITY } from './record-oidc.js';
+import { buildAuthorizationHeader } from '../src/adapters/jellyfin/auth.js';
+import { JellyfinClient, TICKS_PER_SECOND } from '../src/adapters/jellyfin/client.js';
+import { JellyfinProvisioner, personDevice } from '../src/adapters/jellyfin/quickConnect.js';
+import { type UserItemData, userItemDataSchema } from '../src/adapters/jellyfin/schemas.js';
+import { RECORD_USER_ID, TEST_IDENTITY } from './oidc.js';
 
 /** The bookmark the run makes, at whole seconds, and its title. */
 export const TEST_BOOKMARK = { time: 30, title: 'Auralis test' } as const;

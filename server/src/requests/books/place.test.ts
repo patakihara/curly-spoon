@@ -19,8 +19,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AudibleClient, AUDIBLE_URL, type AudibleProduct } from '../../adapters/audible/client.js';
-import { type Recording, recordingSchema } from '../../adapters/http/recording.js';
-import { replayFetch } from '../../adapters/http/replay.js';
+import { type Recording, recordingSchema } from '../../../record/http/recording.js';
+import { replayFetch } from '../../../record/http/replay.js';
 import { BookRefused } from './names.js';
 import { type BookToPlace, placeBook, type PlaceBookInput } from './place.js';
 

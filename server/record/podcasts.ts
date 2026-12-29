@@ -13,22 +13,22 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { AbsClient } from './audiobookshelf/client.js';
-import { AbsProvisioner, newPodcastMetadata } from './audiobookshelf/provision.js';
-import { FEED_MAX_BYTES, parseFeed } from './feed/client.js';
+import { AbsClient } from '../src/adapters/audiobookshelf/client.js';
+import { AbsProvisioner, newPodcastMetadata } from '../src/adapters/audiobookshelf/provision.js';
+import { FEED_MAX_BYTES, parseFeed } from '../src/adapters/feed/client.js';
 import { z } from 'zod';
-import { type FetchLike, requestJson } from './http/fetch.js';
+import { type FetchLike, requestJson } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { PUBLIC_HOSTS, scanRecording } from './http/scan.js';
-import { trimFeedExchange } from './record-sessions.js';
+import { trimFeedExchange } from './sessions.js';
 import { type RawExchange } from './http/scrub.js';
-import { type Clock, ItunesClient } from './itunes/client.js';
-import { PodcastIndexClient } from './podcastindex/client.js';
-import { PODCAST_SCHEDULE, podcastFolderName } from '../requests/podcasts/place.js';
-import { episodeFilenames } from '../stubs/filename.js';
-import { DEFAULT_PREFIX, type RangeAnswer, writeStub } from '../stubs/format.js';
-import { oldestFirst } from '../stubs/job.js';
+import { type Clock, ItunesClient } from '../src/adapters/itunes/client.js';
+import { PodcastIndexClient } from '../src/adapters/podcastindex/client.js';
+import { PODCAST_SCHEDULE, podcastFolderName } from '../src/requests/podcasts/place.js';
+import { episodeFilenames } from '../src/stubs/filename.js';
+import { DEFAULT_PREFIX, type RangeAnswer, writeStub } from '../src/stubs/format.js';
+import { oldestFirst } from '../src/stubs/job.js';
 
 /** iTunes names no version of its search; the recording names the route it read. */
 export const ITUNES_VERSION = 'iTunes Search API, media=podcast entity=podcast';

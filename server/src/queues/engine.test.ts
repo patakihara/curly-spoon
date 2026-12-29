@@ -5,7 +5,7 @@ import type { MediaRef, QueueItem, QueueType } from '@auralis/schema';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { itemSummarySchema, playSessionSchema } from '../adapters/audiobookshelf/schemas.js';
-import { recordingSchema } from '../adapters/http/recording.js';
+import { recordingSchema } from '../../record/http/recording.js';
 import { indexQueryResultSchema } from '../adapters/jellyfin/schemas.js';
 import { type SessionValue } from '../store/listening.js';
 import {

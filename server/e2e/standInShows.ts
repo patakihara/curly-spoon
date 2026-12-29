@@ -7,8 +7,8 @@
  */
 import { readFileSync } from 'node:fs';
 import type { MediaRef } from '@auralis/schema';
-import { type Recording } from '../src/adapters/http/recording.js';
-import { replayFetch } from '../src/adapters/http/replay.js';
+import { type Recording } from '../record/http/recording.js';
+import { replayFetch } from '../record/http/replay.js';
 import { ITUNES_URL, ItunesClient } from '../src/adapters/itunes/client.js';
 import type { MediumSteps } from '../src/requests/steps.js';
 import { type ShowCatalogue, showCatalogue } from '../src/search/podcasts.js';

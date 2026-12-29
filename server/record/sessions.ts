@@ -14,16 +14,16 @@
  */
 import { join } from 'node:path';
 import { z } from 'zod';
-import { AbsClient } from './audiobookshelf/client.js';
-import { FEED_MAX_BYTES, type FeedEpisode, parseFeed } from './feed/client.js';
-import { type FetchLike, requestJson } from './http/fetch.js';
+import { AbsClient } from '../src/adapters/audiobookshelf/client.js';
+import { FEED_MAX_BYTES, type FeedEpisode, parseFeed } from '../src/adapters/feed/client.js';
+import { type FetchLike, requestJson } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type RawExchange } from './http/scrub.js';
-import { buildAuthorizationHeader } from './jellyfin/auth.js';
-import { INSTANT_MIX_LIMIT, JellyfinClient } from './jellyfin/client.js';
-import { JellyfinProvisioner, personDevice } from './jellyfin/quickConnect.js';
-import { withEpisodeFinished } from './record-finished.js';
-import { RECORD_USER_ID, TEST_IDENTITY } from './record-oidc.js';
+import { buildAuthorizationHeader } from '../src/adapters/jellyfin/auth.js';
+import { INSTANT_MIX_LIMIT, JellyfinClient } from '../src/adapters/jellyfin/client.js';
+import { JellyfinProvisioner, personDevice } from '../src/adapters/jellyfin/quickConnect.js';
+import { withEpisodeFinished } from './finished.js';
+import { RECORD_USER_ID, TEST_IDENTITY } from './oidc.js';
 
 /** A feed has no server version; the recording names the format it was read as. */
 export const FEED_VERSION = 'RSS 2.0';

@@ -11,13 +11,13 @@
  * `trimmed` key, and is scanned before it is written.
  */
 import { join } from 'node:path';
-import { type FetchLike } from './http/fetch.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import { type RawExchange } from './http/scrub.js';
-import { YoutubeClient } from './youtube/client.js';
-import { collect } from './youtube/schemas.js';
+import { YoutubeClient } from '../src/adapters/youtube/client.js';
+import { collect } from '../src/adapters/youtube/schemas.js';
 
 export const YOUTUBE_VERSION = 'InnerTube WEB, unversioned';
 export const YOUTUBE_KEPT_ROWS = 5;

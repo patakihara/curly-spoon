@@ -28,16 +28,20 @@
  */
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { infoBytes, torrentContents } from '../requests/download/torrentFiles.js';
-import { type FetchLike } from './http/fetch.js';
+import { infoBytes, torrentContents } from '../src/requests/download/torrentFiles.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import { PLACEHOLDER_ORIGIN, type RawExchange } from './http/scrub.js';
-import { AUDIO_CATEGORY, ProwlarrClient, type ProwlarrRelease } from './prowlarr/client.js';
-import { QbittorrentClient } from './qbittorrent/client.js';
-import { anonymiseProwlarr, indexerStandIns } from './record-books.js';
-import { cutQbit, MADE_UP_HASH, RECORD_TAG } from './record-qbit.js';
+import {
+  AUDIO_CATEGORY,
+  ProwlarrClient,
+  type ProwlarrRelease,
+} from '../src/adapters/prowlarr/client.js';
+import { QbittorrentClient } from '../src/adapters/qbittorrent/client.js';
+import { anonymiseProwlarr, indexerStandIns } from './books.js';
+import { cutQbit, MADE_UP_HASH, RECORD_TAG } from './qbit.js';
 
 /** The searches, as the album search words them: each album's artist and title, as torrents write it. */
 export const ALBUM_SEARCHES = [

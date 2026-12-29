@@ -1,6 +1,6 @@
 import { importJWK, type JWK, SignJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
-import testKey from '../adapters/http/test-signing-key.json' with { type: 'json' };
+import testKey from '../../record/http/test-signing-key.json' with { type: 'json' };
 import { type FetchLike } from '../adapters/http/fetch.js';
 import { type Discovery, OidcClient, SignOnError } from './oidc.js';
 

@@ -4,7 +4,7 @@
  * assets the update reads.
  */
 import { join } from 'node:path';
-import { type FetchLike } from './http/fetch.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { PLACEHOLDER_ORIGIN, type RawExchange } from './http/scrub.js';
 

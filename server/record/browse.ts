@@ -7,17 +7,17 @@
  * (`next-radio`). Each answer is cut to the fields the client reads, and scanned before it is written.
  */
 import { join } from 'node:path';
-import { APPLE_PODCASTS_URL, ApplePodcastsClient } from './applepodcasts/client.js';
-import { ALSO_LIKE, alsoLikeSchema } from './applepodcasts/schemas.js';
-import { AUDIBLE_URL, AudibleClient } from './audible/client.js';
-import type { FetchLike } from './http/fetch.js';
+import { APPLE_PODCASTS_URL, ApplePodcastsClient } from '../src/adapters/applepodcasts/client.js';
+import { ALSO_LIKE, alsoLikeSchema } from '../src/adapters/applepodcasts/schemas.js';
+import { AUDIBLE_URL, AudibleClient } from '../src/adapters/audible/client.js';
+import type { FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import type { Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import type { RawExchange } from './http/scrub.js';
-import { ITUNES_URL, ItunesClient } from './itunes/client.js';
-import { cutProduct } from './record-books.js';
-import { rowsCut } from './record-podcasts.js';
+import { ITUNES_URL, ItunesClient } from '../src/adapters/itunes/client.js';
+import { cutProduct } from './books.js';
+import { rowsCut } from './podcasts.js';
 
 /** Project Hail Mary, whose list holds a book by another author. */
 export const SIMILAR_TO = 'B08G9PRS1K';

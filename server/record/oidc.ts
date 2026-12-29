@@ -10,17 +10,17 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { OidcClient } from '../auth/oidc.js';
-import { AbsProvisioner } from './audiobookshelf/provision.js';
-import { AbsClient } from './audiobookshelf/client.js';
+import { OidcClient } from '../src/auth/oidc.js';
+import { AbsProvisioner } from '../src/adapters/audiobookshelf/provision.js';
+import { AbsClient } from '../src/adapters/audiobookshelf/client.js';
 import { anonymizeAccounts } from './http/accounts.js';
-import { type FetchLike } from './http/fetch.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { resignExchange } from './http/resign.js';
 import { type RawExchange } from './http/scrub.js';
-import { buildAuthorizationHeader } from './jellyfin/auth.js';
-import { JellyfinClient } from './jellyfin/client.js';
-import { JellyfinProvisioner, personDevice } from './jellyfin/quickConnect.js';
+import { buildAuthorizationHeader } from '../src/adapters/jellyfin/auth.js';
+import { JellyfinClient } from '../src/adapters/jellyfin/client.js';
+import { JellyfinProvisioner, personDevice } from '../src/adapters/jellyfin/quickConnect.js';
 
 /** The service identity every upstream knows, and nobody else. */
 export const TEST_IDENTITY = 'auralis';

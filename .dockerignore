@@ -26,6 +26,7 @@ node_modules
 # fixtures or the recorder, and never the recorded-upstreams harness.
 # CI's container job checks the built image against scripts/guards/image.mjs.
 server/e2e
+server/record
 server/src/**/*.test.ts
 server/src/**/*.recorded.snap
 server/src/adapters/*/recordings
@@ -34,9 +35,3 @@ server/src/adapters/oidc
 server/src/queues/cases.ts
 server/src/queues/writeCases.ts
 schema/cases
-server/src/adapters/record-*.ts
-server/src/adapters/http/*
-!server/src/adapters/http/entities.ts
-!server/src/adapters/http/fetch.ts
-!server/src/adapters/http/publicFetch.ts
-!server/src/adapters/http/unavailable.ts

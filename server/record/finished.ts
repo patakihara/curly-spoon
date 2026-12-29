@@ -4,9 +4,9 @@
  * user's progress back as it was and read it back: the run is only good when that read matches.
  */
 import { z } from 'zod';
-import { type AbsClient } from './audiobookshelf/client.js';
-import { type MediaProgress } from './audiobookshelf/schemas.js';
-import { type FetchLike, requestJson } from './http/fetch.js';
+import { type AbsClient } from '../src/adapters/audiobookshelf/client.js';
+import { type MediaProgress } from '../src/adapters/audiobookshelf/schemas.js';
+import { type FetchLike, requestJson } from '../src/adapters/http/fetch.js';
 
 export interface FinishedEpisode {
   fetch: FetchLike;

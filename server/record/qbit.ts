@@ -12,15 +12,15 @@
  */
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { infoHashFromMagnet } from '../requests/download/torrentId.js';
-import { AdapterError, type FetchLike } from './http/fetch.js';
+import { infoHashFromMagnet } from '../src/requests/download/torrentId.js';
+import { AdapterError, type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder, withCleanup } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import type { RawExchange } from './http/scrub.js';
-import type { ResolvedRelease } from './prowlarr/client.js';
-import { QbittorrentClient } from './qbittorrent/client.js';
-import type { QbitTorrent } from './qbittorrent/schemas.js';
+import type { ResolvedRelease } from '../src/adapters/prowlarr/client.js';
+import { QbittorrentClient } from '../src/adapters/qbittorrent/client.js';
+import type { QbitTorrent } from '../src/adapters/qbittorrent/schemas.js';
 
 export const RECORD_TAG = 'auralis-record';
 export const RECORD_CATEGORY = 'auralis-books';

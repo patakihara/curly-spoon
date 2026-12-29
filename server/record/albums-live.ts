@@ -19,16 +19,16 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { type FetchLike } from './http/fetch.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type RecordedBody, recordingSchema, serializeRecording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import { PLACEHOLDER_ORIGIN, type RawExchange, scrub } from './http/scrub.js';
-import { cutTorrent } from './record-albums.js';
-import { anonymiseProwlarr } from './record-books.js';
-import { COVERART_VERSION, oneArchiveNode } from './record-musicbrainz.js';
-import { cutQbit } from './record-qbit.js';
-import { isCoverHost } from './coverart/client.js';
+import { cutTorrent } from './albums.js';
+import { anonymiseProwlarr } from './books.js';
+import { COVERART_VERSION, oneArchiveNode } from './musicbrainz.js';
+import { cutQbit } from './qbit.js';
+import { isCoverHost } from '../src/adapters/coverart/client.js';
 
 export type LiveUpstream = 'qbittorrent' | 'prowlarr' | 'jellyfin';
 
@@ -40,7 +40,7 @@ export const PROXY_PORTS: Readonly<Record<string, LiveUpstream>> = {
 };
 
 /** The committed recordings, whose versions name each upstream's. */
-const COMMITTED = fileURLToPath(new URL('.', import.meta.url));
+const COMMITTED = fileURLToPath(new URL('../src/adapters/', import.meta.url));
 
 /** The Slip's release group, whose front the archive is asked for. */
 export const SLIP_GROUP = '5990b23f-6412-3eaf-989c-a4831f4f95f7';
