@@ -3,6 +3,7 @@ export {
   Account,
   AppToken,
   CallbackQuery,
+  ClientId,
   ClientKind,
   Device,
   DEVICE_COOKIE,

@@ -347,6 +347,16 @@ data class ClearCommand(
 ) : Command
 
 @Serializable
+enum class ClientId {
+    @SerialName("web")
+    WEB,
+    @SerialName("android")
+    ANDROID,
+    @SerialName("airwyrm")
+    AIRWYRM,
+}
+
+@Serializable
 enum class ClientKind {
     @SerialName("web")
     WEB,
@@ -432,6 +442,7 @@ data class CurrentEntries(
 data class Device(
     val id: String,
     val kind: ClientKind,
+    val client: String,
     val name: String,
     val createdAt: Long,
     val lastSeenAt: Long,

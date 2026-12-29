@@ -2,6 +2,7 @@
 
 import { deleteDevice, listDevices, renameDevice } from '@auralis/schema';
 import type { FastifyInstance } from 'fastify';
+import { CLIENTS } from '../auth/clients.js';
 import { clearSessionCookie, type CookieSecure } from '../auth/cookie.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
@@ -12,6 +13,7 @@ function view(device: devices.Device, currentId: string) {
   return {
     id: device.id,
     kind: device.kind,
+    client: CLIENTS[device.client].name,
     name: device.name,
     createdAt: device.createdAt,
     lastSeenAt: device.lastSeenAt,

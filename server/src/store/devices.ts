@@ -1,6 +1,7 @@
 /** Each browser or app install a user signs in from. Deleting one ends its sessions. */
 
 import { randomUUID } from 'node:crypto';
+import { ClientId } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
 
@@ -11,6 +12,8 @@ export interface Device {
   id: string;
   userId: string;
   kind: DeviceKind;
+  /** What it last signed in with (auth/clients.ts). */
+  client: ClientId;
   name: string;
   createdAt: number;
   lastSeenAt: number;
@@ -21,6 +24,7 @@ const DeviceRow = z
     id: z.string(),
     user_id: z.string(),
     kind: DeviceKind,
+    client: ClientId,
     name: z.string(),
     created_at: z.number(),
     last_seen_at: z.number(),
@@ -29,23 +33,26 @@ const DeviceRow = z
     id: row.id,
     userId: row.user_id,
     kind: row.kind,
+    client: row.client,
     name: row.name,
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
   }));
 
-const DEFAULT_NAMES: Record<DeviceKind, string> = { web: 'Web browser', android: 'Android' };
+/** The client a device signs in with, which gives it its first name. */
+type SignedInWith = { id: ClientId; name: string; kind: DeviceKind };
 
 export function createDevice(
   db: Db,
-  params: { userId: string; kind: DeviceKind; name?: string },
+  params: { userId: string; client: SignedInWith },
   now: number = Date.now(),
 ): Device {
   const id = randomUUID();
+  const { kind, id: client, name } = params.client;
   db.prepare(
-    `INSERT INTO devices (id, user_id, kind, name, created_at, last_seen_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(id, params.userId, params.kind, params.name ?? DEFAULT_NAMES[params.kind], now, now);
+    `INSERT INTO devices (id, user_id, kind, client, name, created_at, last_seen_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, params.userId, kind, client, name, now, now);
   const device = getDevice(db, params.userId, id);
   if (!device) throw new Error('invariant: the device row just written is missing');
   return device;
@@ -63,18 +70,23 @@ export function listDevices(db: Db, userId: string): Device[] {
     .parse(db.prepare('SELECT * FROM devices WHERE user_id = ? ORDER BY created_at').all(userId));
 }
 
-/** The existing device when this user owns it and it is of this kind, else a new one. */
+/**
+ * The existing device when this user owns it and it is of the client's kind, else a new one. An app may come back
+ * under another client's id, as one that had none of its own: it is the same device, with its queues and its name.
+ */
 export function reuseOrCreateDevice(
   db: Db,
-  params: { userId: string; kind: DeviceKind; id?: string | undefined },
+  params: { userId: string; client: SignedInWith; id?: string | undefined },
   now: number = Date.now(),
 ): Device {
   const existing = params.id === undefined ? null : getDevice(db, params.userId, params.id);
-  if (existing !== null && existing.kind === params.kind) {
+  const { userId, client } = params;
+  if (existing !== null && existing.kind === client.kind) {
+    db.prepare('UPDATE devices SET client = ? WHERE id = ?').run(client.id, existing.id);
     touchDevice(db, existing.id, now);
-    return { ...existing, lastSeenAt: now };
+    return { ...existing, client: client.id, lastSeenAt: now };
   }
-  return createDevice(db, { userId: params.userId, kind: params.kind }, now);
+  return createDevice(db, { userId, client }, now);
 }
 
 export function renameDevice(db: Db, userId: string, id: string, name: string): Device | null {

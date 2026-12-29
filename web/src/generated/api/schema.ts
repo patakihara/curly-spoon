@@ -1818,11 +1818,15 @@ export interface components {
             username: string;
         };
         /**
-         * @description `web`, a browser, signed in with a cookie; or `android`, any app of a device, signed in with a bearer token.
+         * @description What signs in. Each has one address its sign-in comes back to, which no request can change.
+         *
+         *     - `web`: a page of this server's own, back to `return_to`.
+         *     - `android`: the Auralis app, or one with no id of its own yet, back to `auralis://auth/callback`.
+         *     - `airwyrm`: Airwyrm, back to `airwyrm://auth/callback`.
          * @default web
          * @enum {string}
          */
-        ClientKind: "web" | "android";
+        ClientId: "web" | "android" | "airwyrm";
         /** @description An app's sign-in. */
         AppToken: {
             /** @description Sent as `Authorization: Bearer <token>`. It is not shown again. */
@@ -1870,10 +1874,17 @@ export interface components {
         Ok: {
             ok: boolean;
         };
+        /**
+         * @description `web`, a browser, signed in with a cookie; or `android`, an app, whatever device it is on, signed in with a bearer token.
+         * @enum {string}
+         */
+        ClientKind: "web" | "android";
         /** @description A browser or an app somebody signed in with. Each has a session of its own. */
         Device: {
             id: string;
             kind: components["schemas"]["ClientKind"];
+            /** @description What the app it last signed in with is called, or `Web browser`. Of an app from before the server knew them apart, it is `Android`. */
+            client: string;
             /** @description What it is called: a default name, until the person gives another. */
             name: string;
             /** @description When it first signed in, in milliseconds since the epoch. */
@@ -3968,8 +3979,8 @@ export interface operations {
     login: {
         parameters: {
             query?: {
-                /** @description Who signs in. Only `android` uses the parameters below but `return_to`. */
-                client?: components["schemas"]["ClientKind"];
+                /** @description What signs in. Only an app uses the parameters below but `return_to`. */
+                client?: components["schemas"]["ClientId"];
                 /** @description For `web`: the path on this server to come back to, `/` unless given. Any other address counts as `/`. */
                 return_to?: string;
                 /** @description The PKCE challenge, S256, of a verifier the app makes and keeps: 43 to 128 characters of base64url. An app must send it. */
