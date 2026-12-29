@@ -204,7 +204,7 @@ interface CurrentPlay {
 const PLAYABLES_KEPT_MS = 24 * 60 * 60_000;
 
 /** How long a play, or a Next at a queue's end, waits for autoplay being worked out. */
-export const AUTOPLAY_WAIT_MS = 3_000;
+const AUTOPLAY_WAIT_MS = 3_000;
 
 /** A device's clock this near the server's, or a batch this long on its way, moves no command. */
 export const CLOCK_SLACK_MS = 5_000;
@@ -425,8 +425,6 @@ export class Sessions {
       playCounts: PlayCounts;
       now: () => number;
       log: Log;
-      /** How long a play or a Next waits for autoplay; `AUTOPLAY_WAIT_MS` when not given. */
-      autoplayWaitMs?: number;
       /**
        * Closes upstream, with its last report, every play of `ref` the person holds on any device
        * that was opened no later than `before`; never fails.
@@ -2120,7 +2118,7 @@ export class Sessions {
   private async within(work: Promise<unknown>): Promise<void> {
     let timer: NodeJS.Timeout | undefined;
     const waited = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, this.options.autoplayWaitMs ?? AUTOPLAY_WAIT_MS);
+      timer = setTimeout(resolve, AUTOPLAY_WAIT_MS);
     });
     try {
       await Promise.race([work, waited]);

@@ -17,8 +17,6 @@ import type { DownloadSteps } from '../steps.js';
 import type { AlbumEditions } from './editions.js';
 import { albumFolder, fittingEdition, inFolder, whyNoEdition } from './fit.js';
 
-export { FIT_TAG } from '../download/torrent.js';
-
 /** Albums' own qBittorrent category. */
 export const MUSIC_CATEGORY = 'auralis-music';
 
