@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style></helmet>
+<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-weight:400;font-size:24px;line-height:1;font-feature-settings:'liga'}</style></helmet>
 <button ref="{{ rootRef }}" onClick="{{ onClick }}" onKeyDown="{{ onKeyDown }}" onPointerEnter="{{ onPointerEnter }}" onPointerLeave="{{ onPointerLeave }}" onPointerDown="{{ onPointerDown }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" tabIndex="{{ tab }}" aria-label="{{ label }}" aria-busy="{{ busy }}" data-status="{{ status }}" disabled="{{ disabled }}" style="position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;height:{{ h }}px;padding:0 {{ padX }}px;border:0;background-color:{{ fill }};color:{{ ink }};font:inherit;font-size:{{ fontSize }}px;font-weight:{{ fontWeight }};white-space:nowrap;border-radius:{{ radius }};box-shadow:{{ layerShadow }};outline:{{ outline }};outline-offset:{{ ringOffset }};cursor:{{ cur }};opacity:{{ op }}"><span data-piece="check" aria-hidden="true" style="flex:none;overflow:hidden;width:{{ checkW }};opacity:{{ checkOp }}"><span class="ms" style="display:block;width:{{ checkSize }}px;font-size:{{ checkSize }}px">{{ checkIcon }}</span></span>{{ text }}</button>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:120,&quot;height&quot;:60}}">

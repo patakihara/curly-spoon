@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style></helmet>
+<helmet><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-weight:400;font-size:24px;line-height:1;font-feature-settings:'liga'}</style></helmet>
 <span ref="{{ rootRef }}" data-piece="badge" style="min-width:0;display:inline-flex;align-items:center;gap:{{ gap }}px;height:{{ height }}px;max-width:100%;box-sizing:border-box;padding:0 {{ padX }}px;border-radius:{{ radius }}px;background:{{ fill }};color:{{ ink }};font-size:{{ size }}px;font-weight:{{ weight }};white-space:nowrap;overflow:hidden"><span class="ms" aria-hidden="true" style="font-size:{{ iconSize }}px;flex:none">{{ icon }}</span><span ref="{{ wordsRef }}" dir="auto" style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ words }}</span></span>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:160,&quot;height&quot;:24}}">

@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style><style>[data-mirror="true"]:dir(rtl){display:inline-block;scale:-1 1}</style></helmet>
+<helmet><script src="./interactive.js"></script><link rel="stylesheet" href="./design/assets/fonts/fonts.css"><style>.ms{font-family:'Material Symbols Rounded';font-weight:400;font-size:24px;line-height:1;font-feature-settings:'liga'}</style><style>[dir="auto"]{text-align:-webkit-match-parent;text-align:match-parent}</style><style>[data-mirror="true"]:dir(rtl){display:inline-block;scale:-1 1}</style></helmet>
 <sc-if value="{{ isNote }}" hint-placeholder-val="{{ false }}"><div dir="auto" style="padding:{{ v.notePadY }}px {{ v.padX }}px;font-size:{{ v.titleSize }}px;color:{{ v.subColor }}">{{ text }}</div></sc-if>
 <sc-if value="{{ isItem }}" hint-placeholder-val="{{ true }}">
 <div data-row="true" data-row-id="{{ itemId }}" style="position:relative">
