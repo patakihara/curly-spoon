@@ -17,14 +17,14 @@
  * and no audio file is opened, so no podcast stub is hydrated.
  */
 import { join } from 'node:path';
-import { AbsClient } from './audiobookshelf/client.js';
-import { type FetchLike } from './http/fetch.js';
+import { AbsClient } from '../src/adapters/audiobookshelf/client.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder, withCleanup } from './http/record.js';
-import { buildAuthorizationHeader } from './jellyfin/auth.js';
-import { JellyfinClient } from './jellyfin/client.js';
-import { JellyfinProvisioner, personDevice } from './jellyfin/quickConnect.js';
-import { ART_WIDTH } from '../routes/items.js';
-import { RECORD_USER_ID, TEST_IDENTITY } from './record-oidc.js';
+import { buildAuthorizationHeader } from '../src/adapters/jellyfin/auth.js';
+import { JellyfinClient } from '../src/adapters/jellyfin/client.js';
+import { JellyfinProvisioner, personDevice } from '../src/adapters/jellyfin/quickConnect.js';
+import { ART_WIDTH } from '../src/routes/items.js';
+import { RECORD_USER_ID, TEST_IDENTITY } from './oidc.js';
 
 /** Audiobookshelf's cover: its body is household cover art. */
 export const COVER_STAND_IN = {

@@ -8,8 +8,8 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Recording, recordingSchema } from '../src/adapters/http/recording.js';
-import { replayedSpotify, replayedYtMusic } from '../src/adapters/record-spotify.js';
+import { type Recording, recordingSchema } from '../record/http/recording.js';
+import { replayedSpotify, replayedYtMusic } from '../record/spotify.js';
 import { type Clock } from '../src/adapters/musicbrainz/client.js';
 
 /** How much faster than the import's own pace the stand-in runs. */

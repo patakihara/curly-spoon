@@ -18,9 +18,9 @@
  * answer names it, and the scrubber replaces it there.
  */
 import { join } from 'node:path';
-import { type FetchLike } from './http/fetch.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
-import { recordedFormatUrl } from './record-extractor.js';
+import { recordedFormatUrl } from './extractor.js';
 import { type Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import { type RawExchange } from './http/scrub.js';
@@ -30,8 +30,8 @@ import {
   Visitor,
   YTMUSIC_COUNTRY,
   YtMusicClient,
-} from './ytmusic/client.js';
-import { PLAYER_URL, VISIONOS, YtPlayer } from './ytmusic/player.js';
+} from '../src/adapters/ytmusic/client.js';
+import { PLAYER_URL, VISIONOS, YtPlayer } from '../src/adapters/ytmusic/player.js';
 
 /** InnerTube names no version of its API; the recording names the client it was read as. */
 export const YTMUSIC_VERSION = 'InnerTube WEB_REMIX, unversioned';

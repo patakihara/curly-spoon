@@ -11,8 +11,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AUDIBLE_URL, AudibleClient, type AudibleProduct } from '../src/adapters/audible/client.js';
-import type { Recording } from '../src/adapters/http/recording.js';
-import { replayFetch } from '../src/adapters/http/replay.js';
+import type { Recording } from '../record/http/recording.js';
+import { replayFetch } from '../record/http/replay.js';
 import { type BookCatalogue, bookCatalogue } from '../src/requests/books/catalogue.js';
 
 export type BookSource = 'answers' | 'slow' | 'failing';

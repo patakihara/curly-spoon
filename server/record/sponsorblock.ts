@@ -5,11 +5,11 @@
  * other, says so in a `trimmed` key of its first row, and is scanned before it is written.
  */
 import { join } from 'node:path';
-import { type FetchLike } from './http/fetch.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { scanRecording } from './http/scan.js';
 import { type RawExchange } from './http/scrub.js';
-import { SponsorblockClient } from './sponsorblock/client.js';
+import { SponsorblockClient } from '../src/adapters/sponsorblock/client.js';
 
 /** A video with a marked part, and an id of the right form that names nothing. */
 export const RECORDED_VIDEO = '7DKv5H5Frt0';

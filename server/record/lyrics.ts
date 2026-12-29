@@ -19,20 +19,24 @@
  * the failure before it; both are reported.
  */
 import { join } from 'node:path';
-import { AdapterError, type FetchLike } from './http/fetch.js';
+import { AdapterError, type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder, withCleanup } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import { type RawExchange } from './http/scrub.js';
-import { buildAuthorizationHeader } from './jellyfin/auth.js';
-import { JellyfinClient } from './jellyfin/client.js';
-import { JellyfinProvisioner, personDevice } from './jellyfin/quickConnect.js';
-import { type JellyfinLyrics } from './jellyfin/schemas.js';
-import { LRCLIB_USER_AGENT, LrclibClient, type LrclibQuery } from './lrclib/client.js';
-import { type LrclibRecord } from './lrclib/schemas.js';
-import { RECORD_USER_ID, TEST_IDENTITY } from './record-oidc.js';
-import { albumRow, type IndexRow, trackRows } from '../libraryIndex/rows.js';
-import { lyricsQuery } from '../lyrics/query.js';
+import { buildAuthorizationHeader } from '../src/adapters/jellyfin/auth.js';
+import { JellyfinClient } from '../src/adapters/jellyfin/client.js';
+import { JellyfinProvisioner, personDevice } from '../src/adapters/jellyfin/quickConnect.js';
+import { type JellyfinLyrics } from '../src/adapters/jellyfin/schemas.js';
+import {
+  LRCLIB_USER_AGENT,
+  LrclibClient,
+  type LrclibQuery,
+} from '../src/adapters/lrclib/client.js';
+import { type LrclibRecord } from '../src/adapters/lrclib/schemas.js';
+import { RECORD_USER_ID, TEST_IDENTITY } from './oidc.js';
+import { albumRow, type IndexRow, trackRows } from '../src/libraryIndex/rows.js';
+import { lyricsQuery } from '../src/lyrics/query.js';
 
 /** LRCLIB names no version of its API; the recording names the API it was read as. */
 export const LRCLIB_VERSION = 'LRCLIB API, unversioned';

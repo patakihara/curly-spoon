@@ -10,11 +10,11 @@
  * podcast stub is hydrated.
  */
 import { join } from 'node:path';
-import { AbsClient } from './audiobookshelf/client.js';
-import { type FetchLike } from './http/fetch.js';
+import { AbsClient } from '../src/adapters/audiobookshelf/client.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
-import { withEpisodeFinished } from './record-finished.js';
-import { TEST_IDENTITY } from './record-oidc.js';
+import { withEpisodeFinished } from './finished.js';
+import { TEST_IDENTITY } from './oidc.js';
 
 export interface ListsRecordInput {
   fetch: FetchLike;

@@ -18,7 +18,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MATCH_ROWS } from '../music/import/match.js';
+import { MATCH_ROWS } from '../src/music/import/match.js';
 import {
   IMPORT_SEARCH_GAP_MS,
   pacedSearch,
@@ -26,9 +26,9 @@ import {
   resolveEntries,
   resolveTrack,
   type Unmatched,
-} from '../music/import/resolve.js';
-import { openDatabase } from '../store/connection.js';
-import { type FetchLike } from './http/fetch.js';
+} from '../src/music/import/resolve.js';
+import { openDatabase } from '../src/store/connection.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording, recordingSchema } from './http/recording.js';
 import { replayFetch } from './http/replay.js';
@@ -39,11 +39,11 @@ import {
   SPOTIFY_SPCLIENT_URL,
   SpotifyClient,
   SpotifyError,
-} from './spotify/client.js';
-import { embedPageSchema } from './spotify/schemas.js';
-import { ADDRESS_ECHO_URL, echoedAddress, YTMUSIC_VERSION } from './record-ytmusic.js';
-import { YtMusicClient } from './ytmusic/client.js';
-import { searchRowSchema } from './ytmusic/schemas.js';
+} from '../src/adapters/spotify/client.js';
+import { embedPageSchema } from '../src/adapters/spotify/schemas.js';
+import { ADDRESS_ECHO_URL, echoedAddress, YTMUSIC_VERSION } from './ytmusic.js';
+import { YtMusicClient } from '../src/adapters/ytmusic/client.js';
+import { searchRowSchema } from '../src/adapters/ytmusic/schemas.js';
 
 /** Spotify names no version of these routes; the recording names the routes it read. */
 export const SPOTIFY_VERSION = 'signed-out embed page, spclient playlist/v2 and metadata/4';

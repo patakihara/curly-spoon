@@ -10,12 +10,12 @@
  * No library is scanned, and no audio file is opened.
  */
 import { join } from 'node:path';
-import { type FetchLike } from './http/fetch.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder, withCleanup } from './http/record.js';
-import { buildAuthorizationHeader } from './jellyfin/auth.js';
-import { JellyfinClient } from './jellyfin/client.js';
-import { JellyfinProvisioner, personDevice } from './jellyfin/quickConnect.js';
-import { RECORD_USER_ID, TEST_IDENTITY } from './record-oidc.js';
+import { buildAuthorizationHeader } from '../src/adapters/jellyfin/auth.js';
+import { JellyfinClient } from '../src/adapters/jellyfin/client.js';
+import { JellyfinProvisioner, personDevice } from '../src/adapters/jellyfin/quickConnect.js';
+import { RECORD_USER_ID, TEST_IDENTITY } from './oidc.js';
 
 /** How many played tracks the recording holds. */
 export const PLAYED_PAGE = 3;

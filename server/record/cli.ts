@@ -26,181 +26,171 @@
  * `--only progress --play-item <book> --jellyfin-item <track>` records M1.progress's writes as the
  * service identity `auralis`: a play's sync and close and a bookmark on the book, and a track's
  * start, progress and stop, each after real listening time. It reads the test user's state
- * first, undoes the run whatever fails, and fails unless a read-back matches (record-progress.ts).
+ * first, undoes the run whatever fails, and fails unless a read-back matches (progress.ts).
  *
  * `--only sessions --books <a,b> --shows <a,b> --jellyfin-item <track>` records M1.sessions' reads
  * as the service identity `auralis`: two books of one series, the two shows' public feeds trimmed,
  * a finished episode on the first show read back through `GET /api/me` and undone, and Jellyfin's
- * Instant Mix for the track (record-sessions.ts).
+ * Instant Mix for the track (sessions.ts).
  *
  * `--only shell --play-item <book> --jellyfin-item <album>` records M1.shell's reads: the books page
  * holding the book and its books, its cover, each music library's albums page, and as `auralis`
  * the views and the album's primary image, each image as stored and at the art route's medium
- * width (record-shell.ts).
+ * width (shell.ts).
  *
  * `--only lyrics --lrclib <url> --albums <a,b,c> --jellyfin-synced <track> --jellyfin-plain <track>
  * --lrclib-synced <track> --lrclib-missing <track> --lrclib-instrumental <track>` records M2.lrclib's
  * reads: the albums holding the three LRCLIB tracks and their tracks, Jellyfin's synced, plain and
  * missing lyrics as `auralis`, and LRCLIB's synced, missing and instrumental answers, ten seconds
- * apart, every lyrics answer trimmed to four lines (record-lyrics.ts). It needs only
+ * apart, every lyrics answer trimmed to four lines (lyrics.ts). It needs only
  * JELLYFIN_API_KEY.
  *
  * `--only lists --play-item <show> --episodes <a,b,..>` records M2.lists' played mark as the service
  * identity `auralis`: each episode marked finished (`episode-mark-finished`, then `-2`, `-3`, ..),
- * then the mark undone and read back; the run fails unless each read-back matches (record-lists.ts). It reads the show by id only and needs
+ * then the mark undone and read back; the run fails unless each read-back matches (lists.ts). It reads the show by id only and needs
  * only ABS_API_KEY.
  *
  * `--only played [--jellyfin-item <track>]` records M3.requests' one small page of what the service
  * identity `auralis` has played, through a Jellyfin token minted by Quick Connect and logged out at
  * the end. If it has played nothing, the track is marked played for `auralis` only, and the mark is
- * undone once the page is recorded (record-played.ts). It needs only JELLYFIN_API_KEY.
+ * undone once the page is recorded (played.ts). It needs only JELLYFIN_API_KEY.
  *
  * `--only household --jellyfin-item <album>` records how the Jellyfin API key, with no user behind it,
  * reads an album and its first track by id, for M3.requests' household plays, and Instant Mix for the
- * album's last track, for autoplay's radio on one (record-household.ts). It needs only JELLYFIN_API_KEY.
+ * album's last track, for autoplay's radio on one (household.ts). It needs only JELLYFIN_API_KEY.
  *
  * `--only books --prowlarr <url>` records M3.books' reads of Prowlarr and AudiobookBay's site: three
  * searches, a link asked with no redirect followed, a wrong key's answer and one detail page, with
  * trackers and indexers kept out, and the book's reads of the keyless Audible and Audnexus
- * (record-books.ts). It adds no download and needs only PROWLARR_API_KEY, from Prowlarr's own config.
+ * (books.ts). It adds no download and needs only PROWLARR_API_KEY, from Prowlarr's own config.
  *
  * `--only albums --prowlarr <url>` records M3.albums' reads of Prowlarr: the indexers cut to their
  * categories, seven searches for freely licensed albums 30 s apart, and two links asked with no
- * redirect followed, one answering a torrent kept as its info and web seeds (record-albums.ts). It
+ * redirect followed, one answering a torrent kept as its info and web seeds (albums.ts). It
  * adds no download and needs only PROWLARR_API_KEY.
  *
  * `--only shelf --abs <url> --book-folder <relPath>` records how Audiobookshelf is asked about a
  * folder a request placed, on that one book and its author: the newest items cut to that book, the
  * book, the author, and a photo update sent with no address, which it refuses before it changes
- * anything, and Audnexus's photo's first bytes (record-shelf.ts). It needs ABS_API_KEY and
+ * anything, and Audnexus's photo's first bytes (shelf.ts). It needs ABS_API_KEY and
  * ABS_PROVISION_KEY.
  *
  * `--only ytmusic` records M3.ytmusic's InnerTube reads, with no key at all, after checking this
- * machine leaves by the server's own public address (record-ytmusic.ts). Nothing goes on stdin.
+ * machine leaves by the server's own public address (ytmusic.ts). Nothing goes on stdin.
  *
  * `--only extractor --long-track <id>` records what yt-dlp and YouTube's stream host answer M3.ytmusic,
  * in throwaway containers on the server, so from its address, with no key, and removes them
- * (record-extractor.ts). No stream's bytes are read. Nothing goes on stdin.
+ * (extractor.ts). No stream's bytes are read. Nothing goes on stdin.
  *
  * `--only albums-qbit --qbittorrent <url>` records the album gate's qBittorrent calls (a start, a file
- * priority, a tag) on the books part's made-up hash, which no torrent has (record-albums.ts). It
+ * priority, a tag) on the books part's made-up hash, which no torrent has (albums.ts). It
  * adds no torrent and needs only QBITTORRENT_API_KEY.
  *
  * `--only qbit --qbittorrent <url> --torrent <magnet>` records M3.books' qBittorrent calls on a
- * made-up hash and the public torrent named (record-qbit.ts), both removed with their files
+ * made-up hash and the public torrent named (qbit.ts), both removed with their files
  * afterwards. No read lists a household torrent. It needs only QBITTORRENT_API_KEY.
  *
  * `--only musicbrainz` records M3.keep's MusicBrainz searches and lookups, and one busy answer, from
  * this machine; `--only albums-musicbrainz`, M3.albums' release groups, their official releases,
  * two releases and two release-group searches, for freely licensed albums only; `--only coverart`,
- * the Cover Art Archive's redirects to one front cover (record-musicbrainz.ts). None takes a key;
+ * the Cover Art Archive's redirects to one front cover (musicbrainz.ts). None takes a key;
  * nothing goes on stdin.
  *
  * `--only keep --jellyfin <url>` records M3.keep's Jellyfin calls: the music library and where it
  * reads, one walk down its folders with each item's path, and one report of a file made at a dot path under it,
- * which Jellyfin ignores and which does not exist (record-musicbrainz.ts); `--no-report` leaves
+ * which Jellyfin ignores and which does not exist (musicbrainz.ts); `--no-report` leaves
  * that report out. It needs only JELLYFIN_API_KEY.
  *
  * `--only spotify` records M3.spotify's signed-out Spotify reads: one editorial playlist of more
  * than 100 tracks, its order and each track, a missing playlist and track, and the Web API's 429,
- * with no account, the anonymous token scrubbed everywhere (record-spotify.ts). `--only
+ * with no account, the anonymous token scrubbed everywhere (spotify.ts). `--only
  * spotify-ytmusic` then searches YouTube Music for each recorded track as an import does, 2 s
  * apart, after the same address check as `ytmusic`, and prints how many matched; Spotify is not
  * asked. `--only spotify-misfires` records the four tracks Rock Classics' live import left
  * unmatched: their metadata, 1 s apart, and their YouTube Music searches, 2 s apart.
  *
  * `--only youtube` records what YouTube answers about one public channel for M3.ytshows, with no key
- * (record-youtube.ts). Nothing goes on stdin.
+ * (youtube.ts). Nothing goes on stdin.
  *
  * `--only sponsorblock` records what SponsorBlock answers about one public video, with no key
- * (record-sponsorblock.ts). Nothing goes on stdin.
+ * (sponsorblock.ts). Nothing goes on stdin.
  *
  * `--only itunes` records M3.podcasts' iTunes podcast searches, with no key: a show by name, a
  * broad word whose rows include some without a feed, and words nothing matches, each 3 s after the
- * last, every row cut to the fields parsed (record-podcasts.ts).
+ * last, every row cut to the fields parsed (podcasts.ts).
  *
  * `--only podcastindex` records PodcastIndex's podcast searches for the same three words, 3 s apart, every
- * row cut to the fields parsed (record-podcasts.ts). It needs PODCASTINDEX_API_KEY and
+ * row cut to the fields parsed (podcasts.ts). It needs PODCASTINDEX_API_KEY and
  * PODCASTINDEX_API_SECRET, which no recording holds: they travel in headers it leaves out.
  *
  * `--only abs-podcasts --abs <url> --abs-folder <path> --abs-version <v> --feed <url> [--itunes-id <id>]` records
  * M3.podcasts' subscribe calls on a throwaway Audiobookshelf, never the household's: the feed as
  * Auralis reads it, then the libraries, the feed as Audiobookshelf reads it and its refusal of a
  * private address, the show made and made again, and the item read back, 3 s apart, the folder
- * written as `/data/Podcasts` (record-podcasts.ts). It needs ABS_API_KEY and ABS_PROVISION_KEY.
+ * written as `/data/Podcasts` (podcasts.ts). It needs ABS_API_KEY and ABS_PROVISION_KEY.
  *
  * `--only abs-stubs --abs <url> --abs-folder <path> --abs-version <v> --show <id> --show-folder <path>`
  * records what M3.stubs' job reads, on the same throwaway: the test feed's two oldest enclosures
  * read as a stub's first read, two stubs written from them, then the show's scan, the libraries,
- * the Podcasts library's shows and the show's episodes (record-podcasts.ts). It needs
+ * the Podcasts library's shows and the show's episodes (podcasts.ts). It needs
  * ABS_PROVISION_KEY.
  *
  * `--only browse` records M4.providers' lists of things people also liked, with no key: Audible's for
- * a book, Apple Podcasts' for a show and iTunes' lookup of its first two (record-browse.ts).
+ * a book, Apple Podcasts' for a show and iTunes' lookup of its first two (browse.ts).
  *
  * `--only albums-live --log <file> --pick <call=line,..>` turns the lines named of a live album
  * run's proxy log into recordings of qBittorrent, Prowlarr and Jellyfin, and asks the Cover Art
- * Archive for The Slip's release-group front (record-albums-live.ts). Nothing goes on stdin.
+ * Archive for The Slip's release-group front (albums-live.ts). Nothing goes on stdin.
  *
  * `--dry-run` makes the same calls but writes into a fresh temporary folder instead of the
  * committed recordings, and says where.
  */
-import { recordGithub } from './record-github.js';
+import { recordGithub } from './github.js';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { parseArgs, promisify } from 'node:util';
-import { AbsClient, contentUrlParts, hlsSessionOf } from './audiobookshelf/client.js';
-import { AdapterError, type FetchLike } from './http/fetch.js';
+import { AbsClient, contentUrlParts, hlsSessionOf } from '../src/adapters/audiobookshelf/client.js';
+import { AdapterError, type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { recordingSchema } from './http/recording.js';
 import { localNames } from './http/localNames.js';
 import { scanRecording } from './http/scan.js';
 import { type RawExchange } from './http/scrub.js';
-import { buildAuthorizationHeader } from './jellyfin/auth.js';
-import { JellyfinClient } from './jellyfin/client.js';
-import { JellyfinProvisioner, personDevice } from './jellyfin/quickConnect.js';
-import { RECORD_USER_ID, recordOidc, TEST_IDENTITY } from './record-oidc.js';
-import { UNDO_UNCONFIRMED } from './record-finished.js';
-import { recordLists } from './record-lists.js';
-import { recordLyrics } from './record-lyrics.js';
-import { recordAlbums, recordAlbumsQbit } from './record-albums.js';
-import { recordAlbumsLive } from './record-albums-live.js';
-import { recordBooks } from './record-books.js';
-import { recordQbit } from './record-qbit.js';
-import { recordExtractor } from './record-extractor.js';
-import { recordSpotify, recordSpotifyMisfires, recordSpotifyYtMusic } from './record-spotify.js';
-import { recordYtMusic, SERVER_ECHO_ARGV } from './record-ytmusic.js';
-import { recordSponsorblock } from './record-sponsorblock.js';
-import { recordYoutube } from './record-youtube.js';
-import { SPONSORBLOCK_URL } from './sponsorblock/client.js';
-import { YOUTUBE_URL } from './youtube/client.js';
-import { YTMUSIC_URL } from './ytmusic/client.js';
-import { recordHousehold } from './record-household.js';
-import { recordPlayed } from './record-played.js';
-import { recordShelf } from './record-shelf.js';
-import { recordProgress } from './record-progress.js';
-import { recordSessions } from './record-sessions.js';
-import { recordShell } from './record-shell.js';
-import {
-  recordAlbumGroups,
-  recordCoverArt,
-  recordKeep,
-  recordMusicBrainz,
-} from './record-musicbrainz.js';
-import { MUSICBRAINZ_URL } from './musicbrainz/client.js';
-import { COVERART_URL } from './coverart/client.js';
-import { ITUNES_URL } from './itunes/client.js';
-import { PODCASTINDEX_URL } from './podcastindex/client.js';
-import { recordBrowse } from './record-browse.js';
-import {
-  recordAbsPodcasts,
-  recordAbsStubs,
-  recordItunes,
-  recordPodcastIndex,
-} from './record-podcasts.js';
+import { buildAuthorizationHeader } from '../src/adapters/jellyfin/auth.js';
+import { JellyfinClient } from '../src/adapters/jellyfin/client.js';
+import { JellyfinProvisioner, personDevice } from '../src/adapters/jellyfin/quickConnect.js';
+import { RECORD_USER_ID, recordOidc, TEST_IDENTITY } from './oidc.js';
+import { UNDO_UNCONFIRMED } from './finished.js';
+import { recordLists } from './lists.js';
+import { recordLyrics } from './lyrics.js';
+import { recordAlbums, recordAlbumsQbit } from './albums.js';
+import { recordAlbumsLive } from './albums-live.js';
+import { recordBooks } from './books.js';
+import { recordQbit } from './qbit.js';
+import { recordExtractor } from './extractor.js';
+import { recordSpotify, recordSpotifyMisfires, recordSpotifyYtMusic } from './spotify.js';
+import { recordYtMusic, SERVER_ECHO_ARGV } from './ytmusic.js';
+import { recordSponsorblock } from './sponsorblock.js';
+import { recordYoutube } from './youtube.js';
+import { SPONSORBLOCK_URL } from '../src/adapters/sponsorblock/client.js';
+import { YOUTUBE_URL } from '../src/adapters/youtube/client.js';
+import { YTMUSIC_URL } from '../src/adapters/ytmusic/client.js';
+import { recordHousehold } from './household.js';
+import { recordPlayed } from './played.js';
+import { recordShelf } from './shelf.js';
+import { recordProgress } from './progress.js';
+import { recordSessions } from './sessions.js';
+import { recordShell } from './shell.js';
+import { recordAlbumGroups, recordCoverArt, recordKeep, recordMusicBrainz } from './musicbrainz.js';
+import { MUSICBRAINZ_URL } from '../src/adapters/musicbrainz/client.js';
+import { COVERART_URL } from '../src/adapters/coverart/client.js';
+import { ITUNES_URL } from '../src/adapters/itunes/client.js';
+import { PODCASTINDEX_URL } from '../src/adapters/podcastindex/client.js';
+import { recordBrowse } from './browse.js';
+import { recordAbsPodcasts, recordAbsStubs, recordItunes, recordPodcastIndex } from './podcasts.js';
 
 /**
  * The index calls record one page of two items from each library. The fifth page holds the
@@ -295,7 +285,7 @@ export const JELLYFIN_STREAM_STAND_IN = {
     'A 5 s 220 Hz sine tone, FLAC mono 44.1 kHz, made by scripts/fixtures/tone.sh. ' +
     'Status and headers are the real answer to Range: bytes=0-1; the body is not.',
 } as const;
-const here = fileURLToPath(new URL('.', import.meta.url));
+const here = fileURLToPath(new URL('../src/adapters/', import.meta.url));
 
 export interface RecordIo {
   argv: string[];

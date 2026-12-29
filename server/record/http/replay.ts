@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type FetchLike } from './fetch.js';
+import { type FetchLike } from '../../src/adapters/http/fetch.js';
 import { type BytesBody, type RecordedBody, type Recording } from './recording.js';
 
 export interface ReplayOptions {

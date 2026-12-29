@@ -15,10 +15,10 @@
  */
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { AbsClient } from './audiobookshelf/client.js';
-import { authorSchema } from './audiobookshelf/schemas.js';
-import { AudnexusClient, AUDNEXUS_URL } from './audnexus/client.js';
-import { type FetchLike } from './http/fetch.js';
+import { AbsClient } from '../src/adapters/audiobookshelf/client.js';
+import { authorSchema } from '../src/adapters/audiobookshelf/schemas.js';
+import { AudnexusClient, AUDNEXUS_URL } from '../src/adapters/audnexus/client.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';

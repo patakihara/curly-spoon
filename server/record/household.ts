@@ -4,9 +4,9 @@
  * reads one album by id, its first track by id and Instant Mix for its last track, and opens no file.
  */
 import { join } from 'node:path';
-import { type FetchLike } from './http/fetch.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
-import { INSTANT_MIX_LIMIT, JellyfinClient } from './jellyfin/client.js';
+import { INSTANT_MIX_LIMIT, JellyfinClient } from '../src/adapters/jellyfin/client.js';
 
 export async function recordHousehold(input: {
   fetch: FetchLike;

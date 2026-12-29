@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { recordingSchema } from '../adapters/http/recording.js';
+import { recordingSchema } from '../../record/http/recording.js';
 import { lrclibRecordSchema } from '../adapters/lrclib/schemas.js';
 import { parseLrc } from './lrc.js';
 

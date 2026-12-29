@@ -6,7 +6,7 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type FetchLike } from './fetch.js';
+import { type FetchLike } from '../../src/adapters/http/fetch.js';
 import {
   type BytesBody,
   type RecordedBody,

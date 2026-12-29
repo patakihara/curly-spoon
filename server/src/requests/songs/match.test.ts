@@ -3,10 +3,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { type FetchLike } from '../../adapters/http/fetch.js';
-import { type Recording, recordingSchema } from '../../adapters/http/recording.js';
-import { replayFetch } from '../../adapters/http/replay.js';
+import { type Recording, recordingSchema } from '../../../record/http/recording.js';
+import { replayFetch } from '../../../record/http/replay.js';
 import { MusicBrainzClient, MUSICBRAINZ_USER_AGENT } from '../../adapters/musicbrainz/client.js';
-import { MUSICBRAINZ_SONGS } from '../../adapters/record-musicbrainz.js';
+import { MUSICBRAINZ_SONGS } from '../../../record/musicbrainz.js';
 import { isAway } from '../../adapters/http/fetch.js';
 import { matchSong, type SongToMatch, trackOn } from './match.js';
 

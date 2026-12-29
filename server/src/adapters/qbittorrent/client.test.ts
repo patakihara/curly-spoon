@@ -3,8 +3,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { type FetchLike } from '../http/fetch.js';
-import { type Recording, recordingSchema } from '../http/recording.js';
-import { replayFetch } from '../http/replay.js';
+import { type Recording, recordingSchema } from '../../../record/http/recording.js';
+import { replayFetch } from '../../../record/http/replay.js';
 import { QbittorrentClient } from './client.js';
 
 const here = dirname(fileURLToPath(import.meta.url));

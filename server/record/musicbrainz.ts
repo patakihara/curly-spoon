@@ -29,14 +29,14 @@
  * Each answer is scanned before it is written, and checked to be what it was asked for.
  */
 import { join } from 'node:path';
-import { isCoverHost } from './coverart/client.js';
-import { type FetchLike } from './http/fetch.js';
+import { isCoverHost } from '../src/adapters/coverart/client.js';
+import { type FetchLike } from '../src/adapters/http/fetch.js';
 import { createRecorder } from './http/record.js';
 import { type Recording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import { RECORDED_ARCHIVE_NODE, type RawExchange } from './http/scrub.js';
-import { JellyfinClient, type MusicLibrary } from './jellyfin/client.js';
-import type { FolderItem } from './jellyfin/schemas.js';
+import { JellyfinClient, type MusicLibrary } from '../src/adapters/jellyfin/client.js';
+import type { FolderItem } from '../src/adapters/jellyfin/schemas.js';
 import {
   type Clock,
   MusicBrainzClient,
@@ -46,7 +46,7 @@ import {
   type RecordingQuery,
   releaseQuery,
   type ReleaseQuery,
-} from './musicbrainz/client.js';
+} from '../src/adapters/musicbrainz/client.js';
 
 /** MusicBrainz's web service version, as its documentation names it. */
 export const MUSICBRAINZ_VERSION = 'MusicBrainz web service 2';

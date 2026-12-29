@@ -20,7 +20,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { extractorArgs, type Tier, trimmedConfig } from '../music/extractor.js';
+import { extractorArgs, type Tier, trimmedConfig } from '../src/music/extractor.js';
 import { type Recording, serializeRecording } from './http/recording.js';
 import { scanRecording } from './http/scan.js';
 import {
@@ -31,8 +31,8 @@ import {
   type RawExchange,
   scrub,
 } from './http/scrub.js';
-import { ADDRESS_ECHO_URL, echoedAddress } from './record-ytmusic.js';
-import { SONGS_FILTER, YTMUSIC_COUNTRY, YTMUSIC_URL } from './ytmusic/client.js';
+import { ADDRESS_ECHO_URL, echoedAddress } from './ytmusic.js';
+import { SONGS_FILTER, YTMUSIC_COUNTRY, YTMUSIC_URL } from '../src/adapters/ytmusic/client.js';
 
 export const KNOWN_TRACK = 'lYBUbBu4W08';
 /** No video has this id: yt-dlp's own answer for one that does not exist. */

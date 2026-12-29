@@ -8,7 +8,7 @@
     "start": "node --import tsx src/main.ts",
     "gen": "tsx src/queues/writeCases.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "record": "tsx src/adapters/record-cli.ts",
+    "record": "tsx record/cli.ts",
     "e2e:serve": "tsx e2e/serve.ts"
   },
   "dependencies": {
