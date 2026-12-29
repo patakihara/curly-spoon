@@ -103,11 +103,17 @@ export type LibraryList = z.infer<typeof LibraryList>;
 export const ItemParams = z.object({ ref: MediaRefKey });
 export type ItemParams = z.infer<typeof ItemParams>;
 
-/** By when each was published, the `oldest` or the `newest` first. */
+/**
+ * By when each was published, the `oldest` or the `newest` first. In either, the parts of one story, as their
+ * titles number them, stand together, Part One first, where the order comes to one of them.
+ */
 export const EpisodeOrder = z.enum(['oldest', 'newest']).openapi('EpisodeOrder');
 export type EpisodeOrder = z.infer<typeof EpisodeOrder>;
 
-/** By when each was published, the `oldest` or the `newest` first, or at `random`. */
+/**
+ * By when each was published, the `oldest` or the `newest` first, or at `random`. In each, the parts of one
+ * story, as their titles number them, stand together, Part One first, where the order comes to one of them.
+ */
 export const ShowSort = z.enum([...EpisodeOrder.options, 'random']).openapi('ShowSort');
 export type ShowSort = z.infer<typeof ShowSort>;
 

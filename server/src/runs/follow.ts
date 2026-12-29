@@ -20,8 +20,10 @@ import {
   type EpisodeSpan,
   episodeSpans,
   indexedRow,
+  type ShowSpans,
   type StoredRow,
 } from '../libraryIndex/store.js';
+import type { Stories } from '../libraryIndex/parts.js';
 import type { Db } from '../store/connection.js';
 import { type Sorted, sortFor } from '../library/episodeSorts.js';
 import { FINISHED_WITHIN_S } from '../store/heldProgress.js';
@@ -102,7 +104,7 @@ const asRun = (run: StoredRun, done: boolean): Run => ({
 export class Reads {
   private times: FinishedTimes | null = null;
   private kept: ((episode: string) => string) | null = null;
-  private readonly shows = new Map<string, ReturnType<typeof episodeSpans>>();
+  private readonly shows = new Map<string, ShowSpans>();
 
   constructor(
     readonly db: Db,
@@ -138,8 +140,8 @@ export class Reads {
     this.times = null;
   }
 
-  /** A show's episodes, in both orders. */
-  episodes(showId: string): Readonly<Record<EpisodeOrder, readonly EpisodeSpan[]>> {
+  /** A show's episodes, in both orders, and their stories. */
+  episodes(showId: string): Readonly<ShowSpans> {
     const read = this.shows.get(showId) ?? episodeSpans(this.db, showId);
     this.shows.set(showId, read);
     return read;
@@ -147,22 +149,31 @@ export class Reads {
 }
 
 /**
- * `episodes`, in `order`, with the one `run` is on where it stood, by when it came out: after any of that
- * date once it was heard to its end `done`, as one of them may be it, put there anew.
+ * `episodes`, in `order`, with the one `run` is on where it stood, by when it came out: beside any of that
+ * date, after them once it was heard to its end `done`, as one of them may be it, put there anew. The parts
+ * of a story stand where the order comes to the first of them, and stay together.
  */
 function withGone(
   episodes: readonly string[],
   dates: ReadonlyMap<string, number | null>,
+  stories: Stories,
   order: EpisodeOrder,
   run: Pick<Run, 'at' | 'done'>,
   published: number,
 ): string[] {
-  const at = episodes.findIndex((id) => {
-    const date = dates.get(id) ?? null;
-    if (date === null) return true;
-    if (date === published) return !run.done;
-    return order === 'oldest' ? date > published : date < published;
-  });
+  const isTwin = (id: string) => dates.get(id) === published;
+  const placed = (id: string): number | null => {
+    const its = (stories.get(id) ?? [id]).flatMap((part) => dates.get(part) ?? []);
+    if (its.length === 0) return null;
+    return order === 'oldest' ? Math.min(...its) : Math.max(...its);
+  };
+  const twin = run.done ? episodes.findLastIndex(isTwin) + 1 : episodes.findIndex(isTwin);
+  const at = episodes.some(isTwin)
+    ? twin
+    : episodes.findIndex((id) => {
+        const date = placed(id);
+        return date === null || (order === 'oldest' ? date > published : date < published);
+      });
   return episodes.toSpliced(at === -1 ? episodes.length : at, 0, run.at);
 }
 
@@ -206,13 +217,14 @@ function known(
     const { published } = stored[n]!;
     if (lengths.has(run.at) || gone.has(run.at) || published === null) continue;
     gone.add(run.at);
-    oldest = withGone(oldest, dates, 'oldest', run, published);
-    newest = withGone(newest, dates, 'newest', run, published);
+    oldest = withGone(oldest, dates, spans.stories, 'oldest', run, published);
+    newest = withGone(newest, dates, spans.stories, 'newest', run, published);
     dates.set(run.at, published);
   }
   const show: Show = {
     oldest,
     newest,
+    stories: spans.stories,
     keptId: reads.keptId,
     ...pageOf(sort, seed, sortFor(db, userId, row)),
     finished,

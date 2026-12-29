@@ -40,6 +40,7 @@ import { isYoutubeArtHost, type YtChannel, type YtUpload } from '../adapters/you
 import type { PodcastIndexClient } from '../adapters/podcastindex/client.js';
 import type { JobLog } from '../jobs/schedule.js';
 import { personalView } from '../library/personal.js';
+import { storiesOf, together } from '../libraryIndex/parts.js';
 import { feedKey, heldShows } from '../library/heldShows.js';
 import { askedCard } from '../library/cards.js';
 import { NOT_ASKED, requestStanding } from '../library/standing.js';
@@ -83,6 +84,14 @@ export interface ShowPage {
   show: FoundShow;
   description: string | null;
   episodes: FeedPageEpisode[];
+}
+
+/** A page's episodes, which have no ids, with the parts of each story together, as in a show kept here. */
+function inStories(episodes: readonly FeedPageEpisode[]): FeedPageEpisode[] {
+  const known = episodes.map((episode, at) => ({ ...episode, id: String(at) }));
+  return together(known, storiesOf(known), ({ id }) => id).map(
+    ({ id: _id, ...episode }) => episode,
+  );
 }
 
 export interface ShowArt {
@@ -391,7 +400,9 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
         return {
           show: channelShow(channel),
           description: channel.description,
-          episodes: uploads.map(({ title, duration }) => ({ title, duration, publishedAt: null })),
+          episodes: inStories(
+            uploads.map(({ title, duration }) => ({ title, duration, publishedAt: null })),
+          ),
         };
       }
       const { feedUrl, itunesId } = confirmed(named);
@@ -416,7 +427,7 @@ export function showCatalogue(deps: ShowCatalogueDeps): ShowCatalogue {
             art: listed?.art ?? null,
           },
           description: read.description,
-          episodes: read.episodes,
+          episodes: inStories(read.episodes),
         };
       } catch (err) {
         // The address is the client's own: it is never logged.

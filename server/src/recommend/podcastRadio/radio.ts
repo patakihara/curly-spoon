@@ -20,6 +20,7 @@ import { type EpisodesFeed, readEpisodes } from '../../adapters/feed/episodes.js
 import type { FeedFetch } from '../../adapters/http/publicFetch.js';
 import { ASK_AGAIN_MS } from '../job.js';
 import type { PodcastSource } from '../sources.js';
+import { storiesOf, together } from '../../libraryIndex/parts.js';
 import { episodesInOrder, indexedRow, topLevelOf } from '../../libraryIndex/store.js';
 import type { SpokenRadio } from '../../queues/autoplay.js';
 import { feedKey, heldShow } from '../../library/heldShows.js';
@@ -441,9 +442,13 @@ export class PodcastRadio implements SpokenRadio {
     }
     const feed = show.feedUrl === null ? null : await this.read(show.feedUrl);
     if (feed === null) return null;
-    const left = feed.episodes
-      .map((episode) => ({ ...episode, id: feedEpisodeId(show.key, episode.guid) }))
-      .filter(({ id }) => isLeft(id));
+    const episodes = feed.episodes.map((episode) => ({
+      ...episode,
+      id: feedEpisodeId(show.key, episode.guid),
+    }));
+    const left = together(episodes, storiesOf(episodes), ({ id }) => id).filter(({ id }) =>
+      isLeft(id),
+    );
     for (const { id, mime: said, ...episode } of left.slice(0, TRIES)) {
       const { audioUrl, duration } = episode;
       const measured = await audio

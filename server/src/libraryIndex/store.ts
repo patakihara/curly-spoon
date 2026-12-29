@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import type { EpisodeOrder, MediaRef, MediaSource } from '@auralis/schema';
 import { hasCover } from '../covers/kept.js';
+import { isPart, type Stories, storiesOf, type Titled, together } from './parts.js';
 import { shuffled } from './shuffled.js';
 import { searchText, writeSearchItem } from './searchText.js';
 import type { Db } from '../store/connection.js';
@@ -459,37 +460,51 @@ export function albumTracks(db: Db, albumId: string): StoredRow[] {
  * unnumbered ones after the numbered. An episode with no season is in the show's season when the
  * show has only one; otherwise it follows those that have one. `order` asks the other direction
  * instead: the same keys turned round, undated and unnumbered episodes still last. A number asks the
- * random order of that seed.
+ * random order of that seed. In each, the parts of one story stand together (`parts.ts`).
  */
 export function episodesInOrder(
   db: Db,
   showId: string,
   order?: EpisodeOrder | number,
 ): StoredRow[] {
-  if (typeof order !== 'number') {
-    return ids(db, ordered<RawRow>(db, showId, order, 'index_items.*'));
-  }
-  const rows = ordered<RawRow>(db, showId, 'oldest', 'index_items.*');
+  const isRandom = typeof order === 'number';
+  const rows = ordered<RawRow>(db, showId, isRandom ? 'oldest' : order, 'index_items.*');
   const keptId = keptIds(db);
   return ids(
     db,
-    shuffled(rows, order, (row) => keptId(row.upstream_id)),
+    together(
+      isRandom ? shuffled(rows, order, (row) => keptId(row.upstream_id)) : rows,
+      storiesOf(rows.map(titled)),
+      (row) => row.upstream_id,
+    ),
   );
 }
 
+const titled = ({ upstream_id: id, title, published_at: publishedAt }: RawRow): Titled => ({
+  id,
+  title,
+  publishedAt,
+});
+
 /** An episode as what follows it is worked out: its length in seconds, and when it came out. */
-export type EpisodeSpan = Pick<StoredRow, 'source' | 'id' | 'duration' | 'publishedAt'>;
+export type EpisodeSpan = Pick<StoredRow, 'source' | 'id' | 'title' | 'duration' | 'publishedAt'>;
+
+/** A show's episodes in both orders by date, and the stories of which some are parts. */
+export type ShowSpans = Record<EpisodeOrder, EpisodeSpan[]> & { stories: Stories };
 
 /** A show's episodes in both orders of `episodesInOrder`, with no more read of each than that takes. */
-export function episodeSpans(db: Db, showId: string): Record<EpisodeOrder, EpisodeSpan[]> {
+export function episodeSpans(db: Db, showId: string): ShowSpans {
   const read = (order: EpisodeOrder) =>
     ordered<EpisodeSpan>(
       db,
       showId,
       order,
-      'source, upstream_id AS id, duration, published_at AS publishedAt',
+      'source, upstream_id AS id, title, duration, published_at AS publishedAt',
     );
-  return { oldest: read('oldest'), newest: read('newest') };
+  const oldest = read('oldest');
+  const stories = storiesOf(oldest);
+  const inStories = (spans: EpisodeSpan[]) => together(spans, stories, ({ id }) => id);
+  return { oldest: inStories(oldest), newest: inStories(read('newest')), stories };
 }
 
 /** `columns` of each of a show's episodes, in its order or in `order`. */
@@ -516,7 +531,8 @@ function ordered<T>(db: Db, showId: string, order: EpisodeOrder | undefined, col
 
 /**
  * The episodes of `shows` that came out after `since` and by `until`, by show, each show's in `order` as
- * `episodesInOrder` has it. Reads those alone, however many episodes the shows have.
+ * `episodesInOrder` has it. Reads those alone, however many episodes the shows have, and the titles of a
+ * show with parts among them.
  */
 export function episodesOut(
   db: Db,
@@ -541,6 +557,18 @@ export function episodesOut(
     const its = out.get(row.parentId!);
     if (its === undefined) out.set(row.parentId!, [row]);
     else its.push(row);
+  }
+  for (const [show, its] of out) {
+    if (its.filter(({ title }) => isPart(title)).length < 2) continue;
+    const all = statement(
+      db,
+      `SELECT upstream_id AS id, title, published_at AS publishedAt FROM index_items
+       WHERE source = 'abs' AND parent_id = ? AND kind = 'episode'`,
+    ).all(show) as Titled[];
+    out.set(
+      show,
+      together(its, storiesOf(all), ({ id }) => id),
+    );
   }
   return out;
 }
