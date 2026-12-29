@@ -52,11 +52,17 @@ import {
 /** A command that changes what is queued or what plays. */
 export type QueueCommand = Exclude<Command, { type: 'position' | 'speed' }>;
 
-export interface CommandDeps extends AddDeps {
+/** What a Play of one book or episode asks. */
+export interface PlayDeps extends AddDeps {
   /** The session with the queue put aside that a Play now of `ref` brings back; null for none. */
   resume(session: SessionValue, ref: MediaRef): SessionValue | null;
   /** Where the person is in a book or an episode; null when nothing says, or its queue was stepped to it. */
   place(session: SessionValue, ref: MediaRef): QueuePosition | 'finished' | null;
+  /** Which of the item's entries a place in it falls in, and the place kept within the item. */
+  at(ref: MediaRef, ms: number): { index: number; ms: number };
+}
+
+export interface CommandDeps extends PlayDeps {
   /** The episode Play on a show plays, its page being as `page` says; null for one with none, or anything else. */
   episodeOf(session: SessionValue, ref: MediaRef, page: ShowPage): MediaRef | null;
   /** What a listen of the title `ref` plays, by its id or `new`; null for none. */
@@ -69,8 +75,6 @@ export interface CommandDeps extends AddDeps {
   list(list: string, tapped: Tapped | undefined, session: SessionValue): Whole | Turn | null;
   /** Whether a radio of an episode or a show can be played. */
   hasSpokenRadio: boolean;
-  /** Which of the item's entries a place in it falls in, and the place kept within the item. */
-  at(ref: MediaRef, ms: number): { index: number; ms: number };
 }
 
 /** In which order the page of a show has its episodes. */
@@ -190,15 +194,20 @@ const named = ({ itemId, ref, chapter }: QueueItem): QueueItem => ({
  * turn plays whole from there. The show of an episode keeps the queue going, as one Play was pressed on its
  * `page` or elsewhere does, and a mix it takes the place of ends, but not in a queue brought back. Put next
  * or last, and playing now only as nothing else did, it takes the place of nothing. Played `anew`, it is
- * another play even of what its queue is on.
+ * another play even of what its queue is on. `keeps` is as `addEntries` has it.
  */
 function playFrom(
   session: SessionValue,
   { id, from, how }: Pick<Extract<Command, { type: 'add' }>, 'id' | 'from' | 'how'>,
   { ref, itemId }: AddedRef,
   expansion: Expansion,
-  deps: CommandDeps,
-  { page, came, anew = false }: { page: boolean; came: Came; anew?: boolean },
+  deps: PlayDeps,
+  {
+    page,
+    came,
+    anew = false,
+    keeps = how !== 'now',
+  }: { page: boolean; came: Came; anew?: boolean; keeps?: boolean },
 ): Applied {
   const mine = (item: SessionItem) => mediaRefKey(item.ref) === mediaRefKey(ref);
   const back = deps.resume(session, ref);
@@ -213,7 +222,6 @@ function playFrom(
   const index = spot?.index ?? (place === 'finished' ? 0 : Math.max(0, plays));
   const wanted = expansion.entries.length === 1 ? itemId : undefined;
 
-  const keeps = how !== 'now';
   const ids = idsOf(id, [{ itemId, expansion }]);
 
   let played: SessionValue;
@@ -258,6 +266,23 @@ function playFrom(
       .map(named),
     came,
   };
+}
+
+/**
+ * The book or episode `ref` played by a player that names it alone and no command, as Play on its page has
+ * it, but for what the queue played from, which stays behind it as nothing says otherwise. Its entries' ids
+ * come from `id`. Null when the index does not hold it.
+ */
+export function playAlone(
+  session: SessionValue,
+  id: string,
+  ref: MediaRef,
+  deps: PlayDeps,
+): SessionValue | null {
+  const expansion = deps.expand(ref);
+  if (expansion === null || expansion.entries.length === 0) return null;
+  const how = { page: deps.resume(session, ref) === null, came: 'play', keeps: true } as const;
+  return playFrom(session, { id, how: 'now' }, { ref }, expansion, deps, how).session;
 }
 
 /** Which of an item's entries `entry` is; -1 for none. */
