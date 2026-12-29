@@ -12,6 +12,8 @@ On a cloud machine that already has Playwright, `sh tools/setup-cloud.sh` does t
 | Write the generated files after a change in `design/` or `app/hires/` | `node design/write-generated.mjs` |
 | Write the contracts' types after a change in `api/contracts.js` | `node api/gen-contracts.js` |
 | Run the rules: invariants, composition, design | `node tools/rules.mjs .` (3 skips are known) |
+| Is there a newer Auralis API, and does it change what we use? | `node tools/auralis.mjs` |
+| Move to a version of Auralis (then run the rules) | `node tools/auralis.mjs <commit, branch or tag>` |
 | Check that every DC's script parses (silent when fine) | `node tools/dcsyntax.mjs .` |
 | Build the API page, and `docs/api-page/api.md`, the same as Markdown | `node docs/api-page/build.mjs .out/api.html` |
 | Click through the whole mockup (2 min) | `cd tools/try && node tour.mjs <label> <index.html> phone-en` (also `phone-he`, `wide-en`) |

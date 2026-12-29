@@ -706,7 +706,7 @@ export type DataFieldKind = 'text' | 'number' | 'flag' | 'image' | 'link' | 'tra
 export interface DataFieldConfig { kind: DataFieldKind; optional?: true }
 export type DataTypeConfig = Record<DataFieldName, DataFieldKind | DataFieldConfig>;
 export interface DataHandshakeConfig {
-  path: string;                                    // where the backend has it: '/v1/pages/{id}/items'
+  path: string | string[];                         // where the backend has it: '/api/items/{ref}'; more than one: the answer is put together from them
   asks?: Record<string, 'string' | 'number'>;      // what it takes
   gives: DataTypeName | DataTypeName[];            // a list of these comes back
   fields?: Record<DataFieldName, string>;          // our name → the backend's, where they differ

@@ -1,8 +1,8 @@
 export default async ({ click, dump, back, type, at, scroll, sim, reset, wide, fresh, step, page }) => {
   // browse: back layer, filters, a person, an album, a shelf, scrolling
-  await click('Reveal back layer'); await click('Music'); await click('Newest'); await at(0.5, 0.405);
+  await click('Reveal back layer'); await click('Music'); await click('All time'); await at(0.5, 0.405);
   await click('Maren Holt'); await dump('person'); await scroll(300); await scroll(-300); await click('Songs'); await click('Albums'); await click('Paper Satellites'); await dump('album from person'); await back(); await back();
-  await click('Artists to know'); await dump('shelf'); await scroll(250); await scroll(-250); await click('Back');
+  await click('Quick picks'); await dump('shelf'); await scroll(250); await scroll(-250); await click('Back');
   await click('Velvet Station'); await dump('album from browse'); await back();
   await scroll(400); await scroll(-400); await click('All'); await click('Reveal back layer'); await back();
   await reset();

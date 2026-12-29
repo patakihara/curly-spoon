@@ -61,6 +61,30 @@ export const OUTSIDE = [
   ['book', 'The Saltwater Diaries', 'Adam Rivers', 2020, 'foggy-trails'], ['book', 'Salt Roads', 'Maya Lind', 2018, 'between-two-worlds'], ['book', 'Salt and Stone', 'Maya Lind', 2021, 'between-two-worlds'],
   ['show', 'Salt & Signal', 'Mira Holt', 2025, 'signal-noise', 'Nature']
 ];
+// the albums Auralis suggests by the artists you play, and the books and shows it suggests: none of them in the library
+export const SUGGESTIONS = [
+  ['album', 'Night Kiosk', 'Sonic Tales', 2025, 'paper-lanterns'], ['album', 'Overpass', 'Soul Vertex', 2025, 'escapes-and-moons'], ['album', 'Hedgerow', 'Fleeting Verses', 2025, 'golden-scars'],
+  ['album', 'Breakwater', 'Harbour Lights', 2022, 'the-long-meridian'], ['album', 'Lantern Walk', 'Adam Rivers~artist', 2020, 'foggy-trails'],
+  ['book', 'The Ferryman’s Year', 'Evelyn Harper', 2025, 'fragments-of-the-wind'], ['book', 'A Room Above the Shop', 'Iris Calloway', 2025, 'the-quiet-lodger'], ['book', 'Maps for the Lost', 'Tomas Arden', 2019, 'the-long-meridian'],
+  ['book', 'Cold Harbour', 'Linnea Frost', 2023, 'the-ink-orchard'], ['book', 'The Paper Coast', 'Rosa Elin', 2021, 'between-lines-of-light'],
+  ['show', 'Small Hours', 'Petra Lund', 2025, 'the-long-read', 'Culture'], ['show', 'Loose Threads', 'Ines Moor', 2024, 'sonic-tales', 'Culture'], ['show', 'Under the Ice', 'Karl Voss', 2025, 'tears-of-ice', 'Science'],
+  ['show', 'The Verse Room', 'Lea Sand', 2023, 'fleeting-verses', 'Culture'], ['show', 'Late Frequencies', 'Omar Teal', 2025, 'deep-inertia-radio', 'Music']
+];
+// songs that are not in the library and play at once (Auralis streams them): [title, its album]
+export const STREAMED = [
+  ['White Pan', 'Salt Flats'], ['Closing Time, Platform 2', 'Night Kiosk'], ['Clover Leaf', 'Overpass'], ['Blackthorn', 'Hedgerow'], ['Sea Wall', 'Breakwater'], ['Wax', 'Lantern Walk'],
+  ['Mineral', 'Salt Flats'], ['Coins for the Machine', 'Night Kiosk'], ['Hard Shoulder', 'Overpass'], ['Wren', 'Hedgerow'], ['Groundswell', 'Breakwater'], ['Second Gate', 'Lantern Walk']
+];
+// what Auralis answers for Browse, by id (app/fake-backend.js words it as Auralis does)
+export const HOME = {
+  quick: ['Between Lines of Light', 'The Quiet Lodger', 'Deep Inertia Radio', 'Tidewater~album', 'The Long Meridian', 'The Long Read'],
+  forgotten: ['Coastlines', 'Foggy Trails~album', 'Between Two Worlds', 'Signal & Noise', 'Paper Lanterns', 'The Salt Road'],
+  upNext: ['Winter tapes, part one · Deep Inertia Radio', 'Shadows and Sighs', 'Salt in the Ledger · The Long Read', 'Foggy Trails', 'The Quiet Band · Signal & Noise', 'Meltwater · Tears of Ice~show'],
+  topSongs: { halfYear: ['Heartbeats in Silence · Heartbeats in Silence', 'Golden Scars · Golden Scars', 'Night Ferry · Tidewater~album', 'Paper Lanterns · Paper Lanterns', 'Mirage · Salt Lines', 'Afterword · Between Lines of Light', 'Glass Coast · Tears of Ice'],
+    all: ['Coastlines · Coastlines', 'Undertone · Shadows and Sighs~album', 'Heartbeats in Silence · Heartbeats in Silence', 'Cairn · Foggy Trails~album', 'Kintsugi · Golden Scars', 'Crescent · Escapes and Moons', 'Rust · Salt Lines'] },
+  topAlbums: { halfYear: ['Heartbeats in Silence', 'Tidewater~album', 'Golden Scars', 'Salt Lines', 'Paper Lanterns'], all: ['Shadows and Sighs~album', 'Coastlines', 'Escapes and Moons', 'Salt Year', 'Foggy Trails~album'] },
+  because: 'Heartbeats in Silence'
+};
 export const PEOPLE_ART = { 'Deep Inertia': 'deep-inertia', 'Sonic Tales': 'sonic-tales', 'Soul Vertex': 'salt-and-static', 'Fleeting Verses': 'fleeting-verses', 'Harbour Lights': 'escapes-and-moons', 'Adam Rivers~artist': 'adam-rivers',
   'Evelyn Harper': 'evelyn-harper', 'Iris Calloway': 'the-quiet-lodger', 'Tomas Arden': 'the-long-meridian', 'Adam Rivers': 'adam-rivers', 'Linnea Frost': 'the-ink-orchard', 'Rosa Elin': 'the-salt-cartographer', 'Maya Lind': 'between-two-worlds' };
 // a playlist: name, genre, and the songs as [album, its song's place]
@@ -88,7 +112,6 @@ export const BEGUN_BOOKS = { 'The Quiet Lodger': 0.55, 'The Long Meridian': 0.1,
 export const BEGUN_EPISODES = { 'The Night Ferry · The Long Read': 0.4, 'Winter tapes, part two · Deep Inertia Radio': 0.6 };
 export const FINISHED = ['The Lighthouse Letters · The Long Read', 'Weather for Ships · The Long Read', 'Static Between Stations · Signal & Noise', 'The Wrong Speed · Sonic Tales~show', 'Whiteout · Tears of Ice~show'];
 export const NEW_EPISODES = ['The Long Read', 'Deep Inertia Radio', 'Sonic Tales~show'];
-export const JUMP = ['The Quiet Lodger', 'Winter tapes, part two · Deep Inertia Radio', 'Between Lines of Light', 'The Long Meridian', 'The Night Ferry · The Long Read', 'Shadows and Sighs'];
 export const SUGGESTED = ['Salt and Static', 'Deep Inertia', 'The Quiet Lodger', 'The Long Read', 'Evelyn Harper'];
 export const WORDLESS = ['Field Recording, Pier 4', 'Northern Hum', 'Frost Lines'];
 export const LYRICS = { 'Heartbeats in Silence': ['Heartbeats in silence, counting down the hall', 'Every room you left still holds the sound', 'I keep the record spinning, needle in the groove', 'Static on the tape where your voice used to move', 'Morning finds the window, dust inside the light', 'And the song plays on without you tonight', 'Heartbeats in silence, nothing left to say', 'Only the hum of the ice giving way'] };

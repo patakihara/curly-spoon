@@ -230,6 +230,14 @@
 - App-bar page → another deck's base (back to start deck, back across decks, nav switch): expandSurface reverse (page clips down + rounds into the destination front layer, which stays put) instead of fade through + front layer sliding.
 - Fixed: choosing another song flashed every play/pause control — the player passes through 'loading' and the config's `{ player: 'status', equals: 'playing' }` icons flipped to play and back. Config now uses `any [playing, loading]` (6 places).
 
+## Auralis, the backend (app/auralis)
+- `version.json` pins the commit of Auralis (branch main) this app is built against; `openapi.json` is its API, copied by `tools/auralis.mjs`, never edited. Auralis's API
+  calls itself 0.0.0, so a commit stands in for a version; a release tag works too once its API has what we use (0.9.1 is too old).
+- The rules' `auralis` part fails when a handshake whose path begins with `/api/` asks for what Auralis lacks, when the fake backend answers in another shape
+  than Auralis, or when Auralis's Home has a row we neither draw nor list in `NOT_DRAWN` (`browse.js`). A handshake with a `/v1/` path is not matched yet: made up.
+- Browse (Sofia: "discover") shows Auralis's own rows in its order, `browse.js`. The shelves we had made up (Artists to know, Popular audiobooks, Authors, Jazz & folk …) and
+  the Popular / Newest sort are gone: Auralis has none of them. Its period (last six months / all time) is what the panel sets.
+
 ## Mock catalog (app/fake-backend.js)
 - Generated filler for scroll testing: +4 albums per artist and 20 more artists (9–14 songs per album, every album ≥ 10 songs); +3 books per author and 12 more authors; +16 episodes per show and 10 more shows. Deterministic word lists; names unique. Search's empty-query results interleave people and collections (24).
 

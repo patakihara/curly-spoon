@@ -181,10 +181,16 @@
  },
  "dataHandshakes": {
   "content:browse": {
-   "path": "/v1/pages/browse/items",
+   "path": [
+    "/api/feed/home",
+    "/api/feed",
+    "/api/feed/shelves",
+    "/api/feed/top",
+    "/api/library/books",
+    "/api/library/podcasts"
+   ],
    "asks": {
-    "f": "string",
-    "sort": "string"
+    "period": "string"
    },
    "gives": "shelf"
   },
@@ -220,13 +226,15 @@
    ]
   },
   "shelf": {
-   "path": "/v1/shelves/{id}",
-   "asks": {
-    "sort": "string",
-    "find": "string"
-   },
+   "path": [
+    "/api/feed/home",
+    "/api/feed",
+    "/api/feed/shelves",
+    "/api/feed/top",
+    "/api/library/books",
+    "/api/library/podcasts"
+   ],
    "gives": [
-    "person",
     "collection",
     "track"
    ]
@@ -269,13 +277,6 @@
    "path": "/v1/options/library.year",
    "asks": {
     "tab": "string"
-   },
-   "gives": "option"
-  },
-  "options:shelf.genre": {
-   "path": "/v1/options/shelf.genre",
-   "asks": {
-    "id": "string"
    },
    "gives": "option"
   },
@@ -775,26 +776,26 @@
       "url": true,
       "motion": "swap"
      },
-     "sort": {
+     "period": {
       "type": "choice",
       "options": [
        {
-        "value": "popular",
+        "value": "halfYear",
         "label": {
-         "text": "browse.sort.popular"
+         "text": "browse.period.halfYear"
         }
        },
        {
-        "value": "new",
+        "value": "all",
         "label": {
-         "text": "browse.sort.new"
+         "text": "browse.period.all"
         }
        }
       ],
       "url": true,
       "motion": "swap",
       "label": {
-       "text": "panel.sort"
+       "text": "browse.period"
       }
      }
     },
@@ -900,7 +901,7 @@
       {
        "controls": [
         {
-         "bind": "sort"
+         "bind": "period"
         }
        ]
       }
@@ -949,8 +950,8 @@
        "reactions": [],
        "scope": null
       },
-      "sort": {
-       "default": "popular",
+      "period": {
+       "default": "halfYear",
        "reactions": [],
        "scope": null
       }
@@ -5709,36 +5710,24 @@
      "motion": "swap",
      "options": [
       {
-       "value": "popular",
+       "value": "suggested",
        "label": {
-        "text": "browse.sort.popular"
+        "text": "shelf.sort.suggested"
        }
       },
       {
-       "value": "new",
+       "value": "name",
        "label": {
-        "text": "browse.sort.new"
+        "text": "sort.name"
        }
       }
-     ]
+     ],
+     "label": {
+      "text": "panel.sort"
+     }
     },
     "find": {
      "type": "text"
-    },
-    "genre": {
-     "type": "choices",
-     "options": {
-      "dataSource": "options:shelf.genre",
-      "params": {
-       "id": {
-        "bind": "$opener.id"
-       }
-      }
-     },
-     "motion": "swap",
-     "label": {
-      "text": "library.genre"
-     }
     }
    },
    "back": {
@@ -5758,20 +5747,11 @@
       }
      ]
     },
-    "controls": [
-     {
-      "controls": [
-       {
-        "bind": "sort"
-       }
-      ]
-     }
-    ],
     "panel": [
      {
       "controls": [
        {
-        "bind": "genre"
+        "bind": "sort"
        }
       ]
      }
@@ -5810,17 +5790,12 @@
    "statePolicy": {
     "params": {
      "sort": {
-      "default": "popular",
+      "default": "suggested",
       "reactions": [],
       "scope": null
      },
      "find": {
       "default": "",
-      "reactions": [],
-      "scope": null
-     },
-     "genre": {
-      "default": [],
       "reactions": [],
       "scope": null
      }

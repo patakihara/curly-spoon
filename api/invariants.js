@@ -132,6 +132,17 @@ const openItem = (m, f, kind, deck) => {
   m.dispatch({ type: 'open', item: it, origin: { deck } });
 };
 
+// a model at the first deck, the start deck before the others, where one backdrop page opens from another → [model, deck id]
+const twoDeep = (f, device) => {
+  for (const id of [f.config.startDeck, ...f.config.decks.map(D => D.id)]) {
+    const at = () => { const m = f.mk(device); if (id !== f.config.startDeck) m.dispatch({ type: 'switchDeck', deck: id }); return m; }, m = at(), it = f.item(m, 'backdrop');
+    if (!it) continue;
+    m.dispatch({ type: 'open', item: it, origin: { deck: id } });
+    if (f.item(m, 'backdrop')) return [at(), id];
+  }
+  return need(null, 'no backdrop page that opens another');
+};
+
 export const INVARIANTS = [
   // ── structure
   ['stacks are never empty', f => {
@@ -255,7 +266,7 @@ export const INVARIANTS = [
     assert(e && e.details.page === L.pages.set.find(p => p.id === pid).kind, 'popped kind ' + (e && e.details.page) + ' ≠ ' + L.pages.set.find(p => p.id === pid).kind);
   }],
   ['pointer: reselect drops the history records of the pages it removed', f => {
-    const m = f.mk(need(dev.pointer(f), 'no pointer device')), start = f.config.startDeck;
+    const [m, start] = twoDeep(f, need(dev.pointer(f), 'no pointer device'));
     openItem(m, f, 'backdrop', start);
     openItem(m, f, 'backdrop', start);
     m.dispatch({ type: 'reselectDeck', deck: start });
@@ -426,15 +437,14 @@ export const INVARIANTS = [
 
   // ── route (§11)
   ['navigateUrl(url(state)) reproduces the destination: deck stack + top-page params, a recorded layer, a gate', f => {
-    const R = need(f.config.routes, 'no routes'), start = f.config.startDeck;
+    const R = need(f.config.routes, 'no routes'), start = f.config.startDeck, [m, deep] = twoDeep(f, dev.any(f));
     const ids = s => s.decks[s.activeDeck].stack.map(e => e.page.config.id).join('|');
     const tp = s => { const st = s.decks[s.activeDeck].stack, p = st[st.length - 1].page; return JSON.stringify(Object.fromEntries(Object.entries(p.config.params || {}).filter(([, P]) => P.url).map(([k, P]) => [k, P.type === 'text' ? String(p.params[k]).toLowerCase() : p.params[k]]))); };
     // deck: lower pages' params stay out of the URL
-    const m = f.mk(dev.any(f));
     const setAll = () => { const u = m.query.underPage(S(m)), vals = {}; Object.entries(u.config.params || {}).forEach(([k, P]) => { if (P.url) vals[k] = otherValue(P.options ? { ...P, options: m.query.paramOptions(S(m), m.config, u, k) } : P, m.query.contentParams(u)[k] ?? u.params[k]); }); if (Object.keys(vals).length) m.dispatch({ type: 'setParams', values: vals }); };
     if ((R.params || 'none') !== 'none') setAll();
     const baseUrl = m.query.url(S(m), m.config);
-    openItem(m, f, 'backdrop', start); openItem(m, f, 'backdrop', start);
+    openItem(m, f, 'backdrop', deep); openItem(m, f, 'backdrop', deep);
     if ((R.params || 'none') !== 'none') setAll();
     const url = m.query.url(S(m), m.config);
     assert(url === url.toLowerCase() || url.includes('%'), 'URL not lowercase: ' + url);
@@ -442,7 +452,7 @@ export const INVARIANTS = [
     assert(ids(S(m2)) === ids(S(m)), 'stack differs after round trip: ' + url);
     assert(tp(S(m2)) === tp(S(m)), 'top-page params differ after round trip: ' + url);
     assert(m2.query.url(S(m2), m2.config) === url, 'url not stable: ' + url);
-    if (baseUrl.includes('?')) { const b2 = S(m2).decks[S(m2).activeDeck].stack[0].page; Object.keys(b2.config.params || {}).forEach(k => assert(JSON.stringify(b2.params[k]) === JSON.stringify(b2.config.statePolicy.params[k].default), 'a lower page\'s param ' + k + ' came through the URL')); }
+    if (baseUrl.includes('?')) { const b2 = S(m2).decks[S(m2).activeDeck].stack[0].page; Object.keys(b2.config.params || {}).forEach(k => { const pol = b2.config.statePolicy.params[k], v = b2.params[k]; (pol.scope ? Object.values(v || {}) : [v]).forEach(x => assert(JSON.stringify(x) === JSON.stringify(pol.default), 'a lower page\'s param ' + k + ' came through the URL')); }); }
     const m3 = f.mk(dev.any(f)); m3.dispatch({ type: 'navigateUrl', url: url.toUpperCase() });
     assert(m3.query.url(S(m3), m3.config) === url, 'matching is case-sensitive: ' + url.toUpperCase());
     // layer: its own destination; closing it returns to the deck URL

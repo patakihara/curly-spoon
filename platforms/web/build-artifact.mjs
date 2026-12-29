@@ -152,7 +152,7 @@ for (const name of Object.keys(PAGE_RULES)) if (!dcs[name + '.dc.html']) throw n
 // The Rules page lints the shell's, the component DCs' and the motion player's source, so those go in as written.
 const dataFiles = [
   ...list('design', f => f.endsWith('.json') || /^design\/components\/[^/]+\/[^/]+\.md$/.test(f)), // .md: the usage notes on Components
-  ...list('app', f => f.endsWith('.json')),
+  ...list('app', f => f.endsWith('.json') && f !== 'app/auralis/openapi.json'),   // Auralis's API is only for the rules
   'platforms/web.json', ...dcFiles
 ];
 const files = Object.fromEntries(dataFiles.map(f => [f, read(f)]));

@@ -1,6 +1,7 @@
 // node rules.mjs <repoDir>: runInvariants + runCompositionRules + checkDesign, with counts
 import { resolve } from 'node:path';
 import { loadRepo } from './load.mjs';
+import { checkAuralis } from './auralis.mjs';
 const dir = resolve(process.argv[2]);
 const R = await loadRepo(dir);
 const { M, SM, Pl, Pr, Ix, app, composition, specs, compose, CR, CT, contracts, checks, json, imp } = R;
@@ -16,7 +17,8 @@ const comp = CR.runCompositionRules({ contracts: defs, unions: CT.UNIONS, config
 const des = checks.checkDesign(specs, composition.hires).map(x => ({ name: x.rule, ok: x.ok, error: x.msg }));
 let gen;
 try { const G = await imp('api/gen-contracts.js'); gen = (G.schemasInSync || G.contractsDtsInSync)(await R.read('api/api.d.ts')); } catch (e) { gen = e.message; }
-for (const [label, list] of [['invariants', inv], ['composition', comp], ['design', des]]) {
+const aur = checkAuralis(app, S, await imp('app/auralis/browse.js'));
+for (const [label, list] of [['invariants', inv], ['composition', comp], ['design', des], ['auralis', aur]]) {
   const skipped = list.filter(r => r.skipped), fail = list.filter(r => !r.ok);
   console.log(label + ': ' + (list.length - skipped.length - fail.length) + ' pass · ' + skipped.length + ' skipped · ' + fail.length + ' fail');
   for (const r of fail) console.log('  FAIL ' + r.name + ' — ' + r.error);

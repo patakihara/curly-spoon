@@ -3,7 +3,9 @@
 // (music, audiobooks, podcasts), the data sources the config names, and the pages items open. bind(config) → { config, data, fixtures }
 
 import * as CAT from './catalog.js';
-const { MUSIC, BOOKS, SHOWS, OUTSIDE, SERIES, PLAYLISTS, BEGUN_BOOKS, BEGUN_EPISODES, JUMP, plain } = CAT;
+import { browseRows } from './auralis/browse.js';
+const { MUSIC, BOOKS, SHOWS, SERIES, PLAYLISTS, BEGUN_BOOKS, BEGUN_EPISODES, plain } = CAT;
+const OUTSIDE = [...CAT.OUTSIDE, ...CAT.SUGGESTIONS];
 
 // ── where things stand (facts of an item, by its title) ──
 const SERIES_OF = {};   // book → [its series' name, its number in it]
@@ -25,7 +27,8 @@ const BADGES = {
 // neither here nor asked for: not in the library, so not listed there
 const absent = id => MISSING.has(id) && !requestOf(id);
 // what browsing lists: everything but what only a search finds, until it is asked for
-const listed = x => !(x.outside && absent(x.id));
+// (a song that only streams is not in the library either)
+const listed = x => !x.streams && !(x.outside && absent(x.id));
 // what an item says while it is not here: its badge, why it cannot be played, and what can be done: a show is
 // subscribed to (followable), anything else asked for (requestable), and a request has its own actions
 function standing(id) {
@@ -103,6 +106,10 @@ OUTSIDE.forEach(([kind, t, who, year, , genre]) => {
   if (kind === 'show') { C.hosts[t] = who; add('collections', { ...base, domain: 'podcasts', genre, sub: who }); }
   else add(kind === 'song' ? 'tracks' : 'collections', { ...base, domain: by.domain, genre: by.genre, sub: who + ' · ' + year, ...(kind === 'song' ? { ms: (170 + t.length * 3) * 1000 } : {}) });
 });
+CAT.STREAMED.forEach(([t, album]) => {
+  const al = collection(album), id = t + ' · ' + album;
+  add('tracks', { id, title: t, domain: 'music', genre: al.genre, year: al.year, of: album, by: al.by, sub: C.people.find(p => p.id === al.by).title + ' · ' + album, ms: (150 + t.length * 5) * 1000, streams: true });
+});
 // a book's length, whether or not it is here to play
 const chapterCount = id => { const c = BOOKS.flatMap(a => a[2]).find(b => b[0] === id)[2]; return Array.isArray(c) ? c.length : c; };
 const bookMs = n => Array.from({ length: n }, (_, i) => (1500 + (i + 1) * 97) * 1000).reduce((a, b) => a + b, 0);
@@ -120,8 +127,7 @@ NEW_EPISODES.forEach(id => fact(id, { dot: note('item.newEpisodes') }));
 // a new show's two latest episodes are new, unless heard
 NEW_EPISODES.forEach(id => C.tracks.filter(x => x.of === id).slice(0, 2).forEach(e => { if (!FINISHED.has(e.id)) fact(e.id, { dot: note('item.newEpisode') }); }));
 FINISHED.forEach(id => fact(id, { done: true }));
-// a begun book: its own progress and time left, the chapter it is in, and the next chapter
-const nextUp = [];
+// a begun book: its own progress and time left, and the chapter it is in
 Object.entries(BEGUN_BOOKS).forEach(([t, done]) => {
   const b = C.collections.find(x => x.id === t), chapters = C.tracks.filter(x => x.of === t);
   const total = chapters.reduce((n, x) => n + x.ms, 0), at = done * total;
@@ -133,13 +139,11 @@ Object.entries(BEGUN_BOOKS).forEach(([t, done]) => {
   const inside = (at - start) / chapters[k].ms;
   chapters.slice(0, k).forEach(x => fact(x.id, { done: true }));
   fact(chapters[k].id, { progress: Math.round(inside * 100) / 100, subtitle: [t, timeLeft(start + chapters[k].ms - at)], leftMs: start + chapters[k].ms - at });
-  if (chapters[k + 1]) nextUp.push(chapters[k + 1]);
 });
-// a begun episode, and the one after it in its show
+// a begun episode
 Object.entries(BEGUN_EPISODES).forEach(([id, done]) => {
-  const e = C.tracks.find(x => x.id === id), eps = C.tracks.filter(x => x.of === e.of), next = eps[eps.indexOf(e) + 1];
+  const e = C.tracks.find(x => x.id === id);
   fact(id, { progress: done, subtitle: [e.of, timeLeft(e.ms * (1 - done))], begun: true, leftMs: e.ms * (1 - done), resumeAt: 0, resumeMs: Math.round(e.ms * done) });
-  if (next) nextUp.push(next);
 });
 
 const byId = id => [C.people, C.collections, C.tracks, C.series, C.playlists].flatMap(b => b.filter(x => x.id === id))[0];
@@ -224,7 +228,7 @@ function toItem(x) {
   if (here) o.tracks = [track(x)];   // what its menu, or its own page, plays and queues
   if (here) Object.assign(o, linksOf(x));
   if (isC) o.tracks = tracksOf(x).map(track);
-  if (isP) { const songs = C.tracks.filter(t => t.by === x.id && !MISSING.has(t.id)); o.tracks = songs.map(track); o.collectionCount = C.collections.filter(c => c.by === x.id && listed(c)).length; o.trackCount = songs.length; }
+  if (isP) { const songs = C.tracks.filter(t => t.by === x.id && !MISSING.has(t.id) && !t.streams); o.tracks = songs.map(track); o.collectionCount = C.collections.filter(c => c.by === x.id && listed(c)).length; o.trackCount = songs.length; }
   const it = { ...o, ...FACTS[x.id], ...standing(x.id) };
   return isC || isE || isT && !here ? { ...it, ...detailOf(x, it) } : it;
 }
@@ -285,33 +289,59 @@ const rowsOf = (c, order) => {
   });
 };
 const episodeRow = t => { const it = toItem(t); return { ...it, subtitle: it.facts }; };
-// Browse's top. Jump back in: what was last listened to, a small tile each (book or episode begun, album left part way)
-const jumpTile = x => {
-  const i = toItem(x);
-  return { ...i, subtitle: x.domain === 'music' ? note('item.tracksLeft', { count: 3 }) : timeLeft(i.leftMs) };   // no kind: a tile has no room
+// ── what Auralis answers (Browse). The same addresses and shapes as Auralis's own API, held to app/auralis/openapi.json by tools/rules.mjs ──
+const KIND = x => C.tracks.includes(x) ? (x.domain === 'podcasts' ? 'episode' : 'song') : ({ music: 'album', audiobooks: 'book', podcasts: 'show' })[x.domain];
+const slug = id => id.replace(/[^\w-]+/g, '-').slice(0, 64), IDS = {};   // Auralis's id of a thing → the catalog's
+const mediaRef = x => { IDS[slug(x.id)] = x.id; return { source: x.streams ? 'ytmusic' : x.domain === 'music' ? 'jellyfin' : 'abs', id: slug(x.id) }; };
+const makerOf = x => x.domain === 'podcasts' ? (C.tracks.includes(x) ? collection(x.of).title : C.hosts[x.id]) : byId(x.by).title;
+const requestRef = x => { const kind = KIND(x), medium = kind === 'show' ? 'podcast' : kind; IDS[medium + ':' + x.title] = x.id; return { medium, target: { title: x.title, creator: makerOf(x), ids: {} } }; };
+const idOf = ref => IDS[ref.target ? ref.medium + ':' + ref.target.title : ref.id];
+const artOf = x => '/api/' + (MISSING.has(x.id) ? 'search/' + KIND(x) + 's/' + slug(x.id) : 'media/' + slug(x.of && x.domain !== 'podcasts' ? x.of : x.id)) + '/art';
+const STATUS = { searching: 'searching', downloading: 'downloading', importing: 'importing', failed: 'failed' };
+const statusOf = x => { const r = MISSING.has(x.id) && requestOf(x.id); return { status: r ? STATUS[r.status] : null, progress: r && r.status === 'downloading' ? r.percent / 100 : null }; };
+const availability = x => { const { status, progress } = statusOf(x); return x.streams ? { kind: 'streamable' } : !MISSING.has(x.id) ? { kind: 'owned' } : status ? { kind: 'requested', status, ...(progress === null ? {} : { progress }) } : { kind: 'external', requestable: true }; };
+const heardOf = x => (FACTS[x.id] || {}).progress ?? null;
+const card = x => ({ ref: mediaRef(x), kind: KIND(x), title: x.title, sub: makerOf(x), art: artOf(x), progress: heardOf(x) });
+const libraryCard = x => ({ ...card(x), availability: availability(x) });
+const songOf = x => ({ ref: mediaRef(x), title: x.title, artists: [byId(x.by).title], album: collection(x.of).title, duration: x.ms / 1000, art: artOf(x) });
+const because = x => { const of = C.people.find(p => p.id === x.by) && C.collections.find(c => c.by === x.by && !MISSING.has(c.id)); return { title: of ? of.title : 'The Long Read', heard: true }; };
+const candidate = x => ({ ref: requestRef(x), title: x.title, art: artOf(x), ...statusOf(x), item: MISSING.has(x.id) ? null : mediaRef(x), because: because(x) });
+const CANDIDATE = {
+  song: x => ({ ...songOf(x), availability: availability(x), because: because(x) }),
+  album: x => ({ ...candidate(x), artist: makerOf(x), year: x.year, type: 'album', kept: 0 }),
+  book: x => ({ ...candidate(x), author: makerOf(x), narrator: null, year: x.year }),
+  show: x => { const { progress, ...o } = candidate(x); return { ...o, host: makerOf(x), episodes: null, following: false }; }
 };
-const TOP = [
-  { id: 'jumpBack', layout: 'tiles', heading: 'browse.jumpBack', pick: () => JUMP.map(byId), limit: 4, item: jumpTile },
-  { id: 'upNext', layout: 'detailed', heading: 'browse.upNext', pick: () => nextUp, limit: 10, item: x => ({ ...toItem(x), subtitle: x.of, opens: x.domain === 'podcasts' ? { template: 'episode' } : null }) }
-];
-// those of the chip's kind; a row left with nothing is left out
-const topShelves = f => TOP.map(s => ({ s, xs: s.pick().filter(x => !f || f === 'all' || x.domain === f).slice(0, s.limit) })).filter(t => t.xs.length)
-  .map(({ s, xs }) => ({ id: s.id, title: note(s.heading), subtitle: '', domain: f || 'all', layout: s.layout, entries: xs.map(s.item), opens: null }));
-// shelves (Browse carousels): each opens the shelf template with its full list
-const SHELVES = [
-  { id: 'Artists to know', heading: 'shelf.artistsToKnow', domain: 'music', pick: () => C.people.filter(x => x.domain === 'music') },
-  { id: 'New music', heading: 'shelf.newMusic', domain: 'music', pick: () => C.collections.filter(x => x.domain === 'music').sort((a, b) => b.year - a.year) },
-  { id: 'Popular audiobooks', heading: 'shelf.popularAudiobooks', domain: 'audiobooks', pick: () => C.collections.filter(x => x.domain === 'audiobooks') },
-  { id: 'Authors', heading: 'shelf.authors', domain: 'audiobooks', pick: () => C.people.filter(x => x.domain === 'audiobooks') },
-  { id: 'Podcasts to try', heading: 'shelf.podcastsToTry', domain: 'podcasts', pick: () => C.collections.filter(x => x.domain === 'podcasts') },
-  { id: 'Fresh episodes', heading: 'shelf.freshEpisodes', domain: 'podcasts', pick: () => C.tracks.filter(x => x.domain === 'podcasts' && x.fresh === 'week') },
-  { id: 'Jazz & folk', heading: 'shelf.jazzFolk', domain: 'music', pick: () => C.collections.filter(x => x.genre === 'Jazz' || x.genre === 'Folk') }
-];
-const sorted = (xs, sort) => sort === 'new' ? [...xs].sort((a, b) => (b.year || 0) - (a.year || 0)) : xs;
-// title and subtitle (what the shelf holds, e.g. '8 artists') in the app's words
-const bucketOf = x => C.people.includes(x) ? 'people' : C.collections.includes(x) ? 'collections' : 'tracks';
-const COUNTS = { music: { people: 'count.artists', collections: 'count.albums' }, audiobooks: { people: 'count.authors', collections: 'count.books' }, podcasts: { collections: 'count.shows', tracks: 'count.episodes' } };
-const shelfItem = (s, sort) => { const xs = sorted(s.pick().filter(listed), sort); return { id: s.id, title: note(s.heading), subtitle: xs.length ? note(COUNTS[s.domain][bucketOf(xs[0])], { count: xs.length }) : '', domain: s.domain, entries: xs.slice(0, 10).map(toItem), opens: { template: 'shelfPage' } }; };
+const feedShelf = (id, xs, why = null) => { const of = k => xs.filter(x => KIND(x) === k).map(CANDIDATE[k]); return { id, because: why, songs: of('song'), albums: of('album'), books: of('book'), shows: of('show') }; };
+// no thing is in two shelves: the last of each kind is the lucky one
+const suggested = () => { const of = k => CAT.SUGGESTIONS.filter(x => x[0] === k).map(x => collection(x[1])), songs = CAT.STREAMED.map(([t, a]) => byId(t + ' · ' + a)); return { songs, albums: of('album'), books: of('book'), shows: of('show') }; };
+const HOME_ROWS = ['pinned', 'quickPlay', 'continue', 'forgotten', 'quick-picks', 'features1', 'because', 'topSongs', 'albums', 'features2', 'topAlbums', 'upNext', 'added', 'features3', 'ownBooks', 'ownShows', 'books', 'podcasts', 'lucky'];
+const ofLibrary = domain => () => ({ items: C.collections.filter(x => x.domain === domain && !MISSING.has(x.id)).sort((a, b) => hash(a.id) - hash(b.id)).map(libraryCard), requested: [], sort: 'random', seed: 1 });
+const AURALIS = {
+  '/api/feed/home': () => ({ quick: CAT.HOME.quick.map(byId).map(card), forgotten: CAT.HOME.forgotten.map(byId).map(card) }),
+  '/api/feed': () => ({ shelves: [{ id: 'up-next', items: CAT.HOME.upNext.map(byId).map(libraryCard) }, { id: 'second-recent', items: [byId(CAT.HOME.quick[4])].map(libraryCard) }] }),
+  '/api/feed/shelves': () => {
+    const { songs, albums, books, shows } = suggested();
+    return { features: [], rows: HOME_ROWS, shelves: [feedShelf('quick-picks', songs.slice(0, 6)), feedShelf('because', songs.slice(7), { title: CAT.HOME.because, heard: true }), feedShelf('albums', albums),
+      feedShelf('books', books.slice(0, -1)), feedShelf('podcasts', shows.slice(0, -1)), feedShelf('lucky', [songs[6], books[books.length - 1], shows[shows.length - 1]])] };
+  },
+  '/api/feed/top': ({ period = 'halfYear' }) => ({ songs: CAT.HOME.topSongs[period].map(byId).map((x, i) => ({ ...songOf(x), plays: 90 - i * 7 })), albums: CAT.HOME.topAlbums[period].map(byId).map((x, i) => ({ ref: mediaRef(x), title: x.title, artist: makerOf(x), art: artOf(x), plays: 210 - i * 23 })) }),
+  '/api/library/books': ofLibrary('audiobooks'),
+  '/api/library/podcasts': ofLibrary('podcasts')
+};
+const auralis = (path, params = {}) => AURALIS[path] && AURALIS[path](params);
+// a card as an item: what Auralis says of it, and from the catalog what its page, menu and player need. A suggestion is not
+// marked as missing: the whole shelf is
+function cardItem(c) {
+  const it = toItem(byId(idOf(c.ref)));
+  return { ...it, title: c.title, subtitle: c.sub, progress: c.progress ?? undefined, ...(c.status ? {} : { badge: undefined, dimmed: false }) };
+}
+const COUNT = { album: 'count.albums', song: 'count.songs', book: 'count.books', show: 'count.shows' };
+const browseShelves = p => browseRows({ home: auralis('/api/feed/home'), feed: auralis('/api/feed'), shelves: auralis('/api/feed/shelves'), top: auralis('/api/feed/top', { period: p.period }), books: auralis('/api/library/books'), podcasts: auralis('/api/library/podcasts') }, p.f);
+const shelfItem = r => {
+  const kinds = [...new Set(r.cards.map(c => c.kind))], entries = r.cards.map(cardItem);
+  return { id: r.id, title: r.heading, subtitle: r.all && kinds.length === 1 ? note(COUNT[kinds[0]], { count: entries.length }) : '', domain: 'all', layout: r.layout, entries, opens: r.all ? { template: 'shelfPage' } : null };
+};
 
 // ── the Requests list ─────────────────────────────────────
 const GROUPS = { progress: 'requests.inProgress', failed: 'requests.failed', done: 'requests.done' };
@@ -375,9 +405,9 @@ const SOURCES = {
   // Settings' first page: the real pages, each with what is set there (worded by the app), then the made-up ones
   'layer:Dedede:home': p => [...SETTINGS.map(n => ({ ...toPage(n, n), title: p[n + 'Title'], subtitle: p[n] })), ...DEDEDE.map(n => toPage(n, n))],
   'layer:Dedede:downloads': usage,
-  'content:browse': p => [...topShelves(p.f), ...SHELVES.filter(s => !p.f || p.f === 'all' || s.domain === p.f).map(s => shelfItem(s, p.sort))],
-  shelf: p => { const s = SHELVES.find(x => x.id === p.id); if (!s) return []; let xs = sorted(s.pick().filter(listed), p.sort); if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre)); return xs.map(toItem); },
-  'options:shelf.genre': p => { const s = SHELVES.find(x => x.id === p.id); return s ? [...new Set(s.pick().map(x => x.genre))].map(g => ({ value: g, label: g })) : []; },
+  'content:browse': p => browseShelves(p).map(shelfItem),
+  // a shelf's own page: the same shelf, all of it, in Auralis's order or by name (Auralis sorts no shelf: this is done here)
+  shelf: p => { const r = browseShelves({}).find(x => x.id === p.id), xs = r ? r.cards.map(cardItem) : []; return p.sort === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : xs; },
   'options:person.when': p => { const x = byId(p.id); if (!x) return []; const ys = [...new Set(C.collections.filter(c => c.by === x.id && listed(c)).map(c => decade(c.year)))]; return [{ value: 'any', label: ref(x.domain === 'music' ? 'when.anyYear' : 'when.anyTime') }, ...ys.map(y => ({ value: y, label: whenWord(y) }))]; },
   collection: p => { const c = byId(p.id); return c ? rowsOf(c, p.order) : []; },
   episode: p => { const e = byId(p.id); return e ? C.tracks.filter(t => t.of === e.of && t.id !== e.id).slice(0, 5).map(episodeRow) : []; },
@@ -386,7 +416,7 @@ const SOURCES = {
   'content:library': (p, id) => {
     if (p.tab === 'requests') return requests(p.from, p.everyone);
     const d = p.tab || 'music', kind = p.kind || 'collections';
-    let xs = (C[kind] || []).filter(x => x.domain === d && !absent(x.id) && (p.everyone || !byOthers(x.id)));
+    let xs = (C[kind] || []).filter(x => x.domain === d && !x.streams && !absent(x.id) && (p.everyone || !byOthers(x.id)));
     const dated = kind !== 'playlists' && kind !== 'series';   // those two have no genre or year of their own to pick by
     if (!dated) p = { ...p, genre: [], year: 'any' };
     if (Array.isArray(p.genre) && p.genre.length) xs = xs.filter(x => p.genre.includes(x.genre));
@@ -569,5 +599,5 @@ export function bind(config) {
     return undefined;
   }
   };
-  return { config, data, fixtures };
+  return { config, data, fixtures, auralis };
 }
