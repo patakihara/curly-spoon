@@ -2,7 +2,7 @@
  * Each person's lists that aren't queues: listening lists and mixes of books and shows, podcast
  * playlists of episodes, and digests over shows. The Digest, over every subscription, is made once per person
  * and stays: it cannot be renamed, given shows or deleted, only turned to play newest first. In Progress, a
- * mix whose titles Auralis keeps (`lists/inProgress.ts`), stays as it does. Also
+ * mix whose titles Auralis keeps (`home/inProgress.ts`), stays as it does. Also
  * the episodes Auralis marked played for a person, newest mark kept, and whether Audiobookshelf
  * took it. Only the store's rules live
  * here; which entries a list may hold, and what its digest rule picks, are the lists code's.

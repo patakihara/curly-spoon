@@ -48,6 +48,10 @@ export interface PlayImport {
   plays: number;
 }
 
+/** The least a song was heard to count (ms), and what one left early after that counts. */
+export const HEARD_LEAST_MS = 30_000;
+export const SKIPPED_WEIGHT = 0.5;
+
 /** One song by one artist, whatever the service calls it by. */
 export const songKey = (title: string, artist: string) =>
   `${searchFold(title)}\n${searchFold(artist)}`;

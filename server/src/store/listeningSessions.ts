@@ -94,7 +94,7 @@ export interface RadioRun {
   tracks: MediaRef[];
 }
 
-/** A show the radio of an episode or a show goes to (`podcastRadio/radio.ts`). */
+/** A show the radio of an episode or a show goes to (`recommend/podcastRadio/radio.ts`). */
 const RadioShow = z.object({
   /** Its feed, as `feedKey` compares it, or its own id where it has none. */
   key: z.string(),

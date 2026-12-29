@@ -30,7 +30,7 @@
  *
  * While a radio keeps music going, its songs are the picks instead, whatever the switch says and whatever the
  * queue holds last (`radioPicks`). That of an episode or a show does so in the spoken queue
- * (`podcastRadio/radio.ts`).
+ * (`recommend/podcastRadio/radio.ts`).
  *
  * An upstream that fails or times out leaves the queue with no pick for this step, logged; the
  * next pass asks again.

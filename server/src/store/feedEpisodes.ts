@@ -1,6 +1,6 @@
 /**
  * Episodes of shows the household need not have, which play straight from their show's public feed: those a
- * radio has named (`podcastRadio/`). A client can name nothing else, so no ref can reach an arbitrary
+ * radio has named (`recommend/podcastRadio/`). A client can name nothing else, so no ref can reach an arbitrary
  * address. Each has an id of Auralis's own, `feed-` and a hash, with source `abs`, and is in no index: no
  * library, search, shelf or list has it. A row is what a queue, a label, a page and a plan show of it.
  */

@@ -1,7 +1,7 @@
 /**
  * Who says what a listener of one thing also likes: YouTube Music's radio for a song, Audible's
  * similar books, and Apple Podcasts' "You Might Also Like". Browse's job asks them; a radio of an episode asks
- * the last as well, for shows the pool has no late answer for (`podcastRadio/`).
+ * the last as well, for shows the pool has no late answer for (`recommend/podcastRadio/`).
  *
  * A seed is looked up by its id at the service before its title: a book without an Audible id is
  * searched for by title and author once, and what was found is kept.

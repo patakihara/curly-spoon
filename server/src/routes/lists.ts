@@ -5,7 +5,7 @@
  * transaction:
  *
  * - The Digest keeps its name and its shows, and stays: 400 `fixed_list`; its order may change. So does In
- *   Progress, the mix whose titles Auralis keeps (lists/inProgress.ts), brought up to date as it is read.
+ *   Progress, the mix whose titles Auralis keeps (home/inProgress.ts), brought up to date as it is read.
  * - An entry not indexed, or in a library the person may not open, is 404 whatever its kind, as
  *   is a list not theirs.
  * - A playlist takes episodes, a listening list or a mix books and shows, a digest shows; only a digest
@@ -58,7 +58,7 @@ import {
   updateList,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { inProgress } from '../lists/inProgress.js';
+import { inProgress } from '../home/inProgress.js';
 import {
   checked,
   digestRows,

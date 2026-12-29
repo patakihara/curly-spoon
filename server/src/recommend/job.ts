@@ -28,7 +28,7 @@ import {
   seedsFrom,
 } from './seeds.js';
 import type { BrowseSources } from './sources.js';
-import { topToFind } from './top.js';
+import { topToFind } from '../home/top.js';
 
 export const ASK_AGAIN_MS = 7 * 24 * 60 * 60_000;
 export const MOST_ASKS = 60;

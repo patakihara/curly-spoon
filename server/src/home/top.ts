@@ -3,7 +3,7 @@
  * one by its title and first artist, whichever edition or service it was played as. A play hardly heard
  * counts for nothing and one left early for half, as for the seeds. Only imported plays from Spotify, and
  * songs that are here, say their album, so the others count for no album. An album takes two songs of it,
- * whoever sings them (browse/albumNames.ts).
+ * whoever sings them (home/albumNames.ts).
  */
 import {
   type MediaRef,
@@ -20,11 +20,16 @@ import { indexedRow, topLevelOf } from '../libraryIndex/store.js';
 import { type OwnedTracks, ownedTrack, ownedTracks, sameArtists } from '../catalogues/songs.js';
 import { artOf } from '../library/art.js';
 import type { Db } from '../store/connection.js';
-import { HERE, importedSong, importsEnd } from '../store/importedPlays.js';
+import {
+  HERE,
+  importedSong,
+  importsEnd,
+  HEARD_LEAST_MS,
+  SKIPPED_WEIGHT,
+} from '../store/importedPlays.js';
 import { streamedTrack, tracksOfAlbum } from '../store/streamedTracks.js';
 import { plainTitle, searchFold, titleKey } from '../text/fold.js';
 import { type AlbumNames, albumNames, keyOf, libraryAlbums } from './albumNames.js';
-import { HEARD_LEAST_MS, SKIPPED_WEIGHT } from './seeds.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 const HALF_YEAR_MS = 183 * DAY_MS;

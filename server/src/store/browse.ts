@@ -1,5 +1,5 @@
 /**
- * What Browse is composed from, written by its job (browse/job.ts) and only read while serving: each
+ * What Browse is composed from, written by its job (recommend/job.ts) and only read while serving: each
  * person's seeds, the things they listened to in order of weight, and per seed the pool of things its
  * listeners also like. A song's candidate is only its id, as `streamedTracks` holds the rest.
  */
