@@ -84,7 +84,7 @@ import {
   type QueueEntry,
   type SavedQueue,
   type SessionItem,
-  type SessionPlay,
+  type SessionQueue,
   type SessionValue,
   type StoredSession,
 } from '../store/listeningSessions.js';
@@ -110,6 +110,7 @@ import {
 } from '../store/played.js';
 import { restartDigestRuns } from '../store/runs.js';
 import { savedShuffle, saveShuffle } from '../store/shuffles.js';
+import { toldPlace as sentPlace } from '../store/toldPlaces.js';
 import { keepSpeed, speedOf } from '../library/speeds.js';
 import type { User } from '../store/users.js';
 import { type AbsAccess, type Age, noAccount, type Reach, type Stand } from '../upstream/reach.js';
@@ -219,6 +220,9 @@ export const MARK_FAILED =
 
 /** How long a mark Audiobookshelf has not taken waits before it is sent again. */
 export const MARK_RESEND_MS = 10 * 60_000;
+
+/** How long after a mark is dated Audiobookshelf may date its own copy of it. */
+const MARK_LANDS_MS = 5_000;
 
 /** How many refused sends of a mark it takes to stop sending it; the local mark still holds. */
 export const MARK_TRIES = 5;
@@ -377,11 +381,30 @@ const isAlone = (s: SessionValue) => isTurn(s) && s.queues.spoken.cleared !== tr
 
 const currentOf = (s: SessionValue) => s.queues[s.active].current;
 
-/** The plays `after` recorded that `before` did not hold, played in a digest's queue; none skipped. */
-const leftDigest = (before: SessionValue, after: SessionValue): SessionPlay[] => {
+/**
+ * What a step from `before` to `after` ended in a digest's queue: the plays it recorded, none skipped, and one
+ * Back had brought back, which is in history already. One that waits still, or that a player went back past, did
+ * not end.
+ */
+function leftDigest(before: SessionValue, after: SessionValue): MediaRef[] {
   const newest = before.history.at(-1)?.seq ?? -1;
-  return after.history.filter((h) => h.seq > newest && h.list !== undefined && !h.skipped);
-};
+  const ended = after.history
+    .filter((h) => h.seq > newest && h.list !== undefined && !h.skipped)
+    .map(({ ref }) => ref);
+  const left = currentOf(before);
+  if (left?.list === undefined || left.replayOf === undefined) return ended;
+  const itemsOf = (queues: readonly SessionQueue[]) =>
+    queues.flatMap((q) => (q.current === null ? queued(q) : [q.current, ...queued(q)]));
+  const waits = itemsOf([
+    ...QUEUES.map((q) => after.queues[q]),
+    ...after.saved.map(({ queue }) => queue),
+  ]).some((i) => i.itemId === left.itemId || i.replayOf === left.replayOf);
+  const to = currentOf(after)?.replayOf;
+  const isBack =
+    to !== undefined &&
+    !itemsOf(QUEUES.map((q) => before.queues[q])).some(({ replayOf }) => replayOf === to);
+  return waits || isBack ? ended : [...ended, left.ref];
+}
 
 /**
  * What the controls drive: the active queue and its current entry. The play it followed tells one
@@ -712,15 +735,14 @@ export class Sessions {
         if (digest !== undefined) restartDigestRuns(db, digest);
         const session =
           command.type === 'back'
-            ? this.takenUp(moved, caller, then)
+            ? this.unmarked(reads, moved, then)
             : came === undefined
               ? this.whereLeft(reads, from, moved, then)
               : moved;
-        const isTakenUp = command.type === 'back' && session !== moved;
         const how = came ?? 'moved';
         if (followTurns(reads, from, session, then, this.went(goesForward))) ran = true;
         if (followPlay(reads, from, session, how, then, undefined, page)) ran = true;
-        if (typeof came === 'object' || isTakenUp) {
+        if (typeof came === 'object') {
           // It is where the person is from now on, on every device and in Audiobookshelf's own app.
           const { current, position } = session.queues.spoken;
           const at = { ms: position!.ms, at: then, listened: 0, paused: true, counted: null };
@@ -1172,9 +1194,9 @@ export class Sessions {
     await Promise.all(this.marking.values());
   }
 
-  /** Marks each episode of `plays` played in Auralis, as of `at`, and answers those to be sent (`sendMarks`). */
-  private notePlayed(caller: Caller, plays: readonly SessionPlay[], at: number): MediaRef[] {
-    const refs = plays.map(({ ref }) => ref).filter((ref) => this.showOf(ref) !== null);
+  /** Marks each episode among `left` played in Auralis, as of `at`, and answers those to be sent (`sendMarks`). */
+  private notePlayed(caller: Caller, left: readonly MediaRef[], at: number): MediaRef[] {
+    const refs = left.filter((ref) => this.showOf(ref) !== null);
     for (const ref of refs) markPlayed(this.options.db, caller.id, ref, at);
     return refs;
   }
@@ -1395,18 +1417,26 @@ export class Sessions {
   }
 
   /**
-   * `s` gone Back to an episode left part played that a digest's Next marked played: they are in it again as of
-   * `at`, so that mark, which says they are done with it, no longer stands over the place it goes on from.
+   * `s` gone Back to an episode left part played that a digest's Next marked played: its place there is dated
+   * past that mark, and past Audiobookshelf's copy of it, so it goes on from there. Whatever was told since
+   * the mark still wins, and until something is heard the episode stays marked.
    */
-  private takenUp(s: SessionValue, { id }: Caller, at: number): SessionValue {
-    const { current, position } = s.queues.spoken;
-    if (s.active !== 'spoken' || current?.replayOf === undefined || position === null) return s;
-    const mark = playedMark(this.options.db, id, current.ref);
-    if (mark === undefined || mark.at < position.takenAt) return s;
+  private unmarked(reads: Reads, s: SessionValue, at: number): SessionValue {
+    const { db, userId: id } = reads;
     const { spoken } = s.queues;
+    const { current, position } = spoken;
+    if (s.active !== 'spoken' || current?.replayOf === undefined || position === null) return s;
+    const mark = playedMark(db, id, current.ref);
+    if (mark === undefined || mark.at < position.takenAt) return s;
+    const told = [heldOf(db, id, current.ref)?.updatedAt, sentPlace(db, id, current.ref.id)?.at];
+    if (told.some((then) => then !== undefined && then > mark.at)) return s;
+    // Finished in Audiobookshelf's own app since, as far as that was read here.
+    const landed = mark.at + MARK_LANDS_MS;
+    if ((reads.finished().get(current.ref.id) ?? 0) > landed) return s;
+    const takenAt = Math.max(mark.at + 1, Math.min(at, landed));
     return {
       ...s,
-      queues: { ...s.queues, spoken: { ...spoken, position: { ...position, takenAt: at } } },
+      queues: { ...s.queues, spoken: { ...spoken, position: { ...position, takenAt } } },
     };
   }
 

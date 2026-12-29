@@ -141,13 +141,22 @@ export function keepChapters(
       replay.run(after.length === 0 ? null : placeAt(after, startMs), rowid);
     }
     const runs = db
-      .prepare<[string], { id: string; position_ms: number }>(
-        "SELECT id, position_ms FROM runs WHERE kind = 'book' AND title_id = ?",
+      .prepare<
+        [string],
+        { id: string; chapter: number | null; chapter_start: number | null; position_ms: number }
+      >(
+        "SELECT id, chapter, chapter_start, position_ms FROM runs WHERE kind = 'book' AND title_id = ?",
       )
       .all(bookId);
-    const rerun = db.prepare('UPDATE runs SET chapter = ? WHERE id = ?');
-    for (const { id, position_ms } of runs) {
-      rerun.run(after.length === 0 ? null : placeAt(after, position_ms), id);
+    const rerun = db.prepare(
+      'UPDATE runs SET chapter = ?, chapter_start = ?, chapter_end = ? WHERE id = ?',
+    );
+    for (const { id, chapter, chapter_start, position_ms } of runs) {
+      // One that is only on its chapter so far has no place but that.
+      const start = chapter_start ?? before[chapter ?? 0]?.start ?? 0;
+      const to = after.length === 0 ? null : placeAt(after, position_ms || start * 1000);
+      const span = to === null ? null : after[to]!;
+      rerun.run(to, span?.start ?? null, span?.end ?? null, id);
     }
     return true;
   })();
