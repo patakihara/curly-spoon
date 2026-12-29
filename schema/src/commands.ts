@@ -164,13 +164,16 @@ export type AddedOf = z.infer<typeof AddedOf>;
  * | an album or a book, whole | the album or book | |
  * | a song on its album's page | the song | the album |
  * | an episode on its show's page | the episode | the show |
- * | a show: its latest listen goes on | the show | the show |
+ * | a show: its latest listen goes on, or one begins at the top of its page | the show | the show |
  * | a list, whole | nothing | the list |
  * | a song or an episode on a list's page | it | the list |
  * | a song, an episode or a show, then its radio | the same, or nothing | the radio |
  *
  * `of` counts for a tapped item only when the command comes out as Play: the item plays, and the rest of the
- * thing after it is what the queue plays from; those before it neither play nor count as passed over. Put next
+ * thing after it is what the queue plays from; those before it neither play nor count as passed over. After an
+ * episode come newer ones of its show, whatever the order of the page, but in random order those below it; after
+ * one that Play on the show began with, those below it on the page. Finished ones are passed over, unless the one
+ * it began with was finished too. Put next
  * or last, the item is a single one and `of` says nothing. So a page can send it with any button. A list of
  * episodes or books goes in without what is played already, but for the one tapped, which starts over. A mix
  * plays one chapter or episode, that of the title whose turn it is or of the title tapped, and keeps the queue
@@ -237,8 +240,11 @@ export const NextCommand = z.object({ ...Made, type: z.literal('next') }).openap
 export type NextCommand = z.infer<typeof NextCommand>;
 
 /**
- * Back: what played before the current item plays again, under the command's own id. The item left waits
- * right after it (`back`), and Next goes through what Back went past, in order, before the rest.
+ * Back: what played before the current item plays again, under the command's own id. A chapter or an episode
+ * goes on where it was left, or starts again when that was within 30 seconds of its end; a song starts again. The
+ * item left waits right after it (`back`), and Next goes through what Back went past, in order, before the rest,
+ * also where that is in the other queue, which `switchAfterCurrent` does not say. Once something new plays, the
+ * item first left counts as what played last.
  */
 export const BackCommand = z.object({ ...Made, type: z.literal('back') }).openapi('BackCommand');
 export type BackCommand = z.infer<typeof BackCommand>;
@@ -293,8 +299,8 @@ export const StartedCommand = z
 export type StartedCommand = z.infer<typeof StartedCommand>;
 
 /**
- * Where the device was in an entry. Send one every 10 seconds or so while it plays, and at each pause and seek.
- * The newest wins.
+ * Where the device was in an entry. Send one every 10 seconds or so while it plays, at each pause and seek, and
+ * at its end. The newest wins. One for an entry no queue holds any more is `gone`, and its `listened` is lost.
  */
 export const PositionCommand = z
   .object({
@@ -305,7 +311,7 @@ export const PositionCommand = z
     ms: z.number().int().nonnegative(),
     /** The seconds spent listening since the last one told. */
     listened: z.number().nonnegative(),
-    /** Whether it was paused then. */
+    /** Whether it was paused then. No answer says so again: whether to play on is the player's to remember. */
     paused: z.boolean(),
     /**
      * Says that the device went back to before the chapter its queue is on (`itemId`, a chapter of a book), and
@@ -315,14 +321,15 @@ export const PositionCommand = z
      * of the rest of the book and behind what was put next.
      *
      * With `ms` in that same chapter it only takes the new id. It is ignored anywhere else, and on a position
-     * older than one told already. Without it a position moves no queue; going forward is `started`.
+     * older than one told already. Without it a position moves no queue, though one outside the entry's
+     * chapter is where the person then is in the book; going forward is `started`, then a `position`.
      */
     backTo: EntryId.optional(),
   })
   .openapi('PositionCommand');
 export type PositionCommand = z.infer<typeof PositionCommand>;
 
-/** Entries taken out of their queues; never a current item. */
+/** Entries taken out of their queues; never a current item, which `next` leaves. */
 export const RemoveCommand = z
   .object({
     ...Made,
@@ -457,7 +464,7 @@ export const CommandsBody = z
   .object({
     /**
      * The session's `rev` as last seen: when it has changed since, `stale_revision` answers and nothing
-     * applies. A player sending what it did offline leaves it out.
+     * applies. A player that sends a log of what it did leaves it out, and never gets that.
      */
     rev: Revision.optional(),
     /**
@@ -500,7 +507,8 @@ export type CommandOutcome = z.infer<typeof CommandOutcome>;
 /**
  * Why a command was dropped, or applied in part.
  *
- * - `gone`: an entry it names is no longer there, or, for an `add`, the item is off the thing it is `of`.
+ * - `gone`: an entry it names is not queued, as a current item is not for `remove`, or, for an `add`, the item is
+ *   off the thing it is `of`.
  * - `not_found`: the library does not hold what it adds.
  * - `mixed_kinds`: it adds items of both queues.
  * - `superseded`: of a position that was applied, a newer one is known, told by this device or from elsewhere,
@@ -613,7 +621,8 @@ export const SessionView = z
      * picks. The picks follow the last entry queued, so they are listed only when every entry ahead of them is.
      * While music's whole queue repeats it is the coming round, the current item last, and no picks. After a
      * `clear` it is empty. An answer never waits for picks being worked out: they are in the session's next
-     * answer.
+     * answer. Each entry is as it will be when it plays, so what put it there (`asked`, `called`, `paused`,
+     * `back`) is in `queues` alone.
      */
     upcoming: z.array(UpcomingEntry).max(UPCOMING_QUEUED + UPCOMING_PICKS),
   })

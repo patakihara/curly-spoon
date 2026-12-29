@@ -224,13 +224,13 @@ export type RequestView = z.infer<typeof RequestView>;
 /** A person's requests under way. */
 export const RequestList = z
   .object({
-    /** Those that go on by themselves, and those that failed. */
+    /** The books, albums and songs that go on by themselves, and those that failed. */
     inFlight: z.array(RequestView),
     /** Those that wait for the person to choose a release. */
     needsChoice: z.array(RequestView),
     /**
-     * The shows they have asked to follow and are not following yet, which are in neither of the others. Left
-     * out by an older server.
+     * The shows they have asked to follow and are not following yet, also those that failed, which are in
+     * neither of the others. Left out by an older server.
      */
     subscribing: z.array(RequestView).optional(),
   })

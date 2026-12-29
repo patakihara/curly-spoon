@@ -90,16 +90,17 @@ export const ERRORS = {
   not_linked: {
     status: 409,
     means:
-      'It plays from a service the person has no account on, or one that is off here; `links` of `GET /api/auth/me` says which are linked.',
+      'It plays from a service the person has no account on, which `links` of `GET /api/auth/me` says, or that is not set up here, as YouTube Music may not be.',
   },
   stale_revision: {
     status: 409,
     means:
-      'The session has changed since the `rev` that was sent. Nothing was applied; read it again.',
+      'The session has changed since the `rev` that was sent. Nothing was applied: read it again, and send what still makes sense of it.',
   },
   other_person: {
     status: 409,
-    means: 'The commands are of another person than who is signed in now. Nothing was applied.',
+    means:
+      'The commands are of another person than who is signed in now. Nothing was applied, nor ever will be while they are: throw them away.',
   },
   medium_unavailable: {
     status: 409,

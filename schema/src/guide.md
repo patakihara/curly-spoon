@@ -29,7 +29,7 @@ There are two ways to play, and a player keeps to one of them.
 
 **By plans, with no queue of its own.** `POST /api/play` with an item answers a `PlaybackPlan`: the files, the chapters, where to start, and the play it has opened (`progressTarget`). Play the files; report to `POST /api/progress` every 10 seconds or so, and at each pause and seek; stop where an answer says `endAt`. When the item ends, plan the plan's `next`. `POST /api/play/{playId}/close` ends it. The server moves the device's queues along by itself.
 
-**By the session, which has all the queues do.** `GET /api/sessions/this` answers both queues, what each is on (`currents`) and what comes next (`upcoming`), each with the files to play it. Every change, such as a play, a Next or a new order, is a command to `POST /api/sessions/this/commands`, whose answer is the new session. To play something, send an `add` with `how` `now`, and play what `currents` has for the `active` queue. As the player goes on to the next entry by itself, it tells `started`. It tells `position` every 10 seconds or so, and at each pause and seek. A seek into another chapter of the book that plays is told as `started` going forward, and as a `position` with `backTo` going back.
+**By the session, which has all the queues do.** `GET /api/sessions/this` answers both queues, what each is on (`currents`) and what comes next (`upcoming`), each with the files to play it. Every change, such as a play, a Next or a new order, is a command to `POST /api/sessions/this/commands`, whose answer is the new session. To play something, send an `add` with `how` `now`, and play what `currents` has for the `active` queue. It tells `position` every 10 seconds or so, and at each pause and seek. As it goes on to the next entry by itself, it tells a last `position` at the end of the one that is over, then `started`, in one batch. Without that `position` the listening since the one before is lost, and an episode or a book last told of more than 30 seconds from its end is not finished. With nothing to go on to, the `position` is all there is to tell. A seek into another chapter of the book that plays is told going forward as `started`, which is at the chapter's start, then a `position` with the exact place; and going back as a `position` with `backTo`.
 
 A session's answer is all it takes to begin anything: what `currents` has says what it is, of which show, whether that is a YouTube channel (`youtube`), and where to start, with the files of the song, the episode or the chapter. A book or an episode takes two things more, each asked for once, as it begins:
 
@@ -43,7 +43,7 @@ A session's answer is all it takes to begin anything: what `currents` has says w
 
 Playing need not wait for the plan. Without one the place is kept all the same, but the listening reaches Audiobookshelf in pieces.
 
-An entry whose `tracks` is null is planned too: that opens it, or says why it cannot play. A track whose `mime` is `application/vnd.apple.mpegurl` is an HLS playlist, and any other is one file that takes ranges. While an episode with `youtube` begins, ask `GET /api/skips/{ref}` for the parts to pass over, and let a part play when the person went into it.
+An entry whose `tracks` is null is planned too: that opens it, or says why it cannot play. When the plan or a file is refused with 404, 409 or 422, the entry cannot play: send `next`. It is then listed as played, with no listening counted, though of a digest it is marked played. With 502 or 503 it may play later, so stay on it and try again. A track whose `mime` is `application/vnd.apple.mpegurl` is an HLS playlist, and any other is one file that takes ranges. While an episode with `youtube` begins, ask `GET /api/skips/{ref}` for the parts to pass over, and let a part play when the person went into it.
 
 Nothing is pushed to a client. A device's session changes by its own commands and plays, and besides when the person changes a setting or a list it plays from; so read it again when the app is opened, or has been paused for long.
 
@@ -69,9 +69,10 @@ What is put next in the queue that is not active plays once the current item end
 A player can wait for each answer and hold only what it says. One that goes on when the server is out of reach, or slow, does more by itself:
 
 - it plays through `upcoming`, and tells `started` as it goes on;
-- it keeps its commands in a log, each with its id and the time it happened, until an answer names it; a batch sent twice applies once;
+- it keeps its commands in a log, each with its id and the time it happened, until an answer names it; a batch sent twice applies once; one refused with 400 is sent again a command at a time, and the command refused then is dropped;
 - it moves its own copy of the queues as each command will, by what the commands say of themselves and the table above;
-- it loops the one song that repeats.
+- it loops the one song that repeats;
+- it finds the files of what it has just added, which only an answer names, at `/api/media/{ref}/tracks/0` for a song or an episode, and in `GET /api/downloads/{ref}` for a book.
 
 The server has the last word: its answer replaces what the player holds. It alone decides what a list, an album or a show holds when an `add` names it by `of`; where a book or an episode goes on, unless `from` says; autoplay's picks; the order of a shuffle, unless `order` says; what moves when somebody changes a list a queue plays from; and what comes after the entries it has shown.
 
