@@ -1,9 +1,8 @@
 /**
  * Signing in through the household sign-on. `/api/auth/login` starts it, `/api/auth/callback` finishes it
- * for the browser (a session cookie) or for the Android app (a one-time code for
- * `auralis://auth/callback`, with the app's own state, swapped at `/api/auth/token` for a bearer
- * token). All three are public
- * and rate-limited per client address.
+ * for the browser (a session cookie) or for an app (a one-time code for its own return address, as
+ * `auth/clients.ts` has it, with the app's own state, swapped at `/api/auth/token` for a bearer token). All
+ * three are public and rate-limited per client address.
  */
 
 import {
@@ -15,6 +14,7 @@ import {
   Username,
 } from '@auralis/schema';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { CLIENTS } from '../auth/clients.js';
 import {
   clearLoginCookie,
   setDeviceCookie,
@@ -48,7 +48,6 @@ export const SERVICE_GROUP = 'auralis_service';
 export const MEMBER_GROUPS = [HOUSEHOLD_GROUP, SERVICE_GROUP] as const;
 /** Directory admins are Auralis admins. */
 export const ADMIN_GROUP = 'lldap_admin';
-export const APP_REDIRECT = 'auralis://auth/callback';
 /** The web app's sign-in page, where a refused browser sign-in comes back to. */
 export const SIGN_IN_PAGE = '/sign-in';
 
@@ -111,17 +110,18 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
   serve(app, login, async (request, reply, _body, { query }) => {
     limit(request, reply);
     const provider = configured();
-    if (query.client === 'android' && query.code_challenge === undefined) {
+    const isApp = CLIENTS[query.client].returnTo !== null;
+    if (isApp && query.code_challenge === undefined) {
       throw new Refusal('code_challenge_required');
     }
     const started = startLogin(
       db,
       {
         client: query.client,
-        returnTo: query.client === 'web' ? sameSitePath(query.return_to, publicOrigin) : '/',
-        appChallenge: query.client === 'android' ? (query.code_challenge ?? null) : null,
-        appState: query.client === 'android' ? (query.app_state ?? null) : null,
-        deviceId: query.client === 'android' ? (query.device_id ?? null) : null,
+        returnTo: isApp ? '/' : sameSitePath(query.return_to, publicOrigin),
+        appChallenge: isApp ? (query.code_challenge ?? null) : null,
+        appState: isApp ? (query.app_state ?? null) : null,
+        deviceId: isApp ? (query.device_id ?? null) : null,
       },
       random,
       now(),
@@ -143,7 +143,7 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
       return await finishSignIn(request, reply, provider, started, query);
     } catch (error) {
       // A browser's refused sign-in goes back to the sign-in page, saying why and still going
-      // where it was; the Android app has no page to come back to, so it gets the refusal.
+      // where it was; an app has no page to come back to, so it gets the refusal.
       if (!(error instanceof Refusal) || started.client !== 'web') throw error;
       const back = new URLSearchParams({ error: error.error, return_to: started.returnTo });
       return { location: `${SIGN_IN_PAGE}?${back.toString()}` };
@@ -197,10 +197,11 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
       serviceIdentity: identity.groups.includes(SERVICE_GROUP),
     });
 
-    if (started.client === 'android') {
+    const client = CLIENTS[started.client];
+    if (client.returnTo !== null) {
       const device = reuseOrCreateDevice(
         db,
-        { userId: user.id, kind: 'android', id: started.deviceId ?? undefined },
+        { userId: user.id, client, id: started.deviceId ?? undefined },
         now(),
       );
       const code = issueAppCode(
@@ -211,12 +212,12 @@ export function signOnRoutes(app: FastifyInstance, options: SignOnRoutesOptions)
       );
       const back = new URLSearchParams({ code });
       if (started.appState !== null) back.set('state', started.appState);
-      return { location: `${APP_REDIRECT}?${back.toString()}` };
+      return { location: `${client.returnTo}?${back.toString()}` };
     }
 
     const device = reuseOrCreateDevice(
       db,
-      { userId: user.id, kind: 'web', id: request.cookies[DEVICE_COOKIE] },
+      { userId: user.id, client, id: request.cookies[DEVICE_COOKIE] },
       now(),
     );
     const session = createSession(db, { userId: user.id, deviceId: device.id, now: now() });

@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { setDeviceCookie, setSessionCookie, type CookieSecure } from '../auth/cookie.js';
 import { Refusal, serve } from '../route.js';
 import type { Db } from '../store/connection.js';
+import { CLIENTS } from '../auth/clients.js';
 import { reuseOrCreateDevice } from '../store/devices.js';
 import { createSession } from '../store/signInSessions.js';
 import { consumeSetupCode, verifySetupCode } from '../store/setupCode.js';
@@ -38,7 +39,7 @@ export function setupRoutes(
       consumeSetupCode(db, setupCodeFile);
       const device = reuseOrCreateDevice(db, {
         userId: user.id,
-        kind: 'web',
+        client: CLIENTS.web,
         id: request.cookies[DEVICE_COOKIE],
       });
       return { user, device, session: createSession(db, { userId: user.id, deviceId: device.id }) };

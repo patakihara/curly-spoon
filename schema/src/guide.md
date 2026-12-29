@@ -5,7 +5,7 @@ Auralis plays the audiobooks, podcasts and music a household keeps on its own se
 People sign in at the household's own sign-on, which the server sends them to. Each browser or app is a _device_ of theirs, with queues of its own.
 
 - **A web page** sends the browser to `/api/auth/login?return_to=/where/it/was`. It comes back there with a session cookie, which every later call carries by itself. A sign-in that failed comes back to `/sign-in?error=<code>&return_to=…`. The page must be served from the server's own address: there is no CORS, and a write from another site is refused.
-- **An app** makes a PKCE verifier and a `state` of its own, and opens a browser at `/api/auth/login?client=android&code_challenge=…&app_state=…`, whatever kind of device it is on. It is sent back to `auralis://auth/callback?code=…&state=…`, and swaps the code at `POST /api/auth/token` for a token, sent from then on as `Authorization: Bearer <token>`.
+- **An app** makes a PKCE verifier and a `state` of its own, and opens a browser at `/api/auth/login?client=…&code_challenge=…&app_state=…`. `client` is its id, one of `ClientId`, whatever kind of device it is on: the server knows each app by it, and sends the browser back to that app's own address and no other, as `auralis://auth/callback?code=…&state=…` for `android`. The app then swaps the code at `POST /api/auth/token` for a token, sent from then on as `Authorization: Bearer <token>`. A new app is first added to the server's list (`server/src/auth/clients.ts`).
 
 A 401 on any call means signing in again. `GET /api/health` needs no sign-in, and says which release the server is.
 

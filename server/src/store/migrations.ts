@@ -2217,6 +2217,35 @@ export const migrations: readonly Migration[] = [
           CHECK (tells_plays IN (0, 1));
       `),
   },
+  {
+    // Which app a device is (auth/clients.ts), beside its kind; of one from before, only the kind is known. The
+    // CHECK on a sign-in's client named the two there were, so its table is built again: the list is in the code.
+    id: 84,
+    name: 'known_clients',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE devices ADD COLUMN client TEXT NOT NULL DEFAULT 'web';
+        UPDATE devices SET client = kind;
+        CREATE TABLE new_login_requests (
+          state_hash    TEXT PRIMARY KEY,
+          binding_hash  TEXT,
+          nonce         TEXT NOT NULL,
+          verifier      TEXT NOT NULL,
+          client        TEXT NOT NULL,
+          return_to     TEXT NOT NULL,
+          app_challenge TEXT,
+          device_id     TEXT,
+          expires_at    INTEGER NOT NULL,
+          app_state     TEXT
+        );
+        INSERT INTO new_login_requests
+          SELECT state_hash, binding_hash, nonce, verifier, client, return_to, app_challenge, device_id,
+            expires_at, app_state
+          FROM login_requests;
+        DROP TABLE login_requests;
+        ALTER TABLE new_login_requests RENAME TO login_requests;
+      `),
+  },
 ];
 
 /** An entry of a queue put aside, as its JSON has it, as far as `digestsAsMixes` reads it. */

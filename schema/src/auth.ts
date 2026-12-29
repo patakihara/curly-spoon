@@ -107,10 +107,21 @@ export const Account = z
 export type Account = z.infer<typeof Account>;
 
 /**
- * `web`, a browser, signed in with a cookie; or `android`, any app of a device, signed in with a bearer token.
+ * `web`, a browser, signed in with a cookie; or `android`, an app, whatever device it is on, signed in with a
+ * bearer token.
  */
 export const ClientKind = z.enum(['web', 'android']).openapi('ClientKind');
 export type ClientKind = z.infer<typeof ClientKind>;
+
+/**
+ * What signs in. Each has one address its sign-in comes back to, which no request can change.
+ *
+ * - `web`: a page of this server's own, back to `return_to`.
+ * - `android`: the Auralis app, or one with no id of its own yet, back to `auralis://auth/callback`.
+ * - `airwyrm`: Airwyrm, back to `airwyrm://auth/callback`.
+ */
+export const ClientId = z.enum(['web', 'android', 'airwyrm']).openapi('ClientId');
+export type ClientId = z.infer<typeof ClientId>;
 
 /** 43 to 128 characters of base64url. */
 const Pkce = z
@@ -121,8 +132,8 @@ const Pkce = z
 
 /** Where a sign-in starts. */
 export const LoginQuery = z.object({
-  /** Who signs in. Only `android` uses the parameters below but `return_to`. */
-  client: ClientKind.default('web'),
+  /** What signs in. Only an app uses the parameters below but `return_to`. */
+  client: ClientId.default('web'),
   /**
    * For `web`: the path on this server to come back to, `/` unless given. Any other address counts as `/`.
    */
@@ -192,6 +203,11 @@ export const Device = z
   .object({
     id: z.string(),
     kind: ClientKind,
+    /**
+     * What the app it last signed in with is called, or `Web browser`. Of an app from before the server knew
+     * them apart, it is `Android`.
+     */
+    client: z.string(),
     /** What it is called: a default name, until the person gives another. */
     name: z.string(),
     /** When it first signed in, in milliseconds since the epoch. */

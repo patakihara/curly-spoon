@@ -7,9 +7,9 @@
  */
 
 import { createHash } from 'node:crypto';
+import { ClientId } from '@auralis/schema';
 import { z } from 'zod';
 import type { Db } from './connection.js';
-import { DeviceKind } from './devices.js';
 
 export const LOGIN_TTL_MS = 10 * 60 * 1000;
 export const APP_CODE_TTL_MS = 60 * 1000;
@@ -28,7 +28,7 @@ export interface LoginRequest {
   state: string;
   nonce: string;
   verifier: string;
-  client: DeviceKind;
+  client: ClientId;
   returnTo: string;
   appChallenge: string | null;
   /** The app's own state, handed back to it with the code; `null` for the web. */
@@ -75,7 +75,7 @@ const LoginRow = z.object({
   binding_hash: z.string().nullable(),
   nonce: z.string(),
   verifier: z.string(),
-  client: DeviceKind,
+  client: ClientId,
   return_to: z.string(),
   app_challenge: z.string().nullable(),
   app_state: z.string().nullable(),
