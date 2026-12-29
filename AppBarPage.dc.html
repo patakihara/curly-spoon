@@ -82,7 +82,7 @@
 // A body without an inner sheet (no sheet slot) is a column of its items, centred (bodyPadding, bodyGap): DetailHeader,
 // PanelRow (a text), Button.
 // As a layer's page (its header is the app bar's layer form) it is a column: the header (the title hidden and its divider
-// colour set where the page's visuals say: headerTitle, headerDivider), then its content's layout, scrolling, or its control rows (PanelRow; controlsPadding, controlsGap; a body with them follows: texts and buttons), or its plain body, or its
+// colour set where the page's visuals say: headerTitle, headerDivider, headerFill), then its content's layout, scrolling, or its control rows (PanelRow; controlsPadding, controlsGap; a body with them follows: texts and buttons), or its plain body, or its
 // body over its sheet (design playerPage): the body's items in a column (DetailHeader, SeekBar; its buttons together in a Row, its look
 // part controls, justified by controlsJustify); a detail that goes below (a card: its visual below) follows them, the body
 // scrolling to it (belowPeek of it in view); room left for the closed sheet (its peekHeight), and the sheet (BottomSheet).
@@ -109,7 +109,7 @@ class Component extends DCLogic {
     const S = (sl.sheet || [])[0], body = sl.body || [], hasBody = !!S, ex = !!(S && S.props.expanded);
     const hv = node.props.visuals || {}, slots = node.props.slots || {};
     const header = { ...node.props, scroller: null, height: +hv.topHeight || 0, titleIx: p.titleIx,
-      ...(v.headerTitle === false ? { slots: { ...slots, title: [] } } : {}), ...(v.headerDivider ? { divider: v.headerDivider } : {}) };
+      ...(v.headerTitle === false ? { slots: { ...slots, title: [] } } : {}), ...(v.headerDivider ? { divider: v.headerDivider } : {}), ...(v.headerFill ? { visuals: { ...hv, fill: v.headerFill } } : {}) };
     const blocks = [], below = [];
     let row = null;
     body.filter(d => d.shown).forEach(d => {

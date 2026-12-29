@@ -2043,6 +2043,7 @@
   --playerPage-controlsDirection: ltr;
   --playerPage-headerTitle: false;
   --playerPage-headerDivider: transparent;
+  --playerPage-headerFill: transparent;
   --playerPage-belowPeek: 56;
   --playerPage-controlsJustify: space-between;
   --sheetLayer-surface: [object Object];

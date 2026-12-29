@@ -1755,6 +1755,60 @@
               "point": "end"
             }
           }
+        },
+        {
+          "do": "tween",
+          "piece": "playerPage.sheet",
+          "props": {
+            "background": {
+              "from": {
+                "token": "color.miniPlayer"
+              }
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "page",
+              "point": "end"
+            }
+          },
+          "when": {
+            "shown": "bottomSheet"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "playerPage.sheet.groupHeader",
+          "props": {
+            "background": {
+              "from": {
+                "token": "color.miniPlayer"
+              }
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.medium"
+            },
+            "easing": {
+              "token": "motion.easing.standard"
+            },
+            "at": {
+              "step": "page",
+              "point": "end"
+            }
+          },
+          "when": {
+            "shown": "bottomSheet"
+          }
         }
       ],
       "reduced": [
@@ -1875,6 +1929,52 @@
             "easing": {
               "token": "motion.easing.emphasized"
             }
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "playerPage.sheet",
+          "props": {
+            "background": {
+              "to": {
+                "token": "color.miniPlayer"
+              }
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          },
+          "when": {
+            "shown": "bottomSheet"
+          }
+        },
+        {
+          "do": "tween",
+          "piece": "playerPage.sheet.groupHeader",
+          "props": {
+            "background": {
+              "to": {
+                "token": "color.miniPlayer"
+              }
+            }
+          },
+          "clock": {
+            "clock": "time",
+            "ms": {
+              "token": "motion.duration.extraLong"
+            },
+            "easing": {
+              "token": "motion.easing.emphasized"
+            }
+          },
+          "when": {
+            "shown": "bottomSheet"
           }
         }
       ],

@@ -2324,6 +2324,7 @@ object PlayerPageTokens {
     val ControlsDirection = "ltr"
     val HeaderTitle = false
     val HeaderDivider = "transparent"
+    val HeaderFill = "transparent"
     val BelowPeek = 56f
     val ControlsJustify = "space-between"
 }
